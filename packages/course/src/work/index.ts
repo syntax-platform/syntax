@@ -25,7 +25,7 @@ export type Worked = Checked<unknown>
  * hand-written or stale "worked" can never get through.
  */
 export function workPage(kind: string, input: unknown): Worked {
-  const check = WORKERS[kind]
+  const check = Object.hasOwn(WORKERS, kind) ? WORKERS[kind] : undefined
   if (!check) return { ok: true, input }
   const written = input && typeof input === 'object' && !Array.isArray(input) ? { ...(input as Record<string, unknown>) } : input
   if (written && typeof written === 'object') delete (written as Record<string, unknown>).worked
@@ -54,7 +54,7 @@ export function workCourse(input: unknown): WorkedCourse {
     pages.forEach((page, pi) => {
       if (!page || typeof page !== 'object') return
       const { kind, input: pageInput } = page as { kind?: unknown; input?: unknown }
-      if (typeof kind !== 'string' || !WORKERS[kind]) return
+      if (typeof kind !== 'string' || !WORKED_KINDS.includes(kind)) return
       const result = workPage(kind, pageInput)
       if (result.ok) {
         ;(page as { input: unknown }).input = result.input

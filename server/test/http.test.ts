@@ -105,6 +105,75 @@ describe('auth', () => {
 })
 
 describe('changes', () => {
+  it('works a keypad page before saving, refuses a broken question and undoes the add', async () => {
+    const id = await made()
+    const url = `/api/courses/${id}`
+    const lessonId = 'rise-over-run'
+    const page = { id: 'sum', kind: 'keypad', input: { prompt: 'Add.', sameAs: '2+3' } }
+    const add = { op: 'page.add', args: { lessonId, page } }
+    const saved = await t.call('POST', url + '/ops', 'user_ann', { ops: [add] })
+    assert.equal(saved.status, 200, saved.body.error)
+    const read = await t.call('GET', url, 'user_ann')
+    const input = read.body.course.lessons[0].pages[1].input
+    assert.ok(input.worked.shown.length)
+    assert.deepEqual(saved.body.change.ops[0].args.page.input, input)
+
+    const bad = { op: 'page.set', args: { lessonId, pageId: 'sum', input: { prompt: 'Add.', sameAs: '2+' } } }
+    const refused = await t.call('POST', url + '/ops', 'user_ann', { ops: [setText(lessonId, 'intro', 'Changed'), bad] })
+    assert.equal(refused.status, 422)
+    assert.match(refused.body.error, /rise-over-run.*sum.*sameAs/)
+    const undo = await t.call('POST', url + '/undo', 'user_ann', {})
+    assert.equal(undo.body.version, 3)
+    assert.deepEqual(undo.body.course.lessons, sampleCourse().lessons)
+  })
+
+  it('works the first page of a new lesson and follows its kind through changes in the same batch', async () => {
+    const id = await made()
+    const firstPage = { id: 'sum', kind: 'keypad', input: { prompt: 'Add.', sameAs: '3+1' } }
+    const ops = [
+      { op: 'lesson.add', args: { id: 'more', name: 'More', firstPage } },
+      { op: 'page.set', args: { lessonId: 'more', pageId: 'sum', input: { prompt: 'Add.', sameAs: '4+1' } } },
+    ]
+    const edit = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops })
+    assert.equal(edit.status, 200, edit.body.error)
+    assert.deepEqual(edit.body.course.lessons[2].pages[0].input.worked.shown, ['5'])
+  })
+
+  it('works new courses and nested edits and ignores invented or stale answers', async () => {
+    const input = { prompt: 'Make three.', line: '? = 3', tiles: ['2', '3'] }
+    const page = { id: 'pick', kind: 'build-from-tiles', input }
+    const lesson = { id: 'numbers', name: 'Numbers', pages: [page] }
+    const course = { ...sampleCourse(), lessons: [lesson] }
+    const create = await t.call('POST', '/api/courses', 'user_ann', { course })
+    assert.equal(create.status, 201, create.body.error)
+    const url = `/api/courses/${create.body.id}/ops`
+    const original = create.body.course.lessons[0].pages[0].input.worked
+    assert.ok(original.right.length)
+    const set = (line: string, worked: unknown) => ({
+      op: 'page.set', args: { lessonId: lesson.id, pageId: page.id, input: { ...input, line, worked } },
+    })
+    const edit = await t.call('POST', url, 'user_ann', {
+      ops: [{ op: 'batch', args: { calls: [set(input.line, {}), set('? = 2', original)] } }],
+    })
+    assert.equal(edit.status, 200, edit.body.error)
+    assert.deepEqual(edit.body.change.ops[0].args.calls[0].args.input.worked, original)
+    assert.notDeepEqual(edit.body.course.lessons[0].pages[0].input.worked.right, original.right)
+    const bad = await t.call('POST', url, 'user_ann', { ops: [set('? = 5', original)] })
+    assert.equal(bad.status, 422)
+    assert.match(bad.body.error, /numbers.*pick.*no answer/)
+    const replace = await t.call('POST', url, 'user_ann', { ops: [{ op: 'course.replace', args: { course } }] })
+    assert.equal(replace.status, 200, replace.body.error)
+    assert.deepEqual(replace.body.course.lessons[0].pages[0].input.worked, original)
+  })
+
+  it('leaves an unknown page kind for the course checker', async () => {
+    const course = sampleCourse()
+    course.lessons[0]!.pages[0]!.kind = '__proto__'
+    const refused = await t.call('POST', '/api/courses', 'user_ann', { course })
+    assert.equal(refused.status, 422)
+    assert.match(refused.body.error, /No kind/)
+  })
+
   it('refuses a stale baseVersion with 409 and a bad op with 422 and the core fix', async () => {
     const id = await made()
     const first = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { baseVersion: 1, ops: [setText('rise-over-run', 'intro', 'v2')] })

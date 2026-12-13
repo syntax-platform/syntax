@@ -1,0 +1,85 @@
+// Resolve the same author inputs as the paste reader. Only the server's earlier answer can be
+// reused. A submitted "worked" is never evidence that the question has been checked.
+import { isDeepStrictEqual } from 'node:util'
+import type { CourseDoc, OpCall } from '@syntax-platform/course'
+import { workPage, WORKED_KINDS } from '@syntax-platform/course/work'
+
+type Fields = Record<string, unknown>
+function object(value: unknown): value is Fields {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+function question(input: Fields) {
+  const { worked, ...written } = input
+  return written
+}
+
+/** Work on a copy so a refused batch changes neither the course nor the caller's operations. */
+export function workEdits(course: CourseDoc, calls: OpCall[]) {
+  const pages = new Map<string, { kind: unknown; input: unknown }>()
+  for (const lesson of course.lessons) {
+    for (const page of lesson.pages) pages.set(lesson.id + '/' + page.id, page)
+  }
+
+  function page(lessonId: unknown, pageId: unknown, fields: unknown): string | undefined {
+    if (typeof lessonId !== 'string' || typeof pageId !== 'string' || !object(fields)) return
+    const key = lessonId + '/' + pageId
+    const previous = pages.get(key)
+    const kind = fields.kind ?? previous?.kind
+    const input = fields.input
+    if (typeof kind === 'string' && WORKED_KINDS.includes(kind)) {
+      if (previous?.kind === kind && object(previous.input) && previous.input.worked &&
+          object(input) && isDeepStrictEqual(question(input), question(previous.input))) {
+        fields.input = previous.input
+      } else {
+        const result = workPage(kind, input)
+        if (!result.ok) return `Check ${key}: ${result.fixes.join(' ')}`
+        fields.input = result.input
+      }
+    }
+    pages.set(key, { kind, input: fields.input })
+  }
+
+  function lesson(value: unknown): string | undefined {
+    if (!object(value) || !Array.isArray(value.pages)) return
+    for (const item of value.pages) {
+      if (!object(item)) continue
+      const error = page(value.id, item.id, item)
+      if (error) return error
+    }
+  }
+
+  // A page.set may omit kind, including immediately after a page.add in the same batch.
+  function visit(call: unknown): string | undefined {
+    if (!object(call) || !object(call.args)) return
+    const { args } = call
+    switch (call.op) {
+      case 'page.set': return page(args.lessonId, args.pageId, args)
+      case 'page.add': return object(args.page) ? page(args.lessonId, args.page.id, args.page) : undefined
+      case 'lesson.add': return object(args.firstPage) ? page(args.id, args.firstPage.id, args.firstPage) : undefined
+      case 'lesson.restore': return lesson(args.lesson)
+      case 'course.replace':
+        if (object(args.course) && Array.isArray(args.course.lessons)) {
+          for (const item of args.course.lessons) {
+            const error = lesson(item)
+            if (error) return error
+          }
+        }
+        break
+      case 'batch':
+        if (!Array.isArray(args.calls)) return
+        for (const nested of args.calls) {
+          if (!object(nested) || typeof nested.op !== 'string') return 'Each step needs an operation name and its arguments.'
+          const error = visit(nested)
+          if (error) return error
+        }
+    }
+  }
+
+  const ops = structuredClone(calls)
+  for (const call of ops) {
+    const error = visit(call)
+    if (error) return { ok: false as const, error }
+  }
+  return { ok: true as const, ops }
+}
