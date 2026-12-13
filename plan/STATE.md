@@ -19,7 +19,7 @@ Read from the code on `next` at 1ffdbc92, step by step of the private finish pla
 | 4.1, 4.2 Lesson loop, Create by paste | Done | Milestone A |
 | 4.3 Library | Waits on the owner | The classes and Library design (draft #424) waits for the owner's look |
 | 4.4 to 4.6 Signed out, landing, style | Waits on the owner | The landing (#336) is the owner's to merge; by the owner's order of 12-13 these come after classes and the Library |
-| 5 Proof | Partly waits on the owner | Every screen in both browsers done 2026-12-13 on `next`: 8 screens in Firefox and Chromium, desk 1440 and phone 390, light and dark (64 views), 0 page errors, 0 side scroll, looked at by eye. A ChatGPT round trip needs a real account, which no agent may use |
+| 5 Proof | Partly waits on the owner | Every screen in both browsers done 2026-12-13 on `next`: 8 screens in Firefox and Chromium, desk 1440 and phone 390, light and dark (64 views), 0 page errors, 0 side scroll, looked at by eye. Paste in Firefox with the real Windows clipboard done 2026-12-13: a ChatGPT-style reply (chat around it, curly quotes, trailing commas) put on the system clipboard, then Ctrl V on the waiting screen, and also the Paste button, which falls back to the paste box when Firefox will not hand the clipboard over; both read "Follow a River" (3 pages) with 0 page errors. A ChatGPT round trip needs a real account, which no agent may use |
 | 6 The link to the owner | Sent | The classes preview, with the one question, is the owner's link for this stretch |
 
 ## Now (2026-12-13, morning, N84)
@@ -113,7 +113,7 @@ Working through the owner's goal of 2026-12-12, in the order of the finish plan 
 | 2. The language | Done: the plot kind (#342), plot lines in the message and asking again for left-out pages (#343) |
 | 3. Courses | Eight real courses for everyone, the pretend ones removed. Owed: plot pages in the five older courses, removing the old `graph` kind. |
 | 4. Website | The new lesson engine is merged (#348, #351). The course page is rebuilt on `feat/course-road` (panel, six standings, phone title fix, rings, dock and levels removed), with a plain list where the journey goes. The journey waits for the owner's pick of four layouts (N73). Profile fixes are on `fix/profile-and-library` (the #326 activity undone, planet ring streaks, a new drag). Create's connect door (#344) waits for the connect link on the server. Not started: Library for eight courses, signed-out site, landing (#324, #336), style clean-up. |
-| 5. Proof | Every screen in both browsers: done 2026-12-13 (64 views, 0 errors, 0 side scroll). Owed: Firefox with a real clipboard, a full ChatGPT round trip (needs a real account) |
+| 5. Proof | Every screen in both browsers: done 2026-12-13 (64 views, 0 errors, 0 side scroll). Paste in Firefox with the real clipboard: done 2026-12-13 (Ctrl V and the Paste button). Owed: a full ChatGPT round trip (needs a real account) |
 | 6. The link, then the MCP | Waits for the owner's word that the site is right |
 
 Repositories (N73): `next` is on `main` (#354). Every README is rewritten with the 12-05 banners and black badges. `syntax-canvas`, `syntax-course` and `syntax-infra` moved out of the organisation, not deleted. No repository was renamed.
