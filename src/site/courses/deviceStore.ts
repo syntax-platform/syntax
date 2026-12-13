@@ -422,12 +422,12 @@ export function markCourseLessonFinished(
   lessonId: string,
   totalLessons: number,
   localDay?: string,
-): void {
+): boolean {
   const trimmedCourse = courseId.trim()
   const trimmedLesson = lessonId.trim()
-  if (!trimmedCourse || !trimmedLesson) return
+  if (!trimmedCourse || !trimmedLesson) return false
   const map = progressSnapshot()
-  if (!map) return
+  if (!map) return false
   const prev = map[trimmedCourse] ?? {
     completedLessonIds: [],
     lastOpenedLessonId: null,
@@ -443,8 +443,9 @@ export function markCourseLessonFinished(
     lastOpenedAt: now,
     finishedAt: isFinished ? (prev.finishedAt ?? now) : prev.finishedAt,
   }
-  writeAllCourseProgress(map)
+  if (!writeAllCourseProgress(map)) return false
   recordLessonFinish({ courseId: trimmedCourse, lessonId: trimmedLesson, localDay })
+  return true
 }
 
 export function deleteCourseProgress(courseId: string): boolean {
