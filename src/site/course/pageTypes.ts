@@ -9,6 +9,8 @@ export const EMPTY_ANSWER: PageAnswer = { evaluation: 'unsubmitted' }
 
 export interface PageContext {
   answer: PageAnswer
+  /** Wrong answers already given on this page, oldest first. */
+  tried?: readonly unknown[]
   setAnswer(next: PageAnswer): void
   act?(call: ActionCall): void
   showAnswer?(): void
