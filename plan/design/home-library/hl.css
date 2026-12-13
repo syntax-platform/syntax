@@ -1,0 +1,47 @@
+/* Shared by the Home, Library and card mockups: the bar, a course's colour ground, the pressable button. */
+@font-face { font-family: 'Lexend Variable'; src: url('fonts/lexend.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--sx-bg); color: var(--sx-ink); -webkit-text-size-adjust: 100%; }
+/* Lexend is the owner's pick (2026-12-12): the others were too thin. */
+:root { --sx-font-sans: 'Lexend Variable', system-ui, sans-serif; }
+body { font: 400 16px/23px var(--sx-font-sans); min-height: 100vh; overflow-x: clip; }
+a { color: inherit; text-decoration: none; } ul, ol { list-style: none; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+h1, h2, h3, b, strong { font-weight: 600; letter-spacing: -.025em; }
+:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 3px; border-radius: 12px; }
+:root { --edge: color-mix(in srgb, var(--sx-ink) 16%, var(--sx-bg)); --quiet: var(--sx-ink-muted); --page: min(1100px, 100vw - 48px); }
+:root[data-theme='dark'] { --edge: color-mix(in srgb, var(--sx-ink) 26%, var(--sx-bg)); }
+
+/* The bar, as it is on the site today. */
+.bar { position: relative; z-index: 5; width: var(--page); height: 64px; margin: auto; display: flex; align-items: center; gap: 24px; }
+.mark { white-space: nowrap; font-size: 24px; font-weight: 650; letter-spacing: -.035em; } .mark b { font-weight: inherit; background: linear-gradient(90deg, #ff3b5c, #ff8c00 45%, #f2b705); -webkit-background-clip: text; color: transparent; }
+.tabs { display: flex; padding: 3px; border: 1px solid var(--sx-border); border-radius: 99px; background: var(--sx-tint-1); font-size: 14px; } .tabs a { padding: 6px 17px; border-radius: 99px; color: var(--quiet); } .tabs .on { background: var(--sx-bg); color: var(--sx-ink); box-shadow: var(--sx-shadow-pill); } :root[data-theme='dark'] .tabs .on { background: var(--sx-tint-3); }
+.bar-end { margin-left: auto; display: flex; align-items: center; gap: 10px; } .ib { width: 40px; height: 40px; border-radius: 20px; border: 1px solid var(--sx-border); background: var(--sx-tint-1); display: grid; place-items: center; } .ib svg { width: 19px; } .ib.wide { width: 72px; }
+.ais { display: flex; gap: 5px; } .ais i { width: 12px; height: 12px; border-radius: 50%; } .face { height: 42px; image-rendering: pixelated; }
+.over { color: #fff; } .over .mark b { background: none; color: #ffe08a; } .over .tabs, .over .ib { background: rgb(0 0 0 / .2); border-color: rgb(255 255 255 / .18); } .over .tabs a { color: #fff; } .over .tabs .on, :root[data-theme='dark'] .over .tabs .on { background: #fff; color: #15171c; }
+.dock { display: none; }
+
+/* A course's ground: a wall lit behind the object, its pattern there and nowhere near the words, and a floor. */
+.ground, .words, .cv { --g: color-mix(in oklab, var(--c) 92%, #000); --gl: oklch(from var(--c) calc(l + .05) c h); --gf: color-mix(in oklab, var(--g) 82%, #000); }
+:root[data-theme='dark'] :is(.ground, .words) { --g: color-mix(in oklab, var(--c) 52%, #0c0e14); --gf: color-mix(in oklab, var(--c) 36%, #0a0c11); }
+:root[data-theme='dark'] .cv { --g: color-mix(in oklab, var(--c) 86%, #0c0e14); }
+.cv, .stage, .lead > .ground { position: relative; overflow: hidden; display: block; color: #fff; background: linear-gradient(to top, var(--gf) 0 var(--floor, 30%), transparent calc(var(--floor, 30%) + .3%)), radial-gradient(var(--glow, 90% 90% at 50% 20%), var(--gl), var(--g)); }
+.cv::before, .stage::before, .lead > .ground::before { content: ''; position: absolute; inset: 0 0 var(--floor, 30%); background: var(--pattern) center / cover; opacity: .13; }
+.cv { border-radius: 22px; } .obj { position: absolute; object-fit: contain; object-position: 50% 100%; user-select: none; }
+.cv .obj { inset: 14% 9% 13%; width: 82%; height: 73%; transition: transform 260ms var(--sx-ease-out); }
+a:hover .cv .obj, a:focus-visible .cv .obj { transform: translateY(-3%) scale(1.045); }
+.tick { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--c); display: grid; place-items: center; } .tick svg { width: 18px; stroke-width: 3.2; }
+.pips { display: flex; gap: 4px; } .pips i { position: relative; overflow: hidden; flex: 1; height: 7px; border-radius: 4px; background: rgb(255 255 255 / .3); } .pips .on, .pips b { background: #fff; } .pips b { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+
+/* One button everywhere: a face on a lower edge, and it goes down when pressed. */
+.key { display: inline-block; border-radius: 16px; background: var(--kd, color-mix(in oklab, var(--c, var(--sx-accent)) 60%, #000)); padding-bottom: 5px; font-weight: 600; font-size: 17px; line-height: 24px; text-align: center; } .key > span { display: block; padding: 13px 30px; border-radius: 16px; background: var(--k, var(--c, var(--sx-accent))); color: var(--ki, #fff); transition: transform 100ms ease-out; }
+.key:active > span, a:active .key > span, button:active .key > span { transform: translateY(5px); } .key.white { --k: #fff; --ki: color-mix(in oklab, var(--c) 82%, #000); --kd: color-mix(in oklab, var(--c) 46%, #fff); } .key.line { --k: var(--sx-bg); --ki: var(--sx-ink); --kd: var(--edge); } .key.line > span { box-shadow: inset 0 0 0 2px var(--edge); }
+.sema { image-rendering: pixelated; user-select: none; }
+.small { font-size: 14px; line-height: 20px; color: var(--quiet); } .add-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--sx-tint-2); } .add-ic svg { width: 22px; }
+
+@media (max-width: 767px) {
+  :root { --page: calc(100vw - 32px); } .bar { height: 60px; } .tabs, .bar .face { display: none; } .mark { font-size: 22px; } body { padding-bottom: 96px; }
+  .dock { position: fixed; z-index: 9; left: 16px; right: 16px; bottom: 12px; height: 64px; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; border-radius: 24px; background: var(--sx-bg); border: 1px solid var(--sx-border); box-shadow: var(--sx-shadow-float); } .dock a { display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 20px; font-size: 12px; line-height: 16px; color: var(--quiet); } .dock svg { width: 21px; } .dock .on { background: var(--sx-tint-2); color: var(--sx-ink); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation: none !important; } }
