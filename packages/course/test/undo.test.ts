@@ -7,6 +7,7 @@ const kinds = builtInKinds()
 
 const choose = (id: string) => ({
   id,
+  before: [{ text: 'Compare the rise with the run.' }],
   kind: 'choose-one',
   task: 'Pick one',
   input: { prompt: 'Rise 2, run 4?', choices: [{ id: 'a', label: '1/2' }, { id: 'b', label: '2' }], answer: 'a' },
@@ -41,6 +42,7 @@ const CALLS: OpCall[] = [
   { op: 'page.remove', args: { lessonId: 'rise', pageId: 'read' } },
   { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', input: { body: 'Changed.' } } },
   { op: 'page.set', args: { lessonId: 'rise', pageId: 'try', task: '', input: choose('try').input } },
+  { op: 'page.set', args: { lessonId: 'rise', pageId: 'try', before: null, input: choose('try').input } },
   { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', task: 'Read this', input: { body: 'Slope is rise over run.' } } },
   { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } },
   { op: 'page.move', args: { lessonId: 'rise', pageId: 'read', toLessonId: 'steep', to: 1 } },
