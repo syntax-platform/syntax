@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { playSound } from '../sound'
-import { ChevronDown, Settings, SlidersHorizontal, X } from 'lucide-react'
+import { ChevronDown, Download, Settings, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
 import type { CourseCoverCourse } from '../../components/CourseCover'
 import type { ColorModePreference } from '../theme/colorMode'
@@ -9,6 +9,7 @@ import { CourseCard } from '../../ui/card'
 import { CountMark } from '../../ui/countMark'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Island, IslandHeader, NotchedIsland } from '../../ui/island'
+import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
@@ -245,6 +246,31 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             <span>Empty</span>
             <CountMark value={0} label="0 items" />
           </span>
+        </div>
+      </Island>
+
+      <h2 className="sx-uikit-section-label">Raised key (ui/key)</h2>
+      <Island data-testid="uikit-keys">
+        <IslandHeader
+          title="Raised keys"
+          subtitle="A face on a darker side. Press: down in 70 ms. Let go: back up in 220 ms with a little spring."
+        />
+        <div className="sx-uikit-action-group">
+          <div className="sx-uikit-action-row">
+            <Key width="words" data-testid="uikit-key-ink">Continue</Key>
+            <Key width="words" tone="quiet" data-testid="uikit-key-quiet">Not Now</Key>
+            <Key width="words" tone="danger" data-testid="uikit-key-danger">Delete Everything</Key>
+            <Key width="words" waiting>Waiting</Key>
+          </div>
+          <div className="sx-uikit-action-row">
+            <Key size="small" width="words" tone="quiet" data-testid="uikit-key-small">
+              <Download strokeWidth={2} aria-hidden="true" />Download a Backup
+            </Key>
+            <Key size="small" width="words" tone="danger" data-testid="uikit-key-small-danger">
+              <Trash2 strokeWidth={2} aria-hidden="true" />Delete
+            </Key>
+            <Key size="small" width="words" disabled>Turned Off</Key>
+          </div>
         </div>
       </Island>
 
