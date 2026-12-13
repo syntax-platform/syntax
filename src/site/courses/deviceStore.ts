@@ -374,12 +374,14 @@ function progressSnapshot(): Record<string, SiteCourseProgress> | null {
   }
 }
 
-function writeAllCourseProgress(map: Record<string, SiteCourseProgress>): void {
+function writeAllCourseProgress(map: Record<string, SiteCourseProgress>): boolean {
   try {
     localStorage.setItem(SITE_PROGRESS_STORAGE_KEY, JSON.stringify(map))
     emitSiteCoursesChanged()
+    return true
   } catch {
-    // Ignore storage quota errors.
+    logWarn('courses', 'courses.progress_write_failed', 'Could not save course progress. Check the space on this device and try again.')
+    return false
   }
 }
 
@@ -445,12 +447,26 @@ export function markCourseLessonFinished(
   recordLessonFinish({ courseId: trimmedCourse, lessonId: trimmedLesson, localDay })
 }
 
-export function deleteCourseProgress(courseId: string): void {
+export function deleteCourseProgress(courseId: string): boolean {
   const map = progressSnapshot()
-  if (!map) return
-  if (!(courseId in map)) return
+  if (!map) return false
   delete map[courseId]
-  writeAllCourseProgress(map)
+  try {
+    const raw = localStorage.getItem(LESSON_DRAFTS)
+    if (raw === null) return writeAllCourseProgress(map)
+    const drafts = JSON.parse(raw)
+    if (!drafts || typeof drafts !== 'object' || Array.isArray(drafts)) return false
+    const keys = Object.keys(drafts).filter(key => key.startsWith(courseId + '/'))
+    if (!keys.length) return writeAllCourseProgress(map)
+    for (const key of keys) delete drafts[key]
+    // Publish the course change only once both records agree.
+    localStorage.setItem(LESSON_DRAFTS, JSON.stringify(drafts))
+    if (writeAllCourseProgress(map)) return true
+    localStorage.setItem(LESSON_DRAFTS, raw)
+    return false
+  } catch {
+    return false
+  }
 }
 
 export function mergeRemoteCourseProgress(
