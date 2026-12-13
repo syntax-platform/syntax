@@ -26,7 +26,7 @@ import {
 } from '../courses'
 import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo } from '../core/log'
+import { logInfo, logWarn } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'
@@ -381,6 +381,7 @@ function ProfileAccountPage({
       courseId: string
       name: string
       progressText: string
+      hasSaved: boolean
       path: string | null
     }[] = []
     for (const courseId of ids) {
@@ -412,6 +413,7 @@ function ProfileAccountPage({
         courseId,
         name: course?.name ?? courseId,
         progressText,
+        hasSaved,
         path: leftOut && course ? `/course/${encodeURIComponent(courseId)}` : null,
       })
     }
@@ -889,6 +891,10 @@ function ProfileAccountPage({
               onClick={() => {
                 if (downloadSyntaxBackup()) {
                   onNotice?.('Backup downloaded')
+                } else {
+                  const message = 'Could not make a backup. Check your browser settings and try again.'
+                  logWarn('course', 'course.backup_failed', message)
+                  onNotice?.(message)
                 }
               }}
             >
@@ -924,16 +930,18 @@ function ProfileAccountPage({
                 </div>
               )}
 
-              <Button
-                variant="quiet"
-                size="compact"
-                aria-label={`Delete saved progress for ${row.name}`}
-                data-testid={`profile-delete-${row.courseId}`}
-                onClick={() => setDeleteProgressCourseId(row.courseId)}
-              >
-                <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Delete</span>
-              </Button>
+              {row.hasSaved && (
+                <Button
+                  variant="quiet"
+                  size="compact"
+                  aria-label={`Delete saved progress for ${row.name}`}
+                  data-testid={`profile-delete-${row.courseId}`}
+                  onClick={() => setDeleteProgressCourseId(row.courseId)}
+                >
+                  <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Delete</span>
+                </Button>
+              )}
             </div>
           ))}
       </div>
@@ -1048,8 +1056,13 @@ function ProfileAccountPage({
         onConfirm={() => {
           if (!deleteProgressRow) return
           const row = deleteProgressRow
-          deleteCourseProgress(row.courseId)
           setDeleteProgressCourseId(null)
+          if (!deleteCourseProgress(row.courseId)) {
+            const message = 'Could not delete your progress. Check your browser settings and try again.'
+            logWarn('course', 'course.progress_delete_failed', message, { courseId: row.courseId })
+            onNotice?.(message)
+            return
+          }
           setProgressRev(r => r + 1)
           logInfo(
             'course',
