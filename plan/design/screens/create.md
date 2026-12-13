@@ -29,8 +29,8 @@ The grey line at rest is `--sx-tile-line` (#c3c9d3 light, #434853 dark), and the
 
 ## 3. The Create button
 
-- **At a desk** it is in the top bar, is 84 by 40 and never changes size. It says "Create". Pointed at or reached by keyboard, it plays one movement once: a rainbow streak crosses it, the letters drop and the three AIs swipe in, filling most of its height. Then, without stopping, a streak comes back from the right, the AIs slip away with it, and "Create" slides in from the right behind it. Once a visit it does this by itself.
-- **It is just a button** (owner, 2026-12-13). A hover plays the movement once and then it is over: it never stays on the AIs, even while the pointer rests on it. While it plays, nothing starts it again and leaving does nothing. A hover that begins after it has ended plays it again. In code that is one flag, set when it starts and cleared when it ends (`openSequence.ts`).
+- **At a desk** it is in the top bar, is 84 by 40 and never changes size. It says "Create". Pointed at or reached by keyboard, a rainbow streak sweeps across it and the three AIs are there behind it, filling most of its height; they stay while the pointer does. Pointed away, the streak comes back in from the right and "Create" is there behind it. Once a visit it does this by itself.
+- **The streak hides the swap** (owner, 2026-12-13). Behind the streak the AIs are already whole, ahead of it "Create" is still whole, and they meet only under the streak's solid white middle, so half of one is never seen beside half of the other. Leaving or coming back part way turns it round from where it is: no jump, no queue, no replay. In code it is one movement played forwards or backwards (`openSweep.ts`).
 - **On a phone** it is not in the top bar. It is the first thing in the menu, the one raised key above the flat rows: "Create" at the left, the three AIs at the right. The first time the menu is opened in a visit, the streak crosses it once. Pressing it closes the menu and opens Create.
 - With reduced motion there is no streak: the word and the AIs cross-fade.
 

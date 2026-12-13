@@ -119,6 +119,22 @@ describe('how to connect your AI', () => {
 })
 
 describe('the Create button in the top bar', () => {
+  // jsdom has no Element.animate, which the button's sweep uses: a stand-in that counts the parts it animates.
+  let animated = 0
+  beforeEach(() => {
+    animated = 0
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      value: () => {
+        animated += 1
+        return { playbackRate: 1, currentTime: 0, play() {}, cancel() {}, effect: { getTiming: () => ({ duration: 700 }) } }
+      },
+    })
+  })
+  afterEach(() => {
+    delete (HTMLElement.prototype as { animate?: unknown }).animate
+  })
+
   it('opens the Create pop-up', () => {
     wrap(
       <>
@@ -136,23 +152,14 @@ describe('the Create button in the top bar', () => {
     vi.useFakeTimers()
     // jsdom lays nothing out, so it calls every button hidden.
     const inSight = vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body)
-    // jsdom has no Element.animate: count the parts the movement animates.
-    let animated = 0
-    Object.defineProperty(HTMLElement.prototype, 'animate', {
-      configurable: true,
-      value: () => {
-        animated += 1
-        return { finished: new Promise(() => {}) }
-      },
-    })
     try {
       const first = wrap(<CreateOpenButton />)
       const playing = () => screen.getByTestId('create-open').hasAttribute('data-tease')
       expect(playing()).toBe(false)
       act(() => vi.advanceTimersByTime(9_100))
       expect(playing()).toBe(true)
-      // One movement: six letters, three AIs and the streak.
-      expect(animated).toBe(10)
+      // One movement: the two panes, what each holds, and the streak.
+      expect(animated).toBe(5)
       act(() => vi.advanceTimersByTime(3_000))
       expect(playing()).toBe(false)
       first.unmount()
@@ -163,7 +170,6 @@ describe('the Create button in the top bar', () => {
       }
     } finally {
       inSight.mockRestore()
-      delete (HTMLElement.prototype as { animate?: unknown }).animate
       vi.useRealTimers()
     }
   })

@@ -9,44 +9,34 @@ import { SiteMenu } from '../frame/SiteMenu'
 import { AI_CHOICES } from './ai'
 import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
-import { playSequence, type SequenceParts } from './openSequence'
+import { useOpenSweep, type SweepParts } from './openSweep'
 import { markTeased, teasedThisVisit } from './tease'
 import './create.css'
 
-/** Each letter of the word, so each can move on its own. */
-const WORD = [...'Create']
-/** The button's width (create.css, --wide), which the streak crosses. */
-const WIDE = 84
 /** How long a tap's own movement runs before the pop-up rises over it. */
 const TAP_LEAD_MS = 420
-/** Once a visit the button plays by itself after a short while, and counts as doing so (its ring) for TEASE_HOLD_MS. */
+/** Once a visit the button shows its AIs by itself after a short while, for TEASE_HOLD_MS, with its ring. */
 const TEASE_AFTER_MS = 9_000
 const TEASE_HOLD_MS = 2_200
 
 /**
- * The way into Create from the top bar. It never changes size. At rest it is still and says "Create". Pointed at, or
- * reached by keyboard, it plays its one movement once (openSequence.ts): a rainbow streak sweeps across and the three
- * AIs it works with swipe in behind it, then a streak comes back from the right and "Create" slides back in. Then it is
- * over, wherever the pointer is. While it plays nothing starts it again, and leaving does nothing (owner, 2026-12-13).
- * Once a visit it plays by itself, with a soft rainbow ring. A tap on a tablet, where nothing can hover, plays it with
- * the ring, and then the pop-up rises. A phone has no room for it in the bar: there Create is in the menu
+ * The way into Create from the top bar. It never changes size. At rest it says "Create". Pointed at, or reached by
+ * keyboard, a rainbow streak sweeps across and the three AIs it works with are there behind it; they stay while the
+ * pointer does. Pointed away, the streak comes back from the right and "Create" is there behind it (openSweep.ts).
+ * Once a visit it does that by itself, with a soft rainbow ring. A tap on a tablet, where nothing can hover, plays the
+ * streak and the ring, and then the pop-up rises. A phone has no room for it in the bar: there Create is in the menu
  * (CreateMenuKey).
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [tapped, setTapped] = useState(false)
   const [teasing, setTeasing] = useState(false)
+  const [pointed, setPointed] = useState(false)
+  const [focused, setFocused] = useState(false)
   const sheetOpen = useCreateSheet() !== null
   const still = useReducedMotion() ?? false
-  const parts = useRef<SequenceParts>({ streak: null, letters: [], ais: [] }).current
-  const playing = useRef(false)
-  const play = (quick = false) => {
-    if (playing.current) return
-    playing.current = true
-    void playSequence(parts, WIDE, still, quick).finally(() => {
-      playing.current = false
-    })
-  }
+  const parts = useRef<SweepParts>({ ais: null, word: null, streak: null }).current
+  useOpenSweep(parts, pointed || focused || tapped || sheetOpen || teasing, still, tapped)
 
   useEffect(() => {
     if (!tapped) return
@@ -71,7 +61,6 @@ export function CreateOpenButton() {
       markTeased()
       if (button.matches(':hover, :focus-visible, [data-on]')) return
       setTeasing(true)
-      play()
       timer = window.setTimeout(() => setTeasing(false), TEASE_HOLD_MS)
     }, TEASE_AFTER_MS)
     return () => {
@@ -89,52 +78,28 @@ export function CreateOpenButton() {
       data-on={tapped || sheetOpen || undefined}
       data-tease={teasing || undefined}
       aria-label="Create a course with your AI"
-      onPointerEnter={event => event.pointerType === 'mouse' && play()}
-      onFocus={event => event.currentTarget.matches(':focus-visible') && play()}
+      onPointerEnter={event => event.pointerType === 'mouse' && setPointed(true)}
+      onPointerLeave={() => setPointed(false)}
+      onFocus={event => setFocused(event.currentTarget.matches(':focus-visible'))}
+      onBlur={() => setFocused(false)}
       onClick={() => {
-        if (!still && window.matchMedia?.('(hover: none)').matches) {
-          setTapped(true)
-          play(true)
-        } else openCreate('top-bar')
+        if (!still && window.matchMedia?.('(hover: none)').matches) setTapped(true)
+        else openCreate('top-bar')
       }}
     >
       <span className="sx-create-open-glow" aria-hidden="true" />
       <span className="sx-create-open-inside" aria-hidden="true">
-        <span className="sx-create-open-ais">
-          {AI_CHOICES.map((choice, index) => (
-            <img
-              key={choice.id}
-              src={choice.mark}
-              alt=""
-              width={32}
-              height={32}
-              draggable={false}
-              ref={element => {
-                parts.ais[index] = element
-              }}
-            />
-          ))}
+        <span className="sx-create-open-pane" ref={element => void (parts.word = element)}>
+          <span className="sx-create-open-word">Create</span>
         </span>
-        <span className="sx-create-open-word">
-          {WORD.map((letter, index) => (
-            <span
-              key={index}
-              ref={element => {
-                parts.letters[index] = element
-              }}
-            >
-              {letter}
-            </span>
-          ))}
+        <span className="sx-create-open-pane is-ais" ref={element => void (parts.ais = element)}>
+          <span className="sx-create-open-ais">
+            {AI_CHOICES.map(choice => (
+              <img key={choice.id} src={choice.mark} alt="" width={32} height={32} draggable={false} />
+            ))}
+          </span>
         </span>
-        <span className="sx-create-open-sheen">
-          <span
-            className="sx-create-open-streak"
-            ref={element => {
-              parts.streak = element
-            }}
-          />
-        </span>
+        <span className="sx-create-open-streak" ref={element => void (parts.streak = element)} />
       </span>
     </button>
   )

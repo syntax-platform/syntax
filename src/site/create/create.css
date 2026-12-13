@@ -794,11 +794,10 @@
 
 /*
  * The Create button. One size, always, so nothing in the bar ever moves for it. At rest it says "Create". Pointing at
- * it, or now and then by itself, a rainbow streak sweeps across: each letter drops away as the streak reaches it, and
- * the three AIs it works with swipe in just behind it (owner, 2026-12-13). Then a streak comes back from the right: the
- * AIs slip away with it and the letters slide in behind it. openSequence.ts plays every part once, each on its own
- * transform and opacity (N41); here is only how each looks at rest. Nothing is cut out or carried by another part, so
- * nothing shimmers.
+ * it, or now and then by itself, a rainbow streak sweeps across and the three AIs it works with are there behind it;
+ * pointing away, the streak comes back and "Create" is there behind it (owner, 2026-12-13). The streak hides the swap:
+ * the word and the AIs each sit in a pane cut along the streak's slant, and the cut is always under the streak's solid
+ * middle. openSweep.ts moves the panes and the streak (transform and opacity, N41); here is how each looks at rest.
  */
 /* The rainbow streak, the same wherever Create shows it. */
 .sx-create-open,
@@ -806,13 +805,14 @@
   --create-streak: linear-gradient(
     90deg,
     transparent,
-    rgba(168, 85, 247, 0.6) 16%,
-    rgba(59, 130, 246, 0.85) 32%,
-    rgba(34, 197, 94, 0.9) 44%,
-    rgba(255, 255, 255, 0.95) 50%,
-    rgba(250, 204, 21, 0.9) 56%,
-    rgba(255, 140, 0, 0.85) 68%,
-    rgba(255, 59, 92, 0.6) 84%,
+    rgba(168, 85, 247, 0.6) 14%,
+    rgba(59, 130, 246, 0.85) 28%,
+    rgba(34, 197, 94, 0.9) 40%,
+    #fff 45%,
+    #fff 55%,
+    rgba(250, 204, 21, 0.9) 60%,
+    rgba(255, 140, 0, 0.85) 72%,
+    rgba(255, 59, 92, 0.6) 86%,
     transparent
   );
 }
@@ -875,32 +875,56 @@
   pointer-events: none;
 }
 
-.sx-create-open-ais,
-.sx-create-open-word {
+/* A pane is cut along a line slanted like the streak (transform-origin at its middle height, so the cut turns about
+   the middle of the button like the streak). It holds the word or the AIs in a box the size of the button, moved back
+   by as much as the pane moves, so they stand still while the cut passes. At rest the cut is 16px left of the button,
+   where the streak is out of sight: the word's pane covers all of it and the AIs' pane none. PANE, FROM and TO in openSweep.ts say the same. */
+.sx-create-open-pane {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 100%;
+  overflow: hidden;
+  transform-origin: 0 50%;
+  transform: translateX(-16px) skewX(-20deg);
+}
+
+.sx-create-open-pane > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--wide);
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-origin: 0 50%;
+  transform: skewX(20deg) translateX(16px);
+}
+
+.sx-create-open-pane.is-ais {
+  transform: translateX(-128px) skewX(-20deg);
+}
+
+.sx-create-open-pane.is-ais > * {
+  transform: skewX(20deg) translateX(128px);
 }
 
 /* The AIs fill most of the button's height (owner, 2026-12-13: bigger), 32px of the 38px inside its outline. Overlapped
    by 9px, the three are 78px wide, so the outer two sit 3px in, inside the round ends with their ring. */
 .sx-create-open-ais > img {
-  /* Always stacked left to right, or a moving one jumps in front of its neighbour. */
+  /* Stacked left to right. */
   position: relative;
   z-index: 0;
   width: 32px;
   height: 32px;
   padding: 4px;
   box-sizing: border-box;
-  /* A border, not an inset shadow: Firefox draws a round inset shadow as squares and crosses while it moves. */
   border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 0 1.5px var(--sx-tint-1);
-  opacity: 0;
-  transform: translate(-12px, 0) scale(0.8);
 }
 
 .sx-create-open-ais > img + img {
@@ -908,39 +932,23 @@
 }
 
 .sx-create-open-word {
-  gap: 0;
   font-family: 'Bricolage Grotesque Variable', var(--sx-font-sans);
   font-size: 1.1875rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  pointer-events: none;
 }
 
-.sx-create-open-word > span {
-  display: inline-block;
-}
-
-/* Where the streak shows: it brightens as it comes in and dims as it leaves, so the round ends never cut a hard slice
-   out of it. */
-.sx-create-open-sheen {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  -webkit-mask: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent);
-  mask: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent);
-}
-
-/* The streak: a slanted band of rainbow with a bright edge, waiting off one end and leaving off the other. */
+/* The streak: a slanted band of rainbow, centred on the cut, with a solid white middle that the cut never leaves. At
+   rest it waits off the left end with the cut. */
 .sx-create-open-streak {
   position: absolute;
   top: -12px;
   bottom: -12px;
-  left: -36px;
-  width: 18px;
+  left: -13px;
+  width: 26px;
   background: var(--create-streak);
-  opacity: 0.75;
-  transform: translateX(0) skewX(-20deg);
+  transform: translateX(-16px) skewX(-20deg);
 }
 
 @media (hover: hover) {
@@ -1058,15 +1066,15 @@
     --wide: 56px;
   }
 
-  /* As big as three fit in 56px: 48px wide, 4px in from each end. */
+  /* As big as three fit in 56px with the same overlap as at full size: 49px wide, 3.5px in from each end. */
   .sx-desk-bar .sx-create-open-ais > img {
-    width: 22px;
-    height: 22px;
+    width: 21px;
+    height: 21px;
     padding: 2.5px;
   }
 
   .sx-desk-bar .sx-create-open-ais > img + img {
-    margin-left: -9px;
+    margin-left: -7px;
   }
 
   .sx-desk-bar .sx-create-open-word {
