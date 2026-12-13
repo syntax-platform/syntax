@@ -1247,6 +1247,8 @@ Rejected: keeping the pretend courses behind the demo (they made the Library loo
 
 ## N71. A course's lessons have four layouts, chosen in Settings; the Map is the default (2026-12-12)
 
+*(The choice is closed for now by N78: only the Map is shown.)*
+
 The owner rejected the course page's swaying column of lesson tiles with the names beside it. A road, a zigzag and a wave were the same structure restyled, and restyling a structure the owner dislikes is not a change. Shown four different structures side by side, the owner kept all four:
 
 1. **Four layouts:** the Map (round stops on one winding line, the names under them, the next lesson docked at the bottom, the original's structure), the Board (every lesson as a tile, like a level select), the Shelf (large cards in a row you slide through) and the Next Lesson (one large card with every lesson in a strip under it). `plan/design/in-course.md` section 3.2 says exactly how each looks.
@@ -1323,3 +1325,12 @@ Rejected: leaving the early merges in and fixing on top of them.
 5. **One part at a time.** Home first, then the Library from the same covers, then course cards.
 
 Rejected: turning the whole orbit with a drag; choosing one Home and dropping the other.
+
+## N78. Only the Map, for now (owner, 2026-12-13)
+
+The owner: "we should gate the other lesson board interfaces in the UI, like using board shelf or big next lesson, and only enable maps for now. Do it easily in the code."
+
+1. **Every course page shows the Map**, whatever was saved. Settings does not offer "Course Page Layout".
+2. **One switch opens it again:** `COURSE_LAYOUT_CHOICE_OPEN` in `src/site/course/courseLayout.ts`. The Board, the Shelf and the Next Lesson keep their code and their tests, and a learner's saved choice is kept, so nothing is lost when it opens.
+
+Rejected: deleting the other three layouts (the owner wants them back later); a hidden setting a learner could still reach.
