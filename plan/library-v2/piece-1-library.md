@@ -193,13 +193,13 @@ No sentence explains it. If the cards are seen going in and the word Library is 
 | **Three schools** | Three headed groups in one grid | The wall | One per school |
 | **Hundreds of courses** | Few pockets; the cards are inside them | Rows are drawn as they are scrolled to, with card shapes holding their places, so the page is the right length from the start. No limit on how many | The same |
 | **Everything finished** | Every live line "All Caught Up" | The wall, all shining. With Hide Finished on: only the pile, "42 Finished", where the wall's first card would be (it is not an empty page, so it is not centred), and beside it "Every course here is done." | The same |
-| **A strip word finds nothing** | — | Never happens: a word with nothing is not offered | The same |
-| **Search finds nothing** | — | "Nothing Called "trig" Here", **Clear Search**, centred where the cards were | The same, "at Example Academy" |
+| **A strip word finds nothing** | Not shown | Never happens: a word with nothing is not offered | The same |
+| **Search finds nothing** | Not shown | "Nothing Called "trig" Here", **Clear Search**, centred where the cards were | The same, "at Example Academy" |
 | **Loading** | Instant, from the device | Instant, from the device | Card shapes; the count says "Loading". A school opened before shows its last copy at once and refreshes quietly; changed cards glide |
 | **Offline** | Works | Works | "You Are Offline. These are the Example Academy courses you have.", then those |
-| **Could not load** | — | — | "Example Academy Did Not Load", "Check your connection and try again.", **Try Again** |
-| **A class has an update** | **Update** on its pocket | — | — |
-| **Only past classes left** | The tab still says Classes. The page is "Your School Year Is Over", **Pick Your Grade 10 Classes**, then the Past Classes line | Unchanged | — |
+| **Could not load** | Not shown | Not shown | "Example Academy Did Not Load", "Check your connection and try again.", **Try Again** |
+| **A class has an update** | **Update** on its pocket | Not shown | Not shown |
+| **Only past classes left** | The tab still says Classes. The page is "Your School Year Is Over", **Pick Your Grade 10 Classes**, then the Past Classes line | Unchanged | Not shown |
 | **The school year is over** | Its classes move to Past Classes by themselves. If nothing current is left: "Your School Year Is Over", **Pick Your Grade 10 Classes** (Piece 2) | Unchanged | Shows the new year's classes |
 | **A class's maker stops or makes it private** | The pocket stays, "No Longer Updated", until moved or left | Its courses stay | Gone |
 | **A class is removed** | The pocket stays, "No Longer Updated"; a note once: "Math 9 was removed by its maker. Your progress is kept." | Courses you started stay | Gone |

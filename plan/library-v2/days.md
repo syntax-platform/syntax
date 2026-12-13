@@ -43,12 +43,12 @@ Cleo has eight courses in the Library and then, at the kitchen table, adds Math 
 | When | What they are doing | What they need | What goes wrong today |
 |---|---|---|---|
 | **7:30** | Puts a course under Circles for Friday | Their class exactly as students see it, with a plus on each topic | No classes |
-| **8:55** | Puts the class on the big screen | A clean page that reads from the back row, with nothing private on it | — |
-| **12:20** | "Miss, it doesn't open" | To see what that student sees, at once | — |
+| **8:55** | Puts the class on the big screen | A clean page that reads from the back row, with nothing private on it | Nothing |
+| **12:20** | "Miss, it doesn't open" | To see what that student sees, at once | Nothing |
 | **15:40** | Makes next week's course with Create | Create on a desk, never gated for a teacher, and the new course straight into the class | Create makes a course that belongs to nothing |
-| **Saturday** | The tutoring class | The same page, the other school | — |
-| **November** | Marks last unit's work as old | One press, and it steps back for every student | — |
-| **June** | The year ends | Use the class again next year without rebuilding it | — |
+| **Saturday** | The tutoring class | The same page, the other school | Nothing |
+| **November** | Marks last unit's work as old | One press, and it steps back for every student | Nothing |
+| **June** | The year ends | Use the class again next year without rebuilding it | Nothing |
 
 A teacher uses the same Library and Classes as a student: their own classes are on it, marked as theirs, with the plus. There is no teacher mode.
 
