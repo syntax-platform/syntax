@@ -1,0 +1,94 @@
+# Profile
+
+Written 2026-12-13 from every message the owner has sent about Profile, and from a trial in the site's own code on the branch `trial/profile` (never merged). The trial is published privately for the owner, not yet judged. This file says what Profile becomes and ends in small pull requests for a Codex builder.
+
+## 1. What is wrong today
+
+Measured on `next` with the demo account:
+
+- **One long scroll of nine boxes.** 2,693 px tall on a desk, 3,594 px on a phone.
+- **The same numbers three or four times.** Lessons finished is in the name's line, the progress box, the summary and the charts.
+- **An empty right half** below the first screen on a desk.
+- **Delete Account Data sits beside your progress,** halfway down, as loud as anything else.
+- **Nowhere for classes,** which [classes.md](classes.md) section 3 puts in Profile, and no place for statistics of their own.
+
+## 2. The idea in four lines
+
+1. **Four tabs, always in the same place at the top:** Overview, Classes, Statistics, Account.
+2. **Each tab answers one question.** Who am I here and how is it going. Which classes. What have I done. What is kept and where.
+3. **Each number once per tab,** and only numbers the site really records.
+4. **The parts the owner liked stay:** the orbit with Sema in the middle, the data in a right-hand column on a desk, the activity grid, Lessons Over Time, thick tabs and raised keys.
+
+## 3. The tabs
+
+The tabs are the site's own capsule control, centred on a desk and four equal parts across a phone. Each tab has its own address, so a link opens it, a reload keeps it and the browser's Back steps through them. Changing tab moves the page to the top and slides the new tab in by 18 px (only `transform` and `opacity`; nothing moves with reduced motion).
+
+The trial wrote the tab as `#/profile?tab=classes`. The site's router moves `?tab=` in front of the `#` when such a link is opened, so the kept code uses real addresses instead: `#/profile`, `#/profile/classes`, `#/profile/statistics`, `#/profile/account`.
+
+### Overview
+
+- **Left, on a desk:** the orbit, the name, and one small line saying where things are kept (Demo Account, On This Device, Saved to Your Account). The three numbers under the name go: they are in the column beside it.
+- **Right, on a desk:** Your Progress (the donut by course, with no number grid under it) and **This Week**: seven squares for the last seven days, today last, each with the lessons finished that day. No flame and no streak tile, as the owner asked.
+- **Below, full width:** Courses You Finished, as course cards in a row. With none: one quiet line.
+- **On a phone** it is one column in the same order.
+
+### Classes
+
+The page [classes.md](classes.md) section 3 asks for. It works signed out, because classes need no account.
+
+- **Your Classes:** the school and grade, one **Add or Change** key, then one row per class: picture, subject with the official check mark, teacher, who made it and whether it is official, and what is due. Where a class has an update, its **Update** key is at the top right of the row, beside the name, on a phone too. While it runs it says Updating; when it lands the key goes, a notice says the progress is kept, and the keyboard moves to the class itself.
+- **Add or Change** opens the same Your Grade and Teachers page as the classes mockup, in the site's pop-up (a sheet from the bottom on a phone). Ticks are kept for each grade, so pressing the wrong grade loses nothing. Leaving is offered only when every tick of the saved grade is taken away. The Save key stays at the foot while the teachers scroll.
+- **Made by You:** one line and a **Make a Class** key, which hands over to Syntax Create as [agent-guide.md](agent-guide.md) says.
+- **Past Classes:** a closed folder at the bottom that names its school year and says it is over ("2025 to 2026, school year over"). This matches the closed folder the classes page will use.
+- **No classes:** one box with three subject pictures and one **Add Your Classes** key.
+
+### Statistics
+
+One row of four large numbers: Lessons Finished, Courses Finished, Days You Learned, Most Days in a Row. Then the activity grid at full width; Lessons Over Time beside Lessons by Weekday; and **Progress by Course**, each course's lessons finished out of its total ("2 of 4"), furthest first. That last one replaces Lessons by Course, which repeated the donut.
+
+### Account
+
+- **Your Account** and **This Device** side by side on a desk. Your Account: where things are kept, the email or the demo line, then Manage Account, Save Now and Sign Out (or Leave the Demo). This Device: how much this browser holds, then Download a Backup and Restore a Backup.
+- **Saved Progress:** one row per course with progress, each with its own **Delete**. Removing a course from the Library keeps its progress; this is where it is deleted. A row to **Courses and Tools**.
+- **Delete Everything:** alone at the very end, with its red key. Nothing else is in that box.
+- Every button on the tab is a small raised key; Delete Account Data is the danger tone.
+
+## 4. Signed out
+
+The signed-out page stays as it is (grey planets, a smaller orbit, Sign Up and Sign In), with only two tabs: Overview and Classes. No statistics and no account tab, as the owner ruled: nothing about learning activity, progress or days in a row is shown signed out.
+
+## 5. What the site records, so what may be shown
+
+One record per finished lesson: the course, the lesson and the local day. From it: lessons finished per course, days, weekdays, months, runs of days. The site also knows when a course was last opened. It records **no time spent and no scores**. Answers inside a lesson are kept on the device and only for the last run, so they are not a statistic. Nothing on Profile may claim more than this.
+
+## 6. Planets
+
+The planets only turn. Every grab, pull and keyboard ring handle is removed, with the hand cursor. Pointing at a planet still shows its name and slows the orbit, never stops it. The trial hides the grabbing behind one switch; the kept change deletes it, and is already with a Codex builder on `next`.
+
+## 7. The build
+
+Each is one small pull request into `next`, in this order, each with pictures at 1440 and 390, light and dark.
+
+| | What | Done when |
+|---|---|---|
+| PF1 | The raised key's quiet and danger tones and small size, if Create's work has not brought them | `#/dev/ui` shows them, light and dark |
+| PF2 | Tabs with their own addresses, and Overview | A link to each tab opens it; reload and Back work; Overview has no repeated numbers |
+| PF3 | Statistics | Four numbers, the grid, the two charts, Progress by Course; nothing else |
+| PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key |
+| PF5 | Classes tab | After classes stage 1 (classes.md section 11), with real classes and the same change page |
+
+Signed out with two tabs goes with PF2. The trial's code is a guide only: its classes are placeholders, and in the demo it shows made-up saved progress so the list can be seen.
+
+## 8. Checked in the trial, and not
+
+Checked in Chromium and Firefox, on the local site and on the published copy: each tab at 1440x900 and 390x844, light and dark, and 360x640; no sideways scroll except the activity grid, which scrolls on purpose and opens on the newest weeks; no console errors. With the keyboard: Tab and Enter change tabs, Update and the change page work, Escape closes it, and the keyboard returns to the key that opened it. Chromium at 390 ran with touch turned on, but its presses were clicks, so real taps are not proved. Reduced motion at 390. The bottom of every tab ends 32 px above the phone's bar. A pull on the orbit moves nothing, and no hand cursor shows. Lengths: Overview 1,130 px on a desk (was 2,693 for the whole page), Statistics 1,405, Account 1,069, Classes 900.
+
+Not checked: a real phone, a screen reader, Safari, a signed-in account with Clerk (the demo stood in for it), and a scroll trace at 4x CPU slowdown.
+
+## 9. Rejected
+
+- **Tabs on the side** like Settings. Four short tabs fit across a phone, and a side list makes Profile feel like Settings, which the owner did not want inside Profile.
+- **Keeping one long page with jump links.** The repeated numbers and the empty half stay.
+- **A streak tile or flame.** The owner disliked it; This Week shows the same days without the pressure.
+- **Time spent or scores.** Not recorded, so not shown.
+- **Statistics signed out.** Ruled out by the owner.
