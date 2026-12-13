@@ -24,11 +24,20 @@ function bare(): CourseDoc {
 }
 
 function dressed(): CourseDoc {
-  return { ...bare(), description: 'How steep a line is.', facts: ['A ramp for a wheelchair has a slope of about one in twelve.'] }
+  return {
+    ...bare(), description: 'How steep a line is.', facts: ['A ramp for a wheelchair has a slope of about one in twelve.'],
+    colour: 'blue', picture: 'mountain', subject: 'Maths', author: '', levelSize: 7,
+  }
 }
 
 const CALLS: OpCall[] = [
   { op: 'course.rename', args: { name: 'Slopes' } },
+  { op: 'course.set', args: { colour: 'rose' } },
+  { op: 'course.set', args: { picture: 'hill' } },
+  { op: 'course.set', args: { subject: 'Geometry' } },
+  { op: 'course.set', args: { author: 'Alex' } },
+  { op: 'course.set', args: { levelSize: 3 } },
+  { op: 'course.set', args: { colour: null, picture: null, subject: null, author: null } },
   { op: 'course.describe', args: { description: 'New words.' } },
   { op: 'course.describe', args: { description: '' } },
   { op: 'course.describe', args: { facts: ['The steepest street in the world is in Wales.'] } },
@@ -51,7 +60,8 @@ const CALLS: OpCall[] = [
 ]
 
 describe('undo is exact', () => {
-  for (const [label, make] of [['a course with no description or facts', bare], ['a course with both', dressed]] as const) {
+  const older = () => ({ ...bare(), levelSize: undefined })
+  for (const [label, make] of [['a course with no card details or level size', older], ['a course with all details', dressed]] as const) {
     for (const call of CALLS) {
       it(`${call.op} ${JSON.stringify(call.args).slice(0, 60)} on ${label}`, () => {
         // A stored course has been through the checker, which writes the fields in the format's order.
