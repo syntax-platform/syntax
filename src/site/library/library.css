@@ -65,7 +65,7 @@
 @media (hover: hover) and (pointer: fine) {
   .sx-lib-add-btn:hover {
     background-color: var(--sx-tint-1);
-    border-color: var(--sx-border-strong);
+    border-color: var(--sx-control-border);
   }
 }
 
@@ -379,7 +379,7 @@
 }
 @media (hover: hover) {
   .sx-lib-make-tile:hover .sx-lib-make-tile-cover {
-    border-color: var(--sx-ink);
+    border-color: var(--sx-control-border);
     background: var(--sx-tint-1);
   }
 }

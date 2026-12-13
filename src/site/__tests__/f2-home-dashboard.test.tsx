@@ -463,7 +463,7 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
 
     // Library (via shared ui/card): focus-visible selection ring + hover cover outline + hover title underline
     expect(cardCss).toMatch(/\.sx-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
+    expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-control-border\);/)
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
     // Home's course list: a focus ring, and on hover the course's colour behind it and its name underlined

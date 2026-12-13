@@ -81,7 +81,7 @@
 
 @media (hover: hover) {
   .sx-sign-in-btn:not([data-busy]):hover {
-    border-color: var(--sx-ink-subtle);
+    border-color: var(--sx-control-border);
   }
 
   .sx-sign-in-btn:not([data-busy]):hover .sx-sign-in-icon {

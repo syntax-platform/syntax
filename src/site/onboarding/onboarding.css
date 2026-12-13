@@ -697,7 +697,7 @@
   .sx-onb-goal-btn:hover,
   .sx-onb-answer-btn:hover,
   .sx-onb-route-btn:hover {
-    border-color: var(--sx-ink-subtle);
+    border-color: var(--sx-control-border);
   }
 
   .sx-onb-choice-btn.is-selected:hover,
