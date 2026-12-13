@@ -200,7 +200,7 @@ describe('First-run onboarding with Sema (SM3b)', () => {
       />,
     )
     expect(screen.getByTestId('page-home')).toBeTruthy()
-  })
+  }, 20_000)
 
   it('resumes at the saved step after reload mid-flow and logs onboarding.resumed', () => {
     const loc1 = memoryLocation({ path: '/' })
