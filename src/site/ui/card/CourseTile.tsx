@@ -3,7 +3,7 @@ import { CourseCover, type CourseCoverCourse } from '../../components/CourseCove
 import { CourseObject, hasCourseObject } from '../../course/pictures'
 import { CourseGround, LessonSteps, courseColorVars } from '../../home/HomeDecor'
 import { Part, Slot } from '../../slots/Part'
-import { PressFace } from '../key'
+import { PressFace, PressName } from '../key'
 import './courseTile.css'
 
 /*
@@ -83,7 +83,7 @@ export const CourseTile = forwardRef<HTMLAnchorElement, CourseTileProps>(functio
           </span>
         )}
         <span className="sx-course-tile-words">
-          <span className="sx-course-tile-name">{course.name}</span>
+          <span className="sx-course-tile-name"><PressName>{course.name}</PressName></span>
           <span className="sx-course-tile-meta">{meta}</span>
           {steps && <LessonSteps total={steps.total} done={steps.done} />}
         </span>

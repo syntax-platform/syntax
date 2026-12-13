@@ -7,7 +7,7 @@ import { logDebug, logInfo, logWarn } from '../core/log'
 import { Part, Slot } from '../slots/Part'
 import { CourseTile } from '../ui/card'
 import { CountMark } from '../ui/countMark'
-import { Key, PressFace } from '../ui/key'
+import { Key, PressFace, PressName } from '../ui/key'
 import {
   readLastKnownCourseCount,
   recordCourseOpened,
@@ -484,7 +484,7 @@ export function LibraryPage({
             <Plus size={24} strokeWidth={2.25} />
           </span>
           <span className="sx-course-tile-words">
-            <span className="sx-course-tile-name">Make Your Own Course</span>
+            <span className="sx-course-tile-name"><PressName>Make Your Own Course</PressName></span>
             <span className="sx-course-tile-meta">With the AI you already use</span>
           </span>
         </PressFace>
