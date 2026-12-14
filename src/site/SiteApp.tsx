@@ -317,6 +317,8 @@ function SiteAppInner({
 
   useEffect(() => {
     const onWindowError = (event: ErrorEvent) => {
+      // The browser's notice that a resize observer put off a frame (seen on every tab switch) is no error.
+      if (event.message?.startsWith('ResizeObserver loop')) return
       logError('app', 'app.window_error', event.message || 'Unhandled window error.', {
         filename: event.filename,
         lineno: event.lineno,

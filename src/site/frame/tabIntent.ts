@@ -4,6 +4,8 @@ import type { PhoneTab } from './routeState'
 interface PendingIntent {
   target: string
   from: string
+  /** Tabs pressed earlier in the same quick run. Their routes may still land first and must not undo the last press. */
+  passed: string[]
 }
 
 export function pathToPhoneTab(path: string | null): PhoneTab | null {
@@ -22,10 +24,17 @@ export function useTabIntent(currentPath: string, onNavigate: (path: string) => 
   const [pending, setPending] = useState<PendingIntent | null>(null)
 
   useLayoutEffect(() => {
-    if (requested.current && requested.current.from !== currentPath) {
-      requested.current = null
-      setPending(null)
+    const intent = requested.current
+    if (!intent || intent.from === currentPath) return
+    if (intent.target !== currentPath && intent.passed.includes(currentPath)) {
+      // An earlier press landed on the way: the indicator stays on the last press, which is still coming.
+      const next = { ...intent, from: currentPath, passed: intent.passed.filter(path => path !== currentPath) }
+      requested.current = next
+      setPending(next)
+      return
     }
+    requested.current = null
+    setPending(null)
   }, [currentPath])
 
   const go = useCallback(
@@ -42,7 +51,8 @@ export function useTabIntent(currentPath: string, onNavigate: (path: string) => 
         // The indicator is already on this tab, but the route may not have
         // followed (a press that landed during another move). Ask again.
       } else {
-        const next = { target: path, from: currentPath }
+        const passed = previous ? [...previous.passed, previous.target].filter(item => item !== path) : []
+        const next = { target: path, from: currentPath, passed }
         requested.current = next
         setPending(next)
       }

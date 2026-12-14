@@ -378,6 +378,20 @@ p {
   outline-offset: 2px;
 }
 
+/* A press with a mouse or a finger draws no ring and no tap flash: only keyboard focus shows the ring (owner,
+   2026-12-13). Places the site moves focus to by itself (tabindex -1: a page, a heading, a menu) never ring. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+.sx-site-root [tabindex='-1']:focus,
+[data-sx-portal='true'] [tabindex='-1']:focus,
+[data-sx-portal='true'][tabindex='-1']:focus {
+  outline: none;
+}
+
 /* Tactile press helper: visibly sinks on active press */
 .sx-pressable {
   transition:

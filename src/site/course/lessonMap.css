@@ -333,3 +333,15 @@
     transition: none;
   }
 }
+
+/* On a desk the page ends 16 under the dock, the same 16 it keeps while sticking, so at the foot of the map it stays
+   on the screen's bottom edge with no gap (owner, 2026-12-13). Phones keep their fixed dock. */
+@media (min-width: 640px) {
+  .sx-cp.is-map {
+    padding-bottom: 16px;
+  }
+  /* The cover under the dock reaches only the page's foot; at 100 high it made the page longer than its lessons. */
+  .sx-cp-dock::after {
+    height: 16px;
+  }
+}

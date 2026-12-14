@@ -34,6 +34,20 @@ export interface SiteMenuProps extends SiteMenuModel {
   placement?: 'desk' | 'phone'
 }
 
+/**
+ * Two looks for the phone menu, to compare (owner, 2026-12-13): `?menu=a`, the default, keeps the plain rows and lowers
+ * Create's raised side; `?menu=b` raises every row the same way. Read from the page address or the hash.
+ */
+export function menuLookFromLocation(): 'a' | 'b' {
+  if (typeof window === 'undefined') return 'a'
+  const { search, hash } = window.location
+  const query = hash.includes('?') ? hash.slice(hash.indexOf('?')) : ''
+  for (const part of [search, query]) {
+    if (new URLSearchParams(part).get('menu') === 'b') return 'b'
+  }
+  return 'a'
+}
+
 // Up and down stop once on each On/Off row (on its chosen word); left and
 // right move between the words of a row.
 const MENU_ITEM_SELECTOR =
@@ -227,7 +241,7 @@ export function SiteMenu({
         align="end"
         anchorRef={triggerRef}
         testId="site-menu-dropdown"
-        className="sx-site-dropdown"
+        className={`sx-site-dropdown is-look-${placement === 'phone' ? menuLookFromLocation() : 'a'}`}
       >
         {placement === 'phone' && (
           <CreateMenuKey
