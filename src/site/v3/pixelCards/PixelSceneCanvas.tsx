@@ -13,12 +13,6 @@ let rafHandle = 0
 let startTime = 0
 let lastPriorityTick = 0
 let bgCursor = 0
-let heroModalOpen = false
-
-/** Pause background wall/pocket canvases while a hero card is flipped open for silky 120fps tilt. */
-export function setHeroModalFocus(open: boolean): void {
-  heroModalOpen = open
-}
 
 function tick(now: number) {
   if (!startTime) startTime = now
@@ -35,13 +29,11 @@ function tick(now: number) {
   }
 
   // Background wall/pocket cards: staggered 1-canvas-per-frame round-robin (~1.5ms budget!)
-  if (!heroModalOpen) {
-    const bgSubs = subscribers.filter(s => !s.priority)
-    if (bgSubs.length > 0) {
-      const idx = bgCursor % bgSubs.length
-      bgCursor = (idx + 1) % bgSubs.length
-      bgSubs[idx]!.fn(sec)
-    }
+  const bgSubs = subscribers.filter(s => !s.priority)
+  if (bgSubs.length > 0) {
+    const idx = bgCursor % bgSubs.length
+    bgCursor = (idx + 1) % bgSubs.length
+    bgSubs[idx]!.fn(sec)
   }
 
   if (subscribers.length > 0) rafHandle = requestAnimationFrame(tick)

@@ -31,24 +31,6 @@
   min-width: 0;
 }
 
-.sx-school-crest-box {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  background: color-mix(in oklab, var(--school-light, var(--sx-accent)) 14%, var(--sx-bg));
-  color: var(--school-light, var(--sx-accent));
-  border: 2px solid color-mix(in oklab, var(--school-light, var(--sx-accent)) 28%, var(--sx-tab-line));
-}
-
-:root[data-theme='dark'] .sx-school-crest-box {
-  background: color-mix(in oklab, var(--school-dark, var(--sx-accent)) 18%, var(--sx-bg));
-  color: var(--school-dark, var(--sx-accent));
-  border-color: color-mix(in oklab, var(--school-dark, var(--sx-accent)) 32%, var(--sx-tab-line));
-}
-
 .sx-school-title {
   margin: 0;
   font-size: clamp(22px, 2.6vw, 30px);
@@ -66,259 +48,84 @@
   flex: none;
 }
 
-/* --- Pockets Grid (PR #475 look + Builder N's circular-arc carousel) --- */
-.sx-school-pockets-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(254px, 286px));
-  gap: 32px 22px;
-  justify-content: start;
+@media (max-width: 639px) {
+  .sx-school-add-words {
+    display: none;
+  }
 }
 
-.sx-v3-pocket {
-  position: relative;
-  width: 100%;
-  height: 316px;
-}
-
-.sx-v3-pocket-back {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 36%;
-  bottom: 0;
-  border-radius: 22px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--class-l) 36%, #06080f) 0%,
-    color-mix(in oklab, var(--class-l) 52%, #000000) 100%
-  );
-  box-shadow:
-    inset 0 12px 22px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-}
-
-:root[data-theme='dark'] .sx-v3-pocket-back {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--class-l) 16%, #05060b) 0%,
-    color-mix(in oklab, var(--class-l) 26%, #030408) 100%
-  );
-}
-
-.sx-v3-pocket-back.is-others {
-  background: var(--sx-tint-2);
-  box-shadow: inset 0 8px 16px rgba(0, 0, 0, 0.08);
-}
-
-.sx-v3-pocket-inner-rim {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  top: 0;
-  height: 1.5px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-}
-
-.sx-v3-pocket-clip {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(-140px -100px 10px -100px round 0 0 22px 22px);
-  -webkit-clip-path: inset(-140px -100px 10px -100px round 0 0 22px 22px);
-  touch-action: pan-y;
-  z-index: 4;
-  outline: none;
-}
-
-.sx-v3-pocket-fan {
-  position: absolute;
-  inset: 0;
-}
-
-.sx-v3-fan-card {
-  position: absolute;
-  left: 50%;
-  margin-left: -62px;
-  width: 124px;
-  height: 174px;
-  bottom: 88px;
-  transform-origin: center 125%;
-  transition:
-    transform 340ms cubic-bezier(0.22, 1.15, 0.36, 1),
-    opacity 200ms ease;
-  will-change: transform, opacity;
-  cursor: pointer;
-}
-
-.sx-v3-pocket-front {
-  --p-face-top: color-mix(in oklab, var(--class-l) 94%, #ffffff);
-  --p-face: color-mix(in oklab, var(--class-l) 86%, #000000);
-  --p-face-bot: color-mix(in oklab, var(--class-l) 74%, #000000);
-  --p-side: color-mix(in oklab, var(--class-l) 46%, #000000);
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 6px;
-  height: calc(50% - 4px);
-  color: #ffffff;
-}
-
-:root[data-theme='dark'] .sx-v3-pocket-front {
-  --p-face-top: color-mix(in oklab, var(--class-l) 64%, #10131b);
-  --p-face: color-mix(in oklab, var(--class-l) 54%, #0c0e14);
-  --p-face-bot: color-mix(in oklab, var(--class-l) 44%, #0a0c12);
-  --p-side: color-mix(in oklab, var(--class-l) 26%, #050608);
-}
-
-.sx-v3-pocket-front.is-others {
-  color: var(--sx-ink);
-}
-
-.sx-v3-pocket-face {
-  position: relative;
+/* --- Class shelves: the class, its teacher and its courses as tiles --- */
+.sx-school-class-head {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 6px;
-  width: 100%;
-  height: 100%;
-  padding: 14px 18px 15px;
-  border: 0;
-  border-radius: 22px;
-  background: linear-gradient(168deg, var(--p-face-top) 0%, var(--p-face) 36%, var(--p-face-bot) 100%);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  box-shadow:
-    0 6px 0 var(--p-side),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.3);
-  transition: transform 140ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 140ms ease;
-}
-
-.sx-v3-pocket-face.is-others {
-  background: var(--sx-tile-face);
-  border: 2px solid var(--sx-tile-line);
-  box-shadow: 0 6px 0 var(--sx-tile-side);
-}
-
-@media (hover: hover) {
-  .sx-v3-pocket-face:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 0 var(--p-side), inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
-  }
-  .sx-v3-pocket-face.is-others:hover {
-    box-shadow: 0 8px 0 var(--sx-tile-side);
-  }
-}
-
-.sx-v3-pocket-face:active {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 var(--p-side);
-}
-
-.sx-v3-pocket-face.is-others:active {
-  box-shadow: 0 2px 0 var(--sx-tile-side);
-}
-
-.sx-v3-pocket-face:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 3px;
-}
-
-.sx-v3-pocket-top-row {
-  position: absolute;
-  top: 12px;
-  left: 16px;
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+  min-width: 0;
 }
 
-.sx-v3-pocket-pin,
-.sx-v3-pocket-standing {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+.sx-class-swatch {
+  width: 8px;
+  align-self: stretch;
+  min-height: 40px;
+  border-radius: 999px;
+  background: var(--cls-light, var(--sx-accent));
+  flex: none;
 }
 
-.sx-v3-pocket-name {
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  padding-right: 32px;
+:root[data-theme='dark'] .sx-class-swatch {
+  background: var(--cls-dark, var(--sx-accent));
 }
 
-.sx-v3-pocket-teacher {
+.sx-school-class-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.sx-school-class .sx-shelf-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.sx-school-class-pin {
+  flex: none;
+  color: var(--sx-ink-muted);
+}
+
+.sx-school-class-teacher {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 13.5px;
-  font-weight: 600;
-  opacity: 0.92;
+  color: var(--sx-ink-muted);
 }
 
-.sx-v3-pocket-more-wrap {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 4;
+.sx-school-class-empty {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-size: 14px;
 }
 
-.sx-v3-pocket-dots {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 0;
-  background: rgba(0, 0, 0, 0.22);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background-color 140ms ease, transform 120ms ease;
+.sx-school-empty {
+  padding: 40px 20px;
+  border-radius: 22px;
+  border: 2px dashed var(--sx-border);
+  text-align: center;
 }
 
-.sx-v3-pocket-dots:hover {
-  background: rgba(0, 0, 0, 0.34);
+.sx-school-empty h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
 }
 
-.sx-v3-pocket-dots:active {
-  transform: scale(0.94);
+.sx-school-empty p {
+  margin: 0;
+  color: var(--sx-ink-muted);
 }
 
-/* --- Past Classes Folder --- */
-.sx-past-folder {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.sx-past-folder-btn {
-  align-self: flex-start;
-  min-width: 190px;
-  justify-content: space-between !important;
-}
-
-.sx-past-chevron {
-  transition: transform 200ms var(--sx-ease-out);
-}
-
-.sx-past-chevron.is-open {
-  transform: rotate(180deg);
-}
-
-.sx-past-drawer {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-}
-
+/* --- Past Classes shelf --- */
 .sx-past-class-row {
   justify-content: flex-start !important;
   text-align: left !important;
@@ -342,21 +149,6 @@
 .sx-past-class-meta {
   font-size: 13px;
   color: var(--sx-ink-muted);
-}
-
-.sx-past-tag {
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--sx-tint-2);
-  color: var(--sx-ink-muted);
-  white-space: nowrap;
-}
-
-.sx-past-tag.is-retired {
-  background: color-mix(in oklab, var(--sx-danger-ink) 14%, var(--sx-bg));
-  color: var(--sx-danger-ink);
 }
 
 /* ==========================================================================
@@ -551,83 +343,12 @@
   color: var(--sx-ink-muted);
 }
 
-/* Topic shelves of 3D course buttons */
-.sx-class-topic {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sx-class-topic-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.sx-class-shelf {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
-}
-
-.sx-course-3d-btn {
-  justify-content: flex-start !important;
-  text-align: left !important;
-  padding: 12px 14px !important;
-  gap: 14px !important;
-  border-radius: 18px !important;
-}
-
-.sx-course-3d-btn.is-finished {
-  opacity: 0.78;
-}
-
-.sx-course-3d-thumb {
-  width: 58px;
-  height: 44px;
-  border-radius: 10px;
-  overflow: hidden;
-  flex: none;
-  border: 1.5px solid var(--sx-border);
-}
-
 .sx-course-pixel-canvas {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
   image-rendering: pixelated;
-}
-
-.sx-course-3d-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sx-course-3d-name {
-  font-size: 15.5px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.sx-course-3d-meta {
-  font-size: 13px;
-  color: var(--sx-ink-muted);
-}
-
-.sx-course-3d-done {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--sx-right-tint);
-  color: var(--sx-right-line);
-  display: grid;
-  place-items: center;
-  flex: none;
 }
 
 /* Stream */
