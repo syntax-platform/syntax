@@ -40,7 +40,7 @@ export interface V3OnboardingProps {
  * Nothing of the app sits behind it; Sema stands beside each step.
  * Supports three paths:
  * - General path: 3 interactive scenes -> How Do You Want to Learn? -> Join Your School -> Circle Join -> Your Grade -> Your Classes -> All Set
- * - School path (#/join/example-academy): straight to Circle Join -> Your Grade -> Your Classes -> All Set
+ * - School path (#/join/study-academy): straight to Circle Join -> Your Grade -> Your Classes -> All Set
  * - Friend path (#/invite/friend-a): who invited you -> shared course, ready to start
  */
 export function V3Onboarding({ entry, showSema = true, onFinished }: V3OnboardingProps) {
@@ -160,7 +160,7 @@ function FriendOnboardingPath({
 }
 
 /* ============================================================================
-   General Path & School Path (#/join/example-academy)
+   General Path & School Path (#/join/study-academy)
    ============================================================================ */
 function MainOnboardingFlow({
   presetSchool,
@@ -535,7 +535,7 @@ function MainOnboardingFlow({
                           }}
                         >
                           <span className="sx-ob-school-mark">
-                            <SchoolCrest mark={school.mark} size={30} />
+                            <SchoolCrest school={school} size={30} />
                           </span>
                           <span className="sx-ob-school-name">{school.name}</span>
                           <span className="sx-ob-school-town">{school.town}</span>
@@ -772,7 +772,7 @@ function MainOnboardingFlow({
                     <span className="sx-ob-titem is-active">Home</span>
                     {selectedMode === 'school' && selectedSchool ? (
                       <span className="sx-ob-titem">
-                        <SchoolCrest mark={selectedSchool.mark} size={14} />
+                        <SchoolCrest school={selectedSchool} size={14} />
                         {selectedSchool.name}
                       </span>
                     ) : (

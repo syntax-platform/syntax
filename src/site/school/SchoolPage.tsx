@@ -75,7 +75,7 @@ export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: 
       <header className="sx-school-bar" data-testid="school-sticky-bar">
         <div className="sx-school-identity">
           <span className="sx-school-crest-box" aria-hidden="true">
-            <SchoolCrest mark={school.mark} size={24} />
+            <SchoolCrest school={school} size={24} />
           </span>
           <h1 className="sx-school-title">{school.name}</h1>
         </div>

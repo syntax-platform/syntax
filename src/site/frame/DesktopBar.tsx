@@ -24,6 +24,7 @@ import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
 import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
 import { SchoolCrest } from '../v3/TeacherAvatar'
+import type { DemoSchool } from '../v3/demoData'
 import { getJoinedSchools, useStudentState } from '../v3/studentStore'
 
 export interface DesktopBarProps {
@@ -269,14 +270,14 @@ function DesktopMainNav({
     [course.tabRef, registerCourse],
   )
 
-  const tabs: Array<{ id: DeskMainTabKey; label: string; path: string; mark?: 'shield' | 'spark' }> = isSchoolMode
+  const tabs: Array<{ id: DeskMainTabKey; label: string; path: string; mark?: DemoSchool }> = isSchoolMode
     ? [
         { id: 'home', label: 'Home', path: '/' },
         ...joinedSchools.map(school => ({
           id: `school:${school.id}` as DeskMainTabKey,
           label: school.name,
           path: `/school/${encodeURIComponent(school.id)}`,
-          mark: school.mark,
+          mark: school,
         })),
       ]
     : [
@@ -340,7 +341,7 @@ function DesktopMainNav({
               >
                 {tab.mark && (
                   <span className="sx-tab-school-icon" aria-hidden="true">
-                    <SchoolCrest mark={tab.mark} size={15} />
+                    <SchoolCrest school={tab.mark} size={15} />
                   </span>
                 )}
                 <span className="sx-capsule-label" data-label={tab.label}>

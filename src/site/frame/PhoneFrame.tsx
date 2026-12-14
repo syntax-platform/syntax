@@ -318,7 +318,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                   <span className="sx-phone-tab-content">
                     <span className="sx-phone-tab-icon" aria-hidden="true">
                       {isSchoolSlot ? (
-                        <SchoolCrest mark={primarySchool.mark} size={20} />
+                        <SchoolCrest school={primarySchool} size={20} />
                       ) : (
                         <Icon filled={active} />
                       )}

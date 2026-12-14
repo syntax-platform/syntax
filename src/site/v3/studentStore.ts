@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { DEMO_CLASSES, getDemoClass, getDemoSchool, type DemoClass, type DemoSchool } from './demoData'
+import { DEMO_CLASSES, getDemoClass, getDemoSchool, RENAMED_SCHOOL_IDS, type DemoClass, type DemoSchool } from './demoData'
 
 export type StudentMode = 'school' | 'solo'
 
@@ -42,12 +42,15 @@ function readStored(): StudentState {
     return {
       onboardingDone: Boolean(parsed.onboardingDone),
       mode,
+      // A school saved under its old name is read under its new one.
       joinedSchoolIds: Array.isArray(parsed.joinedSchoolIds)
-        ? parsed.joinedSchoolIds.filter((x): x is string => typeof x === 'string')
+        ? parsed.joinedSchoolIds.filter((x): x is string => typeof x === 'string').map(id => RENAMED_SCHOOL_IDS[id] ?? id)
         : [],
       gradesBySchool:
         parsed.gradesBySchool && typeof parsed.gradesBySchool === 'object'
-          ? (parsed.gradesBySchool as Record<string, string>)
+          ? Object.fromEntries(
+              Object.entries(parsed.gradesBySchool as Record<string, string>).map(([id, grade]) => [RENAMED_SCHOOL_IDS[id] ?? id, grade]),
+            )
           : {},
       joinedClassIds: Array.isArray(parsed.joinedClassIds)
         ? parsed.joinedClassIds.filter((x): x is string => typeof x === 'string')
@@ -106,14 +109,14 @@ export function useStudentState(): StudentState {
 
 export function setStudentMode(mode: StudentMode): void {
   update(prev => {
-    // Switching to With My School when no school is joined yet brings in Example Academy with default classes
+    // Switching to With My School when no school is joined yet brings in Study Academy with default classes
     // so the mode switcher in Settings immediately shows a real school tab with pockets.
     if (mode === 'school' && prev.joinedSchoolIds.length === 0) {
       return {
         ...prev,
         mode: 'school',
-        joinedSchoolIds: ['example-academy'],
-        gradesBySchool: { ...prev.gradesBySchool, 'example-academy': 'Grade 10' },
+        joinedSchoolIds: ['study-academy'],
+        gradesBySchool: { ...prev.gradesBySchool, 'study-academy': 'Grade 10' },
         joinedClassIds:
           prev.joinedClassIds.length > 0
             ? prev.joinedClassIds

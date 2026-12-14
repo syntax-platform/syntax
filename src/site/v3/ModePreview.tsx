@@ -19,8 +19,8 @@ export function ModePreview({ mode, compact = false }: { mode: StudentMode; comp
           <div className="sx-mp-capsule">
             <span className="sx-mp-tab">Home</span>
             <span className="sx-mp-tab is-active">
-              <SchoolCrest mark="shield" size={10} />
-              Example Academy
+              <SchoolCrest school={{ mark: 'SA', colour: 'blue' }} size={12} />
+              Study Academy
             </span>
           </div>
           <span className="sx-mp-bubble">Others</span>

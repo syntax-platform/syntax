@@ -47,7 +47,7 @@ describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Others bub
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
-      joinedSchoolIds: ['example-academy', 'example-tutoring'],
+      joinedSchoolIds: ['study-academy', 'example-tutoring'],
       joinedClassIds: ['ea-math-10'],
     })
     const loc = memoryLocation({ path: '/' })
@@ -55,7 +55,7 @@ describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Others bub
 
     const bar = screen.getByTestId('desktop-bar')
     expect(within(bar).getByRole('link', { name: 'Home' })).toBeTruthy()
-    expect(within(bar).getByRole('link', { name: 'Example Academy' })).toBeTruthy()
+    expect(within(bar).getByRole('link', { name: 'Study Academy' })).toBeTruthy()
     expect(within(bar).getByRole('link', { name: 'Example Tutoring' })).toBeTruthy()
     expect(within(bar).queryByRole('link', { name: 'Library' })).toBeNull()
 

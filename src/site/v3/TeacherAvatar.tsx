@@ -1,5 +1,6 @@
-import { Shield, Sparkle } from 'lucide-react'
-import type { DemoTeacher, SchoolMarkId } from './demoData'
+import type { CSSProperties } from 'react'
+import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
+import type { DemoSchool, DemoTeacher } from './demoData'
 
 /**
  * Simple drawn avatars for demo teachers, students and friends (zero real photos).
@@ -92,17 +93,28 @@ export function TeacherAvatar({
   )
 }
 
+/** A school's mark: its letters on a rounded square in the school's colour. */
 export function SchoolCrest({
-  mark,
+  school,
   size = 20,
   className,
 }: {
-  mark: SchoolMarkId
+  school: Pick<DemoSchool, 'mark' | 'colour'>
   size?: number
   className?: string
 }) {
-  if (mark === 'spark') {
-    return <Sparkle size={size} strokeWidth={2.1} aria-hidden="true" className={className} />
-  }
-  return <Shield size={size} strokeWidth={2.1} aria-hidden="true" className={className} />
+  const pair = COURSE_HUE_LINE_COLORS[school.colour]
+  return (
+    <span
+      className={`sx-school-mark${className ? ` ${className}` : ''}`}
+      aria-hidden="true"
+      style={{
+        '--mark-size': `${size}px`,
+        '--mark-light': pair.light,
+        '--mark-dark': pair.dark,
+      } as CSSProperties}
+    >
+      {school.mark}
+    </span>
+  )
 }
