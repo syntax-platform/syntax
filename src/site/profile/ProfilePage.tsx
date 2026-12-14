@@ -94,7 +94,6 @@ export interface ProfilePageProps {
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
   /** Opens Sign in (the dialog on Dev, the account service elsewhere). */
-  onRequestSignIn?: () => void
   samplesOverride?: boolean
 }
 
@@ -111,7 +110,6 @@ export function ProfilePage(props: ProfilePageProps) {
         prefs={props.prefs}
         onNavigate={props.onNavigate}
         onNotice={props.onNotice}
-        onRequestSignIn={props.onRequestSignIn}
       />
     )
   }
@@ -400,9 +398,9 @@ function ProfileAccountPage({
     </p>
   )
 
+  // The welcome takes over and says so.
   const signOut = () => {
     void auth.signOut()
-    onNotice?.('Signed out. Your progress stays on this device.')
   }
 
   // Your Account: where this is kept, and the account's buttons.

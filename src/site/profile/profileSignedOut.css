@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Profile, signed out (ProfileSignedOut.tsx): Sign in at the top middle,
-   the clean, huge orbit in grey under it (ProfileHero, profile.css), and
-   what is saved on this device below. Text sizes: title, item, body, meta.
+   Profile, signed out (ProfileSignedOut.tsx): local-device header at the top
+   middle, the clean, huge orbit in grey under it (ProfileHero, profile.css),
+   and what is saved on this device below. Text sizes: title, item, body, meta.
    ========================================================================== */
 
 .sx-profile-signed-out {
@@ -13,9 +13,9 @@
   margin-inline: auto;
 }
 
-/* --- Sign in: the top middle --------------------------------------------- */
+/* --- Local header: the top middle ---------------------------------------- */
 
-.sx-so-sign-in {
+.sx-so-header {
   position: relative;
   z-index: 2;
   display: flex;
@@ -24,27 +24,6 @@
   gap: 12px;
   padding-top: 12px;
   text-align: center;
-}
-
-.sx-so-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-
-/* Sign Up beside the Sign In capsule, the same height (its filled pill is in
-   profile.css). */
-.sx-profile-signup-btn.is-hero {
-  height: 64px;
-  padding: 0 30px 0 24px;
-  gap: 12px;
-  font-size: var(--sx-text-item);
-}
-
-.sx-profile-signup-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .sx-so-title {

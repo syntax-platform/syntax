@@ -67,6 +67,8 @@ export interface DialogProps {
   open: boolean
   title: string
   onClose: () => void
+  /** Required dialog: hides the close button and ignores Escape and backdrop clicks. */
+  required?: boolean
   initialFocusRef?: RefObject<HTMLElement | null>
   testId?: string
   describedById?: string
@@ -79,6 +81,7 @@ export function Dialog({
   open,
   title,
   onClose,
+  required = false,
   initialFocusRef,
   testId = 'site-dialog',
   describedById,
@@ -92,6 +95,8 @@ export function Dialog({
   const presence = useOverlayPresence<HTMLDivElement>(open, crt ? 520 : undefined)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const requiredRef = useRef(required)
+  requiredRef.current = required
 
   useEffect(() => {
     if (!open) return
@@ -125,7 +130,7 @@ export function Dialog({
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
-        onCloseRef.current()
+        if (!requiredRef.current) onCloseRef.current()
         return
       }
 
@@ -206,14 +211,16 @@ export function Dialog({
           <h2 id={titleId} className="sx-dialog-title">
             {title}
           </h2>
-          <button
-            type="button"
-            className="sx-icon-btn sx-dialog-close"
-            aria-label="Close"
-            onClick={onClose}
-          >
-            <X size={16} strokeWidth={2} aria-hidden="true" />
-          </button>
+          {!required && (
+            <button
+              type="button"
+              className="sx-icon-btn sx-dialog-close"
+              aria-label="Close"
+              onClick={onClose}
+            >
+              <X size={16} strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
         </div>
         {children}
       </Part>
@@ -230,7 +237,7 @@ export function Dialog({
       data-sx-portal="true"
       data-testid={`${testId}-backdrop`}
       onMouseDown={event => {
-        if (event.target === event.currentTarget && open) {
+        if (event.target === event.currentTarget && open && !required) {
           onClose()
         }
       }}

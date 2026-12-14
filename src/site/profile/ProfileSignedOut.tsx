@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Settings2, UserPlus } from 'lucide-react'
-import { SignInButton } from '../account/SignInButton'
-import { openSignInWindow } from '../account/signInWindowStore'
-import { signInProblem, useAccountState } from '../account/accountState'
+import { Download, Settings2 } from 'lucide-react'
+import { startDemo, useAccountState } from '../account/accountState'
 import {
   finishedLessonCount,
   useSiteCourses,
 } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo, logWarn } from '../core/log'
+import { logWarn } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'
@@ -66,14 +64,12 @@ export interface ProfileSignedOutProps {
   prefs?: SitePrefs
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
-  onRequestSignIn?: () => void
 }
 
 export function ProfileSignedOut({
   prefs = DEFAULT_SITE_PREFS,
   onNavigate,
   onNotice,
-  onRequestSignIn,
 }: ProfileSignedOutProps) {
   const accountState = useAccountState()
   const { courses } = useSiteCourses()
@@ -111,8 +107,6 @@ export function ProfileSignedOut({
   // signing in.
   const avatarSize = isPhone ? AVATAR_PX.phone : AVATAR_PX.desk
 
-  const problem = signInProblem(accountState.signIn)
-  const busy = accountState.signIn === 'loading'
 
   const installed = courses.slice(0, 6)
 
@@ -134,49 +128,33 @@ export function ProfileSignedOut({
     </div>
   )
 
-  const signInBlock =
-    accountState.signIn === 'not-configured' && !accountState.demoAvailable ? (
-      // No account service in this copy and no demo to offer: nothing to
-      // press, so the top says plainly where progress lives.
-      <div className="sx-so-sign-in" data-testid="profile-local-only">
-        <h1 className="sx-so-title">Profile</h1>
-        <p className="sx-so-line">Your progress is saved on this device.</p>
-      </div>
-    ) : (
-      <div className="sx-so-sign-in" data-testid="profile-sign-in-block">
-        <div className="sx-so-actions">
-          <button
-            type="button"
-            className="sx-profile-signup-btn is-hero"
-            data-testid="profile-sign-up"
-            disabled={busy}
-            onClick={() => {
-              logInfo('auth', 'auth.sign_up_pressed', 'Sign up pressed on Profile.', {
-                signIn: accountState.signIn,
-              })
-              openSignInWindow('sign-up', 'profile')
-            }}
-          >
-            <UserPlus size={20} strokeWidth={2.2} aria-hidden="true" />
-            <span>Sign Up</span>
-          </button>
-          <SignInButton
-            size="hero"
-            busy={busy}
-            testId="profile-sign-in"
-            onPress={() => {
-              logInfo('auth', 'auth.sign_in_pressed', 'Sign in pressed on Profile.', {
-                signIn: accountState.signIn,
-              })
-              onRequestSignIn?.()
-            }}
-          />
-        </div>
-        <p className="sx-so-line" data-testid="profile-sign-in-line">
-          {problem ? problem.title : 'Keep your progress on every device.'}
-        </p>
-      </div>
-    )
+  // Signed-out Profile carries no Sign In or Sign Up block (required sign-in happens on WelcomeGate,
+  // DECISIONS N87). Only copies of Syntax with no account service reach this page, so the top says
+  // where progress lives and Dev offers the demo on a raised 3D button.
+  const localHeader = (
+    <div className="sx-so-header" data-testid="profile-local-only">
+      <h1 className="sx-so-title">Profile</h1>
+      <p className="sx-so-line">Your progress is saved on this device.</p>
+      {accountState.demoAvailable && (
+        <Key
+          tone="ink"
+          width="words"
+          size="small"
+          data-testid="profile-try-demo"
+          onClick={() => {
+            const result = startDemo('profile')
+            onNotice?.(
+              result.ok
+                ? "You're in the demo account. Nothing you do here is kept."
+                : 'The demo did not start. Nothing was changed.',
+            )
+          }}
+        >
+          Try the Demo Account
+        </Key>
+      )}
+    </div>
+  )
 
   return (
     <section
@@ -193,7 +171,7 @@ export function ProfileSignedOut({
         viewportHeight={viewportHeight}
         heightReserve={isPhone ? 280 : 260}
         grey={true}
-        above={signInBlock}
+        above={localHeader}
       />
 
       <Island

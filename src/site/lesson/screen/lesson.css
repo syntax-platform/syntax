@@ -133,7 +133,20 @@ body:has(.sx-lesson) agentation-toolbar { display: none; }
 
 /* ---- The end, and a lesson with nothing to show ---- */
 .sx-lesson-end { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.sx-lesson-end-burst { width: 100%; max-width: 520px; display: flex; justify-content: center; overflow: visible; }
+.sx-lesson-end-3d { margin-inline: auto; }
 .sx-lesson-end h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em; }
+.sx-lesson-end.is-course-complete .sx-lesson-end-title,
+.sx-lesson-end.is-course-complete .sx-lesson-facts {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 320ms var(--sx-ease-out), transform 320ms var(--sx-ease-out);
+}
+.sx-lesson-end.is-course-complete[data-revealed='true'] .sx-lesson-end-title,
+.sx-lesson-end.is-course-complete[data-revealed='true'] .sx-lesson-facts {
+  opacity: 1;
+  transform: translateY(0);
+}
 .sx-lesson-end > p { margin: 0; max-width: 420px; color: var(--sx-ink-muted); font-size: 16px; line-height: 26px; }
 .sx-lesson-facts {
   display: grid;
@@ -204,6 +217,8 @@ body:has(.sx-lesson) agentation-toolbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-lesson-frame { transition: none; }
+  .sx-lesson-end.is-course-complete .sx-lesson-end-title,
+  .sx-lesson-end.is-course-complete .sx-lesson-facts { transition: none; transform: none; opacity: 1; }
   .sx-lesson-band,
   .sx-lesson-sign,
   .sx-lesson-said > p { animation: sx-lesson-fade 120ms linear backwards; }

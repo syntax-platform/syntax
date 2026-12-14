@@ -146,12 +146,23 @@ describe('lesson loop', () => {
     expect(JSON.parse(localStorage.getItem('syntax.site.progress.v1')!)['loop-course'].completedLessonIds).toEqual(['one'])
   })
 
-  it('counts the current lessons already finished in the course when replaying', () => {
+  it('counts the current lessons already finished in the course when replaying and plays the course finish burst', () => {
     const sample = course(twoPages)
     sample.progress.completedLessonIds = ['one', 'two']
     render(<CourseRemakePage courseId="loop-course" lessonId="one" course={sample} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByText('Course Finished')).toBeTruthy()
+    const burst = screen.getByTestId('lesson-course-finish-burst')
+    expect(burst.querySelector('[data-sema3d-mode]')).toBeTruthy()
+    expect(burst.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
+  })
+
+  it('keeps the regular pixel Sema without the course-finish burst when more lessons remain', () => {
+    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course(twoPages)} onNavigate={vi.fn()} />)
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByText('Lesson Finished')).toBeTruthy()
+    expect(screen.queryByTestId('lesson-course-finish-burst')).toBeNull()
   })
 })

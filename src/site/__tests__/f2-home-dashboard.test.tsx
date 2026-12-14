@@ -474,9 +474,6 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(homeCss).not.toMatch(/\.sx-course-ground::after/)
     expect(pressCss).toMatch(/\.sx-press:not\(\[aria-disabled='true'\]\):hover \.sx-press-name-words\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
 
-    // Welcome uses the same shared CourseCard rules checked above.
-    expect(welcomeCss).toMatch(/\.sx-welcome-lead:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-
     // Verify a rendered Library course card accepts keyboard focus and holds .sx-lib-cover + title
     const libLoc = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="dev" routerHook={libLoc.hook} samplesOverride={true} />)

@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
@@ -43,7 +43,9 @@ import {
 } from './homeData'
 import { HomeSema } from './HomeSema'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
-import { PressFace, PressName } from '../ui/key'
+import { PressFace, PressName, Key } from '../ui/key'
+import { Dialog } from '../ui/dialog'
+import { Sema } from '../sema/Sema'
 import { HomeProgress } from './HomeProgress'
 import { CourseObject, hasCourseObject } from '../course/pictures'
 import type { AccountMode } from '../account/accountState'
@@ -77,6 +79,8 @@ export interface HomePageProps {
    * shows the device-only empty state. Defaults from `signedIn`.
    */
   accountMode?: AccountMode
+  /** False while Home is hidden inside KeepAlivePane, so Home's required popup never covers another route. */
+  active?: boolean
   onNavigate: (path: string) => void
   onOpenLesson?: (courseId: string, lessonId: string) => Promise<void> | void
   fixture?: HomeStateFixture
@@ -106,6 +110,7 @@ export function HomePage({
   firstName,
   signedIn,
   accountMode,
+  active = true,
   onNavigate,
   onOpenLesson,
   fixture,
@@ -390,6 +395,23 @@ export function HomePage({
       : 'full'
 
   const lookingAtStateButton = !isFixtureLoading && viewModel.lead.kind === 'state'
+  const showNoDataPopup =
+    active &&
+    !isFixtureLoading &&
+    !effectiveLoadError &&
+    resolvedMode === 'signed-in' &&
+    liveCourses.length === 0
+
+  const loggedNoDataPopupRef = useRef(false)
+  useEffect(() => {
+    if (showNoDataPopup && !loggedNoDataPopupRef.current) {
+      loggedNoDataPopupRef.current = true
+      logInfo('home', 'home.no_data_popup_shown', 'Opened the required first-step popup for an empty account.')
+    }
+    if (!showNoDataPopup) {
+      loggedNoDataPopupRef.current = false
+    }
+  }, [showNoDataPopup])
 
   function renderCourseRow(options: {
     testId: string
@@ -585,7 +607,10 @@ export function HomePage({
               <div className="sx-home-welcome-identity">
                 {showSema && (
                   <div className="sx-home-welcome-sema-wrap">
-                    <HomeSema lookingAtStateButton={lookingAtStateButton} />
+                    <HomeSema
+                      lookingAtStateButton={lookingAtStateButton}
+                      prominent={resolvedMode === 'signed-out'}
+                    />
                   </div>
                 )}
                 <div className="sx-home-welcome-titles">
@@ -777,9 +802,11 @@ export function HomePage({
                   </p>
                   <p className="sx-home-state-copy">Pick another below, or add one.</p>
                   <div className="sx-home-state-actions">
-                    <a
+                    <Key
                       href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
+                      tone="ink"
+                      width="words"
+                      size="small"
                       data-skip-target="true"
                       onClick={event => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -788,7 +815,7 @@ export function HomePage({
                       }}
                     >
                       Add a Course
-                    </a>
+                    </Key>
                   </div>
                 </Island>
               )
@@ -806,9 +833,11 @@ export function HomePage({
                     Any of them can be done again from your Library.
                   </p>
                   <div className="sx-home-state-actions">
-                    <a
+                    <Key
                       href="#/library"
-                      className="sx-site-btn-primary sx-pressable"
+                      tone="ink"
+                      width="words"
+                      size="small"
                       data-skip-target="true"
                       onClick={event => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -817,49 +846,7 @@ export function HomePage({
                       }}
                     >
                       Open Your Library
-                    </a>
-                  </div>
-                </Island>
-              )
-            }
-            if (variant === 'empty-library' && resolvedMode === 'signed-out') {
-              // Signed out with nothing saved: a calm way in, to a course and
-              // its first lesson (owner, 2026-12-08). No sign-in prompt here.
-              return (
-                <Island
-                  className="sx-home-state-block sx-home-first-steps"
-                  data-testid="home-state-first-course"
-                >
-                  <p className="sx-home-state-heading">Your First Course Starts Here</p>
-                  <p className="sx-home-state-copy">
-                    Add a course, then open its first lesson. Your progress is saved on this device.
-                  </p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      data-testid="home-first-course-add"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/add')
-                      }}
-                    >
-                      Find a Course
-                    </a>
-                    <a
-                      href="#/library"
-                      className="sx-home-quiet-btn sx-pressable"
-                      data-testid="home-first-course-library"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/library')
-                      }}
-                    >
-                      Open Your Library
-                    </a>
+                    </Key>
                   </div>
                 </Island>
               )
@@ -867,26 +854,47 @@ export function HomePage({
             if (variant === 'empty-library') {
               return (
                 <Island
-                  className="sx-home-state-block"
+                  className="sx-home-state-block sx-home-no-courses"
                   data-testid="home-state-empty-library"
                 >
-                  <p className="sx-home-state-heading">No Courses Yet</p>
+                  <p className="sx-home-state-heading">No Courses Inside</p>
                   <p className="sx-home-state-copy">
-                    Add one to start. It is kept in your Library.
+                    {resolvedMode === 'signed-out'
+                      ? 'Add a class or add a course to start learning. Your progress is saved on this device.'
+                      : 'Add a class or add a course to start learning.'}
                   </p>
                   <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
+                    <Key
+                      href="#/library"
+                      tone="ink"
+                      width="words"
+                      size="small"
                       data-skip-target="true"
+                      data-testid="home-empty-add-class"
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        onNavigate('/library')
+                      }}
+                    >
+                      <Users size={16} strokeWidth={2} aria-hidden="true" />
+                      Add a Class
+                    </Key>
+                    <Key
+                      href="#/add"
+                      tone="quiet"
+                      width="words"
+                      size="small"
+                      data-testid="home-empty-add-course"
                       onClick={event => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                         event.preventDefault()
                         onNavigate('/add')
                       }}
                     >
+                      <Plus size={16} strokeWidth={2} aria-hidden="true" />
                       Add a Course
-                    </a>
+                    </Key>
                   </div>
                 </Island>
               )
@@ -902,9 +910,10 @@ export function HomePage({
                   Nothing is lost. They are still saved on this device.
                 </p>
                 <div className="sx-home-state-actions">
-                  <button
-                    type="button"
-                    className="sx-site-btn-primary sx-pressable"
+                  <Key
+                    tone="ink"
+                    width="words"
+                    size="small"
                     data-skip-target="true"
                     onClick={() => {
                       setLoadingTimedOut(false)
@@ -913,10 +922,12 @@ export function HomePage({
                     }}
                   >
                     Try Again
-                  </button>
-                  <a
+                  </Key>
+                  <Key
                     href="#/library"
-                    className="sx-home-quiet-btn sx-pressable"
+                    tone="quiet"
+                    width="words"
+                    size="small"
                     onClick={event => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                       event.preventDefault()
@@ -924,7 +935,7 @@ export function HomePage({
                     }}
                   >
                     Open Your Library
-                  </a>
+                  </Key>
                 </div>
               </Island>
             )
@@ -974,6 +985,56 @@ export function HomePage({
 
       {/* Extension slot 2: end of Home */}
       <Slot id="home.end@1" model={{}} className="sx-home-slot" />
+
+      {/* Required first-step popup when a signed-in account has no courses yet. */}
+      <Dialog
+        open={showNoDataPopup}
+        required={true}
+        title="No Courses Inside"
+        onClose={() => {}}
+        describedById="home-no-data-desc"
+        testId="home-no-data-dialog"
+      >
+        <div className="sx-home-nodata-body">
+          {showSema && (
+            <div className="sx-home-nodata-sema" aria-hidden="true">
+              <Sema
+                size={84}
+                state="idle"
+                expression="happy"
+                shape="classic"
+                skin="blueberry"
+                showTail={true}
+                interactive={false}
+                decorative={true}
+              />
+            </div>
+          )}
+          <p id="home-no-data-desc" className="sx-dialog-body sx-home-nodata-copy">
+            Your account starts empty. Add a class or add a course to begin learning.
+          </p>
+          <div className="sx-home-nodata-actions">
+            <Key
+              tone="ink"
+              width="full"
+              data-testid="home-nodata-add-class"
+              onClick={() => onNavigate('/library')}
+            >
+              <Users size={18} strokeWidth={2} aria-hidden="true" />
+              Add a Class
+            </Key>
+            <Key
+              tone="quiet"
+              width="full"
+              data-testid="home-nodata-add-course"
+              onClick={() => onNavigate('/add')}
+            >
+              <Plus size={18} strokeWidth={2} aria-hidden="true" />
+              Add a Course
+            </Key>
+          </div>
+        </div>
+      </Dialog>
 
     </div>
   )

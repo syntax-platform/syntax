@@ -26,8 +26,16 @@ function wrap(node: ReactNode) {
   return render(<LazyMotion features={domAnimation}>{node}</LazyMotion>)
 }
 
-/** Choosing an AI slides its steps in once the list has slid out. */
+/** Page 1 explains Syntax Create; pressing Next slides to the AI list, then choosing an AI slides its steps in. */
+async function goToAis() {
+  fireEvent.click(screen.getByTestId('create-intro-next'))
+  await screen.findByTestId('create-choose')
+}
+
 async function choose(ai: string) {
+  if (screen.queryByTestId('create-intro-next')) {
+    await goToAis()
+  }
   fireEvent.click(screen.getByTestId(`create-ai-${ai}`))
   await screen.findByTestId(`create-route-${ai}`)
 }
@@ -56,8 +64,25 @@ afterEach(() => {
 })
 
 describe('how to connect your AI', () => {
+  it('opens on page 1 explaining Syntax Create, slides to the AI list on Next, and slides back on Back', async () => {
+    wrap(<ConnectPanel topic="" />)
+    const intro = screen.getByTestId('create-intro')
+    expect(intro.textContent).toContain('Make Your Own Course')
+    expect(intro.textContent).toContain('Just One Extra Step')
+    expect(screen.queryByTestId('create-ai-chatgpt')).toBeNull()
+
+    await goToAis()
+    expect(screen.getByTestId('create-ai-chatgpt')).toBeTruthy()
+    expect(screen.getByTestId('create-ai-gemini')).toBeTruthy()
+    expect(screen.getByTestId('create-ai-claude')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('create-choose-back'))
+    await screen.findByTestId('create-intro')
+  })
+
   it('lists the three AIs, and choosing one shows its steps without opening it', async () => {
     wrap(<ConnectPanel topic="" />)
+    await goToAis()
     expect(screen.getByTestId('create-ai-gemini')).toBeTruthy()
     expect(screen.getByTestId('create-ai-claude')).toBeTruthy()
     await choose('chatgpt')
