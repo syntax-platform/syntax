@@ -1040,6 +1040,7 @@ function SiteAppInner({
                   onResetAllSettings={resetAllSettings}
                   onNotice={pushNotice}
                   onNavigate={navigate}
+                  samples={samplesOverride}
                   addOpen={route.cleanPath === '/add'}
                   onAddOpen={open => navigate(open ? '/add' : '/settings/courses')}
                   addSheet={

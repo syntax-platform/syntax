@@ -23,7 +23,8 @@ import { logInfo, logWarn } from '../../core/log'
 import { Slot } from '../../slots/Part'
 import { Key } from '../../ui/key'
 import { useAccount } from '../../account'
-import { removeSiteExtension, setSiteExtensionEnabled, useSiteCourses } from '../../courses'
+import { markLeftLibrary, removeSiteExtension, setSiteExtensionEnabled, useSiteCourses } from '../../courses'
+import { installStarterCourses } from '../../v3/installCourse'
 import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS, type CourseLayout } from '../../course/courseLayout'
 import { COURSE_HUE_LINE_COLORS } from '../../components/courseColors'
 import { ModePreview } from '../../v3/ModePreview'
@@ -62,6 +63,8 @@ export interface SettingsV3Props {
   addSheet: ReactNode
   addOpen: boolean
   onAddOpen: (open: boolean) => void
+  /** Show the demo's sample courses, as the Library does. */
+  samples?: boolean
 }
 
 const MODE_LABEL: Record<StudentMode, string> = { school: 'With My School', solo: 'On My Own' }
@@ -699,18 +702,57 @@ function ClassesSection({
 
 /* ------------------------------------------------------------- courses -- */
 
-function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: SettingsV3Props) {
-  const { extensions } = useSiteCourses()
+/** One row in Courses: a course in your Library, or a tool you added. */
+interface CourseRowView {
+  id: string
+  name: string
+  kind: 'course' | 'tool'
+  kindLabel: string
+  authorLabel: string
+  enabled: boolean
+  brokenReason: string | null
+  /** What was saved when it was added; Syntax's own courses in the demo have none to turn off. */
+  item: ExtensionItemView | null
+}
+
+function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, samples }: SettingsV3Props) {
+  const { courses: libraryCourses, extensions } = useSiteCourses({ samples })
   const account = useAccount()
   const [openId, setOpenId] = useState<string | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [repaired, setRepaired] = useState<Set<string>>(() => new Set())
-  const items = useMemo(() => {
+  const itemsById = useMemo(() => {
     const broken: Record<string, string> = {}
-    return buildExtensionItems(extensions, broken).map(item => (repaired.has(item.id) ? { ...item, brokenReason: null } : item))
+    const items = buildExtensionItems(extensions, broken).map(item => (repaired.has(item.id) ? { ...item, brokenReason: null } : item))
+    return new Map(items.map(item => [item.id, item]))
   }, [extensions, repaired])
-  const courses = items.filter(i => i.kind === 'course')
-  const tools = items.filter(i => i.kind === 'tool')
+
+  // The same courses the Library and Others show, so Settings never disagrees with them.
+  const courses: CourseRowView[] = libraryCourses.map(course => {
+    const item = itemsById.get(course.id) ?? null
+    return {
+      id: course.id,
+      name: course.name,
+      kind: 'course',
+      kindLabel: 'Course',
+      authorLabel: item?.authorLabel ?? `by ${course.author}`,
+      enabled: item ? item.record.enabled : course.enabled,
+      brokenReason: item?.brokenReason ?? null,
+      item,
+    }
+  })
+  const tools: CourseRowView[] = [...itemsById.values()]
+    .filter(item => item.kind === 'tool')
+    .map(item => ({
+      id: item.id,
+      name: item.name,
+      kind: 'tool',
+      kindLabel: item.kindLabel,
+      authorLabel: item.authorLabel,
+      enabled: item.record.enabled,
+      brokenReason: item.brokenReason,
+      item,
+    }))
 
   const toggleRow = (id: string) => {
     setRemovingId(null)
@@ -718,22 +760,39 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: 
     setOpenId(current => (current === id ? null : id))
   }
 
-  const valueOf = (item: ExtensionItemView) => (item.brokenReason ? 'Needs Repair' : item.record.enabled ? 'On' : 'Off')
+  const valueOf = (row: CourseRowView) => (row.brokenReason ? 'Needs Repair' : row.enabled ? 'On' : 'Off')
 
-  const toggleOn = (item: ExtensionItemView) => {
-    const next = !item.record.enabled
-    setSiteExtensionEnabled(item.id, next)
-    logInfo('extensions', next ? 'extensions.turned_on' : 'extensions.turned_off', `${item.name} turned ${next ? 'on' : 'off'}.`, { kind: item.kind }, { id: item.id })
-    onNotice?.(next ? `${item.name} is on` : `${item.name} is off`)
+  const toggleOn = (row: CourseRowView) => {
+    const next = !row.enabled
+    setSiteExtensionEnabled(row.id, next)
+    logInfo('extensions', next ? 'extensions.turned_on' : 'extensions.turned_off', `${row.name} turned ${next ? 'on' : 'off'}.`, { kind: row.kind }, { id: row.id })
+    onNotice?.(next ? `${row.name} is on` : `${row.name} is off`)
   }
 
-  const panel = (item: ExtensionItemView) => {
-    if (removingId === item.id) {
+  const remove = (row: CourseRowView) => {
+    setRemovingId(null)
+    setOpenId(null)
+    // A course leaves the Library (its progress stays); anything added from a file or a link is deleted.
+    if (row.kind === 'course') markLeftLibrary(row.id)
+    const removed = removeSiteExtension(row.id) || row.kind === 'course'
+    if (removed) {
+      logInfo('extensions', 'extensions.removed', `Removed ${row.name}.`, { kind: row.kind }, { id: row.id })
+      onNotice?.(`${row.name} removed`)
+    }
+  }
+
+  const getStarters = () => {
+    const added = installStarterCourses()
+    onNotice?.(added === 0 ? 'You already have the starter courses' : added === 1 ? 'Added 1 starter course' : `Added ${added} starter courses`)
+  }
+
+  const panel = (row: CourseRowView) => {
+    if (removingId === row.id) {
       return (
         <InlineConfirm
-          title={`Remove ${item.name}?`}
+          title={`Remove ${row.name}?`}
           body={
-            item.kind === 'course'
+            row.kind === 'course'
               ? account
                 ? 'This takes the course out of your library. Your progress stays saved unless you delete it in Profile. You can add it again later.'
                 : 'Removing keeps your progress. You can add it again later.'
@@ -743,45 +802,39 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: 
           cancelLabel="Keep It"
           testId="extensions-remove-dialog"
           onCancel={() => setRemovingId(null)}
-          onConfirm={() => {
-            setRemovingId(null)
-            setOpenId(null)
-            if (removeSiteExtension(item.id)) {
-              logInfo('extensions', 'extensions.removed', `Removed ${item.name}.`, { kind: item.kind }, { id: item.id })
-              onNotice?.(`${item.name} removed`)
-            }
-          }}
+          onConfirm={() => remove(row)}
         />
       )
     }
+    const item = row.item
     return (
       <div className="sx-s3-course-panel">
-        <p className="sx-s3-line">{item.brokenReason ?? `${item.kindLabel}, ${item.authorLabel}`}</p>
+        {row.brokenReason && <p className="sx-s3-line">{row.brokenReason}</p>}
         <div className="sx-s3-keys">
-          {item.kind === 'course' && (
-            <Key width="words" data-testid={`extension-course-open-${item.id}`} onClick={() => onNavigate(`/course/${encodeURIComponent(item.id)}`)}>
+          {row.kind === 'course' && (
+            <Key width="words" data-testid={`extension-course-open-${row.id}`} onClick={() => onNavigate(`/course/${encodeURIComponent(row.id)}`)}>
               Open the Course
             </Key>
           )}
-          {item.brokenReason ? (
+          {item && row.brokenReason ? (
             <Key
               width="words"
-              data-testid={`extension-repair-${item.id}`}
+              data-testid={`extension-repair-${row.id}`}
               onClick={() => {
                 repairExtensionRecord(item)
-                setRepaired(prev => new Set(prev).add(item.id))
-                logInfo('extensions', 'extensions.repaired', `Repaired ${item.name}.`, { kind: item.kind }, { id: item.id })
-                onNotice?.(`${item.name} repaired`)
+                setRepaired(prev => new Set(prev).add(row.id))
+                logInfo('extensions', 'extensions.repaired', `Repaired ${row.name}.`, { kind: row.kind }, { id: row.id })
+                onNotice?.(`${row.name} repaired`)
               }}
             >
               Repair
             </Key>
-          ) : (
-            <Key width="words" tone="quiet" role="switch" aria-checked={item.record.enabled} data-testid={`extension-toggle-${item.id}`} onClick={() => toggleOn(item)}>
-              {item.record.enabled ? 'Turn Off' : 'Turn On'}
+          ) : item ? (
+            <Key width="words" tone="quiet" role="switch" aria-checked={row.enabled} data-testid={`extension-toggle-${row.id}`} onClick={() => toggleOn(row)}>
+              {row.enabled ? 'Turn Off' : 'Turn On'}
             </Key>
-          )}
-          <Key width="words" tone="danger" data-testid={`extension-remove-${item.id}`} onClick={() => setRemovingId(item.id)}>
+          ) : null}
+          <Key width="words" tone="danger" data-testid={`extension-remove-${row.id}`} onClick={() => setRemovingId(row.id)}>
             Remove
           </Key>
         </div>
@@ -789,21 +842,21 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: 
     )
   }
 
-  const row = (item: ExtensionItemView) => (
-    <div key={item.id} className="sx-s3-ext" data-testid={`extension-row-${item.id}`} data-enabled={item.record.enabled || undefined}>
+  const rowOf = (row: CourseRowView) => (
+    <div key={row.id} className="sx-s3-ext" data-testid={`extension-row-${row.id}`} data-enabled={row.enabled || undefined}>
       <OpenRow
-        label={item.name}
-        line={item.brokenReason ? 'Stopped working. Open it to repair.' : item.authorLabel}
-        value={valueOf(item)}
-        icon={item.kind === 'tool' ? <Wrench size={18} /> : <BookPlus size={18} />}
-        open={openId === item.id}
-        onToggle={() => toggleRow(item.id)}
-        testId={`extension-open-${item.id}`}
+        label={row.name}
+        line={row.brokenReason ? 'Stopped working. Open it to repair.' : row.authorLabel}
+        value={row.item ? valueOf(row) : undefined}
+        icon={row.kind === 'tool' ? <Wrench size={18} /> : <BookPlus size={18} />}
+        open={openId === row.id}
+        onToggle={() => toggleRow(row.id)}
+        testId={`extension-open-${row.id}`}
       >
-        {panel(item)}
+        {panel(row)}
       </OpenRow>
-      {!item.record.enabled && <span className="sx-sr-only" data-testid={`extension-off-label-${item.id}`}>Off</span>}
-      <Slot id="extensions.row.actions@1" model={{ record: item.record, isBroken: Boolean(item.brokenReason) }} className="sx-s3-slot" />
+      {!row.enabled && <span className="sx-sr-only" data-testid={`extension-off-label-${row.id}`}>Off</span>}
+      {row.item && <Slot id="extensions.row.actions@1" model={{ record: row.item.record, isBroken: Boolean(row.brokenReason) }} className="sx-s3-slot" />}
     </div>
   )
 
@@ -825,13 +878,18 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: 
 
       <Group title="Your Courses">
         {courses.length === 0 ? (
-          <p className="sx-s3-line" data-testid="extensions-state-empty">Nothing added yet. Add a course above to begin.</p>
+          <div className="sx-s3-empty" data-testid="extensions-state-empty">
+            <p className="sx-s3-line">Nothing here yet. Start with three short courses, or add your own above.</p>
+            <Key width="words" data-testid="settings-get-starters" onClick={getStarters}>
+              Get the Starter Courses
+            </Key>
+          </div>
         ) : (
-          <div className="sx-s3-rows" data-testid="page-extensions">{courses.map(row)}</div>
+          <div className="sx-s3-rows" data-testid="page-extensions">{courses.map(rowOf)}</div>
         )}
       </Group>
 
-      {tools.length > 0 && <Group title="Tools">{tools.map(row)}</Group>}
+      {tools.length > 0 && <Group title="Tools">{tools.map(rowOf)}</Group>}
     </div>
   )
 }
