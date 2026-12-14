@@ -62,6 +62,8 @@ export interface DemoClass {
   /** Short class code shown on the Google Classroom-style tile, e.g. MTH-10A. */
   code: string
   name: string
+  /** Short join code teachers share (like Google Classroom). */
+  joinCode: string
   teacherId: string
   colour: CourseCoverHue
   standing: 'official' | 'community'
@@ -178,6 +180,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     schoolId: 'study-academy',
     grade: 'Grade 10',
     code: 'MTH-10A',
+    joinCode: 'MATH-10A',
     name: 'Math',
     teacherId: 'teacher-a',
     colour: 'blue',
@@ -285,6 +288,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     schoolId: 'study-academy',
     grade: 'Grade 10',
     code: 'SCI-10B',
+    joinCode: 'WAVE-10B',
     name: 'Science',
     teacherId: 'teacher-b',
     colour: 'orange',
@@ -379,6 +383,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     schoolId: 'study-academy',
     grade: 'Grade 10',
     code: 'ENG-10A',
+    joinCode: 'ENG-10A',
     name: 'English',
     teacherId: 'teacher-c',
     colour: 'rose',
@@ -432,6 +437,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     schoolId: 'study-academy',
     grade: 'Grade 10',
     code: 'CS-10C',
+    joinCode: 'CLUB-10C',
     name: 'Computing Club',
     teacherId: 'teacher-a',
     colour: 'emerald',
@@ -509,6 +515,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     schoolId: 'study-academy',
     grade: 'Grade 9',
     code: 'MTH-9A',
+    joinCode: 'NUM-09A',
     name: 'Grade 9 Math',
     teacherId: 'teacher-a',
     colour: 'sky',
@@ -544,6 +551,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     grade: 'Grade 10',
     code: 'SND-10R',
     name: 'Sound Workshop',
+    joinCode: 'SND-10R',
     teacherId: 'teacher-b',
     colour: 'teal',
     standing: 'community',
@@ -581,6 +589,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     grade: 'Grade 10',
     code: 'STM-10E',
     name: 'Evening Problem Lab',
+    joinCode: 'LAB-204',
     teacherId: 'teacher-c',
     colour: 'violet',
     standing: 'official',
@@ -615,6 +624,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     grade: 'Grade 10',
     code: 'PHY-10C',
     name: 'Gravity and Sound Clinic',
+    joinCode: 'GRAV-205',
     teacherId: 'teacher-b',
     colour: 'indigo',
     standing: 'community',
@@ -667,6 +677,20 @@ export function getDemoTeacher(id: string): DemoTeacher {
 
 export function getDemoClass(id: string): DemoClass | null {
   return DEMO_CLASSES.find(c => c.id === id) ?? null
+}
+
+/** Normalizes a teacher's class code (case, spaces, hyphens) and finds the matching active class. */
+export function findDemoClassByCode(rawCode: string): DemoClass | null {
+  const normalized = rawCode.replace(/[^a-z0-9]/gi, '').toUpperCase()
+  if (normalized.length < 4) return null
+  return (
+    DEMO_CLASSES.find(
+      c =>
+        !c.past &&
+        (c.joinCode.replace(/[^a-z0-9]/gi, '').toUpperCase() === normalized ||
+          c.code.replace(/[^a-z0-9]/gi, '').toUpperCase() === normalized),
+    ) ?? null
+  )
 }
 
 /**

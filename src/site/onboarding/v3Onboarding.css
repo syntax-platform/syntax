@@ -1,6 +1,10 @@
 /* ==========================================================================
-   Syntax v3 Full-Screen Onboarding (EXPERIENCE.md section 4)
-   Fits one screen within limits on desk and phone; 3D buttons everywhere.
+   Syntax v3 Unified Full-Screen Onboarding
+   One full-viewport frame across every step and entry path:
+   - Persistent top chrome bar (Back button at top-left, smooth progress track, Skip)
+   - Full-presence centered stage with generous proportions
+   - Anchored bottom action bar
+   Only transform and opacity animate (N41).
    ========================================================================== */
 
 .sx-ob-root {
@@ -14,46 +18,103 @@
   overflow-x: hidden;
 }
 
-.sx-ob-shell {
-  min-height: 100dvh;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: clamp(16px, 2.8vh, 28px) clamp(16px, 4vw, 40px) clamp(20px, 3vh, 36px);
-  display: flex;
-  flex-direction: column;
-  gap: clamp(12px, 2.2vh, 24px);
+.sx-ob-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 80% 52% at 50% 0%,
+    color-mix(in srgb, var(--sx-accent) 9%, transparent) 0%,
+    transparent 70%
+  );
 }
 
-.sx-ob-top {
+.sx-ob-frame {
+  position: relative;
+  min-height: 100dvh;
   display: flex;
+  flex-direction: column;
+}
+
+/* --- Persistent Top Bar --- */
+.sx-ob-top {
+  width: min(1260px, 100%);
+  margin: 0 auto;
+  padding: clamp(14px, 2vh, 24px) clamp(16px, 3.8vw, 48px) clamp(8px, 1.4vh, 14px);
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(140px, 440px) minmax(96px, 1fr);
   align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
+  gap: 16px;
+  min-height: 64px;
+  box-sizing: border-box;
 }
 
 .sx-ob-top-left {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+}
+
+.sx-ob-top-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.sx-ob-top-spacer {
+  display: block;
+  width: 1px;
+  height: 1px;
 }
 
 .sx-ob-brand {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 750;
   letter-spacing: -0.04em;
+  color: var(--sx-ink);
 }
 
+.sx-ob-progress-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.sx-ob-progress-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sx-tint-2);
+  overflow: hidden;
+}
+
+.sx-ob-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--sx-accent);
+  transform-origin: left center;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- Centered Full-Presence Main Stage --- */
 .sx-ob-main {
   flex: 1;
+  width: min(1260px, 100%);
+  margin: 0 auto;
+  padding: clamp(12px, 2vh, 28px) clamp(16px, 3.8vw, 48px);
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: 0;
+  box-sizing: border-box;
 }
 
 .sx-ob-stage {
   display: flex;
   flex-direction: column;
-  gap: clamp(16px, 2.5vh, 26px);
+  gap: clamp(20px, 3vh, 34px);
   width: 100%;
 }
 
@@ -62,110 +123,100 @@
   text-align: center;
 }
 
-.sx-ob-kicker {
-  margin: 0 0 4px;
-  color: var(--sx-accent);
-  font-size: var(--sx-text-meta);
-  font-weight: 700;
-  letter-spacing: 0.01em;
+/* --- Anchored Bottom Action Bar --- */
+.sx-ob-bar {
+  width: 100%;
+  border-top: 1.5px solid var(--sx-border);
+  background: color-mix(in srgb, var(--sx-bg) 92%, var(--sx-tint-1));
 }
 
-.sx-ob-title {
-  margin: 0;
-  font-size: clamp(26px, 3.6vw, 38px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+.sx-ob-bar-inner {
+  width: min(1260px, 100%);
+  margin: 0 auto;
+  padding: clamp(14px, 2vh, 22px) clamp(16px, 3.8vw, 48px);
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
-.sx-ob-sub {
-  margin: 6px 0 0;
-  color: var(--sx-ink-muted);
-  font-size: clamp(15px, 1.8vw, 17px);
-  line-height: 1.4;
+.sx-ob-bar-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
-.sx-ob-head-with-sema {
+.sx-ob-bar-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* --- Consistent Step Header --- */
+.sx-ob-head {
   display: flex;
   align-items: center;
   gap: 18px;
 }
 
-.sx-ob-footer {
-  display: flex;
-  justify-content: center;
-  padding-top: 4px;
-}
-
-.sx-ob-footer.is-pair {
+.sx-ob-head.is-centered {
+  flex-direction: column;
+  text-align: center;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
-/* The starter courses step: three quiet rows, a picture and a name each. */
-.sx-ob-starters {
-  list-style: none;
-  margin: 0 auto;
-  padding: 0;
-  width: 100%;
-  max-width: 420px;
-  display: grid;
-  gap: 10px;
-}
-
-.sx-ob-starter {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 14px 10px 10px;
-  border: 2px solid var(--sx-tile-line);
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-tile-face);
-}
-
-.sx-ob-starter-thumb {
+.sx-ob-head-sema {
   flex: none;
-  width: 60px;
-  height: 46px;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1.5px solid var(--sx-border);
 }
 
-.sx-ob-starter-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.sx-ob-starter-copy {
-  display: grid;
-  gap: 2px;
+.sx-ob-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
 
-.sx-ob-starter-name {
-  font-weight: 650;
-  color: var(--sx-ink);
+.sx-ob-kicker {
+  margin: 0;
+  color: var(--sx-accent);
+  font-size: clamp(13px, 1.15vw, 16px);
+  font-weight: 750;
+  letter-spacing: 0.02em;
 }
 
-.sx-ob-starter-subject {
-  font-size: var(--sx-text-meta);
+.sx-ob-title {
+  margin: 0;
+  font-size: clamp(30px, min(4.2vw, 5.6vh), 54px);
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+}
+
+.sx-ob-sub {
+  margin: 4px 0 0;
   color: var(--sx-ink-muted);
+  font-size: clamp(15.5px, min(1.65vw, 2.3vh), 21px);
+  line-height: 1.42;
 }
 
 .sx-ob-quiet-note {
   margin: 0;
-  text-align: center;
-  color: var(--sx-ink-subtle);
-  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+  font-size: 14.5px;
+  font-weight: 550;
 }
 
 /* --- Step 1: Three Interactive Scenes --- */
 .sx-ob-scene-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: clamp(20px, 4vw, 44px);
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+  gap: clamp(28px, 4.8vw, 64px);
   align-items: center;
 }
 
@@ -173,7 +224,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 12px;
 }
 
 .sx-ob-sema-side {
@@ -181,56 +232,61 @@
 }
 
 .sx-ob-dots {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .sx-ob-dot {
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
   background: var(--sx-tab-line);
+  cursor: pointer;
   transition: transform 200ms var(--sx-ease-out), background-color 200ms ease;
 }
 
 .sx-ob-dot.is-active {
   background: var(--sx-accent);
-  transform: scale(1.25);
+  transform: scale(1.3);
 }
 
 .sx-ob-demo-card {
-  padding: 20px;
+  padding: clamp(22px, min(2.8vw, 3.2vh), 34px);
   border: 2px solid var(--sx-tab-line);
-  border-radius: 22px;
-  background: var(--sx-tint-1);
+  border-radius: 28px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 7px 0 var(--sx-tile-side);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: clamp(14px, 2vh, 20px);
 }
 
 .sx-ob-demo-card.is-card-scene {
   align-items: center;
   justify-content: center;
-  min-height: 270px;
+  min-height: clamp(320px, 46vh, 450px);
 }
 
 .sx-ob-demo-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
 .sx-ob-demo-chip {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: var(--sx-bg);
   border: 1.5px solid var(--sx-tab-line);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .sx-ob-demo-hint {
@@ -239,10 +295,20 @@
   color: var(--sx-ink-muted);
 }
 
+.sx-ob-graph-nudge {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.sx-ob-nudge-btn.sx-key-tool {
+  width: 34px;
+  height: 34px;
+}
+
 .sx-ob-graph-svg {
   width: 100%;
   height: auto;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--sx-bg);
   border: 1.5px solid var(--sx-border);
   cursor: ns-resize;
@@ -261,7 +327,7 @@
 
 .sx-ob-slope-line {
   stroke: var(--sx-accent);
-  stroke-width: 3.2;
+  stroke-width: 3.5;
   stroke-linecap: round;
 }
 
@@ -270,7 +336,7 @@
 }
 
 .sx-ob-handle-halo {
-  fill: color-mix(in srgb, var(--sx-accent) 20%, transparent);
+  fill: color-mix(in srgb, var(--sx-accent) 22%, transparent);
 }
 
 .sx-ob-handle-dot {
@@ -279,16 +345,53 @@
   stroke-width: 2.5;
 }
 
+.sx-ob-fork-svg {
+  width: 100%;
+  height: auto;
+  max-height: 76px;
+  border-radius: 14px;
+  background: var(--sx-bg);
+  border: 1.5px solid var(--sx-border);
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.sx-ob-fork-edge {
+  stroke: var(--sx-tab-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke 220ms ease;
+}
+
+.sx-ob-fork-edge.is-lit {
+  stroke: var(--sx-right-line, #16a34a);
+}
+
+.sx-ob-fork-node {
+  fill: var(--sx-ink-muted);
+  transition: fill 220ms ease;
+}
+
+.sx-ob-fork-node.is-lit {
+  fill: var(--sx-right-line, #16a34a);
+}
+
 .sx-ob-q-prompt {
   margin: 0;
-  font-size: 17px;
+  font-size: clamp(17px, 1.6vw, 20px);
   line-height: 1.45;
 }
 
 .sx-ob-q-choices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 14px;
+}
+
+.sx-ob-q-btn.sx-key-choice {
+  min-height: 58px;
+  font-size: 20px;
+  font-weight: 750;
 }
 
 .sx-ob-q-btn[data-state='right'] {
@@ -321,21 +424,21 @@
 }
 
 .sx-ob-holo-sample {
-  width: 210px;
-  border-radius: 18px;
-  padding: 10px;
+  width: clamp(236px, 24vw, 310px);
+  border-radius: 22px;
+  padding: 14px;
   background: var(--sx-bg);
   border: 2px solid color-mix(in oklab, var(--sx-accent) 55%, var(--sx-tab-line));
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--sx-accent) 35%, var(--sx-tile-side));
+  box-shadow: 0 7px 0 color-mix(in oklab, var(--sx-accent) 35%, var(--sx-tile-side));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   text-align: left;
 }
 
 .sx-ob-holo-art {
   position: relative;
-  border-radius: 12px;
+  border-radius: 13px;
   overflow: hidden;
   aspect-ratio: 10 / 7;
 }
@@ -353,7 +456,7 @@
   background: linear-gradient(
     115deg,
     transparent 35%,
-    rgba(255, 255, 255, 0.35) 50%,
+    rgba(255, 255, 255, 0.34) 50%,
     transparent 65%
   );
   animation: sx-ob-shine 3.4s ease-in-out infinite alternate;
@@ -381,8 +484,8 @@
 }
 
 .sx-ob-holo-name {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 750;
   color: var(--sx-ink);
 }
 
@@ -390,40 +493,46 @@
 .sx-ob-mode-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: clamp(18px, 2.4vw, 28px);
 }
 
 .sx-ob-mode-tile {
-  padding: 16px !important;
-  gap: 10px !important;
-  align-items: flex-start !important;
+  padding: clamp(18px, 2.2vw, 26px) !important;
+  gap: 16px !important;
+  align-items: stretch !important;
   text-align: left !important;
 }
 
+.sx-ob-mode-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 .sx-ob-mode-name {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: clamp(21px, 2vw, 26px);
+  font-weight: 750;
   letter-spacing: -0.02em;
 }
 
 .sx-ob-mode-desc {
-  font-size: 14px;
+  font-size: clamp(14.5px, 1.3vw, 16.5px);
   font-weight: 500;
   color: var(--sx-ink-muted);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 /* --- Step 3: School Search --- */
 .sx-ob-search-box {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 18px;
-  height: 56px;
+  gap: 14px;
+  padding: 0 22px;
+  height: clamp(58px, 7.5vh, 68px);
   border: 2px solid var(--sx-tab-line);
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--sx-tile-face);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
 }
 
 .sx-ob-search-box:focus-within {
@@ -441,28 +550,43 @@
   background: transparent;
   color: var(--sx-ink);
   font: inherit;
-  font-size: 18px;
+  font-size: clamp(18px, 1.6vw, 21px);
   font-weight: 500;
   outline: none;
+}
+
+.sx-ob-search-clear {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sx-tint-2);
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+  flex: none;
 }
 
 .sx-ob-school-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: clamp(16px, 2.2vw, 24px);
 }
 
 .sx-ob-school-btn {
-  padding: 20px 18px !important;
-  gap: 8px !important;
+  padding: clamp(26px, 3.6vh, 38px) 24px !important;
+  gap: 12px !important;
+  min-height: clamp(170px, 26vh, 224px) !important;
+  justify-content: center !important;
 }
 
 .sx-ob-school-mark {
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
+  width: 78px;
+  height: 78px;
+  border-radius: 22px;
   background: color-mix(in oklab, var(--school-light, var(--sx-accent)) 14%, var(--sx-bg));
   color: var(--school-light, var(--sx-accent));
 }
@@ -473,24 +597,24 @@
 }
 
 .sx-ob-school-name {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 750;
 }
 
 .sx-ob-school-town {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--sx-ink-muted);
 }
 
 .sx-ob-not-found {
-  padding: 28px 20px;
-  border-radius: 20px;
+  padding: 32px 24px;
+  border-radius: 22px;
   border: 2px dashed var(--sx-border);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   text-align: center;
 }
 
@@ -499,14 +623,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: 22px;
   cursor: pointer;
 }
 
 .sx-cj-orbit {
   position: relative;
-  width: 220px;
-  height: 220px;
+  width: clamp(236px, 32vh, 296px);
+  height: clamp(236px, 32vh, 296px);
   display: grid;
   place-items: center;
 }
@@ -541,49 +665,71 @@
   top: 2px;
   left: 50%;
   transform: translateX(-50%);
-  width: 42px;
-  height: 42px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--cj-light, var(--sx-accent));
   color: #fff;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
 }
 
 .sx-cj-words {
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 /* --- Step 4: Grade Row --- */
 .sx-ob-grade-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: clamp(14px, 2vw, 22px);
 }
 
 .sx-ob-grade-btn {
-  min-height: 74px !important;
-  font-size: 19px !important;
-  font-weight: 700 !important;
+  min-height: clamp(124px, 22vh, 186px) !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  font-size: 22px !important;
+  font-weight: 750 !important;
+}
+
+.sx-ob-grade-kicker {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ob-grade-num {
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--sx-ink);
 }
 
 /* --- Step 5: Classes --- */
 .sx-ob-class-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: clamp(14px, 2vw, 20px);
 }
 
 .sx-ob-class-btn {
   justify-content: flex-start !important;
-  padding: 12px 14px !important;
+  min-height: 98px !important;
+  padding: 18px 20px !important;
   text-align: left !important;
-  gap: 12px !important;
+  gap: 16px !important;
 }
 
 .sx-ob-class-swatch {
-  width: 10px;
+  width: 8px;
   align-self: stretch;
   border-radius: 999px;
   background: var(--cls-light, var(--sx-accent));
@@ -606,10 +752,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .sx-ob-class-name {
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -619,8 +766,8 @@
 .sx-ob-standing {
   display: inline-grid;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   flex: none;
 }
@@ -636,52 +783,108 @@
 }
 
 .sx-ob-class-teacher {
-  font-size: 13px;
-  opacity: 0.78;
+  font-size: 13.5px;
+  color: var(--sx-ink-muted);
 }
 
 .sx-ob-check {
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  border: 2px solid currentColor;
+  border: 2px solid var(--sx-tab-line);
   display: grid;
   place-items: center;
-  opacity: 0.45;
+  color: var(--sx-accent);
   flex: none;
 }
 
 .sx-ob-check.is-checked {
-  opacity: 1;
+  border-color: var(--sx-accent);
+  background: var(--sx-accent);
+  color: #fff;
 }
 
-/* --- Step 6: All Set Tab Bar Demo --- */
+/* --- Step 6: Starter Lessons --- */
+.sx-ob-starters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 24px);
+}
+
+.sx-ob-starter {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 24px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
+}
+
+.sx-ob-starter-thumb {
+  width: 100%;
+  aspect-ratio: 10 / 7;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--sx-border);
+}
+
+.sx-ob-starter-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sx-ob-starter-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sx-ob-starter-name {
+  font-size: 18.5px;
+  font-weight: 750;
+  color: var(--sx-ink);
+}
+
+.sx-ob-starter-subject {
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+}
+
+/* --- Step 7: All Set Tab Bar Demo --- */
 .sx-ob-tabbar-demo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin: 6px 0;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
 }
 
 .sx-ob-tabbar-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px;
+  gap: 6px;
+  padding: 8px;
   border-radius: 999px;
   border: 2px solid var(--sx-tab-line);
   background: var(--sx-bg);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
 }
 
 .sx-ob-titem {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
+  gap: 8px;
+  padding: 12px 24px;
   border-radius: 999px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   color: var(--sx-ink-muted);
 }
 
@@ -691,31 +894,28 @@
 }
 
 .sx-ob-others-bubble {
-  padding: 10px 16px;
+  padding: 14px 24px;
   border-radius: 999px;
   border: 2px solid var(--sx-tab-line);
   background: var(--sx-tile-face);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
-  font-size: 14px;
-  font-weight: 600;
+  box-shadow: 0 5px 0 var(--sx-tile-side);
+  font-size: 16.5px;
+  font-weight: 700;
   color: var(--sx-ink);
 }
 
 /* --- Friend Path Card --- */
-.sx-ob-main.is-friend {
-  align-items: center;
-}
-
 .sx-ob-friend-card {
-  width: min(560px, 100%);
-  padding: 28px;
+  width: min(620px, 100%);
+  padding: clamp(22px, 3vw, 30px);
   border: 2px solid var(--sx-tab-line);
   border-radius: 26px;
-  background: var(--sx-bg);
+  background: var(--sx-tile-face);
   box-shadow: 0 6px 0 var(--sx-tile-side);
   display: flex;
   flex-direction: column;
   gap: 22px;
+  text-align: left;
 }
 
 .sx-ob-friend-who {
@@ -730,20 +930,36 @@
 }
 
 .sx-ob-friend-course {
-  padding: 20px;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
   border-radius: 18px;
-  background: var(--sx-tint-1);
+  background: var(--sx-bg);
   border: 1.5px solid var(--sx-border);
+}
+
+.sx-ob-friend-art {
+  width: 120px;
+  aspect-ratio: 10 / 7;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--sx-border);
+}
+
+.sx-ob-friend-course-copy {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .sx-ob-friend-course-badge {
   align-self: flex-start;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--sx-bg);
+  background: var(--sx-tint-1);
   border: 1px solid var(--sx-tab-line);
   font-size: 12px;
   font-weight: 700;
@@ -751,9 +967,9 @@
 }
 
 .sx-ob-friend-course-name {
-  margin: 4px 0 0;
-  font-size: 22px;
-  font-weight: 700;
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 750;
 }
 
 .sx-ob-friend-course-meta {
@@ -763,12 +979,28 @@
 }
 
 /* --- Responsive: Phone (390px) --- */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
+  .sx-ob-top {
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+  }
+
   .sx-ob-scene-layout,
   .sx-ob-mode-grid,
   .sx-ob-school-grid,
-  .sx-ob-class-list {
+  .sx-ob-class-list,
+  .sx-ob-starters {
     grid-template-columns: 1fr;
+  }
+
+  .sx-ob-starter {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .sx-ob-starter-thumb {
+    width: 74px;
+    flex: none;
   }
 
   .sx-ob-grade-row {
@@ -780,14 +1012,32 @@
     text-align: center;
   }
 
-  .sx-ob-head-with-sema {
+  .sx-ob-head {
     flex-direction: column;
     text-align: center;
-    gap: 10px;
+    gap: 8px;
   }
 
-  .sx-ob-friend-card {
-    padding: 20px;
+  .sx-ob-stage {
+    gap: 14px;
+  }
+
+  .sx-ob-mode-tile {
+    padding: 14px !important;
+    gap: 10px !important;
+  }
+
+  .sx-ob-bar-row {
+    justify-content: center;
+  }
+
+  .sx-ob-friend-course {
+    grid-template-columns: 1fr;
+  }
+
+  .sx-ob-friend-art {
+    width: 100%;
+    max-height: 150px;
   }
 
   .sx-ob-friend-sema {
@@ -798,5 +1048,12 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-ob-holo-shine {
     animation: none;
+  }
+
+  .sx-ob-progress-fill,
+  .sx-ob-dot,
+  .sx-ob-fork-edge,
+  .sx-ob-fork-node {
+    transition: none;
   }
 }

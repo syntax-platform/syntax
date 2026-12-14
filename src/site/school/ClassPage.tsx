@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearch } from 'wouter'
 import { m, useReducedMotion } from 'framer-motion'
 import {
   Archive,
@@ -7,6 +8,7 @@ import {
   BadgeCheck,
   Check,
   ChevronDown,
+  Copy,
   Eye,
   EyeOff,
   MoreHorizontal,
@@ -24,6 +26,7 @@ import { Key } from '../ui/key'
 import { MenuItem, MenuPanel } from '../ui/menu'
 import { getDemoClass, getDemoSchool, getDemoTeacher, type ClassWorkItem } from '../v3/demoData'
 import { TeacherAvatar } from '../v3/TeacherAvatar'
+import { ClassBannerPattern } from '../v3/V3Icons'
 import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
 import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
 import type { SyntaxHue } from '../v3/pixelCards/palette'
@@ -65,12 +68,13 @@ interface ResolvedWorkRow {
 
 /**
  * Inside a Class:
- * - Google Classroom-style hero banner with class name, class code, official/community
- *   standing badge, teacher portrait and name, Update button when pending, and three-dots menu.
- * - Opens on STREAM first: teacher announcements with avatar, timestamp, message, and
- *   attached lessons as raised 3D buttons.
- * - CLASSWORK: clean topic-sorted list (not Brilliant shelves) with quick topic filter,
- *   Hide Completed toggle, green Completed badges, and an Archived Work dropdown at the bottom.
+ * - Clean classroom banner with bespoke subject pattern, one-tap copyable
+ *   class code pill, teacher portrait and standing badge, Update action, and menu.
+ * - Centered Stream | Classwork switcher right below the banner.
+ * - Opens on centered STREAM first: teacher announcements newest first with
+ *   clear Done vs Active hierarchy and crisp 3D lesson attachments.
+ * - Centered CLASSWORK: topic filter bar + Hide Completed toggle, clean topic
+ *   sections, and Archived Work collapsed in a dropdown at the bottom.
  */
 export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPageProps) {
   const { resolved } = useColorMode()
@@ -78,6 +82,7 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
   const reduced = Boolean(useReducedMotion())
   const student = useStudentState()
   const { allKnown } = useSiteCourses()
+  const searchString = useSearch()
 
   const baseClass = getDemoClass(classId)
   const override = baseClass ? student.classOverrides[baseClass.id] : undefined
@@ -89,19 +94,34 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
       }
     : null
 
-  const [tab, setTab] = useState<ClassViewTab>('stream')
+  const initialTab: ClassViewTab =
+    new URLSearchParams(searchString).get('tab') === 'classwork' ? 'classwork' : 'stream'
+  const [tab, setTab] = useState<ClassViewTab>(initialTab)
+
+  useEffect(() => {
+    const requested = new URLSearchParams(searchString).get('tab')
+    if (requested === 'classwork') setTab('classwork')
+    else if (requested === 'stream') setTab('stream')
+  }, [searchString])
+
   const [selectedTopicId, setSelectedTopicId] = useState<string>('all')
   const [hideCompleted, setHideCompleted] = useState(false)
   const [archivedOpen, setArchivedOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [standingTipOpen, setStandingTipOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
+  const [copiedCode, setCopiedCode] = useState(false)
   const dotsRef = useRef<HTMLButtonElement>(null)
 
   const coursesById = useMemo(() => new Map(allKnown.map(c => [c.id, c])), [allKnown])
 
   const { activeTopics, archivedRows } = useMemo(() => {
-    if (!cls) return { activeTopics: [] as Array<{ id: string; title: string; rows: ResolvedWorkRow[] }>, archivedRows: [] as ResolvedWorkRow[] }
+    if (!cls) {
+      return {
+        activeTopics: [] as Array<{ id: string; title: string; rows: ResolvedWorkRow[] }>,
+        archivedRows: [] as ResolvedWorkRow[],
+      }
+    }
     const active: Array<{ id: string; title: string; rows: ResolvedWorkRow[] }> = []
     const archived: ResolvedWorkRow[] = []
 
@@ -184,6 +204,15 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
     onNavigate(path)
   }
 
+  const handleCopyCode = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(cls.code).catch(() => {})
+    }
+    setCopiedCode(true)
+    onNotice?.(`Copied class code ${cls.code}`)
+    window.setTimeout(() => setCopiedCode(false), 1800)
+  }
+
   return (
     <m.div
       className="sx-class-page"
@@ -192,11 +221,13 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
       style={{
         ['--class-l' as string]: dark ? pair.dark : pair.light,
       }}
-      initial={reduced ? false : { opacity: 0, y: 12 }}
+      initial={reduced ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: reduced ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
       <header className="sx-class-header" data-testid="class-sticky-header">
+        <ClassBannerPattern colour={cls.colour} className="sx-class-hero-pattern" />
+
         <div className="sx-class-header-left">
           <button
             type="button"
@@ -211,7 +242,20 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
           <div className="sx-class-header-meta">
             <div className="sx-class-title-row">
               <h1 className="sx-class-title">{cls.name}</h1>
-              <span className="sx-class-code-pill">{cls.code}</span>
+              <button
+                type="button"
+                className="sx-class-code-pill"
+                title={`Copy class code ${cls.code}`}
+                aria-label={`Copy class code ${cls.code}`}
+                onClick={handleCopyCode}
+              >
+                <span>{cls.code}</span>
+                {copiedCode ? (
+                  <Check size={12} strokeWidth={2.8} aria-hidden="true" />
+                ) : (
+                  <Copy size={12} strokeWidth={2.2} aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="button"
                 className="sx-class-standing-btn"
@@ -274,15 +318,13 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
               <button
                 ref={dotsRef}
                 type="button"
-                className="sx-key-tool sx-class-more-btn"
+                className="sx-class-header-more-btn"
                 aria-label={`More options for ${cls.name}`}
                 aria-expanded={menuOpen}
                 data-testid="class-more-btn"
                 onClick={() => setMenuOpen(o => !o)}
               >
-                <span>
-                  <MoreHorizontal size={18} strokeWidth={2.2} aria-hidden="true" />
-                </span>
+                <MoreHorizontal size={18} strokeWidth={2.3} aria-hidden="true" />
               </button>
 
               {menuOpen && (
@@ -349,12 +391,28 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
         <section className="sx-stream-feed" aria-label="Class Stream" data-testid="class-stream">
           {cls.stream.map(post => {
             const author = getDemoTeacher(post.authorId ?? cls.teacherId)
-            const attachments =
+            const rawAttachments =
               post.attachments && post.attachments.length > 0
                 ? post.attachments
                 : [{ courseId: post.courseId, lessonId: post.lessonId }]
+
+            const resolvedAtts = rawAttachments.map(att => {
+              const course = coursesById.get(att.courseId)
+              const doneSteps = course ? finishedLessonCount(course) : 0
+              const totalSteps = course?.lessons.length ?? 0
+              const completed = totalSteps > 0 && doneSteps >= totalSteps
+              return { att, course, doneSteps, totalSteps, completed }
+            })
+
+            const allDone = resolvedAtts.length > 0 && resolvedAtts.every(item => item.completed)
+            const isSingle = resolvedAtts.length === 1
+
             return (
-              <article key={post.id} className="sx-stream-post" data-testid={`stream-post-${post.id}`}>
+              <article
+                key={post.id}
+                className={`sx-stream-post${allDone ? ' is-all-done' : ''}`}
+                data-testid={`stream-post-${post.id}`}
+              >
                 <div className="sx-stream-post-head">
                   <TeacherAvatar avatar={author.avatar} name={author.name} size={40} />
                   <div className="sx-stream-post-author-meta">
@@ -366,23 +424,28 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
                     </span>
                     <span className="sx-stream-post-when">{post.when}</span>
                   </div>
+
+                  {allDone && (
+                    <span className="sx-stream-post-done-chip" aria-label="All lessons done">
+                      <Check size={13} strokeWidth={3} aria-hidden="true" />
+                      <span>Done</span>
+                    </span>
+                  )}
                 </div>
 
                 <p className="sx-stream-post-body">{post.text}</p>
 
-                <div className="sx-stream-attachments">
-                  {attachments.map((att, idx) => {
-                    const course = coursesById.get(att.courseId)
+                <div className={`sx-stream-attachments${isSingle ? ' is-single' : ''}`}>
+                  {resolvedAtts.map(({ att, course, doneSteps, totalSteps, completed }, idx) => {
                     const label = att.label ?? course?.name ?? 'Open Lesson'
                     const hue = (course?.cover.hue ?? cls.colour) as SyntaxHue
-                    const doneSteps = course ? finishedLessonCount(course) : 0
-                    const totalSteps = course?.lessons.length ?? 0
-                    const completed = totalSteps > 0 && doneSteps >= totalSteps
+                    const stepPct = totalSteps > 0 ? Math.round((doneSteps / totalSteps) * 100) : 0
+                    const started = doneSteps > 0 && !completed
                     return (
                       <button
                         key={`${post.id}-${att.courseId}-${idx}`}
                         type="button"
-                        className={`sx-key-choice sx-stream-attachment${completed ? ' is-completed' : ''}`}
+                        className={`sx-key-choice sx-stream-attachment${completed ? ' is-completed' : ''}${isSingle ? ' is-single' : ''}`}
                         data-testid={idx === 0 ? `stream-item-${post.id}` : `stream-item-${post.id}-${idx}`}
                         onClick={() => openLessonPath(att.courseId, att.lessonId)}
                       >
@@ -394,26 +457,38 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
                             staticOnly={true}
                             className="sx-course-pixel-canvas"
                           />
+                          {completed && (
+                            <span className="sx-att-thumb-check">
+                              <Check size={12} strokeWidth={3.2} />
+                            </span>
+                          )}
                         </span>
+
                         <span className="sx-stream-att-copy">
                           <span className="sx-stream-att-title">{label}</span>
-                          <span className="sx-stream-att-meta">
-                            {completed
-                              ? 'Completed'
-                              : doneSteps > 0
-                                ? `${doneSteps} of ${totalSteps} Steps Done`
-                                : totalSteps > 0
-                                  ? `${totalSteps} Interactive Steps`
-                                  : 'Interactive Lesson'}
-                          </span>
+                          {completed ? (
+                            <span className="sx-stream-att-meta is-done">Done · Review</span>
+                          ) : started ? (
+                            <span className="sx-stream-att-progress">
+                              <span className="sx-mini-bar" aria-hidden="true">
+                                <span className="sx-mini-bar-fill" style={{ width: `${stepPct}%` }} />
+                              </span>
+                              <span className="sx-stream-att-meta">
+                                {doneSteps} of {totalSteps} Steps
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="sx-stream-att-meta">
+                              {totalSteps > 0 ? `${totalSteps} Interactive Steps` : 'Interactive Lesson'}
+                            </span>
+                          )}
                         </span>
-                        {completed ? (
-                          <span className="sx-cw-done-badge" aria-label="Completed">
-                            <Check size={14} strokeWidth={3} aria-hidden="true" />
-                            <span>Done</span>
+
+                        {!completed && (
+                          <span className="sx-stream-att-action">
+                            <span>{started ? 'Continue' : 'Start'}</span>
+                            <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" />
                           </span>
-                        ) : (
-                          <ArrowRight size={17} strokeWidth={2.3} className="sx-stream-att-go" aria-hidden="true" />
                         )}
                       </button>
                     )
@@ -477,51 +552,78 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
             </div>
           ) : (
             <div className="sx-cw-topics">
-              {visibleTopics.map(topic => (
-                <section key={topic.id} className="sx-cw-topic" aria-label={topic.title} data-testid={`cw-topic-${topic.id}`}>
-                  <div className="sx-cw-topic-head">
-                    <h2 className="sx-cw-topic-title">{topic.title}</h2>
-                  </div>
+              {visibleTopics.map(topic => {
+                const topicDone = topic.rows.filter(r => r.completed).length
+                return (
+                  <section key={topic.id} className="sx-cw-topic" aria-label={topic.title} data-testid={`cw-topic-${topic.id}`}>
+                    <div className="sx-cw-topic-head">
+                      <h2 className="sx-cw-topic-title">{topic.title}</h2>
+                      <span className="sx-cw-topic-tally">
+                        {topicDone} of {topic.rows.length} Done
+                      </span>
+                    </div>
 
-                  <div className="sx-cw-list">
-                    {topic.rows.map(row => (
-                      <button
-                        key={row.id}
-                        type="button"
-                        className={`sx-key-choice sx-cw-row${row.completed ? ' is-completed' : ''}`}
-                        data-testid={`class-course-${row.course.id}`}
-                        data-completed={row.completed ? 'true' : undefined}
-                        onClick={() => openLessonPath(row.course.id, row.lessonId)}
-                      >
-                        <span className="sx-cw-thumb" aria-hidden="true">
-                          <PixelSceneCanvas
-                            scene={sceneIdForCourse(row.course.id)}
-                            hue={row.course.cover.hue as SyntaxHue}
-                            dark={dark}
-                            staticOnly={true}
-                            className="sx-course-pixel-canvas"
-                          />
-                        </span>
-                        <span className="sx-cw-row-copy">
-                          <span className="sx-cw-row-name">{row.course.name}</span>
-                          <span className="sx-cw-row-meta">
-                            {row.due && row.due !== 'No Due Date' ? `${row.due} · ${row.posted}` : row.posted}
-                            {row.doneSteps > 0 && !row.completed ? ` · ${row.doneSteps} of ${row.totalSteps} Done` : ''}
-                          </span>
-                        </span>
-                        {row.completed ? (
-                          <span className="sx-cw-done-badge" aria-label="Completed">
-                            <Check size={14} strokeWidth={3} aria-hidden="true" />
-                            <span>Completed</span>
-                          </span>
-                        ) : (
-                          <ArrowRight size={17} strokeWidth={2.2} className="sx-cw-row-go" aria-hidden="true" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              ))}
+                    <div className="sx-cw-list">
+                      {topic.rows.map(row => {
+                        const started = row.doneSteps > 0 && !row.completed
+                        const stepPct = row.totalSteps > 0 ? Math.round((row.doneSteps / row.totalSteps) * 100) : 0
+                        return (
+                          <button
+                            key={row.id}
+                            type="button"
+                            className={`sx-key-choice sx-cw-row${row.completed ? ' is-completed' : ''}`}
+                            data-testid={`class-course-${row.course.id}`}
+                            data-completed={row.completed ? 'true' : undefined}
+                            onClick={() => openLessonPath(row.course.id, row.lessonId)}
+                          >
+                            <span className="sx-cw-thumb" aria-hidden="true">
+                              <PixelSceneCanvas
+                                scene={sceneIdForCourse(row.course.id)}
+                                hue={row.course.cover.hue as SyntaxHue}
+                                dark={dark}
+                                staticOnly={true}
+                                className="sx-course-pixel-canvas"
+                              />
+                              {row.completed && (
+                                <span className="sx-att-thumb-check">
+                                  <Check size={12} strokeWidth={3.2} />
+                                </span>
+                              )}
+                            </span>
+                            <span className="sx-cw-row-copy">
+                              <span className="sx-cw-row-name">{row.course.name}</span>
+                              <span className="sx-cw-row-meta">
+                                {row.due && row.due !== 'No Due Date' ? `${row.due} · ${row.posted}` : row.posted}
+                              </span>
+                              {started && (
+                                <span className="sx-stream-att-progress">
+                                  <span className="sx-mini-bar" aria-hidden="true">
+                                    <span className="sx-mini-bar-fill" style={{ width: `${stepPct}%` }} />
+                                  </span>
+                                  <span className="sx-cw-row-meta">
+                                    {row.doneSteps} of {row.totalSteps} Steps
+                                  </span>
+                                </span>
+                              )}
+                            </span>
+                            {row.completed ? (
+                              <span className="sx-cw-done-badge" aria-label="Completed">
+                                <Check size={14} strokeWidth={3} aria-hidden="true" />
+                                <span>Done</span>
+                              </span>
+                            ) : (
+                              <span className="sx-stream-att-action">
+                                <span>{started ? 'Continue' : 'Start'}</span>
+                                <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" />
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </section>
+                )
+              })}
             </div>
           )}
 
@@ -574,7 +676,7 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
                       {row.completed ? (
                         <span className="sx-cw-done-badge" aria-label="Completed">
                           <Check size={14} strokeWidth={3} aria-hidden="true" />
-                          <span>Completed</span>
+                          <span>Done</span>
                         </span>
                       ) : (
                         <span className="sx-cw-archived-tag">Archived</span>

@@ -185,13 +185,15 @@ describe('the identity piece and its main button', () => {
     vi.restoreAllMocks()
   })
 
-  it('signed out on a build without accounts: full-screen sign-in offers Open the Demo with no Sign Up or Sign In', () => {
+  it('signed out on a build without accounts: full-screen sign-in has no Open the Demo, Sign Up or Sign In, and Dev States enters demo', () => {
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    const block = screen.getByTestId('welcome-not-available')
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
+    expect(screen.queryByTestId('welcome-demo')).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign Up/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
-    fireEvent.click(within(block).getByTestId('welcome-demo'))
+    fireEvent.click(screen.getByTestId('dev-states-trigger'))
+    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
     expect(isDemoActive()).toBe(true)
   })
 

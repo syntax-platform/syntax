@@ -81,8 +81,8 @@ describe('Syntax v3 Section 4: Onboarding three paths and circle join', () => {
     expect(screen.getByTestId('onboarding-class-ea-computing-club')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-classes-done'))
 
-    // Step 6: Start With a Few Courses? Not Now adds nothing
-    expect(await screen.findByText('Start With a Few Courses?')).toBeTruthy()
+    // Step 6: Start With a Few Lessons? Not Now adds nothing
+    expect(await screen.findByText('Start With a Few Lessons?')).toBeTruthy()
     expect(screen.getByTestId('onboarding-starter-sample-orbits-and-gravity')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-starters-skip'))
     expect(readInstalledExtensions()).toEqual([])
@@ -132,7 +132,24 @@ describe('Syntax v3 Section 4: Onboarding three paths and circle join', () => {
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
 
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('friend')
-    expect(screen.getByText('Friend A Shared a Course')).toBeTruthy()
+    expect(screen.getByText('Friend A Shared a Lesson Set')).toBeTruthy()
     expect(screen.getByTestId('onboarding-friend-start')).toBeTruthy()
+  })
+
+  it('keeps the Back button consistently at the top and steps backwards cleanly', async () => {
+    render(wrap(<V3Onboarding entry={{ kind: 'general' }} showSema={false} onFinished={vi.fn()} />))
+    expect(screen.queryByTestId('onboarding-back')).toBeNull()
+    fireEvent.click(screen.getByTestId('onboarding-next'))
+    expect(await screen.findByText('Work It Out Yourself')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-back')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('onboarding-back'))
+    expect(await screen.findByText('Move It and See')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('onboarding-skip'))
+    expect(await screen.findByText('How Do You Want to Learn?')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-back')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('onboarding-back'))
+    expect(await screen.findByText('Earn Your Cards')).toBeTruthy()
   })
 })

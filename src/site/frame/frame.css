@@ -329,7 +329,7 @@
    slides when the course tab comes and goes (useCourseTab). The outline has a
    left end that stays and a right end that slides. */
 .sx-desk-main-nav-group {
-  --tab-move: 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  --tab-move: 300ms cubic-bezier(0.28, 0.84, 0.14, 1);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -350,13 +350,49 @@
   will-change: transform;
 }
 
-.sx-installed-capsule .sx-installed-tab[data-behind='true'] {
+/* When Installed is active alone (no attached lesson bubble), render as one clean raised pill
+   instead of a small pill trapped inside a second border ring. When a lesson opens from
+   Installed, the outer tray opens smoothly behind it. */
+.sx-installed-capsule[data-solo-active='true'] .sx-main-capsule-edge,
+.sx-installed-capsule[data-solo-active='true'] .sx-main-capsule-cap {
+  background-color: var(--sx-pill-bg);
+  border-color: var(--sx-control-border-hover, var(--sx-border));
+}
+
+.sx-installed-capsule[data-solo-active='true'] {
+  box-shadow: var(--sx-shadow-pill);
+}
+
+.sx-installed-capsule[data-solo-active='true'] .sx-capsule-pill {
+  opacity: 0;
+}
+
+.sx-installed-capsule[data-has-tray='true'] .sx-installed-tab[data-behind='true'] {
   color: var(--sx-ink-muted);
-  opacity: 0.78;
+  opacity: 0.74;
+  padding-right: 12px;
+}
+
+.sx-installed-capsule[data-has-tray='true'] .sx-installed-tab[data-behind='true']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: var(--sx-border);
+  opacity: 0.7;
+  pointer-events: none;
 }
 
 @media (hover: hover) {
-  .sx-installed-capsule .sx-installed-tab[data-behind='true']:hover {
+  .sx-installed-capsule:not([data-solo-active='true']):not([data-has-tray='true']):hover .sx-main-capsule-edge,
+  .sx-installed-capsule:not([data-solo-active='true']):not([data-has-tray='true']):hover .sx-main-capsule-cap {
+    background-color: var(--sx-tint-2, var(--sx-tint-1));
+    border-color: var(--sx-control-border-hover, var(--sx-border));
+  }
+
+  .sx-installed-capsule[data-has-tray='true'] .sx-installed-tab[data-behind='true']:hover {
     color: var(--sx-ink);
     opacity: 1;
   }
@@ -380,6 +416,7 @@
   padding: 4px;
   border: 0;
   background: transparent;
+  transition: box-shadow 200ms var(--sx-ease-out);
 }
 
 .sx-main-capsule-outline {
@@ -394,19 +431,26 @@
   position: absolute;
   inset: 0;
   border: 1px solid var(--sx-border);
+  transition:
+    background-color 180ms var(--sx-ease-out),
+    border-color 180ms var(--sx-ease-out);
 }
 
 .sx-main-capsule-edge {
   border-left: 0;
   border-radius: 0 var(--sx-radius-pill) var(--sx-radius-pill) 0;
   background-color: var(--sx-tint-1);
-  transition: transform var(--tab-move);
+  transition:
+    transform var(--tab-move),
+    background-color 180ms var(--sx-ease-out),
+    border-color 180ms var(--sx-ease-out);
 }
 
 .sx-main-capsule[data-ready='true'] .sx-capsule-pill[data-place='measured'] {
   transition:
     transform var(--tab-move),
-    inline-size var(--tab-move);
+    inline-size var(--tab-move),
+    opacity 150ms var(--sx-ease-out);
 }
 
 .sx-main-capsule-cap {
@@ -416,29 +460,94 @@
   border-radius: var(--sx-radius-pill) 0 0 var(--sx-radius-pill);
 }
 
-.sx-tab-item-course {
+.sx-capsule-item.sx-tab-item-course {
+  max-width: 26ch;
+  padding: 0 6px 0 12px;
+  gap: 5px;
+  cursor: default;
   animation: sx-course-tab-in var(--tab-move) backwards;
+}
+
+.sx-capsule-item.sx-tab-item-course:active {
+  transform: none;
+}
+
+.sx-tab-course-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sx-tab-course-link[aria-current='page'] {
+  color: var(--sx-ink);
+  font-weight: 550;
+}
+
+.sx-tab-course-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--dot-l, var(--sx-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dot-l, var(--sx-accent)) 20%, transparent);
+}
+
+:root[data-theme='dark'] .sx-tab-course-dot {
+  background: var(--dot-d, var(--sx-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dot-d, var(--sx-accent)) 24%, transparent);
+}
+
+.sx-tab-course-close {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  transition: background-color 140ms var(--sx-ease-out), color 140ms var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-tab-course-close:hover {
+    background: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-tab-course-close:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 1px;
 }
 
 .sx-tab-item-course[data-leaving] {
   pointer-events: none;
 }
 
-.sx-tab-item-course > .sx-capsule-label {
+.sx-tab-item-course > .sx-tab-course-link {
   transition:
     opacity 110ms linear,
     transform var(--tab-move);
 }
 
-.sx-tab-item-course[data-leaving] > .sx-capsule-label {
+.sx-tab-item-course[data-leaving] > .sx-tab-course-link {
   opacity: 0;
-  transform: translateX(-16px);
+  transform: translateX(-14px);
 }
 
 @keyframes sx-course-tab-in {
   from {
     opacity: 0;
-    transform: translateX(-16px);
+    transform: translateX(-14px);
   }
 }
 
@@ -457,17 +566,14 @@
   .sx-desk-nav-stage,
   .sx-installed-follower,
   .sx-main-capsule-edge,
+  .sx-main-capsule-cap,
   .sx-main-capsule .sx-capsule-pill,
   .sx-main-pill-fade,
   .sx-tab-item-course,
-  .sx-tab-item-course > .sx-capsule-label {
+  .sx-tab-item-course > .sx-tab-course-link {
     animation: none;
     transition: none !important;
   }
-}
-
-.sx-capsule-item.sx-tab-item-course {
-  max-width: 22ch;
 }
 
 .sx-tab-label-course {
@@ -475,7 +581,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 18ch;
+  max-width: 19ch;
 }
 
 
@@ -1155,6 +1261,28 @@
 @media (min-width: 769px) {
   .sx-site-root[data-dev-tools='true'] .sx-site-main:not(.sx-site-main-course):not(.sx-site-main-lesson) {
     padding-bottom: var(--sx-main-bottom, 88px);
+  }
+}
+
+/* Installed split-pane view: lock the outer frame to one viewport height on desktop
+   so the page itself never scrolls and the left/right columns scroll independently. */
+@media (min-width: 768px) {
+  .sx-site-main:has(.sx-keepalive-pane:not([hidden]) .sx-v3-lib.is-split),
+  .sx-site-root[data-dev-tools='true'] .sx-site-main:has(.sx-keepalive-pane:not([hidden]) .sx-v3-lib.is-split) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--sx-bar-height));
+    padding-top: var(--sx-space-5);
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  .sx-keepalive-pane:not([hidden]):has(.sx-v3-lib.is-split) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
 }
 

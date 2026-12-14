@@ -1,8 +1,10 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, User } from 'lucide-react'
+import { ArrowLeft, User, X } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { useAccountMode } from '../account/accountState'
+import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
+import { useSiteCourses } from '../courses'
 import type { SyntaxChannel } from '../core/channel'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
@@ -232,6 +234,7 @@ function DesktopMainNav({
   const installedNavRef = useRef<HTMLElement>(null)
   const installedTrackRef = useRef<HTMLDivElement>(null)
   const student = useStudentState()
+  const { allKnown } = useSiteCourses()
   const joinedSchools = getJoinedSchools(student)
   const isSchoolMode = student.mode === 'school' && joinedSchools.length > 0
   const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
@@ -242,6 +245,11 @@ function DesktopMainNav({
       courseOrigin?.path.startsWith('/installed') || courseOrigin?.path.startsWith('/others'),
     )
   const isCourseFromMain = hasCourseTab && !isCourseFromInstalled
+
+  const courseHue = useMemo(() => {
+    if (!route.courseId) return undefined
+    return allKnown.find(c => c.id === route.courseId)?.cover.hue
+  }, [allKnown, route.courseId])
 
   const pendingKey: DeskMainTabKey | 'installed' | null =
     pendingPath === '/'
@@ -280,7 +288,7 @@ function DesktopMainNav({
 
   const courseInfo =
     hasCourseTab && route.courseId && route.courseName
-      ? { id: route.courseId, name: route.courseName, path: route.cleanPath }
+      ? { id: route.courseId, name: route.courseName, path: route.cleanPath, hue: courseHue }
       : null
 
   const mainCourse = useCourseTab(
@@ -297,7 +305,7 @@ function DesktopMainNav({
   const pill = useSlidingPill<DeskMainTabKey>(isHiddenDesktopBar() ? null : activeMainKey, [navRef, trackRef])
   const registerMainCourse = pill.register('course')
   const mainCourseTabRef = useCallback(
-    (el: HTMLAnchorElement | null) => {
+    (el: HTMLElement | null) => {
       mainCourse.tabRef.current = el
       registerMainCourse(el)
     },
@@ -310,12 +318,15 @@ function DesktopMainNav({
   )
   const registerInstalledCourse = installedPill.register('course')
   const installedCourseTabRef = useCallback(
-    (el: HTMLAnchorElement | null) => {
+    (el: HTMLElement | null) => {
       installedCourse.tabRef.current = el
       registerInstalledCourse(el)
     },
     [installedCourse.tabRef, registerInstalledCourse],
   )
+
+  const installedSoloActive = activeInstalledKey === 'installed' && !installedCourse.tab
+  const mainClosePath = courseOrigin?.path && !courseOrigin.path.startsWith('/course/') ? courseOrigin.path : '/'
 
   const tabs: Array<{ id: DeskMainTabKey; label: string; path: string; mark?: DemoSchool }> = isSchoolMode
     ? [
@@ -393,29 +404,55 @@ function DesktopMainNav({
             )
           })}
 
-          {mainCourse.tab && (
-            <a
-              ref={mainCourseTabRef}
-              href={`#/course/${encodeURIComponent(mainCourse.tab.id)}`}
-              data-nav-tab={mainCourse.open ? 'course' : undefined}
-              data-leaving={mainCourse.open ? undefined : 'true'}
-              aria-hidden={mainCourse.open ? undefined : true}
-              tabIndex={mainCourse.open ? undefined : -1}
-              data-active={activeMainKey === 'course' || undefined}
-              aria-current={activeMainKey === 'course' ? 'page' : undefined}
-              title={mainCourse.tab.name}
-              className="sx-capsule-item sx-tab-item-course"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                  return
-                }
-                event.preventDefault()
-                if (mainCourse.tab) onTabClick(mainCourse.tab.path)
-              }}
-            >
-              <span className="sx-capsule-label sx-tab-label-course">{mainCourse.tab.name}</span>
-            </a>
-          )}
+          {mainCourse.tab && (() => {
+            const pair = mainCourse.tab.hue ? COURSE_HUE_LINE_COLORS[mainCourse.tab.hue] : null
+            return (
+              <div
+                ref={mainCourseTabRef}
+                data-leaving={mainCourse.open ? undefined : 'true'}
+                data-active={activeMainKey === 'course' || undefined}
+                className="sx-capsule-item sx-tab-item-course"
+              >
+                <a
+                  href={`#/course/${encodeURIComponent(mainCourse.tab.id)}`}
+                  data-nav-tab={mainCourse.open ? 'course' : undefined}
+                  aria-hidden={mainCourse.open ? undefined : true}
+                  tabIndex={mainCourse.open ? undefined : -1}
+                  aria-current={activeMainKey === 'course' ? 'page' : undefined}
+                  title={mainCourse.tab.name}
+                  className="sx-tab-course-link"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    if (mainCourse.tab) onTabClick(mainCourse.tab.path)
+                  }}
+                >
+                  {pair && (
+                    <span
+                      className="sx-tab-course-dot"
+                      aria-hidden="true"
+                      style={{ '--dot-l': pair.light, '--dot-d': pair.dark } as CSSProperties}
+                    />
+                  )}
+                  <span className="sx-capsule-label sx-tab-label-course">{mainCourse.tab.name}</span>
+                </a>
+                {mainCourse.open && (
+                  <button
+                    type="button"
+                    className="sx-tab-course-close"
+                    aria-label={`Close ${mainCourse.tab.name}`}
+                    data-testid="course-tab-close"
+                    onClick={event => {
+                      event.stopPropagation()
+                      onTabClick(mainClosePath)
+                    }}
+                  >
+                    <X size={13} strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )
+          })()}
         </div>
       </nav>
 
@@ -427,6 +464,8 @@ function DesktopMainNav({
             aria-label="Installed"
             data-ready={installedPill.ready ? 'true' : undefined}
             data-has-popout={installedCourse.open ? 'true' : undefined}
+            data-has-tray={installedCourse.tab ? 'true' : undefined}
+            data-solo-active={installedSoloActive ? 'true' : undefined}
             onKeyDown={handleTabArrowKeys}
           >
             <span className="sx-main-capsule-outline" aria-hidden="true">
@@ -464,28 +503,56 @@ function DesktopMainNav({
                 </span>
               </a>
 
-              {installedCourse.tab && (
-                <a
-                  ref={installedCourseTabRef}
-                  href={`#/course/${encodeURIComponent(installedCourse.tab.id)}`}
-                  data-nav-tab={installedCourse.open ? 'course' : undefined}
-                  data-leaving={installedCourse.open ? undefined : 'true'}
-                  aria-hidden={installedCourse.open ? undefined : true}
-                  tabIndex={installedCourse.open ? undefined : -1}
-                  data-active={activeInstalledKey === 'course' || undefined}
-                  aria-current={activeInstalledKey === 'course' ? 'page' : undefined}
-                  data-testid="installed-course-tab"
-                  title={installedCourse.tab.name}
-                  className="sx-capsule-item sx-tab-item-course"
-                  onClick={event => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                    event.preventDefault()
-                    if (installedCourse.tab) onTabClick(installedCourse.tab.path)
-                  }}
-                >
-                  <span className="sx-capsule-label sx-tab-label-course">{installedCourse.tab.name}</span>
-                </a>
-              )}
+              {installedCourse.tab && (() => {
+                const pair = installedCourse.tab.hue ? COURSE_HUE_LINE_COLORS[installedCourse.tab.hue] : null
+                return (
+                  <div
+                    ref={installedCourseTabRef}
+                    data-leaving={installedCourse.open ? undefined : 'true'}
+                    data-active={activeInstalledKey === 'course' || undefined}
+                    data-testid="installed-course-tab"
+                    className="sx-capsule-item sx-tab-item-course"
+                  >
+                    <a
+                      href={`#/course/${encodeURIComponent(installedCourse.tab.id)}`}
+                      data-nav-tab={installedCourse.open ? 'course' : undefined}
+                      aria-hidden={installedCourse.open ? undefined : true}
+                      tabIndex={installedCourse.open ? undefined : -1}
+                      aria-current={activeInstalledKey === 'course' ? 'page' : undefined}
+                      title={installedCourse.tab.name}
+                      className="sx-tab-course-link"
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        if (installedCourse.tab) onTabClick(installedCourse.tab.path)
+                      }}
+                    >
+                      {pair && (
+                        <span
+                          className="sx-tab-course-dot"
+                          aria-hidden="true"
+                          style={{ '--dot-l': pair.light, '--dot-d': pair.dark } as CSSProperties}
+                        />
+                      )}
+                      <span className="sx-capsule-label sx-tab-label-course">{installedCourse.tab.name}</span>
+                    </a>
+                    {installedCourse.open && (
+                      <button
+                        type="button"
+                        className="sx-tab-course-close"
+                        aria-label={`Close ${installedCourse.tab.name}`}
+                        data-testid="installed-course-close"
+                        onClick={event => {
+                          event.stopPropagation()
+                          onTabClick('/installed')
+                        }}
+                      >
+                        <X size={13} strokeWidth={2.5} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )
+              })()}
             </div>
           </nav>
         </div>

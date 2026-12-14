@@ -1,16 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import type { CourseCoverHue } from '../library/libraryModel'
 
 export interface CourseTab {
   id: string
   name: string
   path: string
+  hue?: CourseCoverHue
 }
 
 export interface CourseTabMotion {
   /** The lesson/course tab to draw, which stays mounted while sliding shut. */
   tab: CourseTab | null
   open: boolean
-  tabRef: RefObject<HTMLAnchorElement | null>
+  tabRef: RefObject<HTMLElement | null>
   /** The capsule's outline. It slides by the pop-out tab's width so the capsule grows and shrinks smoothly. */
   outlineRef: RefObject<HTMLSpanElement | null>
   /**
@@ -21,8 +23,8 @@ export interface CourseTabMotion {
   followerRef: RefObject<HTMLDivElement | null>
 }
 
-/** Slightly longer than --tab-move (320ms) in frame.css so unmount happens only after the slide settles. */
-const GONE_AFTER_MS = 350
+/** Slightly longer than --tab-move (300ms) in frame.css so unmount happens only after the slide settles. */
+const GONE_AFTER_MS = 330
 
 /**
  * Drives a pop-out lesson tab inside a capsule with pure GPU transforms.
@@ -32,7 +34,7 @@ const GONE_AFTER_MS = 350
 export function useCourseTab(current: CourseTab | null, wanted: boolean, reducedMotion: boolean): CourseTabMotion {
   const open = current !== null && wanted
   const [kept, setKept] = useState<CourseTab | null>(current)
-  const tabRef = useRef<HTMLAnchorElement | null>(null)
+  const tabRef = useRef<HTMLElement | null>(null)
   const outlineRef = useRef<HTMLSpanElement | null>(null)
   const followerRef = useRef<HTMLDivElement | null>(null)
   const wasThere = useRef(open)
@@ -46,7 +48,7 @@ export function useCourseTab(current: CourseTab | null, wanted: boolean, reduced
     const timer = window.setTimeout(() => setKept(null), reducedMotion ? 0 : GONE_AFTER_MS)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, current?.id, current?.name, current?.path, reducedMotion])
+  }, [open, current?.id, current?.name, current?.path, current?.hue, reducedMotion])
 
   const there = tab !== null
   const [slideTo, setSlideTo] = useState({ left: 0 })

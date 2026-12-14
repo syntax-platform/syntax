@@ -1,5 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight, Check, MoreHorizontal, Trash2 } from 'lucide-react'
+import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import type { CourseCoverHue } from '../library/libraryModel'
 import { useColorMode } from '../core/theme/colorMode'
 import { MenuItem, MenuPanel } from '../ui/menu'
@@ -24,7 +25,7 @@ export interface CourseTileProps {
 }
 
 /**
- * A lesson as one raised 3D button: its pixel artwork, its name, and progress.
+ * A lesson as one raised 3D button: its pixel artwork, its name, and visual progress.
  * Optionally hosts a compact three-dot menu so learners can manage installed lessons in place.
  */
 export function CourseTile({
@@ -42,6 +43,9 @@ export function CourseTile({
   const [menuOpen, setMenuOpen] = useState(false)
   const dotsRef = useRef<HTMLButtonElement>(null)
   const finished = total > 0 && done >= total
+  const started = done > 0 && !finished
+  const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0
+  const pair = COURSE_HUE_LINE_COLORS[hue]
 
   const button = (
     <button
@@ -49,6 +53,7 @@ export function CourseTile({
       className={`sx-key-choice sx-course-tile${finished ? ' is-finished' : ''}${onRemove ? ' has-manage' : ''}`}
       data-testid={testId}
       data-course-id={id}
+      style={{ '--tile-hue-l': pair.light, '--tile-hue-d': pair.dark } as CSSProperties}
       onClick={onOpen}
     >
       <span className="sx-course-tile-thumb" aria-hidden="true">
@@ -62,14 +67,21 @@ export function CourseTile({
       </span>
       <span className="sx-course-tile-copy">
         <span className="sx-course-tile-name">{name}</span>
-        <span className="sx-course-tile-meta">
-          {finished ? 'Completed' : done > 0 ? `${done} of ${total} Steps` : `${total} Steps`}
+        <span className="sx-course-tile-meta-row">
+          <span className={`sx-course-tile-meta${finished ? ' is-done' : ''}`}>
+            {finished ? 'Completed' : started ? `${done} of ${total} Steps` : `${total} Steps`}
+          </span>
+          {started && (
+            <span className="sx-course-tile-bar" aria-hidden="true">
+              <span className="sx-course-tile-bar-fill" style={{ width: `${pct}%` }} />
+            </span>
+          )}
         </span>
       </span>
       {extra}
       {finished && (
         <span className="sx-course-tile-done" aria-label="Completed">
-          <Check size={14} strokeWidth={3} aria-hidden="true" />
+          <Check size={13} strokeWidth={3} aria-hidden="true" />
         </span>
       )}
     </button>

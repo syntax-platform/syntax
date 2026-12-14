@@ -172,6 +172,34 @@ describe('Settings, Classes (/settings/classes)', () => {
     expect(getStudentState().joinedClassIds).not.toContain('ea-math-10')
     expect(screen.queryByTestId('settings-class-ea-math-10')).toBeNull()
   })
+
+  it('joins a class by class code with teacher preview and confirmation, and opens Add a Class sheet', () => {
+    resetStudentStoreForTest({
+      onboardingDone: true,
+      mode: 'school',
+      joinedSchoolIds: ['study-academy'],
+      gradesBySchool: { 'study-academy': 'Grade 10' },
+      joinedClassIds: ['ea-math-10'],
+    })
+    openSettings('/settings/classes')
+
+    // Quick join by class code on Settings > Classes
+    fireEvent.change(screen.getByTestId('settings-quick-code-input'), { target: { value: 'LAB-204' } })
+    expect(screen.getByTestId('settings-quick-code-preview').textContent).toContain('Evening Problem Lab')
+    expect(screen.getByTestId('settings-quick-code-preview').textContent).toContain('Teacher C')
+    fireEvent.click(screen.getByTestId('settings-quick-code-join'))
+    expect(getStudentState().joinedClassIds).toContain('et-stem-prep')
+
+    // Add a Class sheet: join another class via Class Code with confirmation view
+    fireEvent.click(screen.getByTestId('settings-add-class'))
+    expect(screen.getByTestId('add-class-sheet')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('add-class-sample-WAVE-10B'))
+    expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Science')
+    expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Teacher B')
+    fireEvent.click(screen.getByTestId('add-class-code-join'))
+    expect(screen.getByTestId('add-class-confirmed').textContent).toContain('Science')
+    expect(getStudentState().joinedClassIds).toContain('ea-science-10')
+  })
 })
 
 describe('Settings, Courses (/settings/courses)', () => {
@@ -260,6 +288,29 @@ describe('Settings, Courses (/settings/courses)', () => {
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
     expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(false)
     expect(screen.queryByTestId('extension-row-curves-local')).toBeNull()
+  })
+
+  it('reorders installed lessons with Move Up and Move Down and persists the order', () => {
+    openSettings('/settings/courses')
+    fireEvent.click(screen.getByTestId('settings-get-starters'))
+
+    const rowIds = () =>
+      Array.from(screen.getByTestId('page-extensions').querySelectorAll('[data-testid^="extension-row-"]')).map(el =>
+        el.getAttribute('data-testid')!.replace('extension-row-', ''),
+      )
+
+    const before = rowIds()
+    expect(before.length).toBe(3)
+    const first = before[0]!
+    const second = before[1]!
+
+    fireEvent.click(screen.getByTestId(`installed-move-down-${first}`))
+    expect(rowIds().slice(0, 2)).toEqual([second, first])
+
+    // Order survives reload
+    cleanup()
+    openSettings('/settings/courses')
+    expect(rowIds().slice(0, 2)).toEqual([second, first])
   })
 })
 
