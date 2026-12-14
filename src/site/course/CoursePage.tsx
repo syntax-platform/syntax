@@ -3,6 +3,7 @@ import { coursePageHue } from '../components/courseColors'
 import {
   installSiteExtension,
   markLeftLibrary,
+  readInstalledExtensions,
   recordCourseProgressOpened,
   removeSiteExtension,
   setSiteExtensionEnabled,
@@ -147,6 +148,35 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
     }
   }
 
+  const handleToggleEnabled = (nextEnabled: boolean) => {
+    setSiteExtensionEnabled(course.id, nextEnabled)
+    logInfo(
+      'extensions',
+      nextEnabled ? 'extensions.turned_on' : 'extensions.turned_off',
+      `${course.name} turned ${nextEnabled ? 'on' : 'off'}.`,
+      { kind: 'course', source: 'course-page' },
+      { id: course.id },
+    )
+    onNotice?.(nextEnabled ? `${course.name} is on` : `${course.name} is off`)
+  }
+
+  const handleJumpToCurrent = () => {
+    const current = document.querySelector<HTMLElement>(
+      '[data-testid="page-course"] :is([aria-current="step"], .is-earned)',
+    )
+    if (!current) return
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    current.scrollIntoView({
+      block: 'center',
+      inline: 'nearest',
+      behavior: reduced ? ('instant' as ScrollBehavior) : 'smooth',
+    })
+    current.focus({ preventScroll: true })
+  }
+
   const handleAddToLibrary = () => {
     if (!addToDevice('course-menu')) return
     const first = reading.next ?? (reading.lessons[0] ? { lessonId: reading.lessons[0].id } : null)
@@ -188,6 +218,7 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
     : null
   // A turned-off course keeps its lessons closed until it is turned on, so its button is in the panel.
   const showLessons = reading.lessons.length > 0 && reading.standing !== 'turned-off'
+  const canToggleEnabled = owned && readInstalledExtensions().some(record => record.id === course.id)
   const { Lessons, look, buttonInPanel } = LAYOUTS[layout]
 
   const style = {
@@ -211,14 +242,18 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
         cover={cover}
         reading={reading}
         owned={owned}
+        enabled={course.enabled}
+        canToggleEnabled={canToggleEnabled}
         look={showLessons ? look : 'panel'}
         primary={buttonInPanel || !showLessons ? primary : null}
+        onJumpToCurrent={handleJumpToCurrent}
         onAgain={() => {
           const first = reading.lessons[0]
           if (first) openLesson(first.id, 'course-again')
         }}
         onBackToLibrary={() => onNavigate('/library')}
         onAddToLibrary={handleAddToLibrary}
+        onToggleEnabled={handleToggleEnabled}
         onRemove={() => setRemoveOpen(true)}
       />
       {showLessons && (

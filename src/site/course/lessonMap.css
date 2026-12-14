@@ -204,10 +204,10 @@
   align-items: center;
   gap: 14px;
   padding: 12px 14px 12px 12px;
-  border: 2px solid var(--sx-border);
+  border: 2px solid var(--sx-tile-line);
   border-radius: 24px;
-  background: var(--sx-bg);
-  box-shadow: var(--sx-shadow-float);
+  background: var(--sx-tile-face);
+  box-shadow: 0 4px 0 var(--sx-tile-side), var(--sx-shadow-float);
   overflow-wrap: anywhere;
 }
 .sx-cp-dock::before,

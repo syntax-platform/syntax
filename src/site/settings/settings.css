@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Syntax Settings Area Styles (Slice 6: Settings, Extensions, Add)
-   Uses Slice 1 tokens and the shared capsule strictly.
-   One surface, depth from tints, zero shadows at rest, calm left alignment.
+   Settings, Courses and Tools, and Add Styles
+   Thick tabs (Island), raised 3D buttons and tiles from ui/key, calm spacing,
+   light and dark first class, zero horizontal overflow down to 320px.
    ========================================================================== */
 
 .sx-set-page {
@@ -13,7 +13,7 @@
 }
 
 .sx-set-page-narrow {
-  max-width: 900px;
+  max-width: 100%;
 }
 
 .sx-set-num {
@@ -21,19 +21,19 @@
 }
 
 /* --------------------------------------------------------------------------
-   Title line
+   Page headers
    -------------------------------------------------------------------------- */
+.sx-set-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .sx-set-title-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--sx-space-3);
-}
-
-.sx-set-section-head {
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-2);
 }
 
 .sx-set-title {
@@ -45,8 +45,22 @@
   color: var(--sx-ink);
 }
 
+.sx-set-subtitle {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
 .sx-set-saved-note {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-1);
   font-size: var(--sx-text-meta);
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
   opacity: 0;
@@ -57,93 +71,32 @@
   opacity: 1;
 }
 
-.sx-set-title-actions {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  align-self: center;
-}
-
-.sx-set-quiet-choice {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sx-space-2);
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-control-border);
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-set-quiet-choice:not(:disabled):hover {
-    background-color: var(--sx-tint-1);
-    border-color: var(--sx-control-border);
-  }
-}
-
-.sx-set-quiet-choice:disabled {
-  color: var(--sx-ink-subtle);
-  border-color: var(--sx-border);
-  background-color: var(--sx-tint-1);
-  opacity: 0.65;
-  cursor: default;
-}
-
-/* Add page search row: 24px below the bar (main has 32px desk / 24px phone) */
-.sx-add-search-row {
-  margin-top: -8px;
-  display: none;
-  align-items: center;
-  min-width: 0;
-}
-
-.sx-add-search-row .sx-search-field-shell {
-  width: min(420px, 100%);
-  min-width: 0;
-}
-
-.sx-add-search-row .sx-search-wrap {
-  width: 100%;
-  height: 44px;
-  border-radius: var(--sx-radius-md);
-  border-color: var(--sx-ink-subtle);
-}
-
-.sx-add-search-row .sx-search-wrap:focus-within {
-  border-color: var(--sx-accent);
-}
-
 /* --------------------------------------------------------------------------
-   Settings sections and rows (no wrapping boxes, calm hairline dividers)
+   Settings Thick tabs and internal rows
    -------------------------------------------------------------------------- */
-.sx-set-section {
+.sx-set-island {
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-3);
+  gap: var(--sx-space-6);
   min-width: 0;
 }
 
-.sx-set-section-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  letter-spacing: -0.015em;
-  color: var(--sx-ink);
-}
-
-.sx-set-list {
+.sx-set-group {
   display: flex;
   flex-direction: column;
+}
+
+.sx-set-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  padding-bottom: var(--sx-space-6);
+}
+
+.sx-set-block-divided {
+  padding-top: var(--sx-space-6);
+  padding-bottom: 0;
+  border-top: 1px solid var(--sx-border);
 }
 
 .sx-set-row {
@@ -153,22 +106,32 @@
   gap: var(--sx-space-6);
   padding: var(--sx-space-4) 0;
   border-top: 1px solid var(--sx-border);
+  min-width: 0;
 }
 
 .sx-set-row:last-child {
-  border-bottom: 1px solid var(--sx-border);
+  padding-bottom: 0;
+}
+
+.sx-set-reset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-6);
+  min-width: 0;
 }
 
 .sx-set-row-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .sx-set-row-label {
+  margin: 0;
   font-size: var(--sx-text-item);
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
 }
@@ -181,7 +144,7 @@
 }
 
 .sx-set-row-reason {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-subtle);
@@ -195,90 +158,115 @@
 }
 
 .sx-set-row-control-pair {
-  gap: var(--sx-space-2);
+  gap: var(--sx-space-3);
+  flex-wrap: wrap;
 }
 
-.sx-set-page .sx-btn-outline {
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-control-border);
-}
-
-.sx-set-page .sx-btn-quiet {
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-3);
-  border-radius: var(--sx-radius-md);
-}
-
-.sx-set-reset-inline {
+.sx-set-choice-pair {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-3);
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
+  gap: var(--sx-space-2);
+  flex-wrap: wrap;
+}
+
+/* Color mode visual 3D tiles */
+.sx-set-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sx-space-4);
+}
+
+.sx-set-mode-tile {
+  position: relative;
+}
+
+.sx-set-mode-art {
+  display: block;
+  width: 100%;
+  max-width: 164px;
+  height: auto;
+  aspect-ratio: 132 / 68;
+  border-radius: 10px;
+}
+
+.sx-set-tile-tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+}
+
+/* Course page layout visual 3D tiles (when open) */
+.sx-set-layout-options {
+  --sx-set-layout-warm: color-mix(in srgb, var(--sx-accent) 22%, var(--sx-bg));
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--sx-space-3);
+}
+
+.sx-set-layout-tile svg {
+  display: block;
+  width: 100%;
+  height: 58px;
+  color: var(--sx-accent);
+}
+
+.sx-set-layout-tile small {
   color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
+  font-size: 12px;
   font-weight: 500;
-  cursor: pointer;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .sx-set-reset-inline:not(:disabled):hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-}
-
-.sx-set-reset-inline:disabled {
-  color: var(--sx-ink-subtle);
-  opacity: 0.65;
-  cursor: default;
-}
-
-.sx-set-page .sx-btn-outline:disabled {
-  color: var(--sx-ink-subtle);
-  border-color: var(--sx-border);
-  background-color: var(--sx-tint-1);
-  opacity: 0.65;
-  cursor: default;
-}
-
-/* Sema customization area: live Sema beside the three pickers */
-.sx-set-sema-layout {
-  display: flex;
-  align-items: flex-start;
+/* Sema studio layout */
+.sx-set-sema-studio {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  align-items: start;
   gap: var(--sx-space-6);
-  padding: var(--sx-space-4) 0;
+  padding-top: var(--sx-space-6);
   border-top: 1px solid var(--sx-border);
-  border-bottom: 1px solid var(--sx-border);
   min-width: 0;
 }
 
+.sx-set-sema-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sx-space-2);
+}
+
 .sx-settings-sema-stage {
-  width: 204px;
+  width: 100%;
   min-height: 244px;
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--sx-radius-md);
+  border-radius: 18px;
+  border: 2px solid var(--sx-tab-line);
   background-color: var(--sx-tint-1);
   padding: var(--sx-space-3) var(--sx-space-3) var(--sx-space-4);
 }
 
+.sx-set-sema-caption {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  text-align: center;
+}
+
 .sx-set-sema-controls {
-  flex: 1 1 auto;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-4);
+  gap: var(--sx-space-6);
+  min-width: 0;
 }
 
 .sx-set-sema-row {
@@ -288,49 +276,17 @@
   gap: var(--sx-space-2);
   min-width: 0;
   width: 100%;
-  max-width: 100%;
 }
 
-/* Labelled select picker for long option lists (C45: Sema expression) */
-.sx-set-select-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: min(260px, 100%);
-}
-
-.sx-set-select {
+.sx-set-choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
   width: 100%;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 38px 0 var(--sx-space-3);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-ink-subtle);
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  font-family: inherit;
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-set-select:hover {
-    background-color: var(--sx-tint-1);
-  }
-}
-
-.sx-set-select-chevron {
-  position: absolute;
-  right: var(--sx-space-3);
-  pointer-events: none;
-  color: var(--sx-ink-muted);
 }
 
 /* --------------------------------------------------------------------------
-   Extensions and Add item lists
+   Courses and Tools (/settings/extensions)
    -------------------------------------------------------------------------- */
 .sx-item-list {
   list-style: none;
@@ -350,8 +306,13 @@
   min-width: 0;
 }
 
+.sx-item-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .sx-item-row:last-child {
-  border-bottom: 1px solid var(--sx-border);
+  padding-bottom: 0;
 }
 
 .sx-item-main {
@@ -363,17 +324,11 @@
 }
 
 .sx-item-thumb-ext {
-  width: 64px;
+  width: 68px;
   flex-shrink: 0;
 }
 
-.sx-item-thumb-add {
-  width: 88px;
-  flex-shrink: 0;
-}
-
-.sx-item-thumb-ext .sx-lib-cover,
-.sx-item-thumb-add .sx-lib-cover {
+.sx-item-thumb-ext .sx-lib-cover {
   border-radius: var(--sx-radius-sm);
 }
 
@@ -392,20 +347,6 @@
 
 .sx-tool-icon-tile.is-muted {
   opacity: 0.5;
-}
-
-.sx-tool-icon-svg {
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sx-tool-icon-svg svg {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 
 .sx-item-text {
@@ -439,8 +380,6 @@
   flex-shrink: 0;
 }
 
-/* Turned-off extension (C30, C38): greyscale + 55% opacity on icon (80% on hover/focus),
-   AA-safe neutral muted ink on text, explicit Off label, switch off. */
 .sx-item-row[data-extension-enabled='false'] .sx-item-thumb-ext {
   opacity: 0.55;
   filter: grayscale(1);
@@ -489,59 +428,11 @@
   color: var(--sx-ink-muted);
 }
 
-/* Extension on/off switch (C38): 44px hit box, 3:1 off-track outline, compositor thumb */
-.sx-ext-switch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 2px;
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  cursor: pointer;
-}
-
-.sx-ext-switch-track {
-  position: relative;
-  display: inline-block;
-  width: 40px;
-  height: 24px;
-  border-radius: var(--sx-radius-pill);
-  border: 1.5px solid var(--sx-ink-subtle);
-  background-color: var(--sx-tint-2);
-}
-
-.sx-ext-switch[aria-checked='true'] .sx-ext-switch-track {
-  border-color: var(--sx-accent);
-  background-color: var(--sx-accent);
-}
-
-.sx-ext-switch-thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 17px;
-  height: 17px;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-bg);
-  border: 1px solid var(--sx-border-strong);
-  transform: translateX(0);
-  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-ext-switch[aria-checked='true'] .sx-ext-switch-thumb {
-  transform: translateX(16px);
-  border-color: transparent;
-  background-color: var(--sx-accent-ink);
-}
-
 .sx-item-title-link,
 .sx-item-title {
   margin: 0;
   font-size: var(--sx-text-item);
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
   overflow: hidden;
@@ -569,69 +460,15 @@
 }
 
 .sx-item-meta.is-broken {
-  color: var(--sx-ink);
+  color: var(--sx-danger-ink);
+  font-weight: 500;
 }
 
 .sx-item-actions {
   display: inline-flex;
   align-items: center;
-  gap: var(--sx-space-2);
+  gap: var(--sx-space-3);
   flex-shrink: 0;
-}
-
-.sx-item-action-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sx-space-2);
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border-strong);
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-item-action-btn:not(:disabled):hover {
-    background-color: var(--sx-tint-1);
-    border-color: var(--sx-control-border);
-  }
-}
-
-.sx-item-action-btn.is-added {
-  border-color: var(--sx-border);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
-}
-
-.sx-item-action-quiet {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-3);
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-item-action-quiet:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
 }
 
 .sx-ext-row-slot {
@@ -647,65 +484,239 @@
   gap: var(--sx-space-2);
 }
 
-/* Add kind filter row */
-.sx-add-filter-row {
+/* --------------------------------------------------------------------------
+   Add Page (/add): Hero header, finder toolbar, and Home-style 3D PressFace tiles
+   -------------------------------------------------------------------------- */
+.sx-add-header {
   display: flex;
-  align-items: center;
-  justify-content: flex-start;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sx-space-4);
 }
 
-/* Loading skeleton rows */
-/* Add as small cards (map 8 "Small card"): the Library's cover, the name, and
-   "Added" once added. Five in a row on a desk, two on a phone, like the Library. */
+.sx-add-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sx-add-import-keys {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+}
+
+.sx-add-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sx-space-3);
+  min-width: 0;
+}
+
+.sx-add-search-row {
+  flex: 1 1 280px;
+  max-width: 420px;
+  min-width: 0;
+  margin-bottom: 4px;
+}
+
+.sx-add-search-row .sx-search-field-shell {
+  width: 100%;
+  min-width: 0;
+}
+
+.sx-add-search-row .sx-search-wrap {
+  width: 100%;
+  height: 44px;
+  border-radius: var(--sx-radius-md);
+  border: 2px solid var(--sx-tile-line);
+  background: var(--sx-tile-face);
+}
+
+.sx-add-search-row .sx-search-wrap:focus-within {
+  border-color: var(--sx-accent);
+}
+
+.sx-add-filter-keys,
+.sx-add-subject-keys {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+}
+
+/* Raised 3D Tile Grid */
 .sx-add-grid {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 2px 0 12px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sx-space-6) var(--sx-space-4);
-}
-
-@media (min-width: 920px) {
-  .sx-add-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1080px) {
-  .sx-add-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 24px 18px;
 }
 
 .sx-add-grid-item {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-2);
 }
 
-/* Room for a two-line name plus "Added", so rows never shift when one is added. */
-.sx-add-card .sx-card-caption {
-  min-height: calc(
-    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
-    var(--sx-space-1) +
-    var(--sx-text-meta) * var(--sx-leading-snug)
-  );
-}
-
-.sx-add-skel-cover {
+/* Home-style raised 3D PressFace tile */
+.sx-add-tile {
+  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
+  --press-face: var(--ground);
+  --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
+  --press-text-left: 18px;
+  --press-lit: 0.7;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
+  height: 236px;
+  border-radius: 22px;
+  color: #ffffff;
+  cursor: pointer;
 }
 
-.sx-add-skel-title {
-  width: 70%;
-  height: 16px;
-  border-radius: 6px;
+:root[data-theme='dark'] .sx-add-tile {
+  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
+  --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
+}
+
+.sx-add-tile > .sx-press-face {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Course tile with 3D object + lit course wall + pattern */
+.sx-add-tile.has-object .sx-add-tile-art {
+  --floor: max(46%, 5.2rem);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: inherit;
+  box-shadow: none;
+  outline: none;
+  background: var(--ground);
+  overflow: hidden;
+}
+
+.sx-add-tile-ground {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--ground-floor) 0 var(--floor, 46%), transparent calc(var(--floor, 46%) + 0.3%)),
+    radial-gradient(90% 90% at 50% 20%, var(--ground-lit), var(--ground));
+}
+
+.sx-add-tile-ground::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--floor, 46%);
+  background: var(--pattern, none) center / cover;
+  opacity: 0.14;
+}
+
+.sx-add-tile-object {
+  position: absolute;
+  inset: 6% 8% auto;
+  width: 84%;
+  height: calc(92% - var(--floor, 46%));
+  object-fit: contain;
+  object-position: 50% 100%;
+  user-select: none;
+}
+
+/* Tool / drawn-cover 3D tile: full-bleed CourseCover art over coloured floor */
+.sx-add-tile.has-cover .sx-add-tile-art.is-cover {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.sx-add-tile.has-cover .sx-add-tile-art.is-cover .sx-lib-cover {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.sx-add-tile-words {
+  position: absolute;
+  z-index: 2;
+  inset: auto 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sx-add-tile-words.is-cover-floor {
+  position: relative;
+  inset: auto;
+  flex: none;
+  padding: 13px 18px 15px;
+  background: var(--ground-floor);
+}
+
+.sx-add-tile-name {
+  display: block;
+  font-size: var(--sx-text-item);
+  line-height: 1.35;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.sx-add-tile :is(.sx-add-tile-name, .sx-press-name-copy) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.sx-add-tile-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: rgb(255 255 255 / 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-add-tile-added {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.22);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Loading skeleton 3D tile */
+.sx-add-skel-tile {
+  width: 100%;
+  height: 236px;
+  border-radius: 22px;
   background-color: var(--sx-tint-1);
+  border: 2px solid var(--sx-tab-line);
 }
 
 /* Look before adding, for a tool */
@@ -716,7 +727,7 @@
 }
 
 .sx-add-tool-look-cover {
-  width: 160px;
+  width: 176px;
 }
 
 .sx-add-tool-look-desc {
@@ -730,14 +741,14 @@
    Centred Message States (empty, offline, failed, nothing found)
    -------------------------------------------------------------------------- */
 .sx-set-state {
-  min-height: 44vh;
+  min-height: 36vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   gap: var(--sx-space-3);
-  padding: var(--sx-space-8) 0;
+  padding: var(--sx-space-8) var(--sx-space-4);
 }
 
 .sx-set-state-art {
@@ -754,7 +765,7 @@
 .sx-set-state-title {
   margin: 0;
   font-size: var(--sx-text-title);
-  font-weight: 400;
+  font-weight: 600;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
   max-width: 32ch;
@@ -765,19 +776,66 @@
   font-size: var(--sx-text-body);
   line-height: var(--sx-leading-body);
   color: var(--sx-ink-muted);
-  max-width: 40ch;
+  max-width: 42ch;
 }
 
 .sx-set-state-actions {
-  margin-top: var(--sx-space-2);
+  margin-top: var(--sx-space-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--sx-space-2);
+  gap: var(--sx-space-3);
 }
 
-/* Import panels: file drop / link field / look-before-adding */
+/* --------------------------------------------------------------------------
+   Import panels: file dropzone / link field / look-before-adding preview
+   -------------------------------------------------------------------------- */
+.sx-set-dialog-body {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-set-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+  margin-top: var(--sx-space-2);
+}
+
+.sx-import-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-6) var(--sx-space-4);
+  border-radius: 18px;
+  border: 2px dashed var(--sx-tile-line);
+  background: var(--sx-tint-1);
+  transition: border-color var(--sx-dur-fast) ease, background-color var(--sx-dur-fast) ease;
+}
+
+.sx-import-dropzone.is-dragging {
+  border-color: var(--sx-accent);
+  background: var(--sx-pick-tint);
+}
+
+.sx-import-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--sx-bg);
+  border: 2px solid var(--sx-tab-line);
+  color: var(--sx-ink);
+}
+
 .sx-import-file-input {
   position: absolute;
   width: 1px;
@@ -792,12 +850,17 @@
   gap: var(--sx-space-3);
 }
 
+.sx-import-link-actions {
+  display: flex;
+  align-items: center;
+}
+
 .sx-import-input {
   width: 100%;
-  height: 44px;
+  height: 46px;
   padding: 0 var(--sx-space-3);
   border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-ink-subtle);
+  border: 2px solid var(--sx-tile-line);
   background-color: var(--sx-tint-1);
   color: var(--sx-ink);
   font-family: inherit;
@@ -813,11 +876,11 @@
   margin: 0;
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
-  padding: var(--sx-space-2) var(--sx-space-3);
+  color: var(--sx-danger-ink);
+  padding: var(--sx-space-3);
   border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
-  border: 1px solid var(--sx-border);
+  background-color: var(--sx-danger-tint);
+  border: 1.5px solid var(--sx-danger-line);
 }
 
 .sx-import-preview {
@@ -825,9 +888,9 @@
   flex-direction: column;
   gap: var(--sx-space-3);
   padding: var(--sx-space-4);
-  border-radius: var(--sx-radius-sm);
+  border-radius: 16px;
   background-color: var(--sx-tint-1);
-  border: 1px solid var(--sx-border);
+  border: 2px solid var(--sx-tab-line);
 }
 
 .sx-import-preview-head {
@@ -837,14 +900,14 @@
 }
 
 .sx-import-preview-thumb {
-  width: 64px;
+  width: 68px;
   flex-shrink: 0;
 }
 
 .sx-import-preview-name {
   margin: 0;
   font-size: var(--sx-text-item);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--sx-ink);
 }
 
@@ -862,63 +925,39 @@
 }
 
 /* --------------------------------------------------------------------------
-   Phone Layout (< 640px)
+   Responsive layout (< 820px and Phone < 640px)
    -------------------------------------------------------------------------- */
+@media (max-width: 819px) {
+  .sx-set-sema-studio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sx-space-4);
+  }
+
+  .sx-settings-sema-stage {
+    min-height: 224px;
+  }
+}
+
 @media (max-width: 639px) {
-  .sx-add-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sx-space-4) var(--sx-space-3);
-  }
-
   .sx-set-page {
-    gap: var(--sx-space-6);
+    gap: var(--sx-space-4);
   }
 
-  .sx-add-search-row {
-    margin-top: 0;
-    display: flex;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .sx-add-search-row .sx-search-field-shell {
-    width: 100%;
-  }
-
-  .sx-add-search-row .sx-search-field-shell.is-phone-collapsed {
-    width: auto;
-    justify-content: flex-start;
-  }
-
-  .sx-add-search-row .sx-search-input {
-    font-size: max(16px, 1rem);
-  }
-
-  .sx-set-select-wrap {
-    width: 100%;
-  }
-
-  .sx-set-select {
-    font-size: max(16px, 1rem);
-  }
-
-  .sx-set-title-row {
+  .sx-set-mode-grid {
     gap: var(--sx-space-2);
   }
 
-  .sx-set-title-actions {
-    width: 100%;
-    margin-left: 0;
-    margin-top: var(--sx-space-2);
+  .sx-set-mode-tile {
+    padding: 10px 8px 9px;
+    font-size: 13px;
   }
 
-  .sx-set-quiet-choice {
-    height: 44px;
-    flex: 1 1 0;
-    justify-content: center;
+  .sx-set-layout-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .sx-set-row {
+  .sx-set-row,
+  .sx-set-reset-row {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--sx-space-3);
@@ -928,23 +967,45 @@
     width: 100%;
   }
 
-  .sx-set-row-control-pair {
-    flex-wrap: wrap;
-  }
-
-  .sx-set-reset-inline {
-    height: 44px;
-  }
-
-  .sx-set-sema-layout {
-    flex-direction: column;
+  .sx-add-header {
     align-items: stretch;
-    gap: var(--sx-space-4);
   }
 
-  .sx-settings-sema-stage {
+  .sx-add-import-keys {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    min-height: 236px;
+  }
+
+  .sx-add-import-keys .sx-key {
+    width: 100%;
+  }
+
+  .sx-add-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+
+  .sx-add-tile,
+  .sx-add-skel-tile {
+    height: 214px;
+    border-radius: 20px;
+  }
+
+  .sx-add-tile {
+    --press-text-left: 14px;
+  }
+
+  .sx-add-tile-words {
+    inset: auto 14px 13px;
+  }
+
+  .sx-add-tile-words.is-cover-floor {
+    padding: 11px 14px 13px;
+  }
+
+  .sx-add-tile-name {
+    font-size: 15px;
   }
 
   .sx-item-row {
@@ -953,68 +1014,18 @@
     gap: var(--sx-space-3);
   }
 
-  .sx-item-row.is-single-action {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--sx-space-3);
-  }
-
-  .sx-item-thumb-add {
-    width: 68px;
-  }
-
   .sx-item-title-link,
   .sx-item-title {
     white-space: normal;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
   }
 
   .sx-item-actions {
     justify-content: flex-start;
     flex-wrap: wrap;
-  }
-
-  /* Extension rows on phone: the switch sits beside the name like a settings
-     toggle; Remove is a quiet link under the text, aligned with it. */
-  .sx-item-row[data-extension-enabled] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--sx-space-3);
-    row-gap: 0;
-  }
-
-  .sx-item-row[data-extension-enabled] .sx-item-actions {
-    display: contents;
-  }
-
-  .sx-item-row[data-extension-enabled] .sx-item-main {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .sx-item-row[data-extension-enabled] .sx-ext-switch,
-  .sx-item-row[data-extension-enabled] .sx-item-action-btn {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .sx-item-row[data-extension-enabled] .sx-ext-row-slot {
-    grid-column: 1 / -1;
-  }
-
-  .sx-item-row[data-extension-enabled] .sx-item-action-quiet {
-    grid-column: 1;
-    justify-self: start;
-    margin-left: calc(64px + var(--sx-space-4));
-    padding-inline: 0;
-  }
-
-  .sx-item-action-btn,
-  .sx-item-action-quiet {
-    height: 44px;
   }
 
   .sx-import-input {
@@ -1025,83 +1036,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-set-saved-note,
   .sx-item-row[data-extension-enabled='false'] .sx-item-thumb-ext,
-  .sx-ext-switch-thumb {
-    transition: none;
-  }
-}
-
-.sx-set-row.sx-set-layout-row {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-}
-
-.sx-set-layout-options {
-  --sx-set-layout-warm: color-mix(in srgb, var(--sx-accent) 22%, var(--sx-bg));
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 12px;
-  margin-top: 14px;
-  margin-bottom: 4px;
-}
-
-.sx-set-layout-options button {
-  --sx-set-layout-edge: var(--sx-border-strong);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 2px solid var(--sx-border-strong);
-  border-radius: 16px;
-  box-shadow: 0 4px 0 var(--sx-set-layout-edge);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  padding: 12px 10px 10px;
-  text-align: center;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 100ms ease-out;
-}
-
-.sx-set-layout-options button[aria-checked='true'] {
-  --sx-set-layout-edge: color-mix(in srgb, var(--sx-accent), #000 32%);
-  border-color: var(--sx-accent);
-}
-
-.sx-set-layout-options button:active {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 var(--sx-set-layout-edge);
-}
-
-.sx-set-layout-options button:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 3px;
-}
-
-.sx-set-layout-options svg {
-  display: block;
-  width: 100%;
-  height: 58px;
-  margin-bottom: 8px;
-  color: var(--sx-accent);
-}
-
-.sx-set-layout-options small {
-  color: var(--sx-ink-muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-@media (width < 560px) {
-  .sx-set-layout-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-set-layout-options button {
+  .sx-import-dropzone {
     transition: none;
   }
 }

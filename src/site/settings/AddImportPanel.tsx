@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Wrench } from 'lucide-react'
+import { FileUp, Link2, Wrench } from 'lucide-react'
 import {
   parseExtensionFile,
   validateExtensionPayload,
@@ -7,6 +7,7 @@ import {
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
 import { logWarn } from '../core/log'
+import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import {
   buildCoverCourseForExtension,
@@ -42,6 +43,7 @@ export function AddImportPanel({
 
   const [linkUrl, setLinkUrl] = useState('')
   const [checking, setChecking] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [previewDraft, setPreviewDraft] = useState<ParsedExtensionDraft | null>(null)
 
@@ -50,6 +52,7 @@ export function AddImportPanel({
     setPreviewDraft(null)
     setLinkUrl('')
     setChecking(false)
+    setDragging(false)
   }, [mode])
 
   const activeMode = mode ?? lastModeRef.current
@@ -129,7 +132,7 @@ export function AddImportPanel({
     <Sheet
       open={Boolean(mode)}
       onClose={onClose}
-      title={activeMode === 'file' ? 'Add from a file' : 'Add from a link'}
+      title={activeMode === 'file' ? 'Add from a File' : 'Add from a Link'}
       description={
         activeMode === 'file'
           ? 'Choose a Syntax course or tool file saved on this device.'
@@ -139,35 +142,51 @@ export function AddImportPanel({
       backdropTestId={mode ? `add-panel-${mode}-backdrop` : undefined}
     >
       {activeMode === 'file' ? (
-        <>
+        <div
+          className={`sx-import-dropzone${dragging ? ' is-dragging' : ''}`}
+          onDragOver={event => {
+            event.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={event => {
+            event.preventDefault()
+            setDragging(false)
+            const dropped = event.dataTransfer.files?.[0] ?? null
+            void handleFileChange(dropped)
+          }}
+        >
+          <span className="sx-import-drop-icon" aria-hidden="true">
+            <FileUp size={22} strokeWidth={2} />
+          </span>
           <p className="sx-set-dialog-body">
             Choose a Syntax course or tool file saved on this device.
           </p>
-          <div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".syntax,.syntaxcourse,.json"
-              className="sx-import-file-input"
-              tabIndex={-1}
-              aria-hidden="true"
-              data-testid="add-file-input"
-              onChange={event => {
-                const file = event.target.files?.[0] ?? null
-                void handleFileChange(file)
-                event.target.value = ''
-              }}
-            />
-            <button
-              type="button"
-              className="sx-btn-outline sx-pressable"
-              data-testid="add-choose-file-btn"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Choose a file
-            </button>
-          </div>
-        </>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".syntax,.syntaxcourse,.json"
+            className="sx-import-file-input"
+            tabIndex={-1}
+            aria-hidden="true"
+            data-testid="add-file-input"
+            onChange={event => {
+              const file = event.target.files?.[0] ?? null
+              void handleFileChange(file)
+              event.target.value = ''
+            }}
+          />
+          <Key
+            tone="ink"
+            size="small"
+            width="words"
+            data-testid="add-choose-file-btn"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <FileUp size={16} strokeWidth={2} aria-hidden="true" />
+            Choose a File
+          </Key>
+        </div>
       ) : (
         <form className="sx-import-link-form" onSubmit={event => void handleCheckLink(event)}>
           <p className="sx-set-dialog-body">
@@ -189,15 +208,18 @@ export function AddImportPanel({
               Needs a connection
             </p>
           ) : (
-            <div>
-              <button
+            <div className="sx-import-link-actions">
+              <Key
                 type="submit"
-                className="sx-btn-outline sx-pressable"
+                tone="ink"
+                size="small"
+                width="words"
                 disabled={checking || !linkUrl.trim()}
                 data-testid="add-check-link-btn"
               >
-                {checking ? 'Checking' : 'Check link'}
-              </button>
+                <Link2 size={16} strokeWidth={2} aria-hidden="true" />
+                {checking ? 'Checking' : 'Check Link'}
+              </Key>
             </div>
           )}
         </form>
@@ -239,32 +261,35 @@ export function AddImportPanel({
           <div className="sx-set-dialog-actions">
             {previewIsCourse ? (
               <>
-                <button
-                  type="button"
-                  className="sx-btn-outline sx-pressable"
+                <Key
+                  tone="quiet"
+                  size="small"
+                  width="words"
                   data-testid="add-import-add-only"
                   onClick={() => handleConfirmAdd(false)}
                 >
                   Add
-                </button>
-                <button
-                  type="button"
-                  className="sx-site-btn-primary sx-pressable"
+                </Key>
+                <Key
+                  tone="ink"
+                  size="small"
+                  width="words"
                   data-testid="add-import-add-start"
                   onClick={() => handleConfirmAdd(true)}
                 >
-                  Add and start
-                </button>
+                  Add and Start
+                </Key>
               </>
             ) : (
-              <button
-                type="button"
-                className="sx-site-btn-primary sx-pressable"
+              <Key
+                tone="ink"
+                size="small"
+                width="words"
                 data-testid="add-import-add-only"
                 onClick={() => handleConfirmAdd(false)}
               >
                 Add
-              </button>
+              </Key>
             )}
           </div>
         </div>

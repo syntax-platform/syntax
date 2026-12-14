@@ -1,19 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FileUp, Link2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Check, FileUp, Link2 } from 'lucide-react'
 import {
   installSiteExtension,
   useSiteCourses,
   type ParsedExtensionDraft,
 } from '../courses'
 import { courseIdToAdd } from '../courses/courseIds'
-import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
+import { coursePageHue } from '../components/courseColors'
+import { CourseCover } from '../components/CourseCover'
 import { SearchField } from '../components/SearchField'
+import { coursePatternUrl } from '../course/coursePattern'
+import { CourseObject, hasCourseObject } from '../course/pictures'
 import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../core/log'
 import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
-import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
+import { Island } from '../ui/island'
+import { dipKey, Key, PressFace, PressName } from '../ui/key'
 import { markHasHadCourse } from '../welcome/welcomeRule'
 import {
   buildAddCatalogEntries,
@@ -47,7 +51,7 @@ export interface AddNoticeAction {
 
 type AddKindFilter = 'all' | 'course' | 'tool'
 
-const KIND_FILTER_CHOICES: readonly CapsuleChoice<AddKindFilter>[] = [
+const KIND_FILTER_OPTIONS: readonly { value: AddKindFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'course', label: 'Courses' },
   { value: 'tool', label: 'Tools' },
@@ -72,6 +76,30 @@ function usePhoneViewport(): boolean {
     return () => mq.removeListener(onChange)
   }, [])
   return phone
+}
+
+function showChoiceEnter(event: KeyboardEvent<HTMLButtonElement>) {
+  if (event.key === 'Enter' && !event.repeat) dipKey(event.currentTarget)
+}
+
+function tileMetaLine(entry: AddCatalogEntry): string {
+  if (entry.kind === 'tool') return 'Tool'
+  const count = entry.lessons?.length ?? 0
+  const parts: string[] = []
+  if (entry.subject) parts.push(entry.subject)
+  if (count > 0) parts.push(`${count} ${count === 1 ? 'Lesson' : 'Lessons'}`)
+  return parts.length > 0 ? parts.join(' · ') : 'Course'
+}
+
+function AddTileGround({ courseId }: { courseId: string }) {
+  const pattern = coursePatternUrl(courseId)
+  return (
+    <span
+      className="sx-add-tile-ground"
+      style={pattern ? ({ '--pattern': pattern } as CSSProperties) : undefined}
+      aria-hidden="true"
+    />
+  )
 }
 
 export function AddPage({
@@ -115,6 +143,7 @@ export function AddPage({
   const searchInBar = usePhoneViewport()
   const [sessionAddedIds, setSessionAddedIds] = useState<Set<string>>(() => new Set())
   const [kindFilter, setKindFilter] = useState<AddKindFilter>('all')
+  const [subjectFilter, setSubjectFilter] = useState<string>('all')
   const [importMode, setImportMode] = useState<AddImportMode>(null)
   // The tool being looked at stays set while its sheet closes, so the sheet never empties mid-slide.
   const [lookEntry, setLookEntry] = useState<AddCatalogEntry | null>(null)
@@ -156,14 +185,27 @@ export function AddPage({
   const hasTools = useMemo(() => allEntries.some(e => e.kind === 'tool'), [allEntries])
   const showKindFilter = !effectiveOffline && effectiveStatus === 'ready' && hasCourses && hasTools
 
+  const subjects = useMemo(() => {
+    const found = new Set<string>()
+    for (const entry of allEntries) {
+      if (entry.kind === 'course' && entry.subject) found.add(entry.subject)
+    }
+    return [...found].sort((a, b) => a.localeCompare(b))
+  }, [allEntries])
+
   const activeKindFilter: AddKindFilter = showKindFilter ? kindFilter : 'all'
+  const showSubjectFilter =
+    !effectiveOffline && effectiveStatus === 'ready' && activeKindFilter !== 'tool' && subjects.length >= 2
+  const activeSubjectFilter = showSubjectFilter ? subjectFilter : 'all'
 
-  const filteredEntries = useMemo(
-    () => filterAddCatalogEntries(allEntries, searchValue, activeKindFilter),
-    [allEntries, searchValue, activeKindFilter],
-  )
+  const filteredEntries = useMemo(() => {
+    const base = filterAddCatalogEntries(allEntries, searchValue, activeKindFilter)
+    if (activeSubjectFilter === 'all') return base
+    return base.filter(entry => entry.subject === activeSubjectFilter)
+  }, [allEntries, searchValue, activeKindFilter, activeSubjectFilter])
 
-  const isNarrowed = searchValue.trim().length > 0 || activeKindFilter !== 'all'
+  const isNarrowed =
+    searchValue.trim().length > 0 || activeKindFilter !== 'all' || activeSubjectFilter !== 'all'
 
   const handleInstallDraft = useCallback(
     (
@@ -217,7 +259,6 @@ export function AddPage({
           onNotice?.(`${draft.name} added`)
           onNavigate(firstLessonPath)
         } else {
-          // Map section 2: the notice after adding carries one action, "Start".
           onNotice?.(`${draft.name} added`, {
             label: 'Start',
             onPress: () => onNavigate(firstLessonPath),
@@ -239,8 +280,6 @@ export function AddPage({
 
   const openEntry = (entry: AddCatalogEntry) => {
     if (entry.kind === 'course') {
-      // Map journey 3: pressing a course on Add opens its Course page, whose lead reads
-      // "Add and start" for a course the person does not have yet.
       logInfo('add', 'add.course_opened', `Opened ${entry.name} from Add.`, { id: entry.id })
       onNavigate(`/course/${encodeURIComponent(entry.id)}`)
       return
@@ -304,156 +343,222 @@ export function AddPage({
 
   return (
     <section className="sx-set-page sx-add-page" data-testid="page-add">
-      {searchInBar ? null : (
-        <div className="sx-add-search-row" data-testid="add-search-row">
-          <SearchField
-            inputRef={addSearchInputRef}
-            value={searchValue}
-            onChange={onSearchChange}
-            mode="add"
-            showShortcutHint={false}
-            onNavigate={onNavigate}
-          />
+      <header className="sx-add-header">
+        <div className="sx-add-header-copy">
+          <div className="sx-set-title-row">
+            <h1 className="sx-set-title">Add</h1>
+            {countText && (
+              <CountMark aria-live="polite" data-testid="add-count">
+                {countText}
+              </CountMark>
+            )}
+          </div>
+          <p className="sx-set-subtitle">
+            Pick a course or tool to open, or bring one from a file or link.
+          </p>
         </div>
-      )}
 
-      <header className="sx-set-title-row">
-        <h1 className="sx-set-title">Add</h1>
-        {countText && (
-          <CountMark
-            aria-live="polite"
-            data-testid="add-count"
-          >
-            {countText}
-          </CountMark>
-        )}
-        <div className="sx-set-title-actions">
-          <button
-            type="button"
-            className="sx-set-quiet-choice sx-pressable"
+        <div className="sx-add-import-keys">
+          <Key
+            tone="quiet"
+            size="small"
+            width="words"
             data-testid="add-from-file-trigger"
             onClick={() => setImportMode('file')}
           >
-            <FileUp size={15} strokeWidth={2} aria-hidden="true" />
-            <span>From a File</span>
-          </button>
-          <button
-            type="button"
-            className="sx-set-quiet-choice sx-pressable"
+            <FileUp size={16} strokeWidth={2} aria-hidden="true" />
+            From a File
+          </Key>
+          <Key
+            tone="quiet"
+            size="small"
+            width="words"
             data-testid="add-from-link-trigger"
             onClick={() => setImportMode('link')}
           >
-            <Link2 size={15} strokeWidth={2} aria-hidden="true" />
-            <span>From a Link</span>
-          </button>
+            <Link2 size={16} strokeWidth={2} aria-hidden="true" />
+            From a Link
+          </Key>
         </div>
       </header>
 
-      {showKindFilter && (
-        <div className="sx-add-filter-row">
-          <CapsuleControl
-            choices={KIND_FILTER_CHOICES}
-            value={activeKindFilter}
-            onChange={setKindFilter}
-            ariaLabel="Filter the List"
-            testId="add-kind-filter"
-          />
+      {(!searchInBar || showKindFilter || showSubjectFilter) && (
+        <div className="sx-add-toolbar">
+          {searchInBar ? null : (
+            <div className="sx-add-search-row" data-testid="add-search-row">
+              <SearchField
+                inputRef={addSearchInputRef}
+                value={searchValue}
+                onChange={onSearchChange}
+                mode="add"
+                showShortcutHint={false}
+                onNavigate={onNavigate}
+              />
+            </div>
+          )}
+
+          {showKindFilter && (
+            <div
+              className="sx-add-filter-keys"
+              role="group"
+              aria-label="Filter the List"
+              data-testid="add-kind-filter"
+            >
+              {KIND_FILTER_OPTIONS.map(option => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className="sx-key-choice"
+                  data-size="compact"
+                  aria-pressed={activeKindFilter === option.value}
+                  onKeyDown={showChoiceEnter}
+                  onClick={() => {
+                    setKindFilter(option.value)
+                    if (option.value === 'tool') setSubjectFilter('all')
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {showSubjectFilter && (
+            <div
+              className="sx-add-subject-keys"
+              role="group"
+              aria-label="Filter by Subject"
+              data-testid="add-subject-filter"
+            >
+              <button
+                type="button"
+                className="sx-key-choice"
+                data-size="compact"
+                aria-pressed={activeSubjectFilter === 'all'}
+                onKeyDown={showChoiceEnter}
+                onClick={() => setSubjectFilter('all')}
+              >
+                All Subjects
+              </button>
+              {subjects.map(subject => (
+                <button
+                  key={subject}
+                  type="button"
+                  className="sx-key-choice"
+                  data-size="compact"
+                  aria-pressed={activeSubjectFilter === subject}
+                  onKeyDown={showChoiceEnter}
+                  onClick={() => setSubjectFilter(subject)}
+                >
+                  {subject}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {effectiveOffline ? (
-        <SettingsStateBlock
-          art="offline"
-          title="You're offline"
-          subtitle="Finding courses and tools needs a connection. You can still add one from a file."
-          primaryLabel="From a File"
-          onPrimary={() => setImportMode('file')}
-          secondaryLabel="Try Again"
-          onSecondary={onRetryCatalog}
-          testId="add-state-offline"
-          role="status"
-        />
+        <Island>
+          <SettingsStateBlock
+            art="offline"
+            title="You're offline"
+            subtitle="Finding courses and tools needs a connection. You can still add one from a file."
+            primaryLabel="From a File"
+            onPrimary={() => setImportMode('file')}
+            secondaryLabel="Try Again"
+            onSecondary={onRetryCatalog}
+            testId="add-state-offline"
+            role="status"
+          />
+        </Island>
       ) : isLoading ? (
         <ul
           className="sx-add-grid"
           aria-label="Loading courses and tools"
           data-testid="add-state-loading"
         >
-          {Array.from({ length: 5 }, (_, idx) => (
+          {Array.from({ length: 4 }, (_, idx) => (
             <li key={idx} className="sx-add-grid-item" aria-hidden="true">
-              <div className="sx-add-skel-cover" />
-              <div className="sx-add-skel-title" />
+              <div className="sx-add-skel-tile" />
             </li>
           ))}
         </ul>
       ) : isFailed ? (
-        <SettingsStateBlock
-          art="failed"
-          title="Can't reach the list right now"
-          subtitle="Your Courses and tools still work. You can still add one from a file."
-          primaryLabel="Try Again"
-          onPrimary={onRetryCatalog}
-          secondaryLabel="From a File"
-          onSecondary={() => setImportMode('file')}
-          testId="add-state-failed"
-          role="alert"
-        />
+        <Island>
+          <SettingsStateBlock
+            art="failed"
+            title="Can't reach the list right now"
+            subtitle="Your Courses and tools still work. You can still add one from a file."
+            primaryLabel="Try Again"
+            onPrimary={onRetryCatalog}
+            secondaryLabel="From a File"
+            onSecondary={() => setImportMode('file')}
+            testId="add-state-failed"
+            role="alert"
+          />
+        </Island>
       ) : allEntries.length === 0 ? (
-        hasAnyInstalled ? (
-          <SettingsStateBlock
-            art="empty"
-            title="You already have everything in the list"
-            subtitle="You can still add a course or tool from a file or a link."
-            primaryLabel="Open Your Library"
-            onPrimary={() => onNavigate('/library')}
-            testId="add-state-all-added"
-          />
-        ) : (
-          <SettingsStateBlock
-            art="empty"
-            title="Nothing in the List Yet"
-            subtitle="You can still add a course or tool from a file or a link."
-            primaryLabel="From a File"
-            onPrimary={() => setImportMode('file')}
-            secondaryLabel="From a Link"
-            onSecondary={() => setImportMode('link')}
-            testId="add-state-empty"
-          />
-        )
+        <Island>
+          {hasAnyInstalled ? (
+            <SettingsStateBlock
+              art="empty"
+              title="You already have everything in the list"
+              subtitle="You can still add a course or tool from a file or a link."
+              primaryLabel="Open Your Library"
+              onPrimary={() => onNavigate('/library')}
+              testId="add-state-all-added"
+            />
+          ) : (
+            <SettingsStateBlock
+              art="empty"
+              title="Nothing in the List Yet"
+              subtitle="You can still add a course or tool from a file or a link."
+              primaryLabel="From a File"
+              onPrimary={() => setImportMode('file')}
+              secondaryLabel="From a Link"
+              onSecondary={() => setImportMode('link')}
+              testId="add-state-empty"
+            />
+          )}
+        </Island>
       ) : filteredEntries.length === 0 ? (
-        <SettingsStateBlock
-          art="search"
-          title={
-            trimmedSearch
-              ? `No matches for "${truncateSearchQuote(trimmedSearch, 20)}"`
-              : activeKindFilter === 'tool'
-                ? 'No tools in the list'
-                : activeKindFilter === 'course'
-                  ? 'No courses in the list'
-                  : 'No matches'
-          }
-          subtitle={
-            trimmedSearch
-              ? 'Check the spelling, or add a course or tool from a file or a link.'
-              : 'You can still add a course or tool from a file or a link.'
-          }
-          primaryLabel={trimmedSearch ? 'Clear Search' : 'Show All'}
-          onPrimary={() => {
-            onSearchChange('')
-            setKindFilter('all')
-            if (trimmedSearch) {
-              requestAnimationFrame(() => {
-                const field =
-                  addSearchInputRef.current ??
-                  document.querySelector<HTMLInputElement>(
-                    '[data-testid="phone-top-bar"] input[type="search"]',
-                  )
-                field?.focus()
-              })
+        <Island>
+          <SettingsStateBlock
+            art="search"
+            title={
+              trimmedSearch
+                ? `No matches for "${truncateSearchQuote(trimmedSearch, 20)}"`
+                : activeKindFilter === 'tool'
+                  ? 'No tools in the list'
+                  : activeKindFilter === 'course'
+                    ? 'No courses in the list'
+                    : 'No matches'
             }
-          }}
-          testId="add-state-nothing-found"
-        />
+            subtitle={
+              trimmedSearch
+                ? 'Check the spelling, or add a course or tool from a file or a link.'
+                : 'You can still add a course or tool from a file or a link.'
+            }
+            primaryLabel={trimmedSearch ? 'Clear Search' : 'Show All'}
+            onPrimary={() => {
+              onSearchChange('')
+              setKindFilter('all')
+              setSubjectFilter('all')
+              if (trimmedSearch) {
+                requestAnimationFrame(() => {
+                  const field =
+                    addSearchInputRef.current ??
+                    document.querySelector<HTMLInputElement>(
+                      '[data-testid="phone-top-bar"] input[type="search"]',
+                    )
+                  field?.focus()
+                })
+              }
+            }}
+            testId="add-state-nothing-found"
+          />
+        </Island>
       ) : (
         <ul
           className="sx-add-grid"
@@ -469,12 +574,19 @@ export function AddPage({
               completedLessons: 0,
               totalLessons: 0,
               hasOpenedLesson: false,
-              hue: 'neutral' as const,
+              hue: 'blue' as const,
               art: 'letter' as const,
             }
+            const huePair = coursePageHue(coverCourse.hue)
+            const tileStyle = {
+              '--course-l': huePair.light,
+              '--course-d': huePair.dark,
+            } as CSSProperties
             const kindWord = entry.kind === 'course' ? 'course' : 'tool'
             const href =
               entry.kind === 'course' ? `#/course/${encodeURIComponent(entry.id)}` : undefined
+            const hasObj = entry.kind === 'course' && hasCourseObject(entry.id)
+            const metaText = tileMetaLine(entry)
 
             return (
               <li
@@ -484,20 +596,76 @@ export function AddPage({
                 data-added={isAdded ? 'true' : 'false'}
                 data-kind={entry.kind}
               >
-                <CourseCard
-                  course={coverCourse}
+                <PressFace
                   href={href}
-                  showProgressLine={false}
-                  meta={isAdded ? 'Added' : '\u00A0'}
-                  ariaLabel={`${entry.name}, ${kindWord}${isAdded ? ', added' : ''}`}
-                  className="sx-add-card"
-                  testId={`add-card-${entry.id}`}
+                  role={href ? undefined : 'button'}
+                  tabIndex={href ? undefined : 0}
+                  feel="ready"
+                  className={`sx-add-tile${hasObj ? ' has-object' : ' has-cover'}${isAdded ? ' is-added' : ''}`}
+                  style={tileStyle}
+                  aria-label={`${entry.name}, ${kindWord}${isAdded ? ', added' : ''}`}
+                  data-testid={`add-card-${entry.id}`}
                   onClick={event => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    if (href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return
                     event.preventDefault()
                     openEntry(entry)
                   }}
-                />
+                  onKeyDown={event => {
+                    if (event.key === ' ' || (!href && event.key === 'Enter')) {
+                      event.preventDefault()
+                      openEntry(entry)
+                    }
+                  }}
+                >
+                  {hasObj ? (
+                    <>
+                      <span className="sx-add-tile-art sx-lib-cover" aria-hidden="true">
+                        <AddTileGround courseId={entry.id} />
+                        <CourseObject courseId={entry.id} className="sx-add-tile-object" />
+                      </span>
+                      <span className="sx-add-tile-words">
+                        <span className="sx-add-tile-name">
+                          <PressName>{entry.name}</PressName>
+                        </span>
+                        <span className="sx-add-tile-meta">
+                          {isAdded ? (
+                            <span className="sx-add-tile-added">
+                              <Check size={13} strokeWidth={3} aria-hidden="true" />
+                              Added
+                            </span>
+                          ) : (
+                            metaText
+                          )}
+                        </span>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="sx-add-tile-art is-cover" aria-hidden="true">
+                        <CourseCover
+                          course={coverCourse}
+                          showBadgeSlot={false}
+                          showProgressLine={false}
+                        />
+                      </span>
+                      <span className="sx-add-tile-words is-cover-floor">
+                        <span className="sx-add-tile-name">
+                          <PressName>{entry.name}</PressName>
+                        </span>
+                        <span className="sx-add-tile-meta">
+                          {isAdded ? (
+                            <span className="sx-add-tile-added">
+                              <Check size={13} strokeWidth={3} aria-hidden="true" />
+                              Added
+                            </span>
+                          ) : (
+                            metaText
+                          )}
+                        </span>
+                      </span>
+                    </>
+                  )}
+                </PressFace>
               </li>
             )
           })}

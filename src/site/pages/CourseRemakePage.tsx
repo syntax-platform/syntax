@@ -6,7 +6,9 @@ import { lessonToFinishFirst } from '../course/courseReading'
 import { LessonScreen } from '../lesson/screen/LessonScreen'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { logInfo, logWarn } from '../core/log'
-import { StateBlock } from '../ui/state'
+import { Island } from '../ui/island'
+import { Key } from '../ui/key'
+import { StateArt } from '../ui/state'
 import { NotHerePage } from './Placeholders'
 import { DEFAULT_COURSE_LAYOUT, shownCourseLayout, type CourseLayout } from '../course/courseLayout'
 
@@ -89,18 +91,22 @@ export function CourseRemakePage({
   if (isUnknownLesson) {
     return (
       <section className="sx-cp-state" data-testid="page-lesson-not-found">
-        <StateBlock
-          art="not-found"
-          title="That lesson isn't in this course."
-          description="It may have moved, or the link may be wrong."
-          primaryAction={{
-            label: 'Back to Course',
-            onClick: () => onNavigate(coursePath),
-            variant: 'primary',
-            testId: 'lesson-not-found-back',
-          }}
-          role="status"
-        />
+        <Island className="sx-cp-state-card" role="status">
+          <StateArt kind="not-found" />
+          <h2 className="sx-cp-state-title">That lesson isn't in this course.</h2>
+          <p className="sx-cp-state-desc">It may have moved, or the link may be wrong.</p>
+          <div className="sx-cp-state-actions">
+            <Key
+              tone="ink"
+              size="small"
+              width="words"
+              data-testid="lesson-not-found-back"
+              onClick={() => onNavigate(coursePath)}
+            >
+              Back to Course
+            </Key>
+          </div>
+        </Island>
       </section>
     )
   }
@@ -108,18 +114,24 @@ export function CourseRemakePage({
   if (finishFirst) {
     return (
       <section className="sx-cp-state" data-testid="page-lesson-locked">
-        <StateBlock
-          art="not-found"
-          title="This lesson isn't open yet."
-          description={`Finish Lesson ${finishFirst.number}, ${finishFirst.name.replace(/[.!]$/, '')}, and it opens.`}
-          primaryAction={{
-            label: 'Back to Course',
-            onClick: () => onNavigate(coursePath),
-            variant: 'primary',
-            testId: 'lesson-locked-back',
-          }}
-          role="status"
-        />
+        <Island className="sx-cp-state-card" role="status">
+          <StateArt kind="not-found" />
+          <h2 className="sx-cp-state-title">This lesson isn't open yet.</h2>
+          <p className="sx-cp-state-desc">
+            {`Finish Lesson ${finishFirst.number}, ${finishFirst.name.replace(/[.!]$/, '')}, and it opens.`}
+          </p>
+          <div className="sx-cp-state-actions">
+            <Key
+              tone="ink"
+              size="small"
+              width="words"
+              data-testid="lesson-locked-back"
+              onClick={() => onNavigate(coursePath)}
+            >
+              Back to Course
+            </Key>
+          </div>
+        </Island>
       </section>
     )
   }
