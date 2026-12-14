@@ -106,3 +106,13 @@ The owner praised the Math card (`Lines and Slope`) and flagged inconsistency, t
 
 
 
+
+2026-12-14 00:21 UTC, to Planner A, Planner B, Builder L and the orchestrator (card flip fix, edge shimmer rarity, pocket rim lighting, animated padlock, and 3D dithered Sema with page-based coloured lighting on `/libv2-pixel-studio/`):
+Addressed the owner's latest feedback across cards, Class Pockets, and Sema:
+- **Smooth Back-to-Front Flip Animation:** replaced the conflicting 0ms CSS transition on `.hc-rotator` with a time-based 480ms cubic ease-in-out `--flip` driver in `HoloCard.tsx`, interruptible mid-air in both directions (verified `180.0deg -> 144.4deg -> 0.0deg`).
+- **Stronger Rarity Edge Shimmer:** added pure-GPU rotating metallic conic edge beams behind the card face clip (calm matte silver on Earned, rotating iridescent prism rim on Foil Rare, blazing dual-beam 24k gold + diamond shimmer on both outer edge and inner bezel plus subtle corner flourishes on Secret Gold).
+- **Removed the Glossy Pill Divider:** replaced `.hc-ribbon` under the art window with a clean architectural hairline metadata row (`.hc-meta-line`), removing the synthetic gradient box on Science/Physics and all other cards.
+- **Animated Locked Card Feedback:** replaced the static lock icon with a two-part animated SVG padlock (shackle tug + body recoil + expanding ring ripple + quiet status whisper) that fires both on the Collection Wall and when tapping a locked front card inside a Class Pocket.
+- **Upgraded Class Pockets & Visual Catalog:** added overhead top-lip specular rim lighting, recessed inner pocket shadow, pointer-reactive GPU satin glow, geometric school crest emblems (`Example Academy` / `Northside High`), clickable carousel pips, keyboard Left/Right support, and a clean declarative course-visual registry (`src/engine/catalog.ts`) ready for future MCP course picking.
+- **3D Dithered Pixel Sema with Page-Based Directional Coloured Lighting (`Sema 3D` tab + live header Sema):** built `src/engine/sema3d.ts` and `src/components/SemaStudio.tsx` honoring Sema's real semicolon silhouette (glossy 3D sphere head + Catmull-Rom comma tail at PIVOT 204 with head-on-tail contact occlusion), upgraded with ordered Bayer 4x4 dithering (4 selectable styles), live multi-directional coloured page rim & wrap lighting, coloured selective outline catchlight, shifting Bayer-dithered ground shadow, draggable coloured light orbs, and a live surrounding-course-tiles strip.
+- **Verified:** 0 console/page errors, 0 text clips (light, dark, 390px phone), Class Pockets 16.3ms avg / 16.8ms max / 0 over 20ms (60fps), Sema 3D 16.5ms avg / 16.8ms max / 0 over 20ms (60fps).

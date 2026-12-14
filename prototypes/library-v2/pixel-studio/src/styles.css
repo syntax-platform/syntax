@@ -77,8 +77,9 @@
   }
   .ps-nav-capsule .sx-capsule-item {
     flex: 1 1 0;
-    padding: 0 8px;
-    font-size: 13px;
+    padding: 0 4px;
+    font-size: 11.5px;
+    white-space: nowrap;
   }
 }
 
@@ -134,9 +135,41 @@
 
 .ps-intro-row {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ps-intro-with-sema {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ps-header-sema-btn {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 98px;
+  padding: 2px;
+  border-radius: 18px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 160ms var(--sx-ease-out), border-color 160ms ease;
+}
+
+.ps-header-sema-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--sx-border-strong);
+}
+
+.ps-intro-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -193,6 +226,7 @@
   --rx: 0deg;
   --ry: 0deg;
   --spin: 0deg;
+  --flip: 0deg;
   --sx: 0%;
   --sy: 0%;
   --gx: 0%;
@@ -227,29 +261,27 @@
   aspect-ratio: auto;
 }
 
+/* Spring-driven --flip guarantees silky Front -> Back AND Back -> Front animation! */
 .hc-rotator {
   position: relative;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transform: rotateX(var(--rx)) rotateY(calc(var(--spin) + var(--ry)));
-  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateX(var(--rx)) rotateY(calc(var(--spin) + var(--flip) + var(--ry)));
   will-change: transform;
 }
 
-.hc-shell:not(.is-flipped):hover .hc-rotator,
-.hc-shell.is-hero:not(.is-flipped) .hc-rotator {
-  transition: transform 0ms linear;
+.hc-shell.is-locked-rattle .hc-rotator {
+  animation: hc-card-rattle 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
-.hc-shell.is-flipped .hc-rotator {
-  transform: rotateX(var(--rx)) rotateY(calc(180deg + var(--spin) + var(--ry)));
-  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.hc-shell.is-locked-press .hc-rotator {
-  transform: scale(0.975) translateY(2px);
-  transition: transform 160ms var(--sx-ease-out);
+@keyframes hc-card-rattle {
+  0% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+  18% { transform: translate3d(-3.5px, 1px, 0) rotateZ(-1.4deg) scale(0.985); }
+  38% { transform: translate3d(3.5px, 1px, 0) rotateZ(1.3deg) scale(0.988); }
+  58% { transform: translate3d(-2px, 0, 0) rotateZ(-0.8deg) scale(0.994); }
+  78% { transform: translate3d(1.5px, 0, 0) rotateZ(0.4deg) scale(0.998); }
+  100% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
 }
 
 /* Keep overflow off .hc-face so preserve-3d and backface-visibility stay rock-solid in every browser! */
@@ -275,13 +307,110 @@
 
 .hc-face-clip {
   position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
-  border-radius: inherit;
+  border-radius: 11px;
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
 }
+
+.hc-shell.is-hero .hc-face-clip {
+  border-radius: 14px;
+}
+
+.hc-shell.is-compact .hc-face-clip {
+  border-radius: 8px;
+}
+
+/* ================= PURE-GPU ROTATING RARITY EDGE SHIMMER ================= */
+.hc-edge-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hc-edge-beam {
+  position: absolute;
+  left: -55%;
+  top: -55%;
+  width: 210%;
+  height: 210%;
+  will-change: transform;
+}
+
+/* Tier 2 - Foil Rare: Cool iridescent silver-cyan-lilac prism beam circling the outer frame */
+.hc-shell.is-ed-cosmos .hc-edge-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(130, 232, 255, 0.85) 38deg,
+    rgba(255, 255, 255, 0.98) 54deg,
+    rgba(218, 152, 255, 0.88) 76deg,
+    transparent 125deg,
+    transparent 180deg,
+    rgba(118, 224, 255, 0.78) 216deg,
+    rgba(255, 240, 255, 0.95) 236deg,
+    rgba(156, 178, 255, 0.82) 262deg,
+    transparent 310deg
+  );
+  animation: hc-edge-orbit 5.4s linear infinite;
+}
+
+/* Tier 3 - Secret Gold: Blazing dual-opposite 24k molten gold & diamond-white edge beams */
+.hc-shell.is-ed-gold .hc-edge-beam,
+.hc-edge-shimmer.is-back .hc-edge-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(255, 198, 56, 0.92) 28deg,
+    rgba(255, 252, 224, 1) 46deg,
+    rgba(255, 214, 92, 0.95) 66deg,
+    rgba(156, 238, 255, 0.65) 84deg,
+    transparent 128deg,
+    transparent 180deg,
+    rgba(255, 192, 48, 0.9) 210deg,
+    rgba(255, 254, 236, 1) 232deg,
+    rgba(255, 210, 76, 0.92) 256deg,
+    transparent 304deg
+  );
+  animation: hc-edge-orbit 4.2s linear infinite;
+}
+
+.hc-shell.is-compact .hc-edge-beam {
+  animation-duration: 6.4s;
+}
+
+@keyframes hc-edge-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Subtle engraved golden inner corner flourishes on Secret Gold */
+.hc-gold-corners {
+  position: absolute;
+  inset: 2.2cqw;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.hc-gc {
+  position: absolute;
+  width: 3.4cqw;
+  height: 3.4cqw;
+  border-color: rgba(255, 228, 136, 0.45);
+  border-style: solid;
+  border-width: 0;
+}
+
+.hc-gc.is-tl { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; border-top-left-radius: 2px; }
+.hc-gc.is-tr { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; border-top-right-radius: 2px; }
+.hc-gc.is-bl { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; border-bottom-left-radius: 2px; }
+.hc-gc.is-br { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; border-bottom-right-radius: 2px; }
 
 /* ================= OUTER COLLECTOR FRAMES (3 ESCALATING RARITY TIERS) ================= */
 
@@ -461,8 +590,37 @@
   flex: 0 0 auto;
   padding: 1.1cqw;
   border-radius: 4.2cqw;
+  overflow: hidden;
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(145, 160, 186, 0.45) 50%, rgba(255, 255, 255, 0.8));
   box-shadow: 0 2px 8px rgba(10, 14, 28, 0.24);
+}
+
+.hc-bezel-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hc-bezel-beam {
+  position: absolute;
+  left: -50%;
+  top: -50%;
+  width: 200%;
+  height: 200%;
+  background: conic-gradient(
+    from 180deg,
+    transparent 0deg,
+    rgba(255, 252, 224, 0.96) 44deg,
+    rgba(255, 206, 74, 0.85) 80deg,
+    transparent 130deg,
+    transparent 210deg,
+    rgba(255, 250, 210, 0.92) 250deg,
+    transparent 310deg
+  );
+  animation: hc-edge-orbit 3.8s linear infinite reverse;
+  will-change: transform;
 }
 
 .hc-shell.is-ed-cosmos .hc-bezel {
@@ -476,11 +634,12 @@
   background: linear-gradient(145deg, #fff8cc, #c48814 48%, #ffea8e 82%, #fff8d4);
   box-shadow:
     0 3px 12px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 232, 148, 0.5);
+    0 0 0 1px rgba(255, 232, 148, 0.55);
 }
 
 .hc-window {
   position: relative;
+  z-index: 1;
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 3.1cqw;
@@ -488,41 +647,63 @@
   background-color: var(--course-l);
 }
 
-/* 3. Crisp Engraved Ribbon directly below the art window */
-.hc-ribbon {
+/* 3. Clean Architectural Hairline Caption (no synthetic gradient pill box) */
+.hc-meta-line {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.9cqw 2.8cqw;
-  border-radius: 1.8cqw;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.42));
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  font-size: 3.4cqw;
+  padding: 0.35cqw 0.6cqw 1.6cqw;
+  border-bottom: 1px solid rgba(17, 19, 24, 0.14);
+  font-size: 3.35cqw;
+  line-height: 1.15;
+  letter-spacing: 0.015em;
+}
+
+.hc-meta-class {
   font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
-  color: color-mix(in oklab, var(--course-l) 78%, #101524);
+  color: color-mix(in oklab, var(--course-l) 74%, #101524);
 }
 
-:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-ribbon {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
-  border-color: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.88);
+.hc-meta-subject {
+  font-weight: 500;
+  opacity: 0.68;
 }
 
-.hc-shell.is-ed-cosmos .hc-ribbon {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(210, 232, 255, 0.24), rgba(255, 255, 255, 0.12));
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #eef6ff;
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-meta-line {
+  border-bottom-color: rgba(255, 255, 255, 0.16);
 }
 
-.hc-shell.is-ed-gold .hc-ribbon {
-  background: linear-gradient(90deg, rgba(255, 224, 130, 0.14), rgba(255, 236, 166, 0.28), rgba(255, 224, 130, 0.14));
-  border-color: rgba(255, 226, 138, 0.44);
-  color: #ffeab0;
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-meta-class {
+  color: color-mix(in oklab, var(--course-d) 55%, #ffffff);
+}
+
+.hc-shell.is-ed-cosmos .hc-meta-line {
+  border-bottom-color: rgba(212, 232, 255, 0.24);
+}
+
+.hc-shell.is-ed-cosmos .hc-meta-class {
+  color: #cfeaff;
+}
+
+.hc-shell.is-ed-cosmos .hc-meta-subject {
+  color: rgba(255, 255, 255, 0.72);
+  opacity: 1;
+}
+
+.hc-shell.is-ed-gold .hc-meta-line {
+  border-bottom-color: rgba(255, 224, 132, 0.3);
+}
+
+.hc-shell.is-ed-gold .hc-meta-class {
+  color: #ffe394;
+}
+
+.hc-shell.is-ed-gold .hc-meta-subject {
+  color: rgba(255, 238, 196, 0.74);
+  opacity: 1;
 }
 
 /* 4. Balanced Lower Concept Body (mathematically guaranteed to fit with zero clipping!) */
@@ -829,19 +1010,107 @@
 }
 
 .hc-locked-window {
+  position: relative;
   flex: 0 0 auto;
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 3.6cqw;
   background-color: #e2e5ec;
-  display: grid;
-  place-items: center;
-  color: rgba(84, 92, 108, 0.46);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2cqw;
+  color: rgba(84, 92, 108, 0.56);
+  overflow: hidden;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+.hc-locked-window.is-revealed {
+  color: #3b4456;
 }
 
 :root[data-theme='dark'] .hc-locked-window {
   background-color: #101319;
-  color: rgba(154, 164, 184, 0.36);
+  color: rgba(154, 164, 184, 0.46);
+}
+
+:root[data-theme='dark'] .hc-locked-window.is-revealed {
+  color: #cdd6e8;
+}
+
+.hc-padlock-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.hc-lock-ripple {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+}
+
+.hc-padlock-wrap.is-rattling .hc-lock-ripple {
+  animation: hc-lock-ring 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hc-lock-ring {
+  0% { opacity: 0.55; transform: scale(0.55); }
+  100% { opacity: 0; transform: scale(1.65); }
+}
+
+.hc-padlock-shackle {
+  transform-origin: 14px 12px;
+}
+
+.hc-padlock-body {
+  transform-origin: 14px 18px;
+}
+
+.hc-padlock-wrap.is-rattling .hc-padlock-shackle {
+  animation: hc-shackle-tug 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.hc-padlock-wrap.is-rattling .hc-padlock-body {
+  animation: hc-body-tug 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes hc-shackle-tug {
+  0% { transform: translateY(0) rotate(0deg); }
+  20% { transform: translateY(-2.2px) rotate(-8deg); }
+  42% { transform: translateY(-1.8px) rotate(9deg); }
+  65% { transform: translateY(-0.8px) rotate(-5deg); }
+  85% { transform: translateY(0) rotate(2deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes hc-body-tug {
+  0% { transform: rotate(0deg) scale(1); }
+  22% { transform: rotate(-6deg) scale(1.04); }
+  46% { transform: rotate(6deg) scale(1.02); }
+  70% { transform: rotate(-3deg) scale(1); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.hc-locked-whisper {
+  font-size: 3.3cqw;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 220ms ease, transform 220ms var(--sx-ease-out);
+  pointer-events: none;
+}
+
+.hc-locked-whisper.is-shown {
+  opacity: 0.85;
+  transform: translateY(0);
 }
 
 .hc-locked-foot {
@@ -996,26 +1265,28 @@
 }
 
 /* ==========================================================================
-   UNCLIPPED CIRCULAR-ARC FRENCH-FRIES CLASS POCKETS (ZERO ARROWS!)
+   UNCLIPPED CIRCULAR-ARC CLASS POCKETS (RIM LIGHTING + SATIN SHEEN + SCHOOL CREST)
    ========================================================================== */
 .ps-pockets-grid {
   display: grid;
-  grid-template-columns: repeat(4, 276px);
+  grid-template-columns: repeat(4, minmax(0, 276px));
   justify-content: space-between;
   gap: 36px 18px;
 }
 
 @media (max-width: 1180px) {
   .ps-pockets-grid {
-    grid-template-columns: repeat(auto-fill, 276px);
+    grid-template-columns: repeat(auto-fill, minmax(256px, 286px));
     justify-content: center;
   }
 }
 
 .ps-pocket {
   position: relative;
-  width: 276px;
-  height: 320px;
+  width: 100%;
+  max-width: 286px;
+  height: 326px;
+  margin: 0 auto;
 }
 
 .ps-pocket-back {
@@ -1025,15 +1296,42 @@
   top: 36%;
   bottom: 0;
   border-radius: 22px;
-  background: color-mix(in oklab, var(--class-l) 48%, #000);
-  box-shadow: inset 0 8px 16px rgba(0, 0, 0, 0.34);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--class-l) 36%, #06080f) 0%,
+    color-mix(in oklab, var(--class-l) 52%, #000000) 100%
+  );
+  box-shadow:
+    inset 0 12px 22px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.ps-pocket-inner-rim {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.32) 30%,
+    rgba(255, 255, 255, 0.48) 50%,
+    rgba(255, 255, 255, 0.32) 70%,
+    transparent
+  );
 }
 
 :root[data-theme='dark'] .ps-pocket-back {
-  background: color-mix(in oklab, var(--class-l) 22%, #07080c);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--class-l) 16%, #05060b) 0%,
+    color-mix(in oklab, var(--class-l) 24%, #030408) 100%
+  );
 }
 
-/* Clip ONLY the bottom inside the pocket sleeve so tops & tilted sides NEVER get cut off! */
+/* Clip ONLY the bottom inside the pocket sleeve so tops & tilted sides NEVER get cut off */
 .ps-pocket-clip {
   position: absolute;
   left: 0;
@@ -1044,6 +1342,12 @@
   -webkit-clip-path: inset(-160px -120px 10px -120px round 0 0 22px 22px);
   touch-action: pan-y;
   z-index: 4;
+  outline: none;
+}
+
+.ps-pocket-clip:focus-visible .ps-fan-card.is-front .hc-face {
+  outline: 2.5px solid var(--sx-accent);
+  outline-offset: 3px;
 }
 
 .ps-pocket-fan {
@@ -1057,68 +1361,159 @@
   margin-left: -65px;
   width: 130px;
   height: 182px;
-  bottom: 84px;
+  bottom: 88px;
   transform-origin: center 125%;
   transition:
-    transform 380ms cubic-bezier(0.22, 1.15, 0.36, 1),
-    opacity 240ms ease;
+    transform 360ms cubic-bezier(0.22, 1.15, 0.36, 1),
+    opacity 220ms ease;
   will-change: transform, opacity;
   cursor: pointer;
 }
 
-/* Bottom Half: Sculpted Class Pocket Front */
+/* Bottom Half: Sculpted Class Pocket Front with Studio Rim Lighting */
 .ps-pocket-front {
-  --p-face: color-mix(in oklab, var(--class-l) 88%, #000);
-  --p-side: color-mix(in oklab, var(--class-l) 50%, #000);
+  --p-face-top: color-mix(in oklab, var(--class-l) 94%, #ffffff);
+  --p-face: color-mix(in oklab, var(--class-l) 86%, #000000);
+  --p-face-bot: color-mix(in oklab, var(--class-l) 74%, #000000);
+  --p-side: color-mix(in oklab, var(--class-l) 46%, #000000);
+
   position: absolute;
   left: 0;
   right: 0;
   bottom: 6px;
-  height: calc(50% - 6px);
+  height: calc(50% - 4px);
   z-index: 10;
   border: 0;
   border-radius: 22px;
-  padding: 14px 18px 14px;
-  background-color: var(--p-face);
+  padding: 13px 17px 14px;
+  overflow: hidden;
+  background: linear-gradient(168deg, var(--p-face-top) 0%, var(--p-face) 36%, var(--p-face-bot) 100%);
   box-shadow:
     0 6px 0 var(--p-side),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.3),
-    0 -8px 18px rgba(0, 0, 0, 0.22);
+    0 18px 28px -14px rgba(10, 14, 24, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 -10px 20px -6px rgba(0, 0, 0, 0.28);
   color: #ffffff;
   text-align: left;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: space-between;
   cursor: pointer;
   transition: transform 140ms var(--sx-ease-out), box-shadow 140ms var(--sx-ease-out);
+}
+
+.ps-pocket-front:hover {
+  box-shadow:
+    0 6px 0 var(--p-side),
+    0 22px 34px -12px color-mix(in oklab, var(--class-l) 38%, rgba(0, 0, 0, 0.42)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 -10px 20px -6px rgba(0, 0, 0, 0.28);
 }
 
 .ps-pocket-front:active {
   transform: translateY(2px);
   box-shadow:
     0 4px 0 var(--p-side),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.3),
-    0 -6px 14px rgba(0, 0, 0, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 -6px 14px rgba(0, 0, 0, 0.22);
 }
 
 :root[data-theme='dark'] .ps-pocket-front {
-  --p-face: color-mix(in oklab, var(--class-l) 58%, #0c0e14);
-  --p-side: color-mix(in oklab, var(--class-l) 30%, #050608);
+  --p-face-top: color-mix(in oklab, var(--class-l) 68%, #151924);
+  --p-face: color-mix(in oklab, var(--class-l) 56%, #0c0e14);
+  --p-face-bot: color-mix(in oklab, var(--class-l) 44%, #08090e);
+  --p-side: color-mix(in oklab, var(--class-l) 26%, #040508);
+  box-shadow:
+    0 6px 0 var(--p-side),
+    0 18px 30px -14px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 -12px 22px -6px rgba(0, 0, 0, 0.45);
+}
+
+/* Sculpted top-edge overhead rim light catching the lip of the pocket */
+.ps-pocket-lip-rim {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 26%,
+    rgba(255, 255, 255, 0.88) 50%,
+    rgba(255, 255, 255, 0.52) 74%,
+    transparent 100%
+  );
+}
+
+/* Pointer-reactive GPU satin glow */
+.ps-pocket-sheen {
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 46% 42% at 50% 50%,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.06) 46%,
+    transparent 74%
+  );
+  transition: opacity 220ms ease;
+  will-change: transform, opacity;
+}
+
+.ps-pocket-top-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ps-pocket-school {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ps-pocket-crest {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.ps-pocket-school-name {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.86;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ps-pocket-pips {
-  position: absolute;
-  top: 12px;
-  right: 16px;
   display: inline-flex;
-  gap: 4px;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
 }
 
 .ps-pocket-pip {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.34);
+  cursor: pointer;
   transition: transform 200ms ease, background-color 200ms ease;
 }
 
@@ -1127,25 +1522,32 @@
   transform: scale(1.25);
 }
 
+.ps-pocket-body-copy {
+  position: relative;
+  z-index: 2;
+}
+
 .ps-pocket-name {
   font-size: 20px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
 }
 
 .ps-pocket-teacher {
-  font-size: 14px;
-  opacity: 0.88;
+  font-size: 13.5px;
+  opacity: 0.86;
+  margin-top: 1px;
 }
 
 .ps-pocket-line {
   height: 1px;
   background-color: rgba(255, 255, 255, 0.22);
-  margin: 8px 0 7px;
+  margin: 8px 0 6px;
 }
 
 .ps-pocket-live {
-  font-size: 13.5px;
+  font-size: 13px;
   opacity: 0.94;
   white-space: nowrap;
   overflow: hidden;
@@ -1371,8 +1773,266 @@
   border-radius: 50%;
 }
 
+/* ==========================================================================
+   SEMA 3D DITHERED PIXEL LIGHTING STUDIO
+   ========================================================================== */
+.sm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .sm-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sm-stage {
+  position: relative;
+  min-height: 460px;
+  border-radius: 26px;
+  border: 1px solid var(--sx-border);
+  background: radial-gradient(
+    ellipse 70% 65% at 50% 48%,
+    var(--sx-tint-1) 0%,
+    var(--sx-bg) 100%
+  );
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+:root[data-theme='dark'] .sm-stage {
+  background: radial-gradient(
+    ellipse 72% 68% at 50% 48%,
+    #131724 0%,
+    #090b12 100%
+  );
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.sm-light-aura {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  margin-left: -120px;
+  margin-top: -120px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--light-hex) 46%, transparent) 0%,
+    color-mix(in oklab, var(--light-hex) 14%, transparent) 42%,
+    transparent 72%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sm-hero-sema {
+  position: relative;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sm-light-node {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+  padding: 5px 10px 5px 7px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(18, 22, 32, 0.82);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: grab;
+  box-shadow:
+    0 0 18px color-mix(in oklab, var(--light-hex) 65%, transparent),
+    0 6px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 120ms ease;
+}
+
+.sm-light-node:hover {
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.sm-light-node.is-dragging {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.sm-light-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background-color: var(--light-hex);
+  box-shadow: 0 0 8px var(--light-hex);
+}
+
+.sm-stage-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 5;
+  padding: 5px 11px;
+  border-radius: var(--sx-radius-pill);
+  background: rgba(17, 19, 24, 0.56);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.sm-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sm-compare-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.sm-compare-card {
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sm-compare-card.is-lit {
+  border-color: var(--sx-border-strong);
+}
+
+.sm-compare-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sm-context-panel {
+  padding: 24px;
+  border-radius: 24px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sm-context-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.sm-context-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+}
+
+.sm-context-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+@media (max-width: 760px) {
+  .sm-context-grid {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .sm-context-col {
+    width: 100%;
+  }
+}
+
+.sm-context-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sm-context-center {
+  display: grid;
+  place-items: center;
+}
+
+.sm-ctx-tile {
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 0;
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--tile-l) 92%, #ffffff),
+    color-mix(in oklab, var(--tile-l) 82%, #000000)
+  );
+  color: #ffffff;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow:
+    0 5px 0 color-mix(in oklab, var(--tile-l) 46%, #000000),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  transition: transform 160ms var(--sx-ease-out), box-shadow 160ms var(--sx-ease-out);
+}
+
+:root[data-theme='dark'] .sm-ctx-tile {
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--tile-l) 68%, #161a24),
+    color-mix(in oklab, var(--tile-l) 48%, #0a0c12)
+  );
+}
+
+.sm-ctx-tile:hover,
+.sm-ctx-tile.is-lit {
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 color-mix(in oklab, var(--tile-l) 46%, #000000),
+    0 0 24px -4px color-mix(in oklab, var(--tile-d) 65%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.sm-ctx-class {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.82;
+}
+
+.sm-ctx-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hc-sheen-layer {
+  .hc-sheen-layer,
+  .hc-edge-beam,
+  .hc-bezel-beam,
+  .hc-padlock-shackle,
+  .hc-padlock-body,
+  .hc-lock-ripple,
+  .hc-rotator {
     animation: none !important;
   }
 }

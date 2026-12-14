@@ -1,8 +1,10 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
   type TouchEvent,
   type WheelEvent,
@@ -17,17 +19,22 @@ import {
   type SceneId,
   type SceneMeta,
 } from './engine/scenes'
+import type { SchoolCrestId } from './engine/catalog'
+import { SEMA_H, SEMA_W, type SemaPageLight } from './engine/sema3d'
 import { HoloCard, HoloCardPopover } from './components/HoloCard'
+import { Sema3DCanvas, SemaStudio } from './components/SemaStudio'
 
-type StudioTab = 'pockets' | 'wall' | 'inspector'
+type StudioTab = 'pockets' | 'wall' | 'sema' | 'inspector'
 
 const SCENE_MAP = new Map<SceneId, SceneMeta>(ALL_SCENES.map(s => [s.id, s]))
 
 interface PocketDef {
   id: string
   name: string
+  school: string
   teacher: string
   hue: SyntaxHue
+  crest: SchoolCrestId
   live: string
   scenes: readonly SceneId[]
 }
@@ -36,8 +43,10 @@ const DEMO_POCKETS: readonly PocketDef[] = [
   {
     id: 'math-9',
     name: 'Math 9',
+    school: 'Example Academy',
     teacher: 'Teacher A',
     hue: 'blue',
+    crest: 'compass',
     live: 'Perpendicular Lines, Tomorrow',
     scenes: [
       'perpendicular-lines',
@@ -49,8 +58,10 @@ const DEMO_POCKETS: readonly PocketDef[] = [
   {
     id: 'science-9',
     name: 'Science 9',
+    school: 'Example Academy',
     teacher: 'Teacher B',
     hue: 'teal',
+    crest: 'orbit',
     live: 'Patterns in Sound, Wednesday',
     scenes: [
       'orbits-and-gravity',
@@ -62,8 +73,10 @@ const DEMO_POCKETS: readonly PocketDef[] = [
   {
     id: 'computing-10',
     name: 'Computing 10',
+    school: 'Example Academy',
     teacher: 'Teacher C',
     hue: 'indigo',
+    crest: 'circuit',
     live: 'Circuits That Decide, Friday',
     scenes: [
       'boolean-circuits',
@@ -75,8 +88,10 @@ const DEMO_POCKETS: readonly PocketDef[] = [
   {
     id: 'physics-11',
     name: 'Physics 11',
+    school: 'Northside High',
     teacher: 'Teacher D',
     hue: 'emerald',
+    crest: 'prism',
     live: 'Springs and Pendulums, Tuesday',
     scenes: [
       'springs-and-pendulums',
@@ -86,6 +101,52 @@ const DEMO_POCKETS: readonly PocketDef[] = [
     ],
   },
 ]
+
+function SchoolCrestIcon({ crest }: { crest: SchoolCrestId }) {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      {crest === 'compass' && (
+        <>
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M8 4.2L9.6 8L8 11.8L6.4 8L8 4.2Z" fill="currentColor" />
+        </>
+      )}
+      {crest === 'orbit' && (
+        <>
+          <circle cx="8" cy="8" r="2.2" fill="currentColor" />
+          <ellipse
+            cx="8"
+            cy="8"
+            rx="6.2"
+            ry="2.8"
+            transform="rotate(-28 8 8)"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+        </>
+      )}
+      {crest === 'circuit' && (
+        <>
+          <rect x="4.5" y="4.5" width="7" height="7" rx="1.6" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M8 1.8V4.5M8 11.5V14.2M1.8 8H4.5M11.5 8H14.2"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+      {crest === 'prism' && (
+        <path
+          d="M8 2.4L13.6 12.6H2.4L8 2.4Z"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  )
+}
 
 function wrapIndex(i: number, len: number): number {
   return ((i % len) + len) % len
@@ -105,6 +166,7 @@ function ClassPocketCarousel({
   slow,
   onOpenCardHero,
   onOpenClass,
+  onHoverPocket,
 }: {
   pocket: PocketDef
   dark: boolean
@@ -112,11 +174,18 @@ function ClassPocketCarousel({
   slow: boolean
   onOpenCardHero: (meta: SceneMeta, rect: DOMRect) => void
   onOpenClass: (pocket: PocketDef) => void
+  onHoverPocket?: (pocket: PocketDef | null) => void
 }) {
   const [activeIdx, setActiveIdx] = useState(0)
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null)
   const [dragDx, setDragDx] = useState(0)
   const [lockedHint, setLockedHint] = useState<string | null>(null)
+  const [lockedPulseKey, setLockedPulseKey] = useState(0)
+  const [pocketSheen, setPocketSheen] = useState<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  })
 
   const touchStartRef = useRef<{ x: number; y: number; lockedAxis: 'x' | 'y' | null } | null>(null)
   const wheelCoolRef = useRef<number>(0)
@@ -152,7 +221,6 @@ function ClassPocketCarousel({
       start.lockedAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
     }
     if (start.lockedAxis === 'x') {
-      // Soft resistance curve as you drag
       const clamped = Math.max(-110, Math.min(110, dx))
       setDragDx(clamped)
     }
@@ -168,7 +236,7 @@ function ClassPocketCarousel({
     setDragDx(0)
   }
 
-  // Smooth horizontal trackpad pan on desktop (zero arrows needed!)
+  // Smooth horizontal trackpad pan on desktop (zero arrows needed)
   const onFanWheel = (e: WheelEvent<HTMLDivElement>) => {
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 10) return
     const now = performance.now()
@@ -177,13 +245,31 @@ function ClassPocketCarousel({
     stepCarousel(e.deltaX > 0 ? 1 : -1)
   }
 
+  const onFanKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      stepCarousel(1)
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      stepCarousel(-1)
+    }
+  }
+
   const showPocketLockedNote = (title: string) => {
+    setLockedPulseKey(k => k + 1)
     setLockedHint(`Finish ${title} to unlock`)
     if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current)
     hintTimerRef.current = window.setTimeout(() => setLockedHint(null), 1900)
   }
 
-  // Normalize finger drag into continuous arc progress (-1..+1) so the whole fan glides smoothly!
+  const onPocketFrontMove = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'touch') return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2
+    setPocketSheen({ x: nx, y: ny, active: true })
+  }
+
   const dragShift = dragDx / 90
 
   return (
@@ -195,16 +281,26 @@ function ClassPocketCarousel({
           ['--class-d' as string]: colorPair.dark,
         } as CSSProperties
       }
+      onMouseEnter={() => onHoverPocket?.(pocket)}
+      onMouseLeave={() => {
+        setHoveredCardIdx(null)
+        onHoverPocket?.(null)
+      }}
     >
-      <div className="ps-pocket-back" aria-hidden="true" />
+      <div className="ps-pocket-back" aria-hidden="true">
+        <div className="ps-pocket-inner-rim" />
+      </div>
 
-      {/* TOP HALF: Thoughtful Circular-Arc Hand Fan (zero arrows, generous click targets!) */}
+      {/* TOP HALF: Thoughtful Circular-Arc Hand Fan (zero arrows, generous click targets) */}
       <div
         className="ps-pocket-clip"
+        tabIndex={0}
+        aria-label={`${pocket.name} cards. Use Left and Right arrows or swipe to cycle.`}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onWheel={onFanWheel}
+        onKeyDown={onFanKeyDown}
         onMouseLeave={() => setHoveredCardIdx(null)}
       >
         <div className="ps-pocket-fan">
@@ -218,18 +314,17 @@ function ClassPocketCarousel({
             const isBack = absRaw >= 2
             const isThisHovered = hoveredCardIdx === idx
 
-            // Organic hand-fan arc with 3D pitch & outward lift on hover ("raising with a little tilt"!)
             const xBase = isBack ? effOff * 14 : effOff * 58
-            const xHover = isThisHovered && isSide ? Math.sign(rawOff) * 6 : 0
+            const xHover = isThisHovered && isSide ? Math.sign(rawOff) * 7 : 0
             const x = xBase + xHover
             const baseY = isFront ? -18 : isSide ? -2 : 20
-            const hoverLift = isThisHovered ? (isFront ? -20 : -22) : 0
+            const hoverLift = isThisHovered ? (isFront ? -20 : -23) : 0
             const y = baseY + hoverLift + Math.abs(dragShift) * (isFront ? 6 : -4)
-            const rotZ = isBack ? 0 : effOff * 5.2 + (isThisHovered && isSide ? -Math.sign(rawOff) * 2.2 : 0)
+            const rotZ = isBack ? 0 : effOff * 5.2 + (isThisHovered && isSide ? -Math.sign(rawOff) * 2.4 : 0)
             const rotX = isThisHovered ? -7 : 0
             const rotY = isThisHovered ? (isSide ? -Math.sign(rawOff) * 8 : 0) : 0
-            const scale = isFront ? (isThisHovered ? 1.03 : 1) : isSide ? (isThisHovered ? 0.98 : 0.93) : 0.85
-            const opacity = isBack ? 0.55 : 1
+            const scale = isFront ? (isThisHovered ? 1.035 : 1) : isSide ? (isThisHovered ? 0.985 : 0.93) : 0.85
+            const opacity = isBack ? 0.56 : 1
             const zIndex = isFront ? 9 : isSide ? (isThisHovered ? 8 : 5 + (rawOff > 0 ? 1 : 0)) : 2
 
             return (
@@ -246,7 +341,6 @@ function ClassPocketCarousel({
                 onClick={e => {
                   e.stopPropagation()
                   if (!isFront) {
-                    // Clicking any side card smoothly slides it into center front!
                     setActiveIdx(idx)
                     return
                   }
@@ -267,6 +361,7 @@ function ClassPocketCarousel({
                   compact
                   staticOnly={!isFront}
                   maxTilt={0}
+                  lockedPulseKey={isFront ? lockedPulseKey : 0}
                 />
               </div>
             )
@@ -274,23 +369,55 @@ function ClassPocketCarousel({
         </div>
       </div>
 
-      {/* BOTTOM HALF: Sculpted Class Pocket Front (clicking here opens the class!) */}
+      {/* BOTTOM HALF: Sculpted Class Pocket Front with Rim Lighting & Satin Studio Sheen */}
       <button
         type="button"
         className="ps-pocket-front"
         onClick={() => onOpenClass(pocket)}
+        onPointerMove={onPocketFrontMove}
+        onPointerLeave={() => setPocketSheen({ x: 0, y: 0, active: false })}
         aria-label={`Open ${pocket.name}`}
       >
-        <div className="ps-pocket-pips" aria-hidden="true">
-          {pocket.scenes.map((scId, i) => (
-            <span key={scId} className={`ps-pocket-pip${i === activeIdx ? ' is-active' : ''}`} />
-          ))}
+        {/* Sculpted overhead top-lip specular rim + GPU pointer-reactive satin glow */}
+        <span className="ps-pocket-lip-rim" aria-hidden="true" />
+        <span
+          className="ps-pocket-sheen"
+          aria-hidden="true"
+          style={{
+            opacity: pocketSheen.active ? 0.9 : 0,
+            transform: `translate3d(${(pocketSheen.x * 26).toFixed(1)}%, ${(pocketSheen.y * 22).toFixed(1)}%, 0)`,
+          }}
+        />
+
+        <div className="ps-pocket-top-row">
+          <span className="ps-pocket-school">
+            <span className="ps-pocket-crest">
+              <SchoolCrestIcon crest={pocket.crest} />
+            </span>
+            <span className="ps-pocket-school-name">{pocket.school}</span>
+          </span>
+
+          <span className="ps-pocket-pips" aria-hidden="true">
+            {pocket.scenes.map((scId, i) => (
+              <span
+                key={scId}
+                className={`ps-pocket-pip${i === activeIdx ? ' is-active' : ''}`}
+                onClick={e => {
+                  e.stopPropagation()
+                  setActiveIdx(i)
+                }}
+              />
+            ))}
+          </span>
         </div>
-        <div className="ps-pocket-name">{pocket.name}</div>
-        <div className="ps-pocket-teacher">{pocket.teacher}</div>
-        <div className="ps-pocket-line" />
-        <div className={`ps-pocket-live${lockedHint ? ' is-hint' : ''}`}>
-          {lockedHint ?? pocket.live}
+
+        <div className="ps-pocket-body-copy">
+          <div className="ps-pocket-name">{pocket.name}</div>
+          <div className="ps-pocket-teacher">{pocket.teacher}</div>
+          <div className="ps-pocket-line" />
+          <div className={`ps-pocket-live${lockedHint ? ' is-hint' : ''}`}>
+            {lockedHint ?? pocket.live}
+          </div>
         </div>
       </button>
     </div>
@@ -336,6 +463,7 @@ export function App() {
   })
   const [heroCard, setHeroCard] = useState<{ meta: SceneMeta; rect: DOMRect } | null>(null)
   const [openedClass, setOpenedClass] = useState<PocketDef | null>(null)
+  const [hoveredPocket, setHoveredPocket] = useState<PocketDef | null>(null)
 
   const bigRef = useRef<HTMLDivElement>(null)
 
@@ -351,6 +479,44 @@ export function App() {
   }, [dark])
 
   const selectedMeta = SCENE_MAP.get(selectedId) ?? ALL_SCENES[0]!
+
+  // Live directional lights for the mini Sema sitting in the Class Pockets header
+  const headerSemaLights: SemaPageLight[] = useMemo(() => {
+    if (hoveredPocket) {
+      const idx = DEMO_POCKETS.findIndex(p => p.id === hoveredPocket.id)
+      const dx = (idx - 1.5) * 0.55
+      const hex = dark ? HUE_BASE_HEX[hoveredPocket.hue].dark : HUE_BASE_HEX[hoveredPocket.hue].light
+      return [
+        { id: hoveredPocket.id, label: hoveredPocket.name, hex, dx, dy: 0.85, dz: 0.45, intensity: 1.35 },
+      ]
+    }
+    return [
+      {
+        id: 'left-classes',
+        label: 'Math & Science',
+        hex: dark ? HUE_BASE_HEX.blue.dark : HUE_BASE_HEX.blue.light,
+        dx: -0.75,
+        dy: 0.72,
+        dz: 0.4,
+        intensity: 0.8,
+      },
+      {
+        id: 'right-classes',
+        label: 'Physics',
+        hex: dark ? HUE_BASE_HEX.emerald.dark : HUE_BASE_HEX.emerald.light,
+        dx: 0.75,
+        dy: 0.72,
+        dz: 0.4,
+        intensity: 0.8,
+      },
+    ]
+  }, [hoveredPocket, dark])
+
+  const headerSemaGaze = useMemo(() => {
+    if (!hoveredPocket) return { x: 0, y: 0.25 }
+    const idx = DEMO_POCKETS.findIndex(p => p.id === hoveredPocket.id)
+    return { x: (idx - 1.5) * 0.45, y: 0.55 }
+  }, [hoveredPocket])
 
   const onBigMove = (e: PointerEvent<HTMLDivElement>) => {
     const el = bigRef.current
@@ -368,7 +534,7 @@ export function App() {
         <div className="ps-bar-inner">
           <div className="ps-bar-left">
             <span className="ps-wordmark">Syntax</span>
-            <span className="ps-subtitle">Cards</span>
+            <span className="ps-subtitle">Studio</span>
           </div>
 
           <nav className="sx-capsule ps-nav-capsule" aria-label="Studio Views">
@@ -377,6 +543,7 @@ export function App() {
                 [
                   ['pockets', 'Class Pockets'],
                   ['wall', 'Collection'],
+                  ['sema', 'Sema 3D'],
                   ['inspector', 'Pixel Studio'],
                 ] as const
               ).map(([id, label]) => {
@@ -423,20 +590,53 @@ export function App() {
         {tab === 'pockets' && (
           <section className="ps-section">
             <div className="ps-intro-row">
-              <div>
-                <h1 className="ps-heading">Class Pockets</h1>
-                <p className="ps-lead">
-                  Click any side card (or swipe across the top on a phone) to pull it forward. Click the
-                  front earned card to flip it open large; click the pocket body to open the class.
-                </p>
+              <div className="ps-intro-with-sema">
+                <button
+                  type="button"
+                  className="ps-header-sema-btn"
+                  title="Open Sema 3D Lighting Studio"
+                  aria-label="Open Sema 3D Lighting Studio"
+                  onClick={() => setTab('sema')}
+                >
+                  <Sema3DCanvas
+                    skin="blueberry"
+                    dither="subtle"
+                    mood={hoveredPocket ? 'curious' : 'calm'}
+                    dark={dark}
+                    gazeX={headerSemaGaze.x}
+                    gazeY={headerSemaGaze.y}
+                    lights={headerSemaLights}
+                    lightStrength={1.05}
+                    enablePageLight={true}
+                    frameIntervalMs={110}
+                    width={SEMA_W}
+                    height={SEMA_H}
+                  />
+                </button>
+                <div>
+                  <h1 className="ps-heading">Class Pockets</h1>
+                  <p className="ps-lead">
+                    Click any side card (or swipe across the top on a phone) to pull it forward. Click
+                    an earned front card to flip it open large; click the pocket body to open the class.
+                  </p>
+                </div>
               </div>
-              <button
-                type="button"
-                className="ps-compare-cta sx-pressable"
-                onClick={() => setTab('wall')}
-              >
-                <span>Open Collection</span>
-              </button>
+              <div className="ps-intro-actions">
+                <button
+                  type="button"
+                  className="ps-compare-cta sx-pressable"
+                  onClick={() => setTab('sema')}
+                >
+                  <span>Try Sema 3D</span>
+                </button>
+                <button
+                  type="button"
+                  className="ps-compare-cta sx-pressable"
+                  onClick={() => setTab('wall')}
+                >
+                  <span>Open Collection</span>
+                </button>
+              </div>
             </div>
 
             <div className="ps-pockets-grid">
@@ -449,6 +649,7 @@ export function App() {
                   slow={slow}
                   onOpenCardHero={(meta, rect) => setHeroCard({ meta, rect })}
                   onOpenClass={pk => setOpenedClass(pk)}
+                  onHoverPocket={setHoveredPocket}
                 />
               ))}
             </div>
@@ -464,7 +665,7 @@ export function App() {
               >
                 <div className="ps-class-drawer-head">
                   <div>
-                    <div className="ps-class-drawer-eyebrow">Class</div>
+                    <div className="ps-class-drawer-eyebrow">{openedClass.school}</div>
                     <h2 className="ps-class-drawer-title">
                       {openedClass.name} &middot; {openedClass.teacher}
                     </h2>
@@ -504,8 +705,8 @@ export function App() {
               <div>
                 <h1 className="ps-heading">Card Collection</h1>
                 <p className="ps-lead">
-                  A card unlocks only when you finish its course. Click any earned card to flip it open
-                  and inspect both sides.
+                  A card unlocks only when you finish its course. Rare cards carry a live edge shimmer
+                  that builds from Earned to Foil Rare to Secret Gold.
                 </p>
               </div>
               <button
@@ -535,6 +736,8 @@ export function App() {
             </div>
           </section>
         )}
+
+        {tab === 'sema' && <SemaStudio dark={dark} />}
 
         {tab === 'inspector' && (
           <section className="ps-section">
@@ -617,8 +820,8 @@ export function App() {
                     {(
                       [
                         ['holo', 'Earned'],
-                        ['cosmos', 'Rare'],
-                        ['gold', 'Rare Gold'],
+                        ['cosmos', 'Foil Rare'],
+                        ['gold', 'Secret Gold'],
                       ] as const
                     ).map(([ed, label]) => (
                       <button
