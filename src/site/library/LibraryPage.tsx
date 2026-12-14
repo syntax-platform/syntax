@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Award, Check, Globe2, Plus, Search, X } from 'lucide-react'
+import { Award, Globe2, Plus, Search, X } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { finishedLessonCount, useSiteCourses, type SiteCourse } from '../courses'
-import { useColorMode } from '../core/theme/colorMode'
 import { logDebug, logInfo } from '../core/log'
 import { Key } from '../ui/key'
-import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
-import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
-import type { SyntaxHue } from '../v3/pixelCards/palette'
+import { CourseTile } from '../courses/CourseTile'
 import { Slot } from '../slots/Part'
 import { AccoladesSheet } from '../school/AccoladesSheet'
 import { siteCourseToLibraryCourse } from './libraryData'
@@ -78,8 +75,6 @@ const NO_SUBJECT = 'More Courses'
 export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOverride, onNotice }: LibraryPageProps) {
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
-  const { resolved } = useColorMode()
-  const dark = resolved === 'dark'
   const { courses: siteCourses } = useSiteCourses({ samples: samplesOverride })
   const isOthers = location.split('?')[0] === '/others'
   const base = isOthers ? '/others' : '/library'
@@ -172,40 +167,18 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
 
   const courseButton = (course: LibraryCourse) => {
     const site = siteById.get(course.id)
-    const done = course.completedLessons
-    const total = course.totalLessons
-    const finished = total > 0 && done >= total
     return (
-      <button
+      <CourseTile
         key={course.id}
-        type="button"
-        className={`sx-key-choice sx-v3-lib-course-btn${finished ? ' is-finished' : ''}`}
-        data-testid="library-course-card"
-        data-course-id={course.id}
-        onClick={() => openCourse(course)}
-      >
-        <span className="sx-v3-lib-thumb" aria-hidden="true">
-          <PixelSceneCanvas
-            scene={sceneIdForCourse(course.id)}
-            hue={course.hue as SyntaxHue}
-            dark={dark}
-            staticOnly={true}
-            className="sx-v3-lib-canvas"
-          />
-        </span>
-        <span className="sx-v3-lib-copy">
-          <span className="sx-v3-lib-name">{course.name}</span>
-          <span className="sx-v3-lib-meta">
-            {finished ? 'Finished' : done > 0 ? `${done} of ${total} Lessons` : `${total} Lessons`}
-          </span>
-        </span>
-        {site && <Slot id="library.card.badge@1" model={{ course: badgeCourse(site) }} className="sx-v3-lib-badge-slot" />}
-        {finished && (
-          <span className="sx-v3-lib-done" aria-label="Finished">
-            <Check size={14} strokeWidth={3} aria-hidden="true" />
-          </span>
-        )}
-      </button>
+        id={course.id}
+        name={course.name}
+        hue={course.hue}
+        done={course.completedLessons}
+        total={course.totalLessons}
+        testId="library-course-card"
+        onOpen={() => openCourse(course)}
+        extra={site && <Slot id="library.card.badge@1" model={{ course: badgeCourse(site) }} className="sx-v3-lib-badge-slot" />}
+      />
     )
   }
 
@@ -325,15 +298,15 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           </Key>
         </div>
       ) : isOthers ? (
-        <section className="sx-v3-lib-grid" aria-label="Installed Courses" data-testid="library-installed-list">
+        <section className="sx-shelf-grid" aria-label="Installed Courses" data-testid="library-installed-list">
           {shown.map(courseButton)}
         </section>
       ) : (
-        <div className="sx-v3-lib-shelves" data-testid="library-shelves">
+        <div className="sx-shelves" data-testid="library-shelves">
           {shelves.map(({ subject, list }) => (
-            <section key={subject} className="sx-v3-lib-shelf" aria-label={subject} data-testid={`library-shelf-${subject.toLowerCase().replace(/\s+/g, '-')}`}>
-              <h2 className="sx-v3-lib-shelf-title">{subject}</h2>
-              <div className="sx-v3-lib-grid">{list.map(courseButton)}</div>
+            <section key={subject} className="sx-shelf" aria-label={subject} data-testid={`library-shelf-${subject.toLowerCase().replace(/\s+/g, '-')}`}>
+              <h2 className="sx-shelf-title">{subject}</h2>
+              <div className="sx-shelf-grid">{list.map(courseButton)}</div>
             </section>
           ))}
         </div>

@@ -76,8 +76,8 @@ describe('Library v3: shelves of installed courses as 3D buttons', () => {
     expect(buttons.length).toBeGreaterThan(3)
     for (const button of buttons) {
       expect(button.tagName).toBe('BUTTON')
-      expect(button.querySelector('.sx-v3-lib-thumb')).toBeTruthy()
-      expect(button.querySelector('.sx-v3-lib-name')?.textContent).toBeTruthy()
+      expect(button.querySelector('.sx-course-tile-thumb')).toBeTruthy()
+      expect(button.querySelector('.sx-course-tile-name')?.textContent).toBeTruthy()
     }
     expect(screen.queryByTestId('library-count')).toBeNull()
     expect(screen.queryByTestId('library-tab-switch')).toBeNull()

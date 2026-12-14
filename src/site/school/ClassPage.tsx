@@ -7,6 +7,7 @@ import { finishedLessonCount, getNextLessonForCourse, useSiteCourses } from '../
 import { useColorMode } from '../core/theme/colorMode'
 import { Key } from '../ui/key'
 import { MenuItem, MenuPanel } from '../ui/menu'
+import { CourseTile } from '../courses/CourseTile'
 import { getDemoClass, getDemoSchool, getDemoTeacher } from '../v3/demoData'
 import { TeacherAvatar } from '../v3/TeacherAvatar'
 import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
@@ -304,44 +305,23 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
 
           {/* Topics in the teacher's order, each a shelf of 3D course buttons */}
           {cls.topics.map(topic => (
-            <section key={topic.id} className="sx-class-topic">
-              <h2 className="sx-class-topic-title">{topic.title}</h2>
-              <div className="sx-class-shelf">
+            <section key={topic.id} className="sx-shelf" aria-label={topic.title}>
+              <h2 className="sx-shelf-title">{topic.title}</h2>
+              <div className="sx-shelf-grid">
                 {topic.courseIds.map(courseId => {
                   const course = coursesById.get(courseId)
                   if (!course) return null
-                  const done = finishedLessonCount(course)
-                  const total = course.lessons.length
-                  const finished = total > 0 && done >= total
                   return (
-                    <button
+                    <CourseTile
                       key={course.id}
-                      type="button"
-                      className={`sx-key-choice sx-course-3d-btn${finished ? ' is-finished' : ''}`}
-                      data-testid={`class-course-${course.id}`}
-                      onClick={() => onNavigate(`/course/${encodeURIComponent(course.id)}`)}
-                    >
-                      <span className="sx-course-3d-thumb" aria-hidden="true">
-                        <PixelSceneCanvas
-                          scene={sceneIdForCourse(course.id)}
-                          hue={course.cover.hue as SyntaxHue}
-                          dark={dark}
-                          staticOnly={true}
-                          className="sx-course-pixel-canvas"
-                        />
-                      </span>
-                      <span className="sx-course-3d-copy">
-                        <span className="sx-course-3d-name">{course.name}</span>
-                        <span className="sx-course-3d-meta">
-                          {finished ? 'Finished' : done > 0 ? `${done} of ${total} Lessons` : `${total} Lessons`}
-                        </span>
-                      </span>
-                      {finished && (
-                        <span className="sx-course-3d-done" aria-label="Finished">
-                          <Check size={14} strokeWidth={3} aria-hidden="true" />
-                        </span>
-                      )}
-                    </button>
+                      id={course.id}
+                      name={course.name}
+                      hue={course.cover.hue}
+                      done={finishedLessonCount(course)}
+                      total={course.lessons.length}
+                      testId={`class-course-${course.id}`}
+                      onOpen={() => onNavigate(`/course/${encodeURIComponent(course.id)}`)}
+                    />
                   )
                 })}
               </div>

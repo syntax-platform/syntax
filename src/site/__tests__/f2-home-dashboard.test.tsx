@@ -486,8 +486,8 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(document.activeElement).toBe(firstCard)
     // v3: a Library course is a 3D button with its pixel picture and its name (principle 4).
     expect(firstCard.tagName).toBe('BUTTON')
-    expect(firstCard.querySelector('.sx-v3-lib-thumb')).toBeTruthy()
-    expect(firstCard.querySelector('.sx-v3-lib-name')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-course-tile-thumb')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-course-tile-name')).toBeTruthy()
   })
 })
 

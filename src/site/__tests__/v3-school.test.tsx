@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetStudentStoreForTest } from '../v3/studentStore'
 import { SchoolPage } from '../school/SchoolPage'
@@ -13,7 +13,7 @@ function wrap(node: React.ReactNode) {
   )
 }
 
-describe('Syntax v3 Section 5: School tab pockets and Inside a Class', () => {
+describe('Syntax v3 Section 5: School tab shelves and Inside a Class', () => {
   beforeEach(() => {
     localStorage.clear()
     resetStudentStoreForTest({
@@ -32,29 +32,36 @@ describe('Syntax v3 Section 5: School tab pockets and Inside a Class', () => {
     resetStudentStoreForTest()
   })
 
-  it('renders sticky school bar, pockets in added order with Others last, pins classes first, and expands Past Classes', () => {
+  it('renders the school bar, one shelf per class with its course tiles, pins a class to the top, and ends with Past Classes', () => {
     const onNavigate = vi.fn()
     render(wrap(<SchoolPage schoolId="study-academy" showSema={false} onNavigate={onNavigate} />))
 
     expect(screen.getByTestId('school-sticky-bar').textContent).toContain('Study Academy')
     expect(screen.getByTestId('school-add-class')).toBeTruthy()
     expect(screen.getByTestId('school-accolades')).toBeTruthy()
-    expect(screen.getByTestId('others-pocket')).toBeTruthy()
+    // No pockets, no Others pocket, no carousels: the cards live only in Accolades
+    expect(document.querySelector('.hc-shell')).toBeNull()
+    expect(screen.queryByText('Others')).toBeNull()
 
-    // Pin Motion and Waves so it moves to the front
-    fireEvent.click(screen.getByTestId('pocket-more-ea-science-10'))
-    fireEvent.click(screen.getByTestId('pocket-pin-ea-science-10'))
-    expect(screen.getByTestId('class-pocket-ea-science-10').getAttribute('data-pinned')).toBe('true')
+    const shelves = () => screen.getAllByTestId(/^class-shelf-/).map(el => el.dataset.testid)
+    expect(shelves()).toEqual(['class-shelf-ea-math-10', 'class-shelf-ea-science-10', 'class-shelf-ea-computing-club'])
+    const math = screen.getByTestId('class-shelf-ea-math-10')
+    expect(within(math).getAllByTestId('school-course-card').length).toBeGreaterThan(0)
 
-    // Past Classes starts closed and opens downward showing No Longer Used
-    expect(screen.queryByTestId('school-past-classes-list')).toBeNull()
-    fireEvent.click(screen.getByTestId('school-past-classes-toggle'))
-    expect(screen.getByTestId('school-past-classes-list')).toBeTruthy()
-    expect(screen.getByText('No Longer Used')).toBeTruthy()
+    // Pin Motion and Waves: it moves to the top
+    fireEvent.click(screen.getByTestId('class-more-ea-science-10'))
+    fireEvent.click(screen.getByTestId('class-pin-ea-science-10'))
+    expect(shelves()[0]).toBe('class-shelf-ea-science-10')
+    expect(screen.getByTestId('class-shelf-ea-science-10').hasAttribute('data-pinned')).toBe(true)
 
-    // Pressing Others pocket navigates to /others
-    fireEvent.click(screen.getByTestId('open-others-pocket'))
-    expect(onNavigate).toHaveBeenCalledWith('/others')
+    // Past Classes is the last shelf, open, with No Longer Used shown
+    expect(screen.getByTestId('school-past-classes').textContent).toContain('No Longer Used')
+
+    // A class opens from its Open Class button, and a course from its tile
+    fireEvent.click(screen.getByTestId('open-class-ea-math-10'))
+    expect(onNavigate).toHaveBeenCalledWith('/school/study-academy/class/ea-math-10')
+    fireEvent.click(within(math).getAllByTestId('school-course-card')[0]!)
+    expect(onNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/course\//))
   })
 
   it('renders inside a class with sticky header, official/community mark, Update button, Stream first, and Classwork Next Up', () => {
