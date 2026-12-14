@@ -278,6 +278,8 @@ function SiteAppInner({
 
   useEffect(() => {
     const onWindowError = (event: ErrorEvent) => {
+      // The browser's own note that a size watcher skipped a frame: harmless, and not Syntax's error.
+      if (/^ResizeObserver loop/.test(event.message ?? '')) return
       logError('app', 'app.window_error', event.message || 'Unhandled window error.', {
         filename: event.filename,
         lineno: event.lineno,

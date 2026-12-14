@@ -1012,10 +1012,10 @@
     padding: 0 14px;
     border-radius: var(--sx-radius-lg);
     border: 2px solid var(--sx-tile-line);
-    background-color: var(--sx-float-bg);
-    color: var(--sx-ink-muted);
+    background-color: var(--sx-tile-face);
+    color: var(--sx-ink);
     font-size: var(--sx-text-meta);
-    font-weight: 600;
+    font-weight: 650;
     text-decoration: none;
     box-shadow: 0 3px 0 var(--sx-tile-side), var(--sx-shadow-float);
     pointer-events: auto;
