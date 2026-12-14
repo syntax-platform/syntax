@@ -9,75 +9,37 @@ import { logInfo } from '../core/log'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import type { LibraryCourse } from '../library/libraryModel'
 import { recordRecentSearch } from '../search/searchData'
-import { markHasHadCourse } from './welcomeRule'
+import { markHasHadCourse } from './hadCourse'
 
-export type WelcomeStateOverride =
-  | 'ready'
-  | 'loading'
-  | 'first-failed'
-  | 'all-failed'
-  | 'offline'
-  | 'long-names'
+/** The course a new account starts with: short first lesson, no prior knowledge (blueprint onboarding-v2, Moment 4). */
+export const STARTER_COURSE_ID = 'sample-boolean-circuits'
 
-export interface WelcomeFeaturedLesson {
+export interface FirstLesson {
   sourceCourse: SiteCourse
   course: LibraryCourse
   lessonId: string
   lessonTitle: string
   lessonPath: string
-  alreadyStarted: boolean
 }
 
-export function getWelcomeFeaturedLesson(opts?: {
-  longNames?: boolean
-  samples?: boolean
-}): WelcomeFeaturedLesson | null {
-  const { allKnown } = getSiteCourses({ samples: opts?.samples })
-  const firstCourse = allKnown[0]
-  if (!firstCourse) return null
-
-  const next = getNextLessonForCourse(firstCourse)
-  const completedCount = firstCourse.progress.completedLessonIds.length
-  const alreadyStarted = completedCount > 0 || firstCourse.progress.lastOpenedLessonId !== null
-
-  const baseCourse = siteCourseToLibraryCourse(firstCourse)
-  const course: LibraryCourse = opts?.longNames
-    ? {
-        ...baseCourse,
-        name: `${baseCourse.name} and Visual Exploration Across Multiple Dimensions`,
-      }
-    : baseCourse
-
+/** The starter course's next lesson, or the first course Syntax has when the starter is missing. */
+export function getFirstLesson(): FirstLesson | null {
+  const { allKnown } = getSiteCourses()
+  const course = allKnown.find(item => item.id === STARTER_COURSE_ID) ?? allKnown[0]
+  if (!course) return null
+  const next = getNextLessonForCourse(course)
   return {
-    sourceCourse: firstCourse,
-    course,
+    sourceCourse: course,
+    course: siteCourseToLibraryCourse(course),
     lessonId: next.lessonId,
-    lessonTitle: opts?.longNames
-      ? `${next.lessonTitle}, Interactive Models, and Finding Patterns Step by Step`
-      : next.lessonTitle,
-    lessonPath: `/course/${encodeURIComponent(firstCourse.id)}/lesson/${encodeURIComponent(next.lessonId)}`,
-    alreadyStarted,
+    lessonTitle: next.lessonTitle,
+    lessonPath: `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(next.lessonId)}`,
   }
 }
 
-export function getWelcomeAlternativeCourses(opts?: {
-  longNames?: boolean
-  samples?: boolean
-}): LibraryCourse[] {
-  const { allKnown } = getSiteCourses({ samples: opts?.samples })
-  return allKnown.slice(1, 3).map(course => {
-    const lib = siteCourseToLibraryCourse(course)
-    return opts?.longNames
-      ? { ...lib, name: `${lib.name} with Interactive Models and Practice` }
-      : lib
-  })
-}
-
-export function startWelcomeFirstLesson(
-  featured: WelcomeFeaturedLesson,
-  onNavigate: (path: string) => void,
-): void {
-  const { sourceCourse } = featured
+/** Adds the course to this device's Library and returns the lesson's address to open. */
+export function startFirstLesson(first: FirstLesson): string {
+  const { sourceCourse } = first
   installSiteExtension({
     id: sourceCourse.id,
     kind: 'course',
@@ -92,52 +54,19 @@ export function startWelcomeFirstLesson(
     isSample: sourceCourse.isSample,
   })
   markHasHadCourse()
-  recordCourseProgressOpened(sourceCourse.id, featured.lessonId)
+  recordCourseProgressOpened(sourceCourse.id, first.lessonId)
   recordRecentSearch({
-    id: `lesson:${sourceCourse.id}:${featured.lessonId}`,
+    id: `lesson:${sourceCourse.id}:${first.lessonId}`,
     kind: 'lesson',
-    title: featured.lessonTitle,
+    title: first.lessonTitle,
     meta: `Lesson in ${sourceCourse.name}`,
-    path: featured.lessonPath,
-    hue: featured.course.hue,
-    art: featured.course.art,
+    path: first.lessonPath,
+    hue: first.course.hue,
+    art: first.course.art,
   })
-  logInfo('welcome', 'welcome.first_lesson_started', 'Started first lesson from Welcome.', {
+  logInfo('welcome', 'welcome.first_lesson_started', 'Started the first lesson from the welcome.', {
     courseId: sourceCourse.id,
-    lessonId: featured.lessonId,
+    lessonId: first.lessonId,
   })
-  onNavigate(featured.lessonPath)
-}
-
-export function readWelcomePreviewOverride(): {
-  state?: WelcomeStateOverride
-  seenAgain?: boolean
-  signedIn?: boolean
-} | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = sessionStorage.getItem('syntax.welcome.preview-mode')
-    if (!raw) return null
-    if (
-      raw === 'loading' ||
-      raw === 'first-failed' ||
-      raw === 'all-failed' ||
-      raw === 'offline' ||
-      raw === 'long-names'
-    ) {
-      return { state: raw }
-    }
-    if (raw === 'seen-again') {
-      return { state: 'ready', seenAgain: true }
-    }
-    if (raw === 'signed-in') {
-      return { state: 'ready', signedIn: true }
-    }
-    if (raw === 'newcomer') {
-      return { state: 'ready' }
-    }
-  } catch {
-    // Ignore storage errors.
-  }
-  return null
+  return first.lessonPath
 }
