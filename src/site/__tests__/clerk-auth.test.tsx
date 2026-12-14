@@ -545,7 +545,7 @@ describe('Account states with Clerk: edge cases', () => {
     fireEvent.click(screen.getByTestId('profile-sign-out'))
     await waitFor(() => expect(getLogEntries().some(e => e.event === 'auth.sign_out')).toBe(true))
     await waitFor(() => expect(screen.getByTestId('welcome')).toBeTruthy())
-    expect(screen.getByTestId('welcome-bubble').textContent).toBe('Signed out. See you soon.')
+    expect(screen.getByTestId('welcome-said').textContent).toBe('Signed out. See you soon.')
     expect(
       within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Sign In' }).getAttribute('aria-pressed'),
     ).toBe('true')

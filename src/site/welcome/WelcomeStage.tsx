@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, m, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import type { SemaLookPoint } from '../sema/Sema'
 import { WelcomeSema, type WelcomeSemaMove } from './WelcomeSema'
 import { WelcomeTry, type TryAnswer } from './WelcomeTry'
@@ -9,8 +9,9 @@ import './welcome.css'
  * The welcome's two pages (plan/blueprints/onboarding-v2.md): Sema's page and the form's page, side
  * by side on a desk like an open book, stacked on a phone. It plays the arrival once: an ink
  * semicolon falls into the middle of the screen, wakes up as Sema, and Sema glides to its page
- * while the words and the form come in. Any key or press skips to the end. Only transform and
- * opacity move (N41).
+ * while the words and the form come in. Any key or press skips to the end. On a phone the same
+ * design folds up so the whole form fits, and opens again. Only transform and opacity move (N41):
+ * the fold is laid out by the browser and animated from where things were by framer-motion.
  */
 
 /** Seen on this device before: the short arrival. */
@@ -32,6 +33,13 @@ const EASE_GLIDE = [0.32, 0.72, 0, 1] as const
 const EASE_RISE = [0.22, 1, 0.36, 1] as const
 const BUBBLE_SPRING = { type: 'spring', damping: 19, mass: 0.95, stiffness: 240 } as const
 const PAGE_SPRING = { type: 'spring', damping: 30, mass: 0.9, stiffness: 260 } as const
+/** How long Sema "types" before a line: the first line of the welcome, and every later one. */
+const TYPING_FIRST = 0.6
+const TYPING_NEXT = 0.3
+/** What Sema says when it is tapped, in turn. */
+const POKE_LINES = ['Boop.', 'Hehe, that tickles.', 'Again!'] as const
+/** The headline's size on a folded phone. */
+const FOLDED_TITLE = 26
 
 export type ArrivalKind = 'full' | 'short'
 
@@ -70,15 +78,16 @@ function usePhone(): boolean {
 }
 
 /**
- * The headline's size in pixels. Sema stands at the end of it as its semicolon, so Sema is sized
- * from the same number. Read on resize only.
+ * The headline's size in pixels, from the window's width and height within limits, so a small
+ * window gets a smaller headline before anything is cut. Sema stands at the end of it as its
+ * semicolon, so Sema is sized from the same number. Read on resize only.
  */
-function useTitleSize(phone: boolean): number {
+function useTitleSize(phone: boolean, folded: boolean): number {
   const read = () => {
     if (typeof window === 'undefined') return 120
     const { innerWidth: w, innerHeight: h } = window
-    if (phone) return Math.round(Math.min(46, Math.max(34, w * 0.105)))
-    return Math.round(Math.min(150, Math.max(80, Math.min(w * 0.09, h * 0.15))))
+    if (phone) return folded ? FOLDED_TITLE : Math.round(Math.min(46, Math.max(30, Math.min(w * 0.105, h * 0.052))))
+    return Math.round(Math.min(164, Math.max(80, Math.min(w * 0.1, h * 0.165))))
   }
   const [size, setSize] = useState(read)
   useEffect(() => {
@@ -86,9 +95,9 @@ function useTitleSize(phone: boolean): number {
     onResize()
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-    // read depends only on phone.
+    // read depends only on phone and folded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phone])
+  }, [phone, folded])
   return size
 }
 
@@ -102,8 +111,10 @@ export interface WelcomeStageProps {
   burstKey?: number
   /** The form's page. */
   children: ReactNode
-  /** A key for the form page's content: a new key slides the old content out and the new in. */
+  /** A key for the form page's content: a new key fades the old content out and raises the new in. */
   pageKey: string
+  /** On a phone, the top may fold up so the form fits (the account step only). */
+  foldable?: boolean
   channelLabel?: string | null
   /** Called once the arrival has finished (or was skipped). */
   onArrived?: () => void
@@ -126,6 +137,7 @@ export function WelcomeStage({
   onArrived,
   showSema = true,
   showTry = false,
+  foldable = false,
   testId = 'welcome',
 }: WelcomeStageProps) {
   const reduced = Boolean(useReducedMotion())
@@ -139,24 +151,68 @@ export function WelcomeStage({
   const anchorRef = useRef<HTMLSpanElement>(null)
   // Where the middle of the screen is, from Sema's own place: the arrival starts there.
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null)
-  const titleSize = useTitleSize(phone)
+  // A phone folds the top up so the whole form fits; see the fold below.
+  const [folded, setFolded] = useState(false)
+  const canFold = phone && foldable
+  const isFolded = canFold && folded
+  useEffect(() => {
+    if (!canFold) setFolded(false)
+  }, [canFold])
+  const titleSize = useTitleSize(phone, isFolded)
   // Sema is the headline's semicolon: a little larger than a letter, so its face reads.
   const semaSize = Math.round(titleSize * (phone ? 1.45 : 0.98))
 
-  // What Sema says about the small question, until the welcome says something new.
-  const [said, setSaid] = useState<{ text: string; move: WelcomeSemaMove; key: number } | null>(null)
+  // What Sema says about the small question or a poke, until the welcome says something new.
+  const [said, setSaid] = useState<{ text: string; move?: WelcomeSemaMove; key: number } | null>(null)
   useEffect(() => setSaid(null), [bubble, pageKey])
   const onTry = (answer: TryAnswer) =>
     setSaid(prev => ({ text: answer.say, move: answer.right ? 'cheer' : 'curious', key: (prev?.key ?? 0) + 1 }))
+  const pokes = useRef(0)
+  const onPoke = () => {
+    const text = POKE_LINES[pokes.current % POKE_LINES.length]!
+    pokes.current += 1
+    setSaid(prev => ({ text, key: (prev?.key ?? 0) + 1 }))
+  }
   const shownBubble = said?.text ?? bubble
   const shownMove = said?.move ?? move
-  const shownMoveKey = said ? -said.key : moveKey
+  const shownMoveKey = said?.move ? -said.key : moveKey
 
-  // On a phone, scrolling folds the top into a slim bar with the headline alone.
-  const { scrollY } = useScroll({ container: rootRef })
-  const heroOpacity = useTransform(scrollY, [0, 110], [1, 0])
-  const heroScale = useTransform(scrollY, [0, 110], [1, 0.94])
-  const barOpacity = useTransform(scrollY, [70, 120], [0, 1])
+  // The fold. Swiping or scrolling up, or touching anything on the sheet, folds it; tapping the
+  // folded top, or pulling down at the top of the page, opens it again. A touch that starts on
+  // Sema is a pull on Sema, not a swipe.
+  const touchY = useRef<number | null>(null)
+  const fold = () => {
+    if (canFold && !folded) setFolded(true)
+  }
+  const unfold = () => {
+    if (canFold && folded) setFolded(false)
+  }
+  const atTop = () => (rootRef.current?.scrollTop ?? 0) <= 0
+  const foldHandlers = canFold
+    ? {
+        onScroll: () => {
+          if ((rootRef.current?.scrollTop ?? 0) > 4) fold()
+        },
+        onWheel: (event: React.WheelEvent) => {
+          if (event.deltaY > 0) fold()
+          else if (event.deltaY < 0 && atTop()) unfold()
+        },
+        onTouchStart: (event: React.TouchEvent) => {
+          const onSema = event.target instanceof Element && event.target.closest('.sx-pixel-sema')
+          touchY.current = onSema ? null : (event.touches[0]?.clientY ?? null)
+        },
+        onTouchMove: (event: React.TouchEvent) => {
+          const start = touchY.current
+          const y = event.touches[0]?.clientY
+          if (start === null || y === undefined) return
+          if (y - start < -10) fold()
+          else if (y - start > 48 && atTop()) {
+            touchY.current = null
+            unfold()
+          }
+        },
+      }
+    : {}
 
   useLayoutEffect(() => {
     const el = anchorRef.current
@@ -224,56 +280,48 @@ export function WelcomeStage({
               moveKey={shownMoveKey}
               lookAt={lookAt}
               reducedMotion={reduced}
+              onPoke={onPoke}
             />
           </m.span>
           <Burst playKey={burstKey} reduced={reduced} />
         </m.span>
       )}
-      <AnimatePresence mode="wait" initial={!instant}>
-        <m.span
-          key={shownBubble}
-          className="sx-wel-bubble"
-          aria-hidden="true"
-          data-testid="welcome-bubble"
-          initial={{ opacity: 0, scale: 0.4 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
-          transition={{ ...BUBBLE_SPRING, delay: bubbleDelay, opacity: { duration: 0.12, delay: bubbleDelay } }}
-        >
-          {shownBubble}
-        </m.span>
-      </AnimatePresence>
+      <SemaSays text={shownBubble} delay={bubbleDelay} first={!arrived} reduced={instant} hidden={isFolded} />
     </span>
   )
 
   return (
-    <div
+    <m.div
       ref={rootRef}
+      layoutScroll
       className="sx-wel"
       data-testid={testId}
       data-arrival={instant ? 'done' : kind}
       data-arrived={arrived ? 'true' : 'false'}
       data-layout={phone ? 'phone' : 'desk'}
+      data-folded={isFolded ? 'true' : 'false'}
       style={{ ['--wel-title' as string]: `${titleSize}px` }}
+      {...foldHandlers}
     >
-      {phone && (
-        <m.div className="sx-wel-bar" aria-hidden="true" style={{ opacity: barOpacity }}>
-          Learn by doing
-        </m.div>
-      )}
-
-      <section className="sx-wel-sema-page" aria-label="Welcome to Syntax">
+      <section
+        className="sx-wel-sema-page"
+        aria-label="Welcome to Syntax"
+        onClick={event => {
+          if (event.target instanceof Element && event.target.closest('.sx-pixel-sema')) return
+          unfold()
+        }}
+      >
         <m.p
           className="sx-wel-wordmark"
           initial={instant ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.4, delay: at(ARRIVAL.words) }}
+          animate={{ opacity: isFolded ? 0 : 1, y: isFolded ? -12 : 0 }}
+          transition={{ duration: isFolded ? 0.2 : 0.4, delay: isFolded ? 0 : at(ARRIVAL.words) }}
         >
           Syntax{channelLabel ? <span className="sx-wel-channel"> {channelLabel}</span> : null}
         </m.p>
 
         {/* What Sema says, for screen readers: the bubble itself is only for the eye. */}
-        <p className="sx-wel-said" role="status">
+        <p className="sx-wel-said" role="status" data-testid="welcome-said">
           {shownBubble}
         </p>
         {!showSema && (
@@ -293,8 +341,8 @@ export function WelcomeStage({
           </AnimatePresence>
         )}
 
-        <m.div className="sx-wel-hero" style={phone ? { opacity: heroOpacity, scale: heroScale } : undefined}>
-          <h1 className="sx-wel-title" aria-label="Learn by doing.">
+        <div className="sx-wel-hero">
+          <m.h1 className="sx-wel-title" aria-label="Learn by doing." layout={phone ? true : undefined} transition={PAGE_SPRING}>
             <m.span className="sx-wel-word" {...rise(0)}>
               Learn{' '}
             </m.span>
@@ -307,26 +355,26 @@ export function WelcomeStage({
               </m.span>
               {sema || <span aria-hidden="true">.</span>}
             </span>
-          </h1>
-          <m.p className="sx-wel-line" {...rise(4)}>
-            Short lessons you work out yourself.
-          </m.p>
+          </m.h1>
           {showTry && !phone && (
-            <m.div className="sx-wel-try-slot" {...rise(6)}>
+            <m.div className="sx-wel-try-slot" {...rise(4)}>
               <WelcomeTry onAnswer={onTry} />
             </m.div>
           )}
-        </m.div>
+        </div>
       </section>
 
       <m.section
         className="sx-wel-form-page"
         aria-label="Your account"
+        layout={phone ? 'position' : undefined}
+        onPointerDown={fold}
+        onFocusCapture={fold}
         initial={instant ? false : phone ? { y: '100%' } : { opacity: 0, x: 40 }}
         animate={phone ? { y: 0 } : { opacity: 1, x: 0 }}
         transition={
           phone
-            ? { duration: instant ? 0 : 0.6, ease: [0.16, 1, 0.3, 1], delay: at(ARRIVAL.page - 0.1) }
+            ? { duration: instant ? 0 : 0.6, ease: [0.16, 1, 0.3, 1], delay: at(ARRIVAL.page - 0.1), layout: PAGE_SPRING }
             : { ...PAGE_SPRING, delay: at(ARRIVAL.page), opacity: { duration: 0.3, delay: at(ARRIVAL.page) } }
         }
       >
@@ -336,17 +384,105 @@ export function WelcomeStage({
               key={pageKey}
               className="sx-wel-moment"
               data-testid={`welcome-moment-${pageKey}`}
-              initial={{ opacity: 0, x: reduced ? 0 : 120 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: reduced ? 0 : -120, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
-              transition={PAGE_SPRING}
+              initial={{ opacity: 0, y: reduced ? 0 : 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              transition={{ duration: 0.3, ease: EASE_RISE }}
             >
               {children}
             </m.div>
           </AnimatePresence>
         </div>
       </m.section>
-    </div>
+    </m.div>
+  )
+}
+
+/**
+ * Sema's line, like a message being typed: a bubble with three dots, then the line's own bubble
+ * springs out of Sema's side and its words pop in one after another. Reduced motion: the line at once.
+ */
+function SemaSays({ text, delay, first, reduced, hidden }: { text: string; delay: number; first: boolean; reduced: boolean; hidden: boolean }) {
+  // The line whose typing has finished. A new line is typed before it is said.
+  const [typed, setTyped] = useState<string | null>(reduced ? text : null)
+  useEffect(() => {
+    if (reduced) {
+      setTyped(text)
+      return
+    }
+    const timer = window.setTimeout(() => setTyped(text), (delay + (first ? TYPING_FIRST : TYPING_NEXT)) * 1000)
+    return () => window.clearTimeout(timer)
+  }, [text, delay, first, reduced])
+  const said = typed === text
+  const words = text.split(' ')
+  return (
+    <m.span
+      className="sx-wel-says"
+      aria-hidden="true"
+      initial={false}
+      animate={{ opacity: hidden ? 0 : 1, scale: hidden ? 0.6 : 1 }}
+      transition={{ duration: 0.2 }}
+      style={{ pointerEvents: 'none' }}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        {said ? (
+          <m.span
+            key={`said:${text}`}
+            className="sx-wel-bubble"
+            data-testid="welcome-bubble"
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
+            transition={reduced ? { duration: 0.15 } : { ...BUBBLE_SPRING, opacity: { duration: 0.12 } }}
+          >
+            {words.map((word, i) => (
+              <span key={i}>
+                {i > 0 ? ' ' : null}
+                <m.span
+                  className={/^Sema\b/.test(word) ? 'sx-wel-says-word is-name' : 'sx-wel-says-word'}
+                  initial={reduced ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, ease: EASE_RISE, delay: 0.06 + i * 0.04 }}
+                >
+                  {word}
+                </m.span>
+              </span>
+            ))}
+            <BubbleTail />
+          </m.span>
+        ) : (
+          <m.span
+            key={`typing:${text}`}
+            className="sx-wel-bubble is-typing"
+            data-testid="welcome-bubble-typing"
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.1 } }}
+            transition={{ ...BUBBLE_SPRING, delay, opacity: { duration: 0.12, delay } }}
+          >
+            {[0, 1, 2].map(i => (
+              <m.span
+                key={i}
+                className="sx-wel-dot"
+                animate={{ y: [0, -4, 0], opacity: [0.35, 1, 0.35] }}
+                transition={{ duration: 0.54, repeat: Infinity, ease: 'easeInOut', delay: i * 0.12 }}
+              />
+            ))}
+            <BubbleTail />
+          </m.span>
+        )}
+      </AnimatePresence>
+    </m.span>
+  )
+}
+
+/** The bubble's tail, curling down toward Sema's head. Its fill covers the bubble's edge where they join. */
+function BubbleTail() {
+  return (
+    <svg className="sx-wel-tail" viewBox="0 0 22 18" aria-hidden="true">
+      <path className="sx-wel-tail-fill" d="M3 0C4 7 3 12 0 17C8 15 15 9 19 0Z" />
+      <path className="sx-wel-tail-line" d="M3 0C4 7 3 12 0 17C8 15 15 9 19 0" />
+    </svg>
   )
 }
 

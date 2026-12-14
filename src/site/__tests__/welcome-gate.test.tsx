@@ -173,7 +173,7 @@ describe('The welcome, where accounts are set up', () => {
     await act(async () => {
       await Promise.resolve()
     })
-    expect(screen.getByTestId('welcome-bubble').textContent).toBe("You're in, Sam!")
+    expect(screen.getByTestId('welcome-said').textContent).toBe("You're in, Sam!")
     act(() => {
       vi.advanceTimersByTime(1700)
     })
@@ -241,7 +241,7 @@ describe('The welcome, where accounts are set up', () => {
     markCourseLessonFinished('local-one', 'a', 1, '2026-12-13')
     const view = renderSite()
     act(() => signInAs(newUser({ unsafeMetadata: { [AGE_METADATA_KEY]: '16-or-older' } }), view))
-    expect(screen.getByTestId('welcome-bubble').textContent).toBe("You're in, Sam! Your progress came with you.")
+    expect(screen.getByTestId('welcome-said').textContent).toBe("You're in, Sam! Your progress came with you.")
     expect(readCourseProgress('local-one').completedLessonIds).toEqual(['a'])
     expect(localStorage.getItem(DEVICE_OWNER_KEY)).toBe('user_new_1')
   })
@@ -296,11 +296,46 @@ describe('The welcome, where accounts are set up', () => {
   it('the small question on the welcome hints first, then says why, and Sema says it', () => {
     renderSite()
     fireEvent.click(screen.getByTestId('welcome-try-3'))
-    expect(screen.getByTestId('welcome-bubble').textContent).toBe("Not quite. The two switches don't have to match.")
+    expect(screen.getByTestId('welcome-said').textContent).toBe("Not quite. The two switches don't have to match.")
     fireEvent.click(screen.getByTestId('welcome-try-4'))
-    expect(screen.getByTestId('welcome-bubble').textContent).toContain('Yes, four!')
+    expect(screen.getByTestId('welcome-said').textContent).toContain('Yes, four!')
     expect(screen.getByTestId('welcome-try-2')).toHaveProperty('disabled', true)
     expect(events()).toContain('welcome.try_answered')
+  })
+
+  it('Sign In gets Sema smiling, and switching tabs keeps the same page', () => {
+    renderSite()
+    const page = document.querySelector('[data-testid^="welcome-moment-"]')
+    const signIn = within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Sign In' })
+    // A real press: the pointer goes down (which also ends the arrival), then the click.
+    fireEvent.pointerDown(signIn)
+    fireEvent.click(signIn)
+    expect(screen.getByTestId('welcome-said').textContent).toBe('Welcome back!')
+    expect(document.querySelector('[data-sema-renderer]')?.getAttribute('data-sema-expression')).toBe('laughing')
+    // Nothing slides: the form's page is the same element, with the other form in it.
+    expect(document.querySelector('[data-testid^="welcome-moment-"]')).toBe(page)
+  })
+
+  it('on a phone, touching the form folds the top up, and tapping the top opens it again', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('max-width') || query.includes('prefers-reduced-motion: reduce'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      })),
+    })
+    renderSite()
+    const welcome = screen.getByTestId('welcome')
+    expect(welcome.getAttribute('data-layout')).toBe('phone')
+    expect(welcome.getAttribute('data-folded')).toBe('false')
+    fireEvent.pointerDown(within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Sign Up' }))
+    expect(welcome.getAttribute('data-folded')).toBe('true')
+    fireEvent.click(document.querySelector('.sx-wel-title')!)
+    expect(welcome.getAttribute('data-folded')).toBe('false')
   })
 
   it('Show Sema off holds on the welcome: the words stay, Sema does not', () => {

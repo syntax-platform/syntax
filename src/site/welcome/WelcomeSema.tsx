@@ -1,4 +1,5 @@
-import { m } from 'framer-motion'
+import { useEffect } from 'react'
+import { m, useAnimationControls } from 'framer-motion'
 import { Sema, type SemaExpressionName, type SemaLookPoint, type SemaState } from '../sema/Sema'
 
 /**
@@ -7,7 +8,7 @@ import { Sema, type SemaExpressionName, type SemaLookPoint, type SemaState } fro
  * whole body through the page; this component only says what the body itself does for each move.
  * The moves and their timings: private planning notes, onboarding/sema-moves-needed.md.
  */
-export type WelcomeSemaMove = 'wake' | 'idle' | 'talk' | 'curious' | 'cheer'
+export type WelcomeSemaMove = 'wake' | 'idle' | 'talk' | 'greet' | 'curious' | 'cheer'
 
 export interface WelcomeSemaProps {
   size: number
@@ -17,12 +18,16 @@ export interface WelcomeSemaProps {
   lookAt: SemaLookPoint | null
   reducedMotion: boolean
   paused?: boolean
+  /** A tap on Sema (not a pull). */
+  onPoke?: () => void
 }
 
 const EXPRESSION: Record<WelcomeSemaMove, SemaExpressionName> = {
   wake: 'happy',
   idle: 'happy',
   talk: 'happy',
+  // Sign In: the widest smile, eyes shut in happy arches.
+  greet: 'laughing',
   curious: 'curious',
   cheer: 'excited',
 }
@@ -38,6 +43,12 @@ function bodyMotion(move: WelcomeSemaMove) {
     case 'talk':
       // A lift and settle as a new bubble springs out.
       return { animate: { y: [0, -6, 0], scaleX: [1, 0.975, 1] }, transition: { duration: 0.4, ease: 'easeOut' as const } }
+    case 'greet':
+      // A small hop that lands with a squash.
+      return {
+        animate: { y: [0, 3, -16, 0, 0], scaleX: [1, 1.06, 0.97, 1.05, 1], scaleY: [1, 0.93, 1.04, 0.95, 1] },
+        transition: { duration: 0.62, times: [0, 0.16, 0.5, 0.78, 1], ease: 'easeOut' as const },
+      }
     case 'cheer':
       // Squash, jump with one full roll, land with a squash.
       return {
@@ -54,17 +65,16 @@ function bodyMotion(move: WelcomeSemaMove) {
   }
 }
 
-export function WelcomeSema({ size, move, moveKey, lookAt, reducedMotion, paused = false }: WelcomeSemaProps) {
-  const motion = reducedMotion ? { animate: {}, transition: { duration: 0 } } : bodyMotion(move)
+export function WelcomeSema({ size, move, moveKey, lookAt, reducedMotion, paused = false, onPoke }: WelcomeSemaProps) {
+  // The body's move plays again for each new key. Sema itself stays, so a pull or a poke is never cut short.
+  const body = useAnimationControls()
+  useEffect(() => {
+    if (reducedMotion) return
+    const motion = bodyMotion(move)
+    void body.start(motion.animate, motion.transition)
+  }, [body, move, moveKey, reducedMotion])
   return (
-    <m.div
-      key={`${move}-${moveKey}`}
-      className="sx-wel-sema-body"
-      initial={false}
-      animate={motion.animate}
-      transition={motion.transition}
-      style={{ width: size }}
-    >
+    <m.div className="sx-wel-sema-body" initial={false} animate={body} style={{ width: size }}>
       <Sema
         variant="full"
         size={size}
@@ -74,9 +84,11 @@ export function WelcomeSema({ size, move, moveKey, lookAt, reducedMotion, paused
         skin="blueberry"
         showTail={true}
         followCursor={false}
-        interactive={false}
+        // Press and pull to stretch it, tap to poke it: the same Sema as on Profile.
+        interactive={true}
+        onPoke={onPoke}
         lookAt={lookAt}
-        blinkKey={move === 'wake' || move === 'cheer' ? moveKey + 1 : 0}
+        blinkKey={move === 'wake' || move === 'cheer' || move === 'greet' ? moveKey + 1 : 0}
         animationPaused={paused || reducedMotion}
         decorative={true}
       />

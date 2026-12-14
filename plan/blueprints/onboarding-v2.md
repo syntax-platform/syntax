@@ -14,9 +14,32 @@ Written 2026-12-13 for the owner's order of that evening (DECISIONS N87). This f
 
 ## The shape
 
-One screen with two halves on a desk, like the two pages of an open book. The left page is Sema's. Its headline is "Learn / by / doing", a word a line, as large as the window allows (80 to 150 px), and Sema stands at its end as its semicolon, with its speech bubble beside it. Under it, one line about Syntax, and Try One, a small question you can answer there and then. The right page is only as wide as the form needs (460 to 560 px), so no wide empty margins sit around it. On a phone the two pages stack: the headline on one line with Sema at its end, and the form on a sheet under it, short enough that every field and Continue are on the first screen at 390 by 844. Scrolling folds the top into a slim bar that says "Learn by doing" and nothing else.
+One screen with two halves on a desk, like the two pages of an open book. The left page is Sema's. Its headline is "Learn / by / doing", a word a line, as large as the window allows (80 to 164 px), and Sema stands at its end as its semicolon, with its speech bubble beside it in the room the short middle word leaves. Under it, Try One, a small question you can answer there and then. The right page is only as wide as the form needs (460 to 560 px). On a phone the two pages stack: the headline on one line with Sema at its end, and the form on a sheet with a rounded top under it. The phone has two states of that one design, open and folded (below).
 
-The owner, 2026-12-13, on the first version: the headline and the small lines were too small, there was too much empty space (on a phone the fields were below the fold), and the desk page could do much more with its room.
+The owner, 2026-12-13, on the first version: the headline and the small lines were too small, there was too much empty space (on a phone the fields were below the fold), and the desk page could do much more with its room. On the second: the bubble and "Hi, I'm Sema." could be far better, Sema should stretch, the line under the headline was not needed, the phone's fold should be the same curved design moving up rather than a bar fading in, a tap or a swipe up should fold it so the whole form fits, sizes should shrink within limits and scroll below them, the slide between Sign Up and Sign In was not needed, and Sema should smile on Sign In.
+
+### Sema's line
+
+Sema speaks in a real speech bubble: rounded, outlined like the site's cards, with a tail pointing at Sema's head. Each new line arrives like a message being typed. First a small bubble with three dots that rise and fall in turn (600 ms for the first line, 300 ms for later ones), then the line's own bubble springs out of Sema's side and its words pop in one after another, 40 ms apart. Sema's name is in the accent colour. The text is large: on a desk it follows the headline (22 to 30 px), on a phone it is 18 px. Reduced motion: no dots, the line fades in whole. Show Sema off: the line is said plainly above the headline, as before.
+
+### Playing with Sema
+
+Sema on the welcome is the same stretchy Sema as on Profile. Press and pull it and it stretches toward the pointer, face kept inside its body, and springs back when let go; pull hard and it pulls a face. A tap pokes it: it makes a face and says one of three short lines in turn ("Boop.", "Hehe, that tickles.", "Again!"). Nothing depends on it. It is there because a learning product that opens with something to touch has already said what it is.
+
+### Sign Up and Sign In
+
+Switching between them swaps the form in place: nothing slides. Sema answers the switch. On Sign In it gives its widest smile, eyes shut in happy arches, with a small hop, and says "Welcome back!". On Sign Up it is happy and says "Hi, I'm Sema." The steps after the account (You're In, the question, the first lesson) come in with a short rise and fade, never a sideways slide.
+
+### A phone: open and folded
+
+Open is how the welcome arrives: Syntax at the top, the headline with Sema at its end and the bubble over it, the sheet under them. The headline's size follows the screen, 30 to 46 px, from its width and its height, so a short phone gets a smaller headline before anything is cut; Sema is drawn at its true size for each, never stretched pixel art.
+
+Folded is the same design moved up. The wordmark and the bubble go, the headline shrinks to 26 px with Sema still standing at its end, in a short tinted band at the top, and the sheet, rounded top and all, rises to sit right under it. At 390 by 844 the whole Create Your Account form, Continue and the demo button included, is on the screen.
+
+- What folds it: swiping or scrolling up, or touching or tabbing into anything on the sheet (a tab, a button, a field).
+- What opens it again: tapping the band, or pulling down when the page is at its top. The steps after the account open it, so Sema celebrates at full size.
+- The move is one spring (damping 30, mass 0.9, stiffness 260) of transform only (N41): the browser lays out the folded state and framer-motion animates every part from where it was.
+- Within limits: if even the folded form is taller than the screen, the band stays at the top and the sheet scrolls under it.
 
 There are five moments. Only the second and the fourth need the person to do anything.
 
@@ -38,7 +61,7 @@ What the person sees, on the page's own background, nothing else on screen:
 2. 520 to 900 ms. A comma swings in under the dot. Together they are a large semicolon.
 3. 900 to 1,150 ms. The semicolon wakes up: Sema's lit pixel body fades in over the ink shape, opens its eyes and gives one small hop.
 4. 1,150 to 1,850 ms. Sema glides to its place at the end of the headline and gets smaller: the semicolon of "Learn by doing". Its speech bubble springs out of its side: "Hi, I'm Sema."
-5. 1,300 to 1,800 ms. The headline rises in, word by word, and under it, smaller, "Short lessons you work out yourself.", then Try One.
+5. 1,300 to 1,800 ms. The headline rises in, word by word, then Try One. Sema's bubble types "Hi, I'm Sema."
 6. 1,600 to 1,900 ms. The right page slides in with the form (on a phone, the sheet rises).
 
 Rules:
@@ -52,16 +75,16 @@ Rules:
 
 Why: the owner's order. An account is what keeps progress, classes and made courses with the person on every device.
 
-Left page: Sema, the bubble and the line. Right page: a two-choice switch at the top, **Sign Up** and **Sign In**, and under it Clerk's form, centred in a column 400 px wide, with Apple and Google as clear outlined buttons and email under them.
+Left page: Sema, the bubble and Try One. Right page: a two-choice switch at the top, **Sign Up** and **Sign In**, and under it Clerk's form, centred in a column 400 px wide, with Apple and Google as clear outlined buttons and email under them.
 
-Which tab opens: Sign Up for someone new. Sign In for someone who has been signed in on this device before (they signed out, or their session ended), and Sema's bubble says "Welcome back." instead.
+Which tab opens: Sign Up for someone new. Sign In for someone who has been signed in on this device before (they signed out, or their session ended), and Sema smiles and says "Welcome back!" instead.
 
 Sema's bubble follows the step:
 
 | Step | Bubble |
 |---|---|
 | Sign Up, first step | "Hi, I'm Sema." |
-| Sign In, first step | "Welcome back." |
+| Sign In, first step | "Welcome back!" |
 | Checking a code sent by email | "Check your email for a code." |
 | A password step | "Nearly there." |
 | Clerk's check that this is a person | "Just checking you're a person." |
@@ -160,9 +183,10 @@ Once Clerk's form has been drawn, no message replaces it: being offline then sho
 From our own measurement of the best onboarding we studied, used as values in our own code:
 
 - Speech bubble: grows from Sema's side, scale 0.4 to 1, spring damping 19, mass 0.95, stiffness 240.
+- Typing dots: each rises 4 px and back, 540 ms, 120 ms apart; the words after them: y 6 px to 0 with opacity, 250 ms, 40 ms apart.
 - Sema's entrance: 1 s, 13 percent squash, cubic-bezier(.13, .56, .49, .93), settled by 1 s.
 - Words rising: y 12 px to 0 with opacity, 420 ms, cubic-bezier(.22, 1, .36, 1), 60 ms apart.
-- The form's page: spring damping 30, mass 0.9, stiffness 260. Leaving: 220 ms, cubic-bezier(.4, 0, 1, 1).
+- The form's page, and the phone's fold: spring damping 30, mass 0.9, stiffness 260. A step after the account: y 16 px to 0 with opacity, 300 ms.
 - The burst: spring damping 18, mass 0.7, stiffness 180, 30 ms apart.
 - Only transform and opacity move (N41).
 
@@ -176,9 +200,9 @@ The previews of pull requests are built with the same Clerk key as the Dev site 
 |---|---|
 | `src/site/SiteApp.tsx` | Shows `WelcomeGate` instead of the site while nobody is signed in and accounts are set up |
 | `src/site/welcome/WelcomeGate.tsx` | The moments, Clerk's form, the problems, the demo button |
-| `src/site/welcome/WelcomeStage.tsx` | The two pages, the headline with Sema as its semicolon, the arrival, the bubble, the burst, the phone's folding bar |
+| `src/site/welcome/WelcomeStage.tsx` | The two pages, the headline with Sema as its semicolon, the arrival, Sema's typed lines, the burst, the phone's open and folded states |
 | `src/site/welcome/WelcomeTry.tsx` | Try One |
-| `src/site/welcome/WelcomeSema.tsx` | The one Sema the welcome uses, with its moves (the Sema 3D work replaces what is inside it) |
+| `src/site/welcome/WelcomeSema.tsx` | The one Sema the welcome uses, with its moves and its stretch (the Sema 3D work replaces what is inside it) |
 | `src/site/welcome/WelcomeReplay.tsx` | The welcome again from Settings, for someone signed in |
 | `src/site/welcome/returnPath.ts` | The link kept through sign-up |
 | `src/site/welcome/ageAnswer.ts` | The one question's answer |

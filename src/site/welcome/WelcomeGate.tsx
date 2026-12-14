@@ -82,7 +82,7 @@ function bubbleFor(tab: Tab, route: string): string {
   if (step === 'continue') return 'Nearly there.'
   if (step === 'protect-check') return "Just checking you're a person."
   if (step === 'reset-password') return 'Choose a new password.'
-  return tab === 'sign-in' ? 'Welcome back.' : "Hi, I'm Sema."
+  return tab === 'sign-in' ? 'Welcome back!' : "Hi, I'm Sema."
 }
 
 export interface WelcomeGateProps {
@@ -255,7 +255,8 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
     setRoute('/')
     setFormFailed(false)
     setTab(next)
-    play('talk')
+    // Sign In gets Sema's widest smile.
+    play(next === 'sign-in' ? 'greet' : 'talk')
   }
 
   const tryDemo = () => {
@@ -329,11 +330,14 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
       moveKey={moveKey}
       lookAt={lookAt}
       burstKey={burstKey}
-      pageKey={moment === 'account' ? `account-${tab}` : moment}
+      pageKey={moment}
+      foldable={moment === 'account'}
       channelLabel={channelLabel}
       showSema={showSema}
       showTry={moment === 'account'}
-      onArrived={() => setMove(m => (m === 'wake' ? 'idle' : m))}
+      onArrived={() => {
+        if (move === 'wake') play(tab === 'sign-in' ? 'greet' : 'idle')
+      }}
     >
       {moment === 'account' && (
         <div ref={formRef} className="sx-wel-account">
