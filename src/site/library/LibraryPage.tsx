@@ -786,9 +786,9 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
                 />
               ) : (
                 <>
-                  {/* Group header with maker/standing and Start or Continue */}
+                  {/* Group header with maker/standing, Start or Continue, and progress bar */}
                   <div className="sx-inst-group-hero" data-testid="installed-group-header">
-                    <div className="sx-inst-group-hero-left">
+                    <div className="sx-inst-group-hero-top">
                       <span
                         className={`sx-inst-hero-well${activeSubject ? '' : ' is-all'}`}
                         aria-hidden="true"
@@ -801,31 +801,62 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
                             : undefined
                         }
                       >
-                        {activeSubject ? <SubjectGlyph subject={activeSubject} size={24} /> : <EverythingGlyph size={24} />}
+                        {activeSubject ? <SubjectGlyph subject={activeSubject} size={26} /> : <EverythingGlyph size={26} />}
                       </span>
                       <div className="sx-inst-group-hero-copy">
-                        <h2 className="sx-inst-pane-title">{activeSubject ?? 'Everything'}</h2>
-                        <span className="sx-inst-hero-standing">
-                          <BadgeCheck size={14} strokeWidth={2.4} className="sx-inst-verified" aria-hidden="true" />
-                          <span>Official Syntax</span>
+                        <div className="sx-inst-group-title-line">
+                          <h2 className="sx-inst-pane-title">{activeSubject ?? 'Everything'}</h2>
+                          <span className="sx-bundle-standing-pill is-official">
+                            <BadgeCheck size={14} strokeWidth={2.4} aria-hidden="true" />
+                            <span>Official Syntax</span>
+                          </span>
+                        </div>
+                        <span className="sx-inst-hero-count">
+                          {activeLessons.length} {activeLessons.length === 1 ? 'Lesson' : 'Lessons'} Left
+                          {finishedLessons.length > 0 ? ` · ${finishedLessons.length} Finished` : ''}
                         </span>
                       </div>
                     </div>
 
-                    {nextGroupCourse && (
-                      <Key
-                        size="small"
-                        width="words"
-                        data-testid="group-primary-start"
-                        onClick={() => {
-                          const next = nextGroupSite ? getNextLessonForCourse(nextGroupSite) : null
-                          handleOpenCourse(nextGroupCourse.id, { lessonId: next?.lessonId })
-                        }}
-                      >
-                        <Play size={14} strokeWidth={2.5} aria-hidden="true" />
-                        <span>{nextGroupCourse.completedLessons > 0 ? 'Continue' : 'Start'}</span>
-                      </Key>
-                    )}
+                    <div className="sx-inst-group-hero-foot">
+                      {nextGroupCourse ? (
+                        <Key
+                          size="small"
+                          width="words"
+                          data-testid="group-primary-start"
+                          onClick={() => {
+                            const next = nextGroupSite ? getNextLessonForCourse(nextGroupSite) : null
+                            handleOpenCourse(nextGroupCourse.id, { lessonId: next?.lessonId })
+                          }}
+                        >
+                          <Play size={14} strokeWidth={2.5} aria-hidden="true" />
+                          <span>{nextGroupCourse.completedLessons > 0 ? 'Continue' : 'Start'}</span>
+                        </Key>
+                      ) : (
+                        <span className="sx-bundle-all-done-pill">
+                          <Check size={14} strokeWidth={3} aria-hidden="true" />
+                          <span>All Done</span>
+                        </span>
+                      )}
+
+                      {activeLessons.length + finishedLessons.length > 0 && (
+                        <div className="sx-bundle-progress-group">
+                          <span className="sx-bundle-progress-bar" aria-hidden="true">
+                            <span
+                              className={`sx-bundle-progress-fill${activeLessons.length === 0 ? ' is-done' : ''}`}
+                              style={{
+                                width: `${Math.round(
+                                  (finishedLessons.length / (activeLessons.length + finishedLessons.length)) * 100,
+                                )}%`,
+                              }}
+                            />
+                          </span>
+                          <span className="sx-bundle-progress">
+                            {finishedLessons.length} of {activeLessons.length + finishedLessons.length} Done
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {activeLessons.length === 0 && finishedLessons.length === 0 ? (

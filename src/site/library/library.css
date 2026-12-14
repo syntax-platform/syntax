@@ -263,19 +263,28 @@
 }
 
 .sx-inst-bundle-tile {
-  min-height: 88px;
-  padding: 14px;
+  min-height: 92px;
+  padding: 15px 16px;
 }
 
 .sx-inst-subject-tile {
-  min-height: 64px;
-  padding: 11px 14px;
+  min-height: 66px;
+  padding: 12px 15px;
 }
 
 .sx-inst-maker-face {
   flex: none;
+  width: 48px;
+  height: 48px;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
+}
+
+.sx-inst-maker-svg {
+  width: 48px;
+  height: 48px;
 }
 
 .sx-inst-glyph-well {
@@ -383,35 +392,35 @@
 
 .sx-inst-group-hero {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 18px 20px;
-  border-radius: 20px;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px;
+  border-radius: 22px;
   border: 2px solid var(--sx-tile-line);
   background: var(--sx-tile-face);
+  box-shadow: 0 4px 0 var(--sx-tile-side);
 }
 
-.sx-inst-group-hero-left {
+.sx-inst-group-hero-top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
 .sx-inst-hero-well {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
   display: grid;
   place-items: center;
   flex: none;
-  background: color-mix(in srgb, var(--well-l, var(--sx-accent)) 14%, transparent);
+  background: color-mix(in srgb, var(--well-l, var(--sx-accent)) 15%, transparent);
   color: var(--well-l, var(--sx-accent));
 }
 
 :root[data-theme='dark'] .sx-inst-hero-well {
-  background: color-mix(in srgb, var(--well-d, var(--sx-accent)) 20%, transparent);
+  background: color-mix(in srgb, var(--well-d, var(--sx-accent)) 22%, transparent);
   color: var(--well-d, var(--sx-accent));
 }
 
@@ -423,25 +432,36 @@
 .sx-inst-group-hero-copy {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
+}
+
+.sx-inst-group-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .sx-inst-pane-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.15;
 }
 
-.sx-inst-hero-standing {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
+.sx-inst-hero-count {
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--sx-ink-muted);
+}
+
+.sx-inst-group-hero-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
 .sx-inst-verified {
@@ -593,25 +613,27 @@
 
 .sx-inst-row {
   width: 100%;
-  min-height: 76px;
+  min-height: 80px;
   justify-content: flex-start !important;
   text-align: left !important;
-  padding: 11px 14px 11px 12px !important;
-  gap: 14px !important;
+  padding: 12px 16px 12px 13px !important;
+  gap: 15px !important;
   border-radius: 18px !important;
+  --choice-face: var(--sx-tile-face);
+  --choice-depth: 4px;
 }
 
 .sx-inst-row.has-manage {
-  padding-right: 48px !important;
+  padding-right: 52px !important;
 }
 
 .sx-inst-step-num {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--sx-tint-2);
-  color: var(--sx-ink-muted);
-  font-size: 13px;
+  color: var(--sx-ink);
+  font-size: 13.5px;
   font-weight: 750;
   display: grid;
   place-items: center;
@@ -619,11 +641,11 @@
 }
 
 .sx-inst-row-thumb {
-  width: 58px;
-  height: 46px;
-  border-radius: 11px;
+  width: 64px;
+  height: 50px;
+  border-radius: 12px;
   overflow: hidden;
-  border: 1.5px solid var(--sx-border);
+  border: 1.5px solid var(--sx-tile-line);
   flex: none;
 }
 
@@ -636,7 +658,7 @@
 }
 
 .sx-inst-row-name {
-  font-size: 16.5px;
+  font-size: 17px;
   font-weight: 750;
   line-height: 1.24;
   color: var(--sx-ink);
@@ -653,7 +675,8 @@
 }
 
 .sx-inst-row-meta {
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 550;
   color: var(--sx-ink-muted);
 }
 
@@ -687,12 +710,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
+  padding: 7px 14px;
   border-radius: 999px;
-  background: var(--sx-tint-1);
-  border: 1px solid var(--sx-border);
-  font-size: 13px;
-  font-weight: 700;
+  background: var(--sx-bg);
+  border: 1.5px solid var(--sx-tile-line);
+  font-size: 13.5px;
+  font-weight: 750;
   color: var(--sx-ink);
   flex: none;
   white-space: nowrap;
@@ -1375,6 +1398,11 @@
     min-height: 56px;
     max-width: 248px;
     padding: 8px 12px;
+  }
+
+  .sx-inst-maker-face {
+    width: 34px;
+    height: 34px;
   }
 
   .sx-inst-maker-svg {

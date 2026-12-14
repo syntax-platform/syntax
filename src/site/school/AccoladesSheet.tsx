@@ -478,35 +478,48 @@ export function AccoladesSheet({
                       }
                     }}
                   >
-                    <HoloCard
-                      scene={sceneIdForCourse(course.id)}
-                      title={course.name}
-                      subject={course.subject ?? 'General'}
-                      facts={course.doc.facts ?? []}
-                      earnedDate={earned ? formatEarnedDate(course.progress.finishedAt) : null}
-                      classLabel={
-                        activePocket.kind === 'class' || activePocket.kind === 'past'
-                          ? activePocket.title
-                          : null
-                      }
-                      teacher={
-                        activePocket.teacher
-                          ? { name: activePocket.teacher.name, avatar: activePocket.teacher.avatar }
-                          : null
-                      }
-                      official={officialProp}
-                      foil={false}
-                      unlocked={earned}
-                      hue={course.cover.hue as SyntaxHue}
-                      dark={dark}
-                      hero={isCenter}
-                      compact={!isCenter}
-                      flipped={isCenter && earned ? flipped : false}
-                      staticOnly={!isCenter}
-                      paused={!isCenter}
-                      maxTilt={isCenter ? 10 : 0}
-                      lockedPulseKey={isCenter ? lockedPulseKey : 0}
-                    />
+                    {earned ? (
+                      <HoloCard
+                        scene={sceneIdForCourse(course.id)}
+                        title={course.name}
+                        subject={course.subject ?? 'General'}
+                        facts={course.doc.facts ?? []}
+                        earnedDate={formatEarnedDate(course.progress.finishedAt)}
+                        classLabel={
+                          activePocket.kind === 'class' || activePocket.kind === 'past'
+                            ? activePocket.title
+                            : null
+                        }
+                        teacher={
+                          activePocket.teacher
+                            ? { name: activePocket.teacher.name, avatar: activePocket.teacher.avatar }
+                            : null
+                        }
+                        official={officialProp}
+                        foil={false}
+                        unlocked={true}
+                        hue={course.cover.hue as SyntaxHue}
+                        dark={dark}
+                        hero={isCenter}
+                        compact={!isCenter}
+                        flipped={isCenter ? flipped : false}
+                        staticOnly={!isCenter}
+                        paused={!isCenter}
+                        maxTilt={isCenter ? 10 : 0}
+                      />
+                    ) : (
+                      <LockedCarouselCard
+                        course={course}
+                        classLabel={
+                          activePocket.kind === 'class' || activePocket.kind === 'past'
+                            ? activePocket.title
+                            : course.subject ?? 'General'
+                        }
+                        dark={dark}
+                        rattling={isCenter && lockedPulseKey > 0}
+                        pulseKey={isCenter ? lockedPulseKey : 0}
+                      />
+                    )}
                   </div>
                 )
               })}
@@ -605,6 +618,67 @@ export function AccoladesSheet({
         </div>
       )}
     </Sheet>
+  )
+}
+
+/**
+ * Locked card inside the Accolades carousel:
+ * Shows the lesson's own pixel art dimmed behind a crisp padlock (never a blank grey box).
+ */
+function LockedCarouselCard({
+  course,
+  classLabel,
+  dark,
+  rattling,
+  pulseKey,
+}: {
+  course: SiteCourse
+  classLabel: string
+  dark: boolean
+  rattling: boolean
+  pulseKey: number
+}) {
+  const pair = COURSE_HUE_LINE_COLORS[course.cover.hue]
+  return (
+    <div
+      key={pulseKey}
+      className={`sx-acc-locked-card${rattling ? ' is-rattling' : ''}`}
+      data-testid={`accolades-locked-card-${course.id}`}
+      style={
+        {
+          ['--lck-l' as string]: pair.light,
+          ['--lck-d' as string]: pair.dark,
+        } as CSSProperties
+      }
+      aria-label={`${course.name}, Locked until finished`}
+    >
+      <div className="sx-acc-locked-inner">
+        <div className="sx-acc-locked-head">
+          <span className="sx-acc-locked-title">{course.name}</span>
+        </div>
+        <div className="sx-acc-locked-window">
+          <PixelSceneCanvas
+            scene={sceneIdForCourse(course.id)}
+            hue={course.cover.hue as SyntaxHue}
+            dark={dark}
+            portrait={false}
+            staticOnly={true}
+            className="sx-acc-locked-canvas"
+          />
+          <span className="sx-acc-locked-scrim" aria-hidden="true" />
+          <span className="sx-acc-locked-badge" aria-hidden="true">
+            <Lock size={24} strokeWidth={2.2} />
+          </span>
+        </div>
+        <div className="sx-acc-locked-meta">
+          <span>{classLabel}</span>
+          {course.subject && course.subject !== classLabel && <span>{course.subject}</span>}
+        </div>
+        <div className="sx-acc-locked-foot">
+          <span>Finish to Earn</span>
+        </div>
+      </div>
+    </div>
   )
 }
 

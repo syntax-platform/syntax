@@ -237,9 +237,10 @@ describe('Accolades v3: icon-only button (R6), pockets (R12), centred carousel, 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(within(sheet).getByTestId('accolades-pockets-grid')).toBeTruthy()
 
-    // Opening Science pocket shows locked cards which offer Open Lesson
+    // Opening Science pocket shows locked cards with dimmed pixel art canvas + Open Lesson
     fireEvent.click(within(sheet).getByTestId('accolades-pocket-topic-science'))
     expect(within(sheet).getByTestId('accolades-open-lesson')).toBeTruthy()
+    expect(sheet.querySelector('.sx-acc-locked-card canvas')).toBeTruthy()
   })
 })
 
