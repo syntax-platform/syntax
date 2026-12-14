@@ -1411,10 +1411,7 @@
     right: var(--sx-gutter);
     width: auto;
     max-width: none;
-    max-height: min(
-      var(--sx-menu-room, 440px),
-      calc(100dvh - var(--sx-phone-bar-height) - 8px - 64px - 12px - env(safe-area-inset-bottom, 0px) - 12px)
-    );
+    max-height: calc(100dvh - var(--sx-phone-bar-height) - 8px - 64px - 12px - env(safe-area-inset-bottom, 0px) - 12px);
   }
 }
 
@@ -1443,3 +1440,97 @@
     animation: none !important;
   }
 }
+
+/* ---- Phone menu: fits the screen without scrolling, and two looks to compare (owner, 2026-12-13) ----
+   --sx-menu-row shrinks with the screen's height, from 44 down to 34, so every row and gap fits above the tab bar. */
+@media (max-width: 639px) {
+  .sx-site-dropdown.is-align-end {
+    --sx-menu-row: clamp(34px, calc((100dvh - 236px) / 10), 44px);
+    gap: clamp(1px, calc((100dvh - 600px) / 120), 2px);
+    padding: clamp(4px, calc((100dvh - 520px) / 30), 6px) 8px;
+  }
+  .sx-site-dropdown .sx-menu-item,
+  .sx-site-dropdown .sx-site-menu-switch-row {
+    min-height: var(--sx-menu-row);
+    padding-block: 0;
+  }
+  .sx-site-dropdown .sx-site-menu-switch-row .sx-capsule-item,
+  .sx-site-dropdown .sx-site-menu-modes .sx-capsule-item {
+    block-size: calc(var(--sx-menu-row) - 8px);
+  }
+  .sx-site-dropdown .sx-site-menu-modes-wrap {
+    padding: 0 4px 4px;
+  }
+  .sx-site-dropdown .sx-menu-group-label {
+    padding-block: clamp(2px, calc((100dvh - 560px) / 40), 6px) 2px;
+  }
+  .sx-site-dropdown .sx-menu-separator {
+    margin-block: clamp(2px, calc((100dvh - 560px) / 50), 4px);
+  }
+  .sx-site-dropdown .sx-create-menu-key {
+    height: calc(var(--sx-menu-row) + var(--sx-menu-side, 4px));
+  }
+  .sx-site-dropdown .sx-create-menu-key > .sx-key-face {
+    height: var(--sx-menu-row);
+  }
+}
+
+/* Look A: Create stands 2 high instead of 4, so it leads the menu without shouting. */
+.sx-site-dropdown.is-look-a .sx-create-menu-key {
+  --sx-menu-side: 2px;
+}
+.sx-site-dropdown.is-look-a .sx-create-menu-key > .sx-key-face {
+  margin-bottom: 2px;
+  box-shadow: 0 2px 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent);
+}
+@media (hover: hover) {
+  .sx-site-dropdown.is-look-a .sx-create-menu-key:hover > .sx-key-face {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent);
+  }
+}
+.sx-site-dropdown.is-look-a .sx-create-menu-key:active > .sx-key-face,
+.sx-site-dropdown.is-look-a .sx-create-menu-key[data-down] > .sx-key-face {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent);
+}
+
+/* Look B: every row is a raised key like Create, the same face, line and side as the quiet Key. */
+.sx-site-dropdown.is-look-b {
+  gap: 6px;
+}
+.sx-site-dropdown.is-look-b .sx-menu-item,
+.sx-site-dropdown.is-look-b .sx-site-menu-switch-row {
+  margin-bottom: 3px;
+  border-radius: 14px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 3px 0 var(--sx-tile-side), inset 0 0 0 2px var(--sx-tile-line);
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
+}
+.sx-site-dropdown.is-look-b .sx-menu-item:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--sx-tile-side), inset 0 0 0 2px var(--sx-tile-line);
+  background: var(--sx-tile-face);
+  transition-duration: 70ms;
+}
+@media (hover: hover) {
+  .sx-site-dropdown.is-look-b .sx-menu-item:not(:disabled):hover {
+    background: var(--sx-tile-face);
+    box-shadow: 0 3px 0 var(--sx-tile-side), inset 0 0 0 2px var(--sx-control-border);
+  }
+}
+.sx-site-dropdown.is-look-b .sx-menu-separator {
+  display: none;
+}
+@media (max-width: 639px) {
+  .sx-site-dropdown.is-look-b.is-align-end {
+    --sx-menu-row: clamp(32px, calc((100dvh - 270px) / 10), 44px);
+    gap: clamp(3px, calc((100dvh - 560px) / 40), 6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-site-dropdown.is-look-b .sx-menu-item { transition: none; }
+}
+.sx-site-dropdown.is-look-b .sx-site-menu-switch-row { padding-inline-end: 6px; }
