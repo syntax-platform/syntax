@@ -7,7 +7,7 @@ import { logDebug } from '../core/log'
 import { Sheet } from '../ui/sheet'
 import { HoloCard } from '../v3/pixelCards/HoloCard'
 import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
-import { sceneMetaForCourse } from '../v3/pixelCards/courseSceneMap'
+import { sceneIdForCourse, sceneMetaForCourse } from '../v3/pixelCards/courseSceneMap'
 import type { SyntaxHue } from '../v3/pixelCards/palette'
 import { getAllJoinedActiveClasses, useStudentState } from '../v3/studentStore'
 import { allCourseIdsOfClass } from '../v3/demoData'
@@ -24,8 +24,8 @@ const NO_SUBJECT = 'More Courses'
 /**
  * Accolades (owner, 12-13): the one home of the collector cards, opened from the Accolades button
  * in both modes. Cards sit in rows you scroll sideways: with a school, one row per class first, then
- * one row per topic for the rest; on your own, one row per topic. Every card starts closed, and
- * opening it flips it over to show the card. A card is earned by finishing its course.
+ * one row per topic for the rest; on your own, one row per topic. Every card starts closed, showing
+ * its course's own picture, and opening it flips it over to show the full card. A card is earned by finishing its course.
  */
 export function AccoladesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { resolved } = useColorMode()
@@ -152,25 +152,30 @@ function AccoladeCard({ course, dark }: { course: SiteCourse; dark: boolean }) {
     >
       <div className="sx-acc-rotator">
         <div className="sx-acc-face is-closed" aria-hidden={opened}>
+          {/* The course's own picture, so every card is its course's; an unearned one is dimmed with a lock. */}
           <div className="sx-acc-back-art">
-            <PixelSceneCanvas scene="card-back" hue={course.cover.hue as SyntaxHue} dark={true} portrait={true} staticOnly={true} />
+            <PixelSceneCanvas scene={sceneIdForCourse(course.id)} hue={course.cover.hue as SyntaxHue} dark={dark} portrait={true} staticOnly={true} />
+            {!earned && (
+              <span className="sx-acc-back-lock" aria-hidden="true">
+                <Lock size={18} strokeWidth={2.4} />
+              </span>
+            )}
           </div>
           <div className="sx-acc-back-band">
             <span className="sx-acc-back-name">{course.name}</span>
             <span className="sx-acc-back-state">
-              {earned ? (
-                'Earned'
-              ) : (
-                <>
-                  <Lock size={12} strokeWidth={2.4} aria-hidden="true" />
-                  Finish to Earn
-                </>
-              )}
+              {earned ? 'Earned' : 'Finish to Earn'}
             </span>
           </div>
         </div>
         <div className="sx-acc-face is-open" aria-hidden={!opened}>
-          <HoloCard meta={meta} dark={dark} compact={true} staticOnly={!opened} paused={!opened} maxTilt={opened ? 8 : 0} />
+          {/* An unearned card shows what it will be, dimmed, with its lock. */}
+          <HoloCard meta={meta} dark={dark} compact={true} forceUnlocked={true} staticOnly={!opened} paused={!opened} maxTilt={opened ? 8 : 0} />
+          {!earned && (
+            <span className="sx-acc-back-lock is-front" aria-hidden="true">
+              <Lock size={18} strokeWidth={2.4} />
+            </span>
+          )}
         </div>
       </div>
     </div>
