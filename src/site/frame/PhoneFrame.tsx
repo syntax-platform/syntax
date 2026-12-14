@@ -1,17 +1,24 @@
-import { memo, useEffect, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
+import { ArrowLeft, User, X } from 'lucide-react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import type { SyntaxChannel } from '../core/channel'
-import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/FrameIcons'
+import { HomeTabIcon, LibraryTabIcon } from '../components/FrameIcons'
+import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
+import type { SiteAccount } from '../account'
+import type { DemoSchool } from '../v3/demoData'
+import { closeOpenLesson, useOpenLesson, type OpenLesson } from './openLesson'
+import { ProfileButtonSema } from './DesktopBar'
+import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
+import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
-import { profileTabOf, type CourseOrigin, type PhoneTab, type RouteState, type SettingsOrigin } from './routeState'
+import { profileTabOf, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { SettingsTabs } from './SettingsTabs'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreatePhoneBar } from '../create/CreateBar'
-import { pathToPhoneTab, useTabIntent } from './tabIntent'
+import { useTabIntent } from './tabIntent'
 import { SchoolCrest } from '../v3/TeacherAvatar'
 import { getJoinedSchools, useStudentState } from '../v3/studentStore'
 
@@ -31,6 +38,11 @@ export interface PhoneTopBarProps {
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
+  /** Profile sits at the right of the phone top bar (AGREED.md R2). */
+  account?: SiteAccount | null
+  isDemo?: boolean
+  semaShape?: SemaShapeName
+  semaExpression?: SemaExpressionName
 }
 
 export interface PhoneBottomBarProps {
@@ -73,7 +85,12 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   onLibrarySearchKey,
   searchContext,
   menu,
+  account = null,
+  isDemo = false,
+  semaShape = DEFAULT_SEMA_SHAPE,
+  semaExpression = DEFAULT_SEMA_EXPRESSION,
 }: PhoneTopBarProps) {
+  const reducedMotion = useReducedMotion() ?? false
   const isPrimaryTop =
     !route.isNotHere &&
     (route.cleanPath === '/' ||
@@ -144,6 +161,16 @@ export const PhoneTopBar = memo(function PhoneTopBar({
               <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />
             )}
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
+            <PhoneProfileButton
+              account={account}
+              isDemo={isDemo}
+              showSema={menu?.showSema ?? true}
+              shape={semaShape}
+              expression={semaExpression}
+              reducedMotion={reducedMotion}
+              active={profileTabOf(route.cleanPath) !== null}
+              onNavigate={onNavigate}
+            />
           </>
         ) : (
           <>
@@ -203,17 +230,79 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   )
 })
 
-const PHONE_TABS: ReadonlyArray<{
-  id: PhoneTab
-  label: string
-  path: string
-  Icon: typeof HomeTabIcon
-}> = [
-  { id: 'home', label: 'Home', path: '/', Icon: HomeTabIcon },
-  { id: 'library', label: 'Library', path: '/library', Icon: LibraryTabIcon },
-  { id: 'profile', label: 'Profile', path: '/profile', Icon: ProfileTabIcon },
-]
+function PhoneProfileButton({
+  account,
+  isDemo,
+  showSema,
+  shape,
+  expression,
+  reducedMotion,
+  active,
+  onNavigate,
+}: {
+  account: SiteAccount | null
+  isDemo: boolean
+  showSema: boolean
+  shape: SemaShapeName
+  expression: SemaExpressionName
+  reducedMotion: boolean
+  active: boolean
+  onNavigate: (path: string) => void
+}) {
+  const signedOut = !account && !isDemo
+  const initial = account?.displayName?.trim().charAt(0).toUpperCase() || null
+  return (
+    <a
+      href="#/profile"
+      className="sx-profile-btn sx-phone-profile-btn"
+      aria-label={isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'}
+      aria-current={active ? 'page' : undefined}
+      data-active={active || undefined}
+      data-testid="phone-profile-button"
+      onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        onNavigate('/profile')
+      }}
+    >
+      {signedOut ? (
+        <>
+          <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
+          <span className="sx-profile-sign-in-dot" aria-hidden="true" />
+        </>
+      ) : account?.avatarUrl ? (
+        <img src={account.avatarUrl} alt="" className="sx-profile-avatar" />
+      ) : showSema ? (
+        <ProfileButtonSema reducedMotion={reducedMotion} shape={shape} expression={expression} />
+      ) : initial ? (
+        <span className="sx-profile-initial" aria-hidden="true">{initial}</span>
+      ) : (
+        <User size={18} strokeWidth={1.85} aria-hidden="true" />
+      )}
+    </a>
+  )
+}
 
+/** Where the phone bar's pill sits: a tab, the Installed pill, or nothing. */
+type PhoneBarKey = 'home' | 'library' | 'installed' | `school:${string}`
+
+function keyOfPath(path: string | null): PhoneBarKey | null {
+  if (!path) return null
+  const clean = path.split('?')[0] ?? path
+  if (clean === '/' || clean === '/welcome') return 'home'
+  if (clean === '/library') return 'library'
+  if (clean === '/installed' || clean === '/others') return 'installed'
+  const school = /^\/school\/([^/]+)/.exec(clean)
+  if (school) return `school:${decodeURIComponent(school[1]!)}`
+  return null
+}
+
+/**
+ * The phone's bottom bar (AGREED.md R2): it never scrolls. Home and the school tab with its full
+ * name, then Installed as its own pill after a gap. Profile lives in the top bar. With two or more
+ * schools each school tab shows its crest and the short name the school set, never a cut name.
+ * It slides away inside the lesson player and while the keyboard is up.
+ */
 export const PhoneBottomBar = memo(function PhoneBottomBar({
   route,
   settingsOrigin,
@@ -227,13 +316,14 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
   const student = useStudentState()
+  const openLesson = useOpenLesson()
   const reducedMotion = useReducedMotion() ?? false
   const joinedSchools = getJoinedSchools(student)
   const isSchoolMode = student.mode === 'school' && joinedSchools.length > 0
-  const primarySchool = joinedSchools[0] ?? null
+  const rowRef = useRef<HTMLDivElement>(null)
 
   // Enable the pill's CSS transform transition only after the first paint so
-  // landing directly on /library or /profile never slides in from index 0.
+  // landing directly on a tab never slides in from the first one.
   const [pillReady, setPillReady] = useState(false)
   useEffect(() => {
     if (typeof requestAnimationFrame !== 'function') {
@@ -244,10 +334,40 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  if (hidden) return null
+  const tabs: Array<{ key: PhoneBarKey; label: string; path: string; school?: DemoSchool }> = isSchoolMode
+    ? [
+        { key: 'home', label: 'Home', path: '/' },
+        ...joinedSchools.map(school => ({
+          key: `school:${school.id}` as PhoneBarKey,
+          label: joinedSchools.length > 1 ? school.shortName ?? school.name : school.name,
+          path: `/school/${encodeURIComponent(school.id)}`,
+          school,
+        })),
+      ]
+    : [
+        { key: 'home', label: 'Home', path: '/' },
+        { key: 'library', label: 'Library', path: '/library' },
+      ]
 
-  const pendingTab = pathToPhoneTab(pendingPath)
   const inSettingsArea = route.area === 'settings'
+  const inCreate = route.area === 'create'
+  const onBubbleLesson = Boolean(openLesson && route.courseId === openLesson.courseId && (route.area === 'course' || route.area === 'lesson'))
+  const bubbleParent: PhoneBarKey | null = openLesson
+    ? isSchoolMode
+      ? (openLesson.parent === 'library' ? 'installed' : openLesson.parent)
+      : 'library'
+    : null
+  const routeKey: PhoneBarKey | null = route.isNotHere
+    ? null
+    : onBubbleLesson
+      ? bubbleParent
+      : inSettingsArea
+        ? keyOfPath(settingsOrigin.path)
+        : keyOfPath(route.cleanPath) ?? (route.schoolId ? `school:${route.schoolId}` : null)
+  const activeKey: PhoneBarKey | null = inCreate ? null : keyOfPath(pendingPath) ?? routeKey
+  const activeIndex = tabs.findIndex(tab => tab.key === activeKey)
+  const isInstalledActive = isSchoolMode && activeKey === 'installed'
+
   const dockSwap = reducedMotion
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.12 } }
     : {
@@ -256,22 +376,9 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
         exit: { opacity: 0, y: 28 },
         transition: { duration: 0.24, ease: [0.2, 0.8, 0.2, 1] as const },
       }
-  const inCreate = route.area === 'create'
-  const isInstalledActive =
-    pendingPath === '/installed' ||
-    pendingPath === '/others' ||
-    (pendingPath === null && route.cleanPath === '/installed')
-  const activePhoneTab: PhoneTab | null =
-    inCreate || (isSchoolMode && isInstalledActive)
-      ? null
-      : pendingTab ??
-        (route.isNotHere ? null : inSettingsArea ? settingsOrigin.phoneTab : route.phoneTab)
-  const activeIndex = activePhoneTab
-    ? PHONE_TABS.findIndex(tab => tab.id === activePhoneTab)
-    : -1
 
   return (
-    <div className="sx-phone-bottom-dock" data-testid="phone-bottom-bar">
+    <div className="sx-phone-bottom-dock" data-testid="phone-bottom-bar" data-hidden={hidden || undefined} aria-hidden={hidden || undefined} inert={hidden || undefined}>
       <div className="sx-phone-bottom-fade" aria-hidden="true" />
       <Part
         id="frame.phone-nav@1"
@@ -285,11 +392,12 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
             <SettingsTabs active={route.settingsTab} onNavigate={onNavigate} />
           </m.div>
         ) : (
-        <m.div key="main" className={`sx-phone-bottom-row${isSchoolMode ? ' has-others' : ''}`} {...dockSwap}>
+        <m.div key="main" ref={rowRef} className={`sx-phone-bottom-row${isSchoolMode ? ' has-others' : ''}`} {...dockSwap}>
           <nav
             className="sx-phone-bottom-bar"
             aria-label="Main"
             onKeyDown={handleTabArrowKeys}
+            style={{ '--sx-tab-count': tabs.length } as CSSProperties}
           >
             {activeIndex >= 0 && (
               <span
@@ -301,34 +409,30 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                 style={{ '--sx-pill-index': activeIndex } as CSSProperties}
               />
             )}
-            {PHONE_TABS.map(({ id, label, path, Icon }) => {
-              const isSchoolSlot = id === 'library' && isSchoolMode && primarySchool
-              const tabLabel = isSchoolSlot ? primarySchool.name : label
-              const tabPath = isSchoolSlot ? `/school/${encodeURIComponent(primarySchool.id)}` : path
-              const active = activePhoneTab === id
+            {tabs.map(tab => {
+              const active = activeKey === tab.key
+              const Icon = tab.key === 'home' ? HomeTabIcon : LibraryTabIcon
               return (
                 <a
-                  key={id}
-                  href={`#${tabPath}`}
-                  data-nav-tab={id}
+                  key={tab.key}
+                  href={`#${tab.path}`}
+                  data-nav-tab={tab.key === 'home' || tab.key === 'library' ? tab.key : 'library'}
+                  data-bar-key={tab.key}
                   data-active={active || undefined}
-                  aria-current={active && !inSettingsArea ? 'page' : undefined}
+                  aria-current={active && !inSettingsArea && !onBubbleLesson ? 'page' : undefined}
+                  aria-label={tab.school && tab.label !== tab.school.name ? tab.school.name : undefined}
                   className="sx-phone-tab"
                   onClick={event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                     event.preventDefault()
-                    go(tabPath, onTabScrollTop)
+                    go(tab.path, onTabScrollTop)
                   }}
                 >
                   <span className="sx-phone-tab-content">
                     <span className="sx-phone-tab-icon" aria-hidden="true">
-                      {isSchoolSlot ? (
-                        <SchoolCrest school={primarySchool} size={20} />
-                      ) : (
-                        <Icon filled={active} />
-                      )}
+                      {tab.school ? <SchoolCrest school={tab.school} size={20} /> : <Icon filled={active} />}
                     </span>
-                    <span className="sx-phone-tab-label">{tabLabel}</span>
+                    <span className="sx-phone-tab-label" data-full={tab.school ? 'true' : undefined}>{tab.label}</span>
                   </span>
                 </a>
               )
@@ -340,8 +444,9 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
               href="#/installed"
               className="sx-phone-others-bubble"
               data-testid="phone-installed-bubble"
+              data-bar-key="installed"
               data-active={isInstalledActive ? 'true' : undefined}
-              aria-current={isInstalledActive ? 'page' : undefined}
+              aria-current={isInstalledActive && !onBubbleLesson ? 'page' : undefined}
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                 event.preventDefault()
@@ -351,6 +456,22 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
               Installed
             </a>
           )}
+
+          <PhoneLessonBubble
+            rowRef={rowRef}
+            // On the lesson itself the top bar already names it, and its own bottom bar needs the room.
+            lesson={onBubbleLesson ? null : openLesson}
+            parentKey={bubbleParent}
+            active={onBubbleLesson}
+            reducedMotion={reducedMotion}
+            onOpen={path => go(path, onTabScrollTop)}
+            onClose={() => {
+              if (!openLesson) return
+              const back = openLesson.closePath
+              closeOpenLesson('closed', onBubbleLesson)
+              if (onBubbleLesson) go(back, onTabScrollTop)
+            }}
+          />
         </m.div>
         )}
         </AnimatePresence>
@@ -358,3 +479,91 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
     </div>
   )
 })
+
+/**
+ * The lesson bubble on a phone (designer-o.md 7.3): a floating pill above the bar, joined by a short
+ * stem to the tab it belongs to, so it never pushes a tab off screen. Its × is always there.
+ */
+function PhoneLessonBubble({
+  rowRef,
+  lesson,
+  parentKey,
+  active,
+  reducedMotion,
+  onOpen,
+  onClose,
+}: {
+  rowRef: RefObject<HTMLDivElement | null>
+  lesson: OpenLesson | null
+  parentKey: string | null
+  active: boolean
+  reducedMotion: boolean
+  onOpen: (path: string) => void
+  onClose: () => void
+}) {
+  const bubbleRef = useRef<HTMLDivElement>(null)
+  const [place, setPlace] = useState<{ left: number; stem: number } | null>(null)
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    if (!row || !lesson || !parentKey) return
+    const measure = () => {
+      const parent = Array.from(row.querySelectorAll<HTMLElement>("[data-bar-key]")).find(el => el.dataset.barKey === parentKey)
+      const bubble = bubbleRef.current
+      if (!parent || !bubble) return
+      const rowBox = row.getBoundingClientRect()
+      const box = parent.getBoundingClientRect()
+      const anchor = box.left - rowBox.left + box.width / 2
+      // offsetWidth ignores the grow-in scale, so the place is right from the first frame.
+      const width = bubble.offsetWidth
+      const left = Math.max(0, Math.min(rowBox.width - width, anchor - width / 2))
+      setPlace(prev => (prev && prev.left === left && prev.stem === anchor - left ? prev : { left, stem: anchor - left }))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(row)
+    if (bubbleRef.current) observer.observe(bubbleRef.current)
+    return () => observer.disconnect()
+  }, [rowRef, lesson, parentKey])
+
+  const pair = lesson?.hue ? COURSE_HUE_LINE_COLORS[lesson.hue] : null
+  const path = lesson ? `/course/${encodeURIComponent(lesson.courseId)}` : ''
+  return (
+    <AnimatePresence initial={false}>
+      {lesson && (
+        <m.div
+          key={lesson.courseId}
+          className="sx-phone-lesson-bubble"
+          data-testid="phone-lesson-bubble"
+          data-active={active || undefined}
+          ref={bubbleRef}
+          style={{ left: place ? place.left : 0, '--stem': place ? `${place.stem}px` : '50%', transformOrigin: place ? `${place.stem}px 100%` : '50% 100%', visibility: place ? undefined : 'hidden' } as CSSProperties}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4, y: 18 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4, y: 18 }}
+          transition={reducedMotion ? { duration: 0.12 } : { type: 'spring', stiffness: 520, damping: 30, mass: 0.8 }}
+        >
+          <a
+            href={`#${path}`}
+            className="sx-phone-lesson-link"
+            aria-current={active ? 'page' : undefined}
+            onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              onOpen(path)
+            }}
+          >
+            {pair && (
+              <span className="sx-tab-course-dot" aria-hidden="true" style={{ '--dot-l': pair.light, '--dot-d': pair.dark } as CSSProperties} />
+            )}
+            <span className="sx-phone-lesson-name">{lesson.name}</span>
+          </a>
+          <button type="button" className="sx-phone-lesson-close" aria-label={`Close ${lesson.name}`} data-testid="phone-lesson-close" onClick={onClose}>
+            <X size={15} strokeWidth={2.5} aria-hidden="true" />
+          </button>
+          <span className="sx-phone-lesson-stem" aria-hidden="true" />
+        </m.div>
+      )}
+    </AnimatePresence>
+  )
+}

@@ -198,9 +198,9 @@ export const DEV_PRESETS: readonly DevPreset[] = [
   {
     id: 'first-visit-home',
     group: 'app',
-    label: 'First Visit Home',
-    shortLabel: 'First Visit',
-    description: 'Brand new first-visit Home before any lessons are added.',
+    label: 'Home Day One (Joined a School)',
+    shortLabel: 'Day One',
+    description: 'Home right after joining Study Academy: Your Classes, nothing started yet.',
   },
   {
     id: 'home-with-lessons',
@@ -645,7 +645,8 @@ function prepPreset(presetId: string): string | null {
       } catch {
         // ignore
       }
-      setStudentStateDirect(SOLO_DEMO_STUDENT)
+      // Day one is the first Home after joining a school (AGREED.md R11); a new account has neither.
+      setStudentStateDirect(presetId === 'first-visit-home' ? SCHOOL_DEMO_STUDENT : SOLO_DEMO_STUDENT)
       target = '/'
       break
     case 'installed-lessons':

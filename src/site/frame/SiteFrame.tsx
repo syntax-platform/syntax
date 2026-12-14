@@ -21,6 +21,8 @@ import type { ProfileMenuModel } from './ProfileMenu'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { useTabIntent } from './tabIntent'
+import { useOpenLesson, useOpenLessonSync } from './openLesson'
+import { useAccountMode } from '../account/accountState'
 import '../components/capsule/capsule.css'
 import './frame.css'
 
@@ -180,6 +182,9 @@ export function SiteFrame({
   const [phoneFocusSignal, setPhoneFocusSignal] = useState(0)
 
   const hideFrame = route.area === 'lesson' || isFullscreenLesson
+  useOpenLessonSync(route, courseOrigin)
+  const openLesson = useOpenLesson()
+  const isDemo = useAccountMode() === 'demo'
 
   // Online / offline status strip with structured logging
   useEffect(() => {
@@ -278,8 +283,23 @@ export function SiteFrame({
     [routeArea, onNavigate, onSettingsEntryWithoutTab],
   )
 
+  // One phone bar for both branches, so entering the lesson player slides it away instead of cutting it.
+  const phoneBar = (
+    <PhoneBottomBar
+      key="phone-bottom-bar"
+      route={route}
+      settingsOrigin={settingsOrigin}
+      hidden={keyboardOpen || hideFrame}
+      onNavigate={onNavigate}
+      onTabScrollTop={scrollToTop}
+      pendingPath={pendingPath}
+      onTabGo={goTab}
+    />
+  )
+
   if (hideFrame) {
     return (
+      <>
       <div className="sx-site-root sx-site-fullscreen" data-testid="site-frame-fullscreen">
         <main id="site-main-content" tabIndex={-1} className="sx-site-main-fullscreen">
           <SitePageErrorBoundary
@@ -294,6 +314,8 @@ export function SiteFrame({
           </SitePageErrorBoundary>
         </main>
       </div>
+      {phoneBar}
+      </>
     )
   }
 
@@ -301,8 +323,10 @@ export function SiteFrame({
   const isFullLesson = route.area === 'lesson'
 
   return (
+    <>
     <div
       className="sx-site-root"
+      data-lesson-bubble={openLesson ? 'true' : undefined}
       data-testid="site-frame"
       data-dev-tools={shouldLoadAgentation(channel) ? 'true' : undefined}
     >
@@ -357,6 +381,10 @@ export function SiteFrame({
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
+        account={account}
+        isDemo={isDemo}
+        semaShape={profileMenu?.semaShape}
+        semaExpression={profileMenu?.semaExpression}
       />
 
       {isOffline && (
@@ -412,16 +440,8 @@ export function SiteFrame({
       </main>
 
       <SiteToaster />
-
-      <PhoneBottomBar
-        route={route}
-        settingsOrigin={settingsOrigin}
-        hidden={keyboardOpen}
-        onNavigate={onNavigate}
-        onTabScrollTop={scrollToTop}
-        pendingPath={pendingPath}
-        onTabGo={goTab}
-      />
     </div>
+    {phoneBar}
+    </>
   )
 }

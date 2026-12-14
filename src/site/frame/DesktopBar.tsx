@@ -4,7 +4,6 @@ import { ArrowLeft, User, X } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { useAccountMode } from '../account/accountState'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import { useSiteCourses } from '../courses'
 import type { SyntaxChannel } from '../core/channel'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
@@ -18,6 +17,7 @@ import { CreateDeskNav, CreateOpenButton } from '../create/CreateBar'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
 import { useCourseTab } from './useCourseTab'
+import { closeOpenLesson, useOpenLesson } from './openLesson'
 import { usePageVisible } from './pageVisibility'
 import { useInView } from '../home/HomeSema'
 import { Sema } from '../sema/Sema'
@@ -62,7 +62,7 @@ export const PROFILE_BUTTON_SEMA_SIZE = 42
  * It wears the head shape and expression chosen in Settings (the face variant draws no tail). While the profile
  * dropdown is open, the profile Sema engine's cue takes over its look, expression and blink.
  */
-function ProfileButtonSema({
+export function ProfileButtonSema({
   reducedMotion,
   shape,
   expression,
@@ -234,22 +234,19 @@ function DesktopMainNav({
   const installedNavRef = useRef<HTMLElement>(null)
   const installedTrackRef = useRef<HTMLDivElement>(null)
   const student = useStudentState()
-  const { allKnown } = useSiteCourses()
+  const openLesson = useOpenLesson()
   const joinedSchools = getJoinedSchools(student)
   const isSchoolMode = student.mode === 'school' && joinedSchools.length > 0
-  const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
-  const isCourseFromInstalled =
-    isSchoolMode &&
-    hasCourseTab &&
-    Boolean(
-      courseOrigin?.path.startsWith('/installed') || courseOrigin?.path.startsWith('/others'),
-    )
-  const isCourseFromMain = hasCourseTab && !isCourseFromInstalled
-
-  const courseHue = useMemo(() => {
-    if (!route.courseId) return undefined
-    return allKnown.find(c => c.id === route.courseId)?.cover.hue
-  }, [allKnown, route.courseId])
+  // The lesson bubble (R10) stays after leaving the lesson, until × or the lesson is finished.
+  const onBubbleLesson = Boolean(openLesson && route.area === 'course' && route.courseId === openLesson.courseId)
+  const isCourseFromInstalled = isSchoolMode && openLesson?.parent === 'installed'
+  const isCourseFromMain = Boolean(openLesson) && !isCourseFromInstalled
+  const parentKey: DeskMainTabKey | null =
+    openLesson && isCourseFromMain
+      ? openLesson.parent === 'library'
+        ? 'library'
+        : (openLesson.parent as DeskMainTabKey)
+      : null
 
   const pendingKey: DeskMainTabKey | 'installed' | null =
     pendingPath === '/'
@@ -258,18 +255,20 @@ function DesktopMainNav({
         ? 'library'
         : pendingPath === '/installed' || pendingPath === '/others'
           ? 'installed'
-          : pendingPath?.startsWith('/school/')
-            ? (`school:${decodeURIComponent(pendingPath.slice('/school/'.length).split('/')[0] || '')}` as DeskMainTabKey)
-            : null
+          : pendingPath?.startsWith('/course/') && openLesson && pendingPath.startsWith(`/course/${encodeURIComponent(openLesson.courseId)}`)
+            ? (isCourseFromInstalled ? 'installed-course' as const : 'course') as DeskMainTabKey
+            : pendingPath?.startsWith('/school/')
+              ? (`school:${decodeURIComponent(pendingPath.slice('/school/'.length).split('/')[0] || '')}` as DeskMainTabKey)
+              : null
 
   const activeMainKey: DeskMainTabKey | null =
-    pendingKey === 'installed'
+    pendingKey === 'installed' || (pendingKey as string) === 'installed-course'
       ? null
       : pendingKey
         ? pendingKey
-        : isCourseFromMain
+        : onBubbleLesson && isCourseFromMain
           ? 'course'
-          : isCourseFromInstalled
+          : onBubbleLesson
             ? null
             : route.mainTab && route.mainTab !== 'installed'
               ? route.mainTab
@@ -278,29 +277,30 @@ function DesktopMainNav({
   const activeInstalledKey: 'installed' | 'course' | null =
     pendingKey === 'installed'
       ? 'installed'
-      : pendingKey !== null
-        ? null
-        : isCourseFromInstalled
-          ? 'course'
-          : route.cleanPath === '/installed'
-            ? 'installed'
-            : null
+      : (pendingKey as string) === 'installed-course'
+        ? 'course'
+        : pendingKey !== null
+          ? null
+          : onBubbleLesson && isCourseFromInstalled
+            ? 'course'
+            : route.cleanPath === '/installed'
+              ? 'installed'
+              : null
 
-  const courseInfo =
-    hasCourseTab && route.courseId && route.courseName
-      ? { id: route.courseId, name: route.courseName, path: route.cleanPath, hue: courseHue }
-      : null
+  const courseInfo = openLesson
+    ? { id: openLesson.courseId, name: openLesson.name, path: `/course/${encodeURIComponent(openLesson.courseId)}`, hue: openLesson.hue }
+    : null
 
-  const mainCourse = useCourseTab(
-    isCourseFromMain ? courseInfo : null,
-    pendingKey === null,
-    reducedMotion,
-  )
-  const installedCourse = useCourseTab(
-    isCourseFromInstalled ? courseInfo : null,
-    pendingKey === null,
-    reducedMotion,
-  )
+  const mainCourse = useCourseTab(isCourseFromMain ? courseInfo : null, true, reducedMotion)
+  const installedCourse = useCourseTab(isCourseFromInstalled ? courseInfo : null, true, reducedMotion)
+
+  const closeBubble = () => {
+    if (!openLesson) return
+    const stillOnIt = route.area === 'course' && route.courseId === openLesson.courseId
+    const back = openLesson.closePath
+    closeOpenLesson('closed', stillOnIt)
+    if (stillOnIt) onTabClick(back)
+  }
 
   const pill = useSlidingPill<DeskMainTabKey>(isHiddenDesktopBar() ? null : activeMainKey, [navRef, trackRef])
   const registerMainCourse = pill.register('course')
@@ -326,7 +326,6 @@ function DesktopMainNav({
   )
 
   const installedSoloActive = activeInstalledKey === 'installed' && !installedCourse.tab
-  const mainClosePath = courseOrigin?.path && !courseOrigin.path.startsWith('/course/') ? courseOrigin.path : '/'
 
   const tabs: Array<{ id: DeskMainTabKey; label: string; path: string; mark?: DemoSchool }> = isSchoolMode
     ? [
@@ -382,6 +381,7 @@ function DesktopMainNav({
                 href={`#${tab.path}`}
                 data-nav-tab={tab.id}
                 data-active={active || undefined}
+                data-parent={parentKey === tab.id || undefined}
                 aria-current={active ? 'page' : undefined}
                 className="sx-capsule-item"
                 onClick={event => {
@@ -444,7 +444,7 @@ function DesktopMainNav({
                     data-testid="course-tab-close"
                     onClick={event => {
                       event.stopPropagation()
-                      onTabClick(mainClosePath)
+                      closeBubble()
                     }}
                   >
                     <X size={13} strokeWidth={2.5} aria-hidden="true" />
@@ -491,6 +491,7 @@ function DesktopMainNav({
                 data-testid="installed-bubble"
                 data-active={activeInstalledKey === 'installed' ? 'true' : undefined}
                 data-behind={installedCourse.open ? 'true' : undefined}
+                data-parent={isCourseFromInstalled || undefined}
                 aria-current={activeInstalledKey === 'installed' ? 'page' : undefined}
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -544,7 +545,7 @@ function DesktopMainNav({
                         data-testid="installed-course-close"
                         onClick={event => {
                           event.stopPropagation()
-                          onTabClick('/installed')
+                          closeBubble()
                         }}
                       >
                         <X size={13} strokeWidth={2.5} aria-hidden="true" />
