@@ -5,7 +5,7 @@ import type { SiteCourse } from '../courses'
 import { useColorMode } from '../core/theme/colorMode'
 import { logInfo } from '../core/log'
 import { Key } from '../ui/key'
-import { DEMO_BUNDLES, getDemoTeacher } from '../v3/demoData'
+import { DEMO_BUNDLES, bundleStandingLabel, getDemoTeacher } from '../v3/demoData'
 import { installOfficialCourseById } from '../v3/installCourse'
 import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
 import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
@@ -154,8 +154,10 @@ export function CommunityView({
                     ))}
                   </div>
                   <span className="sx-comm-bundle-maker">
-                    <TeacherAvatar avatar={maker.avatar} name={maker.name} size={22} />
-                    <span>{maker.name}</span>
+                    <TeacherAvatar avatar={maker.avatar} name={maker.name} size={24} />
+                    <span>
+                      {maker.name} · {bundleStandingLabel(bundle.standing)}
+                    </span>
                   </span>
                 </div>
 
