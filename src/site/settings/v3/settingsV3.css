@@ -1,14 +1,14 @@
-/* Settings (EXPERIENCE.md section 9): short lists of 3D rows, each opening a sheet. */
+/* Settings (EXPERIENCE.md section 9, owner 12-13): sections of 3D rows that open in place. */
 .sx-s3 {
-  width: min(680px, 100%);
+  width: min(760px, 100%);
   margin-inline: auto;
-  padding-block: 8px 32px;
+  padding-block: 8px 40px;
 }
 
 .sx-s3-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 28px;
   animation: sx-s3-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -16,51 +16,231 @@
   from { opacity: 0; transform: translateY(10px); }
 }
 
+.sx-s3-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-s3-group-title {
+  margin: 0 2px 2px;
+  font-size: var(--sx-text-item);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* A row and the panel it opens. */
+.sx-s3-item {
+  display: flex;
+  flex-direction: column;
+}
+
 .sx-s3-row.sx-key-choice {
   width: 100%;
-  min-height: 60px;
+  min-height: 64px;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 14px;
   padding: 10px 16px;
   text-align: left;
 }
 
-.sx-s3-row[data-quiet] {
-  --choice-face: transparent;
-  --choice-side: var(--sx-tile-line);
-  margin-top: 12px;
-  color: var(--sx-ink-muted);
+.sx-s3-row.sx-key-choice:disabled {
+  cursor: default;
 }
 
 .sx-s3-row-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   background: color-mix(in srgb, var(--sx-accent) 12%, transparent);
   color: var(--sx-accent);
 }
 
-.sx-s3-row-label {
+.sx-s3-row-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   flex: 1 1 auto;
   min-width: 0;
-  font-weight: 600;
 }
 
-.sx-s3-row-value {
-  flex: none;
-  max-width: 45%;
+.sx-s3-row-label {
+  font-weight: 650;
+}
+
+.sx-s3-row-line {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 450;
+}
+
+.sx-s3-row-value {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sx-ink-muted);
+  font-weight: 550;
 }
 
 .sx-s3-row-go {
   flex: none;
   color: var(--sx-ink-muted);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-s3-item[data-open] .sx-s3-row-go.is-down {
+  transform: rotate(180deg);
+}
+
+/* The open panel hangs from its row like a drawer. */
+.sx-s3-panel {
+  margin: -6px 10px 4px;
+  padding: 22px 18px 18px;
+  border: 2px solid var(--sx-tile-line);
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+  background: color-mix(in srgb, var(--sx-accent) 3%, var(--sx-bg));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-s3-line {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-sub {
+  margin: 4px 0 -4px;
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Choices: big tiles side by side, or chips that wrap. */
+.sx-s3-choices[data-look='tile'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.sx-s3-choices[data-look='chip'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-s3-choices[data-look='chip'] .sx-s3-choice.sx-key-choice {
+  min-height: 40px;
+  padding: 6px 14px;
+}
+
+.sx-s3-choice[data-layout='tile'] {
+  min-height: 110px;
+  justify-content: center;
+}
+
+.sx-s3-choice[aria-checked='true']:not([data-layout='tile']) {
+  --choice-face: var(--sx-pick-tint);
+  --choice-hover: var(--sx-pick-tint);
+  --choice-line: var(--sx-accent);
+  --choice-side: var(--sx-pick-side);
+  --choice-ink: var(--sx-ink);
+  --choice-shine: transparent;
+}
+
+.sx-s3-color-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(120px, 100%);
+  height: 72px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--sx-tile-line);
+  background: #fff;
+  color: #222;
+}
+
+.sx-s3-color-tile[data-kind='dark'] {
+  background: #15171c;
+  color: #eee;
+}
+
+.sx-s3-color-tile[data-kind='system'] {
+  background: linear-gradient(115deg, #fff 50%, #15171c 50%);
+  color: #888;
+}
+
+.sx-s3-color-bar {
+  height: 10px;
+  width: 60%;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.sx-s3-color-line {
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.sx-s3-color-line.is-short {
+  width: 50%;
+}
+
+.sx-s3-color-tile svg {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
+/* Sema: always open, large, beside its choices. */
+.sx-s3-sema {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  padding: 18px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 22px;
+}
+
+.sx-s3-sema-stage {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  position: sticky;
+  top: 96px;
+  min-height: 260px;
+  border-radius: 16px;
+  background: var(--sx-tint-1);
+}
+
+.sx-s3-sema-hidden {
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-sema-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
 /* Mode: a wide tile with the current mode's preview and an arrow either side. */
@@ -77,9 +257,9 @@
 
 .sx-s3-mode-face {
   display: grid;
-  grid-template-columns: minmax(0, 220px) 1fr;
+  grid-template-columns: minmax(0, 240px) 1fr;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
   animation: sx-s3-mode-swap 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -121,153 +301,85 @@
   height: 44px;
 }
 
-.sx-s3-group {
+/* Classes. */
+.sx-s3-school-head {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 10px;
-}
-
-.sx-s3-group-title {
-  margin: 10px 2px 0;
-  font-size: var(--sx-text-body);
-  font-weight: 650;
+  margin: -4px 2px 2px;
   color: var(--sx-ink-muted);
+  font-weight: 600;
 }
 
-.sx-s3-none,
-.sx-s3-sheet-line {
-  margin: 0;
-  color: var(--sx-ink-muted);
-}
-
-.sx-s3-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 10px;
-}
-
-.sx-s3-choices[data-wide] {
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 10px;
-}
-
-.sx-s3-choice.sx-key-choice {
-  flex-direction: column;
-  min-height: 52px;
-  gap: 8px;
-}
-
-
-.sx-s3-muted {
-  opacity: 0.4;
-}
-
-.sx-s3-color-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: min(92px, 100%);
-  height: 64px;
-  padding: 9px;
-  border-radius: 10px;
-  border: 1px solid var(--sx-tile-line);
-  background: #fff;
-  color: #222;
-}
-
-.sx-s3-color-tile[data-kind='dark'] {
-  background: #15171c;
-  color: #eee;
-}
-
-.sx-s3-color-tile[data-kind='system'] {
-  background: linear-gradient(115deg, #fff 50%, #15171c 50%);
-  color: #888;
-}
-
-.sx-s3-color-bar {
-  height: 9px;
-  width: 60%;
-  border-radius: 4px;
-  background: currentColor;
-}
-
-.sx-s3-color-line {
-  height: 6px;
-  border-radius: 3px;
-  background: currentColor;
-  opacity: 0.35;
-}
-
-.sx-s3-color-line.is-short {
-  width: 50%;
-}
-
-.sx-s3-color-tile svg {
-  position: absolute;
-  right: 7px;
-  bottom: 7px;
-}
-
-.sx-s3-sema {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sx-s3-sema-stage {
+.sx-s3-class-icon {
   display: grid;
   place-items: center;
-  min-height: 120px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--cls-light) 18%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cls-light) 45%, transparent);
 }
 
-.sx-s3-sub {
-  margin: 4px 0 0;
-  font-size: var(--sx-text-body);
-  font-weight: 650;
+[data-theme='dark'] .sx-s3-class-icon {
+  background: color-mix(in srgb, var(--cls-dark) 18%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cls-dark) 45%, transparent);
 }
 
-.sx-s3-actions {
+.sx-s3-row-icon:has(.sx-s3-class-icon) {
+  background: none;
+  width: auto;
+  height: auto;
+}
+
+.sx-s3-class-panel,
+.sx-s3-course-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .sx-s3-past {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.sx-s3-past li {
-  display: flex;
+.sx-s3-past-row.sx-key-choice {
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--sx-tile-line);
-  border-radius: 14px;
+  padding: 10px 14px;
 }
 
-.sx-s3-past-when {
-  color: var(--sx-ink-muted);
+.sx-s3-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.sx-s3-add {
-  min-height: 50dvh;
+.sx-s3-confirm-title {
+  margin: 0;
+  font-size: var(--sx-text-item);
+  font-weight: 700;
 }
 
-/* The sheet's own title already says Add a Course. */
+.sx-s3-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Add a Course opens the Add screen in place; its own title is the row's. */
 .sx-s3-add .sx-set-title {
   display: none;
 }
 
 @media (max-width: 639px) {
+  .sx-s3-list {
+    gap: 22px;
+  }
+
   .sx-s3-mode {
-    grid-template-columns: auto 1fr auto;
     gap: 8px;
     padding: 10px;
   }
@@ -280,11 +392,39 @@
   .sx-s3-mode-preview {
     max-height: 120px;
   }
+
+  .sx-s3-sema {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+
+  .sx-s3-sema-stage {
+    position: static;
+    min-height: 180px;
+  }
+
+  .sx-s3-choices[data-look='tile'] {
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 10px;
+  }
+
+  .sx-s3-panel {
+    margin-inline: 6px;
+    padding: 20px 12px 14px;
+  }
+
+  .sx-s3-row-value {
+    max-width: 34%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-s3-list,
   .sx-s3-mode-face {
     animation-duration: 1ms;
+  }
+
+  .sx-s3-row-go {
+    transition: none;
   }
 }

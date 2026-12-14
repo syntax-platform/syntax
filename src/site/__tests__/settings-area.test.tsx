@@ -11,6 +11,7 @@ import { SiteApp } from './site-app-warm'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
+import { getStudentState, resetStudentStoreForTest } from '../v3/studentStore'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -80,7 +81,7 @@ describe('Settings, General (/settings)', () => {
     expect((await screen.findByTestId('site-notice')).textContent).toContain('try again')
   })
 
-  it('saves every choice at once from its sheet, and keeps it after a reload', () => {
+  it('saves every choice at once from the row that opens in place, and keeps it after a reload', () => {
     openSettings()
     expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('general')
 
@@ -92,11 +93,10 @@ describe('Settings, General (/settings)', () => {
     choose('settings-sound', 'settings-sound-choice-off')
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
-    fireEvent.click(screen.getByTestId('settings-sema'))
     fireEvent.click(screen.getByTestId('settings-sema-shape-cloud'))
     fireEvent.click(screen.getByTestId('settings-sema-tail-palatino'))
+    fireEvent.click(screen.getByTestId('settings-sema-expression-happy'))
     expect(screen.getByTestId('settings-sema-shape-cloud').getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(screen.getByTestId('settings-sema-done'))
 
     choose('settings-logo-target', 'settings-logo-choice-library')
 
@@ -105,9 +105,9 @@ describe('Settings, General (/settings)', () => {
     expect(screen.getByTestId('settings-color-mode-value').textContent).toBe('Dark')
     expect(screen.getByTestId('settings-sound-value').textContent).toBe('Off')
     expect(screen.getByTestId('settings-logo-target-value').textContent).toBe('Library')
-    fireEvent.click(screen.getByTestId('settings-sema'))
     expect(screen.getByTestId('settings-sema-shape-cloud').getAttribute('aria-checked')).toBe('true')
     expect(screen.getByTestId('settings-sema-tail-palatino').getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByTestId('settings-sema-expression-happy').getAttribute('aria-checked')).toBe('true')
   })
 
   it('changes mode with the arrows on the wide tile', () => {
@@ -124,8 +124,9 @@ describe('Settings, General (/settings)', () => {
     openSettings()
     const list = screen.getByTestId('settings-general')
     const rows = list.querySelectorAll('.sx-s3-row')
-    expect(rows[rows.length - 1].getAttribute('data-testid')).toBe('settings-reset-all')
-    expect(screen.getByTestId('settings-reset-all-value').textContent).toBe('Nothing to Reset')
+    expect(rows[rows.length - 1]!.getAttribute('data-testid')).toBe('settings-reset-all')
+    expect(screen.getByTestId('settings-reset-all-value').textContent).toBe('Already the Defaults')
+    expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(true)
 
     choose('settings-color-mode', 'settings-color-choice-dark')
     choose('settings-sound', 'settings-sound-choice-off')
@@ -143,13 +144,43 @@ describe('Settings, General (/settings)', () => {
   })
 })
 
+describe('Settings, Classes (/settings/classes)', () => {
+  afterEach(() => resetStudentStoreForTest())
+
+  it('opens a class in place to change its teacher and grade, and asks in place before leaving', () => {
+    resetStudentStoreForTest({
+      onboardingDone: true,
+      mode: 'school',
+      joinedSchoolIds: ['study-academy'],
+      gradesBySchool: { 'study-academy': 'Grade 10' },
+      joinedClassIds: ['ea-math-10', 'ea-science-10'],
+    })
+    openSettings('/settings/classes')
+    expect(screen.getByTestId('settings-school-study-academy')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('settings-class-ea-math-10'))
+    expect(screen.getByTestId('settings-class-ea-math-10').getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(screen.getByTestId('settings-class-teacher-teacher-b'))
+    expect(getStudentState().classOverrides['ea-math-10']?.teacherId).toBe('teacher-b')
+    expect(screen.getByTestId('settings-class-ea-math-10').textContent).toContain('Teacher B')
+
+    fireEvent.click(screen.getByTestId('settings-class-leave'))
+    fireEvent.click(screen.getByTestId('settings-leave-dialog-cancel'))
+    expect(getStudentState().joinedClassIds).toContain('ea-math-10')
+    fireEvent.click(screen.getByTestId('settings-class-leave'))
+    fireEvent.click(screen.getByTestId('settings-leave-dialog-confirm'))
+    expect(getStudentState().joinedClassIds).not.toContain('ea-math-10')
+    expect(screen.queryByTestId('settings-class-ea-math-10')).toBeNull()
+  })
+})
+
 describe('Settings, Courses (/settings/courses)', () => {
-  it('shows one next step when nothing is added, and Add a Course opens its sheet', () => {
+  it('shows one next step when nothing is added, and Add a Course opens in place', () => {
     const loc = openSettings('/settings/courses')
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
     fireEvent.click(screen.getByTestId('settings-add-course'))
     expect(loc.history?.at(-1)).toBe('/add')
-    expect(screen.getByTestId('settings-sheet-add')).toBeTruthy()
+    expect(screen.getByTestId('settings-add-course-panel')).toBeTruthy()
     expect(screen.getByTestId('page-add')).toBeTruthy()
   })
 
@@ -191,10 +222,10 @@ describe('Settings, Courses (/settings/courses)', () => {
     expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(true)
     expect(screen.queryByTestId('extension-off-label-sketch-pad')).toBeNull()
 
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
     expect(screen.getByTestId('extension-open-curves-local-value').textContent).toBe('Needs Repair')
     fireEvent.click(screen.getByTestId('extension-open-curves-local'))
-    expect(within(screen.getByTestId('settings-sheet-course')).getByText('Stopped working on this device.')).toBeTruthy()
+    expect(screen.queryByTestId('extension-open-sketch-pad-panel')).toBeNull()
+    expect(within(screen.getByTestId('extension-open-curves-local-panel')).getByText('Stopped working on this device.')).toBeTruthy()
     fireEvent.click(screen.getByTestId('extension-repair-curves-local'))
     expect(screen.getByTestId('extension-open-curves-local-value').textContent).toBe('On')
 
@@ -204,7 +235,6 @@ describe('Settings, Courses (/settings/courses)', () => {
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-cancel'))
     expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(true)
 
-    fireEvent.click(screen.getByTestId('extension-open-curves-local'))
     fireEvent.click(screen.getByTestId('extension-remove-curves-local'))
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
     expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(false)
