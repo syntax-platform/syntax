@@ -9,6 +9,7 @@ import {
   SITE_COURSES_EVENT,
   readAllCourseProgress,
   readInstalledExtensions,
+  readInstalledOrder,
   readLeftLibrary,
 } from './deviceStore'
 import {
@@ -177,7 +178,20 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
     }
   }
 
-  const courses = Array.from(coursesById.values())
+  const rawCourses = Array.from(coursesById.values())
+  const customOrder = readInstalledOrder()
+  const orderRank = new Map(customOrder.map((id, idx) => [id, idx]))
+  const courses =
+    customOrder.length === 0
+      ? rawCourses
+      : [...rawCourses].sort((a, b) => {
+          const ra = orderRank.get(a.id)
+          const rb = orderRank.get(b.id)
+          if (ra !== undefined && rb !== undefined) return ra - rb
+          if (ra !== undefined) return -1
+          if (rb !== undefined) return 1
+          return 0
+        })
 
   const available: SiteCourse[] = []
   if (samplesEnabled) {

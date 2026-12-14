@@ -203,7 +203,7 @@ function StepHeading({
         <div className="sx-ob-head-sema" aria-hidden="true">
           <Sema
             variant="full"
-            size={centered ? 88 : 68}
+            size={centered ? 132 : 92}
             state={semaMood === 'excited' ? 'celebrate' : 'idle'}
             expression={semaMood}
             shape="classic"
@@ -719,7 +719,7 @@ function MainOnboardingFlow({
                   <div className="sx-ob-sema-side" aria-hidden="true">
                     <Sema
                       variant="full"
-                      size={92}
+                      size={124}
                       state={semaMood === 'excited' ? 'celebrate' : 'idle'}
                       expression={semaMood}
                       shape="classic"
@@ -865,10 +865,10 @@ function MainOnboardingFlow({
                       }}
                     >
                       <span className="sx-ob-school-mark">
-                        <SchoolCrest school={school} size={32} />
+                        <SchoolCrest school={school} size={42} />
                       </span>
                       <span className="sx-ob-school-name">{school.name}</span>
-                      <span className="sx-ob-school-town">{school.town}</span>
+                      <span className="sx-ob-school-town">{school.town} · {school.grades[0]} to {school.grades[school.grades.length - 1]}</span>
                     </button>
                   )
                 })}
@@ -927,25 +927,38 @@ function MainOnboardingFlow({
             />
 
             <div className="sx-ob-grade-row">
-              {selectedSchool.grades.map(grade => (
-                <button
-                  key={grade}
-                  type="button"
-                  className="sx-key-choice sx-ob-grade-btn"
-                  aria-pressed={selectedGrade === grade}
-                  data-testid={`onboarding-grade-${grade.toLowerCase().replace(/\s+/g, '-')}`}
-                  onClick={() => {
-                    setSelectedGrade(grade)
-                    const defaultOfficial = classesForSchoolAndGrade(selectedSchool.id, grade)
-                      .filter(c => c.standing === 'official')
-                      .map(c => c.id)
-                    setSelectedClasses(defaultOfficial)
-                    goForwardTo('classes')
-                  }}
-                >
-                  {grade}
-                </button>
-              ))}
+              {selectedSchool.grades.map(grade => {
+                const num = grade.replace(/^Grade\s+/i, '')
+                const hasNum = num !== grade && /^\d+$/.test(num)
+                return (
+                  <button
+                    key={grade}
+                    type="button"
+                    className="sx-key-choice sx-ob-grade-btn"
+                    data-layout="tile"
+                    aria-pressed={selectedGrade === grade}
+                    aria-label={grade}
+                    data-testid={`onboarding-grade-${grade.toLowerCase().replace(/\s+/g, '-')}`}
+                    onClick={() => {
+                      setSelectedGrade(grade)
+                      const defaultOfficial = classesForSchoolAndGrade(selectedSchool.id, grade)
+                        .filter(c => c.standing === 'official')
+                        .map(c => c.id)
+                      setSelectedClasses(defaultOfficial)
+                      goForwardTo('classes')
+                    }}
+                  >
+                    {hasNum ? (
+                      <>
+                        <span className="sx-ob-grade-kicker">Grade</span>
+                        <span className="sx-ob-grade-num">{num}</span>
+                      </>
+                    ) : (
+                      grade
+                    )}
+                  </button>
+                )
+              })}
             </div>
           </m.section>
         )}
@@ -985,7 +998,7 @@ function MainOnboardingFlow({
                     onClick={() => toggleClass(cls.id)}
                   >
                     <span className="sx-ob-class-swatch" aria-hidden="true" />
-                    <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={40} />
+                    <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={48} />
                     <span className="sx-ob-class-text">
                       <span className="sx-ob-class-name-row">
                         <span className="sx-ob-class-name">{cls.name}</span>

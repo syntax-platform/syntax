@@ -26,7 +26,8 @@ Each line of `plan/design/v3/EXPERIENCE.md` (commit `21bd1886`, sections 1 to 9 
 | "Learn by doing" stays; no speech pop-ups, no "Try one" | Built | `WelcomeStage.tsx` |
 | A line that rewrites itself ("Graph a line.", ...) | Built | placed under the headline, see `QUESTIONS.md` section 3 |
 | One session everywhere, no pop-up about it | Built | Clerk session |
-| Without the account service: "Sign In Is Not Available Here" and Open the Demo | Built | `account/accountState.ts`, `WelcomeGate.tsx` |
+| Without the account service: "Sign In Is Not Available Here" | Built | `account/accountState.ts`, `WelcomeGate.tsx`; **Owner change (12-14):** "Open the Demo" removed from sign-in screen in favor of the Dev States panel |
+| Dev State Switcher ("States" panel on Dev and preview builds, never Stable) | Built | `core/dev/DevStatePanel.tsx`, `core/dev/devStateStore.ts`, `core/dev/AgentationHost.tsx`; grouped one-click presets for Sign In, Sign Up, all onboarding paths and steps, modes, Settings sections, Accolades, Reset Everything, plus Save/Load/Delete custom states surviving reload |
 | No signed-out Profile | Built | signed out shows only the sign-in screen |
 
 ## 4. Onboarding
@@ -39,7 +40,8 @@ Each line of `plan/design/v3/EXPERIENCE.md` (commit `21bd1886`, sections 1 to 9 
 | How Do You Want to Learn?, nothing preselected, quiet note | Built | same |
 | Join Your School: search, school buttons, circle join, not-found line and Learn On My Own Instead | Built | checked typed, empty and not-found at 1440, 1366 x 768 and 390: nothing overlaps (owner item 11) |
 | Your Grade, Your Classes (official first, community after) | Built | same |
-| **Owner change:** ask whether to add the starter courses, and add them if yes | Built | new step "Start With a Few Courses?" before All Set, on every path; `v3/installCourse.ts` |
+| **Owner change (12-14):** ONE unified full-screen onboarding frame with Back at top consistently, progress bar, direction-aware motion, upgraded scenes with real pixel art, and redesigned ModePreview | Built | `onboarding/V3Onboarding.tsx`, `onboarding/v3Onboarding.css`, `v3/ModePreview.tsx` |
+| **Owner change:** ask whether to add starter lessons, and add them if yes | Built | step "Start With a Few Lessons?" before All Set, on every path; `v3/installCourse.ts` |
 | All Set with the tab bar animating in | Built | same |
 | Swipe between steps on a phone, quiet Back | Built | same |
 | A new account is empty: Try Next empty, one first step on Home | Built | `home/HomePage.tsx` |
@@ -110,12 +112,9 @@ Built earlier in this pull request and not changed in this round: the Create but
 |---|---|---|
 | Opening Settings swaps the tab bar for its sections, Back swaps it back | Built | phone dock slides; desk shows the sections in the bar |
 | General, Classes (school mode only), Courses | Built | `frame/SettingsTabs.tsx` |
-| **Owner change:** rows open in place below themselves, not as pop-up sheets | Built | `settings/v3/SettingsV3.tsx` |
-| **Owner change:** Sema always visible and generous | Built | its picture and choices are always open |
-| General: Mode, Colour Mode, Sound, Sema, Where the Syntax Mark Goes, Show the Welcome Again, Reset with a confirm | Built | Reset says "Already the Defaults" when nothing would change |
-| Classes: schools with their classes; each class opens Teacher, Grade, Pin, Leave; Add a Class; Past Classes | Built | |
-| Courses: the same installed courses as the Library and Others, each with Remove, plus Repair and an on and off switch where they apply; Add a Course in place; tools | Built | lists exactly the Library's courses |
-| **Owner change:** Settings > Courses is where the starter courses are added if onboarding skipped them | Built | "Get the Starter Courses" when nothing is installed |
+| **Owner change (12-14):** General rebuilt with PR #480 thick-tab Islands, redesigned side-by-side 3D Mode tiles + stepper, glitch-free collapsible rows with separate recessed trays, ColorModeArt tiles, and Sema Studio | Built | `settings/v3/SettingsV3.tsx`, `settings/v3/settingsV3.css` |
+| **Owner change (12-14):** Classes and Add a Class rebuilt with Google Classroom-style Class Code join + teacher preview + confirmation, Browse Schools, Pin, Edit Teacher/Grade, Leave, Past Classes | Built | `settings/v3/SettingsV3.tsx`, `school/AddClassSheet.tsx`, `school/addClassSheet.css`, `v3/demoData.ts` |
+| **Owner change (12-14):** Installed lessons management rebuilt with pixel-art thumbnails, Move Up / Move Down reordering (persisted in `syntax.installed.order.v1`), Starter Lessons cards, and "Installed" / "Lessons" wording | Built | `settings/v3/SettingsV3.tsx`, `courses/deviceStore.ts`, `courses/index.ts` |
 
 ## Loading problems (owner's error report, 12-13)
 

@@ -597,8 +597,114 @@
   gap: 12px;
 }
 
+/* --- Installed Lessons rows, thumbnails, reorder controls, and starter cards --- */
+.sx-s3-ext-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sx-s3-ext-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sx-s3-row-icon:has(.sx-s3-lesson-thumb) {
+  background: none;
+  width: auto;
+  height: auto;
+}
+
+.sx-s3-lesson-thumb {
+  display: block;
+  width: 64px;
+  height: 46px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--sx-border);
+  flex: none;
+}
+
+.sx-s3-lesson-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sx-s3-reorder {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+  flex: none;
+}
+
+.sx-s3-reorder-btn.sx-key-tool {
+  min-width: 32px;
+  width: 32px;
+  height: 30px;
+}
+
+.sx-s3-reorder-btn.sx-key-tool > span {
+  min-width: 30px;
+  height: 28px;
+  padding: 0;
+  border-radius: 9px;
+}
+
+.sx-s3-reorder-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sx-s3-starter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sx-s3-starter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 2px solid var(--sx-border);
+  background: var(--sx-tint-1);
+}
+
+.sx-s3-starter-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 10 / 7;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1.5px solid var(--sx-border);
+}
+
+.sx-s3-starter-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.sx-s3-starter-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+.sx-s3-starter-meta {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+}
+
 /* --- Responsive: Phone (390px) --- */
 @media (max-width: 680px) {
+  .sx-s3-starter-grid {
+    grid-template-columns: 1fr;
+  }
   .sx-s3-list {
     gap: 18px;
   }
