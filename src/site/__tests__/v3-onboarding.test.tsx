@@ -8,7 +8,7 @@ import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
 import { getStudentState, resetStudentStoreForTest } from '../v3/studentStore'
 import { V3Onboarding } from '../onboarding/V3Onboarding'
 import { describeArrivalStrip } from '../onboarding/arrivalLink'
-import { SiteApp } from '../SiteApp'
+import { SPLIT_PAGES, SiteApp } from '../SiteApp'
 
 function wrap(node: React.ReactNode) {
   return (
@@ -32,8 +32,11 @@ describe('Syntax v3 Onboarding (AGREED.md section 1, R1, R3, R4, R5, R13, R15)',
     resetAccountStateForTest()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     MotionGlobalConfig.skipAnimations = false
+    // SiteApp loads its other pages once the page is calm. Let any load already started finish
+    // while the test window still exists, so none fails after it is gone.
+    await Promise.all(SPLIT_PAGES.map(page => page.preload()))
     cleanup()
     localStorage.clear()
     sessionStorage.clear()
