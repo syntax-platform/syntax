@@ -29,7 +29,11 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 
 function setBackgroundInert(portalEl: HTMLElement): () => void {
   const siblings = Array.from(document.body.children).filter(
-    (node): node is HTMLElement => node instanceof HTMLElement && node !== portalEl,
+    (node): node is HTMLElement =>
+      node instanceof HTMLElement &&
+      node !== portalEl &&
+      // Dev tools (the feedback toolbar and its States panel) stay usable over a dialog.
+      !node.matches('agentation-toolbar, [data-syntax-dev-layer]'),
   )
 
   const snapshots = siblings.map(el => ({

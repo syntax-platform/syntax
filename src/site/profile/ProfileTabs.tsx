@@ -4,7 +4,9 @@ import { CapsuleControl } from '../components/capsule/CapsuleControl'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
 import './profileTabs.css'
 
-const LABEL: Record<ProfileTab, string> = { overview: 'Overview', statistics: 'Statistics', account: 'Account' }
+const LABEL: Record<ProfileTab, string> = { overview: 'Overview', classes: 'Classes', statistics: 'Statistics', account: 'Account' }
+/** The tabs on the switch. Account opens as a window over Overview. */
+const SWITCH_TABS = PROFILE_TABS.filter(t => t !== 'account')
 
 /**
  * Profile's tabs (plan/design/profile.md section 3). Each tab is its own address, so a link opens it,
@@ -14,9 +16,12 @@ const LABEL: Record<ProfileTab, string> = { overview: 'Overview', statistics: 'S
  */
 export function ProfileTabs({
   onNavigate,
+  actions,
   children,
 }: {
   onNavigate: (path: string) => void
+  /** Keys at the bar's right: Accolades and Account (EXPERIENCE.md 7b). */
+  actions?: ReactNode
   children: (tab: ProfileTab) => ReactNode
 }) {
   const [location] = useLocation()
@@ -54,18 +59,19 @@ export function ProfileTabs({
       <span ref={edge} className="sx-pt-edge" aria-hidden="true" />
       <div className="sx-pt-bar" data-stuck={stuck || undefined}>
         <CapsuleControl
-          choices={PROFILE_TABS.map(value => ({ value, label: LABEL[value] }))}
-          value={tab}
+          choices={SWITCH_TABS.map(value => ({ value, label: LABEL[value] }))}
+          value={tab === 'account' ? 'overview' : tab}
           onChange={pick}
           ariaLabel="Profile"
           testId="profile-tabs"
         />
+        {actions && <div className="sx-pt-actions-end">{actions}</div>}
       </div>
       <div
-        key={tab}
+        key={tab === 'account' ? 'overview' : tab}
         className="sx-pt-panel"
         data-from={order(tab) >= order(shown.from) ? 'right' : 'left'}
-        data-testid={`profile-tab-${tab}`}
+        data-testid={`profile-tab-${tab === 'account' ? 'overview' : tab}`}
       >
         {children(tab)}
       </div>

@@ -330,7 +330,7 @@ export function ModStatusBar({ hideSafeModeNotice = false }: ModStatusBarProps) 
     <div
       className="sx-mod-status-stack"
       role="region"
-      aria-label="Courses and Tools"
+      aria-label="Your Courses"
       data-testid="mod-status-bar"
     >
       {showSafeMode && (
