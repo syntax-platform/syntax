@@ -951,6 +951,7 @@ function SiteAppInner({
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
             samplesOverride={samplesOverride}
+            onNotice={msg => pushNotice(msg)}
           />
         </KeepAlivePane>
       )}
