@@ -1,6 +1,5 @@
-import type { CSSProperties } from 'react'
-import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import type { DemoSchool, DemoTeacher } from './demoData'
+import type { DemoTeacher } from './demoData'
+export { SchoolCrest } from './SchoolCrest'
 
 /**
  * Simple drawn avatars for demo teachers, students and friends (zero real photos).
@@ -90,75 +89,5 @@ export function TeacherAvatar({
       {/* Smile */}
       <path d="M17.2 22.3C18.3 23.6 21.7 23.6 22.8 22.3" stroke="#1e2230" strokeWidth="1.35" strokeLinecap="round" />
     </svg>
-  )
-}
-
-/**
- * A school's mark: Study Academy wears a clean cobalt shield with an open-book
- * emblem and SA monogram (AGREED.md section 1); other schools wear a clean
- * shield monogram in their colour.
- */
-export function SchoolCrest({
-  school,
-  size = 20,
-  className,
-}: {
-  school: Pick<DemoSchool, 'mark' | 'colour'>
-  size?: number
-  className?: string
-}) {
-  if (school.mark === 'SA') {
-    const r = Math.max(4, Math.round(size * 0.24))
-    return (
-      <span
-        className={`sx-school-mark sx-school-mark-tsa${className ? ` ${className}` : ''}`}
-        aria-hidden="true"
-        style={{
-          width: `${size}px`,
-          height: `${size}px`,
-          borderRadius: `${r}px`,
-          padding: 0,
-          background: 'transparent',
-          display: 'inline-flex',
-          flexShrink: 0,
-          overflow: 'hidden',
-        }}
-      >
-        <svg width={size} height={size} viewBox="0 0 48 48" fill="none" style={{ display: 'block' }}>
-          <rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#1D5FD6" stroke="#133D91" strokeWidth="3" />
-          {/* Inner shield silhouette */}
-          <path
-            d="M11 11.5C11 10.4 11.9 9.5 13 9.5H35C36.1 9.5 37 10.4 37 11.5V24.5C37 31.8 31.4 36.8 24 39.5C16.6 36.8 11 31.8 11 24.5V11.5Z"
-            fill="#256CEB"
-            stroke="#7DD3FC"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          {/* Crisp white open-book double arc inside the shield */}
-          <path
-            d="M24 20.5C21.6 18.6 18.4 17.8 15 18.2V28.4C18.4 28 21.6 28.8 24 30.8C26.4 28.8 29.6 28 33 28.4V18.2C29.6 17.8 26.4 18.6 24 20.5Z"
-            fill="#FFFFFF"
-          />
-          <path d="M24 20.2V30.8" stroke="#1D5FD6" strokeWidth="1.8" strokeLinecap="round" />
-          {/* Subtle top monogram bar */}
-          <circle cx="24" cy="14" r="2" fill="#7DD3FC" />
-        </svg>
-      </span>
-    )
-  }
-
-  const pair = COURSE_HUE_LINE_COLORS[school.colour]
-  return (
-    <span
-      className={`sx-school-mark${className ? ` ${className}` : ''}`}
-      aria-hidden="true"
-      style={{
-        '--mark-size': `${size}px`,
-        '--mark-light': pair.light,
-        '--mark-dark': pair.dark,
-      } as CSSProperties}
-    >
-      {school.mark}
-    </span>
   )
 }
