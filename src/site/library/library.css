@@ -1296,6 +1296,15 @@
     gap: 10px;
   }
 
+  .sx-v3-lib-bar {
+    gap: 8px;
+  }
+
+  .sx-v3-lib-left .sx-capsule-item {
+    padding-inline: 12px;
+    font-size: 13.5px;
+  }
+
   .sx-v3-lib-add-words {
     display: none;
   }
