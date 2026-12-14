@@ -16,15 +16,17 @@ import { logDebug } from '../core/log'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import type { CourseCoverHue } from '../library/libraryModel'
-import { HoloCard } from '../v3/pixelCards/HoloCard'
+import { HoloCard, type HoloCardOfficial } from '../v3/pixelCards/HoloCard'
 import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
-import { sceneIdForCourse, sceneMetaForCourse } from '../v3/pixelCards/courseSceneMap'
+import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
 import type { SyntaxHue } from '../v3/pixelCards/palette'
 import {
   allCourseIdsOfClass,
+  getDemoSchool,
   getDemoTeacher,
   pastClassesForSchool,
   type DemoClass,
+  type DemoSchool,
   type DemoTeacher,
 } from '../v3/demoData'
 import { getAllJoinedActiveClasses, useStudentState } from '../v3/studentStore'
@@ -39,6 +41,8 @@ interface AccoladePocket {
   subtitle?: string
   hue: CourseCoverHue
   kind: 'class' | 'installed' | 'subject' | 'past'
+  officialClass?: boolean
+  school?: DemoSchool | null
   teacher?: DemoTeacher
   subjectIcon?: string
   courses: SiteCourse[]
@@ -57,6 +61,17 @@ const NO_SUBJECT = 'More Lessons'
 
 function isEarned(course: SiteCourse): boolean {
   return course.lessons.length > 0 && finishedLessonCount(course) >= course.lessons.length
+}
+
+function formatEarnedDate(finishedAt: number | null): string {
+  if (!finishedAt) return 'Earned'
+  try {
+    const d = new Date(finishedAt)
+    const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    return `Earned ${label}`
+  } catch {
+    return 'Earned'
+  }
 }
 
 function newestEarnedTimestamp(courses: readonly SiteCourse[]): number {
@@ -85,16 +100,18 @@ export function AccoladesSheet({
   onClose,
   onNavigate,
   initialCourseId,
+  samplesOverride,
 }: {
   open: boolean
   onClose: () => void
   onNavigate?: (path: string) => void
   initialCourseId?: string | null
+  samplesOverride?: boolean
 }) {
   const { resolved } = useColorMode()
   const dark = resolved === 'dark'
   const [, setLocation] = useLocation()
-  const { allKnown } = useSiteCourses()
+  const { allKnown } = useSiteCourses({ samples: samplesOverride })
   const student = useStudentState()
 
   const navigate = useCallback(
@@ -120,12 +137,15 @@ export function AccoladesSheet({
         if (courses.length === 0) continue
         courses.forEach(c => assignedIds.add(c.id))
         const teacher = getDemoTeacher(cls.teacherId)
+        const school = getDemoSchool(cls.schoolId)
         activeClassPockets.push({
           id: `class-${cls.id}`,
           title: cls.name,
           subtitle: cls.standing === 'community' ? `Made by ${cls.creatorName ?? 'Student A'}` : teacher.name,
           hue: cls.colour,
           kind: 'class',
+          officialClass: cls.standing === 'official',
+          school,
           teacher,
           courses,
           newestEarnedAt: newestEarnedTimestamp(courses),
@@ -167,12 +187,15 @@ export function AccoladesSheet({
           .filter((c): c is SiteCourse => c !== undefined)
         if (courses.length === 0) continue
         const teacher = getDemoTeacher(cls.teacherId)
+        const school = getDemoSchool(cls.schoolId)
         list.push({
           id: `past-${cls.id}`,
           title: cls.name,
           subtitle: cls.noLongerUsed ? 'No Longer Used' : cls.pastTerm ?? 'Last Year',
           hue: cls.colour,
           kind: 'past',
+          officialClass: cls.standing === 'official',
+          school,
           teacher,
           courses,
           newestEarnedAt: newestEarnedTimestamp(courses),
@@ -428,12 +451,16 @@ export function AccoladesSheet({
 
                 const isCenter = rel === 0
                 const earned = isEarned(course)
-                const meta = sceneMetaForCourse(course.id, {
-                  title: course.name,
-                  subject: course.subject,
-                  hue: course.cover.hue,
-                  unlocked: earned,
-                })
+                const officialProp: boolean | HoloCardOfficial =
+                  (activePocket.kind === 'class' || activePocket.kind === 'past') &&
+                  activePocket.officialClass &&
+                  activePocket.school
+                    ? {
+                        kind: 'school',
+                        schoolName: activePocket.school.name,
+                        schoolMark: activePocket.school.mark,
+                      }
+                    : course.isSample
 
                 return (
                   <div
@@ -452,7 +479,25 @@ export function AccoladesSheet({
                     }}
                   >
                     <HoloCard
-                      meta={meta}
+                      scene={sceneIdForCourse(course.id)}
+                      title={course.name}
+                      subject={course.subject ?? 'General'}
+                      facts={course.doc.facts ?? []}
+                      earnedDate={earned ? formatEarnedDate(course.progress.finishedAt) : null}
+                      classLabel={
+                        activePocket.kind === 'class' || activePocket.kind === 'past'
+                          ? activePocket.title
+                          : null
+                      }
+                      teacher={
+                        activePocket.teacher
+                          ? { name: activePocket.teacher.name, avatar: activePocket.teacher.avatar }
+                          : null
+                      }
+                      official={officialProp}
+                      foil={false}
+                      unlocked={earned}
+                      hue={course.cover.hue as SyntaxHue}
                       dark={dark}
                       hero={isCenter}
                       compact={!isCenter}

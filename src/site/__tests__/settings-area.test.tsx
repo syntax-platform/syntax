@@ -193,7 +193,7 @@ describe('Settings, Classes (/settings/classes)', () => {
     // Add a Class sheet: join another class via Class Code with confirmation view
     fireEvent.click(screen.getByTestId('settings-add-class'))
     expect(screen.getByTestId('add-class-sheet')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('add-class-sample-WAVE-10B'))
+    fireEvent.change(screen.getByTestId('add-class-code-input'), { target: { value: 'WAVE-10B' } })
     expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Science')
     expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Teacher B')
     fireEvent.click(screen.getByTestId('add-class-code-join'))

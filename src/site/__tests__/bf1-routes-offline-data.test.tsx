@@ -361,7 +361,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   })
 
   it('B31 (v3): the Library subject lives in the address, so coming back to it restores the shelf', () => {
-    const loc = memoryLocation({ path: '/library', searchPath: 'subject=Math', record: true })
+    const loc = memoryLocation({ path: '/library', searchPath: 'subject=Science', record: true })
     render(
       <SiteApp
         channelOverride="dev"
@@ -371,15 +371,15 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
-    expect(screen.getByTestId('sidebar-subject-math').getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Math')
+    expect(screen.getByTestId('sidebar-subject-science').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('installed-group-header').textContent).toContain('Science')
     const narrowed = screen.getAllByTestId('library-course-card').length
 
     act(() => loc.navigate('/course/sample-boolean-circuits'))
     expect(screen.getByTestId('page-course')).toBeTruthy()
-    act(() => loc.navigate('/library?subject=Math'))
+    act(() => loc.navigate('/library?subject=Science'))
 
-    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Math')
+    expect(screen.getByTestId('installed-group-header').textContent).toContain('Science')
     expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 

@@ -194,8 +194,8 @@ export const DEMO_BUNDLES: readonly DemoBundle[] = [
     standing: 'ai',
     colour: 'violet',
     courseIds: [
-      'sample-patterns-in-sound',
       'sample-sorting-and-order',
+      'sample-modular-clocks',
     ],
   },
 ]

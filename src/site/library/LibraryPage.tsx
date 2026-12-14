@@ -229,7 +229,7 @@ function MiniRing({ pct, hue }: { pct: number; hue: CourseCoverHue }) {
 }
 
 /**
- * Installed (With My School) & Library (On My Own) — AGREED.md section 4, R6, R7, R8, R14, R15:
+ * Installed (With My School) & Library (On My Own), AGREED.md section 4, R6, R7, R8, R14, R15:
  * - No page heading and no repeated "Installed".
  * - Top bar: ONE row. Browse All appears ONLY in With My School mode.
  * - Left rail: 340px, scrolls on its own, arrows ONLY on overflow.
@@ -938,6 +938,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
         }}
         onNavigate={onNavigate}
         initialCourseId={accoladesCourseId}
+        samplesOverride={samplesOverride}
       />
 
       <AiPreviewSheet
@@ -1014,7 +1015,7 @@ function InstalledLessonRow({
             {stepNumber}
           </span>
         )}
-        <span className="sx-inst-row-thumb" aria-hidden="true">
+        <span className="sx-inst-row-thumb sx-course-tile-thumb" aria-hidden="true">
           <PixelSceneCanvas
             scene={sceneIdForCourse(id)}
             hue={hue as SyntaxHue}
@@ -1024,7 +1025,7 @@ function InstalledLessonRow({
           />
         </span>
         <span className="sx-inst-row-copy">
-          <span className="sx-inst-row-name">{name}</span>
+          <span className="sx-inst-row-name sx-course-tile-name">{name}</span>
           <span className="sx-inst-row-meta-line">
             {started ? (
               <>
