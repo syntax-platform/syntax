@@ -97,7 +97,7 @@ export function SearchField({
 
   const placeholder =
     mode === 'library'
-      ? 'Search your Library'
+      ? 'Search Library'
       : mode === 'add'
         ? 'Search courses and tools'
         : 'Search'
@@ -260,7 +260,11 @@ export function SearchField({
     }
   }, [navigableItems.length, activeIndex])
 
-  const deskOpen = inDeskBar && (phoneExpanded || showPanel || (isInPlaceMode && value.length > 0))
+  // On Library/Classes, search smoothly glides from the round icon into compact mode.
+  const deskCompactLibrary = inDeskBar && mode === 'library' && !forcedGlobalOpen
+  const deskOpen =
+    inDeskBar &&
+    (phoneExpanded || showPanel || deskCompactLibrary || (isInPlaceMode && value.length > 0))
 
   useEffect(() => {
     if (!showPanel && !deskOpen) return
@@ -568,7 +572,7 @@ export function SearchField({
   return (
     <div
       ref={containerRef}
-      className={`sx-search-field-shell${collapsibleOnPhone && isPhoneExpanded ? ' is-phone-expanded' : ''}${inDeskBar ? ' is-desk' : ''}`}
+      className={`sx-search-field-shell${collapsibleOnPhone && isPhoneExpanded ? ' is-phone-expanded' : ''}${inDeskBar ? ' is-desk' : ''}${deskCompactLibrary ? ' is-compact-library' : ''}`}
       onBlur={event => {
         if (!showPanel && !deskOpen) return
         const nextFocus = event.relatedTarget as Node | null

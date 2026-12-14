@@ -1,0 +1,310 @@
+/* ==========================================================================
+   Earned Collector Cards Carousel (Pocket Fan)
+   Showcases accolades earned by finishing courses. Never opens a lesson.
+   ========================================================================== */
+
+.sx-ec-shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 370px);
+  align-items: center;
+  gap: 24px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  border-radius: 24px;
+  border: 2px solid var(--sx-tile-line);
+  border-bottom: 5px solid var(--sx-tile-side);
+  background:
+    radial-gradient(
+      90% 120% at 86% 24%,
+      color-mix(in oklab, var(--ec-l) 12%, transparent) 0%,
+      transparent 68%
+    ),
+    var(--sx-tile-face);
+}
+
+:root[data-theme='dark'] .sx-ec-shelf {
+  background:
+    radial-gradient(
+      90% 120% at 86% 24%,
+      color-mix(in oklab, var(--ec-d) 14%, transparent) 0%,
+      transparent 68%
+    ),
+    var(--sx-tile-face);
+}
+
+.sx-ec-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sx-ec-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ec-l);
+}
+
+:root[data-theme='dark'] .sx-ec-kicker {
+  color: var(--ec-d);
+}
+
+.sx-ec-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--sx-ink);
+}
+
+.sx-ec-sub {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.sx-ec-step-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-ec-step-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.sx-ec-step-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Pocket Fan Stage ---- */
+.sx-ec-pocket {
+  position: relative;
+  height: 226px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  isolation: isolate;
+}
+
+.sx-ec-pocket-back {
+  position: absolute;
+  inset: 22px 0 0 0;
+  border-radius: 22px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ec-l) 36%, #0b0d14) 0%,
+    color-mix(in oklab, var(--ec-l) 46%, #0b0d14) 100%
+  );
+  border: 1.5px solid color-mix(in oklab, var(--ec-l) 52%, transparent);
+  box-shadow: inset 0 12px 24px rgba(0, 0, 0, 0.34);
+  z-index: 1;
+}
+
+:root[data-theme='dark'] .sx-ec-pocket-back {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ec-l) 24%, #090b12) 0%,
+    color-mix(in oklab, var(--ec-l) 34%, #090b12) 100%
+  );
+}
+
+.sx-ec-pocket-rim {
+  position: absolute;
+  inset: 1px 1px auto 1px;
+  height: 22px;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent);
+}
+
+.sx-ec-pocket-clip {
+  position: absolute;
+  inset: -14px -12px 58px -12px;
+  z-index: 3;
+  overflow: visible;
+  clip-path: inset(-44px -36px 0px -36px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.sx-ec-pocket-clip:focus-visible .sx-ec-fan-card.is-front .hc-face {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 4px;
+}
+
+.sx-ec-fan {
+  position: relative;
+  width: 132px;
+  height: 184px;
+  margin-bottom: -48px;
+}
+
+.sx-ec-fan-card {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 92%;
+  transition:
+    transform 360ms cubic-bezier(0.2, 0.92, 0.24, 1),
+    opacity 240ms ease;
+  will-change: transform;
+  cursor: pointer;
+}
+
+.sx-ec-fan-card.is-side .hc-shell,
+.sx-ec-fan-card.is-back .hc-shell {
+  pointer-events: none;
+}
+
+.sx-ec-pocket-lip {
+  position: relative;
+  z-index: 5;
+  height: 68px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 18px 18px 22px 22px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ec-l) 88%, #ffffff) 0%,
+    var(--ec-l) 32%,
+    color-mix(in oklab, var(--ec-l) 74%, #000000) 100%
+  );
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow:
+    0 5px 0 color-mix(in oklab, var(--ec-l) 46%, #000000),
+    0 -8px 20px rgba(0, 0, 0, 0.24),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+  transition:
+    transform 160ms cubic-bezier(0.2, 1.35, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.2, 1.35, 0.36, 1);
+  outline: none;
+}
+
+:root[data-theme='dark'] .sx-ec-pocket-lip {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ec-l) 70%, #1d2232) 0%,
+    color-mix(in oklab, var(--ec-l) 52%, #0e111a) 55%,
+    color-mix(in oklab, var(--ec-l) 36%, #07080d) 100%
+  );
+  box-shadow:
+    0 5px 0 color-mix(in oklab, var(--ec-l) 26%, #040507),
+    0 -8px 22px rgba(0, 0, 0, 0.46),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.24);
+}
+
+@media (hover: hover) {
+  .sx-ec-pocket-lip:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.sx-ec-pocket-lip:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--ec-l) 46%, #000000),
+    0 -4px 12px rgba(0, 0, 0, 0.2),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32);
+}
+
+.sx-ec-pocket-lip:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+.sx-ec-pocket-lip-rim {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+  pointer-events: none;
+}
+
+.sx-ec-pocket-lip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sx-ec-pocket-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sx-ec-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sx-ec-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+
+.sx-ec-pip.is-active {
+  width: 16px;
+  background: #ffffff;
+}
+
+@media (max-width: 780px) {
+  .sx-ec-shelf {
+    grid-template-columns: 1fr;
+    padding: 18px 16px;
+    gap: 18px;
+  }
+
+  .sx-ec-pocket {
+    height: 214px;
+    max-width: 340px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .sx-ec-fan {
+    width: 122px;
+    height: 170px;
+    margin-bottom: -44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-ec-fan-card,
+  .sx-ec-pocket-lip,
+  .sx-ec-pip {
+    transition: none;
+  }
+}

@@ -109,15 +109,16 @@ describe('Library even card grid from 1 to 400 courses', () => {
       renderLibrary({ coursesOverride: courses })
 
       const grid = screen.getByTestId('library-grid')
-      expect(grid.className).toBe('sx-lib-grid')
+      expect(grid.className).toBe('sx-lib-tile-grid')
       const cards = within(grid).getAllByTestId('library-course-card')
       expect(cards.length).toBe(count)
 
-      // Every card is a single link with no nested buttons
+      // Every course tile is a raised 3D PressFace link with no nested buttons
       for (const card of cards.slice(0, 6)) {
         expect(card.tagName).toBe('A')
+        expect(card.className).toContain('sx-course-tile')
         expect(card.querySelector('button')).toBeNull()
-        expect(card.querySelector('.sx-lib-cover')).toBeTruthy()
+        expect(card.querySelector('.sx-course-tile-art')).toBeTruthy()
       }
 
       // Controls appear only at 5 or more courses
@@ -128,10 +129,8 @@ describe('Library even card grid from 1 to 400 courses', () => {
         expect(screen.getByTestId('library-view-menu')).toBeTruthy()
       }
 
-      const expectedCount = count === 1 ? '1 course' : `${count} courses`
-      const countEl = screen.getByTestId('library-count')
-      expect(countEl.textContent).toBe(String(count))
-      expect(countEl.getAttribute('aria-label')).toBe(expectedCount)
+      // No count badge sits beside the Library title
+      expect(screen.queryByTestId('library-count')).toBeNull()
     }
   })
 })
@@ -153,9 +152,8 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
       expect(shown.length).toBeLessThan(12)
     })
     const shownCards = screen.getAllByTestId('library-course-card')
-    expect(screen.getByTestId('library-count').textContent).toBe(
-      `${shownCards.length} of 12 courses`,
-    )
+    expect(shownCards.length).toBeGreaterThan(0)
+    expect(screen.queryByTestId('library-count')).toBeNull()
 
     // Simulating browser Back restores /library (All)
     act(() => {
@@ -269,7 +267,7 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     expect(screen.getByTestId('library-menu-trigger').getAttribute('aria-label')).toBe(
       'Filter and order: Math, In Progress First',
     )
-    expect(screen.getByTestId('library-count').textContent).toBe('2 of 5 courses')
+    expect(screen.queryByTestId('library-count')).toBeNull()
 
     // "Finished" keeps the subject: only Linear Algebra
     fireEvent.click(screen.getByRole('tab', { name: 'Finished' }))
@@ -454,7 +452,7 @@ describe('Library section 7 states render exact words', () => {
       coursesOverride: courses,
       searchValue: 'trigonometry',
     })
-    expect(screen.getByTestId('library-count').textContent).toBe('0 of 5 courses')
+    expect(screen.queryByTestId('library-count')).toBeNull()
     expect(screen.getByRole('heading', { name: 'trigonometry' })).toBeTruthy()
     expect(
       screen.getByText('There is no course on this yet. Make it yourself, with the AI you already use.'),
@@ -507,9 +505,11 @@ describe('Library section 7 states render exact words', () => {
     expect(screen.getByText('No Courses Yet')).toBeTruthy()
     expect(screen.getByText('Every course you add is kept here.')).toBeTruthy()
 
-    const addButtons = screen.getAllByRole('button', { name: 'Add a Course' })
-    expect(addButtons.length).toBe(1)
-    fireEvent.click(addButtons[0]!)
+    const addCourseBtn = screen.getByTestId('empty-add-course')
+    const addClassBtn = screen.getByTestId('empty-add-class')
+    expect(addClassBtn.textContent).toContain('Add a Class')
+    expect(addCourseBtn.textContent).toContain('Add Course')
+    fireEvent.click(addCourseBtn)
     expect(onNavigate).toHaveBeenCalledWith('/add')
   })
 
@@ -517,7 +517,7 @@ describe('Library section 7 states render exact words', () => {
     vi.useFakeTimers()
     renderLibrary({ coursesOverride: [], statusOverride: 'loading' })
 
-    expect(screen.getByTestId('library-count').textContent).toBe('Loading your courses')
+    expect(screen.queryByTestId('library-count')).toBeNull()
     expect(screen.getByTestId('library-add-course')).toBeTruthy()
     expect(screen.getAllByTestId('library-skeleton-card').length).toBeGreaterThan(0)
 
@@ -526,7 +526,7 @@ describe('Library section 7 states render exact words', () => {
     })
 
     expect(screen.getByTestId('library-state-failed')).toBeTruthy()
-    expect(screen.getByText("Your Courses didn't load")).toBeTruthy()
+    expect(screen.getByText("Your Courses Didn't Load")).toBeTruthy()
     expect(screen.getByText('Nothing is lost. They are still saved on this device.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Go Home' })).toBeTruthy()
@@ -534,11 +534,11 @@ describe('Library section 7 states render exact words', () => {
 
   it('renders offline states (empty and with unavailable course)', () => {
     renderLibrary({ coursesOverride: [], isOfflineOverride: true })
-    expect(screen.getByText("You're offline")).toBeTruthy()
+    expect(screen.getByText("You're Offline")).toBeTruthy()
     expect(
       screen.getByText('Finding a course needs a connection. A course in a file can still be added.'),
     ).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add a Course' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add Course' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
 
     cleanup()
@@ -566,12 +566,12 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    expect(searchInput.placeholder).toBe('Search your Library')
+    expect(searchInput.placeholder).toBe('Search Library')
 
     // Typing filters in place without opening the global search popover
     fireEvent.change(searchInput, { target: { value: 'cÍrcuits' } })
     expect(screen.queryByTestId('search-results-panel')).toBeNull()
-    expect(screen.getByTestId('library-count').textContent).toBe('1 of 7 courses')
+    expect(screen.queryByTestId('library-count')).toBeNull()
     expect(screen.getByTestId('library-search-all').textContent).toBe('Search All of Syntax')
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)
@@ -738,8 +738,6 @@ describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
     expect(screen.getByTestId('library-loading-controls')).toBeTruthy()
     const firstSkel = screen.getAllByTestId('library-skeleton-card')[0]!
     expect(firstSkel.querySelector('.sx-lib-skel-cover.sx-loading-block')).toBeTruthy()
-    expect(firstSkel.querySelector('.sx-lib-skel-title.sx-loading-block')).toBeTruthy()
-    expect(firstSkel.querySelector('.sx-lib-skel-meta.sx-loading-block')).toBeTruthy()
 
     // Known under-five library keeps the compact layout without control skeleton
     cleanup()
@@ -753,18 +751,19 @@ describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
     renderLibrary({ coursesOverride: courses })
 
     const initialGrid = screen.getByTestId('library-grid')
-    expect(initialGrid.className).toBe('sx-lib-grid')
+    expect(initialGrid.className).toBe('sx-lib-tile-grid')
 
     fireEvent.click(screen.getByRole('tab', { name: 'In Progress' }))
     const updatedGrid = screen.getByTestId('library-grid')
-    expect(updatedGrid.className).toContain('is-updating')
+    expect(updatedGrid.className).toBe('sx-lib-tile-grid')
 
-    // Shared StateBlock renders on empty state (C71)
+    // Empty state uses raised 3D buttons side by side
     cleanup()
     renderLibrary({ coursesOverride: [] })
     const emptyEl = screen.getByTestId('library-state-empty')
-    expect(emptyEl.className).toContain('sx-state')
     expect(emptyEl.querySelector('.sx-state-art')).toBeTruthy()
-    expect(emptyEl.querySelector('.sx-state-title')).toBeTruthy()
+    expect(emptyEl.querySelector('.sx-lib-empty-title')).toBeTruthy()
+    expect(screen.getByTestId('empty-add-class')).toBeTruthy()
+    expect(screen.getByTestId('empty-add-course')).toBeTruthy()
   })
 })

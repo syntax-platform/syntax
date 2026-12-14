@@ -181,7 +181,7 @@ function useIsPhoneViewport(): boolean {
 
 
 /** How far an open search reaches past its round button (search.css, --open less 40). */
-const SEARCH_REACH = 300
+const SEARCH_REACH = 210
 
 /**
  * Whether an open search would lie over the tabs, which then fade while it is open. The answer changes nothing that
@@ -225,7 +225,11 @@ function DesktopMainNav({
   const trackRef = useRef<HTMLDivElement>(null)
   const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
   const pendingKey: DeskMainTabKey | null =
-    pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
+    pendingPath === '/'
+      ? 'home'
+      : pendingPath === '/library' || pendingPath?.startsWith('/library/') || pendingPath === '/classes' || pendingPath?.startsWith('/classes/')
+        ? 'library'
+        : null
   const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
   // The course tab starts to leave on the press, together with the pill, not once the next page is ready.
   const course = useCourseTab(
@@ -367,7 +371,10 @@ export const DesktopBar = memo(function DesktopBar({
 
   const isProfile = pendingPath ? pendingPath === '/profile' : profileTabOf(route.cleanPath) !== null
   const searchMode =
-    route.cleanPath === '/library'
+    route.cleanPath === '/library' ||
+    route.cleanPath.startsWith('/library/') ||
+    route.cleanPath === '/classes' ||
+    route.cleanPath.startsWith('/classes/')
       ? 'library'
       : route.cleanPath === '/add'
         ? 'add'

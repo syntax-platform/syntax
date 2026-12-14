@@ -55,6 +55,16 @@ export const DEFAULT_SETTINGS_ORIGIN: SettingsOrigin = {
   phoneTab: 'profile',
 }
 
+export function isLibraryOrClassesPath(path: string): boolean {
+  const clean = (path.split('?')[0] ?? '').replace(/\/$/, '')
+  return (
+    clean === '/library' ||
+    clean.startsWith('/library/') ||
+    clean === '/classes' ||
+    clean.startsWith('/classes/')
+  )
+}
+
 export function isSettingsAreaPath(path: string): boolean {
   const clean = path.split('?')[0] ?? path
   return clean === '/add' || clean === '/settings' || clean.startsWith('/settings/')
@@ -130,12 +140,13 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/library') {
+  if (isLibraryOrClassesPath(cleanPath)) {
+    const isClasses = cleanPath === '/classes' || cleanPath.startsWith('/classes/')
     return {
       cleanPath,
       area: 'main',
       pageKey: 'library',
-      screenTitle: 'Library',
+      screenTitle: isClasses ? 'Classes' : 'Library',
       mainTab: 'library',
       phoneTab: 'library',
       settingsTab: null,
@@ -394,8 +405,12 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
       label: route.courseName ?? 'Course',
       phoneTab: 'library',
     }
-  } else if (route.cleanPath === '/library') {
-    next = { path: '/library', label: 'Library', phoneTab: 'library' }
+  } else if (isLibraryOrClassesPath(route.cleanPath)) {
+    next = {
+      path: route.cleanPath,
+      label: route.cleanPath.startsWith('/classes') ? 'Classes' : 'Library',
+      phoneTab: 'library',
+    }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: route.cleanPath, label: 'Profile', phoneTab: 'profile' }
   } else {
@@ -422,8 +437,12 @@ export function nextCourseOrigin(
     : ''
   const fullPath = `${route.cleanPath}${cleanSearch}`
   let next: CourseOrigin
-  if (route.cleanPath === '/library') {
-    next = { path: fullPath, label: 'Library', fromHistory: true }
+  if (isLibraryOrClassesPath(route.cleanPath)) {
+    next = {
+      path: fullPath,
+      label: route.cleanPath.startsWith('/classes') ? 'Classes' : 'Library',
+      fromHistory: true,
+    }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add') {

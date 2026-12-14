@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Download, LogOut, RefreshCw, Trash2, UserCog } from 'lucide-react'
+import { useSearch } from 'wouter'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { useCloudSync } from '../core/sync/clerkSync'
 import { resolveCourseChartColor } from '../components/courseColors'
@@ -46,6 +47,9 @@ import { AVATAR_PX, ProfileHero } from './ProfileHero'
 import { leaveDemo, useAccountMode, useAccountState } from '../account/accountState'
 import { ProfileTabs } from './ProfileTabs'
 import { ProfileSignedOut } from './ProfileSignedOut'
+import { buildEarnedCollectorCards, useSiteDarkTheme } from '../library/cards/earnedCards'
+import { HoloCard, HoloCardPopover } from '../library/cards/HoloCard'
+import type { SceneMeta } from '../library/cards/engine/scenes'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
@@ -140,6 +144,9 @@ function ProfileAccountPage({
   const [deletingAccountData, setDeletingAccountData] = useState(false)
   const [progressRev, setProgressRev] = useState(0)
   const [semaHovered, setSemaHovered] = useState(false)
+  const [heroCard, setHeroCard] = useState<{ meta: SceneMeta; rect: DOMRect } | null>(null)
+  const searchString = useSearch()
+  const isDarkTheme = useSiteDarkTheme()
 
   // Bidirectional highlight state between Planets and ProgressDonut
   const [hoveredPlanetCategory, setHoveredPlanetCategory] = useState<string | null>(null)
@@ -198,6 +205,33 @@ function ProfileAccountPage({
       ),
     [courses],
   )
+
+  const earnedCards = useMemo(
+    () =>
+      buildEarnedCollectorCards(
+        courses.map(course => ({
+          id: course.id,
+          name: course.name,
+          subject: course.subject,
+          hue: course.cover.hue,
+          finished: course.lessons.length > 0 && finishedLessonCount(course) >= course.lessons.length,
+        })),
+        { includeDemoAccolades: isDemo },
+      ),
+    [courses, isDemo],
+  )
+
+  useEffect(() => {
+    const clean = searchString.startsWith('?') ? searchString.slice(1) : searchString
+    if (new URLSearchParams(clean).get('section') !== 'collection') return
+    const timer = window.setTimeout(() => {
+      document.getElementById('profile-card-collection')?.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [searchString])
 
   const timelineCourses = useMemo(
     () =>
@@ -648,6 +682,38 @@ function ProfileAccountPage({
     </Island>
   )
 
+  const collectionIsland = (
+    <Island
+      as="section"
+      id="profile-card-collection"
+      className="sx-profile-section"
+      aria-labelledby="profile-collection-heading"
+      data-testid="profile-card-collection"
+    >
+      <IslandHeader
+        title="Card Collection"
+        titleId="profile-collection-heading"
+        subtitle="Collector cards earned by finishing courses. Tap any card to inspect and flip it."
+      />
+      {earnedCards.length > 0 ? (
+        <div className="sx-profile-cards-grid" data-testid="profile-cards-grid">
+          {earnedCards.map(meta => (
+            <div key={meta.id} className="sx-profile-card-slot">
+              <HoloCard
+                meta={meta}
+                dark={isDarkTheme}
+                forceUnlocked={true}
+                onSelect={(selected, rect) => setHeroCard({ meta: selected, rect })}
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="sx-pt-none">Finish a course to earn its collector card here.</p>
+      )}
+    </Island>
+  )
+
   const finishedIsland = (
     <Island
       as="section"
@@ -927,6 +993,7 @@ function ProfileAccountPage({
                     {weekIsland}
                   </aside>
                 </div>
+                {collectionIsland}
                 {finishedIsland}
               </div>
             ) : tab === 'statistics' ? (
@@ -998,6 +1065,15 @@ function ProfileAccountPage({
         }}
         testId="delete-account-data-dialog"
       />
+      {heroCard && (
+        <HoloCardPopover
+          meta={heroCard.meta}
+          originRect={heroCard.rect}
+          dark={isDarkTheme}
+          slow={false}
+          onClose={() => setHeroCard(null)}
+        />
+      )}
     </section>
   )
 }
