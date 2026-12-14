@@ -136,8 +136,8 @@ export function PixelSceneCanvas({
     const stage = stageRef.current
     const imgData = imageDataRef.current
 
-    const paint = (sec: number) => {
-      if (!visibleRef.current) return
+    const paint = (sec: number, force = false) => {
+      if (!force && !visibleRef.current) return
       lastSecRef.current = sec
       const lo = lightRef.current
       stage.setLightOffset(lo.x, lo.y, lo.active)
@@ -151,7 +151,8 @@ export function PixelSceneCanvas({
       stage.blit(ctx, imgData)
     }
 
-    paint(lastSecRef.current)
+    // Always paint initial frame unconditionally so offscreen cards never flash blank on theme toggle!
+    paint(lastSecRef.current, true)
     if (staticOnly || paused || prefersReduced()) {
       return
     }

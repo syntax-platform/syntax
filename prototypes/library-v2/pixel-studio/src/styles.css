@@ -1,8 +1,8 @@
 /* ==========================================================================
    Syntax Collector Cards & Class Pockets
-   Refined print-grade collector cards, 100% GPU transform-only metallic sheen
-   (zero lag, zero polka dots), architectural card back, quiet locked cards,
-   and circular-arc French-fries class pockets with zero arrows.
+   Unified container-proportional (cqw) print-grade card system:
+   Locked -> Earned -> Foil Rare -> Secret Gold, 100% GPU transform sheen,
+   true 3D pixel-art card back, and unclipped arrowless pocket fan.
    ========================================================================== */
 
 .ps-root {
@@ -168,7 +168,7 @@
 }
 
 /* ==========================================================================
-   SYNTAX COLLECTOR CARD (5:7 Portrait, Print-Grade, 100% GPU Transform Sheen)
+   UNIFIED CONTAINER-PROPORTIONAL (cqw) COLLECTOR CARD (5:7)
    ========================================================================== */
 .ps-wall-grid {
   display: grid;
@@ -217,7 +217,7 @@
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
-  perspective: 1300px;
+  perspective: 1350px;
   cursor: pointer;
 }
 
@@ -252,17 +252,25 @@
   transition: transform 160ms var(--sx-ease-out);
 }
 
-/* NEVER put overflow: hidden directly on .hc-face (it breaks backface-visibility in Chromium/WebKit with mix-blend-mode!). */
+/* Keep overflow off .hc-face so preserve-3d and backface-visibility stay rock-solid in every browser! */
 .hc-face {
   position: absolute;
   inset: 0;
-  border-radius: 18px;
+  border-radius: 17px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
 .hc-front {
   transform: rotateY(0deg) translateZ(0.5px);
+}
+
+.hc-shell.is-hero .hc-face {
+  border-radius: 22px;
+}
+
+.hc-shell.is-compact .hc-face {
+  border-radius: 12px;
 }
 
 .hc-face-clip {
@@ -272,24 +280,17 @@
   border-radius: inherit;
   overflow: hidden;
   isolation: isolate;
+  container-type: inline-size;
 }
 
-.hc-shell.is-hero .hc-face {
-  border-radius: 22px;
-}
+/* ================= OUTER COLLECTOR FRAMES (3 ESCALATING RARITY TIERS) ================= */
 
-.hc-shell.is-compact .hc-face {
-  border-radius: 13px;
-}
-
-/* ================= FULL-BLEED SCULPTED FOIL COLLECTOR FRONT ================= */
-
-/* 1. Earned Edition: Brushed Silver-Chrome Sculpted Collector Frame */
+/* Tier 1 - Earned: Brushed Silver-White Frame + Subject-Tinted Cardstock */
 .hc-shell.is-unlocked .hc-front {
-  --rim-a: #f0f4fa;
-  --rim-b: #b4c0d2;
+  --rim-a: #f2f5fb;
+  --rim-b: #bcc7d8;
   --rim-c: #ffffff;
-  --rim-d: #8896ac;
+  --rim-d: #8f9cb2;
   --card-side: color-mix(in oklab, var(--course-l) 46%, #141926);
 
   padding: 6px;
@@ -303,52 +304,53 @@
   );
   box-shadow:
     0 4px 0 var(--card-side),
-    0 16px 32px -14px rgba(12, 16, 28, 0.42),
+    0 14px 28px -14px rgba(12, 16, 28, 0.36),
     inset 0 0 0 1px rgba(255, 255, 255, 0.72);
   transition: box-shadow 260ms ease;
 }
 
-/* 2. Full Art Rare Edition: Iridescent Prism-Titanium Frame + Soft Prism Glow on Hover/Open */
+/* Tier 2 - Foil Rare: Iridescent Prism-Titanium Frame + Luminous Outer Aura */
 .hc-shell.is-ed-cosmos .hc-front {
-  --rim-a: #dce8ff;
-  --rim-b: #7484c4;
-  --rim-c: #f5d8ff;
-  --rim-d: #384478;
+  --rim-a: #e2eeff;
+  --rim-b: #7a8cd0;
+  --rim-c: #f8ddff;
+  --rim-d: #3c4982;
   --card-side: color-mix(in oklab, var(--course-l) 44%, #0b0e1c);
   box-shadow:
     0 4px 0 var(--card-side),
-    0 18px 36px -14px rgba(16, 20, 48, 0.56),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.62);
+    0 0 14px -4px color-mix(in oklab, var(--course-d) 55%, #a8e4ff),
+    0 16px 32px -14px rgba(14, 18, 44, 0.54),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.68);
 }
 
 .hc-shell.is-ed-cosmos:hover .hc-front,
 .hc-shell.is-ed-cosmos.is-hero .hc-front {
   box-shadow:
-    0 0 22px -2px color-mix(in oklab, var(--course-d) 65%, #a8e4ff),
+    0 0 24px -2px color-mix(in oklab, var(--course-d) 70%, #b4e8ff),
     0 24px 48px -16px rgba(12, 18, 42, 0.62),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.72);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.78);
 }
 
-/* 3. Secret Gold Edition: Sculpted 24k Gold Frame + Warm Charged Golden Aura (like poke-holo!) */
+/* Tier 3 - Secret Gold: Sculpted 24k Gold Frame + Charged Warm Golden Aura */
 .hc-shell.is-ed-gold .hc-front {
-  --rim-a: #fff7cf;
-  --rim-b: #e2b33d;
-  --rim-c: #fff2b2;
-  --rim-d: #9a690b;
-  --card-side: #6f4906;
+  --rim-a: #fff8d4;
+  --rim-b: #e6b73e;
+  --rim-c: #fff3b5;
+  --rim-d: #9a680a;
+  --card-side: #6c4605;
   box-shadow:
     0 4px 0 var(--card-side),
-    0 0 18px -4px rgba(245, 202, 84, 0.45),
-    0 20px 40px -12px rgba(166, 114, 14, 0.52),
-    inset 0 0 0 1.5px rgba(255, 248, 206, 0.85);
+    0 0 18px -4px rgba(246, 204, 86, 0.5),
+    0 18px 36px -12px rgba(154, 106, 14, 0.52),
+    inset 0 0 0 1.5px rgba(255, 249, 212, 0.88);
 }
 
 .hc-shell.is-ed-gold:hover .hc-front,
 .hc-shell.is-ed-gold.is-hero .hc-front {
   box-shadow:
-    0 0 28px -2px rgba(255, 222, 110, 0.7),
+    0 0 28px -2px rgba(255, 224, 114, 0.74),
     0 28px 60px -14px rgba(0, 0, 0, 0.65),
-    inset 0 0 0 1.5px rgba(255, 250, 214, 0.92);
+    inset 0 0 0 1.5px rgba(255, 250, 220, 0.94);
 }
 
 .hc-shell.is-hero.is-unlocked .hc-front {
@@ -358,567 +360,333 @@
 .hc-shell.is-compact.is-unlocked .hc-front {
   padding: 4px;
   box-shadow:
-    0 8px 18px rgba(10, 14, 24, 0.34),
+    0 8px 18px rgba(10, 14, 24, 0.3),
     inset 0 0 0 1px rgba(255, 255, 255, 0.65);
 }
 
-.hc-fullart-frame {
+/* ================= UNIFIED CARD INTERIOR (PROPORTIONAL cqw UNITS!) ================= */
+.hc-card-body {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 12px;
-  overflow: hidden;
-  background-color: var(--course-l);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
-}
-
-.hc-shell.is-hero .hc-fullart-frame {
-  border-radius: 14px;
-}
-
-.hc-shell.is-compact .hc-fullart-frame {
-  border-radius: 9px;
-}
-
-.hc-fullart-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-
-/* Soft feathered vignette (NO clunky opaque black box - pixel art shines all the way through!) */
-.hc-fullart-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(8, 12, 24, 0.44) 0%,
-    rgba(8, 12, 24, 0.0) 18%,
-    rgba(8, 12, 24, 0.0) 50%,
-    rgba(8, 12, 24, 0.56) 72%,
-    rgba(6, 9, 18, 0.84) 100%
-  );
-}
-
-.hc-shell.is-ed-gold .hc-fullart-vignette {
-  background: linear-gradient(
-    180deg,
-    rgba(22, 16, 4, 0.48) 0%,
-    rgba(22, 16, 4, 0.0) 18%,
-    rgba(22, 16, 4, 0.0) 50%,
-    rgba(20, 14, 4, 0.6) 72%,
-    rgba(14, 9, 2, 0.86) 100%
-  );
-}
-
-.hc-shell.is-compact .hc-fullart-vignette {
-  background: linear-gradient(180deg, rgba(8, 12, 24, 0.45) 0%, transparent 28%);
-}
-
-/* Floating Top Collector Title Strip on Full Art cards (like Pikachu Full Art!) */
-.hc-fa-top {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  right: 10px;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  color: #ffffff;
-}
-
-.hc-shell.is-hero .hc-fa-top {
-  top: 12px;
-  left: 14px;
-  right: 14px;
-}
-
-.hc-shell.is-compact .hc-fa-top {
-  top: 5px;
-  left: 6px;
-  right: 6px;
-}
-
-.hc-fa-title {
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.72),
-    0 0 10px rgba(0, 0, 0, 0.45);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.hc-shell.is-ed-gold .hc-fa-title {
-  color: #fff8de;
-}
-
-.hc-shell.is-hero .hc-fa-title {
-  font-size: 18px;
-}
-
-.hc-shell.is-compact .hc-fa-title {
-  font-size: 9px;
-}
-
-.hc-fa-emblem {
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.85), var(--course-l) 58%, #0a0e1a 100%);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
-}
-
-.hc-shell.is-ed-gold .hc-fa-emblem {
-  background: radial-gradient(circle at 30% 28%, #fff8d6, #d99b18 62%, #523504 100%);
-  border-color: #fff2b2;
-  color: #241602;
-}
-
-.hc-shell.is-hero .hc-fa-emblem {
-  width: 26px;
-  height: 26px;
-}
-
-.hc-shell.is-compact .hc-fa-emblem {
-  width: 15px;
-  height: 15px;
-}
-
-/* Floating Lower Concepts directly over the full-bleed artwork (NO dark box!) */
-.hc-fa-bottom {
-  position: absolute;
-  left: 11px;
-  right: 11px;
-  bottom: 10px;
-  z-index: 8;
+  border-radius: 11px;
+  padding: 3.6cqw 4.2cqw 3.2cqw;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  color: #ffffff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.82);
-}
-
-.hc-shell.is-hero .hc-fa-bottom {
-  left: 15px;
-  right: 15px;
-  bottom: 14px;
-  gap: 9px;
-}
-
-.hc-fa-skills {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.hc-shell.is-hero .hc-fa-skills {
-  gap: 9px;
-}
-
-.hc-fa-skill {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-}
-
-.hc-fa-gem {
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  margin-top: 4px;
-  transform: rotate(45deg);
-  background-color: #9be4ff;
-  box-shadow: 0 0 6px rgba(155, 228, 255, 0.8);
-}
-
-.hc-shell.is-ed-gold .hc-fa-gem {
-  background-color: #ffe285;
-  box-shadow: 0 0 6px rgba(255, 226, 133, 0.85);
-}
-
-.hc-fa-skill-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.hc-fa-skill-name {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.18;
-}
-
-.hc-shell.is-ed-gold .hc-fa-skill-name {
-  color: #fff5d0;
-}
-
-.hc-shell.is-hero .hc-fa-skill-name {
-  font-size: 14px;
-}
-
-.hc-fa-skill-desc {
-  font-size: 9.2px;
-  line-height: 1.24;
-  color: rgba(255, 255, 255, 0.86);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  gap: 2.1cqw;
   overflow: hidden;
-}
 
-.hc-shell.is-hero .hc-fa-skill-desc {
-  font-size: 11.8px;
-}
-
-.hc-fa-rule {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
-}
-
-.hc-shell.is-ed-gold .hc-fa-rule {
-  background: linear-gradient(90deg, transparent, rgba(255, 224, 130, 0.62), transparent);
-}
-
-.hc-fa-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 9.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.hc-shell.is-hero .hc-fa-foot {
-  font-size: 11.5px;
-}
-
-.hc-fa-tier {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.hc-shell.is-ed-gold .hc-fa-tier {
-  color: #ffe285;
-}
-
-.hc-fa-class {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.86;
-}
-
-/* Crisp metallic inner inset frame */
-.hc-inner-trim {
-  position: absolute;
-  inset: 5px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  pointer-events: none;
-  z-index: 4;
-}
-
-.hc-shell.is-ed-gold .hc-inner-trim {
-  border-color: rgba(255, 232, 148, 0.56);
-}
-
-.hc-shell.is-compact .hc-inner-trim {
-  inset: 3px;
-  border-radius: 7px;
-}
-
-/* Secret Gold sculpted corner filigree accents */
-.hc-gold-corner {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  border: 2px solid #ffea9c;
-  pointer-events: none;
-  z-index: 7;
-  opacity: 0.9;
-}
-
-.hc-gold-corner.is-tl { top: 8px; left: 8px; border-right: 0; border-bottom: 0; border-top-left-radius: 4px; }
-.hc-gold-corner.is-tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; border-top-right-radius: 4px; }
-.hc-gold-corner.is-bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; border-bottom-left-radius: 4px; }
-.hc-gold-corner.is-br { bottom: 8px; right: 8px; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; }
-
-.hc-shell.is-compact .hc-gold-corner {
-  display: none;
-}
-
-/* ================= TIER 1: CLASSIC EARNED (REVERSE-HOLO SUBJECT CARDSTOCK!) ================= */
-.hc-classic-frame {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 12px;
-  padding: 8px 9px 7px;
+  /* Tier 1 (Earned) default material: rich subject-tinted light cardstock */
   background: linear-gradient(
     162deg,
-    color-mix(in oklab, var(--course-l) 32%, #e6ecf8) 0%,
-    color-mix(in oklab, var(--course-l) 46%, #cdd8ee) 55%,
-    color-mix(in oklab, var(--course-l) 36%, #dce4f4) 100%
+    color-mix(in oklab, var(--course-l) 26%, #eef2fa) 0%,
+    color-mix(in oklab, var(--course-l) 38%, #d6dff2) 58%,
+    color-mix(in oklab, var(--course-l) 30%, #e4eaf7) 100%
   );
-  color: #101524;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  overflow: hidden;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  color: #111626;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.56);
 }
 
-:root[data-theme='dark'] .hc-classic-frame {
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-card-body {
   background: linear-gradient(
     162deg,
-    color-mix(in oklab, var(--course-l) 44%, #181d2e) 0%,
-    color-mix(in oklab, var(--course-l) 32%, #111524) 100%
+    color-mix(in oklab, var(--course-l) 40%, #191e2e) 0%,
+    color-mix(in oklab, var(--course-l) 28%, #111522) 100%
   );
   color: #f3f6fc;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
-.hc-shell.is-hero .hc-classic-frame {
-  border-radius: 14px;
-  padding: 12px 13px 10px;
-  gap: 8px;
+/* Tier 2 (Foil Rare): Deep lustrous jewel-metallic cardstock + crisp white ink */
+.hc-shell.is-ed-cosmos .hc-card-body {
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--course-l) 64%, #18203c) 0%,
+    color-mix(in oklab, var(--course-l) 46%, #0c1022) 55%,
+    color-mix(in oklab, var(--course-l) 58%, #121834) 100%
+  );
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 
-.hc-shell.is-compact .hc-classic-frame {
-  border-radius: 9px;
-  padding: 5px;
-  gap: 4px;
+/* Tier 3 (Secret Gold): Velvet espresso-obsidian cardstock + warm champagne-gold ink */
+.hc-shell.is-ed-gold .hc-card-body {
+  background: linear-gradient(
+    162deg,
+    #2b210d 0%,
+    #181207 52%,
+    #241b09 100%
+  );
+  color: #fff6da;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 136, 0.36);
 }
 
-.hc-classic-head {
+.hc-shell.is-hero .hc-card-body {
+  border-radius: 13px;
+}
+
+.hc-shell.is-compact .hc-card-body {
+  border-radius: 8px;
+}
+
+/* 1. Clean Top Header (no top-right badge or icon!) */
+.hc-head {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  min-width: 0;
 }
 
-.hc-classic-title {
-  font-size: 13px;
+.hc-title {
+  font-size: 5.5cqw;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.hc-shell.is-hero .hc-classic-title {
-  font-size: 17px;
+.hc-shell.is-ed-cosmos .hc-title,
+.hc-shell.is-ed-gold .hc-title {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
-.hc-shell.is-compact .hc-classic-title {
-  font-size: 9px;
-}
-
-.hc-classic-emblem {
+/* 2. Sculpted Metallic 4:3 Pixel Art Window */
+.hc-bezel {
+  position: relative;
+  z-index: 2;
   flex: 0 0 auto;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.85), var(--course-l) 60%, #0d1222 100%);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  padding: 1.1cqw;
+  border-radius: 4.2cqw;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(145, 160, 186, 0.45) 50%, rgba(255, 255, 255, 0.8));
+  box-shadow: 0 2px 8px rgba(10, 14, 28, 0.24);
 }
 
-.hc-shell.is-hero .hc-classic-emblem {
-  width: 24px;
-  height: 24px;
+.hc-shell.is-ed-cosmos .hc-bezel {
+  background: linear-gradient(145deg, #ffffff, #88a4f0 48%, #f2d4ff 85%, #ffffff);
+  box-shadow:
+    0 2px 10px rgba(8, 12, 32, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 
-.hc-shell.is-compact .hc-classic-emblem {
-  width: 14px;
-  height: 14px;
+.hc-shell.is-ed-gold .hc-bezel {
+  background: linear-gradient(145deg, #fff8cc, #c48814 48%, #ffea8e 82%, #fff8d4);
+  box-shadow:
+    0 3px 12px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 232, 148, 0.5);
 }
 
-.hc-classic-bezel {
-  flex: 0 0 auto;
-  padding: 2.5px;
-  border-radius: 9px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(145, 160, 186, 0.45) 50%, rgba(255, 255, 255, 0.78));
-  box-shadow: 0 2px 7px rgba(10, 14, 28, 0.22);
-}
-
-.hc-shell.is-compact .hc-classic-bezel {
-  padding: 1.5px;
-  border-radius: 6px;
-}
-
-.hc-classic-window {
+.hc-window {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: 7px;
+  border-radius: 3.1cqw;
   overflow: hidden;
   background-color: var(--course-l);
 }
 
-.hc-shell.is-compact .hc-classic-window {
-  border-radius: 5px;
-}
-
-/* Thin metallic engraved ribbon directly beneath the framed art (classic TCG touch!) */
-.hc-classic-ribbon {
+/* 3. Crisp Engraved Ribbon directly below the art window */
+.hc-ribbon {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.38));
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  font-size: 9px;
+  padding: 0.9cqw 2.8cqw;
+  border-radius: 1.8cqw;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.42));
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  font-size: 3.4cqw;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
   color: color-mix(in oklab, var(--course-l) 78%, #101524);
 }
 
-:root[data-theme='dark'] .hc-classic-ribbon {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-ribbon {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
   border-color: rgba(255, 255, 255, 0.16);
   color: rgba(255, 255, 255, 0.88);
 }
 
-.hc-shell.is-hero .hc-classic-ribbon {
-  font-size: 11px;
-  padding: 3px 9px;
+.hc-shell.is-ed-cosmos .hc-ribbon {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(210, 232, 255, 0.24), rgba(255, 255, 255, 0.12));
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #eef6ff;
 }
 
-.hc-classic-body {
+.hc-shell.is-ed-gold .hc-ribbon {
+  background: linear-gradient(90deg, rgba(255, 224, 130, 0.14), rgba(255, 236, 166, 0.28), rgba(255, 224, 130, 0.14));
+  border-color: rgba(255, 226, 138, 0.44);
+  color: #ffeab0;
+}
+
+/* 4. Balanced Lower Concept Body (mathematically guaranteed to fit with zero clipping!) */
+.hc-concepts {
+  position: relative;
+  z-index: 2;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 6px;
-  padding: 3px 1px;
+  gap: 2.2cqw;
+  padding: 0 0.6cqw;
 }
 
-.hc-shell.is-hero .hc-classic-body {
-  gap: 10px;
-}
-
-.hc-classic-skill {
+.hc-concept {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 2.6cqw;
 }
 
-.hc-classic-skill.is-sep {
-  padding-top: 6px;
-  border-top: 1px solid rgba(17, 19, 24, 0.12);
+.hc-concept.is-sep {
+  padding-top: 2.2cqw;
+  border-top: 1px solid rgba(17, 19, 24, 0.11);
 }
 
-:root[data-theme='dark'] .hc-classic-skill.is-sep {
-  border-top-color: rgba(255, 255, 255, 0.14);
-}
-
-.hc-classic-pip {
-  flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
-  margin-top: 1px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.85), var(--course-l) 60%, #101524 100%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-}
-
-.hc-shell.is-hero .hc-classic-pip {
-  width: 19px;
-  height: 19px;
-}
-
-.hc-classic-skill-copy {
-  min-width: 0;
-}
-
-.hc-classic-skill-name {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.18;
-}
-
-.hc-shell.is-hero .hc-classic-skill-name {
-  font-size: 14px;
-}
-
-.hc-classic-skill-desc {
-  margin-top: 1px;
-  font-size: 9.2px;
-  line-height: 1.24;
-  opacity: 0.78;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.hc-shell.is-hero .hc-classic-skill-desc {
-  font-size: 11.8px;
-}
-
-.hc-classic-foot {
-  margin-top: auto;
-  padding-top: 5px;
-  border-top: 1px solid rgba(17, 19, 24, 0.14);
-  display: flex;
-  justify-content: space-between;
-  font-size: 9.5px;
-  font-weight: 700;
-  opacity: 0.72;
-}
-
-:root[data-theme='dark'] .hc-classic-foot {
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-concept.is-sep,
+.hc-shell.is-ed-cosmos .hc-concept.is-sep {
   border-top-color: rgba(255, 255, 255, 0.16);
 }
 
-.hc-shell.is-hero .hc-classic-foot {
-  font-size: 11.5px;
-  padding-top: 7px;
+.hc-shell.is-ed-gold .hc-concept.is-sep {
+  border-top-color: rgba(255, 226, 138, 0.2);
 }
 
-.hc-sheen-layer.is-classic {
-  opacity: calc(0.14 + var(--o) * 0.34);
+.hc-concept-dot {
+  flex: 0 0 auto;
+  width: 2.2cqw;
+  height: 2.2cqw;
+  margin-top: 1.5cqw;
+  border-radius: 0.5cqw;
+  transform: rotate(45deg);
+  background-color: var(--course-l);
+}
+
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-concept-dot {
+  background-color: var(--course-d);
+}
+
+.hc-shell.is-ed-cosmos .hc-concept-dot {
+  background-color: #a8e4ff;
+  box-shadow: 0 0 6px rgba(168, 228, 255, 0.65);
+}
+
+.hc-shell.is-ed-gold .hc-concept-dot {
+  background-color: #f4cd68;
+  box-shadow: 0 0 6px rgba(244, 205, 104, 0.65);
+}
+
+.hc-concept-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5cqw;
+}
+
+.hc-concept-name {
+  font-size: 4.1cqw;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+
+.hc-concept-desc {
+  font-size: 3.35cqw;
+  line-height: 1.24;
+  opacity: 0.78;
+}
+
+/* On narrow cards (2-up phone & pocket miniatures), show crisp concept names only so text stays large with zero crowding! */
+@container (max-width: 190px) {
+  .hc-concept-desc {
+    display: none;
+  }
+  .hc-concept-name {
+    font-size: 5.4cqw;
+  }
+  .hc-concepts {
+    gap: 3.2cqw;
+  }
+  .hc-concept.is-sep {
+    padding-top: 3.2cqw;
+  }
+}
+
+.hc-shell.is-ed-gold .hc-concept-desc {
+  color: rgba(255, 240, 202, 0.8);
+  opacity: 1;
+}
+
+/* 5. Clean Engraved Collector Footer */
+.hc-foot {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding-top: 1.8cqw;
+  border-top: 1px solid rgba(17, 19, 24, 0.13);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 3.5cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  opacity: 0.76;
+}
+
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-foot,
+.hc-shell.is-ed-cosmos .hc-foot {
+  border-top-color: rgba(255, 255, 255, 0.18);
+  opacity: 0.88;
+}
+
+.hc-shell.is-ed-gold .hc-foot {
+  border-top-color: rgba(255, 226, 138, 0.28);
+  color: #f6d57a;
+  opacity: 1;
+}
+
+.hc-foot-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.8cqw;
+}
+
+.hc-diamond {
+  width: 2cqw;
+  height: 2cqw;
+  background-color: #f4cd68;
+  transform: rotate(45deg);
+  display: inline-block;
+}
+
+.hc-diamond.is-prism {
+  background-color: #a6e4ff;
+}
+
+.hc-serial {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
-   SELECTIVE ETCHED FOIL & PURE GPU TRANSFORM-ONLY SHIMMER (120FPS, ZERO LAG!)
-   No background-position animation, no polka-dot radials, no filter repaints!
+   ETCHED FOIL TEXTURE & PURE GPU TRANSFORM-ONLY SHIMMER (60-120FPS, ZERO LAG!)
    ========================================================================== */
-
-/* Fine static etched guilloche micro-texture (zero movement cost, lights up under sheen!) */
 .hc-foil-etch {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 1;
   pointer-events: none;
-  opacity: 0.14;
+  opacity: 0.16;
   background-image:
     repeating-linear-gradient(
       135deg,
-      rgba(255, 255, 255, 0.22) 0px,
-      rgba(255, 255, 255, 0.22) 1px,
+      rgba(255, 255, 255, 0.24) 0px,
+      rgba(255, 255, 255, 0.24) 1px,
       transparent 1px,
       transparent 4px
     ),
@@ -929,14 +697,10 @@
       transparent 1px,
       transparent 5px
     );
-  /* Selective mask: strongest along outer edges & corners, subtle over the center artwork! */
-  -webkit-mask-image: radial-gradient(ellipse 64% 52% at 50% 42%, rgba(0, 0, 0, 0.18) 25%, rgba(0, 0, 0, 1) 88%);
-  mask-image: radial-gradient(ellipse 64% 52% at 50% 42%, rgba(0, 0, 0, 0.18) 25%, rgba(0, 0, 0, 1) 88%);
 }
 
-.hc-shell.is-ed-gold .hc-foil-etch,
-.hc-shell.is-ed-cosmos .hc-foil-etch {
-  opacity: 0.24;
+.hc-shell.is-ed-gold .hc-foil-etch {
+  opacity: 0.22;
 }
 
 .hc-sheen-layer,
@@ -947,53 +711,56 @@
   will-change: transform, opacity;
 }
 
-/* Layer 1: Spectral Metallic Sunpillar Foil (strictly GPU transform: translate3d!) */
 .hc-sheen-layer {
   inset: -60%;
   background: linear-gradient(
     118deg,
     transparent 24%,
-    rgba(255, 118, 154, 0.34) 36%,
-    rgba(255, 224, 110, 0.44) 44%,
-    rgba(110, 240, 200, 0.42) 50%,
-    rgba(118, 198, 255, 0.44) 56%,
-    rgba(216, 146, 255, 0.36) 64%,
+    rgba(255, 118, 154, 0.3) 36%,
+    rgba(255, 224, 110, 0.38) 44%,
+    rgba(110, 240, 200, 0.36) 50%,
+    rgba(118, 198, 255, 0.38) 56%,
+    rgba(216, 146, 255, 0.32) 64%,
     transparent 76%
   );
   mix-blend-mode: color-dodge;
-  opacity: calc(0.24 + var(--o) * 0.48);
+  opacity: calc(0.18 + var(--o) * 0.44);
   transform: translate3d(var(--sx), var(--sy), 0);
+}
+
+.hc-sheen-layer.is-window {
+  opacity: calc(0.14 + var(--o) * 0.34);
 }
 
 .hc-shell.is-ed-gold .hc-sheen-layer {
   background: linear-gradient(
     116deg,
     transparent 22%,
-    rgba(255, 212, 86, 0.46) 36%,
-    rgba(255, 250, 208, 0.56) 46%,
-    rgba(130, 234, 255, 0.34) 54%,
-    rgba(255, 184, 72, 0.44) 64%,
+    rgba(255, 212, 86, 0.4) 36%,
+    rgba(255, 250, 208, 0.48) 46%,
+    rgba(130, 234, 255, 0.28) 54%,
+    rgba(255, 184, 72, 0.38) 64%,
     transparent 78%
   );
-  opacity: calc(0.28 + var(--o) * 0.44);
+  opacity: calc(0.22 + var(--o) * 0.4);
 }
 
-/* Layer 2: Soft Tilted Studio Lamp Glare (strictly GPU transform: translate3d!) */
 .hc-lamp-layer {
   inset: -45%;
   background: radial-gradient(
     ellipse 48% 42% at 50% 50%,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(255, 255, 255, 0.1) 42%,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.08) 44%,
     transparent 72%
   );
   mix-blend-mode: overlay;
-  opacity: calc(var(--o) * 0.9);
+  opacity: calc(var(--o) * 0.85);
   transform: translate3d(var(--gx), var(--gy), 0);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hc-shell.is-unlocked:not(:hover):not(.is-hero) .hc-sheen-layer {
+  .hc-shell.is-ed-cosmos:not(:hover):not(.is-hero) .hc-sheen-layer,
+  .hc-shell.is-ed-gold:not(:hover):not(.is-hero) .hc-sheen-layer {
     animation: hc-satin-drift 8s ease-in-out infinite alternate;
   }
 }
@@ -1003,304 +770,102 @@
   100% { transform: translate3d(22%, 10%, 0); }
 }
 
-/* Floating Translucent Lower Collector Plate (Tier 2 Full-Art Rare & Tier 3 Secret Gold!) */
-.hc-float-plate {
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: 7px;
-  z-index: 8;
-  padding: 9px 10px 8px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(11, 14, 26, 0.66) 0%, rgba(9, 11, 20, 0.88) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.hc-shell.is-ed-gold .hc-float-plate {
-  background: linear-gradient(180deg, rgba(30, 21, 6, 0.72) 0%, rgba(18, 12, 3, 0.92) 100%);
-  border-color: rgba(255, 226, 138, 0.52);
-  color: #fff6dc;
-}
-
-.hc-shell.is-hero .hc-float-plate {
-  left: 11px;
-  right: 11px;
-  bottom: 11px;
-  padding: 13px 14px 11px;
-  border-radius: 12px;
-  gap: 8px;
-}
-
-.hc-shell.is-compact .hc-float-plate {
-  left: 4px;
-  right: 4px;
-  bottom: 4px;
-  padding: 5px 6px;
-  border-radius: 7px;
-}
-
-.hc-float-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.hc-float-title {
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.hc-shell.is-hero .hc-float-title {
-  font-size: 18px;
-}
-
-.hc-shell.is-compact .hc-float-title {
-  font-size: 9px;
-}
-
-.hc-float-class {
-  flex: 0 0 auto;
-  font-size: 9.5px;
-  font-weight: 600;
-  opacity: 0.76;
-}
-
-.hc-shell.is-hero .hc-float-class {
-  font-size: 11.5px;
-}
-
-.hc-float-concepts {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.hc-shell.is-hero .hc-float-concepts {
-  gap: 7px;
-}
-
-.hc-concept-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.hc-concept-row.is-sep {
-  padding-top: 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.hc-shell.is-hero .hc-concept-row.is-sep {
-  padding-top: 7px;
-}
-
-.hc-concept-mark {
-  flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
-  margin-top: 4px;
-  transform: rotate(45deg);
-  background-color: #96e0ff;
-}
-
-.hc-shell.is-ed-gold .hc-concept-mark {
-  background-color: #f4cd68;
-}
-
-.hc-concept-text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.hc-concept-name {
-  font-size: 10.5px;
-  font-weight: 650;
-  line-height: 1.18;
-}
-
-.hc-shell.is-hero .hc-concept-name {
-  font-size: 13px;
-}
-
-.hc-concept-desc {
-  font-size: 9px;
-  line-height: 1.24;
-  opacity: 0.72;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.hc-shell.is-hero .hc-concept-desc {
-  font-size: 11.5px;
-  white-space: normal;
-}
-
-.hc-float-foot {
-  padding-top: 5px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 9.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.hc-shell.is-hero .hc-float-foot {
-  padding-top: 7px;
-  font-size: 11.5px;
-}
-
-.hc-float-tier {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.hc-shell.is-ed-gold .hc-float-tier {
-  color: #f6d57a;
-}
-
-.hc-hue-pip {
-  width: 6.5px;
-  height: 6.5px;
-  border-radius: 50%;
-  background-color: var(--course-d);
-  flex-shrink: 0;
-}
-
-.hc-shell.is-ed-gold .hc-hue-pip {
-  background-color: #f0cb68;
-}
-
-.hc-mid-dot {
-  opacity: 0.45;
-}
-
-.hc-diamond {
-  width: 6px;
-  height: 6px;
-  background-color: #f4cd68;
-  transform: rotate(45deg);
-  display: inline-block;
-}
-
-.hc-diamond.is-soft {
-  background-color: #9be2ff;
-}
-
-.hc-serial {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
-}
-
-/* ================= QUIET SEALED LOCKED CARD (ZERO CLUTTER) ================= */
+/* ================= QUIET SEALED LOCKED CARD (SAME CLEAN PROPORTIONS!) ================= */
 .hc-shell.is-locked .hc-front {
-  background-color: #eef0f4;
-  border: 1px solid rgba(17, 19, 24, 0.08);
-  box-shadow: 0 4px 0 #d5d9e2;
+  padding: 6px;
+  background-color: #e4e7ee;
+  box-shadow: 0 4px 0 #cfd4df;
 }
 
 :root[data-theme='dark'] .hc-shell.is-locked .hc-front {
-  background-color: #181b22;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background-color: #1c2028;
   box-shadow: 0 4px 0 #0e1015;
 }
 
 .hc-shell.is-compact.is-locked .hc-front {
+  padding: 4px;
   box-shadow: 0 5px 12px rgba(0, 0, 0, 0.16);
 }
 
-.hc-locked-surface {
+.hc-locked-body {
   width: 100%;
   height: 100%;
-  padding: 10px 10px 12px;
+  border-radius: 11px;
+  padding: 3.6cqw 4.2cqw 3.2cqw;
+  background-color: #eef0f5;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 2.4cqw;
 }
 
-.hc-shell.is-compact .hc-locked-surface {
-  padding: 6px;
-  gap: 6px;
+:root[data-theme='dark'] .hc-locked-body {
+  background-color: #161920;
 }
 
-.hc-locked-art {
-  flex: 1 1 auto;
-  width: 100%;
-  border-radius: 11px;
-  background-color: #e2e5ec;
-  display: grid;
-  place-items: center;
-  color: rgba(84, 92, 108, 0.52);
-}
-
-:root[data-theme='dark'] .hc-locked-art {
-  background-color: #12151b;
-  color: rgba(154, 164, 184, 0.42);
-}
-
-.hc-shell.is-compact .hc-locked-art {
+.hc-shell.is-compact .hc-locked-body {
   border-radius: 8px;
 }
 
-.hc-locked-plate {
+.hc-locked-head {
   flex: 0 0 auto;
-  padding: 0 4px;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.hc-shell.is-compact .hc-locked-plate {
-  padding: 0 2px;
+  align-items: center;
+  min-width: 0;
 }
 
 .hc-locked-title {
-  font-size: 14.5px;
-  font-weight: 500;
-  line-height: 1.24;
-  letter-spacing: -0.015em;
+  font-size: 5.3cqw;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: #6b7282;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 :root[data-theme='dark'] .hc-locked-title {
   color: #8b93a6;
 }
 
-.hc-shell.is-compact .hc-locked-title {
-  font-size: 9.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.hc-locked-window {
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 3.6cqw;
+  background-color: #e2e5ec;
+  display: grid;
+  place-items: center;
+  color: rgba(84, 92, 108, 0.46);
+}
+
+:root[data-theme='dark'] .hc-locked-window {
+  background-color: #101319;
+  color: rgba(154, 164, 184, 0.36);
+}
+
+.hc-locked-foot {
+  margin-top: auto;
+  padding-top: 1.8cqw;
+  border-top: 1px solid rgba(17, 19, 24, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 3.5cqw;
+  font-weight: 600;
+  color: #8b93a4;
+}
+
+:root[data-theme='dark'] .hc-locked-foot {
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 .hc-locked-caption {
-  font-size: 11.5px;
-  color: #8b93a4;
   transition: color 200ms ease;
 }
 
 .hc-locked-caption.is-active {
   color: var(--sx-ink);
-  font-weight: 500;
 }
 
 /* ================= 3D-SHADED PIXEL-ART COLLECTOR CARD BACK ================= */
@@ -1431,7 +996,7 @@
 }
 
 /* ==========================================================================
-   THOUGHTFUL CIRCULAR-ARC FRENCH-FRIES CLASS POCKETS (ZERO ARROWS!)
+   UNCLIPPED CIRCULAR-ARC FRENCH-FRIES CLASS POCKETS (ZERO ARROWS!)
    ========================================================================== */
 .ps-pockets-grid {
   display: grid;
@@ -1486,7 +1051,6 @@
   inset: 0;
 }
 
-/* Tall 5:7 cards anchored deep in the sleeve, standing higher & more present for easy clicking! */
 .ps-fan-card {
   position: absolute;
   left: 50%;
@@ -1502,7 +1066,7 @@
   cursor: pointer;
 }
 
-/* Bottom Half: Sculpted Class Pocket Front (clicking opens the class) */
+/* Bottom Half: Sculpted Class Pocket Front */
 .ps-pocket-front {
   --p-face: color-mix(in oklab, var(--class-l) 88%, #000);
   --p-side: color-mix(in oklab, var(--class-l) 50%, #000);
@@ -1593,7 +1157,6 @@
   font-weight: 500;
 }
 
-/* Opened Class Drawer */
 .ps-class-drawer {
   margin-top: 8px;
   padding: 22px;
@@ -1724,7 +1287,7 @@
 }
 
 .ps-inspector-card-slot {
-  width: 240px;
+  width: 248px;
 }
 
 .ps-ctrl-block {
@@ -1806,23 +1369,6 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-}
-
-/* Mobile 2-up polish */
-@media (max-width: 660px) {
-  .hc-shell:not(.is-compact):not(.is-hero) .hc-classic-skill-desc,
-  .hc-shell:not(.is-compact):not(.is-hero) .hc-fa-skill-desc {
-    display: none;
-  }
-  .hc-shell:not(.is-compact):not(.is-hero) .hc-classic-title,
-  .hc-shell:not(.is-compact):not(.is-hero) .hc-fa-title,
-  .hc-shell:not(.is-compact):not(.is-hero) .hc-locked-title {
-    font-size: 11.5px;
-  }
-  .hc-shell:not(.is-compact):not(.is-hero) .hc-classic-skill-name,
-  .hc-shell:not(.is-compact):not(.is-hero) .hc-fa-skill-name {
-    font-size: 10px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

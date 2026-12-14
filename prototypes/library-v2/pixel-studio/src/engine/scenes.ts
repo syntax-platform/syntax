@@ -57,8 +57,8 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '94',
     earnedDate: 'Earned Nov 2026',
     skills: [
-      { pips: 1, name: 'Rise Over Run', detail: 'Read exact steepness between any two points.', stat: '3/2' },
-      { pips: 2, name: 'Intercept Lock', detail: 'Anchor any straight rail from one clean clue.', stat: 'y=mx' },
+      { pips: 1, name: 'Rise Over Run', detail: 'Measure exact steepness between any two points.', stat: '3/2' },
+      { pips: 2, name: 'Intercept Lock', detail: 'Place a straight line from one clear anchor.', stat: 'y=mx' },
     ],
   },
   {
@@ -76,8 +76,8 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '98',
     earnedDate: 'Earned Dec 2026',
     skills: [
-      { pips: 1, name: 'Opposite Reciprocal', detail: 'Flip sign and ratio to guarantee a square corner.', stat: '-1/m' },
-      { pips: 2, name: 'Right-Angle Lock', detail: 'Cross two tilted beams at a true 90 degrees.', stat: '90°' },
+      { pips: 1, name: 'Opposite Reciprocal', detail: 'Flip the sign and ratio for a square corner.', stat: '-1/m' },
+      { pips: 2, name: 'Right-Angle Lock', detail: 'Cross two tilted lines at an exact 90 degrees.', stat: '90°' },
     ],
   },
   {
@@ -114,8 +114,8 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '90',
     earnedDate: 'Complete to Unlock',
     skills: [
-      { pips: 1, name: 'Pitch Pulse', detail: 'Shape tight or wide waves to shift every note.', stat: 'Hz' },
-      { pips: 2, name: 'Harmonic Echo', detail: 'Layer matching waves that ring out twice as loud.', stat: '2×' },
+      { pips: 1, name: 'Pitch Pulse', detail: 'Tighten or widen waves to shift every note.', stat: 'Hz' },
+      { pips: 2, name: 'Harmonic Echo', detail: 'Layer matching waves to amplify clear tones.', stat: '2×' },
     ],
   },
   {
@@ -133,8 +133,8 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '96',
     earnedDate: 'Earned Dec 2026',
     skills: [
-      { pips: 1, name: 'Gate Wire', detail: 'Route clean on-off signals through AND and NOT.', stat: '1/0' },
-      { pips: 2, name: 'Truth Cascade', detail: 'Chain switches so the bulb lights only when right.', stat: '60' },
+      { pips: 1, name: 'Gate Wire', detail: 'Route clean on-off signals through logic gates.', stat: '1/0' },
+      { pips: 2, name: 'Truth Cascade', detail: 'Chain switches so the bulb lights on cue.', stat: '60' },
     ],
   },
   {
@@ -152,8 +152,8 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '97',
     earnedDate: 'Earned Nov 2026',
     skills: [
-      { pips: 1, name: 'Restoring Pull', detail: 'Stretch twice as far and feel twice the snap back.', stat: '-kx' },
-      { pips: 2, name: 'Steady Beat', detail: 'Match swing time by tuning cord length alone.', stat: '2π' },
+      { pips: 1, name: 'Restoring Pull', detail: 'Stretch twice as far for twice the snap back.', stat: '-kx' },
+      { pips: 2, name: 'Steady Beat', detail: 'Tune swing timing using cord length alone.', stat: '2π' },
     ],
   },
   {
@@ -172,7 +172,7 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     earnedDate: 'Complete to Unlock',
     skills: [
       { pips: 1, name: 'Choice Tree', detail: 'Multiply independent picks without double-counting.', stat: 'n!' },
-      { pips: 2, name: 'Fair Odds', detail: 'Spot every dice sum that lands more often.', stat: '36' },
+      { pips: 2, name: 'Fair Odds', detail: 'Spot which dice totals appear most often.', stat: '36' },
     ],
   },
   {
@@ -190,8 +190,8 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '95',
     earnedDate: 'Complete to Unlock',
     skills: [
-      { pips: 1, name: 'Clock Wrap', detail: 'Jump hours ahead and land on the exact remainder.', stat: 'mod' },
-      { pips: 2, name: 'Cycle Sync', detail: 'Find when two spinning dials strike twelve together.', stat: '12' },
+      { pips: 1, name: 'Clock Wrap', detail: 'Jump hours ahead and land on the remainder.', stat: 'mod' },
+      { pips: 2, name: 'Cycle Sync', detail: 'Find when spinning dials strike twelve together.', stat: '12' },
     ],
   },
   {
@@ -209,8 +209,8 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '93',
     earnedDate: 'Complete to Unlock',
     skills: [
-      { pips: 1, name: 'Pair Swap', detail: 'Compare neighbors and bubble order into place.', stat: 'O(n)' },
-      { pips: 2, name: 'Split Merge', detail: 'Halve the stack to sort huge lists in a flash.', stat: 'log' },
+      { pips: 1, name: 'Pair Swap', detail: 'Compare neighbours and slide order into place.', stat: 'O(n)' },
+      { pips: 2, name: 'Split Merge', detail: 'Halve the stack to sort large lists fast.', stat: 'log' },
     ],
   },
   {
@@ -228,8 +228,8 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '100',
     earnedDate: 'Mastered Nov 2026',
     skills: [
-      { pips: 1, name: 'Zero Baseline', detail: 'Catch cropped axes that blow up tiny gaps.', stat: '0%' },
-      { pips: 2, name: 'True Wedge', detail: 'Compare real area before trusting a flashy chart.', stat: '100' },
+      { pips: 1, name: 'Zero Baseline', detail: 'Catch cropped axes that exaggerate small gaps.', stat: '0%' },
+      { pips: 2, name: 'True Wedge', detail: 'Check real area before trusting a flashy chart.', stat: '100' },
     ],
   },
   {
@@ -247,13 +247,13 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '96',
     earnedDate: 'Complete to Unlock',
     skills: [
-      { pips: 1, name: 'Glass Bend', detail: 'Slow a beam inside crystal to steer its angle.', stat: 'n₁' },
+      { pips: 1, name: 'Glass Bend', detail: 'Slow a beam in crystal to steer its angle.', stat: 'n₁' },
       { pips: 2, name: 'Full Spectrum', detail: 'Split white light cleanly from red to violet.', stat: '7×' },
     ],
   },
   {
     id: 'parabolas-and-curves',
-    title: 'Parabolas and Vertex Form',
+    title: 'Parabolas and Curves',
     subject: 'Math',
     classTag: 'Math 9',
     school: 'Example Academy',
@@ -266,7 +266,7 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     masteryScore: '99',
     earnedDate: 'Complete to Unlock',
     skills: [
-      { pips: 1, name: 'Vertex Shift', detail: 'Move the entire arch by sliding one jewel point.', stat: '(h,k)' },
+      { pips: 1, name: 'Vertex Shift', detail: 'Move the entire arch from one anchor point.', stat: '(h,k)' },
       { pips: 2, name: 'Mirror Beads', detail: 'Pair twin points evenly across the centre line.', stat: 'x²' },
     ],
   },

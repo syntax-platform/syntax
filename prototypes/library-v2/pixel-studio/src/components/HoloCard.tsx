@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { Atom, BarChart3, Compass, Cpu, Lock, RotateCw, X } from 'lucide-react'
+import { Lock, RotateCw, X } from 'lucide-react'
 import { HUE_BASE_HEX, type SyntaxHue } from '../engine/palette'
 import { PixelSceneCanvas, setHeroModalFocus } from '../engine/PixelSceneCanvas'
 import type { CardEdition, SceneMeta } from '../engine/scenes'
-
-function SubjectGlyph({ subject, size = 12 }: { subject: SceneMeta['subject']; size?: number }) {
-  if (subject === 'Math') return <Compass size={size} strokeWidth={2.2} />
-  if (subject === 'Physics') return <Atom size={size} strokeWidth={2.2} />
-  if (subject === 'Computing') return <Cpu size={size} strokeWidth={2.2} />
-  return <BarChart3 size={size} strokeWidth={2.2} />
-}
 
 interface SpringState {
   rx: number
@@ -48,11 +41,10 @@ export interface HoloCardProps {
 }
 
 /**
- * High-craft collector card built from live poke-holo study findings (100% original Syntax code):
- * - True 3D preserve-3d sibling front & back (never flattened by intermediate perspective!)
- * - Isolated inner clip layers so mix-blend-mode never breaks backface-visibility
- * - 100% GPU transform-only metallic sheen (zero lag, zero polka dots)
- * - Escalating rarity: Locked -> Classic Reverse-Holo -> Full Art Rare -> Secret Gold
+ * Unified, container-proportional (cqw) Syntax Collector Card.
+ * One cohesive, print-grade architecture across all 12 courses and all 3 rarity tiers
+ * (Earned -> Foil Rare -> Secret Gold), with zero top-right clutter, zero text clipping,
+ * 100% GPU transform-only sheen, and true 3D preserve-3d pixel-art card back.
  */
 export function HoloCard({
   meta,
@@ -85,9 +77,8 @@ export function HoloCard({
   const edition: CardEdition = editionOverride ?? meta.edition
   const hue = hueOverride ?? meta.defaultHue
   const colorPair = HUE_BASE_HEX[hue]
-  const isFullArt = edition === 'cosmos' || edition === 'gold'
   const editionLabel =
-    edition === 'gold' ? 'Secret Gold' : edition === 'cosmos' ? 'Full Art Rare' : 'Earned'
+    edition === 'gold' ? 'Secret Gold' : edition === 'cosmos' ? 'Foil Rare' : 'Earned'
 
   const springRef = useRef<SpringState>({
     rx: 0,
@@ -110,8 +101,7 @@ export function HoloCard({
   const lastLightUpdateRef = useRef<number>(0)
   const lockedTimerRef = useRef<number | null>(null)
 
-  // Deterministic rAF 360-degree 3D spin via --spin CSS var (immune to WAAPI 3D matrix flip bugs!)
-  // Sweeps 0 -> 90 (front away), 90 -> 270 (3D Pixel Card Back showcased big in center!), 270 -> 360 (face-up!)
+  // Deterministic rAF 360-degree 3D spin via --spin CSS var so the 3D Pixel Card Back clearly sweeps past!
   useEffect(() => {
     if (!spinEnter || !rootRef.current) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -123,10 +113,8 @@ export function HoloCard({
 
     const frame = (now: number) => {
       const p = Math.min(1, (now - t0) / dur)
-      // Smooth symmetric S-curve so the back (90..270 deg) holds visibly right through the middle!
       const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2
-      const deg = eased * 360
-      el.style.setProperty('--spin', `${deg.toFixed(1)}deg`)
+      el.style.setProperty('--spin', `${(eased * 360).toFixed(1)}deg`)
       if (p < 1) {
         handle = requestAnimationFrame(frame)
       } else {
@@ -296,21 +284,27 @@ export function HoloCard({
       }
     >
       <div ref={rotatorRef} className="hc-rotator">
-        {/* ================= FRONT FACE ================= */}
+        {/* ================= UNIFIED PRINT-GRADE FRONT FACE ================= */}
         <div className="hc-face hc-front">
           <div className="hc-face-clip">
             {unlocked ? (
-              isFullArt ? (
-                /* TIER 2 (FULL-ART RARE) & TIER 3 (SECRET GOLD):
-                   Pure full-bleed 96x134 portrait pixel art edge-to-edge with crisp floating
-                   typography directly over the artwork (no clunky opaque black rectangle!) */
-                <div className="hc-fullart-frame">
-                  <div className="hc-fullart-canvas">
+              <div className="hc-card-body">
+                {/* Subtle etched metallic foil texture (stronger on Foil Rare & Secret Gold!) */}
+                {edition !== 'holo' && <div className="hc-foil-etch" aria-hidden="true" />}
+
+                {/* 1. Clean Top Title (zero top-right clutter!) */}
+                <div className="hc-head">
+                  <span className="hc-title">{meta.title}</span>
+                </div>
+
+                {/* 2. Sculpted Metallic 4:3 Pixel Art Window */}
+                <div className="hc-bezel">
+                  <div className="hc-window">
                     <PixelSceneCanvas
                       scene={meta.id}
                       hue={hue}
                       dark={dark}
-                      portrait={true}
+                      portrait={false}
                       edition={edition}
                       finished={true}
                       slow={slow}
@@ -319,150 +313,68 @@ export function HoloCard({
                       priority={hero}
                       lightOffset={light}
                     />
+                    {/* On Tier 1 (Earned), shimmer lives cleanly inside the framed art window */}
+                    {edition === 'holo' && <div className="hc-sheen-layer is-window" aria-hidden="true" />}
                   </div>
+                </div>
 
-                  {/* Soft feathered bottom scrim so floating white typography stays crisp without hiding art! */}
-                  <div className="hc-fullart-vignette" aria-hidden="true" />
-                  <div className="hc-inner-trim" aria-hidden="true" />
+                {/* 3. Crisp Engraved Ribbon directly below the art window */}
+                <div className="hc-ribbon">
+                  <span>{meta.classTag}</span>
+                  <span>{meta.subject}</span>
+                </div>
 
-                  {edition === 'gold' && (
-                    <>
-                      <span className="hc-gold-corner is-tl" aria-hidden="true" />
-                      <span className="hc-gold-corner is-tr" aria-hidden="true" />
-                      <span className="hc-gold-corner is-bl" aria-hidden="true" />
-                      <span className="hc-gold-corner is-br" aria-hidden="true" />
-                    </>
-                  )}
-
-                  {/* Selective Etched Foil + Pure GPU Transform Sheen & Lamp Glare */}
-                  <div className="hc-foil-etch" aria-hidden="true" />
-                  <div className="hc-sheen-layer" aria-hidden="true" />
-                  <div className="hc-lamp-layer" aria-hidden="true" />
-
-                  {/* Floating Top Collector Title Bar (like Full Art cards in poke-holo!) */}
-                  <div className="hc-fa-top">
-                    <span className="hc-fa-title">{meta.title}</span>
-                    <span className="hc-fa-emblem" aria-hidden="true">
-                      <SubjectGlyph subject={meta.subject} size={compact ? 9 : hero ? 14 : 11} />
-                    </span>
-                  </div>
-
-                  {/* Floating Lower Concepts directly over the full-bleed artwork (no opaque box!) */}
-                  {!compact && (
-                    <div className="hc-fa-bottom">
-                      <div className="hc-fa-skills">
-                        {meta.skills.map(sk => (
-                          <div key={sk.name} className="hc-fa-skill">
-                            <span className="hc-fa-gem" aria-hidden="true" />
-                            <div className="hc-fa-skill-copy">
-                              <span className="hc-fa-skill-name">{sk.name}</span>
-                              <span className="hc-fa-skill-desc">{sk.detail}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="hc-fa-rule" aria-hidden="true" />
-
-                      <div className="hc-fa-foot">
-                        <span className="hc-fa-tier">
-                          <span className={`hc-diamond${edition === 'cosmos' ? ' is-soft' : ''}`} aria-hidden="true" />
-                          <span>{editionLabel}</span>
-                        </span>
-                        <span className="hc-fa-class">{meta.classTag} · {meta.cardNo}/12</span>
+                {/* 4. Meticulously Spaced Lower Concept Body (container-proportional cqw -> zero clipping!) */}
+                <div className="hc-concepts">
+                  {meta.skills.map((sk, idx) => (
+                    <div key={sk.name} className={`hc-concept${idx === 1 ? ' is-sep' : ''}`}>
+                      <span className="hc-concept-dot" aria-hidden="true" />
+                      <div className="hc-concept-copy">
+                        <div className="hc-concept-name">{sk.name}</div>
+                        <div className="hc-concept-desc">{sk.detail}</div>
                       </div>
                     </div>
-                  )}
+                  ))}
                 </div>
-              ) : (
-                /* TIER 1 (CLASSIC EARNED - inspired by Reverse Holo cards in poke-holo!):
-                   Rich subject-tinted textured cardstock, sculpted metallic art bezel,
-                   engraved specimen strip, two crisp concepts, and bottom metallic divider bar! */
-                <div className="hc-classic-frame">
-                  <div className="hc-classic-head">
-                    <span className="hc-classic-title">{meta.title}</span>
-                    <span className="hc-classic-emblem" aria-hidden="true">
-                      <SubjectGlyph subject={meta.subject} size={compact ? 8 : hero ? 13 : 10} />
-                    </span>
-                  </div>
 
-                  {/* Framed 4:3 Pixel Art Window with metallic bezel */}
-                  <div className="hc-classic-bezel">
-                    <div className="hc-classic-window">
-                      <PixelSceneCanvas
-                        scene={meta.id}
-                        hue={hue}
-                        dark={dark}
-                        portrait={false}
-                        edition={edition}
-                        finished={true}
-                        slow={slow}
-                        paused={paused}
-                        staticOnly={staticOnly}
-                        priority={hero}
-                        lightOffset={light}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Thin metallic engraved caption ribbon tucked right under the art window */}
-                  {!compact && (
-                    <div className="hc-classic-ribbon">
-                      <span>{meta.classTag}</span>
-                      <span>{meta.subject}</span>
-                    </div>
-                  )}
-
-                  {!compact && (
-                    <div className="hc-classic-body">
-                      {meta.skills.map((sk, idx) => (
-                        <div key={sk.name} className={`hc-classic-skill${idx === 1 ? ' is-sep' : ''}`}>
-                          <span className="hc-classic-pip" aria-hidden="true">
-                            <SubjectGlyph subject={meta.subject} size={hero ? 10 : 8} />
-                          </span>
-                          <div className="hc-classic-skill-copy">
-                            <div className="hc-classic-skill-name">{sk.name}</div>
-                            <div className="hc-classic-skill-desc">{sk.detail}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {!compact && (
-                    <div className="hc-classic-foot">
-                      <span className="hc-classic-tag">Earned</span>
-                      <span className="hc-serial">{meta.cardNo} / 12</span>
-                    </div>
-                  )}
-
-                  <div className="hc-sheen-layer is-classic" aria-hidden="true" />
-                  <div className="hc-lamp-layer" aria-hidden="true" />
+                {/* 5. Clean Engraved Collector Footer */}
+                <div className="hc-foot">
+                  <span className="hc-foot-tier">
+                    {edition !== 'holo' && (
+                      <span className={`hc-diamond${edition === 'cosmos' ? ' is-prism' : ''}`} aria-hidden="true" />
+                    )}
+                    <span>{editionLabel}</span>
+                  </span>
+                  <span className="hc-serial">{meta.cardNo} / 12</span>
                 </div>
-              )
+
+                {/* Full-card GPU transform shimmer on Foil Rare & Secret Gold + studio lamp glare on all */}
+                {edition !== 'holo' && <div className="hc-sheen-layer" aria-hidden="true" />}
+                <div className="hc-lamp-layer" aria-hidden="true" />
+              </div>
             ) : (
               /* ================= QUIET SEALED LOCKED CARD ================= */
-              <div className="hc-locked-surface">
-                <div className="hc-locked-art">
-                  <Lock className="hc-locked-icon" size={compact ? 16 : 20} strokeWidth={1.75} />
+              <div className="hc-locked-body">
+                <div className="hc-locked-head">
+                  <span className="hc-locked-title">{meta.title}</span>
                 </div>
 
-                <div className="hc-locked-plate">
-                  <div className="hc-locked-title">{meta.title}</div>
-                  {!compact && (
-                    <div className={`hc-locked-caption${lockedNote ? ' is-active' : ''}`}>
-                      {lockedNote ? 'Finish this course to unlock' : meta.classTag}
-                    </div>
-                  )}
+                <div className="hc-locked-window">
+                  <Lock className="hc-locked-icon" size={compact ? 14 : 20} strokeWidth={1.75} />
+                </div>
+
+                <div className="hc-locked-foot">
+                  <span className={`hc-locked-caption${lockedNote ? ' is-active' : ''}`}>
+                    {lockedNote ? 'Finish this course to unlock' : meta.classTag}
+                  </span>
+                  <span className="hc-serial">{meta.cardNo} / 12</span>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* ================= 3D PIXEL-ART COLLECTOR CARD BACK =================
-            Mounted ONLY on hero cards (zero background CPU waste!) as a true
-            direct 3D sibling of .hc-front inside .hc-rotator! */}
+        {/* ================= 3D PIXEL-ART COLLECTOR CARD BACK ================= */}
         {hero && (
           <div className="hc-face hc-back" aria-hidden={!flipped}>
             <div className="hc-face-clip">
@@ -493,8 +405,6 @@ export function HoloCard({
 
 /* ==========================================================================
    HERO POPOVER FLIP-OPEN MODAL
-   Outer stage handles ONLY translate3d + scale; inner .hc-rotator runs the
-   true 3D 360-degree Y-spin so the 3D Pixel-Art Card Back clearly turns past!
    ========================================================================== */
 export function HoloCardPopover({
   meta,
@@ -520,7 +430,6 @@ export function HoloCardPopover({
   const startDy = originRect.top + originRect.height / 2 - window.innerHeight / 2
   const startScale = Math.max(0.28, Math.min(0.95, originRect.width / targetW))
 
-  // Pause background wall/pocket pixel canvases while modal is open for locked 60-120fps!
   useEffect(() => {
     setHeroModalFocus(true)
     return () => setHeroModalFocus(false)
@@ -633,7 +542,7 @@ export function HoloCardPopover({
           {(
             [
               ['holo', 'Earned'],
-              ['cosmos', 'Full Art'],
+              ['cosmos', 'Foil Rare'],
               ['gold', 'Secret Gold'],
             ] as const
           ).map(([ed, label]) => (

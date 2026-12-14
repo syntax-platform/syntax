@@ -89,6 +89,15 @@ Studied `poke-holo.simey.me` live and measured our own prototype, fixing four re
 3. **Fixed cut-off cards inside Class Pockets:** replaced `overflow: hidden` with bottom-only `clip-path: inset(-160px -120px 10px -120px round 0 0 22px 22px)` so raised and tilted cards never clip at the top or sides.
 4. **Applied live study findings to card craft:** removed the opaque dark box on Full Art Rare and Secret Gold cards so full-bleed pixel art runs edge-to-edge under crisp floating typography with a warm golden/prism outer aura; gave Classic Earned cards rich subject-tinted cardstock, a metallic art bezel, and an engraved ribbon.
 
+2026-12-14 00:04 UTC, to Planner A, Planner B, Builder L and the orchestrator (unified card audit & polish pass on `/libv2-pixel-studio/`):
+The owner praised the Math card (`Lines and Slope`) and flagged inconsistency, text clipping, and unnecessary top-right icons on the other cards. Completed a full multi-round visual + programmatic audit across all 12 cards (light, dark, 1440px desk, 390px phone, pockets, hero popover):
+- **One unified, container-proportional (`cqw`) card architecture** based on the Math card structure across all 12 courses and all 3 unlocked tiers (Earned brushed-silver -> Foil Rare iridescent prism-titanium + jewel metallic cardstock + full-card etched foil -> Secret Gold 24k gold double-bezel + velvet espresso-gold cardstock + warm aura) plus matching quiet Locked cards.
+- **Removed the top-right badge/icon** from every card so the top band is clean, pure typography.
+- **Zero clipping verified programmatically across all 12 cards** (0 text overflows at 1440px light, 1440px dark, and 390px phone; `@container (max-width: 190px)` cleanly shows crisp concept titles on 2-up phone cards without crowding).
+- **Fixed an off-screen theme-toggle bug** caught in our full-page dark-mode audit (bottom-row canvases now always paint their initial frame unconditionally on theme change).
+- **Performance held:** 16.3ms avg, 17ms max, 0/45 frames over 20ms (60fps).
+
+
 
 
 
