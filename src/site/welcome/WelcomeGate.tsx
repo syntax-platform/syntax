@@ -213,10 +213,19 @@ function WelcomeGateClerk({
     const target = kept ?? (needsOnboarding ? '/welcome' : path)
     clearReturnRoute()
     logInfo('welcome', 'welcome.finished', 'Sign-in complete.', { reason, target, kept: Boolean(kept) })
+    // Clerk's form lives in its own root and outlives this screen by a moment. If it sees an
+    // address it does not know (#/welcome, #/join/...), it sends the page to the hosted sign-up
+    // page. So any address but its own start is entered with a fresh load, where Clerk's form
+    // is never drawn (the demo flag and the session are both kept).
+    const leaveWithLoad = target !== '/' && import.meta.env.MODE !== 'test'
     try {
       window.history.replaceState(null, '', pageAddress(`#${target}`))
     } catch {
-      window.location.hash = target
+      if (!leaveWithLoad) window.location.hash = target
+    }
+    if (leaveWithLoad) {
+      window.location.reload()
+      return
     }
     releaseWelcome()
   }, [])
