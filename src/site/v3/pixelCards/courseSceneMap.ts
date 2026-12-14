@@ -3,6 +3,8 @@ import type { SyntaxHue } from './palette'
 import { ALL_SCENES, type SceneId, type SceneMeta } from './scenes'
 
 const COURSE_TO_SCENE: Readonly<Record<string, SceneId>> = {
+  'unit-circle': 'unit-circle',
+  'sample-unit-circle': 'unit-circle',
   'sample-boolean-circuits': 'boolean-circuits',
   'sample-charts-that-tell-truth': 'charts-that-tell-truth',
   'sample-counting-arrangements': 'counting-arrangements',
@@ -14,11 +16,11 @@ const COURSE_TO_SCENE: Readonly<Record<string, SceneId>> = {
 }
 
 const FALLBACK_SCENES: readonly SceneId[] = [
+  'unit-circle',
   'lines-and-slope',
   'perpendicular-lines',
   'orbits-and-gravity',
   'patterns-in-sound',
-  'boolean-circuits',
   'springs-and-pendulums',
   'counting-arrangements',
   'modular-clocks',

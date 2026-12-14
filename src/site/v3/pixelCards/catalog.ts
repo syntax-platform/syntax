@@ -30,6 +30,14 @@ export interface CourseVisualPreset {
 
 export const COURSE_VISUAL_CATALOG: readonly CourseVisualPreset[] = [
   {
+    sceneId: 'unit-circle',
+    domain: 'Mathematics',
+    keywords: ['trigonometry', 'trig', 'sine', 'cosine', 'angles', 'unit circle', 'radians'],
+    recommendedHues: ['blue', 'sky', 'teal'],
+    defaultEdition: 'holo',
+    crest: 'compass',
+  },
+  {
     sceneId: 'lines-and-slope',
     domain: 'Mathematics',
     keywords: ['algebra', 'linear', 'slope', 'graphs', 'intercept', 'rate'],
