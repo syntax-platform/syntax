@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check, Minus, Plus, Search, Sparkles, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Minus, Plus, Search, Users, X } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { installOfficialCourseById, installStarterCourses, STARTER_COURSE_IDS } from '../v3/installCourse'
 import { officialCourses } from '../courses'
@@ -73,11 +73,10 @@ export interface V3OnboardingProps {
 const STEP_EASE = [0.22, 1, 0.36, 1] as const
 
 /**
- * Full-screen unified onboarding (EXPERIENCE.md section 4, owner redesign):
- * ONE full-viewport stage frame across every step and entry path, with a
- * consistent top bar (Back button at top-left, smooth progress track in center,
- * quiet Skip on right when relevant), a centered generous interactive stage,
- * and an anchored bottom action bar.
+ * Full-screen unified onboarding (EXPERIENCE.md section 4):
+ * One full-viewport stage frame across every step and entry path.
+ * Minimal words, bold interactive presence, consistent Back at top-left,
+ * smooth direction-aware transitions, and zero decorative AI tells.
  */
 export function V3Onboarding({ entry, showSema = true, onFinished }: V3OnboardingProps) {
   const reduced = Boolean(useReducedMotion())
@@ -108,7 +107,7 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
 }
 
 /* ============================================================================
-   Shared Full-Screen Onboarding Frame (identical geometry across all paths)
+   Shared Full-Screen Onboarding Frame
    ============================================================================ */
 function OnboardingFrame({
   pathKind,
@@ -142,7 +141,6 @@ function OnboardingFrame({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <div className="sx-ob-ambient" aria-hidden="true" />
       <div className="sx-ob-frame">
         <header className="sx-ob-top">
           <div className="sx-ob-top-left">
@@ -172,9 +170,11 @@ function OnboardingFrame({
 
         <main className="sx-ob-main">{children}</main>
 
-        <footer className="sx-ob-bar">
-          <div className="sx-ob-bar-inner">{footer}</div>
-        </footer>
+        {footer !== null && footer !== undefined && (
+          <footer className="sx-ob-bar">
+            <div className="sx-ob-bar-inner">{footer}</div>
+          </footer>
+        )}
       </div>
     </div>
   )
@@ -226,7 +226,7 @@ function StepHeading({
 }
 
 /* ============================================================================
-   Friend Path (#/invite/friend-a) inside the exact same full-screen frame
+   Friend Path (#/invite/friend-a)
    ============================================================================ */
 function FriendOnboardingPath({
   inviteId,
@@ -245,7 +245,7 @@ function FriendOnboardingPath({
   const doc = realCourses().get(invite.courseId)
   const firstLessonId = doc?.lessons[0]?.id ?? null
 
-  const startSharedCourse = () => {
+  const startSharedLessons = () => {
     installOfficialCourseById(invite.courseId)
     completeOnboarding({ mode: 'solo' })
     logInfo('welcome', 'onboarding.friend_started', 'Started friend-shared lessons.', {
@@ -277,7 +277,7 @@ function FriendOnboardingPath({
         </Key>
       }
       footer={
-        <Key width="set" data-testid="onboarding-friend-start" onClick={startSharedCourse}>
+        <Key width="set" data-testid="onboarding-friend-start" onClick={startSharedLessons}>
           Start First Lesson
           <ArrowRight size={18} strokeWidth={2.3} aria-hidden="true" />
         </Key>
@@ -293,7 +293,7 @@ function FriendOnboardingPath({
           <div className="sx-ob-friend-who">
             <TeacherAvatar avatar={friend.avatar} name={friend.name} size={64} />
             <div className="sx-ob-friend-who-text">
-              <p className="sx-ob-kicker">Invited by {friend.name}</p>
+              <p className="sx-ob-kicker">{friend.name}</p>
               <h1 className="sx-ob-title">{friend.name} Shared a Lesson Set</h1>
               <p className="sx-ob-sub">&ldquo;{invite.note}&rdquo;</p>
             </div>
@@ -330,7 +330,7 @@ function FriendOnboardingPath({
               <span className="sx-ob-friend-course-badge">{doc?.subject ?? 'Computing'}</span>
               <h2 className="sx-ob-friend-course-name">{doc?.name ?? 'Circuits That Decide'}</h2>
               <p className="sx-ob-friend-course-meta">
-                {doc ? `${doc.lessons.length} Interactive Lessons · Ready to Start` : 'Ready to Start'}
+                {doc ? `${doc.lessons.length} Lessons` : 'Ready'}
               </p>
             </div>
           </div>
@@ -456,12 +456,7 @@ function MainOnboardingFlow({
       setStep('mode')
       return
     }
-    if (step === 'circle-join') {
-      if (presetSchool) return
-      setStep('school-search')
-      return
-    }
-    if (step === 'grade') {
+    if (step === 'circle-join' || step === 'grade') {
       if (presetSchool) return
       setStep('school-search')
       return
@@ -596,29 +591,22 @@ function MainOnboardingFlow({
 
     if (step === 'school-search') {
       return (
-        <div className="sx-ob-bar-row">
-          <p className="sx-ob-quiet-note">Pick your school above to connect.</p>
-          <Key
-            tone="quiet"
-            size="small"
-            width="words"
-            onClick={() => {
-              setSelectedMode('solo')
-              goForwardTo('starters')
-            }}
-          >
-            Learn On My Own Instead
-          </Key>
-        </div>
+        <Key
+          tone="quiet"
+          size="small"
+          width="words"
+          onClick={() => {
+            setSelectedMode('solo')
+            goForwardTo('starters')
+          }}
+        >
+          Learn On My Own Instead
+        </Key>
       )
     }
 
-    if (step === 'circle-join') {
-      return <p className="sx-ob-quiet-note">Connecting your school...</p>
-    }
-
-    if (step === 'grade') {
-      return <p className="sx-ob-quiet-note">Pick your grade above to see your classes.</p>
+    if (step === 'circle-join' || step === 'grade') {
+      return null
     }
 
     if (step === 'classes') {
@@ -626,10 +614,8 @@ function MainOnboardingFlow({
         <div className="sx-ob-bar-row">
           <p className="sx-ob-quiet-note">
             {selectedClasses.length === 0
-              ? 'Select the classes you are in'
-              : selectedClasses.length === 1
-                ? '1 class selected'
-                : `${selectedClasses.length} classes selected`}
+              ? 'None selected'
+              : `${selectedClasses.length} selected`}
           </p>
           <Key width="set" data-testid="onboarding-classes-done" onClick={() => goForwardTo('starters')}>
             Done
@@ -719,7 +705,7 @@ function MainOnboardingFlow({
                   <div className="sx-ob-sema-side" aria-hidden="true">
                     <Sema
                       variant="full"
-                      size={124}
+                      size={128}
                       state={semaMood === 'excited' ? 'celebrate' : 'idle'}
                       expression={semaMood}
                       shape="classic"
@@ -732,7 +718,6 @@ function MainOnboardingFlow({
                     />
                   </div>
                 )}
-                <p className="sx-ob-kicker">Welcome to Syntax</p>
                 <h1 className="sx-ob-title">
                   {sceneIdx === 0
                     ? 'Move It and See'
@@ -740,13 +725,6 @@ function MainOnboardingFlow({
                       ? 'Work It Out Yourself'
                       : 'Earn Your Cards'}
                 </h1>
-                <p className="sx-ob-sub">
-                  {sceneIdx === 0
-                    ? 'Drag the point and watch the line answer back right away.'
-                    : sceneIdx === 1
-                      ? 'Try an answer, see why it works, and keep moving.'
-                      : 'Finish a set of lessons and collect its pixel art card.'}
-                </p>
               </div>
             </div>
           </m.section>
@@ -763,9 +741,7 @@ function MainOnboardingFlow({
               showSema={showSema}
               semaMood={selectedMode ? 'happy' : 'curious'}
               reduced={reduced}
-              kicker="Your Setup"
               title="How Do You Want to Learn?"
-              subtitle="Pick the setup that fits your day."
             />
 
             <div className="sx-ob-mode-grid" role="radiogroup" aria-label="Learning Mode">
@@ -781,7 +757,7 @@ function MainOnboardingFlow({
                 <ModePreview mode="school" />
                 <div className="sx-ob-mode-copy">
                   <span className="sx-ob-mode-name">With My School</span>
-                  <span className="sx-ob-mode-desc">Your school&apos;s tab, classes, and teachers in one place.</span>
+                  <span className="sx-ob-mode-desc">Classes and teachers.</span>
                 </div>
               </button>
 
@@ -797,7 +773,7 @@ function MainOnboardingFlow({
                 <ModePreview mode="solo" />
                 <div className="sx-ob-mode-copy">
                   <span className="sx-ob-mode-name">On My Own</span>
-                  <span className="sx-ob-mode-desc">Your Library shelves, learning at your own pace.</span>
+                  <span className="sx-ob-mode-desc">Your Library, your pace.</span>
                 </div>
               </button>
             </div>
@@ -815,9 +791,7 @@ function MainOnboardingFlow({
               showSema={showSema}
               semaMood="happy"
               reduced={reduced}
-              kicker="With My School"
               title="Join Your School"
-              subtitle="Search by school name or town."
             />
 
             <label className="sx-ob-search-box">
@@ -868,7 +842,7 @@ function MainOnboardingFlow({
                         <SchoolCrest school={school} size={42} />
                       </span>
                       <span className="sx-ob-school-name">{school.name}</span>
-                      <span className="sx-ob-school-town">{school.town} · {school.grades[0]} to {school.grades[school.grades.length - 1]}</span>
+                      <span className="sx-ob-school-town">{school.town}</span>
                     </button>
                   )
                 })}
@@ -923,7 +897,6 @@ function MainOnboardingFlow({
               reduced={reduced}
               kicker={selectedSchool.name}
               title="Your Grade"
-              subtitle="Pick your grade so we show the right classes."
             />
 
             <div className="sx-ob-grade-row">
@@ -976,7 +949,6 @@ function MainOnboardingFlow({
               reduced={reduced}
               kicker={`${selectedSchool.name}${selectedGrade ? ` · ${selectedGrade}` : ''}`}
               title="Your Classes"
-              subtitle="Official classes come first. Tick the ones on your schedule."
             />
 
             <div className="sx-ob-class-list">
@@ -1043,9 +1015,8 @@ function MainOnboardingFlow({
               showSema={showSema}
               semaMood="happy"
               reduced={reduced}
-              kicker="Starter Lessons"
               title="Start With a Few Lessons?"
-              subtitle="Three short sets of lessons to begin with. You can manage them any time in Settings."
+              subtitle="Remove them any time in Settings."
             />
 
             <StarterList />
@@ -1067,12 +1038,11 @@ function MainOnboardingFlow({
               semaMood="excited"
               reduced={reduced}
               centered={true}
-              kicker="Ready to Go"
               title="All Set"
               subtitle={
                 selectedMode === 'school' && selectedSchool
-                  ? `${selectedSchool.name} is on your tab bar and ready for today.`
-                  : 'Your Library is ready whenever you want to add lessons.'
+                  ? `${selectedSchool.name} is on your tab bar.`
+                  : 'Your Library is ready.'
               }
             />
 
@@ -1102,7 +1072,7 @@ function MainOnboardingFlow({
   )
 }
 
-/** The starter lessons, each with its real pixel scene, subject, and lesson count. */
+/** Starter lessons with real pixel artwork, name, and subject. */
 function StarterList() {
   const { resolved } = useColorMode()
   const courses = STARTER_COURSE_IDS.map(id => officialCourses().find(c => c.id === id)).filter(c => c !== undefined)
@@ -1132,7 +1102,7 @@ function StarterList() {
 }
 
 /* ============================================================================
-   Scene 1: Interactive Draggable Graph ("Move It and See")
+   Scene 1: Interactive Draggable Graph with Live Rise/Run Triangle
    ============================================================================ */
 function SceneDragGraph({ onInteract }: { onInteract: () => void }) {
   const [slope, setSlope] = useState(1.2)
@@ -1155,11 +1125,13 @@ function SceneDragGraph({ onInteract }: { onInteract: () => void }) {
   }
 
   const x1 = 24
-  const x2 = 296
-  const y1 = 110 + slope * 48
-  const y2 = 110 - slope * 48
-  const handleX = 230
-  const handleY = 110 - slope * 26
+  const x2 = 336
+  const cx = 180
+  const cy = 120
+  const y1 = cy + slope * 50
+  const y2 = cy - slope * 50
+  const handleX = 258
+  const handleY = cy - slope * 25
 
   return (
     <div className="sx-ob-demo-card" data-no-swipe="true">
@@ -1187,7 +1159,7 @@ function SceneDragGraph({ onInteract }: { onInteract: () => void }) {
       <svg
         ref={svgRef}
         className="sx-ob-graph-svg"
-        viewBox="0 0 320 220"
+        viewBox="0 0 360 240"
         onPointerDown={e => {
           draggingRef.current = true
           ;(e.currentTarget as SVGSVGElement).setPointerCapture(e.pointerId)
@@ -1201,26 +1173,31 @@ function SceneDragGraph({ onInteract }: { onInteract: () => void }) {
           draggingRef.current = false
         }}
       >
-        {[44, 77, 110, 143, 176].map(y => (
-          <line key={y} x1="20" y1={y} x2="300" y2={y} className="sx-ob-grid-line" />
+        {[40, 80, 120, 160, 200].map(y => (
+          <line key={y} x1="20" y1={y} x2="340" y2={y} className="sx-ob-grid-line" />
         ))}
-        {[70, 115, 160, 205, 250].map(x => (
-          <line key={x} x1={x} y1="20" x2={x} y2="200" className="sx-ob-grid-line" />
+        {[60, 120, 180, 240, 300].map(x => (
+          <line key={x} x1={x} y1="20" x2={x} y2="220" className="sx-ob-grid-line" />
         ))}
-        <line x1="20" y1="110" x2="300" y2="110" className="sx-ob-axis" />
-        <line x1="160" y1="20" x2="160" y2="200" className="sx-ob-axis" />
+        <line x1="20" y1={cy} x2="340" y2={cy} className="sx-ob-axis" />
+        <line x1={cx} y1="20" x2={cx} y2="220" className="sx-ob-axis" />
+        {/* Live rise/run triangle */}
+        <polygon
+          points={`${cx},${cy} ${handleX},${cy} ${handleX},${handleY}`}
+          className="sx-ob-slope-tri"
+        />
+        <line x1={handleX} y1={cy} x2={handleX} y2={handleY} className="sx-ob-slope-rise" />
         <line x1={x1} y1={y1} x2={x2} y2={y2} className="sx-ob-slope-line" />
-        <circle cx="160" cy="110" r="5" className="sx-ob-origin-dot" />
-        <circle cx={handleX} cy={handleY} r="16" className="sx-ob-handle-halo" />
-        <circle cx={handleX} cy={handleY} r="9" className="sx-ob-handle-dot" />
+        <circle cx={cx} cy={cy} r="5" className="sx-ob-origin-dot" />
+        <circle cx={handleX} cy={handleY} r="18" className="sx-ob-handle-halo" />
+        <circle cx={handleX} cy={handleY} r="9.5" className="sx-ob-handle-dot" />
       </svg>
-      <span className="sx-ob-demo-hint">Drag the dot up or down to tilt the line.</span>
     </div>
   )
 }
 
 /* ============================================================================
-   Scene 2: Live Question Checking Thinking ("Work It Out Yourself")
+   Scene 2: Live Question Checking Thinking
    ============================================================================ */
 function SceneCheckThinking({ onCorrect }: { onCorrect: () => void }) {
   const [picked, setPicked] = useState<number | null>(null)
@@ -1240,29 +1217,25 @@ function SceneCheckThinking({ onCorrect }: { onCorrect: () => void }) {
 
   return (
     <div className="sx-ob-demo-card">
-      <div className="sx-ob-demo-top">
-        <span className="sx-ob-demo-chip">Try One</span>
-        <span className="sx-ob-demo-hint">2 x 2 x 2</span>
-      </div>
-      <svg className="sx-ob-fork-svg" viewBox="0 0 300 72" aria-hidden="true">
-        <line x1="26" y1="36" x2="102" y2="18" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
-        <line x1="26" y1="36" x2="102" y2="54" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
-        <line x1="102" y1="18" x2="184" y2="10" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
-        <line x1="102" y1="18" x2="184" y2="26" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
-        <line x1="102" y1="54" x2="184" y2="46" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
-        <line x1="102" y1="54" x2="184" y2="62" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
-        {[10, 26, 46, 62].map(y => (
+      <svg className="sx-ob-fork-svg" viewBox="0 0 320 84" aria-hidden="true">
+        <line x1="28" y1="42" x2="112" y2="21" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
+        <line x1="28" y1="42" x2="112" y2="63" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
+        <line x1="112" y1="21" x2="202" y2="12" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
+        <line x1="112" y1="21" x2="202" y2="30" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
+        <line x1="112" y1="63" x2="202" y2="54" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
+        <line x1="112" y1="63" x2="202" y2="72" className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
+        {[12, 30, 54, 72].map(y => (
           <g key={y}>
-            <line x1="184" y1={y} x2="274" y2={y - 4} className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
-            <line x1="184" y1={y} x2="274" y2={y + 4} className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
-            <circle cx="274" cy={y - 4} r="3.5" className={`sx-ob-fork-node${picked === 8 ? ' is-lit' : ''}`} />
-            <circle cx="274" cy={y + 4} r="3.5" className={`sx-ob-fork-node${picked === 8 ? ' is-lit' : ''}`} />
+            <line x1="202" y1={y} x2="294" y2={y - 5} className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
+            <line x1="202" y1={y} x2="294" y2={y + 5} className={`sx-ob-fork-edge${picked === 8 ? ' is-lit' : ''}`} />
+            <circle cx="294" cy={y - 5} r="4" className={`sx-ob-fork-node${picked === 8 ? ' is-lit' : ''}`} />
+            <circle cx="294" cy={y + 5} r="4" className={`sx-ob-fork-node${picked === 8 ? ' is-lit' : ''}`} />
           </g>
         ))}
-        <circle cx="26" cy="36" r="5" className="sx-ob-origin-dot" />
+        <circle cx="28" cy="42" r="5.5" className="sx-ob-origin-dot" />
       </svg>
       <p className="sx-ob-q-prompt">
-        Two gates each let you pick <strong>2</strong> paths, then one final fork has <strong>2</strong> more. How many routes in all?
+        Three choices, <strong>2</strong> paths each. How many routes?
       </p>
       <div className="sx-ob-q-choices">
         {choices.map(c => {
@@ -1281,19 +1254,17 @@ function SceneCheckThinking({ onCorrect }: { onCorrect: () => void }) {
           )
         })}
       </div>
-      <p className="sx-ob-q-feedback" role="status">
-        {picked === 8
-          ? 'Right: 2 x 2 x 2 = 8 routes.'
-          : picked !== null
-            ? 'Not quite: each choice doubles the routes before it.'
-            : 'Pick a number to check your thinking.'}
-      </p>
+      {picked !== null && (
+        <p className="sx-ob-q-feedback" role="status">
+          {picked === 8 ? '2 x 2 x 2 = 8 routes.' : 'Each choice doubles the routes.'}
+        </p>
+      )}
     </div>
   )
 }
 
 /* ============================================================================
-   Scene 3: Real Pixel Collector Card ("Earn Your Cards")
+   Scene 3: Real Pixel Collector Card (zero sparkle icon, clean 3D flip)
    ============================================================================ */
 function SceneEarnCard({ reduced, onFlip }: { reduced: boolean; onFlip: () => void }) {
   const { resolved } = useColorMode()
@@ -1305,6 +1276,7 @@ function SceneEarnCard({ reduced, onFlip }: { reduced: boolean; onFlip: () => vo
         type="button"
         className="sx-ob-card-flip-btn"
         aria-label="Flip collector card"
+        aria-pressed={flipped}
         onClick={() => {
           setFlipped(prev => !prev)
           onFlip()
@@ -1323,18 +1295,14 @@ function SceneEarnCard({ reduced, onFlip }: { reduced: boolean; onFlip: () => vo
               staticOnly={reduced}
               className="sx-ob-pixel-art"
             />
-            <span className="sx-ob-holo-shine" aria-hidden="true" />
           </div>
           <div className="sx-ob-holo-meta">
-            <span className="sx-ob-holo-tag">
-              <Sparkles size={12} strokeWidth={2.4} aria-hidden="true" />
-              Earned Card
-            </span>
+            <span className="sx-ob-holo-tag">Computing</span>
             <span className="sx-ob-holo-name">Circuits That Decide</span>
+            <span className="sx-ob-holo-sub">4 of 4 Lessons</span>
           </div>
         </m.div>
       </button>
-      <span className="sx-ob-demo-hint">Tap the card to turn it over.</span>
     </div>
   )
 }

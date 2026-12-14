@@ -131,12 +131,10 @@ export function AddClassSheet({
           : 'Add a Class'
 
   const description = confirmed
-    ? `Ready in ${confirmed.school.name}`
-    : mode === 'code'
-      ? 'Enter a class code from your teacher, or browse by school.'
-      : step === 'classes' && school
-        ? `${school.name} · ${grade}`
-        : undefined
+    ? confirmed.school.name
+    : step === 'classes' && school && mode === 'school'
+      ? `${school.name} · ${grade}`
+      : undefined
 
   return (
     <Sheet
@@ -210,10 +208,6 @@ export function AddClassSheet({
 
             {mode === 'code' && (
               <div className="sx-ac-code-step" data-testid="add-class-code-step">
-                <p className="sx-ac-help">
-                  Ask your teacher for the class code, then enter it below to preview the class before joining.
-                </p>
-
                 <label className="sx-ac-code-box">
                   <Hash size={18} strokeWidth={2.3} className="sx-ob-search-icon" aria-hidden="true" />
                   <input
@@ -238,7 +232,7 @@ export function AddClassSheet({
                 </label>
 
                 <div className="sx-ac-sample-codes">
-                  <span className="sx-ac-sample-label">Try a demo code:</span>
+                  <span className="sx-ac-sample-label">Demo codes</span>
                   {QUICK_DEMO_CODES.map(sample => (
                     <button
                       key={sample}

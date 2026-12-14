@@ -290,7 +290,7 @@ describe('Settings, Courses (/settings/courses)', () => {
     expect(screen.queryByTestId('extension-row-curves-local')).toBeNull()
   })
 
-  it('reorders installed lessons with Move Up and Move Down and persists the order', () => {
+  it('reorders installed lessons by dragging or with Move Up and Move Down inside the row menu, and persists the order', () => {
     openSettings('/settings/courses')
     fireEvent.click(screen.getByTestId('settings-get-starters'))
 
@@ -303,14 +303,27 @@ describe('Settings, Courses (/settings/courses)', () => {
     expect(before.length).toBe(3)
     const first = before[0]!
     const second = before[1]!
+    const third = before[2]!
 
+    // Keyboard Move Down inside the expanded row menu
+    fireEvent.click(screen.getByTestId(`extension-open-${first}`))
     fireEvent.click(screen.getByTestId(`installed-move-down-${first}`))
     expect(rowIds().slice(0, 2)).toEqual([second, first])
+
+    // Drag to reorder using the row drag handle
+    const dragRow = screen.getByTestId(`extension-row-${third}`)
+    const targetRow = screen.getByTestId(`extension-row-${second}`)
+    expect(screen.getByTestId(`installed-drag-${third}`)).toBeTruthy()
+    fireEvent.dragStart(dragRow)
+    fireEvent.dragOver(targetRow)
+    fireEvent.drop(targetRow)
+    fireEvent.dragEnd(dragRow)
+    expect(rowIds()[0]).toBe(third)
 
     // Order survives reload
     cleanup()
     openSettings('/settings/courses')
-    expect(rowIds().slice(0, 2)).toEqual([second, first])
+    expect(rowIds()[0]).toBe(third)
   })
 })
 
