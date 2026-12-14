@@ -305,14 +305,18 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    // Empty state has no Next Up, offers Add a Lesson and Join Your School, and shows empty progress intentionally.
+    // A new account with nothing (designer-o.md 3.2): one tile, Join Your School (Recommended) and Pick Some Lessons.
+    // No Next Up, no empty ring, no sample shelf.
     expect(screen.queryByTestId('home-lead')).toBeNull()
     expect(screen.queryByTestId('home-next-up')).toBeNull()
     expect(screen.getByTestId('home-first-step')).toBeTruthy()
-    expect(screen.getByTestId('home-first-step-add').textContent).toContain('Add a Lesson')
+    expect(screen.getByTestId('home-first-step-add').textContent).toContain('Pick Some Lessons')
     expect(screen.getByTestId('home-first-step-join').textContent).toContain('Join Your School')
+    expect(screen.getByTestId('home-first-step-join').textContent).toContain('Recommended')
+    expect(screen.getByTestId('home-greeting').textContent).toBe('Welcome, Ada')
     expect(screen.queryByTestId('home-try-next')).toBeNull()
-    expect(screen.getByTestId('home-stats-island')).toBeTruthy()
+    expect(screen.queryByTestId('home-stats-island')).toBeNull()
+    expect(screen.queryByTestId('home-starter-row')).toBeNull()
   })
 
   it('renders loading shapes with spoken status and transitions to failure after 8 seconds', () => {
@@ -342,7 +346,7 @@ describe('Home Section 7 states render exact required words', () => {
       vi.advanceTimersByTime(8050)
     })
 
-    expect(screen.getByText("Your Courses didn't load")).toBeTruthy()
+    expect(screen.getByText("Your Lessons Didn't Load")).toBeTruthy()
     expect(
       screen.getByText('Nothing is lost. They are still saved on this device.'),
     ).toBeTruthy()
@@ -381,7 +385,7 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByText("This course didn't load")).toBeTruthy()
+    expect(screen.getByText("This Lesson Didn't Load")).toBeTruthy()
     expect(screen.getByText('Your progress in it is safe.')).toBeTruthy()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Try Again')
     expect(screen.getByTestId('plain-letter-cover').textContent).toBe('B')

@@ -98,8 +98,14 @@ describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Installed 
     expect(within(bar).getByTestId('installed-course-tab')).toBeTruthy()
     expect(within(bar).getByTestId('installed-bubble').getAttribute('data-behind')).toBe('true')
 
-    // Navigating back to Home retracts Installed's pop-out tab cleanly
+    // R10: going Home keeps the lesson bubble in Installed until its × is pressed
     fireEvent.click(within(bar).getByRole('link', { name: 'Home' }))
+    expect(within(bar).getByRole('link', { name: 'Home' }).getAttribute('data-active')).toBe('true')
+    expect(within(bar).getByTestId('installed-course-tab')).toBeTruthy()
+
+    // × closes it where you are: Home stays, the bubble slides shut
+    fireEvent.click(within(bar).getByTestId('installed-course-close'))
+    expect(within(bar).getByTestId('installed-course-tab').getAttribute('data-leaving')).toBe('true')
     expect(within(bar).getByRole('link', { name: 'Home' }).getAttribute('data-active')).toBe('true')
   })
 })
