@@ -9,6 +9,7 @@ import {
   SITE_COURSES_EVENT,
   readAllCourseProgress,
   readInstalledExtensions,
+  readInstalledOrder,
   readLeftLibrary,
 } from './deviceStore'
 import {
@@ -20,6 +21,7 @@ import {
 } from './samples'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
 import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
+import { isDevEmptyCoursesActive } from '../core/dev/devStateFlags'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
 import { realCourses } from './realCourses'
 
@@ -56,6 +58,7 @@ export function setSamplesEnabledForTest(value: boolean | null): void {
 export function areSamplesEnabled(override?: boolean): boolean {
   if (override !== undefined) return override
   if (samplesFlagOverrideForTest !== null) return samplesFlagOverrideForTest
+  if (isDevEmptyCoursesActive()) return false
   return isDemoActive()
 }
 
@@ -175,7 +178,20 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
     }
   }
 
-  const courses = Array.from(coursesById.values())
+  const rawCourses = Array.from(coursesById.values())
+  const customOrder = readInstalledOrder()
+  const orderRank = new Map(customOrder.map((id, idx) => [id, idx]))
+  const courses =
+    customOrder.length === 0
+      ? rawCourses
+      : [...rawCourses].sort((a, b) => {
+          const ra = orderRank.get(a.id)
+          const rb = orderRank.get(b.id)
+          if (ra !== undefined && rb !== undefined) return ra - rb
+          if (ra !== undefined) return -1
+          if (rb !== undefined) return 1
+          return 0
+        })
 
   const available: SiteCourse[] = []
   if (samplesEnabled) {

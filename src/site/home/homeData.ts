@@ -38,7 +38,6 @@ export type HomeLeadChoice =
   | {
       kind: 'state'
       variant:
-        | 'all-finished-with-try-next'
         | 'all-finished-none'
         | 'empty-library'
         | 'load-error'
@@ -129,106 +128,62 @@ export function isCourseInProgress(course: HomeCourseItem): boolean {
   return course.completedLessons > 0 || course.hasOpenedLesson
 }
 
+/**
+ * Home's one decision (EXPERIENCE.md section 7):
+ * - Next Up (the lead) is the one thing to do next: the first unfinished course
+ *   of your classes, in your class order, then your own courses.
+ * - Try Next (the row) is only what you installed and have not started. It is
+ *   never filled with courses you do not have.
+ * - Nothing installed and no class: the required first step ('empty-library').
+ */
 export function buildHomeViewModel(input: {
   libraryCourses: readonly HomeCourseItem[]
-  tryNextCourses: readonly HomeCourseItem[]
+  /** Courses of your classes, in class order (pinned classes first). */
+  classCourses?: readonly HomeCourseItem[]
   offline: boolean
-  tryNextFailed?: boolean
   loadError?: boolean
 }): HomeViewModel {
-  const { libraryCourses, tryNextCourses, offline, tryNextFailed = false, loadError = false } = input
+  const { libraryCourses, classCourses = [], offline, loadError = false } = input
 
   if (loadError) {
-    return {
-      lead: { kind: 'state', variant: 'load-error' },
-      ...rowOf('try-next', []),
-    }
+    return { lead: { kind: 'state', variant: 'load-error' }, ...rowOf('try-next', []) }
   }
 
-  const onOffer = offline || tryNextFailed ? [] : tryNextCourses
-
-  if (libraryCourses.length === 0) {
-    // Nothing saved yet: lead with the first course on offer, so a visitor can try a lesson straight away.
-    const [offer, ...rest] = onOffer
-    if (offer) {
-      return {
-        lead: { kind: 'lesson', course: offer, verb: 'Start', unavailableOffline: false, loadError: false },
-        ...rowOf('try-next', rest),
-      }
-    }
-    return {
-      lead: { kind: 'state', variant: 'empty-library' },
-      ...rowOf('try-next', onOffer),
-    }
-  }
+  const usable = (c: HomeCourseItem) => !(offline && c.needsConnection)
 
   const inProgress = libraryCourses
     .filter(isCourseInProgress)
     .sort((a, b) => b.lastOpenedAt - a.lastOpenedAt || b.installedAt - a.installedAt)
-
   const notStarted = libraryCourses
     .filter(c => !isCourseFinished(c) && !isCourseInProgress(c))
     .sort((a, b) => b.installedAt - a.installedAt)
 
-  const allFinished = inProgress.length === 0 && notStarted.length === 0
-  if (allFinished) {
-    return {
-      lead: {
-        kind: 'state',
-        variant:
-          onOffer.length > 0 ? 'all-finished-with-try-next' : 'all-finished-none',
-      },
-      ...rowOf('try-next', onOffer),
-    }
+  const classLead = classCourses.find(c => !isCourseFinished(c) && usable(c)) ?? null
+
+  if (!classLead && libraryCourses.length === 0) {
+    return { lead: { kind: 'state', variant: 'empty-library' }, ...rowOf('try-next', []) }
   }
 
-  let leadCourse: HomeCourseItem | null = null
-  let leadVerb: 'Continue' | 'Start' = 'Continue'
+  let leadCourse: HomeCourseItem | null = classLead
   let unavailableOffline = false
-
-  if (inProgress.length > 0) {
-    const usableInProgress = offline
-      ? inProgress.find(c => !c.needsConnection)
-      : inProgress[0]
-    if (usableInProgress) {
-      leadCourse = usableInProgress
-      leadVerb = 'Continue'
-    } else {
-      const usableNotStarted = offline ? notStarted.find(c => !c.needsConnection) : undefined
-      if (usableNotStarted) {
-        leadCourse = usableNotStarted
-        leadVerb = 'Start'
-      } else {
-        leadCourse = inProgress[0]!
-        leadVerb = 'Continue'
-        unavailableOffline = true
+  if (!leadCourse) {
+    leadCourse = inProgress.find(usable) ?? notStarted.find(usable) ?? null
+    if (!leadCourse) {
+      const waiting = inProgress[0] ?? notStarted[0]
+      if (!waiting) {
+        return { lead: { kind: 'state', variant: 'all-finished-none' }, ...rowOf('try-next', []) }
       }
-    }
-  } else {
-    const usableNotStarted = offline
-      ? notStarted.find(c => !c.needsConnection)
-      : notStarted[0]
-    if (usableNotStarted) {
-      leadCourse = usableNotStarted
-      leadVerb = 'Start'
-    } else {
-      leadCourse = notStarted[0]!
-      leadVerb = 'Start'
+      leadCourse = waiting
       unavailableOffline = true
     }
   }
 
-  // One row, not two half-empty ones: what is under way first, then what is waiting.
-  const others = [...inProgress, ...notStarted].filter(c => c.id !== leadCourse!.id)
+  const lead = leadCourse
+  const verb: 'Continue' | 'Start' = isCourseInProgress(lead) ? 'Continue' : 'Start'
+  const tryNext = notStarted.filter(c => c.id !== lead.id)
 
   return {
-    lead: {
-      kind: 'lesson',
-      course: leadCourse!,
-      verb: leadVerb,
-      unavailableOffline,
-      loadError: Boolean(leadCourse!.loadFailed),
-    },
-    ...(others.length > 0 ? rowOf('next-up', others) : rowOf('try-next', onOffer)),
+    lead: { kind: 'lesson', course: lead, verb, unavailableOffline, loadError: Boolean(lead.loadFailed) },
+    ...rowOf('try-next', tryNext),
   }
 }

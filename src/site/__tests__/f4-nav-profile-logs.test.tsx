@@ -82,16 +82,21 @@ describe('F4 item 1: Desktop tab nav sliding pill stays inside the active tab af
     expect(screen.getByTestId('page-course')).toBeTruthy()
     expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
 
-    // Return to Library via nav tab -> course tab unmounts and capsule temporarily resets data-ready so pill snaps instead of gliding from outside
+    // Return to Library via the nav tab: the lesson bubble stays (AGREED.md R10) and the pill moves onto Library
     const libraryTab = nav.querySelector<HTMLElement>('[data-nav-tab="library"]')!
     fireEvent.click(libraryTab)
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(nav.querySelector('[data-nav-tab="course"]')).toBeNull()
-    expect(nav.getAttribute('data-ready')).toBeNull()
+    expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
+    expect(libraryTab.getAttribute('data-active')).toBe('true')
 
     const pillAfter = within(nav).getByTestId('active-tab-pill')
     expect(pillAfter.getAttribute('data-place')).toBe('measured')
     expect(pillAfter.style.transform).toBe('translateX(0px)')
+
+    // Its × closes it; the pill stays on Library
+    fireEvent.click(within(nav).getByTestId('course-tab-close'))
+    expect(screen.getByTestId('page-library')).toBeTruthy()
+    expect(libraryTab.getAttribute('data-active')).toBe('true')
   })
 })
 
@@ -171,9 +176,10 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()
 
     // Account: where it is kept, this device, and each course's saved progress.
-    fireEvent.click(tabs.getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
     expect(screen.getByTestId('profile-sync-line')).toBeTruthy()
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
+    act(() => loc.navigate('/profile/statistics'))
     expect(screen.getByTestId('profile-saved-course-profile-test-course').textContent).toContain(
       'Linear Algebra1 of 2 lessons finished',
     )
@@ -195,7 +201,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
   it('lists a course that left the Library under Saved on this device and opens it', () => {
     setSamplesEnabledForTest(true)
     markLeftLibrary('sample-boolean-circuits')
-    const loc = memoryLocation({ path: '/profile/account', record: true })
+    const loc = memoryLocation({ path: '/profile/statistics', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={true} />)
 
     const row = screen.getByTestId('profile-saved-course-sample-boolean-circuits')

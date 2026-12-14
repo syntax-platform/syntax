@@ -14,7 +14,7 @@ function prefersReducedMotion(): boolean {
 }
 
 /** A phone, or a desk window too low for the large Sema (home.css, the fit). */
-const SMALL_SEMA = '(max-width: 639px), (min-width: 1024px) and (max-height: 799px)'
+const SMALL_SEMA = '(max-width: 639px), (min-width: 1024px) and (max-height: 849px)'
 
 function isSmallViewport(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
@@ -80,7 +80,7 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
   useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
   const [pausedForReduced, setPausedForReduced] = useState(false)
 
-  const resolvedSize = size ?? (small ? 64 : 88)
+  const resolvedSize = size ?? (small ? 58 : 76)
 
   const restingLook: SemaLookPoint = lookingAtStateButton
     ? { x: 0.3, y: 0.3 }

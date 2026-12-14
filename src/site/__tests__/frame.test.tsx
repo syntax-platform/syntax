@@ -282,13 +282,16 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
     expect(screen.getByTestId('site-frame-fullscreen')).toBeTruthy()
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
     expect(screen.queryByTestId('desktop-bar')).toBeNull()
-    expect(screen.queryByTestId('phone-bottom-bar')).toBeNull()
+    // The phone bar stays mounted so it can slide away, hidden and out of reach (AGREED.md section 6)
+    const dock = screen.getByTestId('phone-bottom-bar')
+    expect(dock.getAttribute('data-hidden')).toBe('true')
+    expect(dock.hasAttribute('inert')).toBe(true)
   })
 
   it('shows Not here page inside the frame for unknown routes', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { hook } = memoryLocation({ path: '/no-such-page' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     expect(screen.getByTestId('desktop-bar')).toBeTruthy()
     expect(screen.getByTestId('page-not-here')).toBeTruthy()

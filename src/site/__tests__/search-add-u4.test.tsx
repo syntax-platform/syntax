@@ -14,7 +14,7 @@ import {
 } from '../search/searchModel'
 import { resetPartsRegistry } from '../slots/registry'
 import { TARGETS } from '../slots/targets'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import type { LibraryCourse } from '../library/libraryModel'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {

@@ -198,16 +198,19 @@ export interface MenuItemProps {
   disabled?: boolean
   onSelect: () => void
   testId?: string
+  /** A row that removes or leaves something reads in the danger colour. */
+  danger?: boolean
   children: ReactNode
 }
 
-export function MenuItem({ icon, hint, disabled, onSelect, testId, children }: MenuItemProps) {
+export function MenuItem({ icon, hint, disabled, onSelect, testId, danger = false, children }: MenuItemProps) {
   return (
     <button
       type="button"
       role="menuitem"
       disabled={disabled}
       className="sx-menu-item"
+      data-tone={danger ? 'danger' : undefined}
       data-testid={testId}
       onClick={() => {
         if (!disabled) onSelect()
