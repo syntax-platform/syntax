@@ -31,7 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  leaveDemo('test-cleanup')
+  leaveDemo('test')
   resetLibraryDemoForTest()
   vi.restoreAllMocks()
 })
