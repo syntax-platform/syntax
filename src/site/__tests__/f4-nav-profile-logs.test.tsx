@@ -171,9 +171,10 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()
 
     // Account: where it is kept, this device, and each course's saved progress.
-    fireEvent.click(tabs.getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
     expect(screen.getByTestId('profile-sync-line')).toBeTruthy()
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
+    act(() => loc.navigate('/profile/statistics'))
     expect(screen.getByTestId('profile-saved-course-profile-test-course').textContent).toContain(
       'Linear Algebra1 of 2 lessons finished',
     )
@@ -195,7 +196,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
   it('lists a course that left the Library under Saved on this device and opens it', () => {
     setSamplesEnabledForTest(true)
     markLeftLibrary('sample-boolean-circuits')
-    const loc = memoryLocation({ path: '/profile/account', record: true })
+    const loc = memoryLocation({ path: '/profile/statistics', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={true} />)
 
     const row = screen.getByTestId('profile-saved-course-sample-boolean-circuits')

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   createRingCells,
@@ -209,13 +209,14 @@ describe('the identity piece and its main button', () => {
     expect(within(screen.getByTestId('profile-identity')).queryByRole('button')).toBeNull()
     expect(screen.queryByTestId('profile-leave-demo')).toBeNull()
 
-    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
     const leave = screen.getByTestId('profile-leave-demo')
     expect(screen.getByTestId('profile-account-actions').contains(leave)).toBe(true)
-    expect(screen.getByTestId('profile-status').textContent).toContain('Demo Account')
+    expect(screen.getByTestId('account-window-status').textContent).toContain('Demo Account')
     act(() => {
       fireEvent.click(leave)
     })
-    expect(isDemoActive()).toBe(false)
+    // The account closes once the line has run round the picture.
+    await waitFor(() => expect(isDemoActive()).toBe(false))
   })
 })

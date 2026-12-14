@@ -108,6 +108,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
       'profile-activity-island',
       'profile-chart-pair',
       'profile-by-course',
+      'profile-saved',
     ])
     // Each course says how far into it you are, furthest first.
     const shares = Array.from(screen.getByTestId('profile-by-course').querySelectorAll('.sx-pt-course-count')).map(el => {
@@ -120,24 +121,22 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
 
     // Pressing a tab changes the address.
     const tabs = within(screen.getByTestId('profile-tabs'))
-    fireEvent.click(tabs.getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
     expect(loc.history?.at(-1)).toBe('/profile/account')
-    // Account: Your Account beside This Device, then Saved Progress, then Delete Everything alone.
-    const account = screen.getByTestId('profile-tab-account').querySelector('.sx-pt-stack')!
-    const pair = account.querySelector('.sx-pt-account')!
-    expect(Array.from(pair.children).map(el => el.getAttribute('data-testid'))).toEqual([
-      'profile-account',
-      'profile-storage-section',
-    ])
-    expect(Array.from(account.children).slice(1).map(el => el.getAttribute('data-testid'))).toEqual([
-      'profile-saved',
-      'profile-danger-zone',
-    ])
-    expect(screen.getByTestId('profile-saved').contains(screen.getByTestId('profile-open-extensions'))).toBe(true)
-    // Every button on the tab is a raised key.
-    const buttons = Array.from(account.querySelectorAll('button'))
-    expect(buttons.length).toBeGreaterThan(3)
+    // Account is a window over Overview (EXPERIENCE.md 7b): name, picture, sign-in details, Sign Out,
+    // then This Device and Delete Everything.
+    const account = screen.getByTestId('account-window')
+    expect(screen.getByTestId('profile-tab-overview')).toBeTruthy()
+    for (const id of ['account-window-name', 'account-window-picture', 'profile-sync-line', 'profile-account-actions', 'profile-storage-section', 'profile-danger-zone']) {
+      expect(account.contains(screen.getByTestId(id))).toBe(true)
+    }
+    // Every button in the window is a raised key.
+    const buttons = Array.from(account.querySelectorAll('.sx-aw button'))
+    expect(buttons.length).toBeGreaterThan(2)
     expect(buttons.every(el => el.classList.contains('sx-key'))).toBe(true)
+    // Saved Progress lives with the numbers, in Statistics.
+    act(() => loc.navigate('/profile/statistics'))
+    expect(screen.getByTestId('profile-saved').contains(screen.getByTestId('profile-open-extensions'))).toBe(true)
 
     // A new address (the browser's Back, a link) moves the tab with it.
     act(() => loc.navigate('/profile/statistics'))
@@ -148,12 +147,13 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
   }, 15000)
 
   it('each tab has one address, and only those addresses are Profile', () => {
-    expect(PROFILE_TABS.map(profilePath)).toEqual(['/profile', '/profile/statistics', '/profile/account'])
+    expect(PROFILE_TABS.map(profilePath)).toEqual(['/profile', '/profile/classes', '/profile/statistics', '/profile/account'])
     expect(profileTabOf('/profile')).toBe('overview')
     expect(profileTabOf('/profile/')).toBe('overview')
     expect(profileTabOf('/profile/account?x=1')).toBe('account')
     expect(profileTabOf('/profile/overview')).toBeNull()
-    expect(profileTabOf('/profile/classes')).toBeNull()
+    expect(profileTabOf('/profile/classes')).toBe('classes')
+    expect(profileTabOf('/profile/settings')).toBeNull()
     expect(profileTabOf('/profiles')).toBeNull()
     expect(parseSiteRoute('/profile/statistics').pageKey).toBe('profile')
   })
@@ -169,8 +169,8 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(phoneRings).toBeLessThanOrEqual(480)
     expect(within(screen.getByTestId('profile-tabs')).getAllByRole('button').map(el => el.textContent)).toEqual([
       'Overview',
+      'Classes',
       'Statistics',
-      'Account',
     ])
   }, 15000)
 
@@ -337,12 +337,12 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     fireEvent.click(remove)
     const confirmation = screen.getByRole('dialog', { name: 'Delete account data?' })
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Delete account data?' })).toBeNull()
     expect(document.activeElement).toBe(remove)
   })
 
   it('Saved Progress lists what each course has saved, and leads to Courses and Tools', () => {
-    const locEmpty = memoryLocation({ path: '/profile/account', record: true })
+    const locEmpty = memoryLocation({ path: '/profile/statistics', record: true })
     const { unmount } = render(
       <SiteApp channelOverride="stable" routerHook={locEmpty.hook} samplesOverride={false} />,
     )
@@ -366,7 +366,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     })
     markCourseLessonFinished('saved-geo', 'sg-1', 2)
 
-    const loc = memoryLocation({ path: '/profile/account', record: true })
+    const loc = memoryLocation({ path: '/profile/statistics', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
     const row = screen.getByTestId('profile-saved-course-saved-geo')
     expect(row.textContent).toContain('Paused Geometry1 of 2 lessons finished')
