@@ -92,6 +92,8 @@ const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage'
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
+const SchoolPage = lazyPage('School', () => import('./school/SchoolPage').then(mod => mod.SchoolPage))
+const ClassPage = lazyPage('Class', () => import('./school/ClassPage').then(mod => mod.ClassPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage, CreateApp] as const
 
 const MemoHomePage = memo(HomePage)
@@ -985,19 +987,23 @@ function SiteAppInner({
 
               <Route path="/school/:schoolId">
                 {params => (
-                  <div data-testid="page-school-placeholder" style={{ padding: '24px 0' }}>
-                    <h1>{route.screenTitle}</h1>
-                    <p>School classes for {params.schoolId}</p>
-                  </div>
+                  <SchoolPage
+                    schoolId={decodeURIComponent(params.schoolId)}
+                    showSema={prefs.showSema}
+                    onNavigate={navigate}
+                    onNotice={msg => pushNotice(msg)}
+                  />
                 )}
               </Route>
 
               <Route path="/school/:schoolId/class/:classId">
                 {params => (
-                  <div data-testid="page-class-placeholder" style={{ padding: '24px 0' }}>
-                    <h1>{route.screenTitle}</h1>
-                    <p>Class {params.classId}</p>
-                  </div>
+                  <ClassPage
+                    schoolId={decodeURIComponent(params.schoolId)}
+                    classId={decodeURIComponent(params.classId)}
+                    onNavigate={navigate}
+                    onNotice={msg => pushNotice(msg)}
+                  />
                 )}
               </Route>
 

@@ -1,0 +1,1042 @@
+.hc-shell {
+  --rx: 0deg;
+  --ry: 0deg;
+  --spin: 0deg;
+  --flip: 0deg;
+  --sx: 0%;
+  --sy: 0%;
+  --gx: 0%;
+  --gy: 0%;
+  --o: 0;
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  perspective: 960px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.hc-shell:focus-visible .hc-face {
+  outline: 2.5px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+.hc-shell.is-hero {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  perspective: 1350px;
+  cursor: pointer;
+}
+
+.hc-shell.is-compact {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* Spring-driven --flip guarantees silky Front -> Back AND Back -> Front animation! */
+.hc-rotator {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(calc(var(--spin) + var(--flip) + var(--ry)));
+  will-change: transform;
+}
+
+.hc-shell.is-locked-rattle .hc-rotator {
+  animation: hc-card-rattle 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes hc-card-rattle {
+  0% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+  18% { transform: translate3d(-3.5px, 1px, 0) rotateZ(-1.4deg) scale(0.985); }
+  38% { transform: translate3d(3.5px, 1px, 0) rotateZ(1.3deg) scale(0.988); }
+  58% { transform: translate3d(-2px, 0, 0) rotateZ(-0.8deg) scale(0.994); }
+  78% { transform: translate3d(1.5px, 0, 0) rotateZ(0.4deg) scale(0.998); }
+  100% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+}
+
+/* Keep overflow off .hc-face so preserve-3d and backface-visibility stay rock-solid in every browser! */
+.hc-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.hc-front {
+  transform: rotateY(0deg) translateZ(0.5px);
+}
+
+.hc-shell.is-hero .hc-face {
+  border-radius: 22px;
+}
+
+.hc-shell.is-compact .hc-face {
+  border-radius: 12px;
+}
+
+.hc-face-clip {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+}
+
+.hc-shell.is-hero .hc-face-clip {
+  border-radius: 14px;
+}
+
+.hc-shell.is-compact .hc-face-clip {
+  border-radius: 8px;
+}
+
+/* ================= PURE-GPU ROTATING RARITY EDGE SHIMMER ================= */
+.hc-edge-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hc-edge-beam {
+  position: absolute;
+  left: -55%;
+  top: -55%;
+  width: 210%;
+  height: 210%;
+  will-change: transform;
+}
+
+/* Tier 2 - Foil Rare: Cool iridescent silver-cyan-lilac prism beam circling the outer frame */
+.hc-shell.is-ed-cosmos .hc-edge-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(130, 232, 255, 0.85) 38deg,
+    rgba(255, 255, 255, 0.98) 54deg,
+    rgba(218, 152, 255, 0.88) 76deg,
+    transparent 125deg,
+    transparent 180deg,
+    rgba(118, 224, 255, 0.78) 216deg,
+    rgba(255, 240, 255, 0.95) 236deg,
+    rgba(156, 178, 255, 0.82) 262deg,
+    transparent 310deg
+  );
+  animation: hc-edge-orbit 5.4s linear infinite;
+}
+
+/* Tier 3 - Secret Gold: Blazing dual-opposite 24k molten gold & diamond-white edge beams */
+.hc-shell.is-ed-gold .hc-edge-beam,
+.hc-edge-shimmer.is-back .hc-edge-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(255, 198, 56, 0.92) 28deg,
+    rgba(255, 252, 224, 1) 46deg,
+    rgba(255, 214, 92, 0.95) 66deg,
+    rgba(156, 238, 255, 0.65) 84deg,
+    transparent 128deg,
+    transparent 180deg,
+    rgba(255, 192, 48, 0.9) 210deg,
+    rgba(255, 254, 236, 1) 232deg,
+    rgba(255, 210, 76, 0.92) 256deg,
+    transparent 304deg
+  );
+  animation: hc-edge-orbit 4.2s linear infinite;
+}
+
+.hc-shell.is-compact .hc-edge-beam {
+  animation-duration: 6.4s;
+}
+
+@keyframes hc-edge-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Subtle engraved golden inner corner flourishes on Secret Gold */
+.hc-gold-corners {
+  position: absolute;
+  inset: 2.2cqw;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.hc-gc {
+  position: absolute;
+  width: 3.4cqw;
+  height: 3.4cqw;
+  border-color: rgba(255, 228, 136, 0.45);
+  border-style: solid;
+  border-width: 0;
+}
+
+.hc-gc.is-tl { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; border-top-left-radius: 2px; }
+.hc-gc.is-tr { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; border-top-right-radius: 2px; }
+.hc-gc.is-bl { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; border-bottom-left-radius: 2px; }
+.hc-gc.is-br { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; border-bottom-right-radius: 2px; }
+
+/* ================= OUTER COLLECTOR FRAMES (3 ESCALATING RARITY TIERS) ================= */
+
+/* Tier 1 - Earned: Brushed Silver-White Frame + Subject-Tinted Cardstock */
+.hc-shell.is-unlocked .hc-front {
+  --rim-a: #f2f5fb;
+  --rim-b: #bcc7d8;
+  --rim-c: #ffffff;
+  --rim-d: #8f9cb2;
+  --card-side: color-mix(in oklab, var(--course-l) 46%, #141926);
+
+  padding: 6px;
+  background: linear-gradient(
+    135deg,
+    var(--rim-a) 0%,
+    var(--rim-b) 30%,
+    var(--rim-c) 52%,
+    var(--rim-d) 78%,
+    var(--rim-a) 100%
+  );
+  box-shadow:
+    0 4px 0 var(--card-side),
+    0 14px 28px -14px rgba(12, 16, 28, 0.36),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.72);
+  transition: box-shadow 260ms ease;
+}
+
+/* Tier 2 - Foil Rare: Iridescent Prism-Titanium Frame + Luminous Outer Aura */
+.hc-shell.is-ed-cosmos .hc-front {
+  --rim-a: #e2eeff;
+  --rim-b: #7a8cd0;
+  --rim-c: #f8ddff;
+  --rim-d: #3c4982;
+  --card-side: color-mix(in oklab, var(--course-l) 44%, #0b0e1c);
+  box-shadow:
+    0 4px 0 var(--card-side),
+    0 0 14px -4px color-mix(in oklab, var(--course-d) 55%, #a8e4ff),
+    0 16px 32px -14px rgba(14, 18, 44, 0.54),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.68);
+}
+
+.hc-shell.is-ed-cosmos:hover .hc-front,
+.hc-shell.is-ed-cosmos.is-hero .hc-front {
+  box-shadow:
+    0 0 24px -2px color-mix(in oklab, var(--course-d) 70%, #b4e8ff),
+    0 24px 48px -16px rgba(12, 18, 42, 0.62),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.78);
+}
+
+/* Tier 3 - Secret Gold: Sculpted 24k Gold Frame + Charged Warm Golden Aura */
+.hc-shell.is-ed-gold .hc-front {
+  --rim-a: #fff8d4;
+  --rim-b: #e6b73e;
+  --rim-c: #fff3b5;
+  --rim-d: #9a680a;
+  --card-side: #6c4605;
+  box-shadow:
+    0 4px 0 var(--card-side),
+    0 0 18px -4px rgba(246, 204, 86, 0.5),
+    0 18px 36px -12px rgba(154, 106, 14, 0.52),
+    inset 0 0 0 1.5px rgba(255, 249, 212, 0.88);
+}
+
+.hc-shell.is-ed-gold:hover .hc-front,
+.hc-shell.is-ed-gold.is-hero .hc-front {
+  box-shadow:
+    0 0 28px -2px rgba(255, 224, 114, 0.74),
+    0 28px 60px -14px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1.5px rgba(255, 250, 220, 0.94);
+}
+
+.hc-shell.is-hero.is-unlocked .hc-front {
+  padding: 9px;
+}
+
+.hc-shell.is-compact.is-unlocked .hc-front {
+  padding: 4px;
+  box-shadow:
+    0 8px 18px rgba(10, 14, 24, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+/* ================= UNIFIED CARD INTERIOR (PROPORTIONAL cqw UNITS!) ================= */
+.hc-card-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  padding: 3.6cqw 4.2cqw 3.2cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 2.1cqw;
+  overflow: hidden;
+
+  /* Tier 1 (Earned) default material: rich subject-tinted light cardstock */
+  background: linear-gradient(
+    162deg,
+    color-mix(in oklab, var(--course-l) 26%, #eef2fa) 0%,
+    color-mix(in oklab, var(--course-l) 38%, #d6dff2) 58%,
+    color-mix(in oklab, var(--course-l) 30%, #e4eaf7) 100%
+  );
+  color: #111626;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.56);
+}
+
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-card-body {
+  background: linear-gradient(
+    162deg,
+    color-mix(in oklab, var(--course-l) 40%, #191e2e) 0%,
+    color-mix(in oklab, var(--course-l) 28%, #111522) 100%
+  );
+  color: #f3f6fc;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+/* Tier 2 (Foil Rare): Deep lustrous jewel-metallic cardstock + crisp white ink */
+.hc-shell.is-ed-cosmos .hc-card-body {
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--course-l) 64%, #18203c) 0%,
+    color-mix(in oklab, var(--course-l) 46%, #0c1022) 55%,
+    color-mix(in oklab, var(--course-l) 58%, #121834) 100%
+  );
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+/* Tier 3 (Secret Gold): Velvet espresso-obsidian cardstock + warm champagne-gold ink */
+.hc-shell.is-ed-gold .hc-card-body {
+  background: linear-gradient(
+    162deg,
+    #2b210d 0%,
+    #181207 52%,
+    #241b09 100%
+  );
+  color: #fff6da;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 136, 0.36);
+}
+
+.hc-shell.is-hero .hc-card-body {
+  border-radius: 13px;
+}
+
+.hc-shell.is-compact .hc-card-body {
+  border-radius: 8px;
+}
+
+/* 1. Clean Top Header (no top-right badge or icon!) */
+.hc-head {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.hc-title {
+  font-size: 5.5cqw;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hc-shell.is-ed-cosmos .hc-title,
+.hc-shell.is-ed-gold .hc-title {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* 2. Sculpted Metallic 4:3 Pixel Art Window */
+.hc-bezel {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding: 1.1cqw;
+  border-radius: 4.2cqw;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(145, 160, 186, 0.45) 50%, rgba(255, 255, 255, 0.8));
+  box-shadow: 0 2px 8px rgba(10, 14, 28, 0.24);
+}
+
+.hc-bezel-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hc-bezel-beam {
+  position: absolute;
+  left: -50%;
+  top: -50%;
+  width: 200%;
+  height: 200%;
+  background: conic-gradient(
+    from 180deg,
+    transparent 0deg,
+    rgba(255, 252, 224, 0.96) 44deg,
+    rgba(255, 206, 74, 0.85) 80deg,
+    transparent 130deg,
+    transparent 210deg,
+    rgba(255, 250, 210, 0.92) 250deg,
+    transparent 310deg
+  );
+  animation: hc-edge-orbit 3.8s linear infinite reverse;
+  will-change: transform;
+}
+
+.hc-shell.is-ed-cosmos .hc-bezel {
+  background: linear-gradient(145deg, #ffffff, #88a4f0 48%, #f2d4ff 85%, #ffffff);
+  box-shadow:
+    0 2px 10px rgba(8, 12, 32, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.hc-shell.is-ed-gold .hc-bezel {
+  background: linear-gradient(145deg, #fff8cc, #c48814 48%, #ffea8e 82%, #fff8d4);
+  box-shadow:
+    0 3px 12px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 232, 148, 0.55);
+}
+
+.hc-window {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 3.1cqw;
+  overflow: hidden;
+  background-color: var(--course-l);
+}
+
+/* 3. Clean Architectural Hairline Caption (no synthetic gradient pill box) */
+.hc-meta-line {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35cqw 0.6cqw 1.6cqw;
+  border-bottom: 1px solid rgba(17, 19, 24, 0.14);
+  font-size: 3.35cqw;
+  line-height: 1.15;
+  letter-spacing: 0.015em;
+}
+
+.hc-meta-class {
+  font-weight: 700;
+  color: color-mix(in oklab, var(--course-l) 74%, #101524);
+}
+
+.hc-meta-subject {
+  font-weight: 500;
+  opacity: 0.68;
+}
+
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-meta-line {
+  border-bottom-color: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-meta-class {
+  color: color-mix(in oklab, var(--course-d) 55%, #ffffff);
+}
+
+.hc-shell.is-ed-cosmos .hc-meta-line {
+  border-bottom-color: rgba(212, 232, 255, 0.24);
+}
+
+.hc-shell.is-ed-cosmos .hc-meta-class {
+  color: #cfeaff;
+}
+
+.hc-shell.is-ed-cosmos .hc-meta-subject {
+  color: rgba(255, 255, 255, 0.72);
+  opacity: 1;
+}
+
+.hc-shell.is-ed-gold .hc-meta-line {
+  border-bottom-color: rgba(255, 224, 132, 0.3);
+}
+
+.hc-shell.is-ed-gold .hc-meta-class {
+  color: #ffe394;
+}
+
+.hc-shell.is-ed-gold .hc-meta-subject {
+  color: rgba(255, 238, 196, 0.74);
+  opacity: 1;
+}
+
+/* 4. Balanced Lower Concept Body (mathematically guaranteed to fit with zero clipping!) */
+.hc-concepts {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.2cqw;
+  padding: 0 0.6cqw;
+}
+
+.hc-concept {
+  display: flex;
+  align-items: flex-start;
+  gap: 2.6cqw;
+}
+
+.hc-concept.is-sep {
+  padding-top: 2.2cqw;
+  border-top: 1px solid rgba(17, 19, 24, 0.11);
+}
+
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-concept.is-sep,
+.hc-shell.is-ed-cosmos .hc-concept.is-sep {
+  border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+.hc-shell.is-ed-gold .hc-concept.is-sep {
+  border-top-color: rgba(255, 226, 138, 0.2);
+}
+
+.hc-concept-dot {
+  flex: 0 0 auto;
+  width: 2.2cqw;
+  height: 2.2cqw;
+  margin-top: 1.5cqw;
+  border-radius: 0.5cqw;
+  transform: rotate(45deg);
+  background-color: var(--course-l);
+}
+
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-concept-dot {
+  background-color: var(--course-d);
+}
+
+.hc-shell.is-ed-cosmos .hc-concept-dot {
+  background-color: #a8e4ff;
+  box-shadow: 0 0 6px rgba(168, 228, 255, 0.65);
+}
+
+.hc-shell.is-ed-gold .hc-concept-dot {
+  background-color: #f4cd68;
+  box-shadow: 0 0 6px rgba(244, 205, 104, 0.65);
+}
+
+.hc-concept-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5cqw;
+}
+
+.hc-concept-name {
+  font-size: 4.1cqw;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+
+.hc-concept-desc {
+  font-size: 3.35cqw;
+  line-height: 1.24;
+  opacity: 0.78;
+}
+
+/* On narrow cards (2-up phone & pocket miniatures), show crisp concept names only so text stays large with zero crowding! */
+@container (max-width: 190px) {
+  .hc-concept-desc {
+    display: none;
+  }
+  .hc-concept-name {
+    font-size: 5.4cqw;
+  }
+  .hc-concepts {
+    gap: 3.2cqw;
+  }
+  .hc-concept.is-sep {
+    padding-top: 3.2cqw;
+  }
+}
+
+.hc-shell.is-ed-gold .hc-concept-desc {
+  color: rgba(255, 240, 202, 0.8);
+  opacity: 1;
+}
+
+/* 5. Clean Engraved Collector Footer */
+.hc-foot {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding-top: 1.8cqw;
+  border-top: 1px solid rgba(17, 19, 24, 0.13);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 3.5cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  opacity: 0.76;
+}
+
+:root[data-theme='dark'] .hc-shell.is-ed-holo .hc-foot,
+.hc-shell.is-ed-cosmos .hc-foot {
+  border-top-color: rgba(255, 255, 255, 0.18);
+  opacity: 0.88;
+}
+
+.hc-shell.is-ed-gold .hc-foot {
+  border-top-color: rgba(255, 226, 138, 0.28);
+  color: #f6d57a;
+  opacity: 1;
+}
+
+.hc-foot-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.8cqw;
+}
+
+.hc-diamond {
+  width: 2cqw;
+  height: 2cqw;
+  background-color: #f4cd68;
+  transform: rotate(45deg);
+  display: inline-block;
+}
+
+.hc-diamond.is-prism {
+  background-color: #a6e4ff;
+}
+
+.hc-serial {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   ETCHED FOIL TEXTURE & PURE GPU TRANSFORM-ONLY SHIMMER (60-120FPS, ZERO LAG!)
+   ========================================================================== */
+.hc-foil-etch {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.24) 0px,
+      rgba(255, 255, 255, 0.24) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.16) 0px,
+      rgba(0, 0, 0, 0.16) 1px,
+      transparent 1px,
+      transparent 5px
+    );
+}
+
+.hc-shell.is-ed-gold .hc-foil-etch {
+  opacity: 0.22;
+}
+
+.hc-sheen-layer,
+.hc-lamp-layer {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  will-change: transform, opacity;
+}
+
+.hc-sheen-layer {
+  inset: -60%;
+  background: linear-gradient(
+    118deg,
+    transparent 24%,
+    rgba(255, 118, 154, 0.3) 36%,
+    rgba(255, 224, 110, 0.38) 44%,
+    rgba(110, 240, 200, 0.36) 50%,
+    rgba(118, 198, 255, 0.38) 56%,
+    rgba(216, 146, 255, 0.32) 64%,
+    transparent 76%
+  );
+  mix-blend-mode: color-dodge;
+  opacity: calc(0.18 + var(--o) * 0.44);
+  transform: translate3d(var(--sx), var(--sy), 0);
+}
+
+.hc-sheen-layer.is-window {
+  opacity: calc(0.14 + var(--o) * 0.34);
+}
+
+.hc-shell.is-ed-gold .hc-sheen-layer {
+  background: linear-gradient(
+    116deg,
+    transparent 22%,
+    rgba(255, 212, 86, 0.4) 36%,
+    rgba(255, 250, 208, 0.48) 46%,
+    rgba(130, 234, 255, 0.28) 54%,
+    rgba(255, 184, 72, 0.38) 64%,
+    transparent 78%
+  );
+  opacity: calc(0.22 + var(--o) * 0.4);
+}
+
+.hc-lamp-layer {
+  inset: -45%;
+  background: radial-gradient(
+    ellipse 48% 42% at 50% 50%,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.08) 44%,
+    transparent 72%
+  );
+  mix-blend-mode: overlay;
+  opacity: calc(var(--o) * 0.85);
+  transform: translate3d(var(--gx), var(--gy), 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hc-shell.is-ed-cosmos:not(:hover):not(.is-hero) .hc-sheen-layer,
+  .hc-shell.is-ed-gold:not(:hover):not(.is-hero) .hc-sheen-layer {
+    animation: hc-satin-drift 8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes hc-satin-drift {
+  0% { transform: translate3d(-22%, -10%, 0); }
+  100% { transform: translate3d(22%, 10%, 0); }
+}
+
+/* ================= QUIET SEALED LOCKED CARD (SAME CLEAN PROPORTIONS!) ================= */
+.hc-shell.is-locked .hc-front {
+  padding: 6px;
+  background-color: #e4e7ee;
+  box-shadow: 0 4px 0 #cfd4df;
+}
+
+:root[data-theme='dark'] .hc-shell.is-locked .hc-front {
+  background-color: #1c2028;
+  box-shadow: 0 4px 0 #0e1015;
+}
+
+.hc-shell.is-compact.is-locked .hc-front {
+  padding: 4px;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.16);
+}
+
+.hc-locked-body {
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  padding: 3.6cqw 4.2cqw 3.2cqw;
+  background-color: #eef0f5;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqw;
+}
+
+:root[data-theme='dark'] .hc-locked-body {
+  background-color: #161920;
+}
+
+.hc-shell.is-compact .hc-locked-body {
+  border-radius: 8px;
+}
+
+.hc-locked-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.hc-locked-title {
+  font-size: 5.3cqw;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #6b7282;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-theme='dark'] .hc-locked-title {
+  color: #8b93a6;
+}
+
+.hc-locked-window {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 3.6cqw;
+  background-color: #e2e5ec;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2cqw;
+  color: rgba(84, 92, 108, 0.56);
+  overflow: hidden;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+.hc-locked-window.is-revealed {
+  color: #3b4456;
+}
+
+:root[data-theme='dark'] .hc-locked-window {
+  background-color: #101319;
+  color: rgba(154, 164, 184, 0.46);
+}
+
+:root[data-theme='dark'] .hc-locked-window.is-revealed {
+  color: #cdd6e8;
+}
+
+.hc-padlock-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.hc-lock-ripple {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+}
+
+.hc-padlock-wrap.is-rattling .hc-lock-ripple {
+  animation: hc-lock-ring 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hc-lock-ring {
+  0% { opacity: 0.55; transform: scale(0.55); }
+  100% { opacity: 0; transform: scale(1.65); }
+}
+
+.hc-padlock-shackle {
+  transform-origin: 14px 12px;
+}
+
+.hc-padlock-body {
+  transform-origin: 14px 18px;
+}
+
+.hc-padlock-wrap.is-rattling .hc-padlock-shackle {
+  animation: hc-shackle-tug 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.hc-padlock-wrap.is-rattling .hc-padlock-body {
+  animation: hc-body-tug 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes hc-shackle-tug {
+  0% { transform: translateY(0) rotate(0deg); }
+  20% { transform: translateY(-2.2px) rotate(-8deg); }
+  42% { transform: translateY(-1.8px) rotate(9deg); }
+  65% { transform: translateY(-0.8px) rotate(-5deg); }
+  85% { transform: translateY(0) rotate(2deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes hc-body-tug {
+  0% { transform: rotate(0deg) scale(1); }
+  22% { transform: rotate(-6deg) scale(1.04); }
+  46% { transform: rotate(6deg) scale(1.02); }
+  70% { transform: rotate(-3deg) scale(1); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.hc-locked-whisper {
+  font-size: 3.3cqw;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 220ms ease, transform 220ms var(--sx-ease-out);
+  pointer-events: none;
+}
+
+.hc-locked-whisper.is-shown {
+  opacity: 0.85;
+  transform: translateY(0);
+}
+
+.hc-locked-foot {
+  margin-top: auto;
+  padding-top: 1.8cqw;
+  border-top: 1px solid rgba(17, 19, 24, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 3.5cqw;
+  font-weight: 600;
+  color: #8b93a4;
+}
+
+:root[data-theme='dark'] .hc-locked-foot {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.hc-locked-caption {
+  transition: color 200ms ease;
+}
+
+.hc-locked-caption.is-active {
+  color: var(--sx-ink);
+}
+
+/* ================= 3D-SHADED PIXEL-ART COLLECTOR CARD BACK ================= */
+.hc-back {
+  transform: rotateY(180deg) translateZ(0.5px);
+  padding: 7px;
+  background: linear-gradient(140deg, #fff4c4 0%, #c89624 38%, #ffe89e 68%, #8e620c 100%);
+  box-shadow:
+    0 36px 74px -18px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(255, 248, 212, 0.8);
+}
+
+.hc-shell.is-hero .hc-back {
+  padding: 9px;
+}
+
+.hc-back-canvas {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.hc-shell.is-hero .hc-back-canvas {
+  border-radius: 14px;
+}
+
+/* ==========================================================================
+   HERO POPOVER FLIP-OPEN MODAL
+   ========================================================================== */
+.hc-popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(10, 12, 18, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  animation: hc-fade-in 260ms ease both;
+}
+
+.hc-popover-backdrop.is-closing {
+  animation: hc-fade-out 360ms ease forwards;
+}
+
+@keyframes hc-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hc-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.hc-popover-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  perspective: 1400px;
+}
+
+.hc-popover-stage {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hc-popover-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--sx-radius-pill);
+  background: rgba(20, 23, 32, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.hc-popover-bar.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hc-pop-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--sx-radius-pill);
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.hc-pop-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
+}
+
+.hc-pop-btn.is-active {
+  background: #ffffff;
+  color: #12141a;
+}
+
+.hc-pop-btn.is-close {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.hc-pop-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
