@@ -80,7 +80,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(animated.querySelectorAll('.sx-lesson-step.is-next').length).toBe(1)
   })
 
-  it('C17/C72: Next Up is one list of up to 5 courses that ends with Add a Course', () => {
+  it('C17/C72 (v3): Next Up is the one lead, Try Next lists only courses not started, with no Add tile', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -90,9 +90,12 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
       />,
     )
 
-    const lane = screen.getByTestId('home-next-up').querySelector('.sx-home-up-list')
-    expect(lane?.querySelectorAll('[data-testid^="course-card-"]').length).toBe(4)
-    expect(lane?.lastElementChild?.querySelector('[data-testid="home-add-course"]')).toBeTruthy()
+    expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-next-up'))).toBe(true)
+    const row = screen.queryByTestId('home-try-next')
+    for (const name of row ? [...row.querySelectorAll('.sx-course-card-meta')].map(el => el.textContent) : []) {
+      expect(name).not.toMatch(/^Lesson \d+ of/)
+    }
+    expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 
   it('CourseCover animates progress fill via compositor transform scaleX', () => {

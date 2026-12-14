@@ -1,0 +1,743 @@
+/* ==========================================================================
+   Accolades: Wide Collector Sheet, Bigger Class Pockets & 320px Carousel
+   Pure transform + opacity animations (N41). No decorative gradients.
+   ========================================================================== */
+
+/* --- Shared R6 Accolades Icon Key (School bar, On My Own Library, Profile) --- */
+.sx-accolades-icon-key {
+  position: relative;
+}
+
+.sx-accolades-icon-face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sx-accolades-new-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  box-shadow: 0 0 0 2px var(--sx-tile-face);
+}
+
+/* --- Generous Desk Sheet Dimensions (lets pockets & 320px carousel breathe) --- */
+.sx-sheet-dialog[data-testid='accolades-sheet'] {
+  width: min(1160px, calc(100vw - 48px));
+  max-width: min(1160px, calc(100vw - 48px));
+  min-height: min(680px, calc(100dvh - 72px));
+  max-height: min(90dvh, 860px);
+  padding: 26px 32px 28px;
+}
+
+/* --- Sheet Summary Bar --- */
+.sx-acc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.sx-acc-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--sx-tint-1);
+  border: 1.5px solid var(--sx-border);
+}
+
+.sx-acc-summary-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-acc-summary-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+.sx-acc-summary-hint {
+  font-size: 13.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-acc-summary-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--sx-tint-3);
+  overflow: hidden;
+}
+
+.sx-acc-summary-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sx-accent);
+  transition: width 320ms var(--sx-ease-out);
+}
+
+/* --- Empty State --- */
+.sx-acc-empty-box {
+  padding: 48px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.sx-acc-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--sx-tint-2);
+  color: var(--sx-ink-muted);
+}
+
+.sx-acc-empty-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* --- Bigger Class Pockets Grid (3 columns wide desk, 2 medium, 1 phone) --- */
+.sx-acc-pockets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+  padding: 12px 2px 16px;
+}
+
+.sx-acc-pocket {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 266px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: #ffffff;
+  border-radius: 24px;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 200ms var(--sx-ease-out);
+}
+
+.sx-acc-pocket:focus-visible {
+  box-shadow: 0 0 0 3px var(--sx-accent);
+}
+
+.sx-acc-pocket:active {
+  transform: translateY(2px);
+}
+
+.sx-acc-pocket.is-past {
+  opacity: 0.8;
+}
+
+/* Back pouch wall */
+.sx-acc-pocket-back {
+  position: absolute;
+  inset: 34px 0 0;
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--pkt-l) 68%, #0f172a);
+  border: 2px solid color-mix(in oklab, var(--pkt-l) 52%, #0f172a);
+  box-shadow: 0 5px 0 color-mix(in oklab, var(--pkt-l) 40%, #090d16);
+}
+
+:root[data-theme='dark'] .sx-acc-pocket-back {
+  background: color-mix(in oklab, var(--pkt-d) 36%, #0c1018);
+  border-color: color-mix(in oklab, var(--pkt-d) 48%, #1e2432);
+  box-shadow: 0 5px 0 #07090f;
+}
+
+/* Peeking card tops rising generously above the front lip */
+.sx-acc-pocket-fan {
+  position: absolute;
+  inset: 0 14px 98px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sx-acc-peek-card {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 114px;
+  height: 148px;
+  margin-left: -57px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #171b26;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26);
+  transform-origin: 50% 95%;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-acc-peek-card.is-earned {
+  border-color: rgba(255, 255, 255, 0.68);
+}
+
+.sx-acc-peek-card.is-solo {
+  transform: translateY(10px);
+}
+
+.sx-acc-peek-card.is-two-left {
+  transform: translate(-40px, 14px) rotate(-6deg);
+}
+
+.sx-acc-peek-card.is-two-right {
+  transform: translate(40px, 14px) rotate(6deg);
+}
+
+.sx-acc-peek-card.is-left {
+  transform: translate(-60px, 18px) rotate(-9deg);
+  z-index: 1;
+}
+
+.sx-acc-peek-card.is-mid {
+  transform: translate(0, 6px) rotate(0deg);
+  z-index: 2;
+}
+
+.sx-acc-peek-card.is-right {
+  transform: translate(60px, 18px) rotate(9deg);
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .sx-acc-pocket:hover .sx-acc-peek-card.is-solo,
+  .sx-acc-pocket:focus-visible .sx-acc-peek-card.is-solo {
+    transform: translateY(-10px) scale(1.03);
+  }
+
+  .sx-acc-pocket:hover .sx-acc-peek-card.is-two-left,
+  .sx-acc-pocket:focus-visible .sx-acc-peek-card.is-two-left {
+    transform: translate(-52px, -6px) rotate(-11deg);
+  }
+
+  .sx-acc-pocket:hover .sx-acc-peek-card.is-two-right,
+  .sx-acc-pocket:focus-visible .sx-acc-peek-card.is-two-right {
+    transform: translate(52px, -6px) rotate(11deg);
+  }
+
+  .sx-acc-pocket:hover .sx-acc-peek-card.is-left,
+  .sx-acc-pocket:focus-visible .sx-acc-peek-card.is-left {
+    transform: translate(-76px, -2px) rotate(-14deg);
+  }
+
+  .sx-acc-pocket:hover .sx-acc-peek-card.is-mid,
+  .sx-acc-pocket:focus-visible .sx-acc-peek-card.is-mid {
+    transform: translate(0, -14px) scale(1.04);
+  }
+
+  .sx-acc-pocket:hover .sx-acc-peek-card.is-right,
+  .sx-acc-pocket:focus-visible .sx-acc-peek-card.is-right {
+    transform: translate(76px, -2px) rotate(14deg);
+  }
+}
+
+.sx-acc-peek-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #12151f;
+}
+
+.sx-acc-peek-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.sx-acc-peek-card.is-locked .sx-acc-peek-art canvas {
+  opacity: 0.42;
+  filter: saturate(0.32);
+}
+
+.sx-acc-peek-lock {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 15, 24, 0.82);
+  color: #f4f6fa;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+}
+
+/* Front pocket lip overlapping lower half of cards */
+.sx-acc-pocket-front {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 108px;
+  padding: 18px 18px 16px;
+  border-radius: 20px 20px 24px 24px;
+  background: var(--pkt-l);
+  border: 2px solid color-mix(in oklab, var(--pkt-l) 78%, #000000);
+  border-top-color: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+:root[data-theme='dark'] .sx-acc-pocket-front {
+  background: color-mix(in oklab, var(--pkt-d) 54%, #10141f);
+  border-color: color-mix(in oklab, var(--pkt-d) 64%, #0a0d14);
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+
+.sx-acc-pocket-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sx-acc-pocket-avatar {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  flex: none;
+}
+
+.sx-acc-pocket-glyph-well {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.sx-acc-pocket-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-acc-pocket-title {
+  font-size: 18.5px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-acc-pocket-sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-acc-pocket-tally {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.26);
+  font-size: 13.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Opened Pocket: Centred 320px Carousel with 80% Peeking Side Cards
+   ========================================================================== */
+.sx-acc-carousel-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 2px 0 8px;
+}
+
+.sx-acc-carousel-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sx-acc-carousel-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.sx-acc-carousel-title {
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--sx-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-acc-carousel-pos {
+  font-size: 13.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-acc-stage {
+  position: relative;
+  width: 100%;
+  min-height: 482px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.sx-acc-stage-track {
+  position: relative;
+  width: 100%;
+  height: 468px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sx-acc-slot {
+  position: absolute;
+  width: 324px;
+  height: 454px;
+  cursor: pointer;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.sx-acc-slot.is-center {
+  z-index: 3;
+  transform: translateX(0) scale(1);
+  opacity: 1;
+}
+
+.sx-acc-slot.is-left {
+  z-index: 1;
+  transform: translateX(-324px) scale(0.8);
+  opacity: 0.74;
+}
+
+.sx-acc-slot.is-right {
+  z-index: 1;
+  transform: translateX(324px) scale(0.8);
+  opacity: 0.74;
+}
+
+@media (hover: hover) {
+  .sx-acc-slot.is-left:hover {
+    opacity: 0.92;
+    transform: translateX(-314px) scale(0.82);
+  }
+
+  .sx-acc-slot.is-right:hover {
+    opacity: 0.92;
+    transform: translateX(314px) scale(0.82);
+  }
+}
+
+/* --- Locked Card Face (dimmed real lesson pixel art + crisp lock, never blank grey) --- */
+.sx-acc-locked-card {
+  width: 100%;
+  height: 100%;
+  padding: 9px;
+  border-radius: 22px;
+  background: #1a1f2c;
+  border: 2px solid color-mix(in srgb, var(--lck-l, #64748b) 42%, #2b3245);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+  box-sizing: border-box;
+}
+
+.sx-acc-locked-card.is-rattling {
+  animation: sx-acc-lock-rattle 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes sx-acc-lock-rattle {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px) rotate(-1deg); }
+  45% { transform: translateX(4px) rotate(1deg); }
+  70% { transform: translateX(-2px); }
+}
+
+.sx-acc-locked-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background: #141822;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.sx-acc-locked-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sx-acc-locked-title {
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.2;
+  color: rgba(244, 246, 252, 0.9);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-acc-locked-window {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0e1118;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+}
+
+.sx-acc-locked-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0.48;
+  filter: saturate(0.38);
+}
+
+.sx-acc-locked-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 14, 22, 0.32);
+}
+
+.sx-acc-locked-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: rgba(14, 18, 28, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  color: #f4f6fc;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.sx-acc-locked-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: rgba(203, 213, 225, 0.72);
+}
+
+.sx-acc-locked-foot {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(244, 246, 252, 0.78);
+}
+
+.sx-acc-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  width: 42px;
+  height: 42px;
+  margin-top: -21px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--sx-tile-line);
+  background: var(--sx-tile-face);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
+  color: var(--sx-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 140ms var(--sx-ease-out);
+}
+
+.sx-acc-carousel-arrow:active {
+  transform: translateY(2px);
+}
+
+.sx-acc-carousel-arrow.is-left {
+  left: 8px;
+}
+
+.sx-acc-carousel-arrow.is-right {
+  right: 8px;
+}
+
+.sx-acc-stage-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.sx-acc-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sx-acc-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: var(--sx-tint-3);
+  cursor: pointer;
+  transition: transform 180ms var(--sx-ease-out), background-color 180ms ease;
+}
+
+.sx-acc-dot.is-active {
+  background: var(--sx-accent);
+  transform: scale(1.3);
+}
+
+@media (max-width: 980px) {
+  .sx-acc-pockets-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .sx-acc-slot {
+    width: 280px;
+    height: 392px;
+  }
+
+  .sx-acc-stage {
+    min-height: 416px;
+  }
+
+  .sx-acc-stage-track {
+    height: 404px;
+  }
+
+  .sx-acc-slot.is-left {
+    transform: translateX(-256px) scale(0.8);
+  }
+
+  .sx-acc-slot.is-right {
+    transform: translateX(256px) scale(0.8);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-acc-pockets-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .sx-acc-pocket {
+    height: 224px;
+  }
+
+  .sx-acc-peek-card {
+    width: 96px;
+    height: 126px;
+    margin-left: -48px;
+  }
+
+  .sx-acc-stage {
+    min-height: 368px;
+  }
+
+  .sx-acc-stage-track {
+    height: 356px;
+  }
+
+  .sx-acc-slot {
+    width: 244px;
+    height: 342px;
+  }
+
+  .sx-acc-slot.is-left {
+    transform: translateX(-204px) scale(0.76);
+    opacity: 0.48;
+  }
+
+  .sx-acc-slot.is-right {
+    transform: translateX(204px) scale(0.76);
+    opacity: 0.48;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-acc-summary-fill,
+  .sx-acc-pocket,
+  .sx-acc-peek-card,
+  .sx-acc-slot,
+  .sx-acc-carousel-arrow,
+  .sx-acc-dot {
+    transition: none;
+  }
+
+  .sx-acc-locked-card.is-rattling {
+    animation: none;
+  }
+}

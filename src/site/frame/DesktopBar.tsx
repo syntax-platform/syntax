@@ -1,15 +1,17 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, User } from 'lucide-react'
+import { ArrowLeft, User, X } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { useAccountMode } from '../account/accountState'
+import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
+import { useSiteCourses } from '../courses'
 import type { SyntaxChannel } from '../core/channel'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
-import { profileTabOf, type RouteState, type SettingsOrigin } from './routeState'
+import { profileTabOf, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { SettingsTabs } from './SettingsTabs'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateDeskNav, CreateOpenButton } from '../create/CreateBar'
@@ -23,10 +25,14 @@ import { useGlance } from '../sema/useGlance'
 import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
 import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
+import { SchoolCrest } from '../v3/TeacherAvatar'
+import type { DemoSchool } from '../v3/demoData'
+import { getJoinedSchools, useStudentState } from '../v3/studentStore'
 
 export interface DesktopBarProps {
   route: RouteState
   settingsOrigin: SettingsOrigin
+  courseOrigin?: CourseOrigin
   searchRef: RefObject<HTMLInputElement | null>
   searchValue: string
   onSearchChange: (next: string) => void
@@ -45,7 +51,7 @@ export interface DesktopBarProps {
   onTabGo?: (path: string, onReselect?: () => void) => void
 }
 
-type DeskMainTabKey = 'home' | 'library' | 'course'
+type DeskMainTabKey = 'home' | 'library' | 'course' | `school:${string}`
 
 export const PROFILE_BUTTON_SEMA_SIZE = 42
 
@@ -181,7 +187,7 @@ function useIsPhoneViewport(): boolean {
 
 
 /** How far an open search reaches past its round button (search.css, --open less 40). */
-const SEARCH_REACH = 300
+const SEARCH_REACH = 220
 
 /**
  * Whether an open search would lie over the tabs, which then fade while it is open. The answer changes nothing that
@@ -212,127 +218,353 @@ function useSearchCovers(inner: RefObject<HTMLElement | null>, left: RefObject<H
 
 function DesktopMainNav({
   route,
+  courseOrigin,
   pendingPath,
   onTabClick,
   reducedMotion,
 }: {
   route: RouteState
+  courseOrigin?: CourseOrigin
   pendingPath: string | null
   onTabClick: (path: string) => void
   reducedMotion: boolean
 }) {
   const navRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
+  const installedNavRef = useRef<HTMLElement>(null)
+  const installedTrackRef = useRef<HTMLDivElement>(null)
+  const student = useStudentState()
+  const { allKnown } = useSiteCourses()
+  const joinedSchools = getJoinedSchools(student)
+  const isSchoolMode = student.mode === 'school' && joinedSchools.length > 0
   const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
-  const pendingKey: DeskMainTabKey | null =
-    pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
-  const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
-  // The course tab starts to leave on the press, together with the pill, not once the next page is ready.
-  const course = useCourseTab(
+  const isCourseFromInstalled =
+    isSchoolMode &&
+    hasCourseTab &&
+    Boolean(
+      courseOrigin?.path.startsWith('/installed') || courseOrigin?.path.startsWith('/others'),
+    )
+  const isCourseFromMain = hasCourseTab && !isCourseFromInstalled
+
+  const courseHue = useMemo(() => {
+    if (!route.courseId) return undefined
+    return allKnown.find(c => c.id === route.courseId)?.cover.hue
+  }, [allKnown, route.courseId])
+
+  const pendingKey: DeskMainTabKey | 'installed' | null =
+    pendingPath === '/'
+      ? 'home'
+      : pendingPath === '/library'
+        ? 'library'
+        : pendingPath === '/installed' || pendingPath === '/others'
+          ? 'installed'
+          : pendingPath?.startsWith('/school/')
+            ? (`school:${decodeURIComponent(pendingPath.slice('/school/'.length).split('/')[0] || '')}` as DeskMainTabKey)
+            : null
+
+  const activeMainKey: DeskMainTabKey | null =
+    pendingKey === 'installed'
+      ? null
+      : pendingKey
+        ? pendingKey
+        : isCourseFromMain
+          ? 'course'
+          : isCourseFromInstalled
+            ? null
+            : route.mainTab && route.mainTab !== 'installed'
+              ? route.mainTab
+              : null
+
+  const activeInstalledKey: 'installed' | 'course' | null =
+    pendingKey === 'installed'
+      ? 'installed'
+      : pendingKey !== null
+        ? null
+        : isCourseFromInstalled
+          ? 'course'
+          : route.cleanPath === '/installed'
+            ? 'installed'
+            : null
+
+  const courseInfo =
     hasCourseTab && route.courseId && route.courseName
-      ? { id: route.courseId, name: route.courseName, path: route.cleanPath }
-      : null,
+      ? { id: route.courseId, name: route.courseName, path: route.cleanPath, hue: courseHue }
+      : null
+
+  const mainCourse = useCourseTab(
+    isCourseFromMain ? courseInfo : null,
     pendingKey === null,
     reducedMotion,
   )
-  const pill = useSlidingPill<DeskMainTabKey>(isHiddenDesktopBar() ? null : activeKey, [navRef, trackRef])
-  const registerCourse = pill.register('course')
-  const courseTabRef = useCallback(
-    (el: HTMLAnchorElement | null) => {
-      course.tabRef.current = el
-      registerCourse(el)
-    },
-    [course.tabRef, registerCourse],
+  const installedCourse = useCourseTab(
+    isCourseFromInstalled ? courseInfo : null,
+    pendingKey === null,
+    reducedMotion,
   )
 
+  const pill = useSlidingPill<DeskMainTabKey>(isHiddenDesktopBar() ? null : activeMainKey, [navRef, trackRef])
+  const registerMainCourse = pill.register('course')
+  const mainCourseTabRef = useCallback(
+    (el: HTMLElement | null) => {
+      mainCourse.tabRef.current = el
+      registerMainCourse(el)
+    },
+    [mainCourse.tabRef, registerMainCourse],
+  )
+
+  const installedPill = useSlidingPill<'installed' | 'course'>(
+    isHiddenDesktopBar() ? null : activeInstalledKey,
+    [installedNavRef, installedTrackRef],
+  )
+  const registerInstalledCourse = installedPill.register('course')
+  const installedCourseTabRef = useCallback(
+    (el: HTMLElement | null) => {
+      installedCourse.tabRef.current = el
+      registerInstalledCourse(el)
+    },
+    [installedCourse.tabRef, registerInstalledCourse],
+  )
+
+  const installedSoloActive = activeInstalledKey === 'installed' && !installedCourse.tab
+  const mainClosePath = courseOrigin?.path && !courseOrigin.path.startsWith('/course/') ? courseOrigin.path : '/'
+
+  const tabs: Array<{ id: DeskMainTabKey; label: string; path: string; mark?: DemoSchool }> = isSchoolMode
+    ? [
+        { id: 'home', label: 'Home', path: '/' },
+        ...joinedSchools.map(school => ({
+          id: `school:${school.id}` as DeskMainTabKey,
+          label: school.name,
+          path: `/school/${encodeURIComponent(school.id)}`,
+          mark: school,
+        })),
+      ]
+    : [
+        { id: 'home', label: 'Home', path: '/' },
+        { id: 'library', label: 'Library', path: '/library' },
+      ]
+
   return (
-    <m.nav
-      ref={navRef}
-      key="desk-main-nav"
-      className="sx-capsule sx-main-capsule"
-      aria-label="Main"
-      data-ready={pill.ready ? 'true' : undefined}
+    <m.div
+      className="sx-desk-main-nav-group"
       initial={reducedMotion ? false : { opacity: 0, x: -12 }}
       animate={{ opacity: 1, x: 0 }}
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
       transition={reducedMotion ? INSTANT_TRANSITION : AREA_TRANSITION}
-      onKeyDown={handleTabArrowKeys}
     >
-      <span className="sx-main-capsule-outline" aria-hidden="true">
-        <span ref={course.outlineRef} className="sx-main-capsule-edge" />
-        <span className="sx-main-capsule-cap" />
-      </span>
-      <div ref={trackRef} className="sx-capsule-track">
-        {activeKey !== null && (
-          <span
-            className="sx-capsule-pill"
-            data-place="measured"
-            data-testid="active-tab-pill"
-            aria-hidden="true"
-            ref={pill.pillRef}
-            style={pill.pillStyle}
-          />
-        )}
-        {(
-          [
-            { id: 'home', label: 'Home', path: '/' },
-            { id: 'library', label: 'Library', path: '/library' },
-          ] as const
-        ).map(tab => {
-          const active = activeKey === tab.id
-          return (
-            <a
-              key={tab.id}
-              ref={pill.register(tab.id)}
-              href={`#${tab.path}`}
-              data-nav-tab={tab.id}
-              data-active={active || undefined}
-              aria-current={active ? 'page' : undefined}
-              className="sx-capsule-item"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                  return
-                }
-                event.preventDefault()
-                onTabClick(tab.path)
-              }}
-            >
-              <span className="sx-capsule-label" data-label={tab.label}>{tab.label}</span>
-            </a>
-          )
-        })}
+      <nav
+        ref={navRef}
+        className="sx-capsule sx-main-capsule"
+        aria-label="Main"
+        data-ready={pill.ready ? 'true' : undefined}
+        onKeyDown={handleTabArrowKeys}
+      >
+        <span className="sx-main-capsule-outline" aria-hidden="true">
+          <span ref={mainCourse.outlineRef} className="sx-main-capsule-edge" />
+          <span className="sx-main-capsule-cap" />
+        </span>
+        <div ref={trackRef} className="sx-capsule-track">
+          {activeMainKey !== null && (
+            <span
+              className="sx-capsule-pill sx-main-pill-fade"
+              data-place="measured"
+              data-testid="active-tab-pill"
+              aria-hidden="true"
+              ref={pill.pillRef}
+              style={pill.pillStyle}
+            />
+          )}
+          {tabs.map(tab => {
+            const active = activeMainKey === tab.id
+            return (
+              <a
+                key={tab.id}
+                ref={pill.register(tab.id)}
+                href={`#${tab.path}`}
+                data-nav-tab={tab.id}
+                data-active={active || undefined}
+                aria-current={active ? 'page' : undefined}
+                className="sx-capsule-item"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return
+                  }
+                  event.preventDefault()
+                  onTabClick(tab.path)
+                }}
+              >
+                {tab.mark && (
+                  <span className="sx-tab-school-icon" aria-hidden="true">
+                    <SchoolCrest school={tab.mark} size={15} />
+                  </span>
+                )}
+                <span className="sx-capsule-label" data-label={tab.label}>
+                  {tab.label}
+                </span>
+              </a>
+            )
+          })}
 
-        {course.tab && (
-          <a
-            ref={courseTabRef}
-            href={`#/course/${encodeURIComponent(course.tab.id)}`}
-            data-nav-tab={course.open ? 'course' : undefined}
-            data-leaving={course.open ? undefined : 'true'}
-            aria-hidden={course.open ? undefined : true}
-            tabIndex={course.open ? undefined : -1}
-            data-active={activeKey === 'course' || undefined}
-            aria-current={activeKey === 'course' ? 'page' : undefined}
-            title={course.tab.name}
-            className="sx-capsule-item sx-tab-item-course"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                return
-              }
-              event.preventDefault()
-              if (course.tab) onTabClick(course.tab.path)
-            }}
+          {mainCourse.tab && (() => {
+            const pair = mainCourse.tab.hue ? COURSE_HUE_LINE_COLORS[mainCourse.tab.hue] : null
+            return (
+              <div
+                ref={mainCourseTabRef}
+                data-leaving={mainCourse.open ? undefined : 'true'}
+                data-active={activeMainKey === 'course' || undefined}
+                className="sx-capsule-item sx-tab-item-course"
+              >
+                <a
+                  href={`#/course/${encodeURIComponent(mainCourse.tab.id)}`}
+                  data-nav-tab={mainCourse.open ? 'course' : undefined}
+                  aria-hidden={mainCourse.open ? undefined : true}
+                  tabIndex={mainCourse.open ? undefined : -1}
+                  aria-current={activeMainKey === 'course' ? 'page' : undefined}
+                  title={mainCourse.tab.name}
+                  className="sx-tab-course-link"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    if (mainCourse.tab) onTabClick(mainCourse.tab.path)
+                  }}
+                >
+                  {pair && (
+                    <span
+                      className="sx-tab-course-dot"
+                      aria-hidden="true"
+                      style={{ '--dot-l': pair.light, '--dot-d': pair.dark } as CSSProperties}
+                    />
+                  )}
+                  <span className="sx-capsule-label sx-tab-label-course">{mainCourse.tab.name}</span>
+                </a>
+                {mainCourse.open && (
+                  <button
+                    type="button"
+                    className="sx-tab-course-close"
+                    aria-label={`Close ${mainCourse.tab.name}`}
+                    data-testid="course-tab-close"
+                    onClick={event => {
+                      event.stopPropagation()
+                      onTabClick(mainClosePath)
+                    }}
+                  >
+                    <X size={13} strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )
+          })()}
+        </div>
+      </nav>
+
+      {isSchoolMode && (
+        <div ref={mainCourse.followerRef} className="sx-installed-follower">
+          <nav
+            ref={installedNavRef}
+            className="sx-capsule sx-main-capsule sx-installed-capsule"
+            aria-label="Installed"
+            data-ready={installedPill.ready ? 'true' : undefined}
+            data-has-popout={installedCourse.open ? 'true' : undefined}
+            data-has-tray={installedCourse.tab ? 'true' : undefined}
+            data-solo-active={installedSoloActive ? 'true' : undefined}
+            onKeyDown={handleTabArrowKeys}
           >
-            <span className="sx-capsule-label sx-tab-label-course">{course.tab.name}</span>
-          </a>
-        )}
-      </div>
-    </m.nav>
+            <span className="sx-main-capsule-outline" aria-hidden="true">
+              <span ref={installedCourse.outlineRef} className="sx-main-capsule-edge" />
+              <span className="sx-main-capsule-cap" />
+            </span>
+            <div ref={installedTrackRef} className="sx-capsule-track">
+              {activeInstalledKey !== null && (
+                <span
+                  className="sx-capsule-pill sx-main-pill-fade"
+                  data-place="measured"
+                  data-testid="installed-active-pill"
+                  aria-hidden="true"
+                  ref={installedPill.pillRef}
+                  style={installedPill.pillStyle}
+                />
+              )}
+              <a
+                ref={installedPill.register('installed')}
+                href="#/installed"
+                className="sx-capsule-item sx-installed-tab"
+                data-nav-tab="installed"
+                data-testid="installed-bubble"
+                data-active={activeInstalledKey === 'installed' ? 'true' : undefined}
+                data-behind={installedCourse.open ? 'true' : undefined}
+                aria-current={activeInstalledKey === 'installed' ? 'page' : undefined}
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  onTabClick('/installed')
+                }}
+              >
+                <span className="sx-capsule-label" data-label="Installed">
+                  Installed
+                </span>
+              </a>
+
+              {installedCourse.tab && (() => {
+                const pair = installedCourse.tab.hue ? COURSE_HUE_LINE_COLORS[installedCourse.tab.hue] : null
+                return (
+                  <div
+                    ref={installedCourseTabRef}
+                    data-leaving={installedCourse.open ? undefined : 'true'}
+                    data-active={activeInstalledKey === 'course' || undefined}
+                    data-testid="installed-course-tab"
+                    className="sx-capsule-item sx-tab-item-course"
+                  >
+                    <a
+                      href={`#/course/${encodeURIComponent(installedCourse.tab.id)}`}
+                      data-nav-tab={installedCourse.open ? 'course' : undefined}
+                      aria-hidden={installedCourse.open ? undefined : true}
+                      tabIndex={installedCourse.open ? undefined : -1}
+                      aria-current={activeInstalledKey === 'course' ? 'page' : undefined}
+                      title={installedCourse.tab.name}
+                      className="sx-tab-course-link"
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        if (installedCourse.tab) onTabClick(installedCourse.tab.path)
+                      }}
+                    >
+                      {pair && (
+                        <span
+                          className="sx-tab-course-dot"
+                          aria-hidden="true"
+                          style={{ '--dot-l': pair.light, '--dot-d': pair.dark } as CSSProperties}
+                        />
+                      )}
+                      <span className="sx-capsule-label sx-tab-label-course">{installedCourse.tab.name}</span>
+                    </a>
+                    {installedCourse.open && (
+                      <button
+                        type="button"
+                        className="sx-tab-course-close"
+                        aria-label={`Close ${installedCourse.tab.name}`}
+                        data-testid="installed-course-close"
+                        onClick={event => {
+                          event.stopPropagation()
+                          onTabClick('/installed')
+                        }}
+                      >
+                        <X size={13} strokeWidth={2.5} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )
+              })()}
+            </div>
+          </nav>
+        </div>
+      )}
+    </m.div>
   )
 }
 
 export const DesktopBar = memo(function DesktopBar({
   route,
   settingsOrigin,
+  courseOrigin,
   searchRef,
   searchValue,
   onSearchChange,
@@ -457,6 +689,7 @@ export const DesktopBar = memo(function DesktopBar({
                 <DesktopMainNav
                   key="desk-main-nav"
                   route={route}
+                  courseOrigin={courseOrigin}
                   pendingPath={pendingPath}
                   onTabClick={handleTabClick}
                   reducedMotion={reducedMotion}
@@ -467,7 +700,12 @@ export const DesktopBar = memo(function DesktopBar({
           </Part>
         </div>
 
-        <div className="sx-desk-bar-right" ref={rightRef}>
+        <div
+          className="sx-desk-bar-right"
+          ref={rightRef}
+          // The Library and Installed have their own compact search, so the bar's search steps aside there.
+          data-search-away={route.cleanPath === '/library' || route.cleanPath === '/installed' || undefined}
+        >
           <SearchField
             inputRef={searchRef}
             value={searchValue}

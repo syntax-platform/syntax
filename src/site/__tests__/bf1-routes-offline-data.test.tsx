@@ -34,6 +34,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
   it('B1: lazyPage shows a retry screen once on offline chunk failure without flooding requests or logs, and recovers on retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
+    // Offline: a missing page file is not a new version, so no reload, just the retry screen.
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     let attempts = 0
     const TestPage = lazyPage('Profile', async () => {
       attempts += 1
@@ -331,7 +333,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     render(<SiteApp channelOverride="dev" samplesOverride={true} preloadLibraryOnIdle={false} />)
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-welcome')).toBeTruthy()
+      // v3: #/welcome is the full-screen onboarding (EXPERIENCE.md section 4).
+      expect(screen.getByTestId('v3-onboarding')).toBeTruthy()
     })
 
     const notFoundLogs = getLogEntries().filter(entry => entry.event === 'navigation.not_found')
@@ -357,20 +360,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(readRecentSearches()).toEqual([])
   })
 
-  it('B31: Library subject filter persists in the URL so remounting or pressing Back restores it', () => {
-    const loc = memoryLocation({ path: '/library', searchPath: 'subject=Math' })
-    render(
-      <LibraryPage
-        searchValue=""
-        onSearchChange={() => {}}
-        onNavigate={() => {}}
-        onSearchAllOfSyntax={() => {}}
-        samplesOverride={true}
-      />,
-    )
-    // With wouter memoryLocation via SiteApp:
-    cleanup()
-
+  it('B31 (v3): the Library subject lives in the address, so coming back to it restores the shelf', () => {
+    const loc = memoryLocation({ path: '/library', searchPath: 'subject=Science', record: true })
     render(
       <SiteApp
         channelOverride="dev"
@@ -380,11 +371,19 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
-    const countText = screen.getByTestId('library-count').textContent ?? ''
-    expect(countText).toContain(' of ')
+    expect(screen.getByTestId('sidebar-subject-science').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('installed-group-header').textContent).toContain('Science')
+    const narrowed = screen.getAllByTestId('library-course-card').length
+
+    act(() => loc.navigate('/course/sample-boolean-circuits'))
+    expect(screen.getByTestId('page-course')).toBeTruthy()
+    act(() => loc.navigate('/library?subject=Science'))
+
+    expect(screen.getByTestId('installed-group-header').textContent).toContain('Science')
+    expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 
-  it('B32 (map 5): #/add deep link marks Profile in the Dock, as no tab led there, with the Back to Home header', async () => {
+  it('B32: #/add deep link opens Courses with Add, Settings sections in the Dock, and the Back to Home header', async () => {
     expect(DEFAULT_SETTINGS_ORIGIN.phoneTab).toBe('profile')
 
     const loc = memoryLocation({ path: '/add' })
@@ -402,18 +401,13 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     })
 
     const phoneTop = screen.getByTestId('phone-top-bar')
-    expect(within(phoneTop).getByRole('button', { name: /back to home/i })).toBeTruthy()
+    expect(within(phoneTop).getByRole('button', { name: /back to home/i, hidden: true })).toBeTruthy()
 
+    // Settings swaps the phone tab bar for its own sections, Courses marked (EXPERIENCE.md 9.1).
     const dock = screen.getByTestId('phone-bottom-bar')
-    const homeTab = dock.querySelector('[data-nav-tab="home"]')
-    const libraryTab = dock.querySelector('[data-nav-tab="library"]')
-    const profileTab = dock.querySelector('[data-nav-tab="profile"]')
-    expect(within(dock).getByTestId('phone-active-pill').getAttribute('data-pill-index')).toBe('2')
-    expect(profileTab?.getAttribute('data-active')).toBe('true')
-    expect(homeTab?.getAttribute('data-active')).toBeNull()
-    expect(libraryTab?.getAttribute('data-active')).toBeNull()
-    // Marked, not the current page: Add is not Profile
-    expect(profileTab?.getAttribute('aria-current')).toBeNull()
+    expect(within(dock).getByTestId('phone-settings-dock')).toBeTruthy()
+    expect(dock.querySelector('[data-nav-tab="courses"]')?.getAttribute('aria-current')).toBe('page')
+    expect(dock.querySelector('[data-nav-tab="home"]')).toBeNull()
   })
 
   it('B37: Home errorPreview=1 recovers and shows Home after clicking Try again', async () => {
