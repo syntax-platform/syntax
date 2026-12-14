@@ -360,8 +360,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(readRecentSearches()).toEqual([])
   })
 
-  it('B31 (v3): the Library topic filter is still chosen after opening a course and pressing Back', () => {
-    const loc = memoryLocation({ path: '/library', record: true })
+  it('B31 (v3): the Library subject lives in the address, so coming back to it restores the shelf', () => {
+    const loc = memoryLocation({ path: '/library', searchPath: 'subject=Math', record: true })
     render(
       <SiteApp
         channelOverride="dev"
@@ -371,15 +371,15 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
-    fireEvent.click(screen.getByTestId('library-filter-btn'))
-    fireEvent.click(screen.getByTestId('filter-topic-math'))
+    expect(screen.getByTestId('library-shelf-math')).toBeTruthy()
+    expect(screen.queryByTestId('library-shelf-computing')).toBeNull()
     const narrowed = screen.getAllByTestId('library-course-card').length
 
     act(() => loc.navigate('/course/sample-boolean-circuits'))
     expect(screen.getByTestId('page-course')).toBeTruthy()
-    act(() => loc.navigate('/library'))
+    act(() => loc.navigate('/library?subject=Math'))
 
-    expect(screen.getByTestId('library-filter-btn').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Math')
     expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 
