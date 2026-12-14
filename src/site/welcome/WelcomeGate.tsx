@@ -10,7 +10,7 @@ import { loadSitePrefs } from '../settings/settingsModel'
 import { Key } from '../ui/key'
 import { signInProblem, startDemo, type SignInAvailability } from '../account/accountState'
 import { clearReturnRoute, isClerkStep, keepArrivalRoute, logKeptArrival, readReturnRoute, routeOfHash } from './returnPath'
-import { holdWelcome, releaseWelcome } from './welcomeStore'
+import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 import { WelcomeStage } from './WelcomeStage'
 import type { WelcomeSemaMove } from './WelcomeSema'
 import { getStudentState } from '../v3/studentStore'
@@ -213,19 +213,14 @@ function WelcomeGateClerk({
     const target = kept ?? (needsOnboarding ? '/welcome' : path)
     clearReturnRoute()
     logInfo('welcome', 'welcome.finished', 'Sign-in complete.', { reason, target, kept: Boolean(kept) })
-    // Clerk's form lives in its own root and outlives this screen by a moment. If it sees an
-    // address it does not know (#/welcome, #/join/...), it sends the page to the hosted sign-up
-    // page. So any address but its own start is entered with a fresh load, where Clerk's form
-    // is never drawn (the demo flag and the session are both kept).
-    const leaveWithLoad = target !== '/' && import.meta.env.MODE !== 'test'
+    // Clerk's form sends any address it does not know (#/welcome, #/join/...) to the hosted
+    // sign-up page the moment the address changes. So any address but its start is entered
+    // after a fresh load (welcomeStore.enterAfterLoad); the demo flag and the session are kept.
+    if (target !== '/' && import.meta.env.MODE !== 'test' && enterAfterLoad(target)) return
     try {
       window.history.replaceState(null, '', pageAddress(`#${target}`))
     } catch {
-      if (!leaveWithLoad) window.location.hash = target
-    }
-    if (leaveWithLoad) {
-      window.location.reload()
-      return
+      window.location.hash = target
     }
     releaseWelcome()
   }, [])

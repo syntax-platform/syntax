@@ -64,7 +64,7 @@ import {
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
-import { useWelcomeHold } from './welcome/welcomeStore'
+import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
 import { V3Onboarding, type OnboardingEntry } from './onboarding/V3Onboarding'
 import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberCreateReturn } from './create/returnPath'
@@ -1147,6 +1147,11 @@ export function SiteApp({
   useState(() => {
     setAccountChannel(channel)
     if (typeof window === 'undefined') return null
+    // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
+    if (!routerHook) {
+      const entered = applyEntryAfterLoad()
+      if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
+    }
     const params = new URLSearchParams(window.location.search)
     if (params.get('homePreview') === 'forty-samples' && isDemoAvailable(channel)) {
       if (!isDemoActive()) startDemo('link')

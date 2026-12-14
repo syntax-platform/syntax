@@ -331,7 +331,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     render(<SiteApp channelOverride="dev" samplesOverride={true} preloadLibraryOnIdle={false} />)
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-welcome')).toBeTruthy()
+      // v3: #/welcome is the full-screen onboarding (EXPERIENCE.md section 4).
+      expect(screen.getByTestId('v3-onboarding')).toBeTruthy()
     })
 
     const notFoundLogs = getLogEntries().filter(entry => entry.event === 'navigation.not_found')
@@ -357,20 +358,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(readRecentSearches()).toEqual([])
   })
 
-  it('B31: Library subject filter persists in the URL so remounting or pressing Back restores it', () => {
-    const loc = memoryLocation({ path: '/library', searchPath: 'subject=Math' })
-    render(
-      <LibraryPage
-        searchValue=""
-        onSearchChange={() => {}}
-        onNavigate={() => {}}
-        onSearchAllOfSyntax={() => {}}
-        samplesOverride={true}
-      />,
-    )
-    // With wouter memoryLocation via SiteApp:
-    cleanup()
-
+  it('B31 (v3): the Library topic filter is still chosen after opening a course and pressing Back', () => {
+    const loc = memoryLocation({ path: '/library', record: true })
     render(
       <SiteApp
         channelOverride="dev"
@@ -380,8 +369,16 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
-    const countText = screen.getByTestId('library-count').textContent ?? ''
-    expect(countText).toContain(' of ')
+    fireEvent.click(screen.getByTestId('library-filter-btn'))
+    fireEvent.click(screen.getByTestId('filter-topic-math'))
+    const narrowed = screen.getAllByTestId('library-course-card').length
+
+    act(() => loc.navigate('/course/sample-boolean-circuits'))
+    expect(screen.getByTestId('page-course')).toBeTruthy()
+    act(() => loc.navigate('/library'))
+
+    expect(screen.getByTestId('library-filter-btn').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 
   it('B32 (map 5): #/add deep link marks Profile in the Dock, as no tab led there, with the Back to Home header', async () => {
