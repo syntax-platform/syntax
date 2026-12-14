@@ -631,30 +631,6 @@ export class PixelStage {
       }
     }
 
-    // Gentle drifting luminous dust motes & crisp 4-point starlight glints across full canvas
-    const glints: [number, number, number][] =
-      this.h > 90
-        ? [
-            [14, 14, 0.0],
-            [82, 16, 1.8],
-            [80, 68, 3.1],
-            [16, 74, 4.6],
-            [78, 112, 2.2],
-            [18, 108, 5.4],
-          ]
-        : [
-            [14, 13, 0.0],
-            [80, 15, 1.8],
-            [82, 52, 3.4],
-            [16, 54, 4.9],
-          ]
-    for (const [gx, gy, ph] of glints) {
-      const driftY = Math.sin(t * 0.9 + ph) * 2.2
-      const pulse = Math.sin(t * 2.1 + ph)
-      if (pulse > 0.55) {
-        this.drawSparkle(gx, gy + driftY, pulse > 0.85 ? 2 : 1, [255, 255, 255], [255, 242, 198])
-      }
-    }
     this.oy = savedOy
   }
 

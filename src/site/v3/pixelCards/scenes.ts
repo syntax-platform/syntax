@@ -527,107 +527,181 @@ export function renderCardBackScene(
 
 /* ==========================================================================
    0. THE UNIT CIRCLE
-   Crisp unit circle on studio axes with teal cosine leg, orange sine leg,
-   translucent right triangle, and glowing handle point on the rim.
+   Sculptural 3D tabletop brass-and-porcelain unit-circle instrument standing
+   on a lit studio floor with cast shadow, recessed porcelain dial, etched axes,
+   vivid teal cosine beam, glowing orange sine pillar, and LessonGraph handle bead!
    ========================================================================== */
 function drawUnitCircle(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 72, { grid: true })
+  s.drawStudioBackdrop(pal, 59)
 
   const cx = 48
-  const cy = 36
-  const r = 22.5
+  const cy = 33
+  const outerR = 23.2
+  const innerR = 18.6
+  const trackR = 15.8
 
   const cosRamp: readonly RGB[] = [
-    [16, 86, 78],
-    [27, 126, 114],
+    [14, 78, 70],
+    [24, 120, 108],
     [39, 155, 141],
     [97, 196, 184],
-    [192, 242, 235],
+    [194, 244, 238],
   ]
   const sinRamp: readonly RGB[] = [
-    [146, 66, 8],
-    [196, 94, 14],
-    [231, 122, 22],
-    [255, 169, 90],
-    [255, 228, 194],
+    [148, 56, 6],
+    [198, 86, 12],
+    [235, 122, 20],
+    [255, 174, 84],
+    [255, 234, 198],
+  ]
+  const navyRamp: readonly RGB[] = [
+    [18, 28, 54],
+    [34, 52, 92],
+    [54, 84, 142],
+    [98, 138, 204],
+    [178, 206, 246],
+  ]
+  const brassRamp: readonly RGB[] = [
+    [104, 58, 12],
+    [168, 102, 20],
+    [226, 160, 42],
+    [252, 212, 98],
+    [255, 246, 204],
   ]
 
-  // Coordinate axes
-  for (let x = 14; x <= 82; x++) {
-    s.blendBgPixel(x, cy, pal.ivory[2], 0.34)
-  }
-  for (let y = 7; y <= 65; y++) {
-    s.blendBgPixel(cx, y, pal.ivory[2], 0.34)
-  }
+  // Grounded studio cast shadow beneath the brass instrument & pedestal
+  s.drawCastShadow(cx + 1.5, 61.5, 25, 5.2, pal, 0.84)
 
-  // Smoothly breathe around 30 deg (between 28 deg and 56 deg) so both legs read clearly
-  const deg = 30 + 24 * (0.5 - 0.5 * Math.cos(t * 0.9))
-  const rad = (deg * Math.PI) / 180
-  const px = cx + r * Math.cos(rad)
-  const py = cy - r * Math.sin(rad)
+  // Sculpted 3D tabletop pedestal stand cradling the instrument
+  s.drawBevelBox3D(29, 53, 38, 6, 3, -3, 8, brassRamp, { radius: 2, rimColor: [255, 250, 224] })
+  s.drawSphere3D(cx - 13, 53, 9, 2.8, brassRamp, { glossy: true })
+  s.drawSphere3D(cx + 13, 53, 9, 2.8, brassRamp, { glossy: true })
 
-  // Translucent shaded right triangle inside the circle
-  const xStart = Math.round(Math.min(cx, px))
-  const xEnd = Math.round(Math.max(cx, px))
-  for (let x = xStart; x <= xEnd; x++) {
-    const u = Math.abs(px - cx) < 0.01 ? 0 : (x - cx) / (px - cx)
-    const topY = cy - u * (cy - py)
-    for (let y = Math.ceil(topY); y <= cy; y++) {
-      if ((x + y) % 2 === 0) {
-        s.blendBgPixel(x, y, pal.ramp[6], 0.3)
-      } else {
-        s.blendBgPixel(x, y, cosRamp[3], 0.16)
+  // Thick 3D extruded cylindrical brass bezel (6 depth slices like Modular Clocks!)
+  for (let d = 5; d >= 0; d--) {
+    const ex = cx + d * 0.55
+    const ey = cy - d * 0.32
+    const zSlice = 14 - d * 0.65
+    for (let y = Math.floor(ey - outerR - 1); y <= Math.ceil(ey + outerR + 1); y++) {
+      for (let x = Math.floor(ex - outerR - 1); x <= Math.ceil(ex + outerR + 1); x++) {
+        const dx = x - ex
+        const dy = y - ey
+        const dist = Math.hypot(dx, dy)
+        if (dist > outerR) continue
+        if (d === 0 && dist < innerR) continue
+        const rimT = clamp((dist - innerR) / Math.max(0.1, outerR - innerR))
+        const nx = d === 0 ? (dx / outerR) * 0.74 : 0.78
+        const ny = d === 0 ? (dy / outerR) * 0.74 : -0.34
+        const nz = d === 0 ? Math.sqrt(Math.max(0.18, 1 - rimT * rimT * 0.6)) : 0.46
+        const { color, level } = s.shadeRamp(x, y, [nx, ny, nz], brassRamp, {
+          ao: d === 0 ? 0.04 : 0.3,
+          glossy: d === 0,
+          specColor: [255, 255, 245],
+          rimColor: [255, 244, 198],
+          dither: 0.18,
+        })
+        s.plot3D(x, y, zSlice + (d === 0 ? nz * 1.4 : 0), color, level, 1)
       }
     }
   }
 
-  // Unit circle rim (3D beveled ivory ring)
-  const segs = 36
-  for (let i = 0; i < segs; i++) {
-    const a0 = (i / segs) * Math.PI * 2
-    const a1 = ((i + 1) / segs) * Math.PI * 2
-    s.drawTubeLine(
-      cx + Math.cos(a0) * r,
-      cy - Math.sin(a0) * r,
-      cx + Math.cos(a1) * r,
-      cy - Math.sin(a1) * r,
-      1.35,
-      pal.ivory,
-      8,
-      { glossy: true },
-    )
+  // Smoothly breathe around 30 deg (30..52 deg) so both sine and cosine legs read unmistakably
+  const deg = 30 + 22 * (0.5 - 0.5 * Math.cos(t * 0.85))
+  const rad = (deg * Math.PI) / 180
+  const px = cx + trackR * Math.cos(rad)
+  const py = cy - trackR * Math.sin(rad)
+
+  // Recessed porcelain-ivory dial face with top-left inner bezel cast shadow + subtle drafting grid
+  for (let y = Math.floor(cy - innerR); y <= Math.ceil(cy + innerR); y++) {
+    for (let x = Math.floor(cx - innerR); x <= Math.ceil(cx + innerR); x++) {
+      const dx = x - cx
+      const dy = y - cy
+      const dist = Math.hypot(dx, dy)
+      if (dist > innerR) continue
+      const recessShadow = dist > innerR - 2.8 && dx * -0.5 + dy * -0.85 > 1.2 ? 0.44 : 0
+      const nx = (dx / innerR) * 0.14
+      const ny = (dy / innerR) * 0.14
+      const { color, level } = s.shadeRamp(x, y, [nx, ny, 0.98], pal.ivory, {
+        ao: recessShadow,
+        glossy: false,
+        dither: 0.14,
+      })
+
+      // Subtle drafting grid + axes etched into the porcelain face
+      let faceColor: RGB = color
+      const onGrid = (Math.abs(dx) % 8 === 0 || Math.abs(dy) % 8 === 0) && dist < innerR - 1.5
+      if (onGrid) {
+        faceColor = mixRgb(faceColor, pal.ramp[3], 0.14)
+      }
+      if ((Math.abs(dy) < 0.6 || Math.abs(dx) < 0.6) && dist < innerR - 1.2) {
+        faceColor = mixRgb(faceColor, navyRamp[1]!, 0.58)
+      }
+      // Subtle translucent angle sector tint near center
+      if (dist <= 7.5 && dx >= 0 && dy <= 0) {
+        const a = Math.atan2(-dy, dx)
+        if (a >= 0 && a <= rad) {
+          faceColor = mixRgb(faceColor, pal.ramp[3], 0.36)
+        }
+      }
+      // Soft tinted right-triangle fill inside the unit circle
+      if (x >= cx && x <= Math.round(px) && y <= cy) {
+        const u = Math.abs(px - cx) < 0.01 ? 0 : (x - cx) / (px - cx)
+        const topY = cy - u * (cy - py)
+        if (y >= topY && y <= cy) {
+          faceColor = mixRgb(faceColor, sinRamp[3]!, 0.16)
+        }
+      }
+      // Thin crisp dark circle track at trackR
+      if (Math.abs(dist - trackR) < 0.58) {
+        faceColor = mixRgb(faceColor, navyRamp[1]!, 0.72)
+      }
+
+      s.plot3D(x, y, 16.5, faceColor, level, 2)
+    }
   }
 
-  // Special-angle ticks around the rim (every 30 deg)
+  // 12 crisp 30-degree dial markers around the porcelain rim (30° and 150° highlighted in gold)
   for (let d = 0; d < 360; d += 30) {
     const a = (d * Math.PI) / 180
-    const tx = cx + Math.cos(a) * (r + 2.6)
-    const ty = cy - Math.sin(a) * (r + 2.6)
-    s.blendBgPixel(tx, ty, d === 30 || d === 150 ? pal.gold[4] : pal.ivory[3], d === 30 || d === 150 ? 0.85 : 0.48, true)
+    const mx = cx + Math.cos(a) * trackR
+    const my = cy - Math.sin(a) * trackR
+    const isHighlight = d === 30 || d === 150
+    if (isHighlight) {
+      s.drawSphere3D(mx, my, 18.2, 1.4, brassRamp, { glossy: true })
+    } else if (d % 90 === 0) {
+      s.drawSphere3D(mx, my, 18, 1.15, navyRamp, { glossy: false })
+    } else {
+      s.plot3D(Math.round(mx), Math.round(my), 17.6, navyRamp[2]!, 3, 2)
+    }
   }
 
-  // Small angle arc near the origin
-  const arcR = 8
-  for (let step = 0; step <= 14; step++) {
-    const a = (step / 14) * rad
-    s.blendBgPixel(cx + Math.cos(a) * arcR, cy - Math.sin(a) * arcR, pal.gold[4], 0.78, true)
+  // Horizontal dotted projection from point to y-axis (teaching sine = vertical height)
+  for (let x = Math.round(cx); x <= Math.round(px); x += 2) {
+    s.plot3D(x, Math.round(py), 18.2, sinRamp[2]!, 4, 2)
   }
+  s.drawSphere3D(cx, py, 19.2, 1.5, sinRamp, { glossy: true })
 
-  // Teal cosine leg (horizontal along x-axis)
-  s.drawTubeLine(cx, cy, px, cy, 1.9, cosRamp, 11, { glossy: true })
+  // Bold 3D teal cosine beam along x-axis
+  s.drawTubeLine(cx, cy, px, cy, 1.65, cosRamp, 19.5, { glossy: true })
 
-  // Orange sine leg (vertical from x-axis to point)
-  s.drawTubeLine(px, cy, px, py, 1.9, sinRamp, 12, { glossy: true })
+  // Bold 3D vivid-orange sine vertical height pillar
+  s.drawTubeLine(px, cy, px, py, 1.85, sinRamp, 20.5, { glossy: true })
 
-  // Ivory radius segment from origin to point
-  s.drawTubeLine(cx, cy, px, py, 1.55, pal.ivory, 13, { glossy: true, specColor: [255, 255, 255] })
+  // Right-angle corner accent at (px, cy)
+  s.plot3D(Math.round(px - 2), Math.round(cy - 2), 21, brassRamp[2]!, 5, 2)
+  s.plot3D(Math.round(px - 2), Math.round(cy - 1), 21, brassRamp[2]!, 5, 2)
+  s.plot3D(Math.round(px - 1), Math.round(cy - 2), 21, brassRamp[2]!, 5, 2)
 
-  // Origin pivot jewel
-  s.drawSphere3D(cx, cy, 15, 2.4, pal.ivory, { glossy: true })
+  // Deep-navy 3D radius arm from center hub to the orbiting handle
+  s.drawTubeLine(cx, cy, px, py, 1.35, navyRamp, 22, { glossy: true })
 
-  // Glowing draggable handle jewel on the rim
-  s.drawGlow(px, py, 10, pal.gold[3], 0.6)
-  s.drawSphere3D(px, py, 18, 3.8, pal.gold, { glossy: true, specColor: [255, 255, 255] })
+  // Gleaming golden center pivot hub
+  s.drawSphere3D(cx, cy, 24, 2.5, brassRamp, { glossy: true, specColor: [255, 255, 255] })
+
+  // Chunky LessonGraph-inspired 3D handle bead on the rim (porcelain membrane + cobalt nucleus!)
+  s.drawGlow(px, py, 9, pal.ramp[5], 0.45)
+  s.drawSphere3D(px, py, 25, 4.1, pal.ivory, { glossy: true, specColor: [255, 255, 255] })
+  s.drawSphere3D(px, py, 27.5, 2.2, pal.ramp, { glossy: true, specColor: [255, 255, 255] })
 }
 
 /* ==========================================================================
