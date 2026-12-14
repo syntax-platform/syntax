@@ -1,0 +1,293 @@
+/* The AI window: a calm card inside the AI's chat, never full screen. */
+.sx-aiw {
+  --aiw-line: var(--sx-tab-line, var(--sx-border));
+  display: grid;
+  grid-template-rows: auto auto auto;
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  border: 2px solid var(--aiw-line);
+  border-radius: 22px;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  overflow: hidden;
+}
+
+.sx-aiw-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 10px 16px;
+  min-width: 0;
+}
+.sx-aiw-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  overflow: hidden;
+}
+.sx-aiw-mark-unused {
+  width: 24px;
+  height: 24px;
+}
+.sx-aiw-titles {
+  flex: 1;
+  min-width: 0;
+}
+.sx-aiw-name {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sx-aiw-status {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sx-ink-muted);
+}
+.sx-aiw-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  animation: sx-aiw-pulse 1.2s ease-in-out infinite;
+}
+@keyframes sx-aiw-pulse {
+  50% { opacity: 0.3; transform: scale(0.7); }
+}
+.sx-aiw[data-phase='published'] .sx-aiw-status {
+  color: var(--sx-ink);
+}
+
+/* The page being made, shrunk to fit; at most a short scroll inside, never the whole chat. */
+.sx-aiw-stage {
+  position: relative;
+  margin: 0 12px;
+  padding: 14px 16px 16px;
+  min-height: 220px;
+  max-height: 360px;
+  overflow: hidden auto;
+  border-radius: 16px;
+  background: var(--sx-tint-1);
+}
+.sx-aiw-lesson {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--sx-ink-muted);
+}
+.sx-aiw-page-box {
+  position: relative;
+  overflow: hidden;
+}
+.sx-aiw-page {
+  transform-origin: 0 0;
+  pointer-events: none;
+  user-select: none;
+}
+.sx-aiw-first {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+.sx-aiw-shimmer {
+  height: 18px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--aiw-line) 0 30%, var(--sx-bg) 50%, var(--aiw-line) 70% 100%);
+  background-size: 300% 100%;
+  animation: sx-aiw-shimmer 1.4s linear infinite;
+}
+.sx-aiw-shimmer.is-short {
+  width: 60%;
+}
+@keyframes sx-aiw-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+.sx-aiw-checks {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 2px solid var(--aiw-line);
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+.sx-aiw-checks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 200ms ease;
+}
+.sx-aiw-checks li.is-done {
+  color: var(--sx-ink);
+}
+.sx-aiw-check-box {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 2px solid var(--aiw-line);
+  color: #fff;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.is-done > .sx-aiw-check-box {
+  background: var(--sx-accent);
+  border-color: var(--sx-accent);
+}
+.sx-aiw-problem {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--sx-danger, #c0392b);
+}
+
+/* The pages so far: small raised keys, the next one waiting. */
+.sx-aiw-strip {
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px 14px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sx-aiw-strip::-webkit-scrollbar {
+  display: none;
+}
+.sx-aiw-strip > li {
+  flex: none;
+}
+.sx-aiw-chip {
+  all: unset;
+  display: block;
+  padding-bottom: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sx-aiw-chip-face {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--sx-tile-face, var(--sx-bg));
+  color: var(--sx-ink);
+  box-shadow: 0 4px 0 var(--sx-tile-side, var(--aiw-line)), inset 0 0 0 2px var(--sx-tile-line, var(--aiw-line));
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    background-color 200ms ease;
+}
+@media (hover: hover) {
+  .sx-aiw-chip:not(.is-waiting):hover .sx-aiw-chip-face {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--sx-tile-side, var(--aiw-line)), inset 0 0 0 2px var(--sx-tile-line, var(--aiw-line));
+  }
+}
+.sx-aiw-chip:not(.is-waiting):active .sx-aiw-chip-face,
+.sx-aiw-chip.is-on .sx-aiw-chip-face {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--sx-tile-side, var(--aiw-line)), inset 0 0 0 2px var(--sx-ink);
+  transition-duration: 70ms;
+}
+.sx-aiw-chip:focus-visible .sx-aiw-chip-face {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+.sx-aiw-chip.is-waiting {
+  cursor: default;
+}
+.sx-aiw-chip.is-waiting .sx-aiw-chip-face {
+  background: transparent;
+  color: var(--sx-ink-muted);
+  box-shadow: inset 0 0 0 2px var(--aiw-line);
+  transform: translateY(4px);
+}
+.sx-aiw-chip.is-next .sx-aiw-chip-face {
+  animation: sx-aiw-pulse 1.2s ease-in-out infinite;
+}
+
+.sx-aiw :focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (max-width: 480px) {
+  .sx-aiw-head {
+    flex-wrap: wrap;
+  }
+  .sx-aiw-stage {
+    max-height: 300px;
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-aiw-dot,
+  .sx-aiw-chip.is-next .sx-aiw-chip-face,
+  .sx-aiw-shimmer {
+    animation-duration: 2.4s;
+  }
+}
+
+/* The dev page's pretend chat. */
+.sx-aiw-dev {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+  margin: 0 auto;
+  min-width: 0;
+}
+.sx-aiw-dev-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sx-aiw-dev-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+}
+.sx-aiw-chat {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.sx-aiw-bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.sx-aiw-bubble.is-you {
+  justify-self: end;
+  background: var(--sx-tint-1);
+}
+.sx-aiw-bubble.is-ai {
+  justify-self: start;
+  padding-left: 0;
+}
