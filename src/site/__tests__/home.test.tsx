@@ -263,7 +263,7 @@ describe('Home Section 7 states render exact required words', () => {
     const names = [...row.querySelectorAll('.sx-course-card-name')].map(el => el.textContent)
     expect(names).toHaveLength(5)
     expect(names.every(name => name?.startsWith('Waiting'))).toBe(true)
-    expect(screen.getByTestId('home-try-next-see-all').getAttribute('aria-label')).toBe('See all your courses')
+    expect(screen.getByTestId('home-try-next-see-all').getAttribute('aria-label')).toBe('See all your lessons')
     expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 
