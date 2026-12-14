@@ -1006,6 +1006,9 @@
   }
 
   .sx-phone-others-bubble {
+    /* Above the bottom fade, like the tab bar beside it. */
+    position: relative;
+    z-index: 1;
     flex: none;
     display: inline-flex;
     align-items: center;
