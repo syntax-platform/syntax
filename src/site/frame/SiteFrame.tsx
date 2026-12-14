@@ -323,6 +323,7 @@ export function SiteFrame({
       <DesktopBar
         route={route}
         settingsOrigin={settingsOrigin}
+        courseOrigin={courseOrigin}
         searchRef={deskSearchRef}
         searchValue={searchValue}
         onSearchChange={onSearchChange}
@@ -371,14 +372,14 @@ export function SiteFrame({
           <div className="sx-status-strip-inner">
             <span>Syntax couldn&apos;t start with your tools, so it started without them.</span>
             <a
-              href="#/settings/extensions"
+              href="#/settings/courses"
               className="sx-status-strip-action"
               onClick={event => {
                 event.preventDefault()
-                onNavigate('/settings/extensions')
+                onNavigate('/settings/courses')
               }}
             >
-              See Courses and Tools
+              See Your Courses
             </a>
           </div>
         </div>

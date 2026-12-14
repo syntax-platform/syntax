@@ -10,7 +10,8 @@ import {
 } from '../courses'
 import { SiteApp } from './site-app-warm'
 import { resetPartsRegistry } from '../slots/registry'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 const SITE_SOURCE_FILES = import.meta.glob('../**/*.{ts,tsx,js,jsx,css}', {
   query: '?raw',
@@ -104,16 +105,11 @@ describe('Real build without samples shows each screen empty state', () => {
     expect(snapshot.extensions).toEqual([])
   })
 
-  it("offers Syntax's courses on Home and Add, and shows designed empty states in Library and Extensions", () => {
-    // First visit to / without samples shows onboarding; skipping leads to Home empty state
+  it("offers Syntax's courses on Add, and shows designed empty states on Home, Library and Extensions", () => {
+    syncClerkUser({ uid: 'clean-slate-user', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
-    expect(screen.getByTestId('page-welcome')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('onboarding-skip'))
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    // Signed out with nothing saved: the first lesson of one of Syntax's courses, no days tile and
-    // no Your progress (owner, 2026-12-08).
-    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('stats-island')).toBeNull()
     expect(document.body.textContent).not.toContain('Analytic Geometry')
@@ -124,8 +120,8 @@ describe('Real build without samples shows each screen empty state', () => {
     const libLoc = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="stable" routerHook={libLoc.hook} />)
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(screen.getByText('No Courses Yet')).toBeTruthy()
-    expect(screen.getByText('Every course you add is kept here.')).toBeTruthy()
+    expect(screen.getByText('No Lessons Yet')).toBeTruthy()
+    expect(screen.getByText('Every lesson you add is kept here so you can jump back in anytime.')).toBeTruthy()
     expect(screen.queryByTestId('library-course-card')).toBeNull()
     cleanup()
 
@@ -133,16 +129,14 @@ describe('Real build without samples shows each screen empty state', () => {
     const addLoc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    // Every one of Syntax's courses can be found here, with no account and no demo.
     for (const id of realCourses().keys()) expect(screen.getByTestId(`add-card-${id}`)).toBeTruthy()
     cleanup()
 
     // Extensions
-    const extLoc = memoryLocation({ path: '/settings/extensions' })
+    const extLoc = memoryLocation({ path: '/settings/courses' })
     render(<SiteApp channelOverride="stable" routerHook={extLoc.hook} />)
-    expect(screen.getByTestId('page-extensions')).toBeTruthy()
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
-    expect(screen.getByText('Nothing Added Yet')).toBeTruthy()
+    resetAccountStoreForTest()
   })
 })
 
@@ -181,8 +175,8 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     const loc = memoryLocation({ path: '/library', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
-    const firstCard = screen.getAllByTestId('library-course-card')[0]!
-    fireEvent.click(firstCard)
+    const card = screen.getAllByTestId('library-course-card').find(c => c.dataset.courseId === 'sample-boolean-circuits')!
+    fireEvent.click(card)
 
     expect(screen.getByTestId('page-course')).toBeTruthy()
     // F2: Sema no longer stands beside the course cover (UI-FINAL SM1, 2026-12-08)

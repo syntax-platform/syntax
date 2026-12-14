@@ -80,7 +80,7 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
   useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
   const [pausedForReduced, setPausedForReduced] = useState(false)
 
-  const resolvedSize = size ?? (small ? 64 : 88)
+  const resolvedSize = size ?? (small ? 58 : 76)
 
   const restingLook: SemaLookPoint = lookingAtStateButton
     ? { x: 0.3, y: 0.3 }
