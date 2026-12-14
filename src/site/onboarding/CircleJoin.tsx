@@ -78,7 +78,7 @@ export function CircleJoin({
           animate={{ scale: 1, y: 0, opacity: 1 }}
           transition={{ duration: reduced ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
-          <SchoolCrest mark={school.mark} size={22} />
+          <SchoolCrest school={school} size={22} />
         </m.div>
 
         <m.div
@@ -102,7 +102,7 @@ export function CircleJoin({
               decorative={true}
             />
           ) : (
-            <SchoolCrest mark={school.mark} size={52} />
+            <SchoolCrest school={school} size={52} />
           )}
         </m.div>
       </div>

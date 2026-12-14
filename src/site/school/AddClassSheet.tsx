@@ -136,7 +136,7 @@ export function AddClassSheet({
                       }}
                     >
                       <span className="sx-ob-school-mark">
-                        <SchoolCrest mark={s.mark} size={26} />
+                        <SchoolCrest school={s} size={26} />
                       </span>
                       <span className="sx-ob-school-name">{s.name}</span>
                       <span className="sx-ob-school-town">{s.town}</span>

@@ -877,7 +877,7 @@ function SiteAppInner({
   // - #/invite/<inviteId> -> Friend path (who invited you, shared course ready to start)
   // - #/welcome -> General path (from first sign-up or Settings -> Show the Welcome Again)
   const onboardingEntry: OnboardingEntry | null = route.cleanPath.startsWith('/join/')
-    ? { kind: 'school', schoolId: decodeURIComponent(route.cleanPath.slice('/join/'.length).split('/')[0] || 'example-academy') }
+    ? { kind: 'school', schoolId: decodeURIComponent(route.cleanPath.slice('/join/'.length).split('/')[0] || 'study-academy') }
     : route.cleanPath.startsWith('/invite/')
       ? { kind: 'friend', inviteId: decodeURIComponent(route.cleanPath.slice('/invite/'.length).split('/')[0] || 'friend-a') }
       : route.cleanPath === '/welcome'

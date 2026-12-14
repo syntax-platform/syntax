@@ -63,8 +63,8 @@ describe('Syntax v3 Section 4: Onboarding three paths and circle join', () => {
     expect(screen.getByText("Can't find it? Ask your teacher for your class link.")).toBeTruthy()
     expect(screen.getByTestId('onboarding-learn-own')).toBeTruthy()
 
-    fireEvent.change(input, { target: { value: 'Example Academy' } })
-    fireEvent.click(screen.getByTestId('onboarding-school-example-academy'))
+    fireEvent.change(input, { target: { value: 'Study Academy' } })
+    fireEvent.click(screen.getByTestId('onboarding-school-study-academy'))
 
     // Circle Join plays and advances when clicked
     const circle = await screen.findByTestId('onboarding-circle-join')
@@ -89,18 +89,18 @@ describe('Syntax v3 Section 4: Onboarding three paths and circle join', () => {
     const st = getStudentState()
     expect(st.onboardingDone).toBe(true)
     expect(st.mode).toBe('school')
-    expect(st.joinedSchoolIds).toContain('example-academy')
+    expect(st.joinedSchoolIds).toContain('study-academy')
     expect(st.joinedClassIds).toContain('ea-math-10')
   })
 
-  it('starts the School path straight on Circle Join for #/join/example-academy', () => {
+  it('starts the School path straight on Circle Join for #/join/study-academy', () => {
     syncClerkUser({ uid: 'u-school', displayName: 'Sam', firstName: 'Sam', provider: 'clerk' })
-    const loc = memoryLocation({ path: '/join/example-academy' })
+    const loc = memoryLocation({ path: '/join/study-academy' })
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
 
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('school')
     expect(screen.getByTestId('onboarding-circle-join')).toBeTruthy()
-    expect(screen.getByText('Example Academy')).toBeTruthy()
+    expect(screen.getByText('Study Academy')).toBeTruthy()
   })
 
   it('starts the Friend path showing Friend A and the shared course for #/invite/friend-a', () => {

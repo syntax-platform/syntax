@@ -19,8 +19,8 @@ describe('Syntax v3 Section 5: School tab pockets and Inside a Class', () => {
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
-      joinedSchoolIds: ['example-academy'],
-      gradesBySchool: { 'example-academy': 'Grade 10' },
+      joinedSchoolIds: ['study-academy'],
+      gradesBySchool: { 'study-academy': 'Grade 10' },
       joinedClassIds: ['ea-math-10', 'ea-science-10', 'ea-computing-club'],
       pinnedClassIds: [],
     })
@@ -34,9 +34,9 @@ describe('Syntax v3 Section 5: School tab pockets and Inside a Class', () => {
 
   it('renders sticky school bar, pockets in added order with Others last, pins classes first, and expands Past Classes', () => {
     const onNavigate = vi.fn()
-    render(wrap(<SchoolPage schoolId="example-academy" showSema={false} onNavigate={onNavigate} />))
+    render(wrap(<SchoolPage schoolId="study-academy" showSema={false} onNavigate={onNavigate} />))
 
-    expect(screen.getByTestId('school-sticky-bar').textContent).toContain('Example Academy')
+    expect(screen.getByTestId('school-sticky-bar').textContent).toContain('Study Academy')
     expect(screen.getByTestId('school-add-class')).toBeTruthy()
     expect(screen.getByTestId('school-accolades')).toBeTruthy()
     expect(screen.getByTestId('others-pocket')).toBeTruthy()
@@ -57,9 +57,9 @@ describe('Syntax v3 Section 5: School tab pockets and Inside a Class', () => {
     expect(onNavigate).toHaveBeenCalledWith('/others')
   })
 
-  it('renders inside a class with sticky header, official/community mark, Update button, Classwork Next Up, and Stream', () => {
+  it('renders inside a class with sticky header, official/community mark, Update button, Stream first, and Classwork Next Up', () => {
     const onNavigate = vi.fn()
-    render(wrap(<ClassPage schoolId="example-academy" classId="ea-math-10" onNavigate={onNavigate} />))
+    render(wrap(<ClassPage schoolId="study-academy" classId="ea-math-10" onNavigate={onNavigate} />))
 
     expect(screen.getByTestId('class-sticky-header').textContent).toContain('Foundations of Math')
     // Press standing badge to reveal explanation
@@ -72,11 +72,12 @@ describe('Syntax v3 Section 5: School tab pockets and Inside a Class', () => {
     fireEvent.click(updateBtn)
     expect(screen.queryByTestId('class-update-btn')).toBeNull()
 
-    // Classwork default shows Next Up and topic shelves
+    // Classwork shows Next Up and topic shelves
+    fireEvent.click(screen.getByRole('button', { name: 'Classwork' }))
     expect(screen.getByTestId('class-next-up')).toBeTruthy()
     expect(screen.getByTestId('class-course-sample-counting-arrangements')).toBeTruthy()
 
-    // Switch to Stream
+    // Stream comes first and opens the exact thing
     fireEvent.click(screen.getByRole('button', { name: 'Stream' }))
     expect(screen.getByTestId('class-stream')).toBeTruthy()
     fireEvent.click(screen.getByTestId('stream-item-st-1'))
@@ -86,7 +87,7 @@ describe('Syntax v3 Section 5: School tab pockets and Inside a Class', () => {
   })
 
   it('shows community symbol and course creator on student-made classes', () => {
-    render(wrap(<ClassPage schoolId="example-academy" classId="ea-computing-club" onNavigate={vi.fn()} />))
+    render(wrap(<ClassPage schoolId="study-academy" classId="ea-computing-club" onNavigate={vi.fn()} />))
     expect(screen.getByTestId('class-creator').textContent).toContain('Course by Student A')
     fireEvent.click(screen.getByTestId('class-standing-badge'))
     expect(screen.getByTestId('class-standing-text').textContent).toBe('Unofficial. Made by Student A.')

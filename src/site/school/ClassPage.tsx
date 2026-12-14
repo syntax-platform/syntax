@@ -6,7 +6,7 @@ import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { finishedLessonCount, getNextLessonForCourse, useSiteCourses } from '../courses'
 import { useColorMode } from '../core/theme/colorMode'
 import { Key } from '../ui/key'
-import { MenuPanel } from '../ui/menu'
+import { MenuItem, MenuPanel } from '../ui/menu'
 import { getDemoClass, getDemoSchool, getDemoTeacher } from '../v3/demoData'
 import { TeacherAvatar } from '../v3/TeacherAvatar'
 import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
@@ -24,9 +24,10 @@ import './school.css'
 
 type ClassViewTab = 'classwork' | 'stream'
 
+// Stream first: what is new in the class is the first thing a student sees (owner, 12-13).
 const CLASS_TABS: readonly CapsuleChoice<ClassViewTab>[] = [
-  { value: 'classwork', label: 'Classwork' },
   { value: 'stream', label: 'Stream' },
+  { value: 'classwork', label: 'Classwork' },
 ]
 
 export interface ClassPageProps {
@@ -41,7 +42,7 @@ export interface ClassPageProps {
  * - Sticky class header expanding from the pocket front: class name + official check or
  *   community symbol (with hover/press explanation), teacher with drawn picture, course creator
  *   when different, conditional Update 3D button with dot, and 3D three-dots menu (Pin, Edit This Class, Leave).
- * - Small centred switch: Classwork (default) and Stream.
+ * - Small centred switch: Stream (first, the default) and Classwork.
  * - Classwork: large Next Up 3D button at top + topics with shelves of 3D course buttons (small pixel art, never collector cards).
  * - Stream: newest first, one line each, opening the exact thing.
  */
@@ -62,7 +63,7 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
       }
     : null
 
-  const [tab, setTab] = useState<ClassViewTab>('classwork')
+  const [tab, setTab] = useState<ClassViewTab>('stream')
   const [menuOpen, setMenuOpen] = useState(false)
   const [standingTipOpen, setStandingTipOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -214,48 +215,40 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
                   ariaLabel={`Actions for ${cls.name}`}
                   testId="class-more-menu"
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="sx-menu-row"
-                    data-testid="class-action-pin"
-                    onClick={() => {
+                  <MenuItem
+                    icon={<Pin size={15} strokeWidth={2} />}
+                    testId="class-action-pin"
+                    onSelect={() => {
                       togglePinClass(cls.id)
                       onNotice?.(pinned ? 'Unpinned class' : 'Pinned class to the front')
                       setMenuOpen(false)
                     }}
                   >
-                    <Pin size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>{pinned ? 'Unpin' : 'Pin'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="sx-menu-row"
-                    data-testid="class-action-edit"
-                    onClick={() => {
+                    {pinned ? 'Unpin' : 'Pin'}
+                  </MenuItem>
+                  <MenuItem
+                    icon={<Pencil size={15} strokeWidth={2} />}
+                    testId="class-action-edit"
+                    onSelect={() => {
                       setEditOpen(true)
                       setMenuOpen(false)
                     }}
                   >
-                    <Pencil size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Edit This Class</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="sx-menu-row sx-menu-row-danger"
-                    data-testid="class-action-leave"
-                    onClick={() => {
+                    Edit This Class
+                  </MenuItem>
+                  <MenuItem
+                    icon={<Trash2 size={15} strokeWidth={2} />}
+                    testId="class-action-leave"
+                    danger={true}
+                    onSelect={() => {
                       leaveClass(cls.id)
                       setMenuOpen(false)
                       onNotice?.(`Left ${cls.name}`)
                       onNavigate(`/school/${encodeURIComponent(cls.schoolId)}`)
                     }}
                   >
-                    <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Leave</span>
-                  </button>
+                    Leave
+                  </MenuItem>
                 </MenuPanel>
               )}
             </div>

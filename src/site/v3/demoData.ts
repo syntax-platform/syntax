@@ -1,12 +1,12 @@
 import type { CourseCoverHue } from '../library/libraryModel'
 
-export type SchoolMarkId = 'shield' | 'spark'
 
 export interface DemoSchool {
   id: string
   name: string
   town: string
-  mark: SchoolMarkId
+  /** The letters on the school's mark. */
+  mark: string
   colour: CourseCoverHue
   grades: readonly string[]
 }
@@ -61,10 +61,10 @@ export interface DemoFriendInvite {
 
 export const DEMO_SCHOOLS: readonly DemoSchool[] = [
   {
-    id: 'example-academy',
-    name: 'Example Academy',
+    id: 'study-academy',
+    name: 'Study Academy',
     town: 'Riverside',
-    mark: 'shield',
+    mark: 'SA',
     colour: 'blue',
     grades: ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'],
   },
@@ -72,7 +72,7 @@ export const DEMO_SCHOOLS: readonly DemoSchool[] = [
     id: 'example-tutoring',
     name: 'Example Tutoring',
     town: 'Oakwood',
-    mark: 'spark',
+    mark: 'ET',
     colour: 'violet',
     grades: ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'],
   },
@@ -114,7 +114,7 @@ export const DEMO_TEACHERS: Readonly<Record<string, DemoTeacher>> = {
 export const DEMO_CLASSES: readonly DemoClass[] = [
   {
     id: 'ea-math-10',
-    schoolId: 'example-academy',
+    schoolId: 'study-academy',
     grade: 'Grade 10',
     name: 'Foundations of Math',
     teacherId: 'teacher-a',
@@ -158,7 +158,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
   },
   {
     id: 'ea-science-10',
-    schoolId: 'example-academy',
+    schoolId: 'study-academy',
     grade: 'Grade 10',
     name: 'Motion and Waves',
     teacherId: 'teacher-b',
@@ -195,7 +195,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
   },
   {
     id: 'ea-computing-club',
-    schoolId: 'example-academy',
+    schoolId: 'study-academy',
     grade: 'Grade 10',
     name: 'Logic and Circuits Club',
     teacherId: 'teacher-a',
@@ -225,10 +225,10 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
       },
     ],
   },
-  // Past classes for Example Academy
+  // Past classes for Study Academy
   {
     id: 'ea-past-math-9',
-    schoolId: 'example-academy',
+    schoolId: 'study-academy',
     grade: 'Grade 9',
     name: 'Grade 9 Number Lab',
     teacherId: 'teacher-a',
@@ -254,7 +254,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
   },
   {
     id: 'ea-past-retired',
-    schoolId: 'example-academy',
+    schoolId: 'study-academy',
     grade: 'Grade 10',
     name: 'Sound Workshop',
     teacherId: 'teacher-b',
@@ -342,8 +342,12 @@ export const DEMO_FRIEND_INVITES: Readonly<Record<string, DemoFriendInvite>> = {
   },
 }
 
+/** Old addresses of renamed schools, so links made before still open them. */
+export const RENAMED_SCHOOL_IDS: Readonly<Record<string, string>> = { 'example-academy': 'study-academy' }
+
 export function getDemoSchool(id: string): DemoSchool | null {
-  return DEMO_SCHOOLS.find(s => s.id === id) ?? null
+  const current = RENAMED_SCHOOL_IDS[id] ?? id
+  return DEMO_SCHOOLS.find(s => s.id === current) ?? null
 }
 
 export function getDemoTeacher(id: string): DemoTeacher {
