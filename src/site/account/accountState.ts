@@ -214,7 +214,7 @@ function restoreKeys(copy: Record<string, string | null>) {
   }
 }
 
-export function startDemo(source: 'sign-in-window' | 'link' | 'dev-default' | 'test' = 'sign-in-window'): DemoResult {
+export function startDemo(source: 'welcome' | 'profile' | 'link' | 'dev-default' | 'test' = 'welcome'): DemoResult {
   if (demoActive) return { ok: true }
   if (!isDemoAvailable()) {
     logWarn('account', 'account.demo_refused', 'The demo account is only on the Dev site.', {

@@ -12,6 +12,6 @@ Why the first version never worked: this repository's own GitHub Pages serves th
 - The build job runs the pull request's code with a read-only token and no secrets. Only the publish and remove jobs, which run no code from the pull request, see the key. Pull requests from forks get no preview.
 - One preview job runs at a time, and a push that loses a race tries again, up to 5 times.
 - Hash routing and the service worker's relative paths work under the `pr-<number>/` path.
-- Sign in may not work on a preview, because Clerk only allows the addresses it was set up with. Every preview is public, like the repository.
+- A preview is built like the Dev site: with the Clerk key of `vars.VITE_CLERK_PUBLISHABLE_KEY` (a test key, public by design) and `VITE_SYNTAX_CHANNEL=dev`, so it opens on the welcome and offers Try the Demo Account (N87). Clerk's test keys accept any address. Every preview is public, like the repository.
 
 Verify: the pull request that makes this change previews itself; its link must open, not 404.

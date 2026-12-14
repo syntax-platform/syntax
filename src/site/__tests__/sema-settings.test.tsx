@@ -8,7 +8,7 @@ import {
   loadSitePrefs,
 } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {

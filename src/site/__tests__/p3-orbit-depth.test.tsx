@@ -18,7 +18,6 @@ import {
 import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
-import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from './site-app-warm'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
@@ -181,23 +180,19 @@ describe('the identity piece and its main button', () => {
   afterEach(() => {
     cleanup()
     if (isDemoActive()) leaveDemo('test')
-    // The test before opens Sign In; it must not stay open over the next one.
-    resetSignInWindowForTest()
     resetAccountStoreForTest()
     resetAccountStateForTest()
     vi.restoreAllMocks()
   })
 
-  it('signed out: Sign Up and Sign In sit side by side at the top; Sign Up opens the sign-in dialog here', async () => {
+  it('signed out on a build without accounts: no Sign Up or Sign In on Profile; Dev offers the demo', async () => {
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    const block = await screen.findByTestId('profile-sign-in-block')
-    const up = screen.getByTestId('profile-sign-up')
-    const inBtn = screen.getByTestId('profile-sign-in')
-    expect(block.contains(up) && block.contains(inBtn)).toBe(true)
-    expect(up.textContent).toContain('Sign Up')
-    fireEvent.click(up)
-    expect(screen.getByTestId('sign-in-window')).toBeTruthy()
+    const block = await screen.findByTestId('profile-local-only')
+    expect(screen.queryByTestId('profile-sign-up')).toBeNull()
+    expect(screen.queryByTestId('profile-sign-in')).toBeNull()
+    fireEvent.click(within(block).getByTestId('profile-try-demo'))
+    expect(isDemoActive()).toBe(true)
   })
 
   it('in the demo: Demo Account under the name, and Leave the Demo on the Account tab, which works', async () => {

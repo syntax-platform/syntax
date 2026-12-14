@@ -331,7 +331,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     render(<SiteApp channelOverride="dev" samplesOverride={true} preloadLibraryOnIdle={false} />)
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-welcome')).toBeTruthy()
+      expect(screen.getByTestId('welcome-replay')).toBeTruthy()
     })
 
     const notFoundLogs = getLogEntries().filter(entry => entry.event === 'navigation.not_found')

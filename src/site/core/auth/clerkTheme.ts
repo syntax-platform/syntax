@@ -121,9 +121,9 @@ export const clerkAppearance: Appearance = {
 }
 
 /**
- * The sign-in and sign-up forms inside the Sign In window: flat (the window is
+ * The sign-in and sign-up forms on the welcome's form page: flat (the page is
  * the card), and without Clerk's "Don't have an account?" line, whose link
- * would leave the site: the window's own Sign In / Sign Up capsule does that.
+ * would leave the site: the welcome's own Sign Up / Sign In capsule does that.
  */
 export function clerkEmbedAppearance({ autoFocus }: { autoFocus: boolean }): Appearance {
   return {

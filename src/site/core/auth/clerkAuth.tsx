@@ -38,18 +38,17 @@ import {
   readLocalLessonActivityRecords,
 } from '../../courses'
 import { isDemoActive, leaveDemo } from '../../account/accountState'
-import { openSignInWindow } from '../../account/signInWindowStore'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
 import { logInfo, logWarn } from '../log'
+import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer } from '../../welcome/ageAnswer'
 import './clerkAppearance.css'
 
 export interface AuthActions {
   isClerkActive: boolean
   isLoaded: boolean
   isSignedIn: boolean
-  openSignIn: () => void
-  openSignUp: () => void
+  /** Clerk's own account window, for someone signed in. */
   openAccount: () => void
   signOut: () => Promise<void>
   syncNow: () => Promise<void>
@@ -60,10 +59,8 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
   isClerkActive: false,
   isLoaded: true,
   isSignedIn: false,
-  // No account service here: the window says so, with the demo on Dev.
-  openSignIn: () => openSignInWindow('sign-in', 'auth'),
-  openSignUp: () => openSignInWindow('sign-up', 'auth'),
-  openAccount: () => openSignInWindow('sign-in', 'account'),
+  // No account service in this copy of Syntax: there is no account to open.
+  openAccount: () => logWarn('auth', 'auth.account_unavailable', 'There is no account service in this copy of Syntax.'),
   signOut: async () => {},
   syncNow: async () => {},
   deleteAccountData: async () => {
@@ -89,6 +86,25 @@ const BASE_ALLOWED_REDIRECT_ORIGINS = [
 
 let warnedMissingClerkKey = false
 
+/** The account whose saved progress is on this device; set at each sign-in, kept after signing out. */
+export const DEVICE_OWNER_KEY = 'syntax.device.owner.v1'
+
+function readDeviceOwner(): string | null {
+  try {
+    return localStorage.getItem(DEVICE_OWNER_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeDeviceOwner(uid: string): void {
+  try {
+    localStorage.setItem(DEVICE_OWNER_KEY, uid)
+  } catch {
+    // Without storage nothing outlives the visit anyway.
+  }
+}
+
 /** How long Clerk may take to load before Sign in says it isn't loading. */
 export const CLERK_LOAD_TIMEOUT_MS = 10_000
 
@@ -98,6 +114,32 @@ export const CLERK_LOAD_TIMEOUT_MS = 10_000
  * `detail.lessons` is the number of finished lessons it held.
  */
 export const ACCOUNT_LOCAL_JOINED_EVENT = 'syntax:account-local-joined'
+
+let localJoinedPending = false
+
+/**
+ * Whether progress from this device just joined the account and nobody has said so yet. Reading it
+ * clears it, so the welcome's You're In or the site's notice says it once.
+ */
+export function takeLocalJoined(): boolean {
+  const was = localJoinedPending
+  localJoinedPending = false
+  return was
+}
+
+/** Set at sign out, so the welcome that follows can say so. In the tab, so it survives the reload. */
+const SIGNED_OUT_NOTE_KEY = 'syntax.auth.signed-out.v1'
+
+/** Whether this tab just signed out. Reading it clears it. */
+export function takeSignedOutNote(): boolean {
+  try {
+    const was = sessionStorage.getItem(SIGNED_OUT_NOTE_KEY) !== null
+    sessionStorage.removeItem(SIGNED_OUT_NOTE_KEY)
+    return was
+  } catch {
+    return false
+  }
+}
 
 function countLocalProgress(): { courses: number; lessons: number } {
   const progress = readAllCourseProgress()
@@ -141,6 +183,35 @@ function hasPendingClerkHandshake(): boolean {
 }
 
 /** Where Clerk sends the person after signing in or up: this page, without its hash route. */
+/**
+ * How Clerk moves within this page: its form's steps, "done" after a sign-in or sign-up, and the
+ * address after signing out. The address changes in place and Clerk carries on at once. Left to
+ * itself, Clerk sets the address and waits for the page to unload before it switches the session
+ * on, and an address that differs only after "#" never unloads: the sign-up stopped after its
+ * code (2026-12-13). Another site (Google, Apple) is still a real page change.
+ */
+export function clerkRouter(replace: boolean) {
+  return (to: string): void => {
+    const url = new URL(to, window.location.href)
+    if (url.origin !== window.location.origin) {
+      window.location.assign(url.href)
+      return
+    }
+    const before = window.location.href
+    const next = `${url.pathname}${url.search}${url.hash}`
+    if (replace) window.history.replaceState(window.history.state, '', next)
+    else window.history.pushState(null, '', next)
+    // Clerk's form and the site's routes both follow the address by these events.
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+    if (new URL(before).hash !== url.hash) {
+      window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: before, newURL: url.href }))
+    }
+  }
+}
+
+const clerkRouterPush = clerkRouter(false)
+const clerkRouterReplace = clerkRouter(true)
+
 export function resolveBaseRedirectUrl(): string {
   const basePath = import.meta.env.BASE_URL || '/'
   if (typeof window === 'undefined') return basePath
@@ -324,6 +395,20 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     if (hydratedUserIdRef.current === user.id) return
     hydratedUserIdRef.current = user.id
 
+    // Saved progress on this device that belongs to a different account (someone signed out
+    // here, and someone else signed in) is not given to the new person: it is already in its own
+    // account. Progress with no owner, made before any account, joins this one.
+    const owner = readDeviceOwner()
+    if (owner && owner !== user.id) {
+      clearAllLocalAccountData()
+      logInfo('sync', 'sync.other_account_cleared', "Cleared another account's progress from this device before signing in.", {})
+    }
+    writeDeviceOwner(user.id)
+
+    // The age answer lives on the account; this device learns it at sign in.
+    const age = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]
+    if (isAgeAnswer(age) && readAgeAnswer(user.id) !== age) rememberAgeAnswer(user.id, age, 'account')
+
     if (startupUidRef.current !== user.id) {
       const local = countLocalProgress()
       if (local.courses > 0 || local.lessons > 0) {
@@ -331,6 +416,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
           courses: local.courses,
           lessons: local.lessons,
         })
+        localJoinedPending = true
         window.dispatchEvent(
           new CustomEvent(ACCOUNT_LOCAL_JOINED_EVENT, { detail: { lessons: local.lessons } }),
         )
@@ -389,23 +475,13 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       isClerkActive: true,
       isLoaded,
       isSignedIn: Boolean(isSignedIn || user),
-      // Sign In and Sign Up open the Sign In window, which holds Clerk's own
-      // form (and says why when it cannot load).
-      openSignIn: () => {
-        if (isDemoActive()) leaveDemo('sign-in')
-        openSignInWindow('sign-in', 'auth')
-      },
-      openSignUp: () => {
-        if (isDemoActive()) leaveDemo('sign-in')
-        openSignInWindow('sign-up', 'auth')
-      },
+      // Signing in and up happen on the welcome (src/site/welcome), the only place for them.
       openAccount: () => {
-        if (user || clerk.user) {
-          if (!clerk.loaded) return
-          clerk.openUserProfile()
+        if (!(user || clerk.user) || !clerk.loaded) {
+          logWarn('auth', 'auth.account_unavailable', 'The account window is not ready yet.', { loaded: clerk.loaded })
           return
         }
-        openSignInWindow('sign-in', 'account')
+        clerk.openUserProfile()
       },
       signOut: async () => {
         setSessionTokenGetter(null)
@@ -413,6 +489,11 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         window.clearTimeout(signOutTimerRef.current)
         window.clearTimeout(syncTimerRef.current)
         logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        try {
+          sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
+        } catch {
+          // The welcome says Welcome Back instead.
+        }
         syncClerkUser(null)
         try {
           if (clerk.loaded) {
@@ -499,6 +580,8 @@ export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxA
       signUpFallbackRedirectUrl={redirectUrl}
       afterSignOutUrl={redirectUrl}
       allowedRedirectOrigins={allowedRedirectOrigins}
+      routerPush={clerkRouterPush}
+      routerReplace={clerkRouterReplace}
       appearance={clerkAppearance}
       localization={clerkLocalization}
       ui={ui}
