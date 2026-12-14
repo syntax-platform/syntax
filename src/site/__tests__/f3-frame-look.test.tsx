@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { syncAgentationTabStops } from '../core/dev/AgentationOverlay'
 import { isSettingsAreaPath, settingsOriginWithoutTab } from '../frame/routeState'
-import { getOrderLabel } from '../library/libraryModel'
+import { LIBRARY_ORDERS } from '../library/faces'
 
 describe('F3 frame and shared look (J2)', () => {
   it('reads the order as "In Progress First", never "Active first"', () => {
-    expect(getOrderLabel('active')).toBe('In Progress First')
+    expect(LIBRARY_ORDERS.find(item => item.id === 'in-progress')?.label).toBe('In Progress First')
   })
 
   it('knows the settings area and marks Profile when no tab led there', () => {

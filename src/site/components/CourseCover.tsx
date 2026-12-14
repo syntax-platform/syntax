@@ -518,6 +518,15 @@ function renderArtwork(art: CourseArtKind, firstLetter: string) {
   }
 }
 
+/** The cover's drawing alone, in the colours of the `sx-lib-hue-<hue>` class around it, for a course with no object. */
+export function CourseArt({ art, name, className }: { art: CourseArtKind; name: string; className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 240 180" aria-hidden="true">
+      {renderArtwork(art, (name.trim().charAt(0) || 'C').toUpperCase())}
+    </svg>
+  )
+}
+
 export function CourseCover({
   course,
   isOffline = false,

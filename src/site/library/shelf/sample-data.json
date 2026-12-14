@@ -1,0 +1,2060 @@
+{
+ "about": "Placeholder data for Library and Classes prototypes. Every school, person, class and course named here is made up, except the eight courses with placeholder: false, which are the real files in /courses. The shape is the proposal in data-today-and-needed.md. Pretend today is the value of \"today\".",
+ "today": "2026-12-14",
+ "schools": [
+  {
+   "id": "example-academy",
+   "name": "Example Academy",
+   "mark": "shield",
+   "colour": "blue",
+   "grades": [
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+   ],
+   "years": [
+    {
+     "id": "2025-26",
+     "starts": "2025-09-02",
+     "ends": "2026-06-25"
+    },
+    {
+     "id": "2026-27",
+     "starts": "2026-09-01",
+     "ends": "2027-06-24"
+    }
+   ],
+   "classes": [
+    {
+     "class": "math-9",
+     "year": "2026-27",
+     "official": {
+      "by": "Example Academy"
+     }
+    },
+    {
+     "class": "science-9",
+     "year": "2026-27"
+    },
+    {
+     "class": "english-9",
+     "year": "2026-27"
+    },
+    {
+     "class": "history-9",
+     "year": "2026-27"
+    },
+    {
+     "class": "french-9",
+     "year": "2026-27"
+    },
+    {
+     "class": "math-10",
+     "year": "2026-27",
+     "official": {
+      "by": "Example Academy"
+     }
+    },
+    {
+     "class": "science-10",
+     "year": "2026-27"
+    },
+    {
+     "class": "computing-10",
+     "year": "2026-27",
+     "official": {
+      "by": "Example Academy"
+     }
+    },
+    {
+     "class": "english-10",
+     "year": "2026-27"
+    },
+    {
+     "class": "history-10",
+     "year": "2026-27"
+    },
+    {
+     "class": "math-11",
+     "year": "2026-27"
+    },
+    {
+     "class": "physics-11",
+     "year": "2026-27",
+     "official": {
+      "by": "Example Academy"
+     }
+    },
+    {
+     "class": "computing-11",
+     "year": "2026-27"
+    },
+    {
+     "class": "statistics-12",
+     "year": "2026-27"
+    },
+    {
+     "class": "calculus-12",
+     "year": "2026-27",
+     "official": {
+      "by": "Example Academy"
+     }
+    },
+    {
+     "class": "art-mixed",
+     "year": "2026-27"
+    },
+    {
+     "class": "math-8",
+     "year": "2025-26"
+    }
+   ]
+  },
+  {
+   "id": "example-tutoring",
+   "name": "Example Tutoring",
+   "mark": "spark",
+   "colour": "amber",
+   "grades": [
+    "7",
+    "8",
+    "9",
+    "10"
+   ],
+   "years": [
+    {
+     "id": "2025-26",
+     "starts": "2025-09-02",
+     "ends": "2026-06-25"
+    },
+    {
+     "id": "2026-27",
+     "starts": "2026-09-01",
+     "ends": "2027-06-24"
+    }
+   ],
+   "classes": [
+    {
+     "class": "math-booster",
+     "year": "2026-27",
+     "official": {
+      "by": "Example Tutoring"
+     }
+    },
+    {
+     "class": "reading-club",
+     "year": "2026-27"
+    }
+   ]
+  },
+  {
+   "id": "example-coding-club",
+   "name": "Example Coding Club",
+   "mark": "brackets",
+   "colour": "violet",
+   "grades": [
+    "8",
+    "9",
+    "10"
+   ],
+   "years": [
+    {
+     "id": "2025-26",
+     "starts": "2025-09-02",
+     "ends": "2026-06-25"
+    },
+    {
+     "id": "2026-27",
+     "starts": "2026-09-01",
+     "ends": "2027-06-24"
+    }
+   ],
+   "classes": [
+    {
+     "class": "making-games",
+     "year": "2026-27",
+     "official": {
+      "by": "Example Coding Club"
+     }
+    },
+    {
+     "class": "robots",
+     "year": "2026-27"
+    }
+   ]
+  }
+ ],
+ "classes": [
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "math-9",
+   "name": "Math 9",
+   "subject": "Math",
+   "grades": [
+    "9"
+   ],
+   "teacher": "Teacher A",
+   "colour": "blue",
+   "topics": [
+    {
+     "id": "circles",
+     "name": "Circles"
+    },
+    {
+     "id": "clocks-and-remainders",
+     "name": "Clocks and Remainders"
+    },
+    {
+     "id": "lines",
+     "name": "Lines"
+    },
+    {
+     "id": "number-review",
+     "name": "Number Review",
+     "outdated": true
+    }
+   ],
+   "work": [
+    {
+     "id": "circles-circle-worksheet",
+     "topic": "circles",
+     "kind": "assignment",
+     "title": "Circle Worksheet",
+     "due": "2026-12-15"
+    },
+    {
+     "id": "circles-parts-of-a-circle",
+     "topic": "circles",
+     "kind": "course",
+     "ref": "course:ph-parts-of-a-circle@1",
+     "for": "circles-circle-worksheet"
+    },
+    {
+     "id": "circles-area-of-a-circle",
+     "topic": "circles",
+     "kind": "course",
+     "ref": "course:ph-area-of-a-circle@2",
+     "due": "2026-12-17"
+    },
+    {
+     "id": "circles-circles-test",
+     "topic": "circles",
+     "kind": "assignment",
+     "title": "Circles Test",
+     "due": "2026-12-18"
+    },
+    {
+     "id": "clocks-and-remainders-clocks-and-leftovers",
+     "topic": "clocks-and-remainders",
+     "kind": "course",
+     "ref": "syntax:sample-modular-clocks"
+    },
+    {
+     "id": "clocks-and-remainders-counting-arrangements",
+     "topic": "clocks-and-remainders",
+     "kind": "course",
+     "ref": "syntax:sample-counting-arrangements"
+    },
+    {
+     "id": "lines-slope-without-formulas",
+     "topic": "lines",
+     "kind": "course",
+     "ref": "course:ph-slope-without-formulas@2",
+     "due": "2026-11-27"
+    },
+    {
+     "id": "lines-where-lines-meet",
+     "topic": "lines",
+     "kind": "course",
+     "ref": "course:ph-where-lines-meet@3",
+     "due": "2026-11-27"
+    },
+    {
+     "id": "lines-lines-quiz",
+     "topic": "lines",
+     "kind": "assignment",
+     "title": "Lines Quiz",
+     "due": "2026-11-27"
+    },
+    {
+     "id": "number-review-fractions-again",
+     "topic": "number-review",
+     "kind": "course",
+     "ref": "course:ph-fractions-again@1",
+     "due": "2026-11-27"
+    },
+    {
+     "id": "number-review-negative-numbers",
+     "topic": "number-review",
+     "kind": "course",
+     "ref": "course:ph-negative-numbers@2",
+     "due": "2026-11-27"
+    }
+   ],
+   "maker": "Maker One"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "science-9",
+   "name": "Science 9",
+   "subject": "Science",
+   "grades": [
+    "9"
+   ],
+   "teacher": "Teacher B",
+   "colour": "teal",
+   "topics": [
+    {
+     "id": "waves",
+     "name": "Waves"
+    },
+    {
+     "id": "forces",
+     "name": "Forces"
+    },
+    {
+     "id": "space",
+     "name": "Space"
+    }
+   ],
+   "work": [
+    {
+     "id": "waves-patterns-in-sound",
+     "topic": "waves",
+     "kind": "course",
+     "ref": "syntax:sample-patterns-in-sound",
+     "due": "2026-12-16"
+    },
+    {
+     "id": "waves-sound-lab-write-up",
+     "topic": "waves",
+     "kind": "assignment",
+     "title": "Sound Lab Write Up",
+     "due": "2026-12-18"
+    },
+    {
+     "id": "forces-springs-and-pendulums",
+     "topic": "forces",
+     "kind": "course",
+     "ref": "syntax:sample-springs-and-pendulums"
+    },
+    {
+     "id": "forces-push-and-pull",
+     "topic": "forces",
+     "kind": "course",
+     "ref": "course:ph-push-and-pull@2"
+    },
+    {
+     "id": "space-orbits-and-gravity",
+     "topic": "space",
+     "kind": "course",
+     "ref": "syntax:sample-orbits-and-gravity",
+     "due": "2026-12-22"
+    },
+    {
+     "id": "space-phases-of-the-moon",
+     "topic": "space",
+     "kind": "course",
+     "ref": "course:ph-phases-of-the-moon@1"
+    }
+   ],
+   "maker": "Maker Two"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "english-9",
+   "name": "English 9",
+   "subject": "English",
+   "grades": [
+    "9"
+   ],
+   "teacher": "Teacher C",
+   "colour": "coral",
+   "topics": [
+    {
+     "id": "short-stories",
+     "name": "Short Stories"
+    },
+    {
+     "id": "sentences",
+     "name": "Sentences"
+    }
+   ],
+   "work": [
+    {
+     "id": "short-stories-story-draft",
+     "topic": "short-stories",
+     "kind": "assignment",
+     "title": "Story Draft",
+     "due": "2026-12-16"
+    },
+    {
+     "id": "short-stories-show-it-do-not-tell-it",
+     "topic": "short-stories",
+     "kind": "course",
+     "ref": "course:ph-show-it-do-not-tell-it@2",
+     "for": "short-stories-story-draft"
+    },
+    {
+     "id": "sentences-commas-that-matter",
+     "topic": "sentences",
+     "kind": "course",
+     "ref": "course:ph-commas-that-matter@3"
+    },
+    {
+     "id": "sentences-active-voice",
+     "topic": "sentences",
+     "kind": "course",
+     "ref": "course:ph-active-voice@1"
+    }
+   ],
+   "maker": "Maker One"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "history-9",
+   "name": "History 9",
+   "subject": "History",
+   "grades": [
+    "9"
+   ],
+   "teacher": "Teacher D",
+   "colour": "plum",
+   "topics": [
+    {
+     "id": "rivers-and-cities",
+     "name": "Rivers and Cities"
+    }
+   ],
+   "work": [
+    {
+     "id": "rivers-and-cities-why-cities-start-at-rivers",
+     "topic": "rivers-and-cities",
+     "kind": "course",
+     "ref": "course:ph-why-cities-start-at-rivers@2"
+    },
+    {
+     "id": "rivers-and-cities-reading-an-old-map",
+     "topic": "rivers-and-cities",
+     "kind": "course",
+     "ref": "course:ph-reading-an-old-map@3"
+    }
+   ],
+   "maker": "Maker Three"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "french-9",
+   "name": "French 9",
+   "subject": "Languages",
+   "grades": [
+    "9"
+   ],
+   "teacher": "Teacher E",
+   "colour": "green",
+   "topics": [
+    {
+     "id": "at-the-market",
+     "name": "At the Market"
+    }
+   ],
+   "work": [
+    {
+     "id": "at-the-market-asking-for-things",
+     "topic": "at-the-market",
+     "kind": "course",
+     "ref": "course:ph-asking-for-things@1"
+    },
+    {
+     "id": "at-the-market-numbers-and-prices",
+     "topic": "at-the-market",
+     "kind": "course",
+     "ref": "course:ph-numbers-and-prices@2",
+     "due": "2026-12-17"
+    }
+   ],
+   "maker": "Maker Two"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "math-10",
+   "name": "Math 10",
+   "subject": "Math",
+   "grades": [
+    "10"
+   ],
+   "teacher": "Teacher A",
+   "colour": "blue",
+   "topics": [
+    {
+     "id": "trigonometry",
+     "name": "Trigonometry"
+    },
+    {
+     "id": "quadratics",
+     "name": "Quadratics"
+    }
+   ],
+   "work": [
+    {
+     "id": "trigonometry-triangles-that-match",
+     "topic": "trigonometry",
+     "kind": "course",
+     "ref": "course:ph-triangles-that-match@3"
+    },
+    {
+     "id": "trigonometry-the-unit-circle",
+     "topic": "trigonometry",
+     "kind": "course",
+     "ref": "course:ph-the-unit-circle@1"
+    },
+    {
+     "id": "trigonometry-heights-you-cannot-reach",
+     "topic": "trigonometry",
+     "kind": "course",
+     "ref": "course:ph-heights-you-cannot-reach@2"
+    },
+    {
+     "id": "quadratics-curves-that-turn",
+     "topic": "quadratics",
+     "kind": "course",
+     "ref": "course:ph-curves-that-turn@3"
+    },
+    {
+     "id": "quadratics-where-a-curve-crosses",
+     "topic": "quadratics",
+     "kind": "course",
+     "ref": "course:ph-where-a-curve-crosses@1"
+    }
+   ],
+   "maker": "Maker One"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "science-10",
+   "name": "Science 10",
+   "subject": "Science",
+   "grades": [
+    "10"
+   ],
+   "teacher": "Teacher F",
+   "colour": "teal",
+   "topics": [
+    {
+     "id": "atoms",
+     "name": "Atoms"
+    },
+    {
+     "id": "light",
+     "name": "Light"
+    }
+   ],
+   "work": [
+    {
+     "id": "atoms-building-atoms",
+     "topic": "atoms",
+     "kind": "course",
+     "ref": "course:ph-building-atoms@2"
+    },
+    {
+     "id": "atoms-why-things-react",
+     "topic": "atoms",
+     "kind": "course",
+     "ref": "course:ph-why-things-react@3"
+    },
+    {
+     "id": "light-mirrors-and-bends",
+     "topic": "light",
+     "kind": "course",
+     "ref": "course:ph-mirrors-and-bends@1"
+    },
+    {
+     "id": "light-colour-and-light",
+     "topic": "light",
+     "kind": "course",
+     "ref": "course:ph-colour-and-light@2"
+    }
+   ],
+   "maker": "Maker Two"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "computing-10",
+   "name": "Computing 10",
+   "subject": "Computing",
+   "grades": [
+    "10"
+   ],
+   "teacher": "Teacher G",
+   "colour": "violet",
+   "topics": [
+    {
+     "id": "logic",
+     "name": "Logic"
+    },
+    {
+     "id": "order",
+     "name": "Order"
+    }
+   ],
+   "work": [
+    {
+     "id": "logic-circuits-that-decide",
+     "topic": "logic",
+     "kind": "course",
+     "ref": "syntax:sample-boolean-circuits"
+    },
+    {
+     "id": "logic-true-false-and-maybe",
+     "topic": "logic",
+     "kind": "course",
+     "ref": "course:ph-true-false-and-maybe@1"
+    },
+    {
+     "id": "order-sorting-and-order",
+     "topic": "order",
+     "kind": "course",
+     "ref": "syntax:sample-sorting-and-order"
+    },
+    {
+     "id": "order-finding-things-fast",
+     "topic": "order",
+     "kind": "course",
+     "ref": "course:ph-finding-things-fast@3"
+    }
+   ],
+   "maker": "Maker Three"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "english-10",
+   "name": "English 10",
+   "subject": "English",
+   "grades": [
+    "10"
+   ],
+   "teacher": "Teacher C",
+   "colour": "coral",
+   "topics": [
+    {
+     "id": "arguments",
+     "name": "Arguments"
+    }
+   ],
+   "work": [
+    {
+     "id": "arguments-claims-and-reasons",
+     "topic": "arguments",
+     "kind": "course",
+     "ref": "course:ph-claims-and-reasons@1"
+    },
+    {
+     "id": "arguments-spotting-a-weak-argument",
+     "topic": "arguments",
+     "kind": "course",
+     "ref": "course:ph-spotting-a-weak-argument@2"
+    }
+   ],
+   "maker": "Maker One"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "history-10",
+   "name": "History 10",
+   "subject": "History",
+   "grades": [
+    "10"
+   ],
+   "teacher": "Teacher D",
+   "colour": "plum",
+   "topics": [
+    {
+     "id": "trade",
+     "name": "Trade"
+    }
+   ],
+   "work": [
+    {
+     "id": "trade-the-spice-routes",
+     "topic": "trade",
+     "kind": "course",
+     "ref": "course:ph-the-spice-routes@3"
+    },
+    {
+     "id": "trade-what-money-is",
+     "topic": "trade",
+     "kind": "course",
+     "ref": "course:ph-what-money-is@1"
+    }
+   ],
+   "maker": "Maker Three"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "math-11",
+   "name": "Math 11",
+   "subject": "Math",
+   "grades": [
+    "11"
+   ],
+   "teacher": "Teacher H",
+   "colour": "blue",
+   "topics": [
+    {
+     "id": "functions",
+     "name": "Functions"
+    },
+    {
+     "id": "chance",
+     "name": "Chance"
+    }
+   ],
+   "work": [
+    {
+     "id": "functions-machines-with-rules",
+     "topic": "functions",
+     "kind": "course",
+     "ref": "course:ph-machines-with-rules@2"
+    },
+    {
+     "id": "functions-growth-that-doubles",
+     "topic": "functions",
+     "kind": "course",
+     "ref": "course:ph-growth-that-doubles@3"
+    },
+    {
+     "id": "functions-undoing-powers",
+     "topic": "functions",
+     "kind": "course",
+     "ref": "course:ph-undoing-powers@1"
+    },
+    {
+     "id": "chance-counting-arrangements",
+     "topic": "chance",
+     "kind": "course",
+     "ref": "syntax:sample-counting-arrangements"
+    },
+    {
+     "id": "chance-fair-and-unfair-games",
+     "topic": "chance",
+     "kind": "course",
+     "ref": "course:ph-fair-and-unfair-games@3"
+    }
+   ],
+   "maker": "Maker Two"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "physics-11",
+   "name": "Physics 11",
+   "subject": "Science",
+   "grades": [
+    "11"
+   ],
+   "teacher": "Teacher F",
+   "colour": "teal",
+   "topics": [
+    {
+     "id": "motion",
+     "name": "Motion"
+    },
+    {
+     "id": "swinging",
+     "name": "Swinging"
+    }
+   ],
+   "work": [
+    {
+     "id": "motion-speed-and-time-graphs",
+     "topic": "motion",
+     "kind": "course",
+     "ref": "course:ph-speed-and-time-graphs@1"
+    },
+    {
+     "id": "motion-falling-things",
+     "topic": "motion",
+     "kind": "course",
+     "ref": "course:ph-falling-things@2"
+    },
+    {
+     "id": "swinging-springs-and-pendulums",
+     "topic": "swinging",
+     "kind": "course",
+     "ref": "syntax:sample-springs-and-pendulums"
+    },
+    {
+     "id": "swinging-orbits-and-gravity",
+     "topic": "swinging",
+     "kind": "course",
+     "ref": "syntax:sample-orbits-and-gravity"
+    }
+   ],
+   "maker": "Maker Two"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "computing-11",
+   "name": "Computing 11",
+   "subject": "Computing",
+   "grades": [
+    "11"
+   ],
+   "teacher": "Teacher G",
+   "colour": "violet",
+   "topics": [
+    {
+     "id": "programs",
+     "name": "Programs"
+    }
+   ],
+   "work": [
+    {
+     "id": "programs-loops-and-patterns",
+     "topic": "programs",
+     "kind": "course",
+     "ref": "course:ph-loops-and-patterns@2"
+    },
+    {
+     "id": "programs-breaking-a-problem-up",
+     "topic": "programs",
+     "kind": "course",
+     "ref": "course:ph-breaking-a-problem-up@3"
+    }
+   ],
+   "maker": "Maker Three"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "statistics-12",
+   "name": "Statistics 12",
+   "subject": "Math",
+   "grades": [
+    "12"
+   ],
+   "teacher": "Teacher H",
+   "colour": "blue",
+   "topics": [
+    {
+     "id": "pictures-of-data",
+     "name": "Pictures of Data"
+    },
+    {
+     "id": "chance",
+     "name": "Chance"
+    }
+   ],
+   "work": [
+    {
+     "id": "pictures-of-data-charts-that-fool-you",
+     "topic": "pictures-of-data",
+     "kind": "course",
+     "ref": "syntax:sample-charts-that-tell-truth"
+    },
+    {
+     "id": "pictures-of-data-averages-that-hide-things",
+     "topic": "pictures-of-data",
+     "kind": "course",
+     "ref": "course:ph-averages-that-hide-things@2"
+    },
+    {
+     "id": "chance-surprising-odds",
+     "topic": "chance",
+     "kind": "course",
+     "ref": "course:ph-surprising-odds@3"
+    },
+    {
+     "id": "chance-sampling-a-crowd",
+     "topic": "chance",
+     "kind": "course",
+     "ref": "course:ph-sampling-a-crowd@1"
+    }
+   ],
+   "maker": "Maker One"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "calculus-12",
+   "name": "Calculus 12",
+   "subject": "Math",
+   "grades": [
+    "12"
+   ],
+   "teacher": "Teacher A",
+   "colour": "blue",
+   "topics": [
+    {
+     "id": "change",
+     "name": "Change"
+    }
+   ],
+   "work": [
+    {
+     "id": "change-slopes-of-curves",
+     "topic": "change",
+     "kind": "course",
+     "ref": "course:ph-slopes-of-curves@2"
+    },
+    {
+     "id": "change-very-small-steps",
+     "topic": "change",
+     "kind": "course",
+     "ref": "course:ph-very-small-steps@3"
+    },
+    {
+     "id": "change-area-under-a-curve",
+     "topic": "change",
+     "kind": "course",
+     "ref": "course:ph-area-under-a-curve@1"
+    }
+   ],
+   "maker": "Maker One"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "art-mixed",
+   "name": "Art",
+   "subject": "Art",
+   "grades": [
+    "9",
+    "10",
+    "11",
+    "12"
+   ],
+   "teacher": "Teacher J",
+   "colour": "rose",
+   "topics": [
+    {
+     "id": "seeing",
+     "name": "Seeing"
+    }
+   ],
+   "work": [
+    {
+     "id": "seeing-drawing-what-you-see",
+     "topic": "seeing",
+     "kind": "course",
+     "ref": "course:ph-drawing-what-you-see@2"
+    },
+    {
+     "id": "seeing-light-and-shadow",
+     "topic": "seeing",
+     "kind": "course",
+     "ref": "course:ph-light-and-shadow@3"
+    }
+   ],
+   "maker": "Maker Three"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "math-8",
+   "name": "Math 8",
+   "subject": "Math",
+   "grades": [
+    "8"
+   ],
+   "teacher": "Teacher K",
+   "colour": "blue",
+   "topics": [
+    {
+     "id": "shapes",
+     "name": "Shapes"
+    }
+   ],
+   "work": [
+    {
+     "id": "shapes-angles-in-shapes",
+     "topic": "shapes",
+     "kind": "course",
+     "ref": "course:ph-angles-in-shapes@1"
+    },
+    {
+     "id": "shapes-fractions-again",
+     "topic": "shapes",
+     "kind": "course",
+     "ref": "course:ph-fractions-again@1"
+    }
+   ],
+   "maker": "Maker One"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "math-booster",
+   "name": "Math Booster",
+   "subject": "Math",
+   "grades": [
+    "9",
+    "10"
+   ],
+   "teacher": "Teacher A",
+   "colour": "blue",
+   "topics": [
+    {
+     "id": "saturday-practice",
+     "name": "Saturday Practice"
+    },
+    {
+     "id": "test-prep",
+     "name": "Test Prep"
+    }
+   ],
+   "work": [
+    {
+     "id": "saturday-practice-mental-math-tricks",
+     "topic": "saturday-practice",
+     "kind": "course",
+     "ref": "course:ph-mental-math-tricks@3",
+     "due": "2026-12-22"
+    },
+    {
+     "id": "saturday-practice-word-problems-one-step-at-a-time",
+     "topic": "saturday-practice",
+     "kind": "course",
+     "ref": "course:ph-word-problems-one-step-at-a-time@1"
+    },
+    {
+     "id": "test-prep-area-of-a-circle",
+     "topic": "test-prep",
+     "kind": "course",
+     "ref": "course:ph-area-of-a-circle@2"
+    },
+    {
+     "id": "test-prep-checking-your-own-work",
+     "topic": "test-prep",
+     "kind": "course",
+     "ref": "course:ph-checking-your-own-work@3"
+    }
+   ],
+   "maker": "Maker One"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "reading-club",
+   "name": "Reading Club",
+   "subject": "English",
+   "grades": [
+    "7",
+    "8",
+    "9"
+   ],
+   "teacher": "Tutor B",
+   "colour": "coral",
+   "topics": [
+    {
+     "id": "this-month",
+     "name": "This Month"
+    }
+   ],
+   "work": [
+    {
+     "id": "this-month-reading-between-the-lines",
+     "topic": "this-month",
+     "kind": "course",
+     "ref": "course:ph-reading-between-the-lines@1"
+    }
+   ],
+   "maker": "Maker Two"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "making-games",
+   "name": "Making Games",
+   "subject": "Computing",
+   "grades": [
+    "8",
+    "9",
+    "10"
+   ],
+   "teacher": "Coach A",
+   "colour": "violet",
+   "topics": [
+    {
+     "id": "your-first-game",
+     "name": "Your First Game"
+    },
+    {
+     "id": "levels",
+     "name": "Levels"
+    }
+   ],
+   "work": [
+    {
+     "id": "your-first-game-loops-and-patterns",
+     "topic": "your-first-game",
+     "kind": "course",
+     "ref": "course:ph-loops-and-patterns@2",
+     "due": "2026-12-16"
+    },
+    {
+     "id": "your-first-game-a-ball-that-bounces",
+     "topic": "your-first-game",
+     "kind": "course",
+     "ref": "course:ph-a-ball-that-bounces@3"
+    },
+    {
+     "id": "levels-finding-things-fast",
+     "topic": "levels",
+     "kind": "course",
+     "ref": "course:ph-finding-things-fast@3"
+    }
+   ],
+   "maker": "Maker Three"
+  },
+  {
+   "schemaVersion": 1,
+   "kind": "class",
+   "id": "robots",
+   "name": "Robots",
+   "subject": "Computing",
+   "grades": [
+    "8",
+    "9",
+    "10"
+   ],
+   "teacher": "Coach B",
+   "colour": "violet",
+   "topics": [
+    {
+     "id": "sensing",
+     "name": "Sensing"
+    }
+   ],
+   "work": [
+    {
+     "id": "sensing-circuits-that-decide",
+     "topic": "sensing",
+     "kind": "course",
+     "ref": "syntax:sample-boolean-circuits"
+    },
+    {
+     "id": "sensing-robots-that-listen",
+     "topic": "sensing",
+     "kind": "course",
+     "ref": "course:ph-robots-that-listen@3"
+    }
+   ],
+   "maker": "Maker Three"
+  }
+ ],
+ "courses": [
+  {
+   "ref": "course:ph-parts-of-a-circle@1",
+   "name": "Parts of a Circle",
+   "subject": "Math",
+   "lessons": 3,
+   "colour": "blue",
+   "picture": "arc",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-03"
+  },
+  {
+   "ref": "course:ph-area-of-a-circle@2",
+   "name": "Area of a Circle",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "sky",
+   "picture": "angle",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-08"
+  },
+  {
+   "ref": "syntax:sample-modular-clocks",
+   "name": "Clocks and Leftovers",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "rose",
+   "picture": "slope",
+   "by": "Syntax",
+   "placeholder": false,
+   "updated": "2026-11-13"
+  },
+  {
+   "ref": "syntax:sample-counting-arrangements",
+   "name": "Counting Arrangements",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "blue",
+   "picture": "dots",
+   "by": "Syntax",
+   "placeholder": false,
+   "updated": "2026-09-18"
+  },
+  {
+   "ref": "course:ph-slope-without-formulas@2",
+   "name": "Slope Without Formulas",
+   "subject": "Math",
+   "lessons": 3,
+   "colour": "sky",
+   "picture": "arc",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-23"
+  },
+  {
+   "ref": "course:ph-where-lines-meet@3",
+   "name": "Where Lines Meet",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "rose",
+   "picture": "angle",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-03"
+  },
+  {
+   "ref": "course:ph-fractions-again@1",
+   "name": "Fractions Again",
+   "subject": "Math",
+   "lessons": 5,
+   "colour": "blue",
+   "picture": "slope",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-08"
+  },
+  {
+   "ref": "course:ph-negative-numbers@2",
+   "name": "Negative Numbers",
+   "subject": "Math",
+   "lessons": 6,
+   "colour": "sky",
+   "picture": "dots",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-13"
+  },
+  {
+   "ref": "syntax:sample-patterns-in-sound",
+   "name": "Patterns in Sound",
+   "subject": "Science",
+   "lessons": 4,
+   "colour": "orange",
+   "picture": "arc",
+   "by": "Syntax",
+   "placeholder": false,
+   "updated": "2026-11-18"
+  },
+  {
+   "ref": "syntax:sample-springs-and-pendulums",
+   "name": "Springs and Pendulums",
+   "subject": "Science",
+   "lessons": 4,
+   "colour": "teal",
+   "picture": "orbit",
+   "by": "Syntax",
+   "placeholder": false,
+   "updated": "2026-09-23"
+  },
+  {
+   "ref": "course:ph-push-and-pull@2",
+   "name": "Push and Pull",
+   "subject": "Science",
+   "lessons": 5,
+   "colour": "indigo",
+   "picture": "wave",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-03"
+  },
+  {
+   "ref": "syntax:sample-orbits-and-gravity",
+   "name": "Orbits and Gravity",
+   "subject": "Science",
+   "lessons": 4,
+   "colour": "orange",
+   "picture": "arc",
+   "by": "Syntax",
+   "placeholder": false,
+   "updated": "2026-11-08"
+  },
+  {
+   "ref": "course:ph-phases-of-the-moon@1",
+   "name": "Phases of the Moon",
+   "subject": "Science",
+   "lessons": 3,
+   "colour": "teal",
+   "picture": "orbit",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-13"
+  },
+  {
+   "ref": "course:ph-show-it-do-not-tell-it@2",
+   "name": "Show It, Do Not Tell It",
+   "subject": "English",
+   "lessons": 4,
+   "colour": "amber",
+   "picture": "pen",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-18"
+  },
+  {
+   "ref": "course:ph-commas-that-matter@3",
+   "name": "Commas That Matter",
+   "subject": "English",
+   "lessons": 5,
+   "colour": "coral",
+   "picture": "letter",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-23"
+  },
+  {
+   "ref": "course:ph-active-voice@1",
+   "name": "Active Voice",
+   "subject": "English",
+   "lessons": 6,
+   "colour": "amber",
+   "picture": "pen",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-03"
+  },
+  {
+   "ref": "course:ph-why-cities-start-at-rivers@2",
+   "name": "Why Cities Start at Rivers",
+   "subject": "History",
+   "lessons": 3,
+   "colour": "plum",
+   "picture": "path",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-08"
+  },
+  {
+   "ref": "course:ph-reading-an-old-map@3",
+   "name": "Reading an Old Map",
+   "subject": "History",
+   "lessons": 4,
+   "colour": "neutral",
+   "picture": "tree",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-13"
+  },
+  {
+   "ref": "course:ph-asking-for-things@1",
+   "name": "Asking for Things",
+   "subject": "Languages",
+   "lessons": 5,
+   "colour": "green",
+   "picture": "letter",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-18"
+  },
+  {
+   "ref": "course:ph-numbers-and-prices@2",
+   "name": "Numbers and Prices",
+   "subject": "Languages",
+   "lessons": 6,
+   "colour": "emerald",
+   "picture": "bars",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-23"
+  },
+  {
+   "ref": "course:ph-triangles-that-match@3",
+   "name": "Triangles That Match",
+   "subject": "Math",
+   "lessons": 3,
+   "colour": "rose",
+   "picture": "arc",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-03"
+  },
+  {
+   "ref": "course:ph-the-unit-circle@1",
+   "name": "The Unit Circle",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "blue",
+   "picture": "angle",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-08"
+  },
+  {
+   "ref": "course:ph-heights-you-cannot-reach@2",
+   "name": "Heights You Cannot Reach",
+   "subject": "Math",
+   "lessons": 5,
+   "colour": "sky",
+   "picture": "slope",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-13"
+  },
+  {
+   "ref": "course:ph-curves-that-turn@3",
+   "name": "Curves That Turn",
+   "subject": "Math",
+   "lessons": 6,
+   "colour": "rose",
+   "picture": "dots",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-18"
+  },
+  {
+   "ref": "course:ph-where-a-curve-crosses@1",
+   "name": "Where a Curve Crosses",
+   "subject": "Math",
+   "lessons": 3,
+   "colour": "blue",
+   "picture": "arc",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-23"
+  },
+  {
+   "ref": "course:ph-building-atoms@2",
+   "name": "Building Atoms",
+   "subject": "Science",
+   "lessons": 4,
+   "colour": "indigo",
+   "picture": "wave",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-03"
+  },
+  {
+   "ref": "course:ph-why-things-react@3",
+   "name": "Why Things React",
+   "subject": "Science",
+   "lessons": 5,
+   "colour": "orange",
+   "picture": "arc",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-08"
+  },
+  {
+   "ref": "course:ph-mirrors-and-bends@1",
+   "name": "Mirrors and Bends",
+   "subject": "Science",
+   "lessons": 6,
+   "colour": "teal",
+   "picture": "orbit",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-13"
+  },
+  {
+   "ref": "course:ph-colour-and-light@2",
+   "name": "Colour and Light",
+   "subject": "Science",
+   "lessons": 3,
+   "colour": "indigo",
+   "picture": "wave",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-18"
+  },
+  {
+   "ref": "syntax:sample-boolean-circuits",
+   "name": "Circuits That Decide",
+   "subject": "Computing",
+   "lessons": 4,
+   "colour": "emerald",
+   "picture": "tree",
+   "by": "Syntax",
+   "placeholder": false,
+   "updated": "2026-11-23"
+  },
+  {
+   "ref": "course:ph-true-false-and-maybe@1",
+   "name": "True, False, and Maybe",
+   "subject": "Computing",
+   "lessons": 5,
+   "colour": "violet",
+   "picture": "gate",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-03"
+  },
+  {
+   "ref": "syntax:sample-sorting-and-order",
+   "name": "Sorting and Order",
+   "subject": "Computing",
+   "lessons": 4,
+   "colour": "emerald",
+   "picture": "sort",
+   "by": "Syntax",
+   "placeholder": false,
+   "updated": "2026-10-08"
+  },
+  {
+   "ref": "course:ph-finding-things-fast@3",
+   "name": "Finding Things Fast",
+   "subject": "Computing",
+   "lessons": 3,
+   "colour": "violet",
+   "picture": "tree",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-13"
+  },
+  {
+   "ref": "course:ph-claims-and-reasons@1",
+   "name": "Claims and Reasons",
+   "subject": "English",
+   "lessons": 4,
+   "colour": "amber",
+   "picture": "pen",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-18"
+  },
+  {
+   "ref": "course:ph-spotting-a-weak-argument@2",
+   "name": "Spotting a Weak Argument",
+   "subject": "English",
+   "lessons": 5,
+   "colour": "coral",
+   "picture": "letter",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-23"
+  },
+  {
+   "ref": "course:ph-the-spice-routes@3",
+   "name": "The Spice Routes",
+   "subject": "History",
+   "lessons": 6,
+   "colour": "neutral",
+   "picture": "tree",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-03"
+  },
+  {
+   "ref": "course:ph-what-money-is@1",
+   "name": "What Money Is",
+   "subject": "History",
+   "lessons": 3,
+   "colour": "plum",
+   "picture": "path",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-08"
+  },
+  {
+   "ref": "course:ph-machines-with-rules@2",
+   "name": "Machines With Rules",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "sky",
+   "picture": "angle",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-13"
+  },
+  {
+   "ref": "course:ph-growth-that-doubles@3",
+   "name": "Growth That Doubles",
+   "subject": "Math",
+   "lessons": 5,
+   "colour": "rose",
+   "picture": "slope",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-18"
+  },
+  {
+   "ref": "course:ph-undoing-powers@1",
+   "name": "Undoing Powers",
+   "subject": "Math",
+   "lessons": 6,
+   "colour": "blue",
+   "picture": "dots",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-23"
+  },
+  {
+   "ref": "course:ph-fair-and-unfair-games@3",
+   "name": "Fair and Unfair Games",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "rose",
+   "picture": "angle",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-08"
+  },
+  {
+   "ref": "course:ph-speed-and-time-graphs@1",
+   "name": "Speed and Time Graphs",
+   "subject": "Science",
+   "lessons": 5,
+   "colour": "teal",
+   "picture": "orbit",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-13"
+  },
+  {
+   "ref": "course:ph-falling-things@2",
+   "name": "Falling Things",
+   "subject": "Science",
+   "lessons": 6,
+   "colour": "indigo",
+   "picture": "wave",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-18"
+  },
+  {
+   "ref": "course:ph-loops-and-patterns@2",
+   "name": "Loops and Patterns",
+   "subject": "Computing",
+   "lessons": 5,
+   "colour": "violet",
+   "picture": "sort",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-08"
+  },
+  {
+   "ref": "course:ph-breaking-a-problem-up@3",
+   "name": "Breaking a Problem Up",
+   "subject": "Computing",
+   "lessons": 6,
+   "colour": "emerald",
+   "picture": "tree",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-13"
+  },
+  {
+   "ref": "syntax:sample-charts-that-tell-truth",
+   "name": "Charts That Fool You",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "blue",
+   "picture": "arc",
+   "by": "Syntax",
+   "placeholder": false,
+   "updated": "2026-09-18"
+  },
+  {
+   "ref": "course:ph-averages-that-hide-things@2",
+   "name": "Averages That Hide Things",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "sky",
+   "picture": "angle",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-23"
+  },
+  {
+   "ref": "course:ph-surprising-odds@3",
+   "name": "Surprising Odds",
+   "subject": "Math",
+   "lessons": 5,
+   "colour": "rose",
+   "picture": "slope",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-03"
+  },
+  {
+   "ref": "course:ph-sampling-a-crowd@1",
+   "name": "Sampling a Crowd",
+   "subject": "Math",
+   "lessons": 6,
+   "colour": "blue",
+   "picture": "dots",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-08"
+  },
+  {
+   "ref": "course:ph-slopes-of-curves@2",
+   "name": "Slopes of Curves",
+   "subject": "Math",
+   "lessons": 3,
+   "colour": "sky",
+   "picture": "arc",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-13"
+  },
+  {
+   "ref": "course:ph-very-small-steps@3",
+   "name": "Very Small Steps",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "rose",
+   "picture": "angle",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-18"
+  },
+  {
+   "ref": "course:ph-area-under-a-curve@1",
+   "name": "Area Under a Curve",
+   "subject": "Math",
+   "lessons": 5,
+   "colour": "blue",
+   "picture": "slope",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-23"
+  },
+  {
+   "ref": "course:ph-drawing-what-you-see@2",
+   "name": "Drawing What You See",
+   "subject": "Art",
+   "lessons": 6,
+   "colour": "amber",
+   "picture": "wave",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-03"
+  },
+  {
+   "ref": "course:ph-light-and-shadow@3",
+   "name": "Light and Shadow",
+   "subject": "Art",
+   "lessons": 3,
+   "colour": "rose",
+   "picture": "pen",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-08"
+  },
+  {
+   "ref": "course:ph-angles-in-shapes@1",
+   "name": "Angles in Shapes",
+   "subject": "Math",
+   "lessons": 4,
+   "colour": "blue",
+   "picture": "angle",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-13"
+  },
+  {
+   "ref": "course:ph-mental-math-tricks@3",
+   "name": "Mental Math Tricks",
+   "subject": "Math",
+   "lessons": 6,
+   "colour": "rose",
+   "picture": "dots",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-23"
+  },
+  {
+   "ref": "course:ph-word-problems-one-step-at-a-time@1",
+   "name": "Word Problems, One Step at a Time",
+   "subject": "Math",
+   "lessons": 3,
+   "colour": "blue",
+   "picture": "arc",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-03"
+  },
+  {
+   "ref": "course:ph-checking-your-own-work@3",
+   "name": "Checking Your Own Work",
+   "subject": "Math",
+   "lessons": 5,
+   "colour": "rose",
+   "picture": "slope",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-13"
+  },
+  {
+   "ref": "course:ph-reading-between-the-lines@1",
+   "name": "Reading Between the Lines",
+   "subject": "English",
+   "lessons": 6,
+   "colour": "amber",
+   "picture": "pen",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-18"
+  },
+  {
+   "ref": "course:ph-a-ball-that-bounces@3",
+   "name": "A Ball That Bounces",
+   "subject": "Computing",
+   "lessons": 4,
+   "colour": "emerald",
+   "picture": "tree",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-03"
+  },
+  {
+   "ref": "course:ph-robots-that-listen@3",
+   "name": "Robots That Listen",
+   "subject": "Computing",
+   "lessons": 3,
+   "colour": "violet",
+   "picture": "tree",
+   "by": "Maker Three",
+   "placeholder": true,
+   "updated": "2026-11-18"
+  },
+  {
+   "ref": "course:ph-reading-the-night-sky@1",
+   "name": "Reading the Night Sky",
+   "subject": "Science",
+   "lessons": 4,
+   "colour": "teal",
+   "picture": "orbit",
+   "by": "Maker One",
+   "placeholder": true,
+   "updated": "2026-09-23"
+  },
+  {
+   "ref": "course:ph-knots-and-loops@2",
+   "name": "Knots and Loops",
+   "subject": "Math",
+   "lessons": 5,
+   "colour": "sky",
+   "picture": "slope",
+   "by": "Maker Two",
+   "placeholder": true,
+   "updated": "2026-10-03"
+  }
+ ],
+ "people": {
+  "ana": {
+   "who": "Grade 9, three schools, seven classes, one past class",
+   "schools": [
+    {
+     "id": "example-academy",
+     "grade": "9",
+     "addedAt": 1788246000000
+    },
+    {
+     "id": "example-tutoring",
+     "addedAt": 1789203600000
+    },
+    {
+     "id": "example-coding-club",
+     "addedAt": 1791390600000
+    }
+   ],
+   "classes": [
+    {
+     "id": "math-9",
+     "school": "example-academy",
+     "addedAt": 1788246000000
+    },
+    {
+     "id": "science-9",
+     "school": "example-academy",
+     "addedAt": 1788246060000
+    },
+    {
+     "id": "english-9",
+     "school": "example-academy",
+     "addedAt": 1788246120000
+    },
+    {
+     "id": "history-9",
+     "school": "example-academy",
+     "addedAt": 1788246180000
+    },
+    {
+     "id": "french-9",
+     "school": "example-academy",
+     "addedAt": 1788246240000
+    },
+    {
+     "id": "math-8",
+     "school": "example-academy",
+     "addedAt": 1788246300000
+    },
+    {
+     "id": "math-booster",
+     "school": "example-tutoring",
+     "addedAt": 1788246360000
+    },
+    {
+     "id": "making-games",
+     "school": "example-coding-club",
+     "addedAt": 1788246420000
+    }
+   ],
+   "courses": [
+    "course:ph-reading-the-night-sky@1",
+    "course:ph-knots-and-loops@2"
+   ],
+   "pins": [
+    {
+     "kind": "class",
+     "id": "math-9",
+     "at": 1789905600000
+    }
+   ],
+   "done": {
+    "math-9/lines-lines-quiz": {
+     "done": true,
+     "at": 1795791600000
+    }
+   },
+   "own": [
+    {
+     "id": "own-1",
+     "class": "math-9",
+     "title": "Ask about question 6",
+     "due": "2026-12-14"
+    }
+   ],
+   "progress": {
+    "ph-parts-of-a-circle": {
+     "finished": 2,
+     "of": 3,
+     "openedAt": 1797190800000
+    },
+    "ph-slope-without-formulas": {
+     "finished": 3,
+     "of": 3,
+     "openedAt": 1795197600000,
+     "finishedAt": 1795197600000
+    },
+    "ph-where-lines-meet": {
+     "finished": 4,
+     "of": 4,
+     "openedAt": 1795629600000,
+     "finishedAt": 1795629600000
+    },
+    "ph-fractions-again": {
+     "finished": 5,
+     "of": 5,
+     "openedAt": 1789754400000,
+     "finishedAt": 1789754400000
+    },
+    "ph-negative-numbers": {
+     "finished": 2,
+     "of": 6,
+     "openedAt": 1790272800000
+    },
+    "sample-patterns-in-sound": {
+     "finished": 1,
+     "of": 4,
+     "openedAt": 1796982000000
+    },
+    "sample-springs-and-pendulums": {
+     "finished": 4,
+     "of": 4,
+     "openedAt": 1794477600000,
+     "finishedAt": 1794477600000
+    },
+    "ph-commas-that-matter": {
+     "finished": 5,
+     "of": 5,
+     "openedAt": 1793383200000,
+     "finishedAt": 1793383200000
+    },
+    "ph-asking-for-things": {
+     "finished": 3,
+     "of": 5,
+     "openedAt": 1796900400000
+    },
+    "ph-loops-and-patterns": {
+     "finished": 1,
+     "of": 5,
+     "openedAt": 1796835000000
+    },
+    "ph-angles-in-shapes": {
+     "finished": 4,
+     "of": 4,
+     "openedAt": 1778608800000,
+     "finishedAt": 1778608800000
+    },
+    "ph-knots-and-loops": {
+     "finished": 1,
+     "of": 5,
+     "openedAt": 1796569200000
+    }
+   }
+  },
+  "ben": {
+   "who": "No school, no class",
+   "schools": [],
+   "classes": [],
+   "courses": [
+    "syntax:sample-orbits-and-gravity",
+    "syntax:sample-boolean-circuits"
+   ],
+   "pins": [],
+   "done": {},
+   "own": [],
+   "progress": {
+    "sample-orbits-and-gravity": {
+     "finished": 4,
+     "of": 4,
+     "openedAt": 1796760000000,
+     "finishedAt": 1796760000000
+    },
+    "sample-boolean-circuits": {
+     "finished": 1,
+     "of": 4,
+     "openedAt": 1797105600000
+    }
+   }
+  },
+  "cleo": {
+   "who": "Eight courses, about to add Math 9",
+   "schools": [],
+   "classes": [],
+   "courses": [
+    "syntax:sample-boolean-circuits",
+    "syntax:sample-charts-that-tell-truth",
+    "syntax:sample-counting-arrangements",
+    "syntax:sample-modular-clocks",
+    "syntax:sample-orbits-and-gravity",
+    "syntax:sample-patterns-in-sound",
+    "syntax:sample-sorting-and-order",
+    "syntax:sample-springs-and-pendulums"
+   ],
+   "pins": [],
+   "done": {},
+   "own": [],
+   "progress": {
+    "sample-modular-clocks": {
+     "finished": 2,
+     "of": 4,
+     "openedAt": 1797181200000
+    }
+   }
+  }
+ }
+}

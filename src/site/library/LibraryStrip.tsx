@@ -10,13 +10,17 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { usePageVisible } from '../frame/pageVisibility'
 import '../components/capsule/capsule.css'
-import { STRIP_STATE_LABELS, type LibraryStripState } from './libraryModel'
+import type { LibraryStripState } from './libraryModel'
+import { STRIP_LABELS, type StripState } from './faces'
 
-export interface LibraryStripProps {
-  /** The progress choices ("All", "In Progress", ...). Subjects live in the filter menu. */
-  states: readonly LibraryStripState[]
-  activeState: LibraryStripState
-  onSelect: (next: LibraryStripState) => void
+export interface LibraryStripProps<T extends string = LibraryStripState> {
+  /** The progress choices ("All", "In Progress", ...), or a school's grades. Subjects live in the filter menu. */
+  states: readonly T[]
+  activeState: T
+  onSelect: (next: T) => void
+  /** The words for each choice; the progress words by default. */
+  labelOf?: (state: T) => string
+  ariaLabel?: string
 }
 
 interface ItemMetric {
@@ -34,20 +38,28 @@ function prefersReducedMotion(): boolean {
   )
 }
 
-export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProps) {
+const progressLabel = (state: string) => STRIP_LABELS[state as StripState] ?? state
+
+export function LibraryStrip<T extends string = LibraryStripState>({
+  states,
+  activeState,
+  onSelect,
+  labelOf = progressLabel,
+  ariaLabel,
+}: LibraryStripProps<T>) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
-  const itemMetricsRef = useRef<Map<LibraryStripState, ItemMetric>>(new Map())
-  const pill = useSlidingPill<LibraryStripState>(activeState, [scrollRef, trackRef])
+  const itemMetricsRef = useRef<Map<T, ItemMetric>>(new Map())
+  const pill = useSlidingPill<T>(activeState, [scrollRef, trackRef])
   const { itemFor, measure: syncPill, ready } = pill
 
   const [hasLeft, setHasLeft] = useState(false)
   const [hasRight, setHasRight] = useState(false)
-  const [dimmedSet, setDimmedSet] = useState<Set<LibraryStripState>>(() => new Set())
+  const [dimmedSet, setDimmedSet] = useState<Set<T>>(() => new Set())
 
   // Measure button geometry outside the scroll path so scrolling avoids forced layout reads.
   const measureItemMetrics = useCallback(() => {
-    const next = new Map<LibraryStripState, ItemMetric>()
+    const next = new Map<T, ItemMetric>()
     for (const state of states) {
       const btn = itemFor(state)
       if (!btn) continue
@@ -81,7 +93,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
     const safeLeft = scrollLeft + (nextLeft ? EDGE_ALLOWANCE_PX : 0)
     const safeRight = scrollLeft + clientWidth - (nextRight ? EDGE_ALLOWANCE_PX : 0)
 
-    const nextDimmed = new Set<LibraryStripState>()
+    const nextDimmed = new Set<T>()
     if (clientWidth > 0) {
       for (const state of states) {
         if (state === activeState) continue
@@ -165,7 +177,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
   )
 
   const bringWordIntoView = useCallback(
-    (state: LibraryStripState) => {
+    (state: T) => {
       const scroller = scrollRef.current
       const btn = itemFor(state)
       if (!scroller || !btn) return
@@ -281,7 +293,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
           ref={trackRef}
           className="sx-capsule-track sx-lib-strip-track"
           role="tablist"
-          aria-label="Show"
+          aria-label={ariaLabel ?? 'Show'}
           onKeyDown={handleKeyDown}
         >
           <span
@@ -313,7 +325,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
                   onSelect(state)
                 }}
               >
-                {STRIP_STATE_LABELS[state]}
+                {labelOf(state)}
               </button>
             )
           })}

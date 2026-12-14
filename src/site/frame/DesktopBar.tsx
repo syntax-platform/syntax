@@ -23,6 +23,8 @@ import { useGlance } from '../sema/useGlance'
 import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
 import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
+import { isSecondTabPath, secondTab } from '../library/place'
+import { useHasClasses } from '../library/shelfData'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -222,10 +224,11 @@ function DesktopMainNav({
   reducedMotion: boolean
 }) {
   const navRef = useRef<HTMLElement>(null)
+  const second = secondTab(useHasClasses())
   const trackRef = useRef<HTMLDivElement>(null)
   const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
   const pendingKey: DeskMainTabKey | null =
-    pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
+    pendingPath === '/' ? 'home' : pendingPath !== null && isSecondTabPath(pendingPath) ? 'library' : null
   const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
   // The course tab starts to leave on the press, together with the pill, not once the next page is ready.
   const course = useCourseTab(
@@ -276,7 +279,7 @@ function DesktopMainNav({
         {(
           [
             { id: 'home', label: 'Home', path: '/' },
-            { id: 'library', label: 'Library', path: '/library' },
+            { id: 'library', label: second.label, path: second.path },
           ] as const
         ).map(tab => {
           const active = activeKey === tab.id
@@ -367,7 +370,7 @@ export const DesktopBar = memo(function DesktopBar({
 
   const isProfile = pendingPath ? pendingPath === '/profile' : profileTabOf(route.cleanPath) !== null
   const searchMode =
-    route.cleanPath === '/library'
+    route.cleanPath === '/library' || route.cleanPath.startsWith('/library/')
       ? 'library'
       : route.cleanPath === '/add'
         ? 'add'

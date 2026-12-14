@@ -8,7 +8,7 @@ import { getSampleCourses, getSampleLibraryCourses, getSiteCourses } from '../co
 import { AgentationHost, shouldLoadAgentation } from '../core/dev/AgentationHost'
 import { CourseCard } from '../ui/card'
 import { LibraryStrip } from '../library/LibraryStrip'
-import { getVisibleStripStates } from '../library/libraryModel'
+import type { StripState } from '../library/faces'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogSender, type LogEntry } from '../core/log'
 import { SiteApp } from './site-app-warm'
@@ -82,9 +82,6 @@ describe('F1 item 6: The demo Library and phone strip arrows', () => {
     expect(libCourses.length).toBeGreaterThanOrEqual(5)
     expect(libCourses.length).toBeLessThan(all.length)
 
-    const states = getVisibleStripStates(libCourses)
-    expect(states).toEqual(['all', 'in-progress', 'not-started', 'finished'])
-
     const subjects = new Set(all.map(c => c.subject))
     expect([...subjects].sort()).toEqual(['Computing', 'Data', 'Math', 'Science'])
 
@@ -125,8 +122,7 @@ describe('F1 item 6: The demo Library and phone strip arrows', () => {
 
   it('shows the Library strip scroll arrow when states overflow at phone width (390px)', () => {
     mockMatchMedia({ phone: true })
-    const libCourses = getSampleLibraryCourses().map(siteCourseToLibraryCourse)
-    const states = getVisibleStripStates(libCourses)
+    const states: StripState[] = ['all', 'in-progress', 'not-started', 'finished']
 
     render(<LibraryStrip states={states} activeState="all" onSelect={vi.fn()} />)
 

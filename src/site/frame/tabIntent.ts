@@ -1,4 +1,5 @@
 import { startTransition, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { isSecondTabPath } from '../library/place'
 import type { PhoneTab } from './routeState'
 
 interface PendingIntent {
@@ -8,7 +9,7 @@ interface PendingIntent {
 
 export function pathToPhoneTab(path: string | null): PhoneTab | null {
   if (path === '/' || path === '/welcome') return 'home'
-  if (path === '/library') return 'library'
+  if (path !== null && isSecondTabPath(path)) return 'library'
   if (path === '/profile') return 'profile'
   return null
 }
