@@ -88,20 +88,20 @@ export function OfficialSeal({
       className={className ? `sx-official-seal ${className}` : 'sx-official-seal'}
     >
       <defs>
-        <path id={topArcId} d="M 19,60 A 41,41 0 0,1 101,60" />
-        <path id={botArcId} d="M 14,60 A 46,46 0 0,0 106,60" />
+        <path id={topArcId} d="M 18,62 A 42,42 0 0,1 102,62" />
+        <path id={botArcId} d="M 12,56 A 48,48 0 0,0 108,56" />
       </defs>
       {/* Outer stamp border */}
-      <circle cx="60" cy="60" r="56" fill="#1D5FD6" stroke="#133D91" strokeWidth="3" />
-      <circle cx="60" cy="60" r="50.5" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.4" strokeDasharray="3.5 3" />
-      <circle cx="60" cy="60" r="32.5" fill="#174EB5" stroke="#7DD3FC" strokeWidth="1.8" />
+      <circle cx="60" cy="60" r="57" fill="#1D5FD6" stroke="#133D91" strokeWidth="3" />
+      <circle cx="60" cy="60" r="51.5" stroke="#FFFFFF" strokeOpacity="0.48" strokeWidth="1.4" strokeDasharray="3.5 3" />
+      <circle cx="60" cy="60" r="32.5" fill="#174EB5" stroke="#7DD3FC" strokeWidth="1.9" />
 
       {/* Curved stamp lettering */}
       <text
         fill="#FFFFFF"
-        fontSize="8.2"
+        fontSize="8.4"
         fontWeight="800"
-        letterSpacing="1.4"
+        letterSpacing="1.35"
         fontFamily="var(--sx-font-sans, system-ui, sans-serif)"
       >
         <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
@@ -109,10 +109,10 @@ export function OfficialSeal({
         </textPath>
       </text>
       <text
-        fill="#DBEAFE"
-        fontSize="7.2"
-        fontWeight="750"
-        letterSpacing="1.15"
+        fill="#E0ECFF"
+        fontSize="6.8"
+        fontWeight="800"
+        letterSpacing="0.85"
         fontFamily="var(--sx-font-sans, system-ui, sans-serif)"
       >
         <textPath href={`#${botArcId}`} startOffset="50%" textAnchor="middle">

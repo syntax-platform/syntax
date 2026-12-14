@@ -322,7 +322,7 @@ export function HoloCard({
     }
   }
 
-  // Smooth interruptible 3D flip in both directions (Front <-> Back)
+  // Weighty, interruptible 3D flip with subtle physical lift and gentle overshoot settle
   useEffect(() => {
     const el = rootRef.current
     const target = flipped ? 180 : 0
@@ -333,9 +333,11 @@ export function HoloCard({
     if (!el) return
     const from = flipValRef.current
     el.style.setProperty('--flip', `${from.toFixed(1)}deg`)
+    el.style.setProperty('--flip-lift', '0')
     if (Math.abs(target - from) < 0.05) {
       flipValRef.current = target
       el.style.setProperty('--flip', `${target.toFixed(1)}deg`)
+      el.style.setProperty('--flip-lift', '0')
       return
     }
     const reduced =
@@ -345,22 +347,38 @@ export function HoloCard({
     if (reduced) {
       flipValRef.current = target
       el.style.setProperty('--flip', `${target.toFixed(1)}deg`)
+      el.style.setProperty('--flip-lift', '0')
       return
     }
 
-    const dur = Math.max(240, Math.round((Math.abs(target - from) / 180) * 480))
+    // Weighty 620ms 3D turn: smooth acceleration, brisk mid-turn lift, ~7.5deg overshoot settle
+    const dur = Math.max(280, Math.round((Math.abs(target - from) / 180) * 620))
     const t0 = performance.now()
     const tick = (now: number) => {
       const p = Math.min(1, (now - t0) / dur)
-      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
+      let eased: number
+      if (p < 0.72) {
+        // Accelerate with weight and push slightly past 1.0 (overshoot to 1.045)
+        const u = p / 0.72
+        const smooth = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2
+        eased = smooth * 1.045
+      } else {
+        // Settle gently back from 1.045 to 1.000
+        const u = (p - 0.72) / 0.28
+        const settle = 1 - Math.pow(1 - u, 3)
+        eased = 1.045 - 0.045 * settle
+      }
+      const lift = Math.sin(Math.min(1, p / 0.78) * Math.PI)
       const val = from + (target - from) * eased
       flipValRef.current = val
       el.style.setProperty('--flip', `${val.toFixed(1)}deg`)
+      el.style.setProperty('--flip-lift', Math.max(0, lift).toFixed(3))
       if (p < 1) {
         flipRafRef.current = requestAnimationFrame(tick)
       } else {
         flipValRef.current = target
         el.style.setProperty('--flip', `${target.toFixed(1)}deg`)
+        el.style.setProperty('--flip-lift', '0')
         flipRafRef.current = 0
       }
     }
@@ -581,7 +599,7 @@ export function HoloCard({
                         dark={dark}
                         portrait={false}
                         edition={canvasEdition}
-                        finished={true}
+                        finished={isFoil}
                         slow={slow}
                         paused={paused || flipped}
                         staticOnly={staticOnly}
@@ -670,34 +688,47 @@ export function HoloCard({
             <div className="hc-face-clip">
               <div className="hc-back-body">
                 <div className="hc-back-grid" aria-hidden="true" />
+                <div className="hc-back-frame" aria-hidden="true" />
                 {isFoil && <div className="hc-foil-etch" aria-hidden="true" />}
 
-                {/* Top Syntax Mark */}
+                {/* Designed Collector Back Header Plaque */}
                 <div className="hc-back-top">
-                  <SyntaxMiniEmblem />
-                  <span className="hc-back-brand">
-                    {resolvedOfficial?.kind === 'school'
-                      ? resolvedOfficial.schoolName ?? 'Official School'
-                      : 'Syntax'}
+                  <span className="hc-back-brand-row">
+                    <SyntaxMiniEmblem />
+                    <span className="hc-back-brand">
+                      {resolvedOfficial?.kind === 'school'
+                        ? resolvedOfficial.schoolName ?? 'Official School'
+                        : 'Syntax'}
+                    </span>
                   </span>
+                  <span className="hc-back-look-pill">{lookLabel}</span>
                 </div>
 
-                {/* Lesson Title */}
-                <h3 className="hc-back-title">{resolvedTitle}</h3>
+                {/* Title Plaque + Subject Rule */}
+                <div className="hc-back-title-block">
+                  <h3 className="hc-back-title">{resolvedTitle}</h3>
+                  <div className="hc-back-subject-rule">
+                    <span className="hc-back-rule-line" aria-hidden="true" />
+                    <span className="hc-back-subject-text">{resolvedSubject}</span>
+                    <span className="hc-back-rule-line" aria-hidden="true" />
+                  </div>
+                </div>
 
-                {/* Maker's Three Facts (omitted cleanly when none exist) */}
+                {/* Maker's Three Facts in Structured Editorial Rows */}
                 {resolvedFacts.length > 0 && (
-                  <ul className="hc-back-facts" aria-label="Lesson facts">
+                  <ol className="hc-back-facts" aria-label="Lesson facts">
                     {resolvedFacts.map((fact, idx) => (
                       <li key={idx} className="hc-back-fact">
-                        <span className="hc-back-fact-dot" aria-hidden="true" />
+                        <span className="hc-back-fact-num" aria-hidden="true">
+                          {idx + 1}
+                        </span>
                         <span className="hc-back-fact-text">{fact}</span>
                       </li>
                     ))}
-                  </ul>
+                  </ol>
                 )}
 
-                {/* Record Footer: Earned Date, Class & Teacher Face, and Official Seal */}
+                {/* Certificate Record Footer: Earned Line, Class & Teacher Face, and Official Seal */}
                 <div className="hc-back-record">
                   <div className="hc-back-record-meta">
                     {resolvedEarnedDate && (
@@ -706,7 +737,7 @@ export function HoloCard({
                     {recordClassTeacher && (
                       <span className="hc-back-attribution">
                         {teacher?.avatar && (
-                          <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={20} className="hc-back-avatar" />
+                          <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={22} className="hc-back-avatar" />
                         )}
                         <span className="hc-back-class-teacher">{recordClassTeacher}</span>
                       </span>
@@ -720,7 +751,7 @@ export function HoloCard({
                         schoolName={resolvedOfficial.schoolName}
                         schoolMark={resolvedOfficial.schoolMark}
                         ringText={resolvedOfficial.label}
-                        size={34}
+                        size={60}
                       />
                     </div>
                   )}

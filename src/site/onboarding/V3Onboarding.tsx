@@ -917,47 +917,45 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
                 data-testid={`onboarding-scene-${beat}`}
                 {...slideMotion}
               >
-                <div className="sx-ob-welcome-layout">
-                  <div className="sx-ob-welcome-visual">
-                    <OnboardingUnitCircle
-                      beat={beat}
-                      reduced={reduced}
-                      onBeatStatusChange={setBeatStatus}
-                      onSemaReact={setSemaMood}
-                    />
-                  </div>
-                  <div className="sx-ob-welcome-copy">
-                    {showSema && (
-                      <div className="sx-ob-sema-side" aria-hidden="true">
-                        <Sema
-                          variant="full"
-                          size={compactViewport ? 78 : 120}
-                          state={semaMood === 'excited' ? 'celebrate' : 'idle'}
-                          expression={semaMood}
-                          shape="classic"
-                          skin="blueberry"
-                          showTail={true}
-                          interactive={false}
-                          followCursor={false}
-                          animationPaused={reduced}
-                          decorative={true}
-                        />
-                      </div>
-                    )}
-                    <AnimatePresence mode="wait" initial={false}>
-                      <m.h1
-                        key={`beat-title-${beat}`}
-                        className="sx-ob-title"
-                        initial={reduced ? false : { opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
-                        transition={{ duration: reduced ? 0.06 : 0.2, ease: STEP_EASE }}
-                      >
-                        {welcomeHeading}
-                      </m.h1>
-                    </AnimatePresence>
-                  </div>
-                </div>
+                <OnboardingUnitCircle
+                  beat={beat}
+                  reduced={reduced}
+                  onBeatStatusChange={setBeatStatus}
+                  onSemaReact={setSemaMood}
+                  headerSlot={
+                    <div className="sx-ob-welcome-copy">
+                      {showSema && (
+                        <div className="sx-ob-sema-side" aria-hidden="true">
+                          <Sema
+                            variant="full"
+                            size={compactViewport ? 74 : beat === 2 ? 128 : 114}
+                            state={semaMood === 'excited' || beat === 2 ? 'celebrate' : 'idle'}
+                            expression={beat === 2 ? 'excited' : semaMood}
+                            shape="classic"
+                            skin="blueberry"
+                            showTail={true}
+                            interactive={false}
+                            followCursor={false}
+                            animationPaused={reduced}
+                            decorative={true}
+                          />
+                        </div>
+                      )}
+                      <AnimatePresence mode="wait" initial={false}>
+                        <m.h1
+                          key={`beat-title-${beat}`}
+                          className="sx-ob-title"
+                          initial={reduced ? false : { opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                          transition={{ duration: reduced ? 0.06 : 0.2, ease: STEP_EASE }}
+                        >
+                          {welcomeHeading}
+                        </m.h1>
+                      </AnimatePresence>
+                    </div>
+                  }
+                />
               </m.section>
             )}
 
@@ -1121,7 +1119,7 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
             {step === 'invitation' && selectedSchool && (
               <m.section
                 key="invitation"
-                className="sx-ob-stage is-centered sx-ob-col-narrow"
+                className={`sx-ob-stage is-centered ${directClass ? 'sx-ob-col-narrow' : 'sx-ob-col-medium'}`}
                 data-testid="onboarding-invitation"
                 {...slideMotion}
               >
@@ -1130,7 +1128,7 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
                     <div className="sx-ob-invite-sema" aria-hidden="true">
                       <Sema
                         variant="full"
-                        size={88}
+                        size={compactViewport ? 78 : 98}
                         state="idle"
                         expression="happy"
                         shape="classic"
@@ -1144,7 +1142,7 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
                     </div>
                   )}
                   <div className="sx-ob-crest-halo">
-                    <SchoolCrest school={selectedSchool} size={96} />
+                    <SchoolCrest school={selectedSchool} size={compactViewport ? 88 : 112} />
                   </div>
                 </div>
 
@@ -1152,14 +1150,14 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
                   <span className="sx-ob-official-check" aria-hidden="true">
                     <Check size={12} strokeWidth={3} />
                   </span>
-                  Official School
+                  Official School on Syntax
                 </span>
 
                 <h1 className="sx-ob-title">
                   {directClass ? selectedSchool.name : `Join ${selectedSchool.name}`}
                 </h1>
 
-                {directClass && (() => {
+                {directClass ? (() => {
                   const teacher = getDemoTeacher(directClass.teacherId)
                   const pair = COURSE_HUE_LINE_COLORS[directClass.colour]
                   const latestPost = directClass.stream[0]
@@ -1200,6 +1198,51 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
                         </blockquote>
                       )}
                     </>
+                  )
+                })() : (() => {
+                  const previewClasses = classesForSchoolAndGrade(selectedSchool.id).slice(0, 4)
+                  if (previewClasses.length === 0) return null
+                  return (
+                    <div
+                      className="sx-ob-school-preview-row"
+                      data-testid="onboarding-school-preview-classes"
+                      aria-label={`${selectedSchool.name} Classes`}
+                    >
+                      {previewClasses.map(cls => {
+                        const teacher = getDemoTeacher(cls.teacherId)
+                        const pair = COURSE_HUE_LINE_COLORS[cls.colour]
+                        const isOff = cls.standing === 'official'
+                        return (
+                          <div
+                            key={cls.id}
+                            className="sx-ob-school-preview-tile"
+                            style={{
+                              ['--cls-light' as string]: pair.light,
+                              ['--cls-dark' as string]: pair.dark,
+                            }}
+                          >
+                            <div className="sx-ob-sp-banner">
+                              <ClassBannerPattern colour={cls.colour} className="sx-ob-banner-pattern" />
+                              <span className="sx-ob-sp-code">{cls.code}</span>
+                            </div>
+                            <div className="sx-ob-sp-body">
+                              <span className="sx-ob-sp-name">{cls.name}</span>
+                              <span className="sx-ob-sp-teacher">
+                                <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={28} />
+                                <span className="sx-ob-sp-teacher-name">
+                                  {isOff ? teacher.name : cls.creatorName ?? 'Student A'}
+                                </span>
+                                {isOff && (
+                                  <span className="sx-ob-official-check is-mini" aria-hidden="true">
+                                    <Check size={9} strokeWidth={3.2} />
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
                   )
                 })()}
               </m.section>
@@ -1297,7 +1340,7 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
             {step === 'grade' && selectedSchool && (
               <m.section
                 key="grade"
-                className="sx-ob-stage sx-ob-col-narrow"
+                className="sx-ob-stage sx-ob-col-medium"
                 data-testid="onboarding-grade"
                 {...slideMotion}
               >
@@ -1495,7 +1538,10 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
                 key="ending"
                 mode={selectedMode}
                 school={selectedSchool}
+                grade={selectedGrade}
                 directClass={directClass}
+                selectedClassCount={selectedClasses.length}
+                compactViewport={compactViewport}
                 showSema={showSema}
                 reduced={reduced}
                 autoAdvance={!isDevStepPreview}
@@ -1639,14 +1685,14 @@ function EndingTabBarPreview({
 
   return (
     <>
-      {/* Desktop Top Bar Reveal */}
+      {/* Desktop Top Bar Reveal: builds cleanly right AFTER the certificate seal stamps in */}
       <m.div
         className="sx-ob-ending-deskbar"
         aria-hidden="true"
         data-testid="onboarding-ending-tabbar"
         initial={reduced ? false : { y: '-100%', opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: reduced ? 0 : 0.38, delay: reduced ? 0 : 0.24, ease: STEP_EASE }}
+        transition={{ duration: reduced ? 0 : 0.42, delay: reduced ? 0 : 0.56, ease: STEP_EASE }}
       >
         <div className="sx-ob-ending-deskbar-inner">
           <span className="sx-ob-brand">Syntax</span>
@@ -1674,7 +1720,7 @@ function EndingTabBarPreview({
         aria-hidden="true"
         initial={reduced ? false : { y: '100%', opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: reduced ? 0 : 0.38, delay: reduced ? 0 : 0.24, ease: STEP_EASE }}
+        transition={{ duration: reduced ? 0 : 0.42, delay: reduced ? 0 : 0.56, ease: STEP_EASE }}
       >
         <div className="sx-ob-ending-capsule">
           <span className={`sx-ob-ending-tab${!isSchool ? ' is-active' : ''}`}>Home</span>
@@ -1695,13 +1741,18 @@ function EndingTabBarPreview({
 
 /**
  * The official ending stage (AGREED.md section 1 & designer-o 2.6):
- * Sema at 136px + OfficialSeal (120px) stamping beside Sema with a short thump,
- * then advancing cleanly where the link pointed (with an early Go button).
+ * Framed certificate plaque with School Crest + "Official School on Syntax",
+ * Sema celebrating beside a 160px OfficialSeal that stamps down with physical
+ * weight (big-to-land scale, brief certificate shake, expanding ink rings, thump),
+ * then the real tab bar builds into place.
  */
 function EndingStage({
   mode,
   school,
+  grade,
   directClass,
+  selectedClassCount,
+  compactViewport,
   showSema,
   reduced,
   autoAdvance,
@@ -1709,7 +1760,10 @@ function EndingStage({
 }: {
   mode: StudentMode
   school: DemoSchool | null
+  grade: string | null
   directClass: DemoClass | null
+  selectedClassCount: number
+  compactViewport: boolean
   showSema: boolean
   reduced: boolean
   autoAdvance: boolean
@@ -1723,16 +1777,16 @@ function EndingStage({
     const thumpTimer = window.setTimeout(() => {
       playSound('press')
       playSound('correct')
-    }, reduced ? 0 : 280)
+    }, reduced ? 0 : 270)
 
     const goTimer = window.setTimeout(() => {
       setShowGo(true)
-    }, reduced || !autoAdvance ? 0 : 800)
+    }, reduced || !autoAdvance ? 0 : 940)
 
     const finishTimer = autoAdvance
       ? window.setTimeout(() => {
           onEnterRef.current()
-        }, reduced ? 900 : 2200)
+        }, reduced ? 900 : 2800)
       : null
 
     return () => {
@@ -1743,67 +1797,107 @@ function EndingStage({
   }, [reduced, autoAdvance])
 
   const isSchool = mode === 'school' && school !== null
-  const sealLabel = isSchool
-    ? `${school.name} · Official School on Syntax`
-    : 'Official Syntax Lessons'
+  const officialStanding = isSchool ? 'Official School on Syntax' : 'Official Syntax Lessons'
+  const sealLabel = isSchool ? `${school.name} · ${officialStanding}` : officialStanding
+  const detailLine = directClass
+    ? `${directClass.name} · ${directClass.code}`
+    : isSchool
+      ? [grade, selectedClassCount > 0 ? `${selectedClassCount} ${selectedClassCount === 1 ? 'Class' : 'Classes'}` : null]
+          .filter(Boolean)
+          .join(' · ')
+      : 'Your Lessons Are Ready'
 
   return (
     <m.section
       className="sx-ob-stage is-centered sx-ob-ending-stage"
       data-testid="onboarding-all-set"
-      initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+      initial={reduced ? false : { opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: reduced ? 0.08 : 0.28, ease: STEP_EASE }}
     >
-      <div className="sx-ob-ending-emblem">
-        {showSema && (
-          <m.div
-            className="sx-ob-ending-sema"
-            aria-hidden="true"
-            initial={reduced ? false : { y: 12, scale: 0.92 }}
-            animate={{ y: 0, scale: 1 }}
-            transition={{ duration: reduced ? 0 : 0.4, ease: STEP_EASE }}
-          >
-            <Sema
-              variant="full"
-              size={136}
-              state="celebrate"
-              expression="excited"
-              shape="classic"
-              skin="blueberry"
-              showTail={true}
-              interactive={false}
-              followCursor={false}
-              animationPaused={reduced}
-              decorative={true}
-            />
-          </m.div>
-        )}
+      <div className={`sx-ob-cert${reduced ? '' : ' has-impact'}`}>
+        <div className="sx-ob-cert-inner">
+          {/* Certificate Top Header: School Crest + Official School on Syntax */}
+          <div className="sx-ob-cert-header">
+            {isSchool && school ? (
+              <SchoolCrest school={school} size={compactViewport ? 44 : 56} />
+            ) : (
+              <span className="sx-ob-cert-syntax-badge" aria-hidden="true">
+                S
+              </span>
+            )}
+            <div className="sx-ob-cert-org">
+              <span className="sx-ob-cert-school-name">
+                {isSchool && school ? school.name : 'Syntax'}
+              </span>
+              <span className="sx-ob-cert-standing">
+                <span className="sx-ob-official-check is-mini" aria-hidden="true">
+                  <Check size={9} strokeWidth={3.2} />
+                </span>
+                <span>{officialStanding}</span>
+              </span>
+            </div>
+          </div>
 
-        <m.div
-          className="sx-ob-ending-seal-wrap"
-          data-testid="onboarding-official-seal"
-          initial={reduced ? false : { scale: 1.55, rotate: -18, opacity: 0 }}
-          animate={{ scale: 1, rotate: 0, opacity: 1 }}
-          transition={{ duration: reduced ? 0 : 0.32, delay: reduced ? 0 : 0.12, ease: STEP_EASE }}
-        >
-          {!reduced && <span className="sx-ob-seal-dust" aria-hidden="true" />}
-          <OfficialSeal
-            kind={isSchool ? 'school' : 'syntax'}
-            schoolName={school?.name}
-            schoolMark={school?.mark}
-            ringText={sealLabel}
-            size={120}
-          />
-        </m.div>
+          {/* Certificate Main Body: Sema + Headline on left, Heavy 160px Stamped Seal on right */}
+          <div className="sx-ob-cert-main">
+            <div className="sx-ob-cert-hero">
+              {showSema && (
+                <m.div
+                  className="sx-ob-ending-sema"
+                  aria-hidden="true"
+                  initial={reduced ? false : { y: 12, scale: 0.92 }}
+                  animate={{ y: 0, scale: 1 }}
+                  transition={{ duration: reduced ? 0 : 0.4, ease: STEP_EASE }}
+                >
+                  <Sema
+                    variant="full"
+                    size={compactViewport ? 94 : 132}
+                    state="celebrate"
+                    expression="excited"
+                    shape="classic"
+                    skin="blueberry"
+                    showTail={true}
+                    interactive={false}
+                    followCursor={false}
+                    animationPaused={reduced}
+                    decorative={true}
+                  />
+                </m.div>
+              )}
+
+              <div className="sx-ob-cert-copy">
+                <h1 className="sx-ob-title sx-ob-cert-title">
+                  {directClass ? 'Friday Practice Ready' : "You're In"}
+                </h1>
+                {detailLine && <p className="sx-ob-cert-detail">{detailLine}</p>}
+              </div>
+            </div>
+
+            <div
+              className={`sx-ob-ending-seal-wrap${reduced ? ' is-static' : ' is-stamping'}`}
+              data-testid="onboarding-official-seal"
+            >
+              {!reduced && (
+                <>
+                  <span className="sx-ob-seal-ink-ring" aria-hidden="true" />
+                  <span className="sx-ob-seal-ink-ring is-outer" aria-hidden="true" />
+                </>
+              )}
+              <div className="sx-ob-seal-stamp-body">
+                <OfficialSeal
+                  kind={isSchool ? 'school' : 'syntax'}
+                  schoolName={school?.name}
+                  schoolMark={school?.mark}
+                  ringText={sealLabel}
+                  size={compactViewport ? 128 : 160}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-
-      <h1 className="sx-ob-title">
-        {directClass ? 'Friday Practice Ready' : "You're In"}
-      </h1>
-
-      <p className="sx-ob-ending-seal-line">{sealLabel}</p>
 
       <div className={`sx-ob-ending-go${showGo ? ' is-shown' : ''}`}>
         <Key width="set" data-testid="onboarding-finish" onClick={onEnter}>

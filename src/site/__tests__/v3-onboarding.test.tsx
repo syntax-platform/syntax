@@ -178,7 +178,7 @@ describe('Syntax v3 Onboarding (AGREED.md section 1, R1, R3, R4, R5, R13, R15)',
     expect(getStudentState().joinedClassIds).toContain('ea-math-10')
   })
 
-  it('starts the School-Wide link on the school invitation (#/join/study-academy)', () => {
+  it('starts the School-Wide link on the school invitation with a row of school class tiles (#/join/study-academy)', () => {
     syncClerkUser({ uid: 'u-school', displayName: 'Sam', firstName: 'Sam', provider: 'clerk' })
     const loc = memoryLocation({ path: '/join/study-academy' })
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
@@ -187,6 +187,10 @@ describe('Syntax v3 Onboarding (AGREED.md section 1, R1, R3, R4, R5, R13, R15)',
     expect(screen.getByTestId('onboarding-invitation')).toBeTruthy()
     expect(screen.getByTestId('onboarding-join-school')).toBeTruthy()
     expect(screen.getByTestId('onboarding-not-your-school')).toBeTruthy()
+    const preview = screen.getByTestId('onboarding-school-preview-classes')
+    expect(preview.textContent).toContain('Math')
+    expect(preview.textContent).toContain('Science')
+    expect(preview.textContent).toContain('MTH-10A')
   })
 
   it('starts the Friend link on a raised lesson tile with Official Syntax Lesson trust pill (#/invite/friend-a)', () => {
