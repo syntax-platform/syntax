@@ -1,6 +1,5 @@
 import type { CourseCoverHue } from '../library/libraryModel'
 
-
 export interface DemoSchool {
   id: string
   name: string
@@ -18,38 +17,73 @@ export interface DemoTeacher {
   role: 'teacher' | 'student' | 'friend'
 }
 
+export interface ClassWorkItem {
+  id: string
+  courseId: string
+  lessonId?: string
+  due?: string
+  posted: string
+  archived?: boolean
+}
+
 export interface ClassTopic {
   id: string
   title: string
   courseIds: readonly string[]
+  /** Structured work entries with dates and optional archive state. */
+  items?: readonly ClassWorkItem[]
+  /** When true, every item in this topic sits inside Archived Work at the bottom. */
+  archived?: boolean
+}
+
+export interface ClassStreamAttachment {
+  courseId: string
+  lessonId?: string
+  label?: string
 }
 
 export interface ClassStreamItem {
   id: string
+  /** Author id in DEMO_TEACHERS (defaults to the class teacher or creator). */
+  authorId?: string
+  /** The teacher's announcement or assignment note shown on the Stream post. */
   text: string
   when: string
   courseId: string
   lessonId?: string
+  /** One or more lessons attached to the post as raised 3D buttons. */
+  attachments?: readonly ClassStreamAttachment[]
 }
 
 export interface DemoClass {
   id: string
   schoolId: string
   grade: string
+  /** Short class code shown on the Google Classroom-style tile, e.g. MTH-10A. */
+  code: string
   name: string
   teacherId: string
   colour: CourseCoverHue
   standing: 'official' | 'community'
-  /** Name of the course creator when different from the teacher. */
+  /** Name of the lesson creator when different from the teacher. */
   creatorName?: string
   /** Whether the maker changed this class since the student last opened it. */
   hasUpdate?: boolean
-  /** Ended-year or retired classes shown in the Past Classes folder. */
+  /** Ended-year or retired classes shown in the Past Classes dropdown. */
   past?: boolean
   noLongerUsed?: boolean
   pastTerm?: string
   topics: readonly ClassTopic[]
   stream: readonly ClassStreamItem[]
+}
+
+export interface DemoBundle {
+  id: string
+  name: string
+  description: string
+  makerId: string
+  colour: CourseCoverHue
+  courseIds: readonly string[]
 }
 
 export interface DemoFriendInvite {
@@ -111,12 +145,40 @@ export const DEMO_TEACHERS: Readonly<Record<string, DemoTeacher>> = {
   },
 }
 
+export const DEMO_BUNDLES: readonly DemoBundle[] = [
+  {
+    id: 'bundle-math-friday',
+    name: "Study Kit for Friday's Math Test",
+    description: 'Counting, clocks, and reading charts in one focused review pack.',
+    makerId: 'teacher-a',
+    colour: 'blue',
+    courseIds: [
+      'sample-counting-arrangements',
+      'sample-modular-clocks',
+      'sample-charts-that-tell-truth',
+    ],
+  },
+  {
+    id: 'bundle-waves-motion',
+    name: 'Waves and Motion Lab Pack',
+    description: 'Springs, orbits, and sound patterns collected together for lab week.',
+    makerId: 'student-a',
+    colour: 'orange',
+    courseIds: [
+      'sample-springs-and-pendulums',
+      'sample-orbits-and-gravity',
+      'sample-patterns-in-sound',
+    ],
+  },
+]
+
 export const DEMO_CLASSES: readonly DemoClass[] = [
   {
     id: 'ea-math-10',
     schoolId: 'study-academy',
     grade: 'Grade 10',
-    name: 'Foundations of Math',
+    code: 'MTH-10A',
+    name: 'Math',
     teacherId: 'teacher-a',
     colour: 'blue',
     standing: 'official',
@@ -126,33 +188,95 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
         id: 'counting-patterns',
         title: 'Counting and Patterns',
         courseIds: ['sample-counting-arrangements', 'sample-modular-clocks'],
+        items: [
+          {
+            id: 'wk-math-1',
+            courseId: 'sample-counting-arrangements',
+            due: 'Due Friday',
+            posted: 'Posted Today',
+          },
+          {
+            id: 'wk-math-2',
+            courseId: 'sample-modular-clocks',
+            due: 'Due Next Tuesday',
+            posted: 'Posted Yesterday',
+          },
+        ],
       },
       {
         id: 'reading-data',
-        title: 'Reading Charts',
+        title: 'Reading Data',
         courseIds: ['sample-charts-that-tell-truth'],
+        items: [
+          {
+            id: 'wk-math-3',
+            courseId: 'sample-charts-that-tell-truth',
+            due: 'No Due Date',
+            posted: 'Posted Monday',
+          },
+        ],
+      },
+      {
+        id: 'math-september-review',
+        title: 'September Warm-Up',
+        courseIds: ['sample-sorting-and-order'],
+        archived: true,
+        items: [
+          {
+            id: 'wk-math-arch-1',
+            courseId: 'sample-sorting-and-order',
+            posted: 'Archived September',
+            archived: true,
+          },
+        ],
       },
     ],
     stream: [
       {
         id: 'st-1',
-        text: 'Teacher A added Counting Arrangements, Lesson 2',
-        when: 'Today',
+        authorId: 'teacher-a',
+        text: "This assignment lets you practise for Friday's test. Work through both lessons before class and note any step that trips you up.",
+        when: 'Today, 9:15 AM',
         courseId: 'sample-counting-arrangements',
         lessonId: 'does-the-lineup-change',
+        attachments: [
+          {
+            courseId: 'sample-counting-arrangements',
+            lessonId: 'does-the-lineup-change',
+            label: 'Counting Arrangements',
+          },
+          {
+            courseId: 'sample-modular-clocks',
+            lessonId: 'what-time-is-it-after',
+            label: 'Clocks and Leftovers',
+          },
+        ],
       },
       {
         id: 'st-2',
-        text: 'Teacher A added Clocks and Leftovers, Lesson 1',
-        when: 'Yesterday',
-        courseId: 'sample-modular-clocks',
-        lessonId: 'what-time-is-it-after',
+        authorId: 'teacher-a',
+        text: 'Before we start our chart critique tomorrow, try spotting which graphs stretch the scale in this lesson.',
+        when: 'Monday, 2:40 PM',
+        courseId: 'sample-charts-that-tell-truth',
+        attachments: [
+          {
+            courseId: 'sample-charts-that-tell-truth',
+            label: 'Charts That Fool You',
+          },
+        ],
       },
       {
         id: 'st-3',
-        text: 'Teacher A shared Charts That Fool You',
-        when: 'Monday',
-        courseId: 'sample-charts-that-tell-truth',
+        authorId: 'teacher-a',
+        text: 'Welcome to Grade 10 Math. All class assignments and test study kits will appear here first.',
+        when: 'Sep 8',
+        courseId: 'sample-modular-clocks',
+        attachments: [
+          {
+            courseId: 'sample-modular-clocks',
+            label: 'Clocks and Leftovers',
+          },
+        ],
       },
     ],
   },
@@ -160,7 +284,8 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     id: 'ea-science-10',
     schoolId: 'study-academy',
     grade: 'Grade 10',
-    name: 'Motion and Waves',
+    code: 'SCI-10B',
+    name: 'Science',
     teacherId: 'teacher-b',
     colour: 'orange',
     standing: 'official',
@@ -169,27 +294,136 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
         id: 'forces-motion',
         title: 'Forces and Motion',
         courseIds: ['sample-springs-and-pendulums', 'sample-orbits-and-gravity'],
+        items: [
+          {
+            id: 'wk-sci-1',
+            courseId: 'sample-springs-and-pendulums',
+            due: 'Due Thursday',
+            posted: 'Posted Today',
+          },
+          {
+            id: 'wk-sci-2',
+            courseId: 'sample-orbits-and-gravity',
+            due: 'Due Next Week',
+            posted: 'Posted Tuesday',
+          },
+        ],
       },
       {
         id: 'waves-sound',
         title: 'Waves and Sound',
         courseIds: ['sample-patterns-in-sound'],
+        items: [
+          {
+            id: 'wk-sci-3',
+            courseId: 'sample-patterns-in-sound',
+            due: 'No Due Date',
+            posted: 'Posted Last Week',
+          },
+        ],
+      },
+      {
+        id: 'science-lab-intro',
+        title: 'Unit 1 Measurements',
+        courseIds: ['sample-charts-that-tell-truth'],
+        archived: true,
+        items: [
+          {
+            id: 'wk-sci-arch-1',
+            courseId: 'sample-charts-that-tell-truth',
+            posted: 'Archived September',
+            archived: true,
+          },
+        ],
       },
     ],
     stream: [
       {
         id: 'st-4',
-        text: 'Teacher B added Springs and Pendulums, Lesson 1',
-        when: 'Today',
+        authorId: 'teacher-b',
+        text: 'Use this simulation lesson before Thursday lab so you know how spring stretch changes with weight.',
+        when: 'Today, 11:05 AM',
         courseId: 'sample-springs-and-pendulums',
         lessonId: 'how-far-does-it-stretch',
+        attachments: [
+          {
+            courseId: 'sample-springs-and-pendulums',
+            lessonId: 'how-far-does-it-stretch',
+            label: 'Springs and Pendulums',
+          },
+        ],
       },
       {
         id: 'st-5',
-        text: 'Teacher B added Orbits and Gravity, Lesson 2',
-        when: 'Tuesday',
+        authorId: 'teacher-b',
+        text: 'Here are both lessons for our gravity and sound wave unit. Finish Orbits first if you have not started it yet.',
+        when: 'Tuesday, 3:20 PM',
         courseId: 'sample-orbits-and-gravity',
         lessonId: 'gravity-with-distance',
+        attachments: [
+          {
+            courseId: 'sample-orbits-and-gravity',
+            lessonId: 'gravity-with-distance',
+            label: 'Orbits and Gravity',
+          },
+          {
+            courseId: 'sample-patterns-in-sound',
+            label: 'Patterns in Sound',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ea-english-10',
+    schoolId: 'study-academy',
+    grade: 'Grade 10',
+    code: 'ENG-10A',
+    name: 'English',
+    teacherId: 'teacher-c',
+    colour: 'rose',
+    standing: 'official',
+    topics: [
+      {
+        id: 'evidence-arguments',
+        title: 'Evidence and Arguments',
+        courseIds: ['sample-charts-that-tell-truth'],
+        items: [
+          {
+            id: 'wk-eng-1',
+            courseId: 'sample-charts-that-tell-truth',
+            due: 'Due Monday',
+            posted: 'Posted Yesterday',
+          },
+        ],
+      },
+      {
+        id: 'rhythm-voice',
+        title: 'Rhythm and Pattern',
+        courseIds: ['sample-patterns-in-sound'],
+        items: [
+          {
+            id: 'wk-eng-2',
+            courseId: 'sample-patterns-in-sound',
+            due: 'No Due Date',
+            posted: 'Posted Last Week',
+          },
+        ],
+      },
+    ],
+    stream: [
+      {
+        id: 'st-eng-1',
+        authorId: 'teacher-c',
+        text: 'For our media literacy essay, practise checking how visual evidence can persuade or mislead a reader.',
+        when: 'Yesterday, 1:45 PM',
+        courseId: 'sample-charts-that-tell-truth',
+        attachments: [
+          {
+            courseId: 'sample-charts-that-tell-truth',
+            label: 'Charts That Fool You',
+          },
+        ],
       },
     ],
   },
@@ -197,7 +431,8 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     id: 'ea-computing-club',
     schoolId: 'study-academy',
     grade: 'Grade 10',
-    name: 'Logic and Circuits Club',
+    code: 'CS-10C',
+    name: 'Computing Club',
     teacherId: 'teacher-a',
     colour: 'emerald',
     standing: 'community',
@@ -207,21 +442,64 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
         id: 'logic-core',
         title: 'Digital Logic',
         courseIds: ['sample-boolean-circuits', 'sample-sorting-and-order'],
+        items: [
+          {
+            id: 'wk-cs-1',
+            courseId: 'sample-boolean-circuits',
+            due: 'Due Friday',
+            posted: 'Posted Yesterday',
+          },
+          {
+            id: 'wk-cs-2',
+            courseId: 'sample-sorting-and-order',
+            due: 'No Due Date',
+            posted: 'Posted Last Week',
+          },
+        ],
+      },
+      {
+        id: 'logic-archive',
+        title: 'Kickoff Puzzles',
+        courseIds: ['sample-counting-arrangements'],
+        archived: true,
+        items: [
+          {
+            id: 'wk-cs-arch-1',
+            courseId: 'sample-counting-arrangements',
+            posted: 'Archived September',
+            archived: true,
+          },
+        ],
       },
     ],
     stream: [
       {
         id: 'st-6',
-        text: 'Student A added Circuits That Decide, Lesson 3',
-        when: 'Yesterday',
+        authorId: 'student-a',
+        text: 'Try building the two-input gate challenge before club meetup on Wednesday.',
+        when: 'Yesterday, 4:10 PM',
         courseId: 'sample-boolean-circuits',
         lessonId: 'is-one-enough',
+        attachments: [
+          {
+            courseId: 'sample-boolean-circuits',
+            lessonId: 'is-one-enough',
+            label: 'Circuits That Decide',
+          },
+        ],
       },
       {
         id: 'st-7',
-        text: 'Student A added Sorting and Order',
+        authorId: 'student-a',
+        text: 'Added our sorting challenge lesson for anyone preparing for the regional contest.',
         when: 'Last Week',
         courseId: 'sample-sorting-and-order',
+        attachments: [
+          {
+            courseId: 'sample-sorting-and-order',
+            label: 'Sorting and Order',
+          },
+        ],
       },
     ],
   },
@@ -230,7 +508,8 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     id: 'ea-past-math-9',
     schoolId: 'study-academy',
     grade: 'Grade 9',
-    name: 'Grade 9 Number Lab',
+    code: 'MTH-9A',
+    name: 'Grade 9 Math',
     teacherId: 'teacher-a',
     colour: 'sky',
     standing: 'official',
@@ -246,9 +525,16 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     stream: [
       {
         id: 'st-p1',
-        text: 'Teacher A wrapped up Grade 9 Number Lab',
+        authorId: 'teacher-a',
+        text: 'Great work this year. All Grade 9 review lessons stay open here whenever you need a refresher.',
         when: 'June',
         courseId: 'sample-modular-clocks',
+        attachments: [
+          {
+            courseId: 'sample-modular-clocks',
+            label: 'Clocks and Leftovers',
+          },
+        ],
       },
     ],
   },
@@ -256,6 +542,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     id: 'ea-past-retired',
     schoolId: 'study-academy',
     grade: 'Grade 10',
+    code: 'SND-10R',
     name: 'Sound Workshop',
     teacherId: 'teacher-b',
     colour: 'teal',
@@ -274,9 +561,16 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     stream: [
       {
         id: 'st-p2',
-        text: 'Student A marked this class as no longer used',
+        authorId: 'student-a',
+        text: 'This workshop has wrapped up and is kept here for reference.',
         when: 'Last Term',
         courseId: 'sample-patterns-in-sound',
+        attachments: [
+          {
+            courseId: 'sample-patterns-in-sound',
+            label: 'Patterns in Sound',
+          },
+        ],
       },
     ],
   },
@@ -285,6 +579,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     id: 'et-stem-prep',
     schoolId: 'example-tutoring',
     grade: 'Grade 10',
+    code: 'STM-10E',
     name: 'Evening Problem Lab',
     teacherId: 'teacher-c',
     colour: 'violet',
@@ -299,10 +594,18 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     stream: [
       {
         id: 'st-et1',
-        text: 'Teacher C added Sorting and Order, Lesson 1',
-        when: 'Today',
+        authorId: 'teacher-c',
+        text: 'Bring any questions from this sorting lesson to our evening session.',
+        when: 'Today, 5:00 PM',
         courseId: 'sample-sorting-and-order',
         lessonId: 'which-neighbours-swap',
+        attachments: [
+          {
+            courseId: 'sample-sorting-and-order',
+            lessonId: 'which-neighbours-swap',
+            label: 'Sorting and Order',
+          },
+        ],
       },
     ],
   },
@@ -310,6 +613,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     id: 'et-physics-clinic',
     schoolId: 'example-tutoring',
     grade: 'Grade 10',
+    code: 'PHY-10C',
     name: 'Gravity and Sound Clinic',
     teacherId: 'teacher-b',
     colour: 'indigo',
@@ -325,9 +629,16 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
     stream: [
       {
         id: 'st-et2',
-        text: 'Teacher B added Orbits and Gravity',
+        authorId: 'teacher-b',
+        text: 'Try the gravity drop interactive before Wednesday clinic.',
         when: 'Wednesday',
         courseId: 'sample-orbits-and-gravity',
+        attachments: [
+          {
+            courseId: 'sample-orbits-and-gravity',
+            label: 'Orbits and Gravity',
+          },
+        ],
       },
     ],
   },
@@ -377,6 +688,7 @@ export function pastClassesForSchool(schoolId: string): DemoClass[] {
 export function allCourseIdsOfClass(cls: DemoClass): string[] {
   const ids: string[] = []
   for (const topic of cls.topics) {
+    if (topic.archived) continue
     for (const id of topic.courseIds) {
       if (!ids.includes(id)) ids.push(id)
     }

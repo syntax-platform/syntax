@@ -1,7 +1,7 @@
 import { getDemoClass, getDemoSchool } from '../v3/demoData'
 
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
-export type MainTab = 'home' | 'library' | 'others' | `school:${string}`
+export type MainTab = 'home' | 'library' | 'installed' | `school:${string}`
 export type PhoneTab = 'home' | 'library' | 'profile'
 export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses'
 
@@ -154,13 +154,13 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/others') {
+  if (cleanPath === '/installed' || cleanPath === '/others') {
     return {
-      cleanPath,
+      cleanPath: '/installed',
       area: 'main',
-      pageKey: 'others',
-      screenTitle: 'Others',
-      mainTab: 'others',
+      pageKey: 'installed',
+      screenTitle: 'Installed',
+      mainTab: 'installed',
       phoneTab: 'library',
       settingsTab: null,
       courseId: null,
@@ -446,8 +446,8 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
     }
   } else if (route.cleanPath === '/library') {
     next = { path: '/library', label: 'Library', phoneTab: 'library' }
-  } else if (route.cleanPath === '/others') {
-    next = { path: '/others', label: 'Others', phoneTab: 'library' }
+  } else if (route.cleanPath === '/installed' || route.cleanPath === '/others') {
+    next = { path: '/installed', label: 'Installed', phoneTab: 'library' }
   } else if (route.schoolId) {
     next = { path: route.cleanPath, label: route.screenTitle, phoneTab: 'library' }
   } else if (profileTabOf(route.cleanPath)) {
@@ -478,8 +478,8 @@ export function nextCourseOrigin(
   let next: CourseOrigin
   if (route.cleanPath === '/library') {
     next = { path: fullPath, label: 'Library', fromHistory: true }
-  } else if (route.cleanPath === '/others') {
-    next = { path: fullPath, label: 'Others', fromHistory: true }
+  } else if (route.cleanPath === '/installed' || route.cleanPath === '/others') {
+    next = { path: fullPath, label: 'Installed', fromHistory: true }
   } else if (route.schoolId) {
     next = { path: fullPath, label: route.screenTitle, fromHistory: true }
   } else if (profileTabOf(route.cleanPath)) {

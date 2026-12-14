@@ -540,9 +540,9 @@ function SiteAppInner({
         screenTitle: route.screenTitle,
       })
       const keepLibrarySearch =
-        (prev === '/library' && route.cleanPath.startsWith('/course/')) ||
+        ((prev === '/library' || prev === '/installed') && route.cleanPath.startsWith('/course/')) ||
         (prev.startsWith('/course/') && route.cleanPath.startsWith('/course/')) ||
-        (prev.startsWith('/course/') && route.cleanPath === '/library')
+        (prev.startsWith('/course/') && (route.cleanPath === '/library' || route.cleanPath === '/installed'))
       if (!keepLibrarySearch) {
         setSearchValue('')
       }
@@ -772,7 +772,7 @@ function SiteAppInner({
   const activeKeepAliveTab: PhoneTab | null =
     route.cleanPath === '/'
       ? 'home'
-      : route.cleanPath === '/library' || route.cleanPath === '/others'
+      : route.cleanPath === '/library' || route.cleanPath === '/installed'
         ? 'library'
         : profileTabOf(route.cleanPath)
           ? 'profile'

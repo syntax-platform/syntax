@@ -79,8 +79,8 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     (route.cleanPath === '/' ||
       route.cleanPath === '/welcome' ||
       route.cleanPath === '/library' ||
-      route.cleanPath === '/others' ||
-      Boolean(route.schoolId && !route.classId) ||
+      route.cleanPath === '/installed' ||
+      Boolean(route.schoolId) ||
       profileTabOf(route.cleanPath) !== null)
 
   const isSettingsArea = route.area === 'settings'
@@ -124,7 +124,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
             />
             <div
               className="sx-phone-search-slot"
-              data-search-away={route.cleanPath === '/library' || route.cleanPath === '/others' || undefined}
+              data-search-away={route.cleanPath === '/library' || route.cleanPath === '/installed' || undefined}
             >
               <SearchField
                 inputRef={searchRef}
@@ -257,10 +257,12 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
         transition: { duration: 0.24, ease: [0.2, 0.8, 0.2, 1] as const },
       }
   const inCreate = route.area === 'create'
-  const isOthersActive =
-    pendingPath === '/others' || (pendingPath === null && route.cleanPath === '/others')
+  const isInstalledActive =
+    pendingPath === '/installed' ||
+    pendingPath === '/others' ||
+    (pendingPath === null && route.cleanPath === '/installed')
   const activePhoneTab: PhoneTab | null =
-    inCreate || (isSchoolMode && isOthersActive)
+    inCreate || (isSchoolMode && isInstalledActive)
       ? null
       : pendingTab ??
         (route.isNotHere ? null : inSettingsArea ? settingsOrigin.phoneTab : route.phoneTab)
@@ -335,18 +337,18 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
 
           {isSchoolMode && (
             <a
-              href="#/others"
+              href="#/installed"
               className="sx-phone-others-bubble"
-              data-testid="phone-others-bubble"
-              data-active={isOthersActive ? 'true' : undefined}
-              aria-current={isOthersActive ? 'page' : undefined}
+              data-testid="phone-installed-bubble"
+              data-active={isInstalledActive ? 'true' : undefined}
+              aria-current={isInstalledActive ? 'page' : undefined}
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                 event.preventDefault()
-                go('/others', onTabScrollTop)
+                go('/installed', onTabScrollTop)
               }}
             >
-              Others
+              Installed
             </a>
           )}
         </m.div>

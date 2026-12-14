@@ -1,10 +1,9 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowRight, Award, MoreHorizontal, Pencil, Pin, Plus, Trash2 } from 'lucide-react'
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
+import { Archive, Award, BadgeCheck, ChevronDown, MoreHorizontal, Pencil, Pin, Plus, Trash2, Users } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { finishedLessonCount, useSiteCourses, type SiteCourse } from '../courses'
-import { CourseTile } from '../courses/CourseTile'
-import { logInfo } from '../core/log'
-import { Key } from '../ui/key'
+import { courseColorVars } from '../home/HomeDecor'
+import { Key, PressFace, PressName } from '../ui/key'
 import { MenuItem, MenuPanel } from '../ui/menu'
 import {
   DEMO_SCHOOLS,
@@ -16,6 +15,7 @@ import {
 } from '../v3/demoData'
 import { SchoolCrest, TeacherAvatar } from '../v3/TeacherAvatar'
 import {
+  classHasPendingUpdate,
   getOrderedSchoolClasses,
   leaveClass,
   togglePinClass,
@@ -34,11 +34,10 @@ export interface SchoolPageProps {
 }
 
 /**
- * The School Tab (EXPERIENCE.md section 5.1, reshaped by the owner on 12-13):
- * - Sticky top bar with the school's mark and name, Add a Class and Accolades (both 3D).
- * - One shelf per class, pinned first, then in the order added: the class, its teacher, and its
- *   courses as 3D tiles. No pockets and no carousels; the cards live only in Accolades.
- * - Past Classes is the last shelf.
+ * The School Tab: Google Classroom-inspired 3D class tiles showing class name,
+ * class code, teacher portrait and name, and latest stream post. Clicking any
+ * class tile opens it directly on its Stream. Past Classes sit tucked inside a
+ * collapsible dropdown at the bottom.
  */
 export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: SchoolPageProps) {
   const student = useStudentState()
@@ -54,9 +53,11 @@ export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: 
 
   const [accoladesOpen, setAccoladesOpen] = useState(false)
   const [addClassOpen, setAddClassOpen] = useState(false)
+  const [pastOpen, setPastOpen] = useState(false)
   const [editingClass, setEditingClass] = useState<DemoClass | null>(null)
 
   const schoolPair = COURSE_HUE_LINE_COLORS[school.colour]
+  const studentGrade = student.gradesBySchool[school.id]
 
   return (
     <div
@@ -68,11 +69,15 @@ export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: 
         ['--school-dark' as string]: schoolPair.dark,
       }}
     >
-      {/* Sticky top school bar */}
       <header className="sx-school-bar" data-testid="school-sticky-bar">
         <div className="sx-school-identity">
-          <SchoolCrest school={school} size={36} />
-          <h1 className="sx-school-title">{school.name}</h1>
+          <SchoolCrest school={school} size={38} />
+          <div className="sx-school-identity-copy">
+            <h1 className="sx-school-title">{school.name}</h1>
+            <p className="sx-school-subtitle">
+              {studentGrade ? `${school.town} · ${studentGrade}` : school.town}
+            </p>
+          </div>
         </div>
         <div className="sx-school-bar-actions">
           <Key
@@ -83,7 +88,6 @@ export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: 
             onClick={() => setAddClassOpen(true)}
           >
             <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
-            {/* On a phone the plus alone, so the school's name has the room. */}
             <span className="sx-school-add-words">Add a Class</span>
           </Key>
           <button
@@ -101,46 +105,63 @@ export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: 
         </div>
       </header>
 
-      <div className="sx-shelves">
-        {orderedClasses.map(cls => (
-          <ClassShelf
-            key={cls.id}
-            cls={cls}
-            pinned={student.pinnedClassIds.includes(cls.id)}
-            coursesById={coursesById}
-            onOpenClass={() => onNavigate(`/school/${encodeURIComponent(school.id)}/class/${encodeURIComponent(cls.id)}`)}
-            onOpenCourse={course => {
-              logInfo('course', 'course.opened', `Opened course "${course.name}" from ${cls.name}.`, {
-                courseId: course.id,
-                classId: cls.id,
-                source: 'school',
-              })
-              onNavigate(`/course/${encodeURIComponent(course.id)}`)
-            }}
-            onPinToggle={() => {
-              const wasPinned = student.pinnedClassIds.includes(cls.id)
-              togglePinClass(cls.id)
-              onNotice?.(wasPinned ? 'Unpinned class' : 'Pinned class to the front')
-            }}
-            onEdit={() => setEditingClass(cls)}
-            onLeave={() => {
-              leaveClass(cls.id)
-              onNotice?.(`Left ${cls.name}`)
-            }}
-          />
-        ))}
+      {orderedClasses.length > 0 ? (
+        <section className="sx-class-grid" aria-label={`${school.name} Classes`} data-testid="school-classes-grid">
+          {orderedClasses.map(cls => (
+            <SchoolClassTile
+              key={cls.id}
+              cls={cls}
+              schoolId={school.id}
+              pinned={student.pinnedClassIds.includes(cls.id)}
+              hasUpdate={classHasPendingUpdate(student, cls)}
+              coursesById={coursesById}
+              onOpen={() => onNavigate(`/school/${encodeURIComponent(school.id)}/class/${encodeURIComponent(cls.id)}`)}
+              onPinToggle={() => {
+                const wasPinned = student.pinnedClassIds.includes(cls.id)
+                togglePinClass(cls.id)
+                onNotice?.(wasPinned ? 'Unpinned class' : 'Pinned class to the front')
+              }}
+              onEdit={() => setEditingClass(cls)}
+              onLeave={() => {
+                leaveClass(cls.id)
+                onNotice?.(`Left ${cls.name}`)
+              }}
+            />
+          ))}
+        </section>
+      ) : (
+        <div className="sx-school-empty" data-testid="school-empty">
+          <h2>No Classes Yet</h2>
+          <p>Add your classes to see your teachers, announcements, and assignments here.</p>
+          <Key size="small" width="words" onClick={() => setAddClassOpen(true)}>
+            <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+            Add a Class
+          </Key>
+        </div>
+      )}
 
-        {orderedClasses.length === 0 && (
-          <div className="sx-school-empty" data-testid="school-empty">
-            <h2>No Classes Yet</h2>
-            <p>Add a class and its courses appear here.</p>
-          </div>
-        )}
+      {pastClasses.length > 0 && (
+        <section className="sx-past-section" aria-label="Past Classes" data-testid="school-past-classes">
+          <button
+            type="button"
+            className="sx-key-choice sx-past-toggle"
+            aria-expanded={pastOpen}
+            data-testid="school-past-toggle"
+            onClick={() => setPastOpen(open => !open)}
+          >
+            <Archive size={17} strokeWidth={2.1} aria-hidden="true" />
+            <span className="sx-past-toggle-label">Past Classes</span>
+            <span className="sx-past-toggle-count">{pastClasses.length}</span>
+            <ChevronDown
+              size={17}
+              strokeWidth={2.2}
+              className={`sx-past-chevron${pastOpen ? ' is-open' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
 
-        {pastClasses.length > 0 && (
-          <section className="sx-shelf" aria-label="Past Classes" data-testid="school-past-classes">
-            <h2 className="sx-shelf-title">Past Classes</h2>
-            <div className="sx-shelf-grid">
+          {pastOpen && (
+            <div className="sx-past-grid" data-testid="school-past-list">
               {pastClasses.map(cls => {
                 const teacher = getDemoTeacher(cls.teacherId)
                 const pair = COURSE_HUE_LINE_COLORS[cls.colour]
@@ -154,9 +175,12 @@ export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: 
                     onClick={() => onNavigate(`/school/${encodeURIComponent(school.id)}/class/${encodeURIComponent(cls.id)}`)}
                   >
                     <span className="sx-class-swatch" aria-hidden="true" />
-                    <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={32} />
+                    <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={34} />
                     <span className="sx-past-class-copy">
-                      <span className="sx-past-class-name">{cls.name}</span>
+                      <span className="sx-past-class-name">
+                        {cls.name}
+                        <span className="sx-past-class-code">{cls.code}</span>
+                      </span>
                       <span className="sx-past-class-meta">
                         {teacher.name} · {cls.noLongerUsed ? 'No Longer Used' : cls.pastTerm ?? 'Last Year'}
                       </span>
@@ -165,9 +189,9 @@ export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: 
                 )
               })}
             </div>
-          </section>
-        )}
-      </div>
+          )}
+        </section>
+      )}
 
       <AccoladesSheet open={accoladesOpen} onClose={() => setAccoladesOpen(false)} />
 
@@ -196,22 +220,28 @@ export function SchoolPage({ schoolId, showSema = true, onNavigate, onNotice }: 
   )
 }
 
-/** One class as a shelf: its name and teacher, a way in, its menu, and its courses as tiles. */
-function ClassShelf({
+/**
+ * Raised 3D Google Classroom-style class tile built on Home's PressFace material.
+ * Shows class name, class code, teacher portrait overlapping the banner seam,
+ * teacher name, and latest stream announcement.
+ */
+function SchoolClassTile({
   cls,
+  schoolId,
   pinned,
+  hasUpdate,
   coursesById,
-  onOpenClass,
-  onOpenCourse,
+  onOpen,
   onPinToggle,
   onEdit,
   onLeave,
 }: {
   cls: DemoClass
+  schoolId: string
   pinned: boolean
+  hasUpdate: boolean
   coursesById: ReadonlyMap<string, SiteCourse>
-  onOpenClass: () => void
-  onOpenCourse: (course: SiteCourse) => void
+  onOpen: () => void
   onPinToggle: () => void
   onEdit: () => void
   onLeave: () => void
@@ -219,57 +249,140 @@ function ClassShelf({
   const [menuOpen, setMenuOpen] = useState(false)
   const dotsRef = useRef<HTMLButtonElement>(null)
   const teacher = getDemoTeacher(cls.teacherId)
-  const pair = COURSE_HUE_LINE_COLORS[cls.colour]
-  const courses = allCourseIdsOfClass(cls)
-    .map(id => coursesById.get(id))
-    .filter((course): course is SiteCourse => course !== undefined)
+  const latestPost = cls.stream[0] ?? null
+  const classPath = `/school/${encodeURIComponent(schoolId)}/class/${encodeURIComponent(cls.id)}`
+
+  const { totalLessons, completedLessons } = useMemo(() => {
+    const ids = allCourseIdsOfClass(cls)
+    let done = 0
+    for (const id of ids) {
+      const course = coursesById.get(id)
+      if (course && course.lessons.length > 0 && finishedLessonCount(course) >= course.lessons.length) {
+        done += 1
+      }
+    }
+    return { totalLessons: ids.length, completedLessons: done }
+  }, [cls, coursesById])
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    onOpen()
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLAnchorElement>) => {
+    if (event.key !== ' ') return
+    event.preventDefault()
+    onOpen()
+  }
 
   return (
-    <section
-      className="sx-shelf sx-school-class"
-      aria-label={cls.name}
-      data-testid={`class-shelf-${cls.id}`}
+    <article
+      className="sx-cls-tile-wrap"
+      data-testid={`class-tile-${cls.id}`}
       data-pinned={pinned || undefined}
-      style={{ '--cls-light': pair.light, '--cls-dark': pair.dark } as CSSProperties}
+      style={courseColorVars(cls.colour) as CSSProperties}
     >
-      <div className="sx-school-class-head">
-        <span className="sx-class-swatch" aria-hidden="true" />
-        <div className="sx-school-class-copy">
-          <h2 className="sx-shelf-title">
-            {cls.name}
+      <PressFace
+        href={`#${classPath}`}
+        feel="ready"
+        className="sx-cls-tile"
+        aria-label={`${cls.name}, ${cls.code}, ${teacher.name}`}
+        data-testid={`open-class-${cls.id}`}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+      >
+        <div className="sx-cls-banner">
+          <div className="sx-cls-banner-top">
+            <span className="sx-cls-code">{cls.code}</span>
+            <span
+              className="sx-cls-standing"
+              title={cls.standing === 'official' ? `Official · ${teacher.name}` : `Community · ${cls.creatorName ?? 'Student A'}`}
+            >
+              {cls.standing === 'official' ? (
+                <BadgeCheck size={14} strokeWidth={2.4} aria-hidden="true" />
+              ) : (
+                <Users size={13} strokeWidth={2.3} aria-hidden="true" />
+              )}
+              <span>{cls.standing === 'official' ? 'Official' : 'Community'}</span>
+            </span>
             {pinned && (
-              <Pin size={14} strokeWidth={2.4} className="sx-school-class-pin" aria-label="Pinned" />
+              <span className="sx-cls-pin-chip" aria-label="Pinned">
+                <Pin size={12} strokeWidth={2.4} aria-hidden="true" />
+              </span>
             )}
+          </div>
+
+          <h2 className="sx-cls-name">
+            <PressName>{cls.name}</PressName>
           </h2>
-          <span className="sx-school-class-teacher">
-            <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={22} />
-            {teacher.name}
-          </span>
+          <span className="sx-cls-grade">{cls.grade}</span>
         </div>
-        <Key size="small" width="words" tone="quiet" data-testid={`open-class-${cls.id}`} onClick={onOpenClass}>
-          Open Class
-          <ArrowRight size={15} strokeWidth={2.3} aria-hidden="true" />
-        </Key>
-        <div className="sx-class-more-wrap">
+
+        <span className="sx-cls-avatar-ring" aria-hidden="true">
+          <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={56} />
+        </span>
+
+        <div className="sx-cls-body">
+          <div className="sx-cls-teacher-block">
+            <span className="sx-cls-teacher-name">{teacher.name}</span>
+            {cls.creatorName && cls.creatorName !== teacher.name && (
+              <span className="sx-cls-creator-sub">Made by {cls.creatorName}</span>
+            )}
+          </div>
+
+          {latestPost ? (
+            <div className="sx-cls-stream-preview">
+              <span className="sx-cls-stream-when">{latestPost.when}</span>
+              <p className="sx-cls-stream-snippet">{latestPost.text}</p>
+            </div>
+          ) : (
+            <p className="sx-cls-stream-empty">No announcements yet.</p>
+          )}
+
+          <div className="sx-cls-foot">
+            <span className="sx-cls-progress-pill">
+              {totalLessons === 0
+                ? 'No Lessons Yet'
+                : completedLessons === totalLessons
+                  ? 'All Lessons Completed'
+                  : completedLessons > 0
+                    ? `${completedLessons} of ${totalLessons} Completed`
+                    : `${totalLessons} ${totalLessons === 1 ? 'Lesson' : 'Lessons'}`}
+            </span>
+            {hasUpdate && (
+              <span className="sx-cls-update-pill">
+                <span className="sx-cls-update-dot" aria-hidden="true" />
+                Updated
+              </span>
+            )}
+          </div>
+        </div>
+      </PressFace>
+
+      <div className="sx-cls-menu-host">
         <button
           ref={dotsRef}
           type="button"
-          className="sx-key-tool"
+          className="sx-cls-more-btn"
           aria-label={`More for ${cls.name}`}
           aria-expanded={menuOpen}
           data-testid={`class-more-${cls.id}`}
-          onClick={() => setMenuOpen(open => !open)}
+          onClick={event => {
+            event.stopPropagation()
+            setMenuOpen(open => !open)
+          }}
         >
-          <span>
-            <MoreHorizontal size={17} strokeWidth={2.3} aria-hidden="true" />
-          </span>
+          <MoreHorizontal size={18} strokeWidth={2.3} aria-hidden="true" />
         </button>
+
         {menuOpen && (
           <MenuPanel
             open={menuOpen}
             onClose={() => setMenuOpen(false)}
             anchorRef={dotsRef}
             ariaLabel={`Actions for ${cls.name}`}
+            align="end"
             testId={`class-menu-${cls.id}`}
           >
             <MenuItem
@@ -305,27 +418,7 @@ function ClassShelf({
             </MenuItem>
           </MenuPanel>
         )}
-        </div>
       </div>
-
-      {courses.length > 0 ? (
-        <div className="sx-shelf-grid">
-          {courses.map(course => (
-            <CourseTile
-              key={course.id}
-              id={course.id}
-              name={course.name}
-              hue={course.cover.hue}
-              done={finishedLessonCount(course)}
-              total={course.lessons.length}
-              testId="school-course-card"
-              onOpen={() => onOpenCourse(course)}
-            />
-          ))}
-        </div>
-      ) : (
-        <p className="sx-school-class-empty">No courses in this class yet.</p>
-      )}
-    </section>
+    </article>
   )
 }
