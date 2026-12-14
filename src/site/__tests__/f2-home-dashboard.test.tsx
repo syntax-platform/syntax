@@ -483,8 +483,7 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     const firstCard = screen.getAllByTestId('library-course-card')[0]!
     firstCard.focus()
     expect(document.activeElement).toBe(firstCard)
-    expect(firstCard.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(firstCard.querySelector('.sx-card-title')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-course-card-name')).toBeTruthy()
   })
 })
 

@@ -423,3 +423,377 @@
   gap: var(--sx-space-2);
   margin-top: var(--sx-space-2);
 }
+
+/* ==========================================================================
+   Library with classes (2026-12-13): everything a person presses is a raised
+   tile or key, as on Home. No count beside the title.
+   ========================================================================== */
+.sx-lib-page {
+  --u: 1px;
+}
+
+/* Pressing never draws the blue ring; the keyboard still does. */
+.sx-lib-page :focus:not(:focus-visible),
+.sx-lib-fan:focus:not(:focus-visible) {
+  outline: none;
+}
+.sx-lib-page a,
+.sx-lib-page button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-lib-title-row {
+  flex-wrap: wrap;
+  row-gap: var(--sx-space-3);
+}
+
+.sx-lib-title-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+}
+
+.sx-lib-icon-key .sx-key-face {
+  padding: 0 12px;
+}
+
+/* One row: the schools on the left, the view keys on the right. */
+.sx-lib-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  margin-bottom: var(--sx-space-6);
+  min-width: 0;
+}
+
+.sx-lib-tabs {
+  display: flex;
+  gap: var(--sx-space-2);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Room for the raised side and the keyboard ring inside the scroller. */
+  padding: 4px 4px 6px;
+  margin: -4px -4px -6px;
+}
+.sx-lib-tabs::-webkit-scrollbar {
+  display: none;
+}
+.sx-lib-tabs > .sx-key {
+  flex: none;
+}
+
+.sx-lib-bar-end {
+  margin-left: auto;
+  display: flex;
+  gap: var(--sx-space-2);
+  flex: none;
+}
+
+.sx-lib-view {
+  display: grid;
+  gap: var(--sx-space-6);
+  min-width: 0;
+}
+
+.sx-lib-grid {
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 16px;
+}
+@media (min-width: 920px) {
+  .sx-lib-grid {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  }
+}
+@media (min-width: 1080px) {
+  .sx-lib-grid {
+    grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  }
+}
+
+.sx-lib-tile.is-just-added > .sx-press-face {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+/* A class: its colour as a solid face, its first letter large. */
+.sx-lib-class-art {
+  display: grid;
+  place-items: start center;
+  background:
+    radial-gradient(90% 80% at 30% 10%, color-mix(in oklab, var(--course-l) 70%, #fff), transparent 70%),
+    var(--course-l);
+}
+:root[data-theme='dark'] .sx-lib-class-art {
+  background:
+    radial-gradient(90% 80% at 30% 10%, color-mix(in oklab, var(--course-l) 70%, #0c0e14), transparent 70%),
+    color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+}
+.sx-lib-class-initial {
+  margin-top: 10%;
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.9);
+}
+.sx-lib-class-tile.is-chosen > .sx-press-face {
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.85);
+}
+
+.sx-lib-class-note {
+  margin: 0;
+  align-self: center;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+}
+
+.sx-lib-all-classes {
+  justify-self: start;
+}
+
+.sx-lib-section-title {
+  margin: 0 0 var(--sx-space-3);
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-lib-past {
+  display: grid;
+  gap: var(--sx-space-4);
+  justify-items: start;
+}
+.sx-lib-past-body {
+  display: grid;
+  gap: var(--sx-space-6);
+  width: 100%;
+  overflow: hidden;
+}
+
+.sx-lib-search-more {
+  justify-self: start;
+}
+
+/* The earned cards. */
+.sx-lib-cards-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+}
+.sx-lib-cards-head .sx-lib-section-title {
+  margin: 0;
+}
+.sx-lib-fan {
+  position: relative;
+  height: 250px;
+  overflow: hidden;
+  touch-action: pan-y;
+  border-radius: 22px;
+  background: var(--sx-tint-1);
+}
+.sx-lib-fan .sx-lib-fan-card {
+  bottom: 22px;
+}
+.sx-lib-fan:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+/* Empty: the two ways in, side by side. */
+.sx-lib-empty {
+  display: grid;
+  gap: var(--sx-space-5);
+}
+.sx-lib-empty-line {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+}
+.sx-lib-empty-grid {
+  grid-template-columns: repeat(2, minmax(0, 220px));
+}
+
+/* Add a Class. */
+.sx-lib-add {
+  display: grid;
+  gap: var(--sx-space-4);
+  min-width: 0;
+}
+.sx-lib-add-line,
+.sx-lib-add-hint,
+.sx-lib-add-problem {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink-muted);
+}
+.sx-lib-add-hint {
+  font-size: var(--sx-text-meta);
+}
+.sx-lib-add-problem {
+  color: var(--sx-danger, #c0392b);
+}
+.sx-lib-add-form {
+  display: flex;
+  gap: var(--sx-space-2);
+  align-items: flex-start;
+}
+.sx-lib-add-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 2px solid var(--sx-control-border, var(--sx-border));
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 16px;
+}
+.sx-lib-add-input:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+.sx-lib-add-heading {
+  margin: var(--sx-space-2) 0 0;
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+.sx-lib-add-schools,
+.sx-lib-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+}
+.sx-lib-add-actions {
+  justify-content: flex-end;
+}
+.sx-lib-tick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+/* A class to tick: a raised key that stays down while ticked. */
+.sx-lib-tick {
+  all: unset;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding-bottom: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sx-lib-tick-face {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--sx-tile-face, var(--sx-bg));
+  box-shadow: 0 4px 0 var(--sx-tile-side, var(--sx-border)), inset 0 0 0 2px var(--sx-tile-line, var(--sx-border));
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
+}
+.sx-lib-tick:active .sx-lib-tick-face,
+.sx-lib-tick.is-on .sx-lib-tick-face {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--sx-tile-side, var(--sx-border)), inset 0 0 0 2px var(--course-l);
+  transition-duration: 70ms;
+}
+:root[data-theme='dark'] .sx-lib-tick.is-on .sx-lib-tick-face {
+  box-shadow: 0 1px 0 var(--sx-tile-side, var(--sx-border)), inset 0 0 0 2px var(--course-d);
+}
+.sx-lib-tick:focus-visible .sx-lib-tick-face {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+.sx-lib-tick-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid var(--sx-control-border, var(--sx-border));
+  color: #fff;
+}
+.sx-lib-tick.is-on .sx-lib-tick-box {
+  background: var(--course-l);
+  border-color: var(--course-l);
+}
+:root[data-theme='dark'] .sx-lib-tick.is-on .sx-lib-tick-box {
+  background: var(--course-d);
+  border-color: var(--course-d);
+  color: #111318;
+}
+.sx-lib-tick-words {
+  display: grid;
+  min-width: 0;
+}
+.sx-lib-tick-name {
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+.sx-lib-tick-meta {
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+/* Phone: the title keys wrap under the title, the school row scrolls on its own. */
+@media (max-width: 640px) {
+  .sx-lib-title-actions {
+    margin-left: 0;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .sx-lib-bar {
+    flex-wrap: wrap;
+  }
+  .sx-lib-tabs {
+    width: 100%;
+  }
+  .sx-lib-bar-end {
+    margin-left: 0;
+  }
+  .sx-lib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sx-lib-empty-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sx-lib-class-initial {
+    font-size: 48px;
+  }
+}
+
+.sx-card-collection-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .sx-lib-title-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .sx-lib-title-actions .sx-key-face {
+    padding: 0 12px;
+    font-size: 15px;
+    gap: 6px;
+  }
+  .sx-lib-bar-end .sx-key-face {
+    padding: 0 14px;
+  }
+}

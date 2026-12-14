@@ -107,11 +107,14 @@ export function readPreviewModeOverride(): {
 
 export function useLibraryCourses(options?: { samples?: boolean }): {
   courses: LibraryCourse[]
+  /** Every course this device knows, kept or not: a school's courses come from here. */
+  known: LibraryCourse[]
   status: LibraryLoadStatus
   previewOffline: boolean
   retry: () => void
 } {
-  const { courses: siteCourses, refresh } = useSiteCourses({ samples: options?.samples })
+  const { courses: siteCourses, allKnown, refresh } = useSiteCourses({ samples: options?.samples })
+  const known = useMemo(() => allKnown.map(siteCourseToLibraryCourse), [allKnown])
   const preview = useMemo(() => readPreviewModeOverride(), [siteCourses])
 
   const courses = useMemo(() => {
@@ -129,6 +132,7 @@ export function useLibraryCourses(options?: { samples?: boolean }): {
 
   return {
     courses,
+    known,
     status,
     previewOffline: Boolean(preview?.offline),
     retry: refresh,

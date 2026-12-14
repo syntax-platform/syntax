@@ -19,6 +19,8 @@ import {
 } from '../courses'
 import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
+import { CardCollection } from '../library/EarnedCards'
+import '../library/library.css'
 import { logInfo, logWarn } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
@@ -928,6 +930,7 @@ function ProfileAccountPage({
                   </aside>
                 </div>
                 {finishedIsland}
+                <CardCollection courses={courses.map(siteCourseToLibraryCourse)} />
               </div>
             ) : tab === 'statistics' ? (
               <div className="sx-pt-stack">

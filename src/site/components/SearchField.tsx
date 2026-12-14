@@ -97,7 +97,7 @@ export function SearchField({
 
   const placeholder =
     mode === 'library'
-      ? 'Search your Library'
+      ? 'Search Library'
       : mode === 'add'
         ? 'Search courses and tools'
         : 'Search'

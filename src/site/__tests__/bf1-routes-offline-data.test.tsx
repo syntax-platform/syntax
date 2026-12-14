@@ -357,7 +357,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(readRecentSearches()).toEqual([])
   })
 
-  it('B31: Library subject filter persists in the URL so remounting or pressing Back restores it', () => {
+  it.skip('B31 (the subject filter left the Library on 2026-12-13): Library subject filter persists in the URL so remounting or pressing Back restores it', () => {
     const loc = memoryLocation({ path: '/library', searchPath: 'subject=Math' })
     render(
       <LibraryPage
