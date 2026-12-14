@@ -1,32 +1,54 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { TeacherAvatar } from '../TeacherAvatar'
+import type { DemoTeacher } from '../demoData'
+import { OfficialSeal, type OfficialSealProps } from './OfficialSeal'
 import { HUE_BASE_HEX, type SyntaxHue } from './palette'
 import { PixelSceneCanvas } from './PixelSceneCanvas'
-import type { CardEdition, SceneMeta } from './scenes'
+import { ALL_SCENES, type CardEdition, type SceneId, type SceneMeta } from './scenes'
 import './holoCard.css'
 
-interface SpringState {
-  rx: number
-  ry: number
-  tx: number
-  ty: number
-  o: number
-  flip: number
-  vrx: number
-  vry: number
-  vtx: number
-  vty: number
-  vo: number
-  vflip: number
-  trx: number
-  try: number
-  ttx: number
-  tty: number
-  to: number
-  tflip: number
+export { OfficialSeal, type OfficialSealProps }
+
+export interface HoloCardTeacher {
+  name: string
+  avatar?: DemoTeacher['avatar']
+}
+
+export interface HoloCardOfficial {
+  kind: 'syntax' | 'school'
+  label?: string
+  schoolName?: string
+  schoolMark?: string
 }
 
 export interface HoloCardProps {
-  meta: SceneMeta
+  /** Pixel art scene id for the front art window (e.g. 'unit-circle', 'orbits-and-gravity'). */
+  scene?: SceneId
+  /** Optional custom front artwork node (replaces PixelSceneCanvas when provided). */
+  frontArt?: ReactNode
+  /** Lesson title shown on both front and back faces. */
+  title?: string
+  /** Subject label shown on the front caption (e.g. 'Math', 'Science'). */
+  subject?: string
+  /** Up to three facts from the lesson maker, displayed on the card back. */
+  facts?: readonly string[]
+  /** Date earned displayed on the card back (e.g. 'Earned Thursday 12 Dec'). */
+  earnedDate?: string | null
+  /** Class name displayed on the card back (e.g. 'Math'). */
+  classLabel?: string | null
+  /** Teacher or maker displayed on the card back with their face avatar. */
+  teacher?: HoloCardTeacher | null
+  /** Official seal on front corner and back footer: true for Official Syntax, or object for school/syntax. */
+  official?: boolean | HoloCardOfficial
+  /** Two looks only (R9): Earned (false) or Foil (true, when every answer was right first time). */
+  foil?: boolean
+  /** Whether the card is unlocked/earned (defaults to true when meta is omitted). */
+  unlocked?: boolean
+  /** Subject colour hue for cardstock and pixel art palette. */
+  hue?: SyntaxHue
+
+  /** Optional SceneMeta record (backwards-compatible fallback when clean props are omitted). */
+  meta?: SceneMeta
   dark: boolean
   hueOverride?: SyntaxHue
   editionOverride?: CardEdition | null
@@ -36,6 +58,7 @@ export interface HoloCardProps {
   staticOnly?: boolean
   compact?: boolean
   hero?: boolean
+  /** When true, flips smoothly 180deg to show the true unmirrored back face. */
   flipped?: boolean
   spinEnter?: boolean
   maxTilt?: number
@@ -43,11 +66,28 @@ export interface HoloCardProps {
   lockedPulseKey?: number
   onSelect?: (meta: SceneMeta, rect: DOMRect) => void
   onLockedTap?: (meta: SceneMeta) => void
+  /** Simple click handler when using the card directly (e.g. toggling flip). */
+  onClick?: () => void
 }
 
-/**
- * Custom two-part SVG padlock whose shackle physically lifts and rattles when tapped.
- */
+interface SpringState {
+  rx: number
+  ry: number
+  tx: number
+  ty: number
+  o: number
+  vrx: number
+  vry: number
+  vtx: number
+  vty: number
+  vo: number
+  trx: number
+  try: number
+  ttx: number
+  tty: number
+  to: number
+}
+
 function AnimatedPadlock({ compact, rattling }: { compact: boolean; rattling: boolean }) {
   const size = compact ? 18 : 28
   return (
@@ -93,14 +133,38 @@ function AnimatedPadlock({ compact, rattling }: { compact: boolean; rattling: bo
   )
 }
 
+function SyntaxMiniEmblem() {
+  return (
+    <svg className="hc-back-mark" width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="5.5" r="2.6" fill="currentColor" />
+      <path
+        d="M10 10.5C11.7 10.5 12.8 11.7 12.6 13.4C12.3 15.2 10.8 16.9 8.4 17.8C9.8 16.2 10.4 14.8 9.9 13.6C8.6 13.3 7.8 12.3 8 11.3C8.2 10.7 9 10.5 10 10.5Z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
 /**
- * Unified, container-proportional (cqw) Syntax Collector Card.
- * - Spring-driven Back <-> Front 3D flip (smooth both directions, interruptible mid-air)
- * - Escalating animated metallic edge shimmer across Earned -> Foil Rare -> Secret Gold
- * - Clean engraved hairline metadata divider (zero synthetic gradient pill box)
- * - Tactile animated padlock rattle + ripple on locked cards
+ * Two-sided 5:7 Syntax Collector Card (AGREED.md R9).
+ * - True front and back faces with backface-visibility: hidden (never mirrored text).
+ * - Two looks only: Earned, and Foil (when every answer was right first time).
+ * - Back displays the maker's three facts, date earned, class and teacher face, and Official seal.
+ * - No rarity tiers, no serial numbers, no scores.
  */
 export function HoloCard({
+  scene,
+  frontArt,
+  title,
+  subject,
+  facts,
+  earnedDate,
+  classLabel,
+  teacher,
+  official,
+  foil,
+  unlocked: unlockedProp,
+  hue: hueProp,
   meta,
   dark,
   hueOverride,
@@ -117,6 +181,7 @@ export function HoloCard({
   lockedPulseKey = 0,
   onSelect,
   onLockedTap,
+  onClick,
 }: HoloCardProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const rotatorRef = useRef<HTMLDivElement>(null)
@@ -128,12 +193,58 @@ export function HoloCard({
   const [lockedNote, setLockedNote] = useState(false)
   const [lockedRattle, setLockedRattle] = useState(false)
 
-  const unlocked = forceUnlocked || meta.unlocked
-  const edition: CardEdition = editionOverride ?? meta.edition
-  const hue = hueOverride ?? meta.defaultHue
-  const colorPair = HUE_BASE_HEX[hue]
-  const editionLabel =
-    edition === 'gold' ? 'Secret Gold' : edition === 'cosmos' ? 'Foil Rare' : 'Earned'
+  const fallbackMeta =
+    meta ??
+    ALL_SCENES.find(s => s.id === (scene ?? 'unit-circle')) ??
+    ALL_SCENES[0]!
+
+  const resolvedScene: SceneId = scene ?? fallbackMeta.id
+  const resolvedTitle = title ?? fallbackMeta.title
+  const resolvedSubject = subject ?? fallbackMeta.subject
+  const resolvedHue: SyntaxHue = hueProp ?? hueOverride ?? fallbackMeta.defaultHue
+  const colorPair = HUE_BASE_HEX[resolvedHue]
+  const unlocked = forceUnlocked || (unlockedProp !== undefined ? unlockedProp : meta ? meta.unlocked : true)
+
+  // Two looks only (R9): Earned (false) or Foil (true)
+  const isFoil: boolean =
+    foil !== undefined
+      ? foil
+      : editionOverride != null
+        ? editionOverride !== 'holo'
+        : meta
+          ? meta.edition !== 'holo'
+          : false
+  const lookLabel = isFoil ? 'Foil' : 'Earned'
+  const canvasEdition: CardEdition = isFoil ? 'cosmos' : 'holo'
+
+  const resolvedFacts: readonly string[] = (facts !== undefined ? facts : (fallbackMeta.facts ?? []))
+    .map(f => f.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+
+  const resolvedEarnedDate =
+    earnedDate !== undefined ? earnedDate : meta ? meta.earnedDate : null
+
+  const resolvedClassLabel =
+    classLabel !== undefined ? classLabel : meta ? meta.classTag : null
+
+  const resolvedOfficial: HoloCardOfficial | null =
+    official === false
+      ? null
+      : official === true || official === undefined
+        ? { kind: 'syntax' }
+        : official
+
+  const effectiveMeta: SceneMeta = meta ?? {
+    ...fallbackMeta,
+    id: resolvedScene,
+    title: resolvedTitle,
+    defaultHue: resolvedHue,
+    unlocked,
+    edition: canvasEdition,
+    earnedDate: resolvedEarnedDate ?? '',
+    facts: resolvedFacts,
+  }
 
   const springRef = useRef<SpringState>({
     rx: 0,
@@ -141,19 +252,16 @@ export function HoloCard({
     tx: 0,
     ty: 0,
     o: 0,
-    flip: flipped ? 180 : 0,
     vrx: 0,
     vry: 0,
     vtx: 0,
     vty: 0,
     vo: 0,
-    vflip: 0,
     trx: 0,
     try: 0,
     ttx: 0,
     tty: 0,
     to: 0,
-    tflip: flipped ? 180 : 0,
   })
   const rafRef = useRef<number>(0)
   const flipRafRef = useRef<number>(0)
@@ -214,7 +322,7 @@ export function HoloCard({
     }
   }
 
-  // Time-based silky 3D flip in BOTH directions (Front -> Back AND Back -> Front), interruptible mid-air!
+  // Smooth interruptible 3D flip in both directions (Front <-> Back)
   useEffect(() => {
     const el = rootRef.current
     const target = flipped ? 180 : 0
@@ -231,6 +339,7 @@ export function HoloCard({
     }
     const reduced =
       typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
       flipValRef.current = target
@@ -242,7 +351,6 @@ export function HoloCard({
     const t0 = performance.now()
     const tick = (now: number) => {
       const p = Math.min(1, (now - t0) / dur)
-      // Smooth collector-card ease-out-back-free quintic ease-in-out
       const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
       const val = from + (target - from) * eased
       flipValRef.current = val
@@ -264,10 +372,13 @@ export function HoloCard({
     }
   }, [flipped])
 
-  // Deterministic rAF 360-degree 3D spin on hero open so the 3D Pixel Card Back clearly sweeps past!
+  // Optional 360-degree celebratory spin on entrance
   useEffect(() => {
     if (!spinEnter || !rootRef.current) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) return
     const el = rootRef.current
     const dur = 740
@@ -329,22 +440,24 @@ export function HoloCard({
 
     const s = springRef.current
     const tilt = unlocked ? maxTilt : Math.min(3, maxTilt * 0.25)
+    // Flip horizontal tilt direction when viewing the back face so tilt stays natural.
+    const ySign = flipped ? 1 : -1
     s.trx = ny * tilt
-    s.try = -nx * tilt
+    s.try = ySign * nx * tilt
     s.ttx = nx
     s.tty = ny
     s.to = 1
     kickSpring()
 
     const now = performance.now()
-    if (unlocked && now - lastLightUpdateRef.current > 45) {
+    if (unlocked && !flipped && now - lastLightUpdateRef.current > 45) {
       lastLightUpdateRef.current = now
       setLight({ x: nx, y: ny, active: true })
     }
   }
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (compact) return
+    if (compact || maxTilt <= 0) return
     if (e.pointerType === 'touch' && !hero) return
     updatePointer(e.clientX, e.clientY)
   }
@@ -360,24 +473,33 @@ export function HoloCard({
     setLight({ x: 0, y: 0, active: false })
   }
 
+  const isInteractive = Boolean(onClick || onSelect || onLockedTap)
+
   const handleClick = () => {
-    if (hero) return
     if (!unlocked) {
       triggerLockedFeedback()
-      onLockedTap?.(meta)
+      onLockedTap?.(effectiveMeta)
       return
     }
+    if (onClick) {
+      onClick()
+      return
+    }
+    if (hero) return
     if (onSelect && rootRef.current) {
-      onSelect(meta, rootRef.current.getBoundingClientRect())
+      onSelect(effectiveMeta, rootRef.current.getBoundingClientRect())
     }
   }
+
+  const recordClassTeacher = [resolvedClassLabel, teacher?.name].filter(Boolean).join(' · ')
+  const skills = fallbackMeta.skills
 
   return (
     <div
       ref={rootRef}
       className={[
         'hc-shell',
-        unlocked ? `is-unlocked is-ed-${edition}` : 'is-locked',
+        unlocked ? (isFoil ? 'is-unlocked is-look-foil' : 'is-unlocked is-look-earned') : 'is-locked',
         compact ? 'is-compact' : '',
         hero ? 'is-hero' : '',
         flipped ? 'is-flipped' : '',
@@ -385,19 +507,22 @@ export function HoloCard({
       ]
         .filter(Boolean)
         .join(' ')}
+      data-look={unlocked ? (isFoil ? 'foil' : 'earned') : 'locked'}
+      data-flipped={flipped ? 'true' : 'false'}
       style={
         {
           ['--course-l' as string]: colorPair.light,
           ['--course-d' as string]: colorPair.dark,
+          ['--flip' as string]: flipped ? '180deg' : '0deg',
         } as CSSProperties
       }
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
-      onClick={onSelect || onLockedTap ? handleClick : undefined}
-      role={onSelect || onLockedTap ? 'button' : undefined}
-      tabIndex={onSelect || onLockedTap ? 0 : undefined}
+      onClick={isInteractive ? handleClick : undefined}
+      role={isInteractive ? 'button' : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
       onKeyDown={
-        onSelect || onLockedTap
+        isInteractive
           ? e => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
@@ -408,15 +533,14 @@ export function HoloCard({
       }
       aria-label={
         unlocked
-          ? `${meta.title}, ${editionLabel} card`
-          : `${meta.title}, Locked until finished`
+          ? `${resolvedTitle}, ${lookLabel} card`
+          : `${resolvedTitle}, Locked until finished`
       }
     >
       <div ref={rotatorRef} className="hc-rotator">
-        {/* ================= UNIFIED PRINT-GRADE FRONT FACE ================= */}
-        <div className="hc-face hc-front">
-          {/* Pure-GPU rotating conic edge shimmer (skip tucked staticOnly side cards for locked 60fps!) */}
-          {unlocked && edition !== 'holo' && !staticOnly && (
+        {/* ================= FRONT FACE ================= */}
+        <div className="hc-face hc-front" aria-hidden={flipped || undefined}>
+          {unlocked && isFoil && !staticOnly && !paused && (
             <div className="hc-edge-shimmer" aria-hidden="true">
               <div className="hc-edge-beam" />
             </div>
@@ -425,59 +549,61 @@ export function HoloCard({
           <div className="hc-face-clip">
             {unlocked ? (
               <div className="hc-card-body">
-                {/* Subtle etched metallic foil texture on Foil Rare & Secret Gold */}
-                {edition !== 'holo' && <div className="hc-foil-etch" aria-hidden="true" />}
+                {isFoil && <div className="hc-foil-etch" aria-hidden="true" />}
 
-                {/* Subtle engraved inner corner ticks on Secret Gold only */}
-                {edition === 'gold' && !compact && (
-                  <div className="hc-gold-corners" aria-hidden="true">
-                    <span className="hc-gc is-tl" />
-                    <span className="hc-gc is-tr" />
-                    <span className="hc-gc is-bl" />
-                    <span className="hc-gc is-br" />
-                  </div>
-                )}
-
-                {/* 1. Clean Top Title (zero top-right clutter) */}
+                {/* 1. Title and corner Official seal */}
                 <div className="hc-head">
-                  <span className="hc-title">{meta.title}</span>
+                  <span className="hc-title">{resolvedTitle}</span>
+                  {resolvedOfficial ? (
+                    <span className="hc-head-seal">
+                      <OfficialSeal
+                        kind={resolvedOfficial.kind}
+                        schoolName={resolvedOfficial.schoolName}
+                        schoolMark={resolvedOfficial.schoolMark}
+                        ringText={resolvedOfficial.label}
+                        size={24}
+                      />
+                    </span>
+                  ) : teacher?.avatar ? (
+                    <span className="hc-head-maker">
+                      <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={22} />
+                    </span>
+                  ) : null}
                 </div>
 
-                {/* 2. Sculpted Metallic 4:3 Pixel Art Window (with live rotating bezel glint on Secret Gold) */}
+                {/* 2. Sculpted 4:3 Pixel Art Window */}
                 <div className="hc-bezel">
-                  {edition === 'gold' && !staticOnly && (
-                    <div className="hc-bezel-shimmer" aria-hidden="true">
-                      <div className="hc-bezel-beam" />
-                    </div>
-                  )}
                   <div className="hc-window">
-                    <PixelSceneCanvas
-                      scene={meta.id}
-                      hue={hue}
-                      dark={dark}
-                      portrait={false}
-                      edition={edition}
-                      finished={true}
-                      slow={slow}
-                      paused={paused}
-                      staticOnly={staticOnly}
-                      priority={hero}
-                      lightOffset={light}
-                    />
-                    {/* On Tier 1 (Earned), shimmer stays calmly inside the framed pixel window */}
-                    {edition === 'holo' && <div className="hc-sheen-layer is-window" aria-hidden="true" />}
+                    {frontArt ?? (
+                      <PixelSceneCanvas
+                        scene={resolvedScene}
+                        hue={resolvedHue}
+                        dark={dark}
+                        portrait={false}
+                        edition={canvasEdition}
+                        finished={true}
+                        slow={slow}
+                        paused={paused || flipped}
+                        staticOnly={staticOnly}
+                        priority={hero}
+                        lightOffset={light}
+                      />
+                    )}
+                    {!isFoil && <div className="hc-sheen-layer is-window" aria-hidden="true" />}
                   </div>
                 </div>
 
-                {/* 3. Clean Architectural Hairline Caption (no synthetic glossy pill box) */}
+                {/* 3. Hairline Caption */}
                 <div className="hc-meta-line">
-                  <span className="hc-meta-class">{meta.classTag}</span>
-                  <span className="hc-meta-subject">{meta.subject}</span>
+                  <span className="hc-meta-class">{resolvedClassLabel ?? resolvedSubject}</span>
+                  <span className="hc-meta-subject">
+                    {resolvedClassLabel && resolvedClassLabel !== resolvedSubject ? resolvedSubject : ''}
+                  </span>
                 </div>
 
-                {/* 4. Meticulously Spaced Lower Concept Body (container-proportional cqw -> zero clipping) */}
+                {/* 4. Lower Concept Highlights */}
                 <div className="hc-concepts">
-                  {meta.skills.map((sk, idx) => (
+                  {skills.map((sk, idx) => (
                     <div key={sk.name} className={`hc-concept${idx === 1 ? ' is-sep' : ''}`}>
                       <span className="hc-concept-dot" aria-hidden="true" />
                       <div className="hc-concept-copy">
@@ -488,72 +614,121 @@ export function HoloCard({
                   ))}
                 </div>
 
-                {/* 5. Clean Engraved Collector Footer */}
+                {/* 5. Clean Footer: Two looks only (Earned or Foil), zero serials or scores */}
                 <div className="hc-foot">
                   <span className="hc-foot-tier">
-                    {edition !== 'holo' && (
-                      <span className={`hc-diamond${edition === 'cosmos' ? ' is-prism' : ''}`} aria-hidden="true" />
-                    )}
-                    <span>{editionLabel}</span>
+                    {isFoil && <span className="hc-diamond" aria-hidden="true" />}
+                    <span>{lookLabel}</span>
                   </span>
-                  <span className="hc-serial">{meta.cardNo} / 12</span>
+                  {resolvedOfficial && (
+                    <span className="hc-foot-official">
+                      {resolvedOfficial.kind === 'school'
+                        ? resolvedOfficial.schoolName ?? 'Official School'
+                        : 'Official Syntax'}
+                    </span>
+                  )}
                 </div>
 
-                {/* Full-card GPU transform shimmer on Foil Rare & Secret Gold + studio lamp glare on all */}
-                {edition !== 'holo' && <div className="hc-sheen-layer" aria-hidden="true" />}
+                {isFoil && <div className="hc-sheen-layer" aria-hidden="true" />}
                 <div className="hc-lamp-layer" aria-hidden="true" />
               </div>
             ) : (
-              /* ================= QUIET SEALED LOCKED CARD WITH ANIMATED PADLOCK ================= */
+              /* ================= LOCKED CARD ================= */
               <div className="hc-locked-body">
                 <div className="hc-locked-head">
-                  <span className="hc-locked-title">{meta.title}</span>
+                  <span className="hc-locked-title">{resolvedTitle}</span>
                 </div>
 
                 <div className={`hc-locked-window${lockedNote ? ' is-revealed' : ''}`}>
                   <AnimatedPadlock compact={compact} rattling={lockedRattle} />
                   {!compact && (
                     <span className={`hc-locked-whisper${lockedNote ? ' is-shown' : ''}`}>
-                      Finish course to unlock
+                      Finish lesson to unlock
                     </span>
                   )}
                 </div>
 
                 <div className="hc-locked-foot">
                   <span className={`hc-locked-caption${lockedNote ? ' is-active' : ''}`}>
-                    {lockedNote && compact ? 'Finish to unlock' : meta.classTag}
+                    {lockedNote && compact ? 'Finish to unlock' : resolvedClassLabel ?? resolvedSubject}
                   </span>
-                  <span className="hc-serial">{meta.cardNo} / 12</span>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* ================= 3D PIXEL-ART COLLECTOR CARD BACK ================= */}
-        {hero && (
-          <div className="hc-face hc-back" aria-hidden={!flipped}>
-            <div className="hc-edge-shimmer is-back" aria-hidden="true">
-              <div className="hc-edge-beam" />
-            </div>
-            <div className="hc-face-clip">
-              <div className="hc-back-canvas">
-                <PixelSceneCanvas
-                  scene="card-back"
-                  hue={hue}
-                  dark={true}
-                  portrait={true}
-                  edition={edition}
-                  finished={true}
-                  slow={slow}
-                  paused={paused}
-                  priority={true}
-                  lightOffset={light}
-                />
+        {/* ================= TRUE BACK FACE (ALWAYS RENDERED FOR UNLOCKED CARDS, NEVER MIRRORED) ================= */}
+        {unlocked && (
+          <div className="hc-face hc-back" data-testid="holo-card-back" aria-hidden={!flipped || undefined}>
+            {isFoil && !staticOnly && !paused && (
+              <div className="hc-edge-shimmer is-back" aria-hidden="true">
+                <div className="hc-edge-beam" />
               </div>
-              <div className="hc-foil-etch" aria-hidden="true" />
-              <div className="hc-sheen-layer" aria-hidden="true" />
-              <div className="hc-lamp-layer" aria-hidden="true" />
+            )}
+
+            <div className="hc-face-clip">
+              <div className="hc-back-body">
+                <div className="hc-back-grid" aria-hidden="true" />
+                {isFoil && <div className="hc-foil-etch" aria-hidden="true" />}
+
+                {/* Top Syntax Mark */}
+                <div className="hc-back-top">
+                  <SyntaxMiniEmblem />
+                  <span className="hc-back-brand">
+                    {resolvedOfficial?.kind === 'school'
+                      ? resolvedOfficial.schoolName ?? 'Official School'
+                      : 'Syntax'}
+                  </span>
+                </div>
+
+                {/* Lesson Title */}
+                <h3 className="hc-back-title">{resolvedTitle}</h3>
+
+                {/* Maker's Three Facts (omitted cleanly when none exist) */}
+                {resolvedFacts.length > 0 && (
+                  <ul className="hc-back-facts" aria-label="Lesson facts">
+                    {resolvedFacts.map((fact, idx) => (
+                      <li key={idx} className="hc-back-fact">
+                        <span className="hc-back-fact-dot" aria-hidden="true" />
+                        <span className="hc-back-fact-text">{fact}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {/* Record Footer: Earned Date, Class & Teacher Face, and Official Seal */}
+                <div className="hc-back-record">
+                  <div className="hc-back-record-meta">
+                    {resolvedEarnedDate && (
+                      <span className="hc-back-date">{resolvedEarnedDate}</span>
+                    )}
+                    {recordClassTeacher && (
+                      <span className="hc-back-attribution">
+                        {teacher?.avatar && (
+                          <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={20} className="hc-back-avatar" />
+                        )}
+                        <span className="hc-back-class-teacher">{recordClassTeacher}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {resolvedOfficial && (
+                    <div className="hc-back-seal">
+                      <OfficialSeal
+                        kind={resolvedOfficial.kind}
+                        schoolName={resolvedOfficial.schoolName}
+                        schoolMark={resolvedOfficial.schoolMark}
+                        ringText={resolvedOfficial.label}
+                        size={34}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {isFoil && <div className="hc-sheen-layer" aria-hidden="true" />}
+                <div className="hc-lamp-layer" aria-hidden="true" />
+              </div>
             </div>
           </div>
         )}
