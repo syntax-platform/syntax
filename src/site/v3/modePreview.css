@@ -1,0 +1,273 @@
+/* ==========================================================================
+   Structured miniature UI previews for With My School and On My Own modes
+   (EXPERIENCE.md sections 2, 4.1, 9.2). Transform and opacity only (N41).
+   ========================================================================== */
+
+.sx-mode-prev {
+  width: 100%;
+  min-height: 174px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--sx-tint-1);
+  border: 1.5px solid var(--sx-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 11px;
+  overflow: hidden;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.sx-mode-prev.is-compact {
+  min-height: 158px;
+  padding: 11px;
+  gap: 9px;
+}
+
+.sx-mp-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sx-mp-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sx-tab-line);
+  background: var(--sx-bg);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sx-mp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-mp-tab.is-active {
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-mp-bubble {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sx-tab-line);
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+  background: var(--sx-bg);
+  animation: sx-mp-float 4s ease-in-out infinite;
+}
+
+/* --- With My School: structured class rows with miniature lesson tiles --- */
+.sx-mp-classes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sx-mp-class-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-bg);
+  min-width: 0;
+}
+
+.sx-mp-class-row.is-blue {
+  border-left: 3.5px solid #2563eb;
+}
+
+.sx-mp-class-row.is-orange {
+  border-left: 3.5px solid #ea580c;
+}
+
+:root[data-theme='dark'] .sx-mp-class-row.is-blue {
+  border-left-color: #60a5fa;
+}
+
+:root[data-theme='dark'] .sx-mp-class-row.is-orange {
+  border-left-color: #fb923c;
+}
+
+.sx-mp-class-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sx-mp-class-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sx-mp-class-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--sx-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-mp-class-teacher {
+  font-size: 9.5px;
+  font-weight: 550;
+  line-height: 1.2;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-mp-mini-shelf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.sx-mp-lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 34px;
+  padding: 3px;
+  border-radius: 7px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-tile-face);
+  box-shadow: 0 2px 0 var(--sx-tile-side);
+  animation: sx-mp-float 3.8s ease-in-out infinite;
+}
+
+.sx-mp-lesson-band {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--mp-hue, var(--sx-accent));
+}
+
+.sx-mp-lesson-line {
+  display: block;
+  height: 3px;
+  width: 82%;
+  border-radius: 2px;
+  background: var(--sx-tint-3);
+}
+
+.sx-mp-lesson-line.is-short {
+  width: 58%;
+}
+
+/* --- On My Own: structured miniature Library cards --- */
+.sx-mp-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.sx-mp-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sx-mp-shelf-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+}
+
+.sx-mp-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.sx-mp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 9px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-bg);
+  box-shadow: 0 2px 0 var(--sx-tile-side);
+  animation: sx-mp-float 3.8s ease-in-out infinite;
+}
+
+.sx-mp-card-art {
+  display: block;
+  height: 16px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--mp-hue, var(--sx-accent)) 22%, var(--sx-tint-1));
+  border-left: 4px solid var(--mp-hue, var(--sx-accent));
+}
+
+.sx-mp-card-bar {
+  display: block;
+  height: 4px;
+  width: 74%;
+  border-radius: 2px;
+  background: var(--sx-tint-3);
+}
+
+.sx-mp-card-bar.is-short {
+  width: 52%;
+}
+
+.sx-mp-lesson.is-blue,
+.sx-mp-card.is-blue { --mp-hue: #2563eb; animation-delay: 0s; }
+.sx-mp-lesson.is-sky,
+.sx-mp-card.is-sky { --mp-hue: #0284c7; animation-delay: 0.35s; }
+.sx-mp-card.is-rose { --mp-hue: #e11d48; animation-delay: 0.18s; }
+.sx-mp-lesson.is-orange,
+.sx-mp-card.is-orange { --mp-hue: #ea580c; animation-delay: 0.22s; }
+.sx-mp-lesson.is-teal,
+.sx-mp-card.is-teal { --mp-hue: #0d9488; animation-delay: 0.5s; }
+.sx-mp-card.is-emerald { --mp-hue: #059669; animation-delay: 0.72s; }
+
+:root[data-theme='dark'] .sx-mp-lesson.is-blue,
+:root[data-theme='dark'] .sx-mp-card.is-blue { --mp-hue: #60a5fa; }
+:root[data-theme='dark'] .sx-mp-lesson.is-sky,
+:root[data-theme='dark'] .sx-mp-card.is-sky { --mp-hue: #38bdf8; }
+:root[data-theme='dark'] .sx-mp-card.is-rose { --mp-hue: #fb7185; }
+:root[data-theme='dark'] .sx-mp-lesson.is-orange,
+:root[data-theme='dark'] .sx-mp-card.is-orange { --mp-hue: #fb923c; }
+:root[data-theme='dark'] .sx-mp-lesson.is-teal,
+:root[data-theme='dark'] .sx-mp-card.is-teal { --mp-hue: #2dd4bf; }
+:root[data-theme='dark'] .sx-mp-card.is-emerald { --mp-hue: #34d399; }
+
+@keyframes sx-mp-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-mp-bubble,
+  .sx-mp-lesson,
+  .sx-mp-card {
+    animation: none;
+  }
+}

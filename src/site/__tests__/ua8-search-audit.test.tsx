@@ -8,7 +8,7 @@ import { clearRecentSearches } from '../search/searchData'
 import { resetPartsRegistry } from '../slots/registry'
 import { CourseCard } from '../ui/card'
 import { MenuPanel, MenuRadioItem } from '../ui/menu'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {

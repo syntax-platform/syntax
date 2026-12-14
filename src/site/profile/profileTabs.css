@@ -296,3 +296,41 @@
     transition: none;
   }
 }
+
+/* Accolades and Account sit at the bar's right, on every tab; the switch stays centred. */
+.sx-pt-actions-end {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  display: flex;
+  gap: 8px;
+  transform: translateY(calc(-50% - 2px));
+}
+
+@media (max-width: 719px) {
+  .sx-pt-bar {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sx-pt-bar > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .sx-pt-actions-end {
+    position: static;
+    flex: none;
+    gap: 6px;
+    transform: none;
+  }
+
+  .sx-pt-action-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}

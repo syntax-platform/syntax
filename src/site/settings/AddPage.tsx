@@ -14,7 +14,7 @@ import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
-import { markHasHadCourse } from '../welcome/welcomeRule'
+import { markHasHadCourse } from '../welcome/hadCourse'
 import {
   buildAddCatalogEntries,
   filterAddCatalogEntries,
@@ -49,7 +49,7 @@ type AddKindFilter = 'all' | 'course' | 'tool'
 
 const KIND_FILTER_CHOICES: readonly CapsuleChoice<AddKindFilter>[] = [
   { value: 'all', label: 'All' },
-  { value: 'course', label: 'Courses' },
+  { value: 'course', label: 'Lessons' },
   { value: 'tool', label: 'Tools' },
 ]
 
@@ -227,9 +227,9 @@ export function AddPage({
       } else {
         onNotice?.(`${draft.name} added`, {
           label: 'See it',
-          onPress: () => onNavigate('/settings/extensions'),
+          onPress: () => onNavigate('/settings/courses'),
         })
-        onNavigate('/settings/extensions')
+        onNavigate('/settings/courses')
       }
 
       return { ok: true }
@@ -285,7 +285,7 @@ export function AddPage({
     setLookOpen(false)
     onNotice?.(`${entry.name} added`, {
       label: 'See it',
-      onPress: () => onNavigate('/settings/extensions'),
+      onPress: () => onNavigate('/settings/courses'),
     })
   }
 
@@ -516,7 +516,7 @@ export function AddPage({
         onAdd={handleAddTool}
         onSeeIt={() => {
           setLookOpen(false)
-          onNavigate('/settings/extensions')
+          onNavigate('/settings/courses')
         }}
       />
 

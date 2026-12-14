@@ -12,6 +12,8 @@ export interface SheetProps {
   description?: string
   testId?: string
   backdropTestId?: string
+  /** On a desk: 'wide' for a sheet that holds a whole screen's worth (Add a Course, Your Account). */
+  width?: 'normal' | 'wide'
   children: ReactNode
 }
 
@@ -42,6 +44,9 @@ function useIsPhoneViewport(): boolean {
   return isPhone
 }
 
+/** Open sheets, oldest first. */
+const openSheets: object[] = []
+
 export function Sheet({
   open,
   onClose,
@@ -49,6 +54,7 @@ export function Sheet({
   description,
   testId,
   backdropTestId,
+  width = 'normal',
   children,
 }: SheetProps) {
   const isPhone = useIsPhoneViewport()
@@ -74,17 +80,26 @@ export function Sheet({
   }, [open])
 
   // Also listen on window for Escape so both document- and window-level Escape closes the sheet.
+  // Only the sheet opened last closes, so Escape in a sheet opened from another sheet leaves the
+  // first one open.
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     if (!open) return
+    const token = {}
+    openSheets.push(token)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && openSheets[openSheets.length - 1] === token) {
         event.preventDefault()
-        onClose()
+        closeRef.current()
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      openSheets.splice(openSheets.indexOf(token), 1)
+    }
+  }, [open])
 
   if (isPhone) {
     return (
@@ -151,6 +166,7 @@ export function Sheet({
         <div className="sx-sheet-dialog-wrap">
           <Dialog.Content
             className="sx-sheet-dialog"
+            data-width={width}
             data-testid={testId}
             data-sheet-mode="desk"
             data-sx-portal="true"

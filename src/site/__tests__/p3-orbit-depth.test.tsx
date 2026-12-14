@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   createRingCells,
@@ -18,7 +18,6 @@ import {
 import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
-import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from './site-app-warm'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
@@ -181,23 +180,21 @@ describe('the identity piece and its main button', () => {
   afterEach(() => {
     cleanup()
     if (isDemoActive()) leaveDemo('test')
-    // The test before opens Sign In; it must not stay open over the next one.
-    resetSignInWindowForTest()
     resetAccountStoreForTest()
     resetAccountStateForTest()
     vi.restoreAllMocks()
   })
 
-  it('signed out: Sign Up and Sign In sit side by side at the top; Sign Up opens the sign-in dialog here', async () => {
+  it('signed out on a build without accounts: full-screen sign-in has no Open the Demo, Sign Up or Sign In, and Dev States enters demo', () => {
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    const block = await screen.findByTestId('profile-sign-in-block')
-    const up = screen.getByTestId('profile-sign-up')
-    const inBtn = screen.getByTestId('profile-sign-in')
-    expect(block.contains(up) && block.contains(inBtn)).toBe(true)
-    expect(up.textContent).toContain('Sign Up')
-    fireEvent.click(up)
-    expect(screen.getByTestId('sign-in-window')).toBeTruthy()
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
+    expect(screen.queryByTestId('welcome-demo')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Sign Up/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
+    fireEvent.click(screen.getByTestId('dev-states-trigger'))
+    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
+    expect(isDemoActive()).toBe(true)
   })
 
   it('in the demo: Demo Account under the name, and Leave the Demo on the Account tab, which works', async () => {
@@ -214,13 +211,14 @@ describe('the identity piece and its main button', () => {
     expect(within(screen.getByTestId('profile-identity')).queryByRole('button')).toBeNull()
     expect(screen.queryByTestId('profile-leave-demo')).toBeNull()
 
-    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
     const leave = screen.getByTestId('profile-leave-demo')
     expect(screen.getByTestId('profile-account-actions').contains(leave)).toBe(true)
-    expect(screen.getByTestId('profile-status').textContent).toContain('Demo Account')
+    expect(screen.getByTestId('account-window-status').textContent).toContain('Demo Account')
     act(() => {
       fireEvent.click(leave)
     })
-    expect(isDemoActive()).toBe(false)
+    // The account closes once the line has run round the picture.
+    await waitFor(() => expect(isDemoActive()).toBe(false))
   })
 })

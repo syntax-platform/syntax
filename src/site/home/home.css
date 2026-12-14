@@ -1217,3 +1217,73 @@
     contain-intrinsic-size: auto 260px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   v3 Home (EXPERIENCE.md section 7)
+   Sema larger and higher, arriving with a small hop. Next Up named on the
+   lead. A new account sees one required first step: two 3D buttons.
+   -------------------------------------------------------------------------- */
+.sx-home .sx-home-welcome-sema-wrap,
+.sx-home[data-layout] .sx-home-welcome-sema-wrap {
+  width: max(76px, calc(var(--u) * 100));
+  height: max(100px, calc(var(--u) * 128));
+  margin-block: calc(var(--u) * -16) calc(var(--u) * -8);
+  align-self: flex-start;
+  transform-origin: 50% 100%;
+  animation: sx-home-sema-hop 640ms cubic-bezier(0.3, 1.4, 0.5, 1) 120ms both;
+}
+
+.sx-home .sx-home-welcome-sema-wrap > * {
+  transform: scale(1.32);
+  transform-origin: 50% 60%;
+}
+
+@keyframes sx-home-sema-hop {
+  0% { transform: translateY(14px) scaleY(0.9); opacity: 0; }
+  45% { transform: translateY(-12px) scaleY(1.04); opacity: 1; }
+  70% { transform: translateY(0) scaleY(0.96); }
+  100% { transform: translateY(0) scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-home .sx-home-welcome-sema-wrap,
+  .sx-home[data-layout] .sx-home-welcome-sema-wrap {
+    animation-duration: 1ms;
+  }
+}
+
+.sx-lead-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-size: var(--sx-text-meta);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.sx-home-first-steps {
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding-block: calc(var(--u) * 40);
+}
+
+.sx-home-first-step-keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: min(560px, 100%);
+  margin-top: 12px;
+}
+
+.sx-home-first-step-keys .sx-key-face {
+  gap: 10px;
+}
+
+@media (max-width: 599px) {
+  .sx-home-first-step-keys {
+    grid-template-columns: 1fr;
+  }
+}

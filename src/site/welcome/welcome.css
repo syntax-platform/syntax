@@ -1,413 +1,808 @@
 /* ==========================================================================
-   Syntax Welcome Screen (UA7: C4, C8, C22, C64)
-   Intentional 720px readable column exception (C22) centered on desktop,
-   with headline, interactive Island lead, "Or start with", and footer all
-   aligned to the same left edge. Single filled accent label (14px radius)
-   on the whole-lead control. Real blue Sema. Calm neutral surface.
+   The welcome (plan/blueprints/onboarding-v2.md)
+
+   Two pages of an open book on a desk: Sema's page on the left, tinted, and
+   the form's page on the right, plain, with a soft fold between them. On a
+   phone the pages stack and the form's page is a sheet that rises from the
+   bottom; the phone's top folds up so the form fits. Only transform and
+   opacity animate (N41); framer-motion drives them.
    ========================================================================== */
 
-.sx-welcome-page {
-  width: 100%;
-  max-width: 720px;
-  margin-inline: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-6);
-}
-
-/* Seen again from Settings banner */
-.sx-welcome-seen-again {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-  padding: var(--sx-space-2) var(--sx-space-3);
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
-}
-
-.sx-welcome-back-settings {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  min-height: 44px;
-  padding: 0 var(--sx-space-3);
-  border-radius: var(--sx-radius-md);
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
-  color: var(--sx-ink);
-  text-decoration: none;
-}
-
-.sx-welcome-seen-note {
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
-/* Hello block: text on left (shared column edge), Sema on right (desktop) */
-.sx-welcome-hello {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-6);
-}
-
-.sx-welcome-sema-wrap {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sx-welcome-hello-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-2);
-  min-width: 0;
-}
-
-.sx-welcome-headline {
-  margin: 0;
-  font-size: var(--sx-text-display);
-  line-height: var(--sx-leading-tight);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  color: var(--sx-ink);
-}
-
-.sx-welcome-sub {
-  margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
-  max-width: 46ch;
-}
-
-/* Lead: interactive Thick tab (Island) as single inset/outline owner (C4, C64) */
-.sx-welcome-lead-section {
-  width: 100%;
-}
-
-.sx-welcome-lead-island {
-  position: relative;
-  overflow: visible;
-  transition:
-    border-color var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
-}
-
-.sx-welcome-lead-island:has(.sx-welcome-lead:active) {
-  transform: scale(0.99);
-}
-
-.sx-welcome-lead {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sx-space-6);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.sx-welcome-lead::after {
-  content: '';
-  position: absolute;
+.sx-wel-crt-stage {
+  --sx-wel-crt-open: 640ms;
+  --sx-wel-crt-beam: #ffffff;
+  --sx-wel-crt-glow: color-mix(in srgb, var(--sx-accent) 70%, #ffffff);
+  --sx-wel-crt-flash: color-mix(in srgb, var(--sx-accent) 14%, #ffffff);
+  position: fixed;
   inset: 0;
-  border-radius: var(--sx-radius-tab);
+  z-index: var(--sx-z-dialog);
+  background-color: var(--sx-bg);
 }
 
-.sx-welcome-lead .sx-lib-cover {
-  border-radius: var(--sx-radius-md);
-  outline: 2px solid transparent;
-  outline-offset: 3px;
-  transition:
-    outline-color var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
+.sx-wel-crt-stage[data-crt='playing'] {
+  background-color: #0b0d12;
 }
 
-.sx-welcome-lead:focus-visible {
-  outline: none;
+:root[data-theme='dark'] .sx-wel-crt-stage {
+  --sx-wel-crt-flash: color-mix(in srgb, var(--sx-accent) 30%, #ffffff);
 }
 
-.sx-welcome-lead:focus-visible .sx-lib-cover {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 3px;
+.sx-wel-crt-beam {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background-color: var(--sx-wel-crt-beam);
+  box-shadow:
+    0 0 6px 1px var(--sx-wel-crt-beam),
+    0 0 18px 4px var(--sx-wel-crt-glow);
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-wel-crt-beam-in var(--sx-wel-crt-open) linear both;
 }
 
-@media (hover: hover) {
-  .sx-welcome-lead:not(:focus-visible):hover .sx-lib-cover {
-    outline-color: var(--sx-control-border);
-  }
-
-  .sx-welcome-lead:hover .sx-welcome-lead-lesson {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-    text-decoration-color: var(--sx-ink);
-  }
-
-  .sx-welcome-lead:hover .sx-welcome-lead-cta {
-    background-color: var(--sx-accent-hover);
-  }
+.sx-wel-crt-flash {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background-color: var(--sx-wel-crt-flash);
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-wel-crt-flash-in var(--sx-wel-crt-open) linear both;
 }
 
-.sx-welcome-lead-cover {
-  display: block;
+.sx-wel {
+  position: relative;
   width: 100%;
-  min-width: 0;
-}
-
-.sx-welcome-lead-info {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sx-space-2);
-}
-
-.sx-welcome-lead-course {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  font-weight: 400;
-  color: var(--sx-ink-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.sx-welcome-lead-lesson {
-  font-size: var(--sx-text-title);
-  line-height: var(--sx-leading-snug);
-  font-weight: 500;
-  color: var(--sx-ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: calc(var(--sx-text-title) * var(--sx-leading-snug));
-}
-
-.sx-welcome-lead-cta {
-  margin-top: var(--sx-space-3);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  padding: 0 var(--sx-space-6);
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-/* Loading skeleton in the exact Island footprint (C8) */
-.sx-welcome-lead-skel {
+  height: 100%;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sx-space-6);
-}
-
-.sx-welcome-skel-cover {
-  aspect-ratio: 4 / 3;
-  border-radius: var(--sx-radius-md);
-}
-
-.sx-welcome-skel-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
-}
-
-.sx-welcome-skel-course {
-  border-radius: 6px;
-}
-
-.sx-welcome-skel-lesson {
-  border-radius: 8px;
-}
-
-.sx-welcome-skel-btn {
-  margin-top: var(--sx-space-2);
-  border-radius: var(--sx-radius-md);
-}
-
-/* Or start with */
-.sx-welcome-alt-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-4);
-}
-
-.sx-welcome-alt-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sx-space-4);
-}
-
-.sx-welcome-alt-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  line-height: var(--sx-leading-snug);
-  font-weight: 400;
+  /* The form's page is as wide as the form needs; Sema's page has the rest. */
+  grid-template-columns: minmax(0, 1fr) clamp(460px, 38vw, 560px);
+  overflow: hidden;
+  background: var(--sx-bg);
   color: var(--sx-ink);
+  font-family: var(--sx-font-sans);
+  --wel-title: 120px;
+  --wel-tint: color-mix(in srgb, var(--sx-accent) 7%, var(--sx-bg));
 }
 
-.sx-welcome-see-all {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--sx-space-3);
-  margin-right: calc(var(--sx-space-3) * -1);
-  border-radius: var(--sx-radius-md);
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
-  color: var(--sx-ink-muted);
-  text-decoration: none;
+.sx-wel.sx-wel-crt {
+  animation: sx-wel-crt-in var(--sx-wel-crt-open) linear both;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .sx-welcome-see-all:hover,
-  .sx-welcome-back-settings:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
+@keyframes sx-wel-crt-beam-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.006) scaleY(1);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  8% {
+    opacity: 1;
+    transform: scaleX(0.012) scaleY(1.6);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  38% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+    animation-timing-function: ease-out;
+  }
+  62% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
   }
 }
 
-.sx-welcome-alt-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sx-space-4);
-  max-width: 460px;
+@keyframes sx-wel-crt-in {
+  0% {
+    clip-path: inset(calc(50% - 1px) 50% calc(50% - 1px) 50%);
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  40% {
+    clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0);
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  72% {
+    clip-path: inset(0 0 0 0);
+    transform: scaleY(1.012);
+    animation-timing-function: ease-in-out;
+  }
+  86%,
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: scaleY(1);
+  }
 }
 
-.sx-welcome-alt-item {
-  min-width: 0;
-}
-
-/* Quiet last lines */
-.sx-welcome-foot {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-2);
-  padding-top: var(--sx-space-2);
-}
-
-.sx-welcome-foot-line {
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
-}
-
-.sx-welcome-foot-link {
-  display: inline;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--sx-ink);
-  font: inherit;
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.sx-welcome-end-slot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sx-space-3);
-}
-
-/* --------------------------------------------------------------------------
-   Phone Layout (< 640px): Sema above headline, full-width 48px CTA above fold
-   -------------------------------------------------------------------------- */
-@media (max-width: 639px) {
-  .sx-welcome-page {
-    gap: var(--sx-space-6);
+@keyframes sx-wel-crt-flash-in {
+  0%,
+  42% {
+    opacity: 1;
+    animation-timing-function: ease-out;
   }
-
-  .sx-welcome-seen-again {
-    flex-wrap: wrap;
-  }
-
-  .sx-welcome-hello {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--sx-space-3);
-  }
-
-  .sx-welcome-sema-wrap {
-    order: -1;
-  }
-
-  .sx-welcome-hello-text {
-    align-items: center;
-  }
-
-  .sx-welcome-lead,
-  .sx-welcome-lead-skel {
-    grid-template-columns: 1fr;
-    gap: var(--sx-space-3);
-  }
-
-  .sx-welcome-lead-cover .sx-lib-cover,
-  .sx-welcome-skel-cover {
-    width: 100%;
-  }
-
-  .sx-welcome-lead-info {
-    width: 100%;
-    gap: var(--sx-space-1);
-  }
-
-  .sx-welcome-lead-cta,
-  .sx-welcome-skel-btn {
-    width: 100%;
-    height: 48px;
-    margin-top: var(--sx-space-3);
-  }
-
-  .sx-welcome-alt-grid {
-    max-width: none;
-  }
-
-  .sx-welcome-foot {
-    gap: 0;
-  }
-
-  .sx-welcome-foot-line {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
+  88%,
+  100% {
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-welcome-lead-island,
-  .sx-welcome-lead .sx-lib-cover,
-  .sx-welcome-lead-cta {
-    transition: none;
+  .sx-wel-crt-beam,
+  .sx-wel-crt-flash {
+    display: none;
   }
 
-  .sx-welcome-lead-island:has(.sx-welcome-lead:active) {
-    transform: none;
+  .sx-wel.sx-wel-crt {
+    animation: none;
+  }
+}
+
+/* --- Sema's page ---------------------------------------------------------- */
+
+.sx-wel-sema-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  padding: 104px clamp(48px, 8vw, 136px) 64px;
+  background: var(--wel-tint);
+}
+
+/* The fold: a little shade where the two pages meet. */
+.sx-wel-sema-page::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  pointer-events: none;
+  background: linear-gradient(to left, color-mix(in srgb, var(--sx-ink) 7%, transparent), transparent);
+}
+
+.sx-wel-wordmark {
+  position: absolute;
+  top: 28px;
+  left: clamp(48px, 8vw, 136px);
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.sx-wel-channel {
+  color: var(--sx-accent);
+}
+
+.sx-wel-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sx-wel-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform-origin: 50% 0%;
+}
+
+/* The headline, a line a word on a desk. Sema stands at its end as the semicolon. */
+.sx-wel-title {
+  margin: 0;
+  font-size: var(--wel-title);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+
+.sx-wel-word {
+  display: block;
+  white-space: pre;
+}
+
+.sx-wel-word.is-last {
+  display: flex;
+  align-items: flex-end;
+}
+
+.sx-wel-word-text {
+  display: inline-block;
+}
+
+/* Sema as the semicolon: its head sits at the letters' middle, its tail drops below the line. */
+.sx-wel-sema-anchor {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  margin: 0 0 -0.34em -0.06em;
+  letter-spacing: 0;
+}
+
+.sx-wel-sema-glide,
+.sx-wel-sema-live {
+  position: relative;
+  display: block;
+}
+
+.sx-wel-sema-glide {
+  transform-origin: 50% 40%;
+}
+
+.sx-wel-sema-body {
+  transform-origin: 50% 85%;
+}
+
+/* Sema before it wakes: an ink semicolon the size of Sema. */
+.sx-wel-ink {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 100%;
+  pointer-events: none;
+  --dot: calc(var(--ink-size, 184px) * 0.56);
+}
+
+.sx-wel-ink-dot {
+  position: absolute;
+  top: 9%;
+  left: calc(50% - var(--dot) / 2);
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--sx-ink);
+  transform-origin: 50% 100%;
+}
+
+.sx-wel-ink-comma {
+  position: absolute;
+  top: 58%;
+  left: 44%;
+  width: 24%;
+  height: auto;
+  fill: var(--sx-ink);
+  transform-origin: 50% 0%;
+  overflow: visible;
+}
+
+/* --- Rewriting tagline below the headline (EXPERIENCE.md section 3) -------- */
+
+.sx-wel-tagline-slot {
+  /* Clear of Sema's tail, which drops below the headline. */
+  margin-top: calc(var(--wel-title) * 0.34);
+  min-height: 44px;
+}
+
+.sx-wel-tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  min-height: 1.35em;
+  color: var(--sx-ink-muted);
+  font-family: var(--sx-font-display, var(--sx-font-sans));
+  font-size: clamp(22px, calc(var(--wel-title) * 0.24), 34px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+.sx-wel-tagline-text {
+  white-space: pre;
+}
+
+.sx-wel-tagline-caret {
+  display: inline-block;
+  width: 2.5px;
+  height: 1em;
+  border-radius: 2px;
+  background: var(--sx-accent);
+  animation: sx-wel-caret-blink 900ms steps(1, end) infinite;
+}
+
+@keyframes sx-wel-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-wel-tagline-caret {
+    display: none;
+  }
+}
+
+/* The burst around Sema: dots and commas, thrown out and gone. */
+.sx-wel-burst {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.sx-wel-spark {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+}
+
+.sx-wel-spark.is-comma {
+  width: 9px;
+  height: 15px;
+  border-radius: 50% 50% 60% 40% / 40% 40% 60% 60%;
+  background: var(--sx-reward-accent);
+}
+
+/* --- The form's page ------------------------------------------------------ */
+
+.sx-wel-form-page {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 48px 40px;
+  background: var(--sx-bg);
+}
+
+.sx-wel-form-column {
+  width: min(400px, 100%);
+  /* Centred when there is room; from the top when the form is taller than the window. */
+  margin-block: auto;
+}
+
+.sx-wel-moment {
+  width: 100%;
+}
+
+.sx-wel-account {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sx-wel-required-note {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+.sx-wel-tabs {
+  align-self: center;
+  margin-bottom: 28px;
+}
+
+.sx-wel-clerk {
+  min-height: 360px;
+}
+
+.sx-wel-clerk .sx-ck-root {
+  opacity: 0;
+  transition: opacity 200ms var(--sx-ease-out);
+}
+
+.sx-wel-clerk[data-mounted] .sx-ck-root {
+  opacity: 1;
+}
+
+/* Clerk's form on the welcome: centred heading, clear outlined buttons, the footer in the middle. */
+.sx-wel .sx-ck-header {
+  align-items: center;
+  text-align: center;
+}
+
+.sx-wel .sx-ck-capsule {
+  min-height: 50px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-bg);
+}
+
+@media (hover: hover) {
+  .sx-wel .sx-ck-capsule:hover {
+    border-color: var(--sx-ink-muted);
+    background: var(--sx-tint-1);
+  }
+}
+
+.sx-wel .sx-ck-input {
+  min-height: 50px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-bg);
+  box-shadow: none;
+}
+
+.sx-wel .sx-ck-input:focus {
+  border-color: var(--sx-accent);
+  box-shadow: none;
+}
+
+/* The email code: six boxes outlined like the other fields, so each one reads as a place to type. */
+.sx-wel .sx-ck-code {
+  min-height: 52px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-md);
+}
+
+.sx-wel .sx-ck-code[data-focus-within='true'] {
+  border-color: var(--sx-accent);
+  outline: none;
+}
+
+.sx-wel .sx-ck-footer,
+.sx-wel .sx-ck-footer > * {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.sx-wel-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  height: 360px;
+}
+
+.sx-wel-ph {
+  display: block;
+  width: 100%;
+  height: 50px;
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-tint-1);
+}
+
+.sx-wel-ph.is-title {
+  width: 60%;
+  height: 26px;
+}
+
+.sx-wel-ph.is-line {
+  width: 80%;
+  height: 16px;
+  margin-bottom: 12px;
+}
+
+.sx-wel-ph.is-accent {
+  background: color-mix(in srgb, var(--sx-accent) 22%, var(--sx-bg));
+}
+
+.sx-wel-offline-line {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: var(--sx-ink-muted);
+  text-align: center;
+}
+
+.sx-wel-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 8px;
+  text-align: center;
+}
+
+.sx-wel-problem-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+}
+
+.sx-wel-problem-body {
+  margin: 0 0 10px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-wel-demo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--sx-border);
+  text-align: center;
+}
+
+.sx-wel-demo-btn,
+.sx-wel-link {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--sx-accent);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-wel-demo-btn:focus-visible,
+.sx-wel-link:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+  border-radius: var(--sx-radius-sm);
+}
+
+.sx-wel-demo-note {
+  color: var(--sx-ink-subtle);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-wel-demo-error {
+  margin: 8px 0 0;
+  color: var(--sx-danger-ink);
+  font-size: var(--sx-text-meta);
+}
+
+/* --- After the account ---------------------------------------------------- */
+
+.sx-wel-in {
+  min-height: 200px;
+}
+
+.sx-wel-moment-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.sx-wel-moment-line {
+  margin: 10px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+  text-align: center;
+}
+
+.sx-wel-age-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.sx-wel-first {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.sx-wel-first-cover {
+  overflow: hidden;
+  border-radius: var(--sx-radius-tab);
+}
+
+.sx-wel-first-course {
+  margin: 6px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  text-align: center;
+}
+
+.sx-wel-first .sx-wel-moment-title {
+  margin-bottom: 10px;
+}
+
+.sx-wel-first-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.sx-wel-replay {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* --- A phone: the pages stack, the form rises as a sheet ------------------- */
+
+@media (max-width: 899px), (max-height: 559px) {
+  /* The page under everything is Sema's tint, so the sheet's rounded corners and the fold show it. */
+  .sx-wel {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--wel-tint);
+  }
+
+  .sx-wel-sema-page {
+    flex: none;
+    align-items: center;
+    padding: 40px 18px 12px;
+    text-align: center;
+  }
+
+  /* Folded: the same top, moved up into a short band that stays while the sheet scrolls under it. */
+  .sx-wel[data-folded='true'] .sx-wel-sema-page {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 8px 18px 12px;
+    cursor: pointer;
+  }
+
+  .sx-wel-sema-page::after {
+    display: none;
+  }
+
+  .sx-wel-wordmark {
+    top: 10px;
+    left: 18px;
+    font-size: 16px;
+  }
+
+  .sx-wel-hero {
+    align-items: center;
+    width: 100%;
+  }
+
+  .sx-wel-title {
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .sx-wel-word,
+  .sx-wel-word.is-last {
+    display: inline-flex;
+    align-items: flex-end;
+  }
+
+  .sx-wel-tagline-slot {
+    margin-top: 6px;
+    min-height: 22px;
+  }
+
+  .sx-wel-tagline {
+    font-size: 15px;
+    justify-content: center;
+  }
+
+  .sx-wel-form-page {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
+    overflow: visible;
+    border-top: 2px solid var(--sx-tab-line);
+    border-radius: 24px 24px 0 0;
+  }
+
+  .sx-wel-form-column {
+    margin: 0 auto;
+    width: min(380px, 100%);
+  }
+
+  .sx-wel-tabs {
+    margin-bottom: 10px;
+  }
+
+  .sx-wel-clerk {
+    min-height: 0;
+  }
+
+  /* Clerk's form, tighter, so the fields and Open the Demo fit on a 390x844 phone screen. */
+  .sx-wel .sx-ck-subtitle,
+  .sx-wel .sx-ck-header {
+    display: none;
+  }
+
+  .sx-wel .sx-ck-social {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .sx-wel .sx-ck-capsule,
+  .sx-wel .sx-ck-input {
+    min-height: 42px;
+  }
+
+  .sx-wel-demo {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+}
+
+/*
+ * Short phone screens (a phone browser with its bars showing is about 390x660):
+ * the whole sign-in, Open the Demo included, still fits one screen (EXPERIENCE.md
+ * section 2). Labels become the fields' own placeholders (still read aloud), gaps
+ * and the headline shrink within limits.
+ */
+@media (max-width: 899px) and (max-height: 860px) {
+  .sx-wel {
+    --wel-title: clamp(40px, 7.4dvh, 64px);
+  }
+
+  .sx-wel-sema-page {
+    padding: 34px 18px 8px;
+  }
+
+  .sx-wel-tagline-slot {
+    margin-top: 2px;
+  }
+
+  .sx-wel-form-page {
+    padding-top: 10px;
+  }
+
+  .sx-wel-tabs {
+    margin-bottom: 8px;
+  }
+
+  .sx-wel .sx-ck-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .sx-wel .sx-ck-form {
+    gap: 8px;
+  }
+
+  .sx-wel .sx-ck-main {
+    gap: 10px;
+  }
+
+  .sx-wel .sx-ck-capsule,
+  .sx-wel .sx-ck-input,
+  .sx-wel .sx-ck-primary {
+    min-height: 40px;
+  }
+
+  .sx-wel .sx-ck-divider {
+    margin-block: 0;
+  }
+
+  .sx-wel .sx-ck-flat:is(.cl-footer) {
+    padding-block: 2px;
+  }
+
+  .sx-wel-demo {
+    margin-top: 8px;
+    padding-top: 8px;
   }
 }
