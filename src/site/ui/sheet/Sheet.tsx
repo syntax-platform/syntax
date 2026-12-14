@@ -12,8 +12,8 @@ export interface SheetProps {
   description?: string
   testId?: string
   backdropTestId?: string
-  /** On a desk: 'wide' for a sheet that holds a whole screen's worth (Add a Course, Your Account). */
-  width?: 'normal' | 'wide'
+  /** On a desk: 'wide' for a sheet that holds a whole screen's worth, 'gallery' for wide collections like Accolades. */
+  width?: 'normal' | 'wide' | 'gallery'
   children: ReactNode
 }
 

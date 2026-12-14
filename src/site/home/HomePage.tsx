@@ -8,7 +8,8 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
-import { BookPlus, School } from 'lucide-react'
+import { ArrowRight, BookPlus } from 'lucide-react'
+import { ClassroomMotif, InteractiveLessonMotif } from '../v3/V3Icons'
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
@@ -307,7 +308,7 @@ export function HomePage({
     if (!resolvedSignedIn && recency.firstLessonDay === today) {
       return 'Your progress is saved on this device.'
     }
-    if (resolvedSignedIn && !recency.firstLessonDay && !hasAnyProgress) {
+    if (resolvedSignedIn && !recency.firstLessonDay && !hasAnyProgress && liveCourses.length > 0) {
       return 'Progress is kept on each device, so this one starts fresh.'
     }
     return ''
@@ -382,9 +383,7 @@ export function HomePage({
   const welcomeSummaryLine = useMemo(() => {
     if (quietGreetingLine) return quietGreetingLine
     if (viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library') {
-      return student.onboardingDone
-        ? 'Add a lesson or open your classes to get going.'
-        : 'Pick how you want to start.'
+      return 'Pick a lesson or join your school to begin.'
     }
     if (viewModel.lead.kind === 'state' && viewModel.lead.variant === 'all-finished-none') {
       return 'Every lesson you have is finished.'
@@ -393,16 +392,17 @@ export function HomePage({
       return 'Pick up where you left off.'
     }
     return 'Pick a lesson to start.'
-  }, [quietGreetingLine, viewModel.lead, inProgressCount, student.onboardingDone])
+  }, [quietGreetingLine, viewModel.lead, inProgressCount])
 
-  const greetingText =
-    resolvedSignedIn && resolvedFirstName
-      ? viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library' && !student.onboardingDone
-        ? `Welcome, ${resolvedFirstName}`
-        : `Welcome Back, ${resolvedFirstName}`
-      : viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library' && !isFixtureLoading
-        ? 'Welcome to Syntax'
-        : 'Welcome Back'
+  const isEmptyState = !isFixtureLoading && viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library'
+
+  const greetingText = isEmptyState
+    ? resolvedSignedIn && resolvedFirstName
+      ? `Welcome, ${resolvedFirstName}`
+      : 'Welcome to Syntax'
+    : resolvedSignedIn && resolvedFirstName
+      ? `Welcome Back, ${resolvedFirstName}`
+      : 'Welcome Back'
 
   // Which dashboard arrangement the tiles take (see home.css, "Dashboard grid").
   const homeLayout = isFixtureLoading
@@ -790,20 +790,18 @@ export function HomePage({
               )
             }
             if (variant === 'empty-library') {
-              const firstVisit = !student.onboardingDone && liveCourses.length === 0
               return (
                 <Island
                   className="sx-home-state-block sx-home-first-steps"
                   data-testid="home-first-step"
                 >
-                  <p className="sx-home-state-heading">
-                    {firstVisit ? 'Start Learning by Doing' : 'No Lessons Yet'}
-                  </p>
-                  <p className="sx-home-state-copy">
-                    {firstVisit
-                      ? 'Pick how you want to begin. You can always do both later.'
-                      : 'Add an interactive lesson to begin, or connect your school to see your classes.'}
-                  </p>
+                  <div className="sx-home-empty-head">
+                    <h2 className="sx-home-state-heading">Start Learning by Doing</h2>
+                    <p className="sx-home-state-copy">
+                      Add a lesson on your own, or connect your school to see your classes.
+                    </p>
+                  </div>
+
                   <div className="sx-home-first-step-keys">
                     <button
                       type="button"
@@ -816,13 +814,15 @@ export function HomePage({
                       }}
                     >
                       <span className="sx-home-start-ico" aria-hidden="true">
-                        <BookPlus size={22} strokeWidth={2.2} />
+                        <InteractiveLessonMotif size={28} />
                       </span>
                       <span className="sx-home-start-copy">
                         <span className="sx-home-start-title">Add a Lesson</span>
-                        <span className="sx-home-start-sub">Explore interactive math, science, and logic lessons.</span>
+                        <span className="sx-home-start-sub">Math, science, and logic</span>
                       </span>
+                      <ArrowRight size={17} strokeWidth={2.3} className="sx-home-start-arrow" aria-hidden="true" />
                     </button>
+
                     <button
                       type="button"
                       className="sx-key-choice sx-home-start-tile"
@@ -833,12 +833,13 @@ export function HomePage({
                       }}
                     >
                       <span className="sx-home-start-ico" aria-hidden="true">
-                        <School size={22} strokeWidth={2.2} />
+                        <ClassroomMotif size={28} />
                       </span>
                       <span className="sx-home-start-copy">
                         <span className="sx-home-start-title">Join Your School</span>
-                        <span className="sx-home-start-sub">See your classes, teachers, and classwork in one place.</span>
+                        <span className="sx-home-start-sub">Classes, teachers, and stream</span>
                       </span>
+                      <ArrowRight size={17} strokeWidth={2.3} className="sx-home-start-arrow" aria-hidden="true" />
                     </button>
                   </div>
                 </Island>
@@ -900,7 +901,7 @@ export function HomePage({
           )}
 
           {/* The one row: the learner's other courses, or courses to add. */}
-          {/* Try Next: installed courses you have not started. Never filled with samples. */}
+          {/* Try Next: installed courses you have not started. */}
           {viewModel.rowKind === 'try-next' &&
             renderCourseRow({
               testId: 'home-try-next',
@@ -910,8 +911,92 @@ export function HomePage({
               totalCount: viewModel.rowTotal,
               kind: 'try-next',
               seeAllPath: '/library',
-              seeAllAriaLabel: 'See all your courses',
+              seeAllAriaLabel: 'See all your lessons',
             })}
+
+          {/* When a new learner has zero lessons yet, fill the bottom row with real 3D starter lessons instead of empty space. */}
+          {isEmptyState && !fixture && availableCourses.length > 0 && (
+            <Island
+              className="sx-home-row-section"
+              aria-labelledby="sx-home-starter-row-heading"
+              data-testid="home-starter-row"
+            >
+              <div className="sx-home-row-header">
+                <div className="sx-home-row-heading-wrap">
+                  <h2 id="sx-home-starter-row-heading" className="sx-home-row-heading">
+                    Start With a Lesson
+                  </h2>
+                </div>
+                <a
+                  href="#/add"
+                  className="sx-home-see-all sx-pressable"
+                  aria-label="Browse all lessons"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    onNavigate('/add')
+                  }}
+                >
+                  Browse All
+                </a>
+              </div>
+
+              <ul className="sx-home-up-list" role="list" data-count={Math.min(5, availableCourses.length)}>
+                {availableCourses.slice(0, 5).map(course => {
+                  const firstLessonId = course.lessons[0]?.id
+                  const targetPath = firstLessonId
+                    ? `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(firstLessonId)}`
+                    : `/course/${encodeURIComponent(course.id)}`
+                  const openStarter = () => {
+                    installOfficialCourseById(course.id)
+                    onNavigate(targetPath)
+                  }
+                  return (
+                    <li key={course.id}>
+                      <PressFace
+                        href={`#${targetPath}`}
+                        className="sx-home-up"
+                        style={courseColorVars(course.cover.hue)}
+                        aria-label={`Start ${course.name}. ${course.lessons.length} steps.`}
+                        data-testid={`starter-course-card-${course.id}`}
+                        onClick={event => {
+                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                          event.preventDefault()
+                          openStarter()
+                        }}
+                        onKeyDown={event => handleSpaceActivate(event, false, openStarter)}
+                      >
+                        <span className="sx-home-up-art">
+                          {hasCourseObject(course.id) ? (
+                            <>
+                              <CourseGround courseId={course.id} />
+                              <CourseObject courseId={course.id} className="sx-home-up-object" />
+                            </>
+                          ) : (
+                            <CourseCover
+                              course={siteCourseToHomeItem(course, false)}
+                              isOffline={offline}
+                              size="card"
+                              showBadgeSlot={false}
+                              showProgressLine={false}
+                            />
+                          )}
+                        </span>
+                        <span className="sx-home-up-words">
+                          <h3 className="sx-course-card-name">
+                            <PressName>{course.name}</PressName>
+                          </h3>
+                          <span className="sx-course-card-meta">
+                            {course.subject ? `${course.subject} · ${course.lessons.length} steps` : `${course.lessons.length} steps`}
+                          </span>
+                        </span>
+                      </PressFace>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Island>
+          )}
         </div>
       )}
       </Part>

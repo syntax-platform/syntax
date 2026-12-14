@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Award, Layers, LayoutGrid, Play, Plus, Search, Sparkles, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Search, X } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
@@ -11,6 +11,7 @@ import {
   useSiteCourses,
   type SiteCourse,
 } from '../courses'
+import { useDevStateSnapshot } from '../core/dev/devStateStore'
 import { logDebug, logInfo } from '../core/log'
 import { Key } from '../ui/key'
 import { CourseTile } from '../courses/CourseTile'
@@ -19,6 +20,7 @@ import { AccoladesSheet } from '../school/AccoladesSheet'
 import { DEMO_BUNDLES, getDemoTeacher, type DemoBundle } from '../v3/demoData'
 import { installOfficialCourseById } from '../v3/installCourse'
 import { TeacherAvatar } from '../v3/TeacherAvatar'
+import { AccoladeGlyph, BundleGlyph, EverythingGlyph, InteractiveLessonMotif, SubjectGlyph } from '../v3/V3Icons'
 import { CommunityView, COMMUNITY_SITE_URL } from './CommunityView'
 import { siteCourseToLibraryCourse } from './libraryData'
 import {
@@ -82,14 +84,73 @@ const SUBJECT_HUES: Readonly<Record<string, CourseCoverHue>> = {
   Data: 'violet',
 }
 
+interface ScrollEdges {
+  canUp: boolean
+  canDown: boolean
+  canLeft: boolean
+  canRight: boolean
+}
+
+function useScrollEdges(ref: RefObject<HTMLElement | null>, deps: readonly unknown[]): ScrollEdges {
+  const [edges, setEdges] = useState<ScrollEdges>({
+    canUp: false,
+    canDown: false,
+    canLeft: false,
+    canRight: false,
+  })
+
+  const sync = useCallback(() => {
+    const el = ref.current
+    if (!el) return
+    const maxY = Math.max(0, el.scrollHeight - el.clientHeight)
+    const maxX = Math.max(0, el.scrollWidth - el.clientWidth)
+    const next: ScrollEdges = {
+      canUp: maxY > 4 && el.scrollTop > 4,
+      canDown: maxY > 4 && el.scrollTop < maxY - 4,
+      canLeft: maxX > 4 && el.scrollLeft > 4,
+      canRight: maxX > 4 && el.scrollLeft < maxX - 4,
+    }
+    setEdges(prev =>
+      prev.canUp === next.canUp &&
+      prev.canDown === next.canDown &&
+      prev.canLeft === next.canLeft &&
+      prev.canRight === next.canRight
+        ? prev
+        : next,
+    )
+  }, [ref])
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    sync()
+    const raf = requestAnimationFrame(sync)
+    el.addEventListener('scroll', sync, { passive: true })
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(sync)
+      ro.observe(el)
+    }
+    window.addEventListener('resize', sync)
+    return () => {
+      cancelAnimationFrame(raf)
+      el.removeEventListener('scroll', sync)
+      window.removeEventListener('resize', sync)
+      ro?.disconnect()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sync, ...deps])
+
+  return edges
+}
+
 /**
  * Installed (With My School) and Library (On My Own):
- * - Left sidebar with raised 3D buttons to switch between All Lessons, Subjects,
- *   and Bundles (e.g. "Study Kit for Friday's Math Test"), scrolling independently
- *   from the content pane on the right.
- * - Right pane keeps the original progress strip and Order menu, plus per-lesson
- *   management menus so students can easily organize or remove installed lessons.
- * - "All Lessons" opens the calm Community page in the same Syntax style.
+ * - Fixed-height viewport split on desktop so the header stays rock-solid and
+ *   the left group rail and right lesson pane scroll independently with tidy
+ *   edge fades and acrylic overflow arrows.
+ * - Custom subject and bundle glyphs with zero generic AI tells.
+ * - "All Lessons" switches cleanly to the calm Community page.
  */
 export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOverride, onNotice }: LibraryPageProps) {
   const [location, setLocation] = useLocation()
@@ -101,11 +162,22 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
 
   const [view, setView] = useState<PageView>('installed')
   const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null)
+  const devState = useDevStateSnapshot()
+
+  useEffect(() => {
+    const id = devState.active?.id
+    if (id === 'installed-empty' || id === 'installed-lessons' || id === 'on-my-own') {
+      setView('installed')
+      setSelectedBundleId(null)
+    }
+  }, [devState.active?.id])
   const [query, setQuery] = useState(searchValue)
   const [searchOpen, setSearchOpen] = useState(Boolean(searchValue))
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
   const [accoladesOpen, setAccoladesOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
 
   const pageTabs: readonly CapsuleChoice<PageView>[] = useMemo(
     () => [
@@ -170,6 +242,19 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
     () => filterAndOrderCourses(libraryCourses, { state: activeState, subject: activeSubject, query, order }),
     [libraryCourses, activeState, activeSubject, query, order],
   )
+
+  const sidebarEdges = useScrollEdges(sidebarRef, [view, subjects.length, libraryCourses.length])
+  const mainEdges = useScrollEdges(mainRef, [view, shown.length, activeBundle?.id ?? ''])
+
+  const scrollSidebar = (axis: 'x' | 'y', direction: 1 | -1) => {
+    const el = sidebarRef.current
+    if (!el) return
+    if (axis === 'y') {
+      el.scrollBy({ top: direction * Math.max(140, el.clientHeight * 0.6), behavior: 'smooth' })
+    } else {
+      el.scrollBy({ left: direction * Math.max(160, el.clientWidth * 0.7), behavior: 'smooth' })
+    }
+  }
 
   const selectState = useCallback(
     (next: LibraryStripState) => {
@@ -248,11 +333,12 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   }
 
   const showInstalled = view === 'installed'
-  const showControls = showInstalled && !activeBundle && libraryCourses.length > 0
+  const showSplit = showInstalled && libraryCourses.length > 0
+  const showControls = showSplit && !activeBundle
 
   return (
     <div
-      className={`sx-v3-lib${showInstalled ? ' is-split' : ''}`}
+      className={`sx-v3-lib${showSplit ? ' is-split' : ''}`}
       data-testid="page-library"
       data-place={isInstalledPlace ? 'installed' : 'library'}
     >
@@ -270,7 +356,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
         </div>
 
         <div className="sx-v3-lib-tools">
-          {showInstalled && (
+          {showSplit && (
             <div className={`sx-v3-lib-search${searchOpen ? ' is-open' : ''}`} data-testid="library-search-box">
               {searchOpen ? (
                 <div className="sx-v3-lib-search-field">
@@ -316,18 +402,17 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           )}
 
           {!isInstalledPlace && (
-            <button
-              type="button"
-              className="sx-key-tool sx-v3-lib-search-btn"
+            <Key
+              size="small"
+              width="words"
+              tone="quiet"
               aria-label="Accolades"
-              title="Accolades"
               data-testid="library-accolades"
               onClick={() => setAccoladesOpen(true)}
             >
-              <span>
-                <Award size={18} strokeWidth={2.1} aria-hidden="true" />
-              </span>
-            </button>
+              <AccoladeGlyph size={17} />
+              <span className="sx-v3-lib-acc-words">Accolades</span>
+            </Key>
           )}
         </div>
       </header>
@@ -340,182 +425,245 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           onAddFromFile={() => onNavigate('/add')}
           onNotice={msg => onNotice?.(msg)}
         />
+      ) : libraryCourses.length === 0 ? (
+        <section className="sx-inst-empty-stage" data-testid="library-empty">
+          <div className="sx-inst-empty-card">
+            <span className="sx-inst-empty-motif" aria-hidden="true">
+              <InteractiveLessonMotif size={36} />
+            </span>
+            <h2 className="sx-inst-empty-title">No Lessons Yet</h2>
+            <p className="sx-inst-empty-copy">
+              Every lesson you add is kept here so you can jump back in anytime.
+            </p>
+            <div className="sx-v3-lib-empty-actions">
+              <Key size="small" width="words" data-testid="library-add-course" onClick={() => onNavigate('/add')}>
+                <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+                Add a Lesson
+              </Key>
+              <Key size="small" width="words" tone="quiet" onClick={() => setView('community')}>
+                Browse All Lessons
+              </Key>
+            </div>
+          </div>
+        </section>
       ) : (
         <div className="sx-inst-layout" data-testid="installed-split-layout">
-          {/* Left sidebar: All, Subjects, and Bundles (scrolls independently on desktop) */}
-          <aside className="sx-inst-sidebar" aria-label="Lesson Groups" data-testid="installed-sidebar">
-            <div className="sx-inst-group">
+          {/* Left rail: scrolls independently with acrylic overflow arrows and edge fades */}
+          <div
+            className="sx-inst-sidebar-wrap"
+            data-can-up={sidebarEdges.canUp ? 'true' : undefined}
+            data-can-down={sidebarEdges.canDown ? 'true' : undefined}
+            data-can-left={sidebarEdges.canLeft ? 'true' : undefined}
+            data-can-right={sidebarEdges.canRight ? 'true' : undefined}
+          >
+            {sidebarEdges.canUp && (
               <button
                 type="button"
-                className="sx-key-choice sx-inst-nav-btn"
-                aria-pressed={activeSelection.kind === 'all'}
-                data-testid="sidebar-group-all"
-                onClick={() => selectSubject(null)}
+                className="sx-scroll-glass-arrow is-up"
+                aria-label="Scroll groups up"
+                onClick={() => scrollSidebar('y', -1)}
               >
-                <LayoutGrid size={16} strokeWidth={2.1} aria-hidden="true" />
-                <span className="sx-inst-nav-label">All Lessons</span>
-                <span className="sx-inst-nav-count">{libraryCourses.length}</span>
+                <ChevronUp size={15} strokeWidth={2.5} aria-hidden="true" />
               </button>
-            </div>
+            )}
+            {sidebarEdges.canLeft && (
+              <button
+                type="button"
+                className="sx-scroll-glass-arrow is-left"
+                aria-label="Scroll groups left"
+                onClick={() => scrollSidebar('x', -1)}
+              >
+                <ChevronLeft size={15} strokeWidth={2.5} aria-hidden="true" />
+              </button>
+            )}
 
-            {subjects.length > 0 && (
+            <aside ref={sidebarRef} className="sx-inst-sidebar" aria-label="Lesson Groups" data-testid="installed-sidebar">
               <div className="sx-inst-group">
-                <h2 className="sx-inst-group-heading">Subjects</h2>
+                <button
+                  type="button"
+                  className="sx-key-choice sx-inst-nav-btn"
+                  aria-pressed={activeSelection.kind === 'all'}
+                  data-testid="sidebar-group-all"
+                  onClick={() => selectSubject(null)}
+                >
+                  <span className="sx-inst-glyph-well is-all" aria-hidden="true">
+                    <EverythingGlyph size={16} />
+                  </span>
+                  <span className="sx-inst-nav-label">Everything</span>
+                  <span className="sx-inst-nav-count">{libraryCourses.length}</span>
+                </button>
+              </div>
+
+              {subjects.length > 0 && (
+                <div className="sx-inst-group">
+                  <h2 className="sx-inst-group-heading">Subjects</h2>
+                  <div className="sx-inst-group-list">
+                    {subjects.map(subject => {
+                      const hue = SUBJECT_HUES[subject] ?? 'blue'
+                      const pair = COURSE_HUE_LINE_COLORS[hue]
+                      const isSelected = activeSelection.kind === 'subject' && activeSelection.subject === subject
+                      return (
+                        <button
+                          key={subject}
+                          type="button"
+                          className="sx-key-choice sx-inst-nav-btn"
+                          aria-pressed={isSelected}
+                          data-testid={`sidebar-subject-${subject.toLowerCase().replace(/\s+/g, '-')}`}
+                          onClick={() => selectSubject(subject)}
+                        >
+                          <span
+                            className="sx-inst-glyph-well"
+                            aria-hidden="true"
+                            style={{ '--well-l': pair.light, '--well-d': pair.dark } as CSSProperties}
+                          >
+                            <SubjectGlyph subject={subject} size={16} />
+                          </span>
+                          <span className="sx-inst-nav-label">{subject}</span>
+                          <span className="sx-inst-nav-count">{subjectCounts.get(subject) ?? 0}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="sx-inst-group">
+                <h2 className="sx-inst-group-heading">Bundles</h2>
                 <div className="sx-inst-group-list">
-                  {subjects.map(subject => {
-                    const hue = SUBJECT_HUES[subject] ?? 'blue'
-                    const pair = COURSE_HUE_LINE_COLORS[hue]
-                    const isSelected = activeSelection.kind === 'subject' && activeSelection.subject === subject
+                  {DEMO_BUNDLES.map(bundle => {
+                    const pair = COURSE_HUE_LINE_COLORS[bundle.colour]
+                    const isSelected = activeSelection.kind === 'bundle' && activeSelection.bundleId === bundle.id
                     return (
                       <button
-                        key={subject}
+                        key={bundle.id}
                         type="button"
-                        className="sx-key-choice sx-inst-nav-btn"
+                        className="sx-key-choice sx-inst-nav-btn sx-inst-bundle-btn"
                         aria-pressed={isSelected}
-                        data-testid={`sidebar-subject-${subject.toLowerCase().replace(/\s+/g, '-')}`}
-                        onClick={() => selectSubject(subject)}
+                        data-testid={`sidebar-bundle-${bundle.id}`}
+                        onClick={() => selectBundle(bundle.id)}
                       >
                         <span
-                          className="sx-inst-dot"
+                          className="sx-inst-glyph-well"
                           aria-hidden="true"
-                          style={{ '--dot-l': pair.light, '--dot-d': pair.dark } as CSSProperties}
-                        />
-                        <span className="sx-inst-nav-label">{subject}</span>
-                        <span className="sx-inst-nav-count">{subjectCounts.get(subject) ?? 0}</span>
+                          style={{ '--well-l': pair.light, '--well-d': pair.dark } as CSSProperties}
+                        >
+                          <BundleGlyph size={16} />
+                        </span>
+                        <span className="sx-inst-nav-label sx-inst-bundle-label">{bundle.name}</span>
+                        <span className="sx-inst-nav-count">{bundle.courseIds.length}</span>
                       </button>
                     )
                   })}
                 </div>
               </div>
+            </aside>
+
+            {sidebarEdges.canDown && (
+              <button
+                type="button"
+                className="sx-scroll-glass-arrow is-down"
+                aria-label="Scroll groups down"
+                onClick={() => scrollSidebar('y', 1)}
+              >
+                <ChevronDown size={15} strokeWidth={2.5} aria-hidden="true" />
+              </button>
             )}
+            {sidebarEdges.canRight && (
+              <button
+                type="button"
+                className="sx-scroll-glass-arrow is-right"
+                aria-label="Scroll groups right"
+                onClick={() => scrollSidebar('x', 1)}
+              >
+                <ChevronRight size={15} strokeWidth={2.5} aria-hidden="true" />
+              </button>
+            )}
+          </div>
 
-            <div className="sx-inst-group">
-              <h2 className="sx-inst-group-heading">Bundles</h2>
-              <div className="sx-inst-group-list">
-                {DEMO_BUNDLES.map(bundle => {
-                  const pair = COURSE_HUE_LINE_COLORS[bundle.colour]
-                  const isSelected = activeSelection.kind === 'bundle' && activeSelection.bundleId === bundle.id
-                  return (
-                    <button
-                      key={bundle.id}
-                      type="button"
-                      className="sx-key-choice sx-inst-nav-btn sx-inst-bundle-btn"
-                      aria-pressed={isSelected}
-                      data-testid={`sidebar-bundle-${bundle.id}`}
-                      onClick={() => selectBundle(bundle.id)}
-                    >
-                      <Layers
-                        size={15}
-                        strokeWidth={2.2}
-                        className="sx-inst-bundle-ico"
-                        style={{ color: isSelected ? 'currentColor' : pair.light }}
-                        aria-hidden="true"
-                      />
-                      <span className="sx-inst-nav-label">{bundle.name}</span>
-                      <span className="sx-inst-nav-count">{bundle.courseIds.length}</span>
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="sx-inst-bundle-hint">
-                <Sparkles size={13} strokeWidth={2.1} aria-hidden="true" />
-                <span>Make your own bundles in Create soon.</span>
-              </p>
-            </div>
-          </aside>
-
-          {/* Right content pane (scrolls independently on desktop) */}
-          <section className="sx-inst-main" aria-label="Lessons Content" data-testid="installed-content">
-            <Slot
-              id="library.before-grid@1"
-              model={{
-                count: shown.length,
-                total: libraryCourses.length,
-                activeState,
-                activeSubject,
-                searchValue: query,
-              }}
-              className="sx-v3-lib-slot"
-            />
-
-            {activeBundle ? (
-              <BundleDetailPane
-                bundle={activeBundle}
-                siteById={siteById}
-                allKnownById={allKnownById}
-                query={query}
-                onOpenLesson={(courseId, lessonId) => {
-                  if (!installedIds.has(courseId)) installOfficialCourseById(courseId)
-                  onNavigate(
-                    lessonId
-                      ? `/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}`
-                      : `/course/${encodeURIComponent(courseId)}`,
-                  )
+          {/* Right content pane: scrolls independently with tidy top/bottom edge fades */}
+          <div
+            className="sx-inst-main-wrap"
+            data-can-up={mainEdges.canUp ? 'true' : undefined}
+            data-can-down={mainEdges.canDown ? 'true' : undefined}
+          >
+            <section ref={mainRef} className="sx-inst-main" aria-label="Lessons Content" data-testid="installed-content">
+              <Slot
+                id="library.before-grid@1"
+                model={{
+                  count: shown.length,
+                  total: libraryCourses.length,
+                  activeState,
+                  activeSubject,
+                  searchValue: query,
                 }}
+                className="sx-v3-lib-slot"
               />
-            ) : libraryCourses.length === 0 ? (
-              <div className="sx-v3-lib-empty" data-testid="library-empty">
-                <h2>No Lessons Yet</h2>
-                <p>Every lesson you add is kept here so you can jump back in anytime.</p>
-                <div className="sx-v3-lib-empty-actions">
-                  <Key size="small" width="words" data-testid="library-add-course" onClick={() => onNavigate('/add')}>
-                    <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
-                    Add a Lesson
-                  </Key>
-                  <Key size="small" width="words" tone="quiet" onClick={() => setView('community')}>
-                    Browse All Lessons
-                  </Key>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="sx-inst-pane-head">
-                  <h2 className="sx-inst-pane-title">
-                    {activeSubject ?? 'All Lessons'}
-                  </h2>
-                  <Key
-                    size="small"
-                    width="words"
-                    tone="quiet"
-                    data-testid="installed-add-btn"
-                    onClick={() => onNavigate('/add')}
-                  >
-                    <Plus size={15} strokeWidth={2.3} aria-hidden="true" />
-                    Add a Lesson
-                  </Key>
-                </div>
 
-                {showControls && (
-                  <div className="sx-lib-controls-row" data-testid="library-controls-row">
-                    {visibleStates.length > 1 && (
-                      <LibraryStrip states={visibleStates} activeState={activeState} onSelect={selectState} />
-                    )}
-                    <LibraryViewMenu
-                      activeOrder={order}
-                      onSelectOrder={selectOrder}
-                      subjects={subjects.length > 1 ? subjects : []}
-                      activeSubject={activeSubject}
-                      onSelectSubject={selectSubject}
-                    />
-                  </div>
-                )}
-
-                {shown.length === 0 ? (
-                  <div className="sx-v3-lib-empty" data-testid="library-nothing-found">
-                    <h2>Nothing Matches</h2>
-                    <p>Try a different search or show every lesson.</p>
-                    <Key size="small" width="words" tone="quiet" data-testid="library-clear-filter" onClick={clearAll}>
-                      Show Every Lesson
+              {activeBundle ? (
+                <BundleDetailPane
+                  bundle={activeBundle}
+                  siteById={siteById}
+                  allKnownById={allKnownById}
+                  query={query}
+                  onOpenLesson={(courseId, lessonId) => {
+                    if (!installedIds.has(courseId)) installOfficialCourseById(courseId)
+                    onNavigate(
+                      lessonId
+                        ? `/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}`
+                        : `/course/${encodeURIComponent(courseId)}`,
+                    )
+                  }}
+                />
+              ) : (
+                <>
+                  <div className="sx-inst-pane-head">
+                    <h2 className="sx-inst-pane-title">
+                      {activeSubject ?? 'Everything'}
+                    </h2>
+                    <Key
+                      size="small"
+                      width="words"
+                      tone="quiet"
+                      data-testid="installed-add-btn"
+                      onClick={() => onNavigate('/add')}
+                    >
+                      <Plus size={15} strokeWidth={2.3} aria-hidden="true" />
+                      Add a Lesson
                     </Key>
                   </div>
-                ) : (
-                  <div className="sx-inst-grid" data-testid="library-installed-list">
-                    {shown.map(course => renderLessonTile(course, true))}
-                  </div>
-                )}
-              </>
-            )}
-          </section>
+
+                  {showControls && (
+                    <div className="sx-lib-controls-row" data-testid="library-controls-row">
+                      {visibleStates.length > 1 && (
+                        <LibraryStrip states={visibleStates} activeState={activeState} onSelect={selectState} />
+                      )}
+                      <LibraryViewMenu
+                        activeOrder={order}
+                        onSelectOrder={selectOrder}
+                        subjects={subjects.length > 1 ? subjects : []}
+                        activeSubject={activeSubject}
+                        onSelectSubject={selectSubject}
+                      />
+                    </div>
+                  )}
+
+                  {shown.length === 0 ? (
+                    <div className="sx-v3-lib-empty" data-testid="library-nothing-found">
+                      <h2>Nothing Matches</h2>
+                      <p>Try a different search or show every lesson.</p>
+                      <Key size="small" width="words" tone="quiet" data-testid="library-clear-filter" onClick={clearAll}>
+                        Show Every Lesson
+                      </Key>
+                    </div>
+                  ) : (
+                    <div className="sx-inst-grid" data-testid="library-installed-list">
+                      {shown.map(course => renderLessonTile(course, true))}
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
         </div>
       )}
 
@@ -554,6 +702,7 @@ function BundleDetailPane({
 
   const completedCount = courses.filter(c => c.lessons.length > 0 && finishedLessonCount(c) >= c.lessons.length).length
   const nextCourse = courses.find(c => finishedLessonCount(c) < c.lessons.length) ?? courses[0] ?? null
+  const pct = courses.length > 0 ? Math.round((completedCount / courses.length) * 100) : 0
 
   return (
     <div
@@ -562,37 +711,41 @@ function BundleDetailPane({
       style={{ '--bnd-l': pair.light, '--bnd-d': pair.dark } as CSSProperties}
     >
       <div className="sx-bundle-hero">
-        <div className="sx-bundle-hero-accent" aria-hidden="true" />
-        <div className="sx-bundle-hero-body">
-          <div className="sx-bundle-hero-meta">
-            <span className="sx-bundle-pill">
-              <Layers size={13} strokeWidth={2.3} aria-hidden="true" />
-              Bundle
+        <div className="sx-bundle-hero-top">
+          <span className="sx-bundle-pill">
+            <BundleGlyph size={14} />
+            <span>Bundle</span>
+          </span>
+          <span className="sx-bundle-maker">
+            <TeacherAvatar avatar={maker.avatar} name={maker.name} size={22} />
+            <span>{maker.name}</span>
+          </span>
+        </div>
+
+        <h2 className="sx-bundle-title">{bundle.name}</h2>
+        <p className="sx-bundle-desc">{bundle.description}</p>
+
+        <div className="sx-bundle-foot">
+          {nextCourse && (
+            <Key
+              size="small"
+              width="words"
+              data-testid="bundle-start-btn"
+              onClick={() => {
+                const next = getNextLessonForCourse(nextCourse)
+                onOpenLesson(nextCourse.id, next.lessonId)
+              }}
+            >
+              <Play size={14} strokeWidth={2.5} aria-hidden="true" />
+              {completedCount > 0 && completedCount < courses.length ? 'Continue Bundle' : 'Start Bundle'}
+            </Key>
+          )}
+          <div className="sx-bundle-progress-group">
+            <span className="sx-bundle-progress-bar" aria-hidden="true">
+              <span className="sx-bundle-progress-fill" style={{ width: `${pct}%` }} />
             </span>
-            <span className="sx-bundle-maker">
-              <TeacherAvatar avatar={maker.avatar} name={maker.name} size={22} />
-              <span>{maker.name}</span>
-            </span>
-          </div>
-          <h2 className="sx-bundle-title">{bundle.name}</h2>
-          <p className="sx-bundle-desc">{bundle.description}</p>
-          <div className="sx-bundle-foot">
-            {nextCourse && (
-              <Key
-                size="small"
-                width="words"
-                data-testid="bundle-start-btn"
-                onClick={() => {
-                  const next = getNextLessonForCourse(nextCourse)
-                  onOpenLesson(nextCourse.id, next.lessonId)
-                }}
-              >
-                <Play size={15} strokeWidth={2.4} aria-hidden="true" />
-                {completedCount > 0 && completedCount < courses.length ? 'Continue Bundle' : 'Start Bundle'}
-              </Key>
-            )}
             <span className="sx-bundle-progress">
-              {completedCount} of {courses.length} Completed
+              {completedCount} of {courses.length} Done
             </span>
           </div>
         </div>

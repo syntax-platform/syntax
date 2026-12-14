@@ -1,16 +1,16 @@
-/* Accolades: clean gallery of reward cards, zero pouches, overflow-only arrows. */
+/* Accolades: wide, calm collector gallery, zero card pouches, acrylic overflow-only arrows. */
 
 .sx-acc-body {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
 }
 
 .sx-acc-summary {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 13px 16px;
   border-radius: 16px;
   background: var(--sx-tint-1);
   border: 1px solid var(--sx-border);
@@ -27,8 +27,8 @@
 .sx-acc-summary-count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
+  gap: 8px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--sx-ink);
 }
@@ -56,7 +56,8 @@
 .sx-acc-rows {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 26px;
+  padding-bottom: 8px;
 }
 
 .sx-acc-empty {
@@ -76,35 +77,44 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 32px;
+}
+
+.sx-acc-row-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .sx-acc-row-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--sx-ink);
 }
 
-.sx-acc-row-arrows {
-  display: flex;
-  gap: 6px;
+.sx-acc-row-tally {
+  font-size: 12.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink-muted);
 }
 
-.sx-acc-arrow:disabled {
-  opacity: 0.36;
-  cursor: default;
+/* Horizontal scroll track with acrylic edge fades and overflow-only arrows */
+.sx-acc-track-wrap {
+  position: relative;
+  min-width: 0;
 }
 
 .sx-acc-track {
   display: flex;
-  gap: 14px;
+  flex-wrap: nowrap;
+  gap: 16px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
-  padding: 6px 2px 12px;
-  margin: -6px -2px -12px;
+  padding: 6px 4px 14px;
+  margin: -6px -4px -14px;
   scrollbar-width: none;
 }
 
@@ -112,9 +122,75 @@
   display: none;
 }
 
+.sx-acc-track-wrap[data-can-left='true'] .sx-acc-track {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px);
+  mask-image: linear-gradient(90deg, transparent 0, #000 44px);
+}
+
+.sx-acc-track-wrap[data-can-right='true'] .sx-acc-track {
+  -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 44px);
+  mask-image: linear-gradient(270deg, transparent 0, #000 44px);
+}
+
+.sx-acc-track-wrap[data-can-left='true'][data-can-right='true'] .sx-acc-track {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%);
+}
+
+.sx-acc-arrows-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.sx-acc-glass-arrow {
+  position: absolute;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  margin-top: -18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--sx-glass-line);
+  background-color: var(--sx-glass-bg);
+  background-image: linear-gradient(180deg, var(--sx-glass-sheen), transparent 70%);
+  -webkit-backdrop-filter: var(--sx-glass-blur);
+  backdrop-filter: var(--sx-glass-blur);
+  box-shadow:
+    inset 0 1px 0 var(--sx-glass-edge),
+    0 2px 10px var(--sx-glass-shadow);
+  color: var(--sx-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.86);
+  pointer-events: none;
+  transition: opacity 150ms var(--sx-ease-out), transform 150ms var(--sx-ease-out), background-color 140ms var(--sx-ease-out);
+}
+
+.sx-acc-glass-arrow.is-left {
+  left: 4px;
+}
+
+.sx-acc-glass-arrow.is-right {
+  right: 4px;
+}
+
+.sx-acc-glass-arrow[data-visible='true'] {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.sx-acc-glass-arrow:hover {
+  background-color: var(--sx-glass-bg-hover);
+}
+
 .sx-acc-card {
   flex: none;
-  width: 172px;
+  width: 176px;
   aspect-ratio: 5 / 7;
   scroll-snap-align: start;
   perspective: 950px;
@@ -152,20 +228,20 @@
   transform: rotateY(180deg);
 }
 
-/* Closed reward card: refined bezel framing the lesson's own pixel art */
+/* Closed reward card: refined collector bezel keeping each lesson's pixel art */
 .sx-acc-face.is-closed {
   padding: 5px;
   border-radius: 16px;
-  background: linear-gradient(155deg, color-mix(in srgb, var(--acc-l) 36%, #242834), #11131a);
-  border: 2px solid color-mix(in srgb, var(--acc-l) 72%, #11131a);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--acc-l) 40%, #0b0c10);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--acc-l) 36%, #242834), #131620);
+  border: 2px solid color-mix(in srgb, var(--acc-l) 74%, #11131a);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--acc-l) 42%, #0b0c10);
   transition: transform 180ms var(--sx-ease-out);
 }
 
 .sx-acc-card:not([data-earned]) .sx-acc-face.is-closed {
-  background: linear-gradient(155deg, #252832, #14161e);
+  background: linear-gradient(155deg, #272b36, #161922);
   border-color: rgba(255, 255, 255, 0.14);
-  box-shadow: 0 4px 0 #0b0c10;
+  box-shadow: 0 4px 0 #0d0f15;
 }
 
 .sx-acc-frame {
@@ -175,7 +251,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: #12141b;
+  background: #141720;
 }
 
 .sx-acc-back-art {
@@ -185,7 +261,7 @@
 }
 
 .sx-acc-card:not([data-earned]) .sx-acc-back-art canvas {
-  opacity: 0.42;
+  opacity: 0.44;
   filter: saturate(0.35);
 }
 
@@ -209,8 +285,8 @@
   display: grid;
   place-items: center;
   color: #f4f5f7;
-  background: rgba(12, 14, 20, 0.78);
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  background: rgba(14, 16, 22, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
 }
 
 .sx-acc-back-lock.is-front {
@@ -228,7 +304,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 9px 10px 10px;
-  background: #141720;
+  background: #161a24;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -236,7 +312,7 @@
   color: #f4f5f7;
   font-size: 13px;
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.24;
 }
 
 .sx-acc-back-state {
@@ -264,7 +340,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-acc-rotator,
   .sx-acc-summary-fill,
-  .sx-acc-face.is-closed {
+  .sx-acc-face.is-closed,
+  .sx-acc-glass-arrow {
     transition: none;
   }
 

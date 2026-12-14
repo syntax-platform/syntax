@@ -8,7 +8,8 @@ import { logInfo, logWarn } from '../core/log'
 import type { SemaLookPoint } from '../sema/Sema'
 import { loadSitePrefs } from '../settings/settingsModel'
 import { Key } from '../ui/key'
-import { signInProblem, startDemo, type SignInAvailability } from '../account/accountState'
+import { signInProblem, type SignInAvailability } from '../account/accountState'
+import { WELCOME_TAB_EVENT } from '../core/dev/devStateFlags'
 import { clearReturnRoute, isClerkStep, keepArrivalRoute, logKeptArrival, readReturnRoute, routeOfHash } from './returnPath'
 import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 import { WelcomeStage } from './WelcomeStage'
@@ -18,8 +19,6 @@ import { getStudentState } from '../v3/studentStore'
 /**
  * Full-screen Sign-In gate (EXPERIENCE.md section 3).
  * Syntax is only for people with an account; nobody sees any other page signed out.
- * When sign-in is not configured on this build, shows only the plain message and
- * "Open the Demo" with no Sign Up or Sign In controls anywhere.
  */
 type Tab = 'sign-up' | 'sign-in'
 
@@ -81,43 +80,24 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel, isClerkActive
 
 /**
  * When sign-in is not available on this build (EXPERIENCE.md section 3):
- * exact wording, one 3D "Open the Demo" button, and no Sign Up or Sign In buttons.
+ * plain message with no Sign Up, Sign In, or Open the Demo controls.
  */
 function WelcomeGateUnavailable({ channelLabel }: { channelLabel: string | null }) {
   const [showSema] = useState(() => loadSitePrefs().showSema)
   const [move, setMove] = useState<WelcomeSemaMove>('wake')
   const [moveKey, setMoveKey] = useState(0)
-  const [demoError, setDemoError] = useState<string | null>(null)
   const problem = signInProblem('not-configured')!
 
   const [arrival] = useState(() => keepArrivalRoute(window.location.hash))
   useEffect(() => {
     logKeptArrival(arrival)
-    logInfo('welcome', 'welcome.shown', 'Showed the sign-in screen (demo only).', { mode: 'not-configured' })
+    logInfo('welcome', 'welcome.shown', 'Showed the sign-in screen (sign-in unavailable).', { mode: 'not-configured' })
   }, [arrival])
 
   useLayoutEffect(() => {
     holdWelcome()
     return () => releaseWelcome()
   }, [])
-
-  const openDemo = () => {
-    const result = startDemo('welcome')
-    if (result.ok) {
-      const kept = readReturnRoute()
-      clearReturnRoute()
-      const needsOnboarding = !getStudentState().onboardingDone && import.meta.env.MODE !== 'test'
-      const target = kept ?? (needsOnboarding ? '/welcome' : '/')
-      try {
-        window.history.replaceState(null, '', pageAddress(`#${target}`))
-      } catch {
-        window.location.hash = target
-      }
-      releaseWelcome()
-      return
-    }
-    setDemoError('This browser would not save a copy of your progress, so the demo did not start. Nothing was changed.')
-  }
 
   return (
     <WelcomeStage
@@ -138,14 +118,6 @@ function WelcomeGateUnavailable({ channelLabel }: { channelLabel: string | null 
       <div className="sx-wel-problem" role="alert" data-testid="welcome-not-available">
         <h2 className="sx-wel-problem-title">{problem.title}</h2>
         <p className="sx-wel-problem-body">{problem.body}</p>
-        <Key width="full" data-testid="welcome-demo" onClick={openDemo}>
-          Open the Demo
-        </Key>
-        {demoError && (
-          <p className="sx-wel-demo-error" role="alert" data-testid="welcome-demo-error">
-            {demoError}
-          </p>
-        )}
       </div>
     </WelcomeStage>
   )
@@ -153,7 +125,6 @@ function WelcomeGateUnavailable({ channelLabel }: { channelLabel: string | null 
 
 function WelcomeGateClerk({
   signIn,
-  demoAvailable,
   channelLabel,
 }: {
   signIn: SignInAvailability
@@ -169,10 +140,6 @@ function WelcomeGateClerk({
   const [lookAt, setLookAt] = useState<SemaLookPoint | null>(null)
   const [formFailed, setFormFailed] = useState(false)
   const [formShown, setFormShown] = useState(false)
-  const [demoError, setDemoError] = useState<string | null>(null)
-  // Clerk's form must leave the page before the address changes: its hash router
-  // sends any address it does not know to the hosted sign-up page.
-  const [demoLeaving, setDemoLeaving] = useState(false)
   const finishedRef = useRef(false)
 
   const play = useCallback((next: WelcomeSemaMove) => {
@@ -233,6 +200,20 @@ function WelcomeGateClerk({
     finish('/', isFreshSignUp ? 'signed-up' : 'signed-in')
   }, [isLoaded, isSignedIn, user, finish])
 
+  useEffect(() => {
+    const onTabSwitch = (event: Event) => {
+      const next = (event as CustomEvent<Tab>).detail
+      if (next === 'sign-in' || next === 'sign-up') {
+        keepTab(next)
+        setFormFailed(false)
+        setTab(next)
+        play(next === 'sign-in' ? 'greet' : 'talk')
+      }
+    }
+    window.addEventListener(WELCOME_TAB_EVENT, onTabSwitch)
+    return () => window.removeEventListener(WELCOME_TAB_EVENT, onTabSwitch)
+  }, [play])
+
   const chooseTab = (next: Tab) => {
     if (next === tab) return
     logInfo('welcome', 'welcome.tab', next === 'sign-in' ? 'Switched to Sign In.' : 'Switched to Sign Up.', { tab: next })
@@ -246,23 +227,6 @@ function WelcomeGateClerk({
     setTab(next)
     play(next === 'sign-in' ? 'greet' : 'talk')
   }
-
-  const openDemo = () => {
-    const result = startDemo('welcome')
-    if (result.ok) {
-      setDemoLeaving(true)
-      return
-    }
-    setDemoError(
-      result.reason === 'storage'
-        ? 'This browser would not save a copy of your progress, so the demo did not start. Nothing was changed.'
-        : 'The demo account is not available here.',
-    )
-  }
-
-  useEffect(() => {
-    if (demoLeaving) finish('/', 'demo')
-  }, [demoLeaving, finish])
 
   // Sema watches the active form field and looks curious on a validation error.
   const formRef = useRef<HTMLDivElement>(null)
@@ -327,7 +291,7 @@ function WelcomeGateClerk({
           ariaLabel="Sign Up or Sign In"
           testId="welcome-tabs"
         />
-        {demoLeaving ? null : problem ? (
+        {problem ? (
           <div className="sx-wel-problem" role="alert" data-testid="welcome-problem">
             <h2 className="sx-wel-problem-title">{problem.title}</h2>
             <p className="sx-wel-problem-body">{problem.body}</p>
@@ -351,18 +315,6 @@ function WelcomeGateClerk({
             onShown={() => setFormShown(true)}
             onTimeout={() => setFormFailed(true)}
           />
-        )}
-        {demoAvailable && (
-          <div className="sx-wel-demo">
-            <Key tone="quiet" size="small" width="full" data-testid="welcome-demo" onClick={openDemo}>
-              Open the Demo
-            </Key>
-            {demoError && (
-              <p className="sx-wel-demo-error" role="alert" data-testid="welcome-demo-error">
-                {demoError}
-              </p>
-            )}
-          </div>
         )}
       </div>
     </WelcomeStage>

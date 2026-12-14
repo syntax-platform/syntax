@@ -34,7 +34,7 @@ export function CircleJoin({
       if (doneRef.current) return
       doneRef.current = true
       onDoneRef.current()
-    }, reduced ? 420 : 1450)
+    }, reduced ? 420 : 2100)
 
     return () => {
       window.clearTimeout(clickTimer)
@@ -74,23 +74,23 @@ export function CircleJoin({
 
         <m.div
           className="sx-cj-crest-badge"
-          initial={reduced ? { scale: 1, y: 0 } : { scale: 1.45, y: 40, opacity: 0 }}
+          initial={reduced ? { scale: 1, y: 0 } : { scale: 1.5, y: 48, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
-          transition={{ duration: reduced ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: reduced ? 0 : 0.62, ease: [0.22, 1, 0.36, 1] }}
         >
-          <SchoolCrest school={school} size={22} />
+          <SchoolCrest school={school} size={28} />
         </m.div>
 
         <m.div
           className="sx-cj-sema"
-          initial={reduced ? false : { scale: 0.9 }}
-          animate={{ scale: [0.9, 1.07, 1] }}
-          transition={{ duration: reduced ? 0 : 0.65, delay: reduced ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+          initial={reduced ? false : { scale: 0.88 }}
+          animate={{ scale: [0.88, 1.08, 1] }}
+          transition={{ duration: reduced ? 0 : 0.72, delay: reduced ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
           {showSema ? (
             <Sema
               variant="full"
-              size={104}
+              size={136}
               state="celebrate"
               expression="excited"
               shape="classic"
@@ -102,17 +102,18 @@ export function CircleJoin({
               decorative={true}
             />
           ) : (
-            <SchoolCrest school={school} size={52} />
+            <SchoolCrest school={school} size={68} />
           )}
         </m.div>
       </div>
 
       <m.div
         className="sx-cj-words"
-        initial={reduced ? false : { opacity: 0, y: 10 }}
+        initial={reduced ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduced ? 0 : 0.35, delay: reduced ? 0 : 0.3 }}
+        transition={{ duration: reduced ? 0 : 0.38, delay: reduced ? 0 : 0.28 }}
       >
+        <p className="sx-ob-kicker">Joining School</p>
         <h2 className="sx-ob-title">{school.name}</h2>
         <p className="sx-ob-sub">{school.town}</p>
       </m.div>

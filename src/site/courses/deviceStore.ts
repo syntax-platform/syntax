@@ -18,6 +18,7 @@ export const SITE_EXTENSIONS_STORAGE_KEY = 'syntax.site.extensions.v1'
 export const LESSON_DRAFTS = 'syntax.lesson.loop.v1'
 export const SITE_PROGRESS_STORAGE_KEY = 'syntax.site.progress.v1'
 export const SITE_LIBRARY_LEFT_KEY = 'syntax.site.library-left.v1'
+export const SITE_INSTALLED_ORDER_KEY = 'syntax.installed.order.v1'
 export const SITE_COURSES_EVENT = 'syntax:site-courses-changed'
 
 const VALID_HUES = new Set<CourseCoverHue>([
@@ -323,12 +324,48 @@ function writeLeftLibrary(ids: Set<string>): void {
   }
 }
 
+export function readInstalledOrder(): string[] {
+  try {
+    const raw = localStorage.getItem(SITE_INSTALLED_ORDER_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((id): id is string => typeof id === 'string' && id.length > 0)
+  } catch {
+    return []
+  }
+}
+
+export function writeInstalledOrder(ids: readonly string[]): boolean {
+  try {
+    const unique = Array.from(new Set(ids.filter(id => typeof id === 'string' && id.length > 0)))
+    localStorage.setItem(SITE_INSTALLED_ORDER_KEY, JSON.stringify(unique))
+    emitSiteCoursesChanged()
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function reorderInstalledCourse(currentIds: readonly string[], id: string, delta: -1 | 1): string[] {
+  const list = [...currentIds]
+  const index = list.indexOf(id)
+  if (index < 0) return list
+  const nextIndex = index + delta
+  if (nextIndex < 0 || nextIndex >= list.length) return list
+  const [moved] = list.splice(index, 1)
+  list.splice(nextIndex, 0, moved!)
+  writeInstalledOrder(list)
+  return list
+}
+
 export function resetSiteExtensionsForTest(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
     localStorage.removeItem(SITE_PROGRESS_STORAGE_KEY)
     localStorage.removeItem(LESSON_DRAFTS)
     localStorage.removeItem(SITE_LIBRARY_LEFT_KEY)
+    localStorage.removeItem(SITE_INSTALLED_ORDER_KEY)
     emitSiteCoursesChanged()
   } catch {
     // Ignore storage errors.

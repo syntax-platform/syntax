@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowUpRight, Check, Globe2, Layers, Plus, Upload } from 'lucide-react'
+import { ArrowUpRight, Check, Plus, Upload } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import type { SiteCourse } from '../courses'
 import { useColorMode } from '../core/theme/colorMode'
@@ -11,6 +11,7 @@ import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
 import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
 import type { SyntaxHue } from '../v3/pixelCards/palette'
 import { TeacherAvatar } from '../v3/TeacherAvatar'
+import { BundleGlyph } from '../v3/V3Icons'
 
 /** Where the community site will open (EXPERIENCE.md section 10). Empty until the site has its address. */
 export const COMMUNITY_SITE_URL = ''
@@ -27,9 +28,8 @@ export interface CommunityViewProps {
 
 /**
  * Calm Community Page ("All Lessons"):
- * Same Syntax visual language and 3D keys, offering a clear way out to the
- * community site, featured teacher/student Study Kits, and one-press installs
- * for Syntax's official interactive lessons.
+ * Straight into Featured Bundles (with real pixel-art thumbnails) and Official
+ * Lessons filterable by subject. Already-installed lessons clearly say "Installed".
  */
 export function CommunityView({
   allKnown,
@@ -41,6 +41,8 @@ export function CommunityView({
   const { resolved } = useColorMode()
   const dark = resolved === 'dark'
   const [subjectFilter, setSubjectFilter] = useState<string>('all')
+
+  const allKnownById = useMemo(() => new Map(allKnown.map(c => [c.id, c])), [allKnown])
 
   const subjects = useMemo(() => {
     const found = new Set<string>()
@@ -58,6 +60,8 @@ export function CommunityView({
     if (subjectFilter === 'all') return allKnown
     return allKnown.filter(c => c.subject?.trim() === subjectFilter)
   }, [allKnown, subjectFilter])
+
+  const allOfficialInstalled = allKnown.length > 0 && allKnown.every(c => installedIds.has(c.id))
 
   const handleInstallLesson = (course: SiteCourse) => {
     if (installedIds.has(course.id)) {
@@ -90,47 +94,32 @@ export function CommunityView({
 
   return (
     <div className="sx-comm-page" data-testid="library-community">
-      {/* Calm editorial banner */}
-      <section className="sx-comm-hero">
-        <div className="sx-comm-hero-copy">
-          <span className="sx-comm-kicker">
-            <Globe2 size={15} strokeWidth={2.2} aria-hidden="true" />
-            Community
-          </span>
-          <h2 className="sx-comm-hero-title">Lessons Made to Do, Not Read</h2>
-          <p className="sx-comm-hero-sub">
-            Explore interactive lessons and study kits shared by teachers, students, and Syntax. Anything you add appears right in Installed.
-          </p>
-        </div>
-        <div className="sx-comm-hero-actions">
-          <Key
-            size="small"
-            width="words"
-            data-testid="library-open-community"
-            onClick={() => {
-              if (COMMUNITY_SITE_URL) {
-                window.open(COMMUNITY_SITE_URL, '_blank', 'noopener')
-                return
-              }
-              logInfo('library', 'library.community_not_ready', 'The community site has no address yet.')
-              onNotice?.("The community site opens soon. Add any lesson below for now.")
-            }}
-          >
-            <Globe2 size={16} strokeWidth={2.2} aria-hidden="true" />
-            Open the Community Site
-          </Key>
-          <Key size="small" width="words" tone="quiet" data-testid="library-add-course" onClick={onAddFromFile}>
-            <Upload size={16} strokeWidth={2.2} aria-hidden="true" />
-            Add a Lesson
-          </Key>
-        </div>
-      </section>
-
-      {/* Featured Study Kits / Bundles */}
+      {/* Featured Bundles + quiet community actions aligned right, no filler top copy */}
       <section className="sx-comm-section" aria-label="Featured Bundles">
         <div className="sx-comm-section-head">
-          <h3 className="sx-comm-section-title">Featured Bundles</h3>
-          <p className="sx-comm-section-sub">Curated sets of lessons you can add in one press.</p>
+          <h2 className="sx-comm-section-title">Featured Bundles</h2>
+          <div className="sx-comm-header-actions">
+            <Key
+              size="small"
+              width="words"
+              data-testid="library-open-community"
+              onClick={() => {
+                if (COMMUNITY_SITE_URL) {
+                  window.open(COMMUNITY_SITE_URL, '_blank', 'noopener')
+                  return
+                }
+                logInfo('library', 'library.community_not_ready', 'The community site has no address yet.')
+                onNotice?.('The community site opens soon. Add any lesson below for now.')
+              }}
+            >
+              <span>Open the Community Site</span>
+              <ArrowUpRight size={15} strokeWidth={2.3} aria-hidden="true" />
+            </Key>
+            <Key size="small" width="words" tone="quiet" data-testid="library-add-course" onClick={onAddFromFile}>
+              <Upload size={15} strokeWidth={2.2} aria-hidden="true" />
+              <span>Add a Lesson</span>
+            </Key>
+          </div>
         </div>
 
         <div className="sx-comm-bundle-grid">
@@ -138,60 +127,84 @@ export function CommunityView({
             const maker = getDemoTeacher(bundle.makerId)
             const pair = COURSE_HUE_LINE_COLORS[bundle.colour]
             const allIn = bundle.courseIds.every(id => installedIds.has(id))
+            const previewCourses = bundle.courseIds
+              .map(id => allKnownById.get(id))
+              .filter((c): c is SiteCourse => Boolean(c))
+              .slice(0, 3)
+
             return (
-              <div
+              <article
                 key={bundle.id}
                 className="sx-comm-bundle-card"
                 data-testid={`community-bundle-${bundle.id}`}
                 style={{ '--bnd-l': pair.light, '--bnd-d': pair.dark } as CSSProperties}
               >
-                <div className="sx-comm-bundle-accent" aria-hidden="true" />
-                <div className="sx-comm-bundle-body">
-                  <div className="sx-comm-bundle-top">
-                    <span className="sx-comm-bundle-tag">
-                      <Layers size={13} strokeWidth={2.3} aria-hidden="true" />
-                      {bundle.courseIds.length} Lessons
-                    </span>
-                    <span className="sx-comm-bundle-maker">
-                      <TeacherAvatar avatar={maker.avatar} name={maker.name} size={20} />
-                      {maker.name}
-                    </span>
+                <div className="sx-comm-bundle-top">
+                  <div className="sx-comm-bundle-thumbs" aria-hidden="true">
+                    {previewCourses.map(course => (
+                      <span key={course.id} className="sx-comm-bundle-thumb">
+                        <PixelSceneCanvas
+                          scene={sceneIdForCourse(course.id)}
+                          hue={course.cover.hue as SyntaxHue}
+                          dark={dark}
+                          staticOnly={true}
+                          className="sx-course-tile-canvas"
+                        />
+                      </span>
+                    ))}
                   </div>
-                  <h4 className="sx-comm-bundle-name">{bundle.name}</h4>
-                  <p className="sx-comm-bundle-desc">{bundle.description}</p>
-                  <div className="sx-comm-bundle-foot">
-                    <Key
-                      size="small"
-                      width="words"
-                      tone={allIn ? 'quiet' : 'ink'}
-                      onClick={() => handleInstallBundle(bundle)}
-                    >
-                      {allIn ? (
-                        <>
-                          <Check size={15} strokeWidth={2.5} aria-hidden="true" />
-                          Installed
-                        </>
-                      ) : (
-                        <>
-                          <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
-                          Add Bundle
-                        </>
-                      )}
-                    </Key>
-                  </div>
+                  <span className="sx-comm-bundle-maker">
+                    <TeacherAvatar avatar={maker.avatar} name={maker.name} size={22} />
+                    <span>{maker.name}</span>
+                  </span>
                 </div>
-              </div>
+
+                <div className="sx-comm-bundle-copy">
+                  <h3 className="sx-comm-bundle-name">{bundle.name}</h3>
+                  <p className="sx-comm-bundle-desc">{bundle.description}</p>
+                </div>
+
+                <div className="sx-comm-bundle-foot">
+                  <span className="sx-comm-bundle-count">
+                    <BundleGlyph size={14} />
+                    <span>{bundle.courseIds.length} Lessons</span>
+                  </span>
+                  <Key
+                    size="small"
+                    width="words"
+                    tone={allIn ? 'quiet' : 'ink'}
+                    onClick={() => handleInstallBundle(bundle)}
+                  >
+                    {allIn ? (
+                      <>
+                        <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                        <span>Installed</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={14} strokeWidth={2.6} aria-hidden="true" />
+                        <span>Add Bundle</span>
+                      </>
+                    )}
+                  </Key>
+                </div>
+              </article>
             )
           })}
         </div>
       </section>
 
-      {/* Browse Lessons by Subject */}
+      {/* Official Lessons filterable by subject */}
       <section className="sx-comm-section" aria-label="All Lessons">
         <div className="sx-comm-section-head sx-comm-browse-head">
-          <div>
-            <h3 className="sx-comm-section-title">Official Lessons</h3>
-            <p className="sx-comm-section-sub">Ready-made interactive lessons from Syntax.</p>
+          <div className="sx-comm-title-group">
+            <h2 className="sx-comm-section-title">Official Lessons</h2>
+            {allOfficialInstalled && (
+              <span className="sx-comm-all-installed" data-testid="community-all-installed">
+                <Check size={13} strokeWidth={2.8} aria-hidden="true" />
+                <span>Installed</span>
+              </span>
+            )}
           </div>
           {subjects.length > 1 && (
             <div className="sx-comm-subject-bar" role="group" aria-label="Filter Community Lessons by Subject">
@@ -235,11 +248,10 @@ export function CommunityView({
                   />
                 </div>
                 <div className="sx-comm-lesson-copy">
-                  <span className="sx-comm-lesson-subject">
-                    {course.subject ?? 'General'} · By {course.author || 'Syntax'}
+                  <h3 className="sx-comm-lesson-name">{course.name}</h3>
+                  <span className="sx-comm-lesson-meta">
+                    {course.subject ?? 'General'} · {course.lessons.length} Steps
                   </span>
-                  <h4 className="sx-comm-lesson-name">{course.name}</h4>
-                  <span className="sx-comm-lesson-steps">{course.lessons.length} Interactive Steps</span>
                 </div>
                 <div className="sx-comm-lesson-actions">
                   <Key
@@ -250,13 +262,13 @@ export function CommunityView({
                   >
                     {isAdded ? (
                       <>
-                        Open
-                        <ArrowUpRight size={15} strokeWidth={2.3} aria-hidden="true" />
+                        <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                        <span>Installed</span>
                       </>
                     ) : (
                       <>
-                        <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
-                        Add
+                        <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                        <span>Add</span>
                       </>
                     )}
                   </Key>

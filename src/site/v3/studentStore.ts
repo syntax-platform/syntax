@@ -251,6 +251,15 @@ export function getAllJoinedActiveClasses(s: StudentState): DemoClass[] {
   return all
 }
 
+export function rehydrateStudentStore(): void {
+  state = typeof window !== 'undefined' ? readStored() : DEFAULT_STATE
+  emit()
+}
+
+export function setStudentStateDirect(next: Partial<StudentState>): void {
+  update(() => ({ ...DEFAULT_STATE, ...next }))
+}
+
 export function resetStudentStoreForTest(initial?: Partial<StudentState>): void {
   state = { ...DEFAULT_STATE, ...initial }
   try {

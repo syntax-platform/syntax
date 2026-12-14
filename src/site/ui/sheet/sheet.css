@@ -167,3 +167,9 @@
 .sx-sheet-dialog[data-width='wide'] {
   max-width: 640px;
 }
+
+.sx-sheet-dialog[data-width='gallery'] {
+  max-width: min(1040px, calc(100vw - 48px));
+  max-height: min(86dvh, 840px);
+  padding: 24px 28px;
+}

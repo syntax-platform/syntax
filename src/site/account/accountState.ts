@@ -449,7 +449,7 @@ export function signInProblem(signIn: SignInAvailability): { title: string; body
     case 'not-configured':
       return {
         title: 'Sign In Is Not Available Here',
-        body: 'This copy of Syntax cannot sign anyone in. Open the demo instead.',
+        body: 'This copy of Syntax cannot sign anyone in right now.',
       }
     case 'unavailable':
       return {
