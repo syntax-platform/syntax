@@ -245,8 +245,8 @@ export function parseSubjectFromSearch(
 export function buildLibraryUrl(opts: {
   state: LibraryStripState
   subject: string | null
-  /** The page the filter belongs to: the Library, or Others with a school. */
-  base?: '/library' | '/others'
+  /** The page the filter belongs to: the Library, or Installed with a school. */
+  base?: '/library' | '/installed' | '/others'
 }): string {
   const base = opts.base ?? '/library'
   const params = new URLSearchParams()

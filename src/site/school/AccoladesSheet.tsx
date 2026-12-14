@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { ChevronLeft, ChevronRight, Lock } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { ChevronLeft, ChevronRight, Lock, Sparkles } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { finishedLessonCount, useSiteCourses, type SiteCourse } from '../courses'
 import { useColorMode } from '../core/theme/colorMode'
@@ -19,13 +19,16 @@ interface Row {
   courses: SiteCourse[]
 }
 
-const NO_SUBJECT = 'More Courses'
+const NO_SUBJECT = 'More Lessons'
+
+function isEarned(course: SiteCourse): boolean {
+  return course.lessons.length > 0 && finishedLessonCount(course) >= course.lessons.length
+}
 
 /**
- * Accolades (owner, 12-13): the one home of the collector cards, opened from the Accolades button
- * in both modes. Cards sit in rows you scroll sideways: with a school, one row per class first, then
- * one row per topic for the rest; on your own, one row per topic. Every card starts closed, showing
- * its course's own picture, and opening it flips it over to show the full card. A card is earned by finishing its course.
+ * Accolades: clean gallery of reward cards with zero card pouches.
+ * - Arrows appear ONLY when a row actually overflows horizontally.
+ * - Every card keeps its own lesson's pixel artwork and flips to open into its full HoloCard reward.
  */
 export function AccoladesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { resolved } = useColorMode()
@@ -33,10 +36,11 @@ export function AccoladesSheet({ open, onClose }: { open: boolean; onClose: () =
   const { allKnown } = useSiteCourses()
   const student = useStudentState()
 
-  const rows = useMemo<Row[]>(() => {
+  const { rows, earnedCount, totalCount } = useMemo(() => {
     const byId = new Map(allKnown.map(course => [course.id, course]))
     const shown = new Set<string>()
     const list: Row[] = []
+
     if (student.mode === 'school') {
       for (const cls of getAllJoinedActiveClasses(student)) {
         const courses = allCourseIdsOfClass(cls)
@@ -47,6 +51,7 @@ export function AccoladesSheet({ open, onClose }: { open: boolean; onClose: () =
         list.push({ id: `class-${cls.id}`, title: cls.name, courses })
       }
     }
+
     const byTopic = new Map<string, SiteCourse[]>()
     for (const course of allKnown) {
       if (shown.has(course.id)) continue
@@ -56,46 +61,125 @@ export function AccoladesSheet({ open, onClose }: { open: boolean; onClose: () =
     for (const [topic, courses] of byTopic) {
       list.push({ id: `topic-${topic.toLowerCase().replace(/\s+/g, '-')}`, title: topic, courses })
     }
-    return list
+
+    let earned = 0
+    for (const c of allKnown) {
+      if (isEarned(c)) earned += 1
+    }
+
+    return { rows: list, earnedCount: earned, totalCount: allKnown.length }
   }, [allKnown, student])
 
+  const progressPct = totalCount > 0 ? Math.round((earnedCount / totalCount) * 100) : 0
+
   return (
-    <Sheet open={open} onClose={onClose} title="Accolades" description="Finish a course to earn its card." width="wide" testId="accolades-sheet">
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Accolades"
+      description="Finish a lesson to earn its collector card."
+      width="wide"
+      testId="accolades-sheet"
+    >
       {rows.length === 0 ? (
         <p className="sx-acc-empty" data-testid="accolades-empty">
-          Your cards appear here once you add a course.
+          Your cards appear here once you add a lesson.
         </p>
       ) : (
-        <div className="sx-acc-rows">
-          {rows.map(row => (
-            <CardRow key={row.id} row={row} dark={dark} />
-          ))}
+        <div className="sx-acc-body">
+          <div className="sx-acc-summary" data-testid="accolades-summary">
+            <div className="sx-acc-summary-copy">
+              <span className="sx-acc-summary-count">
+                <Sparkles size={15} strokeWidth={2.2} aria-hidden="true" />
+                {earnedCount} of {totalCount} Cards Earned
+              </span>
+              <span className="sx-acc-summary-hint">Tap any card to flip it open</span>
+            </div>
+            <div className="sx-acc-summary-bar" aria-hidden="true">
+              <span className="sx-acc-summary-fill" style={{ width: `${progressPct}%` }} />
+            </div>
+          </div>
+
+          <div className="sx-acc-rows">
+            {rows.map(row => (
+              <CardRow key={row.id} row={row} dark={dark} />
+            ))}
+          </div>
         </div>
       )}
     </Sheet>
   )
 }
 
-/** One sideways row of cards, with arrows on a desk and a swipe on a phone. */
+/** One horizontal row of collector cards; arrows appear only when the track actually overflows. */
 function CardRow({ row, dark }: { row: Row; dark: boolean }) {
   const trackRef = useRef<HTMLDivElement>(null)
+  const [overflow, setOverflow] = useState({ hasOverflow: false, canLeft: false, canRight: false })
+
+  const syncOverflow = useCallback(() => {
+    const track = trackRef.current
+    if (!track) return
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth)
+    const hasOverflow = maxScroll > 4
+    const canLeft = hasOverflow && track.scrollLeft > 4
+    const canRight = hasOverflow && track.scrollLeft < maxScroll - 4
+    setOverflow(prev =>
+      prev.hasOverflow === hasOverflow && prev.canLeft === canLeft && prev.canRight === canRight
+        ? prev
+        : { hasOverflow, canLeft, canRight },
+    )
+  }, [])
+
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    syncOverflow()
+    const raf = requestAnimationFrame(syncOverflow)
+    track.addEventListener('scroll', syncOverflow, { passive: true })
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncOverflow)
+      ro.observe(track)
+    }
+    window.addEventListener('resize', syncOverflow)
+    return () => {
+      cancelAnimationFrame(raf)
+      track.removeEventListener('scroll', syncOverflow)
+      window.removeEventListener('resize', syncOverflow)
+      ro?.disconnect()
+    }
+  }, [syncOverflow, row.courses.length])
+
   const scrollBy = (direction: 1 | -1) => {
     const track = trackRef.current
     if (!track) return
-    track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' })
+    track.scrollBy({ left: direction * Math.max(200, track.clientWidth * 0.78), behavior: 'smooth' })
   }
+
   return (
     <section className="sx-acc-row" aria-label={row.title} data-testid={`accolades-row-${row.id}`}>
       <div className="sx-acc-row-head">
         <h3 className="sx-acc-row-title">{row.title}</h3>
-        {row.courses.length > 2 && (
-          <div className="sx-acc-row-arrows">
-            <button type="button" className="sx-key-tool sx-acc-arrow" aria-label={`Back in ${row.title}`} onClick={() => scrollBy(-1)}>
+        {overflow.hasOverflow && (
+          <div className="sx-acc-row-arrows" data-testid={`accolades-arrows-${row.id}`}>
+            <button
+              type="button"
+              className="sx-key-tool sx-acc-arrow"
+              aria-label={`Back in ${row.title}`}
+              disabled={!overflow.canLeft}
+              onClick={() => scrollBy(-1)}
+            >
               <span>
                 <ChevronLeft size={16} strokeWidth={2.4} aria-hidden="true" />
               </span>
             </button>
-            <button type="button" className="sx-key-tool sx-acc-arrow" aria-label={`More in ${row.title}`} onClick={() => scrollBy(1)}>
+            <button
+              type="button"
+              className="sx-key-tool sx-acc-arrow"
+              aria-label={`More in ${row.title}`}
+              disabled={!overflow.canRight}
+              onClick={() => scrollBy(1)}
+            >
               <span>
                 <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
               </span>
@@ -112,10 +196,10 @@ function CardRow({ row, dark }: { row: Row; dark: boolean }) {
   )
 }
 
-/** A card that starts closed, showing its back, and flips over when opened. */
+/** A clean collector card showing its lesson's own pixel artwork, flipping over to open. */
 function AccoladeCard({ course, dark }: { course: SiteCourse; dark: boolean }) {
   const [opened, setOpened] = useState(false)
-  const earned = course.lessons.length > 0 && finishedLessonCount(course) >= course.lessons.length
+  const earned = isEarned(course)
   const meta = useMemo(
     () => sceneMetaForCourse(course.id, { title: course.name, subject: course.subject, hue: course.cover.hue, unlocked: earned }),
     [course, earned],
@@ -129,6 +213,7 @@ function AccoladeCard({ course, dark }: { course: SiteCourse; dark: boolean }) {
       earned,
     })
   }
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
@@ -152,28 +237,42 @@ function AccoladeCard({ course, dark }: { course: SiteCourse; dark: boolean }) {
     >
       <div className="sx-acc-rotator">
         <div className="sx-acc-face is-closed" aria-hidden={opened}>
-          {/* The course's own picture, so every card is its course's; an unearned one is dimmed with a lock. */}
-          <div className="sx-acc-back-art">
-            <PixelSceneCanvas scene={sceneIdForCourse(course.id)} hue={course.cover.hue as SyntaxHue} dark={dark} portrait={true} staticOnly={true} />
-            {!earned && (
-              <span className="sx-acc-back-lock" aria-hidden="true">
-                <Lock size={18} strokeWidth={2.4} />
+          <div className="sx-acc-frame">
+            <div className="sx-acc-back-art">
+              <PixelSceneCanvas
+                scene={sceneIdForCourse(course.id)}
+                hue={course.cover.hue as SyntaxHue}
+                dark={dark}
+                portrait={true}
+                staticOnly={true}
+              />
+              {!earned && (
+                <span className="sx-acc-back-lock" aria-hidden="true">
+                  <Lock size={17} strokeWidth={2.4} />
+                </span>
+              )}
+            </div>
+            <div className="sx-acc-back-band">
+              <span className="sx-acc-back-name">{course.name}</span>
+              <span className="sx-acc-back-state">
+                {earned ? 'Earned' : 'Finish to Earn'}
               </span>
-            )}
-          </div>
-          <div className="sx-acc-back-band">
-            <span className="sx-acc-back-name">{course.name}</span>
-            <span className="sx-acc-back-state">
-              {earned ? 'Earned' : 'Finish to Earn'}
-            </span>
+            </div>
           </div>
         </div>
         <div className="sx-acc-face is-open" aria-hidden={!opened}>
-          {/* An unearned card shows what it will be, dimmed, with its lock. */}
-          <HoloCard meta={meta} dark={dark} compact={true} forceUnlocked={true} staticOnly={!opened} paused={!opened} maxTilt={opened ? 8 : 0} />
+          <HoloCard
+            meta={meta}
+            dark={dark}
+            compact={true}
+            forceUnlocked={true}
+            staticOnly={!opened}
+            paused={!opened}
+            maxTilt={opened ? 8 : 0}
+          />
           {!earned && (
             <span className="sx-acc-back-lock is-front" aria-hidden="true">
-              <Lock size={18} strokeWidth={2.4} />
+              <Lock size={17} strokeWidth={2.4} />
             </span>
           )}
         </div>

@@ -371,8 +371,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
-    expect(screen.getByTestId('library-shelf-math')).toBeTruthy()
-    expect(screen.queryByTestId('library-shelf-computing')).toBeNull()
+    expect(screen.getByTestId('sidebar-subject-math').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Math')
     const narrowed = screen.getAllByTestId('library-course-card').length
 
     act(() => loc.navigate('/course/sample-boolean-circuits'))

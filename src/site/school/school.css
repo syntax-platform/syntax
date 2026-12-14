@@ -440,13 +440,17 @@
   background:
     radial-gradient(90% 130% at 92% 10%, color-mix(in oklab, var(--class-l) 80%, #ffffff), color-mix(in oklab, var(--class-l) 88%, #000000));
   color: #ffffff;
-  box-shadow: 0 5px 0 color-mix(in oklab, var(--class-l) 46%, #000000);
+  box-shadow:
+    0 -14px 0 8px var(--sx-bg),
+    0 5px 0 color-mix(in oklab, var(--class-l) 46%, #000000);
 }
 
 :root[data-theme='dark'] .sx-class-header {
   background:
     radial-gradient(90% 130% at 92% 10%, color-mix(in oklab, var(--class-l) 58%, #0c0e14), color-mix(in oklab, var(--class-l) 46%, #0b0d12));
-  box-shadow: 0 5px 0 color-mix(in oklab, var(--class-l) 26%, #050608);
+  box-shadow:
+    0 -14px 0 8px var(--sx-bg),
+    0 5px 0 color-mix(in oklab, var(--class-l) 26%, #050608);
 }
 
 .sx-class-header-left {

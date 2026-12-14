@@ -1,7 +1,62 @@
-/* Accolades: rows of cards you scroll sideways; each card flips over when opened. */
-.sx-acc-rows {
-  display: grid;
+/* Accolades: clean gallery of reward cards, zero pouches, overflow-only arrows. */
+
+.sx-acc-body {
+  display: flex;
+  flex-direction: column;
   gap: 22px;
+}
+
+.sx-acc-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+}
+
+.sx-acc-summary-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-acc-summary-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+.sx-acc-summary-hint {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-acc-summary-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sx-tint-3);
+  overflow: hidden;
+}
+
+.sx-acc-summary-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sx-accent);
+  transition: width 320ms var(--sx-ease-out);
+}
+
+.sx-acc-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 .sx-acc-empty {
@@ -10,7 +65,8 @@
 }
 
 .sx-acc-row {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
   min-width: 0;
 }
@@ -20,18 +76,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 32px;
 }
 
 .sx-acc-row-title {
   margin: 0;
-  font-size: var(--sx-text-body);
+  font-size: 16px;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--sx-ink);
 }
 
 .sx-acc-row-arrows {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+}
+
+.sx-acc-arrow:disabled {
+  opacity: 0.36;
+  cursor: default;
 }
 
 .sx-acc-track {
@@ -40,7 +103,6 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
-  /* Room for the lift and the 3D edge, so nothing is clipped. */
   padding: 6px 2px 12px;
   margin: -6px -2px -12px;
   scrollbar-width: none;
@@ -52,18 +114,18 @@
 
 .sx-acc-card {
   flex: none;
-  width: 168px;
+  width: 172px;
   aspect-ratio: 5 / 7;
   scroll-snap-align: start;
-  perspective: 900px;
-  border-radius: 14px;
+  perspective: 950px;
+  border-radius: 16px;
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 .sx-acc-card:focus-visible {
-  box-shadow: 0 0 0 3px var(--sx-focus-ring, var(--sx-key-face));
+  box-shadow: 0 0 0 3px var(--sx-accent);
 }
 
 .sx-acc-rotator {
@@ -83,26 +145,37 @@
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  border-radius: 16px;
 }
 
 .sx-acc-face.is-open {
   transform: rotateY(180deg);
 }
 
-/* The closed card: the course's own pixel picture framed in its colour, and a band with its name. */
+/* Closed reward card: refined bezel framing the lesson's own pixel art */
 .sx-acc-face.is-closed {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: 14px;
-  border: 2px solid color-mix(in srgb, var(--acc-l) 70%, #0b0c10);
-  background: #12141b;
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--acc-l) 45%, #0b0c10);
+  padding: 5px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--acc-l) 36%, #242834), #11131a);
+  border: 2px solid color-mix(in srgb, var(--acc-l) 72%, #11131a);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--acc-l) 40%, #0b0c10);
+  transition: transform 180ms var(--sx-ease-out);
 }
 
-[data-theme='dark'] .sx-acc-face.is-closed {
-  border-color: color-mix(in srgb, var(--acc-d) 55%, #0b0c10);
-  box-shadow: 0 4px 0 #050608;
+.sx-acc-card:not([data-earned]) .sx-acc-face.is-closed {
+  background: linear-gradient(155deg, #252832, #14161e);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 0 #0b0c10;
+}
+
+.sx-acc-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #12141b;
 }
 
 .sx-acc-back-art {
@@ -111,9 +184,8 @@
   min-height: 0;
 }
 
-/* Not earned yet: the same picture, dimmed, with a lock in the middle. */
 .sx-acc-card:not([data-earned]) .sx-acc-back-art canvas {
-  opacity: 0.38;
+  opacity: 0.42;
   filter: saturate(0.35);
 }
 
@@ -122,28 +194,27 @@
   filter: saturate(0.35);
 }
 
-/* The card's own "Earned" line is not true yet. */
 .sx-acc-card:not([data-earned]) .sx-acc-face.is-open .hc-foot-tier {
   visibility: hidden;
-}
-
-.sx-acc-back-lock.is-front {
-  top: 36%;
 }
 
 .sx-acc-back-lock {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 40px;
-  height: 40px;
-  margin: -20px 0 0 -20px;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   color: #f4f5f7;
-  background: rgba(10, 12, 18, 0.72);
-  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(12, 14, 20, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+}
+
+.sx-acc-back-lock.is-front {
+  top: 36%;
 }
 
 .sx-acc-back-art canvas {
@@ -153,49 +224,47 @@
 }
 
 .sx-acc-back-band {
-  display: grid;
-  gap: 3px;
-  padding: 9px 11px 10px;
-  background: #12141b;
-  border-top: 1.5px solid color-mix(in srgb, var(--acc-d) 40%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 10px 10px;
+  background: #141720;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .sx-acc-back-name {
   color: #f4f5f7;
   font-size: 13px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.22;
 }
 
 .sx-acc-back-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   color: var(--acc-d);
   font-size: 11.5px;
   font-weight: 650;
 }
 
 .sx-acc-card:not([data-earned]) .sx-acc-back-state {
-  color: #a6acb8;
+  color: #9ca3b2;
 }
 
 @media (hover: hover) {
   .sx-acc-card:hover .sx-acc-face.is-closed {
     transform: translateY(-3px);
-    transition: transform 160ms var(--sx-ease-out);
   }
 }
 
 @media (max-width: 639px) {
   .sx-acc-card {
-    width: 148px;
+    width: 150px;
   }
 }
 
-/* Reduced motion: the card changes in place without turning. */
 @media (prefers-reduced-motion: reduce) {
-  .sx-acc-rotator {
+  .sx-acc-rotator,
+  .sx-acc-summary-fill,
+  .sx-acc-face.is-closed {
     transition: none;
   }
 

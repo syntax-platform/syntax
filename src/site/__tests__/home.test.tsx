@@ -283,9 +283,9 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByText("You've Finished Every Course You Have")).toBeTruthy()
-    expect(screen.getByText('Any of them can be done again, or add a new one.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add a Course' })).toBeTruthy()
+    expect(screen.getByText("You've Finished Every Lesson You Have")).toBeTruthy()
+    expect(screen.getByText('Revisit any finished lesson anytime, or add a new one.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add a Lesson' })).toBeTruthy()
     expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
@@ -305,13 +305,14 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    // A new account sees one required first step, and nothing else (EXPERIENCE.md 4.2).
+    // Empty state has no Next Up, offers Add a Lesson and Join Your School, and shows empty progress intentionally.
     expect(screen.queryByTestId('home-lead')).toBeNull()
+    expect(screen.queryByTestId('home-next-up')).toBeNull()
     expect(screen.getByTestId('home-first-step')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add a Course' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Join Your School' })).toBeTruthy()
+    expect(screen.getByTestId('home-first-step-add').textContent).toContain('Add a Lesson')
+    expect(screen.getByTestId('home-first-step-join').textContent).toContain('Join Your School')
     expect(screen.queryByTestId('home-try-next')).toBeNull()
-    expect(screen.queryByTestId('home-stats-island')).toBeNull()
+    expect(screen.getByTestId('home-stats-island')).toBeTruthy()
   })
 
   it('renders loading shapes with spoken status and transitions to failure after 8 seconds', () => {
