@@ -16,6 +16,7 @@ import { clearReturnRoute, isClerkStep, keepArrivalRoute, logKeptArrival, readRe
 import { getFirstLesson, startFirstLesson } from './welcomeData'
 import { holdWelcome, releaseWelcome } from './welcomeStore'
 import { WelcomeStage } from './WelcomeStage'
+import '../ui/dialog/dialog.css'
 import type { WelcomeSemaMove } from './WelcomeSema'
 
 /**
@@ -208,12 +209,8 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
         play('talk')
         return
       }
-      if (isNewAccount && !readReturnRoute()) {
-        setMoment('first')
-        play('talk')
-        return
-      }
-      finish('/', isNewAccount ? 'link' : 'returning')
+      // A new account starts empty (owner, 2026-12-13): Home asks for its first step.
+      finish('/', isNewAccount ? 'new-account' : 'returning')
     }, IN_MS)
     return () => window.clearTimeout(timer)
   }, [moment, user, isNewAccount, finish, play])
@@ -232,12 +229,7 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
             reason: err instanceof Error ? err.message : String(err),
           })
         })
-      if (isNewAccount && !readReturnRoute()) {
-        setMoment('first')
-        play('talk')
-      } else {
-        finish('/', 'age-answered')
-      }
+      finish('/', 'age-answered')
     },
     [user, isNewAccount, finish, play],
   )
@@ -340,7 +332,10 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
       }}
     >
       {moment === 'account' && (
-        <div ref={formRef} className="sx-wel-account">
+        <div className="sx-wel-crt-stage">
+        <span className="sx-wel-crt-beam" aria-hidden="true" />
+        <div ref={formRef} className="sx-wel-account sx-wel-crt" data-testid="welcome-required">
+          <span className="sx-wel-crt-flash" aria-hidden="true" />
           <CapsuleControl
             className="sx-wel-tabs"
             choices={TABS}
@@ -396,6 +391,7 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
               )}
             </div>
           )}
+        </div>
         </div>
       )}
 

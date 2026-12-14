@@ -42,6 +42,7 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
+import { HomeFirstStep } from './HomeFirstStep'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
 import { PressFace, PressName } from '../ui/key'
 import { HomeProgress } from './HomeProgress'
@@ -389,6 +390,7 @@ export function HomePage({
       ? 'state'
       : 'full'
 
+  const homeSemaSize = typeof window !== 'undefined' && window.innerWidth < 768 ? 76 : 112
   const lookingAtStateButton = !isFixtureLoading && viewModel.lead.kind === 'state'
 
   function renderCourseRow(options: {
@@ -585,7 +587,7 @@ export function HomePage({
               <div className="sx-home-welcome-identity">
                 {showSema && (
                   <div className="sx-home-welcome-sema-wrap">
-                    <HomeSema lookingAtStateButton={lookingAtStateButton} />
+                    <HomeSema lookingAtStateButton={lookingAtStateButton} size={homeSemaSize} />
                   </div>
                 )}
                 <div className="sx-home-welcome-titles">
@@ -822,57 +824,15 @@ export function HomePage({
                 </Island>
               )
             }
-            if (variant === 'empty-library' && resolvedMode === 'signed-out') {
-              // Signed out with nothing saved: a calm way in, to a course and
-              // its first lesson (owner, 2026-12-08). No sign-in prompt here.
-              return (
-                <Island
-                  className="sx-home-state-block sx-home-first-steps"
-                  data-testid="home-state-first-course"
-                >
-                  <p className="sx-home-state-heading">Your First Course Starts Here</p>
-                  <p className="sx-home-state-copy">
-                    Add a course, then open its first lesson. Your progress is saved on this device.
-                  </p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      data-testid="home-first-course-add"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/add')
-                      }}
-                    >
-                      Find a Course
-                    </a>
-                    <a
-                      href="#/library"
-                      className="sx-home-quiet-btn sx-pressable"
-                      data-testid="home-first-course-library"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/library')
-                      }}
-                    >
-                      Open Your Library
-                    </a>
-                  </div>
-                </Island>
-              )
-            }
             if (variant === 'empty-library') {
               return (
                 <Island
                   className="sx-home-state-block"
                   data-testid="home-state-empty-library"
                 >
-                  <p className="sx-home-state-heading">No Courses Yet</p>
+                  <p className="sx-home-state-heading">No Courses Inside</p>
                   <p className="sx-home-state-copy">
-                    Add one to start. It is kept in your Library.
+                    Your Library is empty. Add a course or a class to start.
                   </p>
                   <div className="sx-home-state-actions">
                     <a
@@ -947,7 +907,9 @@ export function HomePage({
           )}
 
           {/* The one row: the learner's other courses, or courses to add. */}
-          {viewModel.rowKind === 'next-up'
+          {liveCourses.length === 0
+            ? null
+            : viewModel.rowKind === 'next-up'
             ? renderCourseRow({
                 testId: 'home-next-up',
                 headingId: 'sx-home-next-up-heading',
@@ -971,6 +933,11 @@ export function HomePage({
         </div>
       )}
       </Part>
+
+      {/* A new account with nothing in it: one required first step (owner, 2026-12-13). */}
+      {!isFixtureLoading && !fixture && viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library' && (
+        <HomeFirstStep onNavigate={onNavigate} />
+      )}
 
       {/* Extension slot 2: end of Home */}
       <Slot id="home.end@1" model={{}} className="sx-home-slot" />

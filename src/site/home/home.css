@@ -1217,3 +1217,63 @@
     contain-intrinsic-size: auto 260px;
   }
 }
+
+/* Welcome Back (owner, 2026-12-13): Sema larger and higher, with a hello hop when Home opens. */
+.sx-home-welcome-tab .sx-home-welcome-sema-wrap {
+  width: 120px;
+  height: 120px;
+  margin-top: -28px;
+  margin-bottom: -8px;
+  animation: sx-home-sema-hello 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-origin: 50% 90%;
+}
+
+@media (min-width: 768px) {
+  .sx-home[data-layout] .sx-home-welcome-tab .sx-home-welcome-sema-wrap {
+    width: 120px;
+    height: 120px;
+  }
+  .sx-home[data-layout] .sx-home-welcome-tab .sx-home-welcome-identity {
+    gap: 24px;
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 767px) {
+  .sx-home-welcome-tab .sx-home-welcome-sema-wrap {
+    width: 84px;
+    height: 88px;
+    margin-top: -16px;
+  }
+}
+
+@keyframes sx-home-sema-hello {
+  0% { opacity: 0; transform: translateY(26px) scale(0.6) rotate(-8deg); }
+  45% { opacity: 1; transform: translateY(-14px) scale(1.06) rotate(6deg); }
+  70% { transform: translateY(2px) scale(0.98) rotate(-2deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-home-welcome-tab .sx-home-welcome-sema-wrap {
+    animation: none;
+  }
+}
+
+/* The required first step for a new account. */
+.sx-home-first-step-line {
+  margin: 0 0 16px;
+  color: var(--sx-text-muted, inherit);
+}
+
+.sx-home-first-step-keys {
+  display: grid;
+  gap: 12px;
+}
+
+.sx-home-first-step-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--sx-text-muted, inherit);
+  text-align: center;
+}

@@ -208,3 +208,5 @@ body:has(.sx-lesson) agentation-toolbar { display: none; }
   .sx-lesson-sign,
   .sx-lesson-said > p { animation: sx-lesson-fade 120ms linear backwards; }
 }
+/* The course finish needs room for its burst around Sema. */
+.sx-lesson-end-sema.is-course { display: inline-flex; width: 320px; height: 260px; margin: -60px 0 -20px; max-width: 100%; }

@@ -1278,3 +1278,47 @@
     transform: none;
   }
 }
+
+/* The Create pop-up's first page: what Syntax Create does. */
+.sx-create-pages {
+  overflow: hidden;
+}
+
+.sx-create-what {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sx-create-what-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-create-what-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.sx-create-what-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--sx-accent);
+  background: color-mix(in srgb, var(--sx-accent) 14%, transparent);
+}
+
+.sx-create-pages-back {
+  display: flex;
+  margin-top: 16px;
+}

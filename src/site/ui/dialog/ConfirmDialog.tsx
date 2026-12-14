@@ -72,6 +72,8 @@ export interface DialogProps {
   describedById?: string
   /** Sign In only: the CRT flash that spreads open, and the same motion in reverse. */
   motion?: 'default' | 'crt'
+  /** A step that must be taken: no close button, Escape and the backdrop do nothing. */
+  required?: boolean
   children: ReactNode
 }
 
@@ -83,6 +85,7 @@ export function Dialog({
   testId = 'site-dialog',
   describedById,
   motion = 'default',
+  required = false,
   children,
 }: DialogProps) {
   const titleId = useId()
@@ -92,6 +95,8 @@ export function Dialog({
   const presence = useOverlayPresence<HTMLDivElement>(open, crt ? 520 : undefined)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const requiredRef = useRef(required)
+  requiredRef.current = required
 
   useEffect(() => {
     if (!open) return
@@ -125,7 +130,7 @@ export function Dialog({
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
-        onCloseRef.current()
+        if (!requiredRef.current) onCloseRef.current()
         return
       }
 
@@ -206,14 +211,14 @@ export function Dialog({
           <h2 id={titleId} className="sx-dialog-title">
             {title}
           </h2>
-          <button
+          {!required && <button
             type="button"
             className="sx-icon-btn sx-dialog-close"
             aria-label="Close"
             onClick={onClose}
           >
             <X size={16} strokeWidth={2} aria-hidden="true" />
-          </button>
+          </button>}
         </div>
         {children}
       </Part>
@@ -230,7 +235,7 @@ export function Dialog({
       data-sx-portal="true"
       data-testid={`${testId}-backdrop`}
       onMouseDown={event => {
-        if (event.target === event.currentTarget && open) {
+        if (event.target === event.currentTarget && open && !required) {
           onClose()
         }
       }}

@@ -184,7 +184,7 @@ describe('The welcome, where accounts are set up', () => {
     expect(events()).toContain('welcome.finished')
   })
 
-  it('a new account answers the one age question, then gets the first lesson card, and Start opens it', async () => {
+  it('a new account answers the one age question, then lands on an empty Home', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const view = renderSite()
     const user = newUser({ id: 'user_new_2' })
@@ -201,12 +201,9 @@ describe('The welcome, where accounts are set up', () => {
     await waitFor(() => expect(user.update).toHaveBeenCalled())
     expect((user.unsafeMetadata as Record<string, unknown>)[AGE_METADATA_KEY]).toBe('under-16')
 
-    const first = await screen.findByTestId('welcome-first')
-    expect(first.textContent).toContain('When Is a Wire On?')
-    fireEvent.click(within(first).getByTestId('welcome-start'))
     await waitFor(() => expect(screen.queryByTestId('welcome')).toBeNull())
-    expect(window.location.hash).toBe(`#/course/${STARTER_COURSE_ID}/lesson/when-is-a-wire-on`)
-    expect(readInstalledExtensions().some(entry => entry.id === STARTER_COURSE_ID)).toBe(true)
+    // A new account starts empty: nothing was added for it.
+    expect(readInstalledExtensions().some(entry => entry.id === STARTER_COURSE_ID)).toBe(false)
   })
 
   it('an account that already answered on another device is not asked again', () => {
