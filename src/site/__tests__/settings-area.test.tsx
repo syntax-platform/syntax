@@ -184,6 +184,27 @@ describe('Settings, Courses (/settings/courses)', () => {
     expect(screen.getByTestId('page-add')).toBeTruthy()
   })
 
+  it('gets the starter courses in one press when there are none, and lists them like the Library', () => {
+    openSettings('/settings/courses')
+    fireEvent.click(screen.getByTestId('settings-get-starters'))
+    const ids = readInstalledExtensions().map(r => r.id)
+    expect(ids).toEqual(expect.arrayContaining(['sample-counting-arrangements', 'sample-orbits-and-gravity', 'sample-boolean-circuits']))
+    expect(screen.getByTestId('extension-row-sample-orbits-and-gravity')).toBeTruthy()
+    expect(screen.queryByTestId('extensions-state-empty')).toBeNull()
+  })
+
+  it('lists the demo Library courses too, and removing one takes it out of the Library', () => {
+    cleanup()
+    const loc = memoryLocation({ path: '/settings/courses' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    const row = screen.getByTestId('extension-row-sample-boolean-circuits')
+    expect(row).toBeTruthy()
+    fireEvent.click(screen.getByTestId('extension-open-sample-boolean-circuits'))
+    fireEvent.click(screen.getByTestId('extension-remove-sample-boolean-circuits'))
+    fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
+    expect(screen.queryByTestId('extension-row-sample-boolean-circuits')).toBeNull()
+  })
+
   it('the old Courses and Tools address opens Courses', () => {
     openSettings('/settings/extensions')
     expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('courses')
