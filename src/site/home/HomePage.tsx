@@ -44,10 +44,10 @@ import { HomeSema } from './HomeSema'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
 import { Key, PressFace, PressName } from '../ui/key'
 import { getAllJoinedActiveClasses, getJoinedSchools, useStudentState } from '../v3/studentStore'
-import { allCourseIdsOfClass, getDemoTeacher } from '../v3/demoData'
+import { DEMO_SCHOOLS, allCourseIdsOfClass, getDemoTeacher } from '../v3/demoData'
 import { TeacherAvatar } from '../v3/TeacherAvatar'
 import { classProgress, collectAssignments, dueSoonList, isDayOne, pickNextUp, type HomeAssignment } from './homeSchool'
-import { ClassesTile, DueSoonTile, LessonPickerSheet, NewAccountTile, SchoolLine } from './HomeSchoolTiles'
+import { ClassesTile, DueSoonTile, LessonPickerSheet, NewAccountStart, SchoolLine } from './HomeSchoolTiles'
 import { isCourseFinished } from './homeData'
 import { AddClassSheet } from '../school/AddClassSheet'
 import { installOfficialCourseById } from '../v3/installCourse'
@@ -224,6 +224,11 @@ export function HomePage({
   }, [fixture, student, liveCourses, availableCourses])
   const [joinOpen, setJoinOpen] = useState(false)
   const [pickOpen, setPickOpen] = useState(false)
+  // Official lessons not on this device yet: the picker, the new account's stack and its Try a Lesson row.
+  const lessonsToAdd = useMemo(
+    () => availableCourses.filter(c => !liveCourses.some(l => l.id === c.id)),
+    [availableCourses, liveCourses],
+  )
 
   // The school half of Home (AGREED.md section 2): what your classes set, when it is due, how far along you are.
   const joinedSchools = getJoinedSchools(student)
@@ -250,9 +255,16 @@ export function HomePage({
       if (tryNext.some(t => t.id === c.id)) continue
       tryNext.push(c)
     }
-    return { classes, assignments, pick, due, progress, dayOne, dueThisWeek, tryNext, firstSchool: joinedSchools[0]! }
+    // Fewer than four: lessons not on this device yet fill the row, so it is never one tile in an empty box.
+    const tryFill = tryNext.slice(0, 4)
+    for (const c of lessonsToAdd) {
+      if (tryFill.length >= 4) break
+      if (onHome.has(c.id) || tryFill.some(t => t.id === c.id)) continue
+      tryFill.push(siteCourseToHomeItem(c, false))
+    }
+    return { classes, assignments, pick, due, progress, dayOne, dueThisWeek, tryNext, tryFill, firstSchool: joinedSchools[0]! }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixture, student, liveCourses, availableCourses, offline])
+  }, [fixture, student, liveCourses, availableCourses, lessonsToAdd, offline])
 
   const effectiveLoadError = Boolean(fixture?.loadError) || loadingTimedOut
 
@@ -317,9 +329,10 @@ export function HomePage({
           unavailableOffline: false,
           loadError: Boolean(course.loadFailed),
         },
-        rowKind: school.tryNext.length > 0 ? ('try-next' as const) : null,
-        row: school.tryNext.slice(0, 4),
-        rowTotal: school.tryNext.length,
+        rowKind: school.tryFill.length > 0 ? ('try-next' as const) : null,
+        row: school.tryFill,
+        // See All (your Library) shows only when you have more of your own than the row holds.
+        rowTotal: Math.max(school.tryNext.length, school.tryFill.length),
       }
     }
     if (school.assignments.length > 0 && base.lead.kind === 'state' && base.lead.variant === 'empty-library') {
@@ -882,10 +895,12 @@ export function HomePage({
             }
             if (variant === 'empty-library') {
               return (
-                <NewAccountTile
+                <NewAccountStart
                   greeting={greetingText}
                   showSema={showSema}
                   joinLabel={student.mode === 'school' && joinedSchools.length > 0 ? 'Add a Class' : 'Join Your School'}
+                  school={joinedSchools[0] ?? DEMO_SCHOOLS[0]}
+                  lessons={lessonsToAdd}
                   onJoin={() => {
                     logInfo('home', 'home.first_step', 'Chose Join Your School as the first step.', { choice: 'join-school' })
                     setJoinOpen(true)
@@ -973,6 +988,19 @@ export function HomePage({
 
           {/* The one row: the learner's other courses, or courses to add. */}
           {/* Try Next: installed courses you have not started. */}
+          {/* A new account: four lessons to show what Syntax is. Opening one adds it. */}
+          {isFirstStep &&
+            renderCourseRow({
+              testId: 'home-new-try',
+              headingId: 'sx-home-new-try-heading',
+              heading: 'Try a Lesson',
+              courses: lessonsToAdd.slice(0, 4).map(course => siteCourseToHomeItem(course, false)),
+              totalCount: lessonsToAdd.length,
+              kind: 'try-next',
+              seeAllPath: '/add',
+              seeAllAriaLabel: 'See all lessons you can add',
+            })}
+
           {viewModel.rowKind === 'try-next' && !school?.dayOne &&
             renderCourseRow({
               testId: 'home-try-next',
@@ -1002,7 +1030,7 @@ export function HomePage({
 
       <LessonPickerSheet
         open={pickOpen}
-        lessons={availableCourses.filter(c => !liveCourses.some(l => l.id === c.id))}
+        lessons={lessonsToAdd}
         onClose={() => setPickOpen(false)}
         onBrowseAll={() => {
           setPickOpen(false)

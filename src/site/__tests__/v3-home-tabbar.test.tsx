@@ -147,13 +147,18 @@ describe('Home and the tab bar in the app', () => {
     expect(loc.history?.at(-1)).toBe('/school/study-academy/class/ea-math-10')
   })
 
-  it('a new account with nothing shows one tile, and Pick Some Lessons adds lessons to Home', () => {
+  it('a new account with nothing shows the two ways in and four lessons to try, and Pick Some Lessons adds lessons to Home', () => {
     resetStudentStoreForTest({ onboardingDone: true, mode: 'solo' })
     const loc = memoryLocation({ path: '/' })
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} preloadLibraryOnIdle={false} />))
 
     expect(screen.getByTestId('home-first-step')).toBeTruthy()
     expect(screen.queryByTestId('home-lead')).toBeNull()
+    expect(within(screen.getByTestId('home-first-step-join')).getByText('Recommended')).toBeTruthy()
+    const tryRow = screen.getByTestId('home-new-try')
+    expect(within(tryRow).getByText('Try a Lesson')).toBeTruthy()
+    expect(tryRow.querySelectorAll('[data-testid^="course-card-"]').length).toBeGreaterThan(0)
+    expect(tryRow.querySelectorAll('[data-testid^="course-card-"]').length).toBeLessThanOrEqual(4)
     fireEvent.click(screen.getByTestId('home-first-step-add'))
     const picker = screen.getByTestId('home-lesson-picker')
     const add = within(picker).getByTestId('home-pick-add')
@@ -164,6 +169,7 @@ describe('Home and the tab bar in the app', () => {
     expect(add.textContent).toBe('Add 1 Lesson')
     fireEvent.click(add)
     expect(screen.queryByTestId('home-first-step')).toBeNull()
+    expect(screen.queryByTestId('home-new-try')).toBeNull()
     expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
 

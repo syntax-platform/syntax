@@ -7,7 +7,7 @@ import { TeacherAvatar, SchoolCrest } from '../v3/TeacherAvatar'
 import { getDemoTeacher, type DemoSchool } from '../v3/demoData'
 import { CourseObject, hasCourseObject } from '../course/pictures'
 import { CourseCover } from '../components/CourseCover'
-import { ClassroomMotif, InteractiveLessonMotif } from '../v3/V3Icons'
+import { ClassBannerPattern, InteractiveLessonMotif } from '../v3/V3Icons'
 import type { SiteCourse } from '../courses'
 import { CourseGround, courseColorVars } from './HomeDecor'
 import { HomeSema } from './HomeSema'
@@ -251,42 +251,108 @@ export function SchoolLine({ school }: { school: DemoSchool }) {
   )
 }
 
-/** A new account with nothing (designer-o.md 3.2): one calm tile, two choices. */
-export function NewAccountTile({
+/** Three classes, each with its teacher, fanned under the school's crest: what joining a school gives you. */
+const SCENE_CLASSES = [
+  { colour: 'rose', teacher: 'teacher-b', done: 1 },
+  { colour: 'blue', teacher: 'teacher-a', done: 2 },
+  { colour: 'emerald', teacher: 'teacher-c', done: 0 },
+] as const
+
+function SchoolScene({ school }: { school: DemoSchool }) {
+  return (
+    <span className="sx-home-new-scene" aria-hidden="true">
+      <span className="sx-home-new-crest"><SchoolCrest school={school} size={64} /></span>
+      {SCENE_CLASSES.map((item, index) => {
+        const teacher = getDemoTeacher(item.teacher)
+        return (
+          <span key={item.colour} className="sx-home-new-class" data-slot={index} style={courseColorVars(item.colour)}>
+            <ClassBannerPattern colour={item.colour} className="sx-home-new-class-pattern" />
+            <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={44} className="sx-home-new-class-face" />
+            <span className="sx-home-new-class-dots">
+              {[0, 1, 2].map(dot => <span key={dot} data-done={dot < item.done || undefined} />)}
+            </span>
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+/** Three lessons fanned like cards in a hand: what picking lessons gives you. */
+function LessonStack({ lessons }: { lessons: readonly SiteCourse[] }) {
+  const shown = lessons.slice(0, 3)
+  if (shown.length === 0) {
+    return (
+      <span className="sx-home-new-stack" aria-hidden="true">
+        <span className="sx-home-new-ico"><InteractiveLessonMotif size={72} /></span>
+      </span>
+    )
+  }
+  return (
+    <span className="sx-home-new-stack" data-count={shown.length} aria-hidden="true">
+      {shown.map((course, index) => (
+        <span key={course.id} className="sx-home-new-card sx-home-up-art" data-slot={index} style={courseColorVars(course.cover.hue)}>
+          {hasCourseObject(course.id) ? (
+            <>
+              <CourseGround courseId={course.id} />
+              <CourseObject courseId={course.id} className="sx-home-up-object" />
+            </>
+          ) : (
+            <CourseCover course={siteCourseToHomeItem(course, false)} size="card" showBadgeSlot={false} showProgressLine={false} />
+          )}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/**
+ * A new account with nothing (designer-o.md 3.2): Sema says hello, then the two ways in as big
+ * tiles. Joining a school is the bigger one and is marked Recommended.
+ */
+export function NewAccountStart({
   greeting,
   showSema,
   joinLabel,
+  school,
+  lessons,
   onJoin,
   onPick,
 }: {
   greeting: string
   showSema: boolean
   joinLabel: string
+  school: DemoSchool
+  lessons: readonly SiteCourse[]
   onJoin: () => void
   onPick: () => void
 }) {
   return (
-    <Island className="sx-home-new" data-testid="home-first-step" aria-label="Get started">
+    <section className="sx-home-new" data-testid="home-first-step" aria-labelledby="sx-home-new-title">
       <div className="sx-home-new-head">
         {showSema && (
           <div className="sx-home-new-sema">
             <HomeSema lookingAtStateButton={true} />
           </div>
         )}
-        <h1 className="sx-home-new-title" data-testid="home-greeting">{greeting}</h1>
+        <h1 id="sx-home-new-title" className="sx-home-new-title" data-testid="home-greeting">{greeting}</h1>
       </div>
       <div className="sx-home-new-keys">
         <button type="button" className="sx-key-choice sx-home-new-key is-recommended" data-skip-target="true" data-testid="home-first-step-join" onClick={onJoin}>
-          <span className="sx-home-new-pill">Recommended</span>
-          <span className="sx-home-new-ico" aria-hidden="true"><ClassroomMotif size={40} /></span>
-          <span className="sx-home-new-key-title">{joinLabel}</span>
+          <span className="sx-home-new-art"><SchoolScene school={school} /></span>
+          <span className="sx-home-new-label">
+            <span className="sx-home-new-key-title">{joinLabel}</span>
+            <span className="sx-home-new-pill">Recommended</span>
+          </span>
         </button>
         <button type="button" className="sx-key-choice sx-home-new-key" data-testid="home-first-step-add" onClick={onPick}>
-          <span className="sx-home-new-ico" aria-hidden="true"><InteractiveLessonMotif size={40} /></span>
-          <span className="sx-home-new-key-title">Pick Some Lessons</span>
+          <span className="sx-home-new-art"><LessonStack lessons={lessons} /></span>
+          <span className="sx-home-new-label">
+            <span className="sx-home-new-key-title">Pick Some Lessons</span>
+          </span>
         </button>
       </div>
-    </Island>
+    </section>
   )
 }
 
