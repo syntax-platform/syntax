@@ -74,7 +74,6 @@ import {
   readInstalledExtensions,
 } from '../courses'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
-import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from './site-app-warm'
 
 function mockMatchMedia() {
@@ -110,7 +109,6 @@ beforeEach(() => {
   clerkMock.providerProps.mockClear()
   clerkMock.formProps.mockClear()
   clerkMock.openSignIn.mockClear()
-  resetSignInWindowForTest()
   clerkMock.openUserProfile.mockClear()
   clerkMock.signOut.mockClear()
   window.scrollTo = vi.fn()
@@ -126,7 +124,7 @@ afterEach(() => {
 })
 
 describe('Clerk auth, cloud sync, and account data controls', () => {
-  it('renders signed-out without a Clerk key, shows Sign in, and logs a warning once', () => {
+  it('renders full-screen Sign In Is Not Available Here without a Clerk key and logs a warning once', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     const { rerender } = render(
       <SyntaxAuthProvider publishableKeyOverride="">
@@ -134,16 +132,12 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       </SyntaxAuthProvider>,
     )
 
-    expect(screen.getByTestId('page-profile')).toBeTruthy()
-    // Signed out, Profile is its own page; without a Clerk key (and no demo
-    // on Stable) there is nothing to press, so it says where progress lives.
-    expect(screen.getByTestId('profile-local-only').textContent).toContain('saved on this device')
-    // Without a Clerk key sign-in cannot open, so no Sign in is offered:
-    // not in the top bar's centre, not on Profile.
-    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
-    expect(screen.queryByTestId('profile-sign-in')).toBeNull()
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
+    expect(screen.getByText('Sign In Is Not Available Here')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open the Demo' })).toBeTruthy()
+    expect(screen.queryByTestId('page-profile')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
 
-    // Re-rendering without key should not spam the warning.
     rerender(
       <SyntaxAuthProvider publishableKeyOverride="">
         <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
@@ -154,11 +148,6 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       e => e.level === 'warn' && e.event === 'auth.clerk_unconfigured',
     )
     expect(warnings).toHaveLength(1)
-
-    // Sign in lives on Profile, not in the Menu (map 5).
-    const deskBar = screen.getByTestId('desktop-bar')
-    fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
-    expect(screen.queryByTestId('site-menu-sign-in')).toBeNull()
   })
 
   it('passes shared theme tokens and recovery copy into Clerk while keeping the sign-in action', () => {
@@ -204,24 +193,25 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
         }),
       }),
     }))
-    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
-    fireEvent.click(screen.getByTestId('profile-sign-in'))
-    const win = screen.getByTestId('sign-in-window')
-    expect(within(win).getByTestId('clerk-sign-in-form')).toBeTruthy()
-    expect(document.activeElement).toBe(within(win).getByLabelText('Email Address or Username'))
+    // Signed out with accounts set up, the welcome fills the screen: no frame, no Profile.
+    expect(screen.getByTestId('welcome')).toBeTruthy()
+    expect(screen.queryByTestId('desktop-bar')).toBeNull()
+    expect(screen.queryByTestId('page-profile')).toBeNull()
+    expect(screen.getByTestId('welcome-form')).toBeTruthy()
     expect(clerkMock.openSignIn).not.toHaveBeenCalled()
-    const backdrop = screen.getByTestId('sign-in-window-backdrop')
-    const openedAt = performance.now()
-    fireEvent.mouseDown(backdrop)
-    expect(screen.getByTestId('sign-in-window')).toBeTruthy()
-    vi.spyOn(performance, 'now').mockReturnValue(openedAt + 600)
-    fireEvent.mouseDown(backdrop)
-    expect(screen.queryByTestId('sign-in-window')).toBeNull()
-    vi.spyOn(performance, 'now').mockRestore()
-    fireEvent.click(screen.getByTestId('profile-sign-in'))
-    fireEvent.click(document.querySelector('[data-testid="sign-in-bubble"]')!)
-    expect(screen.queryByTestId('sign-in-demo-tab')).toBeNull()
+    // A first visit opens on Sign Up; Sign In is one press away in the same place.
+    expect(screen.getByTestId('clerk-sign-up-form')).toBeTruthy()
+    fireEvent.click(within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Sign In' }))
+    expect(screen.getByTestId('clerk-sign-in-form')).toBeTruthy()
+    // Clerk returns to this page with only the hash changed, so nothing reloads.
+    const lastForm = clerkMock.formProps.mock.calls.at(-1)!
+    expect(lastForm[0]).toBe('sign-in')
+    expect(lastForm[1]).toMatchObject({ routing: 'hash', fallbackRedirectUrl: expect.stringMatching(/#\/$/) })
+    // On Dev the demo is one press away, and it opens the site.
+    fireEvent.click(screen.getByTestId('welcome-demo'))
     expect(isDemoActive()).toBe(true)
+    expect(screen.queryByTestId('welcome')).toBeNull()
+    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
   })
 
   it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {
@@ -286,7 +276,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     expect(updateMock).toHaveBeenCalledTimes(1)
 
     // The account's buttons are on Profile's Account tab.
-    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
     expect(loc.history?.at(-1)).toBe('/profile/account')
     fireEvent.click(screen.getByTestId('profile-manage-account'))
     expect(clerkMock.openUserProfile).toHaveBeenCalledOnce()
@@ -343,17 +333,19 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     })
     markCourseLessonFinished('keep-progress-course', 'ag-1', 2)
 
-    const loc = memoryLocation({ path: '/settings/extensions', record: true })
+    syncClerkUser({ uid: 'uninstall-user', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
+    const loc = memoryLocation({ path: '/settings/courses', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="">
         <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
       </SyntaxAuthProvider>,
     )
 
+    fireEvent.click(screen.getByTestId('extension-open-keep-progress-course'))
     fireEvent.click(screen.getByTestId('extension-remove-keep-progress-course'))
-    const dialog = screen.getByTestId('extension-remove-dialog')
-    expect(dialog.textContent).toContain('keeps your progress')
-    fireEvent.click(screen.getByTestId('extension-remove-dialog-confirm'))
+    const dialog = screen.getByTestId('extensions-remove-dialog')
+    expect(dialog.textContent).toContain('Your progress stays saved')
+    fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
 
     // Removed from installed extensions, but progress stays intact.
     expect(readInstalledExtensions().some(e => e.id === 'keep-progress-course')).toBe(false)
@@ -403,7 +395,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     await waitFor(() => {
       expect(screen.getByTestId('profile-display-name').textContent).toBe('Alan Turing')
     })
-    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
 
     // Click Delete account data -> confirmation dialog opens; data is NOT deleted yet.
     fireEvent.click(screen.getByTestId('profile-delete-account-data'))
@@ -469,7 +461,7 @@ describe('Account states with Clerk: edge cases', () => {
     vi.useRealTimers()
   })
 
-  it('Clerk script blocked: after the timeout Sign in shows and explains, with Try again', () => {
+  it('Clerk script blocked: after the timeout the welcome explains, with Try Again', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     clerkMock.isLoaded = false
     const loc = memoryLocation({ path: '/profile', record: true })
@@ -482,13 +474,13 @@ describe('Account states with Clerk: edge cases', () => {
       vi.advanceTimersByTime(CLERK_LOAD_TIMEOUT_MS + 50)
     })
     expect(getLogEntries().some(e => e.event === 'auth.clerk_load_failed')).toBe(true)
-    fireEvent.click(screen.getByTestId('profile-sign-in'))
-    expect(screen.getByTestId('sign-in-problem').textContent).toContain("Sign in isn't loading")
-    expect(screen.getByTestId('sign-in-retry')).toBeTruthy()
-    expect(clerkMock.openSignIn).not.toHaveBeenCalled()
+    expect(screen.getByTestId('welcome-problem').textContent).toContain("Sign in isn't loading")
+    expect(screen.getByTestId('welcome-retry')).toBeTruthy()
+    // The demo is never offered off Dev.
+    expect(screen.queryByTestId('welcome-demo')).toBeNull()
   })
 
-  it('signing in with progress on this device: it is kept, joins the account, and the site says so', async () => {
+  it('signing in with progress on this device: it is kept and joins the account with no pop-up', async () => {
     addLocalCourse()
     const update = vi.fn().mockResolvedValue(undefined)
     clerkMock.user = adaUser(update)
@@ -499,10 +491,7 @@ describe('Account states with Clerk: edge cases', () => {
         <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
       </SyntaxAuthProvider>,
     )
-    await waitFor(() => {
-      expect(document.body.textContent).toContain('Your progress on this device is now in your account.')
-    })
-    expect(getLogEntries().some(e => e.event === 'sync.local_joined')).toBe(true)
+    await waitFor(() => expect(getLogEntries().some(e => e.event === 'sync.local_joined')).toBe(true))
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
     await waitFor(() => expect(update).toHaveBeenCalled())
   })
@@ -528,10 +517,14 @@ describe('Account states with Clerk: edge cases', () => {
     expect(document.body.textContent).not.toContain('is now in your account')
   })
 
-  it('signing out with progress on this device keeps it, and says so', async () => {
+  it('signing out returns to the welcome on Sign In and keeps progress on this device', async () => {
     addLocalCourse()
     clerkMock.user = adaUser()
     clerkMock.isSignedIn = true
+    clerkMock.signOut.mockImplementationOnce(async () => {
+      clerkMock.user = null
+      clerkMock.isSignedIn = false
+    })
     const loc = memoryLocation({ path: '/profile/account', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
@@ -541,7 +534,11 @@ describe('Account states with Clerk: edge cases', () => {
     await waitFor(() => expect(screen.getByTestId('profile-sign-out')).toBeTruthy())
     fireEvent.click(screen.getByTestId('profile-sign-out'))
     await waitFor(() => expect(getLogEntries().some(e => e.event === 'auth.sign_out')).toBe(true))
-    expect(document.body.textContent).toContain('Signed out. Your progress stays on this device.')
+    await waitFor(() => expect(screen.getByTestId('welcome')).toBeTruthy())
+    expect(
+      within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Sign In' }).getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(screen.queryByTestId('desktop-bar')).toBeNull()
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
   })
 

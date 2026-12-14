@@ -8,7 +8,7 @@ interface PendingIntent {
 
 export function pathToPhoneTab(path: string | null): PhoneTab | null {
   if (path === '/' || path === '/welcome') return 'home'
-  if (path === '/library') return 'library'
+  if (path === '/library' || path === '/others' || path?.startsWith('/school/')) return 'library'
   if (path === '/profile') return 'profile'
   return null
 }

@@ -1,10 +1,13 @@
+import { getDemoClass, getDemoSchool } from '../v3/demoData'
+
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
-export type MainTab = 'home' | 'library'
+export type MainTab = 'home' | 'library' | 'others' | `school:${string}`
 export type PhoneTab = 'home' | 'library' | 'profile'
-export type SettingsTab = 'settings' | 'extensions' | 'add'
+export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses'
 
 /** Profile's tabs, each at its own address: `/profile` is Overview, the others are `/profile/<tab>`. */
-export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
+/** 'account' is not a tab any more: its address opens Overview with the account window (EXPERIENCE.md 7b). */
+export const PROFILE_TABS = ['overview', 'classes', 'statistics', 'account'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
 /** The Profile tab an address opens, or null when it is not a Profile address. */
@@ -43,6 +46,8 @@ export interface RouteState {
   courseId: string | null
   courseName: string | null
   lessonId: string | null
+  schoolId?: string | null
+  classId?: string | null
   isNotHere: boolean
   showSearchInPhoneTop: boolean
 }
@@ -142,8 +147,77 @@ export function parseSiteRoute(
       courseId: null,
       courseName: null,
       lessonId: null,
+      schoolId: null,
+      classId: null,
       isNotHere: false,
       showSearchInPhoneTop: true,
+    }
+  }
+
+  if (cleanPath === '/others') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'others',
+      screenTitle: 'Others',
+      mainTab: 'others',
+      phoneTab: 'library',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      schoolId: null,
+      classId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: true,
+    }
+  }
+
+  if (cleanPath.startsWith('/school/')) {
+    const rest = cleanPath.slice('/school/'.length)
+    const parts = rest.split('/').filter(Boolean)
+    const schoolId = parts[0] ? safeDecode(parts[0]) : null
+    if (schoolId) {
+      const school = getDemoSchool(schoolId)
+      const schoolName = school?.name ?? defaultResolveCourseName(schoolId)
+      if (parts.length === 1) {
+        return {
+          cleanPath,
+          area: 'main',
+          pageKey: `school:${schoolId}`,
+          screenTitle: schoolName,
+          mainTab: `school:${schoolId}`,
+          phoneTab: 'library',
+          settingsTab: null,
+          courseId: null,
+          courseName: null,
+          lessonId: null,
+          schoolId,
+          classId: null,
+          isNotHere: false,
+          showSearchInPhoneTop: false,
+        }
+      }
+      if (parts[1] === 'class' && parts[2] && parts.length === 3) {
+        const classId = safeDecode(parts[2])
+        const cls = getDemoClass(classId)
+        return {
+          cleanPath,
+          area: 'main',
+          pageKey: `class:${schoolId}:${classId}`,
+          screenTitle: cls?.name ?? defaultResolveCourseName(classId),
+          mainTab: `school:${schoolId}`,
+          phoneTab: 'library',
+          settingsTab: null,
+          courseId: null,
+          courseName: null,
+          lessonId: null,
+          schoolId,
+          classId,
+          isNotHere: false,
+          showSearchInPhoneTop: false,
+        }
+      }
     }
   }
 
@@ -164,49 +238,25 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/settings') {
-    return {
-      cleanPath,
-      area: 'settings',
-      pageKey: 'settings',
-      screenTitle: 'Settings',
-      mainTab: null,
-      phoneTab: 'profile',
-      settingsTab: 'settings',
-      courseId: null,
-      courseName: null,
-      lessonId: null,
-      isNotHere: false,
-      showSearchInPhoneTop: false,
-    }
+  // Settings (EXPERIENCE.md section 9): General, Classes and Courses. The old addresses of
+  // Courses and Tools and of Add open Courses (Add opens its sheet).
+  const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
+    '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
+    '/settings/classes': { tab: 'classes', pageKey: 'settings-classes', title: 'Classes' },
+    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Courses' },
+    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Courses' },
+    '/add': { tab: 'courses', pageKey: 'add', title: 'Add a Course' },
   }
-
-  if (cleanPath === '/settings/extensions') {
+  const section = settingsSections[cleanPath]
+  if (section) {
     return {
       cleanPath,
       area: 'settings',
-      pageKey: 'extensions',
-      screenTitle: 'Courses and Tools',
+      pageKey: section.pageKey,
+      screenTitle: section.title,
       mainTab: null,
       phoneTab: 'profile',
-      settingsTab: 'extensions',
-      courseId: null,
-      courseName: null,
-      lessonId: null,
-      isNotHere: false,
-      showSearchInPhoneTop: false,
-    }
-  }
-
-  if (cleanPath === '/add') {
-    return {
-      cleanPath,
-      area: 'settings',
-      pageKey: 'add',
-      screenTitle: 'Add',
-      mainTab: null,
-      phoneTab: 'profile',
-      settingsTab: 'add',
+      settingsTab: section.tab,
       courseId: null,
       courseName: null,
       lessonId: null,
@@ -396,6 +446,10 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
     }
   } else if (route.cleanPath === '/library') {
     next = { path: '/library', label: 'Library', phoneTab: 'library' }
+  } else if (route.cleanPath === '/others') {
+    next = { path: '/others', label: 'Others', phoneTab: 'library' }
+  } else if (route.schoolId) {
+    next = { path: route.cleanPath, label: route.screenTitle, phoneTab: 'library' }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: route.cleanPath, label: 'Profile', phoneTab: 'profile' }
   } else {
@@ -424,12 +478,16 @@ export function nextCourseOrigin(
   let next: CourseOrigin
   if (route.cleanPath === '/library') {
     next = { path: fullPath, label: 'Library', fromHistory: true }
+  } else if (route.cleanPath === '/others') {
+    next = { path: fullPath, label: 'Others', fromHistory: true }
+  } else if (route.schoolId) {
+    next = { path: fullPath, label: route.screenTitle, fromHistory: true }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
-  } else if (route.cleanPath === '/add') {
-    next = { path: fullPath, label: 'Add', fromHistory: true }
-  } else if (route.cleanPath === '/settings/extensions') {
-    next = { path: fullPath, label: 'Courses and Tools', fromHistory: true }
+  } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
+    next = { path: fullPath, label: 'Courses', fromHistory: true }
+  } else if (route.cleanPath === '/settings/classes') {
+    next = { path: fullPath, label: 'Classes', fromHistory: true }
   } else if (route.cleanPath === '/settings') {
     next = { path: fullPath, label: 'Settings', fromHistory: true }
   } else if (route.cleanPath === '/welcome') {

@@ -1,0 +1,475 @@
+/* ==========================================================================
+   Syntax v3 School Tab, Pockets, Card Carousel & Inside a Class
+   (EXPERIENCE.md section 5, commit 21bd1886)
+   ========================================================================== */
+
+.sx-school-page,
+.sx-class-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* --- Sticky Top School Bar --- */
+.sx-school-bar {
+  position: sticky;
+  top: var(--sx-bar-height);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  background: var(--sx-bg);
+}
+
+.sx-school-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sx-school-title {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-school-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+@media (max-width: 639px) {
+  .sx-school-add-words {
+    display: none;
+  }
+}
+
+/* --- Class shelves: the class, its teacher and its courses as tiles --- */
+.sx-school-class-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sx-class-swatch {
+  width: 8px;
+  align-self: stretch;
+  min-height: 40px;
+  border-radius: 999px;
+  background: var(--cls-light, var(--sx-accent));
+  flex: none;
+}
+
+:root[data-theme='dark'] .sx-class-swatch {
+  background: var(--cls-dark, var(--sx-accent));
+}
+
+.sx-school-class-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.sx-school-class .sx-shelf-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.sx-school-class-pin {
+  flex: none;
+  color: var(--sx-ink-muted);
+}
+
+.sx-school-class-teacher {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-school-class-empty {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-size: 14px;
+}
+
+.sx-school-empty {
+  padding: 40px 20px;
+  border-radius: 22px;
+  border: 2px dashed var(--sx-border);
+  text-align: center;
+}
+
+.sx-school-empty h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.sx-school-empty p {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+/* --- Past Classes shelf --- */
+.sx-past-class-row {
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 12px 14px !important;
+  gap: 12px !important;
+}
+
+.sx-past-class-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-past-class-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sx-past-class-meta {
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+
+/* ==========================================================================
+   Inside a Class (Section 5.2)
+   ========================================================================== */
+.sx-class-header {
+  position: sticky;
+  top: var(--sx-bar-height);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--class-l) 86%, #000000);
+  color: #ffffff;
+  box-shadow: 0 6px 0 color-mix(in oklab, var(--class-l) 46%, #000000);
+}
+
+:root[data-theme='dark'] .sx-class-header {
+  background: color-mix(in oklab, var(--class-l) 52%, #0c0e14);
+  box-shadow: 0 6px 0 color-mix(in oklab, var(--class-l) 26%, #050608);
+}
+
+.sx-class-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sx-class-back-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+}
+
+.sx-class-back-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.sx-class-header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sx-class-title-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sx-class-title {
+  margin: 0;
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.sx-class-standing-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.sx-class-standing-pop {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sx-class-people {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sx-class-teacher-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sx-class-creator {
+  opacity: 0.85;
+  font-size: 13px;
+}
+
+.sx-class-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.sx-class-update-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  display: inline-block;
+}
+
+.sx-class-more-wrap {
+  position: relative;
+}
+
+.sx-class-tabs-row {
+  display: flex;
+  justify-content: center;
+}
+
+.sx-classwork {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Large Next Up 3D button */
+.sx-class-next-up {
+  width: 100%;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 16px 20px !important;
+  gap: 18px !important;
+  border-radius: 22px !important;
+  --choice-depth: 5px;
+}
+
+.sx-class-next-thumb {
+  width: 78px;
+  height: 58px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex: none;
+  border: 1.5px solid var(--sx-border);
+}
+
+.sx-class-next-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-class-next-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sx-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sx-class-next-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sx-class-next-meta {
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-class-next-go {
+  flex: none;
+  color: var(--sx-ink-muted);
+}
+
+.sx-course-pixel-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+/* Stream */
+.sx-class-stream {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-stream-row {
+  width: 100%;
+  justify-content: space-between !important;
+  text-align: left !important;
+  padding: 14px 18px !important;
+}
+
+.sx-stream-text {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sx-stream-when {
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+/* --- Add Class & Edit Class Sheets --- */
+.sx-add-cls-body,
+.sx-edit-cls-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sx-add-cls-top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sx-add-cls-search-step {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-add-cls-schools,
+.sx-add-cls-grades,
+.sx-edit-cls-grades {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sx-add-cls-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-add-cls-circle {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+.sx-edit-cls-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sx-edit-cls-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+}
+
+.sx-edit-cls-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sx-edit-cls-teacher {
+  justify-content: flex-start !important;
+}
+
+/* --- Phone Responsive (390px) --- */
+@media (max-width: 639px) {
+  .sx-school-bar,
+  .sx-class-header {
+    top: 56px;
+  }
+
+  .sx-school-pockets-grid {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .sx-v3-pocket {
+    max-width: 340px;
+    margin: 0 auto;
+  }
+
+  .sx-class-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .sx-class-header-actions {
+    justify-content: flex-end;
+  }
+
+  .sx-class-next-up {
+    padding: 14px !important;
+  }
+}

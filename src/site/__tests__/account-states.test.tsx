@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { resetAccountStoreForTest, setSessionStatus, syncClerkUser } from '../account'
+import { resetAccountStoreForTest, setClerkActive, setSessionStatus, syncClerkUser } from '../account'
 import {
   DEMO_BACKUP_KEY,
   DEMO_FLAG_KEY,
@@ -16,7 +16,6 @@ import {
   signInProblem,
   startDemo,
 } from '../account/accountState'
-import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import {
   areSamplesEnabled,
   getSiteCourses,
@@ -41,13 +40,6 @@ function mockMatchMedia() {
       dispatchEvent: vi.fn(),
     })),
   })
-}
-
-function skipWelcome() {
-  localStorage.setItem(
-    'syntax.site.prefs.v1',
-    JSON.stringify({ onboarding: { status: 'skipped', step: 1, subject: null, goal: null } }),
-  )
 }
 
 function addLocalCourse(finished: number) {
@@ -84,7 +76,6 @@ beforeEach(() => {
   clearLogEntries()
   resetAccountStoreForTest()
   resetAccountStateForTest()
-  resetSignInWindowForTest()
   setAccountChannel('dev')
 })
 
@@ -139,7 +130,8 @@ describe('The account state: three values', () => {
 })
 
 describe('The demo account', () => {
-  it('is only on Dev', () => {
+  it('is refused on Stable when Clerk is active', () => {
+    setClerkActive(true)
     setAccountChannel('stable')
     expect(startDemo('test')).toEqual({ ok: false, reason: 'not-dev' })
     expect(isDemoActive()).toBe(false)
@@ -228,82 +220,40 @@ describe('The demo account', () => {
 })
 
 describe('Pages in each state', () => {
-  it('signed out with nothing saved: Home offers the first lesson of a Syntax course, no days tile, no Your progress', () => {
-    skipWelcome()
+  it('signed out: always shows the full-screen sign-in gate with no app behind it', () => {
     const loc = memoryLocation({ path: '/', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    const home = screen.getByTestId('page-home')
-    expect(home.getAttribute('data-account')).toBe('signed-out')
-    expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome to Syntax')
-    // A visitor can try a lesson straight away, without an account (goal step 4).
-    expect(screen.getByTestId('home-lead')).toBeTruthy()
-    expect(screen.queryByTestId('home-days')).toBeNull()
-    expect(screen.queryByTestId('home-stats-island')).toBeNull()
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
+    expect(screen.queryByTestId('page-home')).toBeNull()
+    expect(screen.queryByTestId('desktop-bar')).toBeNull()
   })
 
-  it('signed out with one lesson finished: the lead shows, still no account tiles', () => {
-    skipWelcome()
-    addLocalCourse(1)
-    const loc = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    expect(screen.getByTestId('home-lead')).toBeTruthy()
-    expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome Back')
-    expect(screen.queryByTestId('home-days')).toBeNull()
-    expect(screen.queryByTestId('home-stats-island')).toBeNull()
-  })
-
-  it('signed in: Home has the days tile and Your progress', () => {
-    skipWelcome()
+  it('signed in with one lesson finished: Home shows Welcome Back, lead, and Your Progress', () => {
     addLocalCourse(1)
     syncClerkUser({ uid: 'u1', displayName: 'Ada Lovelace', firstName: 'Ada', provider: 'clerk' })
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     expect(screen.getByTestId('page-home').getAttribute('data-account')).toBe('signed-in')
     expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome Back, Ada')
-    // The streak is off Home for now (owner, 2026-12-09).
+    expect(screen.getByTestId('home-lead')).toBeTruthy()
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.getByTestId('home-stats-island')).toBeTruthy()
   })
 
-  it('signed out, Profile is its own page: Sign in at the top, grey orbit, no activity, progress or days', async () => {
+  it('signed out on Profile still shows the full-screen sign-in gate (no signed-out Profile page)', () => {
     addLocalCourse(2)
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    const page = await screen.findByTestId('page-profile')
-    expect(page.getAttribute('data-account')).toBe('signed-out')
-    expect(screen.getByTestId('profile-sign-in')).toBeTruthy()
-    expect(screen.getByTestId('profile-sign-in-line').textContent).toBeTruthy()
-    expect(page.querySelector('.sx-profile-hero-orbit[data-grey]')).toBeTruthy()
-    expect(screen.getByTestId('profile-device-summary').textContent).toContain('1 course, 2 lessons finished')
-    expect(screen.queryByTestId('profile-activity-island')).toBeNull()
-    expect(screen.queryByTestId('profile-stats-island')).toBeNull()
-    expect(screen.queryByTestId('profile-streak-value')).toBeNull()
-    expect(page.textContent).not.toMatch(/days in a row/i)
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
+    expect(screen.queryByTestId('page-profile')).toBeNull()
   })
 
-  it('the Sign In window on Dev offers the demo from its bubble; starting it shows the samples and says so', async () => {
-    skipWelcome()
-    const loc = memoryLocation({ path: '/profile' })
+  it('pressing Open the Demo enters the demo and leaving returns to the sign-in screen', () => {
+    const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    expect(within(screen.getByTestId('desktop-bar')).queryByTestId('bar-sign-in')).toBeNull()
-    fireEvent.click(await screen.findByTestId('profile-sign-in'))
-    const win = screen.getByTestId('sign-in-window')
-    expect(document.querySelector('.sx-sw-beam')).toBeTruthy()
-    expect(within(win).getByTestId('sign-in-problem').textContent).toContain("isn't set up here")
-    const seat = document.querySelector('[data-testid="sign-in-bubble"]')
-    expect(seat?.textContent).toContain('Syntax')
-    expect(seat?.textContent).toContain('Dev')
-    expect(seat?.textContent).toContain('Demo')
-    const tabs = within(win).getByTestId('sign-in-tabs')
-    expect(tabs.querySelector('[data-choice="demo"]')).toBeNull()
-    fireEvent.click(seat!)
-    expect(tabs.querySelector('[data-choice="demo"]')).toBeNull()
-    expect(screen.queryByTestId('sign-in-demo-tab')).toBeNull()
+    fireEvent.click(screen.getByTestId('welcome-demo'))
     expect(isDemoActive()).toBe(true)
-    // The notice comes from Sonner, which shows it on the next frame.
-    expect((await screen.findByTestId('site-notice')).textContent).toContain("You're in the demo account")
 
-    // The pancake menu holds no account rows (owner, 2026-12-09); the profile dropdown says it is the demo, with the way out.
     const bar = screen.getByTestId('desktop-bar')
     fireEvent.click(within(bar).getByTestId('site-menu-trigger'))
     expect(screen.queryByTestId('site-menu-account')).toBeNull()
@@ -317,20 +267,18 @@ describe('Pages in each state', () => {
       fireEvent.click(within(bar).getByTestId('profile-menu-sign-out'))
     })
     expect(isDemoActive()).toBe(false)
-    expect(document.querySelector('[data-account="signed-out"]')).toBeTruthy()
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
   })
 
   it('offline on a Clerk build, the dialog says to connect first', () => {
     setSessionStatus('hydrating')
     setAccountOfflineForTest(true)
     expect(getAccountState().signIn).toBe('not-configured')
-    // With Clerk configured, hydrating while offline reads as offline.
     expect(deriveSignIn('hydrating', true, true)).toBe('offline')
     expect(signInProblem('offline')?.title).toBe("You're offline")
   })
 
   it('the old link ?homePreview=forty-samples signs in to the demo on Dev and leaves the URL', () => {
-    skipWelcome()
     window.history.replaceState(null, '', '/?homePreview=forty-samples')
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
@@ -339,15 +287,14 @@ describe('Pages in each state', () => {
     expect(screen.getByTestId('page-home').getAttribute('data-account')).toBe('demo')
   })
 
-  it('the same link on Stable does nothing', () => {
-    skipWelcome()
+  it('the same link on Stable does not auto-start the demo', () => {
     setAccountChannel('stable')
     window.history.replaceState(null, '', '/?homePreview=forty-samples')
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     expect(isDemoActive()).toBe(false)
     expect(window.location.search).toBe('?homePreview=forty-samples')
-    expect(screen.getByTestId('page-home').getAttribute('data-account')).not.toBe('demo')
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     window.history.replaceState(null, '', '/')
   })
 })

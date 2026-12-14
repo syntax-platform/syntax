@@ -40,7 +40,6 @@ export type SearchSettingAction =
   | 'open-settings'
   | 'open-extensions'
   | 'open-add'
-  | 'sign-in'
   | 'sign-out'
   | 'download-backup'
 
@@ -234,7 +233,7 @@ export function buildSettingsEntries({
     },
     {
       id: 'setting-open-extensions',
-      label: 'Open Courses and Tools',
+      label: 'Open Your Courses',
       keywords: 'extensions tools manage courses repair',
       icon: 'extensions',
       action: 'open-extensions',
@@ -246,21 +245,18 @@ export function buildSettingsEntries({
       icon: 'add',
       action: 'open-add',
     },
-    isSignedIn
-      ? {
-          id: 'setting-sign-out',
-          label: 'Sign Out',
-          keywords: 'sign out log out logout account profile',
-          icon: 'account',
-          action: 'sign-out',
-        }
-      : {
-          id: 'setting-sign-in',
-          label: 'Sign In',
-          keywords: 'sign in log in login account profile',
-          icon: 'account',
-          action: 'sign-in',
-        },
+    // Signing in happens only on the welcome (DECISIONS N87), so Search offers only Sign Out.
+    ...(isSignedIn
+      ? [
+          {
+            id: 'setting-sign-out',
+            label: 'Sign Out',
+            keywords: 'sign out log out logout account profile',
+            icon: 'account',
+            action: 'sign-out',
+          } as const,
+        ]
+      : []),
     {
       id: 'setting-backup',
       label: 'Download a Backup',

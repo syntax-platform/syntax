@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { SiteApp } from './site-app-warm'
 import { installSiteExtension } from '../courses'
 import { LibraryStrip } from '../library/LibraryStrip'
@@ -190,18 +191,20 @@ describe('BF2 B18: turned-off extension visual state and Off label', () => {
       quietLine: 'Interactive physics course.',
     })
 
-    const loc = memoryLocation({ path: '/settings/extensions' })
+    const loc = memoryLocation({ path: '/settings/courses' })
+    syncClerkUser({ uid: 'u-bf2', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
 
     expect(screen.queryByTestId('extension-off-label-small-machines')).toBeNull()
 
+    fireEvent.click(screen.getByTestId('extension-open-small-machines'))
     fireEvent.click(screen.getByTestId('extension-toggle-small-machines'))
-    const row = screen.getByTestId('extension-row-small-machines')
-    expect(row.getAttribute('data-extension-enabled')).toBe('false')
+    expect(screen.getByTestId('extension-open-small-machines-value').textContent).toBe('Off')
     expect(screen.getByTestId('extension-off-label-small-machines').textContent).toBe('Off')
 
     fireEvent.click(screen.getByTestId('extension-toggle-small-machines'))
     expect(screen.queryByTestId('extension-off-label-small-machines')).toBeNull()
+    resetAccountStoreForTest()
   })
 })
 

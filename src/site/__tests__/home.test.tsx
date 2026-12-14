@@ -79,8 +79,10 @@ describe('Home lead and course navigation', () => {
     const fixture: HomeStateFixture = {
       firstName: 'Ada',
       signedIn: true,
-      courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-      tryNext: SAMPLE_TRY_NEXT_COURSES,
+      courses: [
+        ...SAMPLE_COURSES_THREE_IN_PROGRESS.slice(0, 1),
+        { ...SAMPLE_COURSES_THREE_IN_PROGRESS[1]!, completedLessons: 0, hasOpenedLesson: false },
+      ],
       todayKey: FIXED_PREVIEW_TODAY,
     }
 
@@ -101,9 +103,7 @@ describe('Home lead and course navigation', () => {
     expect(onNavigate).toHaveBeenCalledWith('/course/sample-boolean-circuits/lesson/is-one-enough')
 
     const secondCard = screen.getByTestId('course-card-sample-patterns-in-sound')
-    expect(secondCard.getAttribute('aria-label')).toBe(
-      'Patterns in Sound. 2 of 4 lessons finished.',
-    )
+    expect(secondCard.getAttribute('aria-label')).toBe('Patterns in Sound. Not started.')
     fireEvent.click(secondCard)
     expect(onNavigate).toHaveBeenCalledWith('/course/sample-patterns-in-sound')
   })
@@ -166,7 +166,8 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByTestId('home-lead-pos').textContent).toMatch(/^Lesson \d+ of \d+$/)
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(screen.queryByTestId('home-also-in-progress')).toBeNull()
-    expect(screen.getByTestId('home-try-next')).toBeTruthy()
+    // v3: Try Next is never filled with courses you do not have (EXPERIENCE.md section 7).
+    expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
   it('renders signed in on a fresh device with Start and does not repeat the lead in Not started', () => {
@@ -257,16 +258,16 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    // One row: what is under way first, then what is waiting, and the way to all of them.
-    const row = screen.getByTestId('home-next-up')
+    // One row, Try Next: installed courses not started yet, capped at five, and the way to all of them.
+    const row = screen.getByTestId('home-try-next')
     const names = [...row.querySelectorAll('.sx-course-card-name')].map(el => el.textContent)
     expect(names).toHaveLength(5)
-    expect(names.every(name => name?.startsWith('In Progress'))).toBe(true)
-    expect(screen.getByTestId('home-next-up-see-all').getAttribute('aria-label')).toBe('See all your courses')
+    expect(names.every(name => name?.startsWith('Waiting'))).toBe(true)
+    expect(screen.getByTestId('home-try-next-see-all').getAttribute('aria-label')).toBe('See all your courses')
     expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 
-  it('renders every course finished with Try next', () => {
+  it('renders every course finished with one way to add another, and no offered courses', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -282,32 +283,9 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByText("You've finished every course in your Library")).toBeTruthy()
-    expect(screen.getByText('Pick another below, or add one.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Add a Course' })).toBeTruthy()
-    expect(screen.getByTestId('home-try-next')).toBeTruthy()
-  })
-
-  it('renders every course finished when nothing can be offered', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          offline: true,
-          courses: [makeCourse({ id: 'done-1', name: 'Done', completedLessons: 8, totalLessons: 8 })],
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-        }}
-      />,
-    )
-
-    expect(screen.getByText("You've finished every course in your Library")).toBeTruthy()
-    expect(screen.getByText('Any of them can be done again from your Library.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open Your Library' })).toBeTruthy()
+    expect(screen.getByText("You've Finished Every Course You Have")).toBeTruthy()
+    expect(screen.getByText('Any of them can be done again, or add a new one.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add a Course' })).toBeTruthy()
     expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
@@ -327,7 +305,13 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
+    // A new account sees one required first step, and nothing else (EXPERIENCE.md 4.2).
+    expect(screen.queryByTestId('home-lead')).toBeNull()
+    expect(screen.getByTestId('home-first-step')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add a Course' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Join Your School' })).toBeTruthy()
+    expect(screen.queryByTestId('home-try-next')).toBeNull()
+    expect(screen.queryByTestId('home-stats-island')).toBeNull()
   })
 
   it('renders loading shapes with spoken status and transitions to failure after 8 seconds', () => {
@@ -385,6 +369,8 @@ describe('Home Section 7 states render exact required words', () => {
             makeCourse({
               id: 'healthy-second',
               name: 'Patterns in Sound',
+              completedLessons: 0,
+              hasOpenedLesson: false,
               lastOpenedAt: 2000,
             }),
           ],
@@ -456,6 +442,8 @@ describe('Home Section 7 states render exact required words', () => {
               id: 'cloud-only',
               name: 'Cloud Course',
               needsConnection: true,
+              completedLessons: 0,
+              hasOpenedLesson: false,
               lastOpenedAt: 5000,
             }),
             makeCourse({
@@ -478,7 +466,8 @@ describe('Home Section 7 states render exact required words', () => {
     const cloudCard = screen.getByTestId('course-card-cloud-only')
     expect(cloudCard.getAttribute('aria-disabled')).toBe('true')
     expect(cloudCard.textContent).toContain('Needs a connection')
-    expect(screen.queryByTestId('home-try-next')).toBeNull()
+    // The waiting course stays in Try Next, quietly unavailable; nothing is offered from outside.
+    expect(screen.getByTestId('home-try-next').contains(cloudCard)).toBe(true)
 
     rerender(
       <HomePage
