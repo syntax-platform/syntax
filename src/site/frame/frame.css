@@ -1534,3 +1534,27 @@
   .sx-site-dropdown.is-look-b .sx-menu-item { transition: none; }
 }
 .sx-site-dropdown.is-look-b .sx-site-menu-switch-row { padding-inline-end: 6px; }
+
+/* Create reads like the rows under it again, as it did before it became a key (#425): the same 16 icon, the same
+   type and the same left edge, so only its raised side and the AI marks set it apart. */
+.sx-site-dropdown .sx-create-menu-key.sx-create-menu-key > .sx-key-face {
+  padding-left: 10px;
+}
+.sx-site-dropdown .sx-create-menu-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+}
+.sx-site-dropdown .sx-create-menu-word > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--sx-ink-muted);
+}
+.sx-site-dropdown .sx-create-menu-ais > img {
+  width: 20px;
+  height: 20px;
+}

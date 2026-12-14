@@ -1,4 +1,5 @@
 import '@fontsource-variable/bricolage-grotesque/wght.css'
+import { Sparkles } from 'lucide-react'
 import { Key } from '../ui/key'
 import { AI_CHOICES } from './ai'
 import './create.css'
@@ -19,7 +20,10 @@ export function CreateMenuKey({ onOpen }: { onOpen: () => void }) {
       data-testid="menu-create"
       onClick={onOpen}
     >
-      <span className="sx-create-menu-word">Create</span>
+      <span className="sx-create-menu-word">
+        <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
+        Create
+      </span>
       <span className="sx-create-menu-ais" aria-hidden="true">
         {AI_CHOICES.map(choice => (
           <img key={choice.id} src={choice.mark} alt="" width={24} height={24} draggable={false} />
