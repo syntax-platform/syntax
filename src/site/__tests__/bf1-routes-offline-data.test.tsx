@@ -8,7 +8,6 @@ import {
 } from '../courses'
 import { DEFAULT_SETTINGS_ORIGIN } from '../frame/routeState'
 import { lazyPage } from '../lazyPage'
-import { LibraryPage } from '../library/LibraryPage'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { registerOfflineShell } from '../core/offline/registerSw'
 import { generateServiceWorkerSource, SW_CACHE_PREFIX } from '../core/offline/swGenerator'
@@ -357,20 +356,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(readRecentSearches()).toEqual([])
   })
 
-  it('B31: Library subject filter persists in the URL so remounting or pressing Back restores it', () => {
+  it('B31: Library subject filter persists in the URL so remounting or pressing Back restores it', async () => {
     const loc = memoryLocation({ path: '/library', searchPath: 'subject=Math' })
-    render(
-      <LibraryPage
-        searchValue=""
-        onSearchChange={() => {}}
-        onNavigate={() => {}}
-        onSearchAllOfSyntax={() => {}}
-        samplesOverride={true}
-      />,
-    )
-    // With wouter memoryLocation via SiteApp:
-    cleanup()
-
     render(
       <SiteApp
         channelOverride="dev"
@@ -380,8 +367,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
-    const countText = screen.getByTestId('library-count').textContent ?? ''
-    expect(countText).toContain(' of ')
+    expect(await screen.findByRole('button', { name: /^Filter and order: Math,/ })).toBeTruthy()
   })
 
   it('B32 (map 5): #/add deep link marks Profile in the Dock, as no tab led there, with the Back to Home header', async () => {

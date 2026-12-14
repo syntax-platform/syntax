@@ -11,6 +11,8 @@ import { SettingsTabs } from './SettingsTabs'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreatePhoneBar } from '../create/CreateBar'
 import { pathToPhoneTab, useTabIntent } from './tabIntent'
+import { isSecondTabPath, secondTab } from '../library/place'
+import { useHasClasses } from '../library/shelfData'
 
 export interface PhoneTopBarProps {
   route: RouteState
@@ -75,7 +77,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     !route.isNotHere &&
     (route.cleanPath === '/' ||
       route.cleanPath === '/welcome' ||
-      route.cleanPath === '/library' ||
+      isSecondTabPath(route.cleanPath) ||
       profileTabOf(route.cleanPath) !== null)
 
   const isSettingsArea = route.area === 'settings'
@@ -92,7 +94,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
       : { path: '/', label: 'Home' }
 
   const searchMode =
-    route.cleanPath === '/library'
+    route.cleanPath === '/library' || route.cleanPath.startsWith('/library/')
       ? 'library'
       : isAdd
         ? 'add'
@@ -223,6 +225,8 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
+  const second = secondTab(useHasClasses())
+  const tabs = PHONE_TABS.map(tab => (tab.id === 'library' ? { ...tab, label: second.label, path: second.path } : tab))
 
   // Enable the pill's CSS transform transition only after the first paint so
   // landing directly on /library or /profile never slides in from index 0.
@@ -274,7 +278,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
               style={{ '--sx-pill-index': activeIndex } as CSSProperties}
             />
           )}
-          {PHONE_TABS.map(({ id, label, path, Icon }) => {
+          {tabs.map(({ id, label, path, Icon }) => {
             const active = activePhoneTab === id
             return (
               <a
