@@ -1,22 +1,25 @@
 import { useEffect, useRef } from 'react'
 import { m, useReducedMotion } from 'framer-motion'
+import { Check } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { playSound } from '../core/sound'
 import { Sema } from '../sema/Sema'
-import type { DemoSchool } from '../v3/demoData'
+import type { DemoClass, DemoSchool } from '../v3/demoData'
 import { SchoolCrest } from '../v3/TeacherAvatar'
 
 /**
- * The circle join (EXPERIENCE.md section 4.1, step 3):
- * the school's mark grows into a ring that closes around Sema with a soft click,
- * then advances cleanly.
+ * The circle join (AGREED.md section 1, designer-o.md 2.2):
+ * the school's shield crest grows into a ring that closes around Sema with a soft click,
+ * with no town subtext, then advances cleanly. Tap anywhere to advance immediately.
  */
 export function CircleJoin({
   school,
+  joinedClass,
   showSema = true,
   onDone,
 }: {
   school: DemoSchool
+  joinedClass?: DemoClass | null
   showSema?: boolean
   onDone: () => void
 }) {
@@ -28,13 +31,13 @@ export function CircleJoin({
   useEffect(() => {
     const clickTimer = window.setTimeout(() => {
       playSound('correct')
-    }, reduced ? 0 : 540)
+    }, reduced ? 0 : 480)
 
     const finishTimer = window.setTimeout(() => {
       if (doneRef.current) return
       doneRef.current = true
       onDoneRef.current()
-    }, reduced ? 420 : 2100)
+    }, reduced ? 420 : 1450)
 
     return () => {
       window.clearTimeout(clickTimer)
@@ -43,6 +46,7 @@ export function CircleJoin({
   }, [reduced, school.id])
 
   const pair = COURSE_HUE_LINE_COLORS[school.colour]
+  const clsPair = joinedClass ? COURSE_HUE_LINE_COLORS[joinedClass.colour] : null
 
   return (
     <div
@@ -68,29 +72,29 @@ export function CircleJoin({
             className="sx-cj-ring-arc"
             initial={reduced ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0.4 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: reduced ? 0 : 0.72, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: reduced ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
           />
         </svg>
 
         <m.div
           className="sx-cj-crest-badge"
-          initial={reduced ? { scale: 1, y: 0 } : { scale: 1.5, y: 48, opacity: 0 }}
+          initial={reduced ? { scale: 1, y: 0 } : { scale: 1.45, y: 44, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
-          transition={{ duration: reduced ? 0 : 0.62, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: reduced ? 0 : 0.54, ease: [0.22, 1, 0.36, 1] }}
         >
-          <SchoolCrest school={school} size={28} />
+          <SchoolCrest school={school} size={32} />
         </m.div>
 
         <m.div
           className="sx-cj-sema"
           initial={reduced ? false : { scale: 0.88 }}
           animate={{ scale: [0.88, 1.08, 1] }}
-          transition={{ duration: reduced ? 0 : 0.72, delay: reduced ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: reduced ? 0 : 0.65, delay: reduced ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
         >
           {showSema ? (
             <Sema
               variant="full"
-              size={136}
+              size={132}
               state="celebrate"
               expression="excited"
               shape="classic"
@@ -111,10 +115,31 @@ export function CircleJoin({
         className="sx-cj-words"
         initial={reduced ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduced ? 0 : 0.38, delay: reduced ? 0 : 0.28 }}
+        transition={{ duration: reduced ? 0 : 0.34, delay: reduced ? 0 : 0.22 }}
       >
-        <h2 className="sx-ob-title">{school.name}</h2>
-        <p className="sx-ob-sub">{school.town}</p>
+        <div className="sx-cj-title-row">
+          <h2 className="sx-ob-title">{school.name}</h2>
+          <span className="sx-ob-official-check" aria-label="Official School">
+            <Check size={14} strokeWidth={3} aria-hidden="true" />
+          </span>
+        </div>
+
+        {joinedClass && clsPair && (
+          <m.div
+            className="sx-cj-class-stamp"
+            style={{
+              ['--cls-light' as string]: clsPair.light,
+              ['--cls-dark' as string]: clsPair.dark,
+            }}
+            initial={reduced ? false : { opacity: 0, scale: 0.85, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: reduced ? 0 : 0.36, delay: reduced ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <span className="sx-cj-class-dot" aria-hidden="true" />
+            <span>{joinedClass.name}</span>
+            <span className="sx-cj-class-code">{joinedClass.code}</span>
+          </m.div>
+        )}
       </m.div>
     </div>
   )

@@ -88,8 +88,8 @@ export function OfficialSeal({
       className={className ? `sx-official-seal ${className}` : 'sx-official-seal'}
     >
       <defs>
-        <path id={topArcId} d="M 18,60 A 42,42 0 1,1 102,60" />
-        <path id={botArcId} d="M 102,60 A 42,42 0 1,1 18,60" />
+        <path id={topArcId} d="M 19,60 A 41,41 0 0,1 101,60" />
+        <path id={botArcId} d="M 14,60 A 46,46 0 0,0 106,60" />
       </defs>
       {/* Outer stamp border */}
       <circle cx="60" cy="60" r="56" fill="#1D5FD6" stroke="#133D91" strokeWidth="3" />

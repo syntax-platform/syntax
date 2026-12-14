@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SignIn, SignUp, useUser } from '@clerk/react'
-import { RefreshCw } from 'lucide-react'
+import { Check, RefreshCw } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { clerkEmbedAppearance } from '../core/auth/clerkTheme'
 import { DEVICE_OWNER_KEY } from '../core/auth/clerkAuth'
@@ -15,6 +15,8 @@ import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 import { WelcomeStage } from './WelcomeStage'
 import type { WelcomeSemaMove } from './WelcomeSema'
 import { getStudentState } from '../v3/studentStore'
+import { describeArrivalStrip, type ArrivalStripInfo } from '../onboarding/arrivalLink'
+import { SchoolCrest, TeacherAvatar } from '../v3/TeacherAvatar'
 
 /**
  * Full-screen Sign-In gate (EXPERIENCE.md section 3).
@@ -99,6 +101,11 @@ function WelcomeGateUnavailable({ channelLabel }: { channelLabel: string | null 
     return () => releaseWelcome()
   }, [])
 
+  const arrivalStrip = useMemo(
+    () => describeArrivalStrip(arrival?.route ?? readReturnRoute()),
+    [arrival],
+  )
+
   return (
     <WelcomeStage
       move={move}
@@ -115,11 +122,45 @@ function WelcomeGateUnavailable({ channelLabel }: { channelLabel: string | null 
         }
       }}
     >
+      {arrivalStrip && <ArrivalContextStrip info={arrivalStrip} />}
       <div className="sx-wel-problem" role="alert" data-testid="welcome-not-available">
         <h2 className="sx-wel-problem-title">{problem.title}</h2>
         <p className="sx-wel-problem-body">{problem.body}</p>
       </div>
     </WelcomeStage>
+  )
+}
+
+function ArrivalContextStrip({ info }: { info: ArrivalStripInfo }) {
+  if (info.kind === 'class-link') {
+    return (
+      <div className="sx-wel-arrival-strip" data-testid="welcome-arrival-strip">
+        <SchoolCrest school={info.school} size={24} />
+        <span className="sx-wel-arrival-label">
+          {info.cls.name} · {info.teacher.name}
+        </span>
+        <span className="sx-wel-arrival-code">{info.cls.code}</span>
+      </div>
+    )
+  }
+  if (info.kind === 'school') {
+    return (
+      <div className="sx-wel-arrival-strip" data-testid="welcome-arrival-strip">
+        <SchoolCrest school={info.school} size={24} />
+        <span className="sx-wel-arrival-label">{info.school.name}</span>
+        <span className="sx-wel-arrival-check" aria-label="Official School">
+          <Check size={11} strokeWidth={3} aria-hidden="true" />
+        </span>
+      </div>
+    )
+  }
+  return (
+    <div className="sx-wel-arrival-strip" data-testid="welcome-arrival-strip">
+      <TeacherAvatar avatar={info.friend.avatar} name={info.friend.name} size={28} />
+      <span className="sx-wel-arrival-label">
+        {info.friend.name} sent you {info.lessonTitle}
+      </span>
+    </div>
   )
 }
 
@@ -269,6 +310,11 @@ function WelcomeGateClerk({
     })
   }, [problemKind])
 
+  const arrivalStrip = useMemo(
+    () => describeArrivalStrip(arrival?.route ?? readReturnRoute()),
+    [arrival],
+  )
+
   return (
     <WelcomeStage
       move={move}
@@ -283,6 +329,7 @@ function WelcomeGateClerk({
       }}
     >
       <div ref={formRef} className="sx-wel-account">
+        {arrivalStrip && <ArrivalContextStrip info={arrivalStrip} />}
         <CapsuleControl
           className="sx-wel-tabs"
           choices={TABS}

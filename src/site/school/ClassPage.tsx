@@ -96,6 +96,7 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
 
   const initialTab: ClassViewTab =
     new URLSearchParams(searchString).get('tab') === 'classwork' ? 'classwork' : 'stream'
+  const highlightLatest = new URLSearchParams(searchString).get('highlight') === 'latest'
   const [tab, setTab] = useState<ClassViewTab>(initialTab)
 
   useEffect(() => {
@@ -389,7 +390,7 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
 
       {tab === 'stream' ? (
         <section className="sx-stream-feed" aria-label="Class Stream" data-testid="class-stream">
-          {cls.stream.map(post => {
+          {cls.stream.map((post, postIdx) => {
             const author = getDemoTeacher(post.authorId ?? cls.teacherId)
             const rawAttachments =
               post.attachments && post.attachments.length > 0
@@ -410,7 +411,7 @@ export function ClassPage({ schoolId, classId, onNavigate, onNotice }: ClassPage
             return (
               <article
                 key={post.id}
-                className={`sx-stream-post${allDone ? ' is-all-done' : ''}`}
+                className={`sx-stream-post${allDone ? ' is-all-done' : ''}${highlightLatest && postIdx === 0 ? ' is-highlighted' : ''}`}
                 data-testid={`stream-post-${post.id}`}
               >
                 <div className="sx-stream-post-head">

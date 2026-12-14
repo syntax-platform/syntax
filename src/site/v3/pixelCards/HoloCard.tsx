@@ -332,6 +332,7 @@ export function HoloCard({
     }
     if (!el) return
     const from = flipValRef.current
+    el.style.setProperty('--flip', `${from.toFixed(1)}deg`)
     if (Math.abs(target - from) < 0.05) {
       flipValRef.current = target
       el.style.setProperty('--flip', `${target.toFixed(1)}deg`)
@@ -513,7 +514,6 @@ export function HoloCard({
         {
           ['--course-l' as string]: colorPair.light,
           ['--course-d' as string]: colorPair.dark,
-          ['--flip' as string]: flipped ? '180deg' : '0deg',
         } as CSSProperties
       }
       onPointerMove={onPointerMove}

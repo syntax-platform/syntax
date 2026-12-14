@@ -96,95 +96,102 @@ export const DEV_PRESETS: readonly DevPreset[] = [
   {
     id: 'onboarding-general',
     group: 'onboarding-paths',
-    label: 'Onboarding: General',
-    shortLabel: 'Onboarding',
-    description: 'Start the general onboarding flow from Scene 1.',
+    label: 'Onboarding: Plain Visit',
+    shortLabel: 'Plain Visit',
+    description: 'Start plain-visit onboarding on the unit circle.',
+  },
+  {
+    id: 'onboarding-class-link',
+    group: 'onboarding-paths',
+    label: "Onboarding: Teacher's Class Link",
+    shortLabel: 'Class Link',
+    description: 'Arrive via #/join/study-academy/ea-math-10.',
   },
   {
     id: 'onboarding-school',
     group: 'onboarding-paths',
-    label: 'Onboarding: School Link',
+    label: 'Onboarding: School-Wide Link',
     shortLabel: 'School Link',
     description: 'Arrive via #/join/study-academy.',
   },
   {
     id: 'onboarding-friend',
     group: 'onboarding-paths',
-    label: 'Onboarding: Friend Link',
+    label: "Onboarding: Friend's Link",
     shortLabel: 'Friend Link',
     description: 'Arrive via #/invite/friend-a.',
+  },
+  {
+    id: 'onboarding-expired',
+    group: 'onboarding-paths',
+    label: 'Onboarding: Expired Link',
+    shortLabel: 'Expired Link',
+    description: 'Expired invite recovery screen (#/invite/expired).',
   },
 
   // Onboarding Steps directly
   {
     id: 'onboarding-step-scene-1',
     group: 'onboarding-steps',
-    label: '1. Welcome Scene 1 (Graph)',
-    shortLabel: 'Scene 1',
-    description: 'Move It and See draggable graph.',
+    label: '1. Unit Circle: Drag to 30°',
+    shortLabel: 'Drag to 30°',
+    description: 'Unit circle welcome beat 1 on LessonGraph physics.',
   },
   {
     id: 'onboarding-step-scene-2',
     group: 'onboarding-steps',
-    label: '2. Welcome Scene 2 (Question)',
-    shortLabel: 'Scene 2',
-    description: 'Work It Out Yourself interactive check.',
+    label: '2. Unit Circle: Find 150°',
+    shortLabel: 'Find 150°',
+    description: 'Unit circle welcome beat 2 thinking check.',
   },
   {
     id: 'onboarding-step-scene-3',
     group: 'onboarding-steps',
-    label: '3. Welcome Scene 3 (Card)',
-    shortLabel: 'Scene 3',
-    description: 'Earn Your Cards pixel collector card.',
-  },
-  {
-    id: 'onboarding-step-mode',
-    group: 'onboarding-steps',
-    label: '4. How Do You Want to Learn',
-    shortLabel: 'Choose Mode',
-    description: 'With My School vs On My Own mode picker.',
+    label: '3. Earn the Card',
+    shortLabel: 'Earn Card',
+    description: 'Two-sided Unit Circle collector card flip.',
   },
   {
     id: 'onboarding-step-school-search',
     group: 'onboarding-steps',
-    label: '5. Join Your School',
+    label: '4. Find Your School',
     shortLabel: 'Find School',
-    description: 'Search and pick your school.',
+    description: 'Recommended school search tile and On My Own key.',
   },
   {
     id: 'onboarding-step-circle-join',
     group: 'onboarding-steps',
-    label: '6. Circle Join',
+    label: '5. Circle Join',
     shortLabel: 'Circle Join',
-    description: 'School mark circle animation around Sema.',
+    description: 'School crest ring closing around Sema.',
   },
   {
     id: 'onboarding-step-grade',
     group: 'onboarding-steps',
-    label: '7. Your Grade',
+    label: '6. Your Grade',
     shortLabel: 'Grade',
     description: 'Pick your grade at Study Academy.',
   },
   {
     id: 'onboarding-step-classes',
     group: 'onboarding-steps',
-    label: '8. Your Classes',
+    label: '7. Your Classes',
     shortLabel: 'Classes',
-    description: 'Tick your Study Academy classes.',
+    description: 'Bright class cards with 56 px teacher faces, nothing preselected.',
   },
   {
     id: 'onboarding-step-starters',
     group: 'onboarding-steps',
-    label: '9. Starter Lessons',
+    label: '8. Pick a Few Lessons (On My Own)',
     shortLabel: 'Starters',
-    description: 'Start with a few starter lessons or skip.',
+    description: 'Three starter lessons (Unit Circle first, none preselected).',
   },
   {
     id: 'onboarding-step-all-set',
     group: 'onboarding-steps',
-    label: '10. All Set',
-    shortLabel: 'All Set',
-    description: 'Final confirmation with animated tab bar.',
+    label: '9. Official Ending',
+    shortLabel: 'Ending',
+    description: 'Official seal stamp and live tab bar assembly.',
   },
 
   // Home and Modes
@@ -607,6 +614,11 @@ function prepPreset(presetId: string): string | null {
       setStudentStateDirect(ONBOARDING_STUDENT)
       target = '/welcome'
       break
+    case 'onboarding-class-link':
+      setDevEmptyCoursesFlag(false)
+      setStudentStateDirect(ONBOARDING_STUDENT)
+      target = '/join/study-academy/ea-math-10'
+      break
     case 'onboarding-school':
       setDevEmptyCoursesFlag(false)
       setStudentStateDirect(ONBOARDING_STUDENT)
@@ -617,10 +629,14 @@ function prepPreset(presetId: string): string | null {
       setStudentStateDirect(ONBOARDING_STUDENT)
       target = '/invite/friend-a'
       break
+    case 'onboarding-expired':
+      setDevEmptyCoursesFlag(false)
+      setStudentStateDirect(ONBOARDING_STUDENT)
+      target = '/invite/expired'
+      break
     case 'onboarding-step-scene-1':
     case 'onboarding-step-scene-2':
     case 'onboarding-step-scene-3':
-    case 'onboarding-step-mode':
     case 'onboarding-step-school-search':
     case 'onboarding-step-circle-join':
     case 'onboarding-step-grade':
