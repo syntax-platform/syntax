@@ -25,6 +25,7 @@ import {
 } from '../courses'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { SiteApp } from './site-app-warm'
+import { switchDevState } from './dev-states-util'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -248,12 +249,11 @@ describe('Pages in each state', () => {
     expect(screen.queryByTestId('page-profile')).toBeNull()
   })
 
-  it('switching into Home with Lessons from Dev States enters the demo and leaving returns to the sign-in screen', () => {
+  it('switching into Home with Lessons from Dev States enters the demo and leaving returns to the sign-in screen', async () => {
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     expect(screen.queryByTestId('welcome-demo')).toBeNull()
-    fireEvent.click(screen.getByTestId('dev-states-trigger'))
-    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
+    await switchDevState('home-with-lessons')
     expect(isDemoActive()).toBe(true)
 
     const bar = screen.getByTestId('desktop-bar')

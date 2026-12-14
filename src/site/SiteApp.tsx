@@ -16,7 +16,7 @@ import {
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
 import { AgentationHost } from './core/dev/AgentationHost'
-import { closeDevAccolades, useDevStateSnapshot } from './core/dev/devStateStore'
+import { applyPendingDevState, closeDevAccolades, useDevStateSnapshot } from './core/dev/devStateStore'
 import { shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
 import { getDemoSchool, RENAMED_SCHOOL_IDS } from './v3/demoData'
@@ -1204,6 +1204,8 @@ export function SiteApp({
     if (typeof window === 'undefined') return null
     // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
     if (!routerHook) {
+      // A state picked in the States panel (Dev only) is set up here, before anything draws.
+      applyPendingDevState(channel)
       const entered = applyEntryAfterLoad()
       if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
     }

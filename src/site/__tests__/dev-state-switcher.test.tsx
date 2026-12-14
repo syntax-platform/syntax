@@ -1,14 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest } from '../account/accountState'
 import { resetSiteExtensionsForTest } from '../courses'
-import { resetDevStateStoreForTest, isDevStatesEnabled } from '../core/dev/devStateStore'
+import { DevStatePanel } from '../core/dev/DevStatePanel'
+import { ensureStatesButton, syncAgentationTabStops } from '../core/dev/AgentationOverlay'
+import {
+  DEV_PENDING_STATE_KEY,
+  applyPendingDevState,
+  getDevStateSnapshot,
+  isDevStatesEnabled,
+  resetDevStateStoreForTest,
+  saveCustomDevState,
+  setDevStateReloadForTest,
+} from '../core/dev/devStateStore'
+import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { resetStudentStoreForTest, getStudentState } from '../v3/studentStore'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { SiteApp } from './site-app-warm'
+import { switchDevState } from './dev-states-util'
 
 function wrap(node: React.ReactNode) {
   return (
@@ -18,38 +30,41 @@ function wrap(node: React.ReactNode) {
   )
 }
 
-function openStatesAndClick(presetTestId: string) {
-  fireEvent.click(screen.getByTestId('dev-states-trigger'))
-  fireEvent.click(screen.getByTestId(presetTestId))
+/** Switches like the panel does, then opens the site fresh where it would land. */
+async function switchAndOpen(id: string) {
+  const target = await switchDevState(id)
+  expect(target).not.toBeNull()
+  cleanup()
+  const loc = memoryLocation({ path: target! })
+  render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
+  return target!
 }
 
-describe('Dev State Switcher (States panel)', () => {
+function resetAll() {
+  localStorage.clear()
+  sessionStorage.clear()
+  resetDevStateStoreForTest()
+  resetDevStatesMenuForTest()
+  resetStudentStoreForTest()
+  resetSiteExtensionsForTest()
+  resetAccountStoreForTest()
+  resetAccountStateForTest()
+  resetWelcomeHoldForTest()
+}
+
+describe('States (inside the Agentation toolbar)', () => {
   beforeEach(() => {
-    localStorage.clear()
-    sessionStorage.clear()
-    resetDevStateStoreForTest()
-    resetStudentStoreForTest()
-    resetSiteExtensionsForTest()
-    resetAccountStoreForTest()
-    resetAccountStateForTest()
-    resetWelcomeHoldForTest()
+    resetAll()
     window.scrollTo = () => {}
   })
 
   afterEach(() => {
     cleanup()
     if (isDemoActive()) leaveDemo('test')
-    localStorage.clear()
-    sessionStorage.clear()
-    resetDevStateStoreForTest()
-    resetStudentStoreForTest()
-    resetSiteExtensionsForTest()
-    resetAccountStoreForTest()
-    resetAccountStateForTest()
-    resetWelcomeHoldForTest()
+    resetAll()
   })
 
-  it('shows only on Dev and local builds, never on Stable or Beta', () => {
+  it('is on Dev and local builds only, and the old floating States pill is gone', () => {
     expect(isDevStatesEnabled('dev')).toBe(true)
     expect(isDevStatesEnabled('local')).toBe(true)
     expect(isDevStatesEnabled('stable')).toBe(false)
@@ -57,152 +72,201 @@ describe('Dev State Switcher (States panel)', () => {
 
     const loc = memoryLocation({ path: '/' })
     const { rerender } = render(wrap(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-    expect(screen.queryByTestId('dev-states-trigger')).toBeNull()
-    expect(screen.queryByTestId('welcome-demo')).toBeNull()
+    expect(screen.queryByTestId('agentation-host')).toBeNull()
+    act(() => setDevStatesMenuOpen(true))
+    expect(screen.queryByTestId('dev-states-panel')).toBeNull()
 
     rerender(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-    expect(screen.getByTestId('dev-states-trigger')).toBeTruthy()
-    expect(screen.queryByTestId('welcome-demo')).toBeNull()
+    expect(screen.getByTestId('agentation-host')).toBeTruthy()
+    expect(screen.queryByTestId('dev-states-trigger')).toBeNull()
+    expect(screen.getByTestId('dev-states-panel')).toBeTruthy()
+    act(() => setDevStatesMenuOpen(false))
+    expect(screen.queryByTestId('dev-states-panel')).toBeNull()
   })
 
-  it('switches to Signed Out, Sign Up, and every Onboarding path and step directly', async () => {
-    const loc = memoryLocation({ path: '/' })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
+  it('a kept request is ignored on Stable and read only once', () => {
+    sessionStorage.setItem(DEV_PENDING_STATE_KEY, JSON.stringify({ kind: 'preset', id: 'home-with-lessons' }))
+    expect(applyPendingDevState('stable')).toBeNull()
+    expect(isDemoActive()).toBe(false)
+    expect(sessionStorage.getItem(DEV_PENDING_STATE_KEY)).toBeNull()
+    sessionStorage.setItem(DEV_PENDING_STATE_KEY, '{broken')
+    expect(applyPendingDevState('dev')).toBeNull()
+    expect(applyPendingDevState('dev')).toBeNull()
+  })
 
-    // Signed Out & Sign Up
-    openStatesAndClick('dev-state-sign-up')
+  it('switches to Signed Out and Sign Up from inside the demo, and the sign-in screen shows', async () => {
+    await switchAndOpen('home-with-lessons')
+    expect(isDemoActive()).toBe(true)
+    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
+
+    await switchAndOpen('sign-up')
+    expect(isDemoActive()).toBe(false)
     expect(sessionStorage.getItem('syntax.welcome.tab.v1')).toBe('sign-up')
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('Sign Up')
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
+    expect(screen.queryByTestId('desktop-bar')).toBeNull()
 
-    openStatesAndClick('dev-state-signed-out')
+    await switchAndOpen('signed-out')
     expect(sessionStorage.getItem('syntax.welcome.tab.v1')).toBe('sign-in')
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('Signed Out')
+    expect(getDevStateSnapshot().active?.label).toBe('Signed Out')
+    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
+  })
 
-    // Onboarding paths
-    openStatesAndClick('dev-state-onboarding-general')
+  it('opens every onboarding path and step, in any order', async () => {
+    await switchAndOpen('onboarding-step-mode')
+    expect(await screen.findByTestId('onboarding-mode')).toBeTruthy()
+
+    await switchAndOpen('onboarding-general')
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('general')
     expect(screen.getByTestId('onboarding-scene-0')).toBeTruthy()
 
-    openStatesAndClick('dev-state-onboarding-school')
+    await switchAndOpen('onboarding-school')
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('school')
     expect(screen.getByTestId('onboarding-circle-join')).toBeTruthy()
 
-    openStatesAndClick('dev-state-onboarding-friend')
+    await switchAndOpen('onboarding-friend')
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('friend')
     expect(screen.getByTestId('onboarding-friend-start')).toBeTruthy()
 
-    // Each individual onboarding step directly
     const stepCases: ReadonlyArray<[string, string]> = [
-      ['dev-state-onboarding-step-scene-1', 'onboarding-scene-0'],
-      ['dev-state-onboarding-step-scene-2', 'onboarding-scene-1'],
-      ['dev-state-onboarding-step-scene-3', 'onboarding-scene-2'],
-      ['dev-state-onboarding-step-mode', 'onboarding-mode'],
-      ['dev-state-onboarding-step-school-search', 'onboarding-school-search'],
-      ['dev-state-onboarding-step-circle-join', 'onboarding-circle-join'],
-      ['dev-state-onboarding-step-grade', 'onboarding-grade'],
-      ['dev-state-onboarding-step-classes', 'onboarding-classes'],
-      ['dev-state-onboarding-step-starters', 'onboarding-starters'],
-      ['dev-state-onboarding-step-all-set', 'onboarding-all-set'],
+      ['onboarding-step-all-set', 'onboarding-all-set'],
+      ['onboarding-step-scene-1', 'onboarding-scene-0'],
+      ['onboarding-step-scene-3', 'onboarding-scene-2'],
+      ['onboarding-step-scene-2', 'onboarding-scene-1'],
+      ['onboarding-step-school-search', 'onboarding-school-search'],
+      ['onboarding-step-grade', 'onboarding-grade'],
+      ['onboarding-step-circle-join', 'onboarding-circle-join'],
+      ['onboarding-step-starters', 'onboarding-starters'],
+      ['onboarding-step-classes', 'onboarding-classes'],
     ]
-
-    for (const [presetTestId, expectedTestId] of stepCases) {
-      openStatesAndClick(presetTestId)
+    for (const [presetId, expectedTestId] of stepCases) {
+      await switchAndOpen(presetId)
       expect(await screen.findByTestId(expectedTestId)).toBeTruthy()
     }
   })
 
-  it('switches to New Account (empty), Home with Lessons, With My School, On My Own, Class Stream, Settings sections, Accolades, and Reset Everything', async () => {
-    const loc = memoryLocation({ path: '/' })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-
-    // New Account with No Lessons
-    openStatesAndClick('dev-state-new-account-empty')
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('New Account')
+  it('switches between the app states and Reset Everything', async () => {
+    await switchAndOpen('new-account-empty')
     expect(getStudentState().mode).toBe('solo')
     expect(screen.getByTestId('home-first-step')).toBeTruthy()
 
-    // Home with Lessons
-    openStatesAndClick('dev-state-home-with-lessons')
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('Home')
+    await switchAndOpen('home-with-lessons')
     expect(screen.queryByTestId('home-first-step')).toBeNull()
 
-    // With My School
-    openStatesAndClick('dev-state-with-my-school')
+    await switchAndOpen('with-my-school')
     expect(await screen.findByTestId('page-school')).toBeTruthy()
     expect(getStudentState().mode).toBe('school')
 
-    // On My Own
-    openStatesAndClick('dev-state-on-my-own')
+    await switchAndOpen('on-my-own')
     expect(getStudentState().mode).toBe('solo')
     expect(screen.getByTestId('page-library')).toBeTruthy()
 
-    // Class (Stream)
-    openStatesAndClick('dev-state-class-stream')
-    expect(await screen.findByTestId('page-class')).toBeTruthy()
+    await switchAndOpen('class-stream')
+    expect(await screen.findByTestId('class-stream')).toBeTruthy()
 
-    // Settings General / Classes / Courses
-    openStatesAndClick('dev-state-settings-general')
-    expect((await screen.findByTestId('page-settings')).getAttribute('data-section')).toBe('general')
+    await switchAndOpen('class-classwork')
+    expect(await screen.findByTestId('class-classwork')).toBeTruthy()
 
-    openStatesAndClick('dev-state-settings-classes')
-    expect((await screen.findByTestId('page-settings')).getAttribute('data-section')).toBe('classes')
+    for (const [id, section] of [
+      ['settings-general', 'general'],
+      ['settings-classes', 'classes'],
+      ['settings-courses', 'courses'],
+    ] as const) {
+      await switchAndOpen(id)
+      expect((await screen.findByTestId('page-settings')).getAttribute('data-section')).toBe(section)
+    }
 
-    openStatesAndClick('dev-state-settings-courses')
-    expect((await screen.findByTestId('page-settings')).getAttribute('data-section')).toBe('courses')
-
-    // Accolades open
-    openStatesAndClick('dev-state-accolades-open')
+    await switchAndOpen('accolades-open')
     expect(await screen.findByTestId('accolades-sheet')).toBeTruthy()
 
-    // Reset Everything
-    openStatesAndClick('dev-state-reset-everything')
+    // From under the open sheet straight to another state.
+    await switchAndOpen('installed-empty')
+    expect(screen.queryByTestId('accolades-sheet')).toBeNull()
+    expect(await screen.findByTestId('library-empty')).toBeTruthy()
+
+    const target = await switchDevState({ kind: 'reset' })
+    expect(target).toBe('/')
+    cleanup()
+    render(wrap(<SiteApp channelOverride="dev" routerHook={memoryLocation({ path: '/' }).hook} preloadLibraryOnIdle={false} />))
     expect(isDemoActive()).toBe(false)
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
-    expect(screen.queryByTestId('dev-states-active-label')).toBeNull()
+    expect(getDevStateSnapshot().active).toBeNull()
   })
 
-  it('saves, loads, persists across reload, and deletes custom states', async () => {
-    const loc = memoryLocation({ path: '/' })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-
-    // Put app into Settings > Classes and save as a custom state
-    openStatesAndClick('dev-state-settings-classes')
-    expect((await screen.findByTestId('page-settings')).getAttribute('data-section')).toBe('classes')
-
-    fireEvent.click(screen.getByTestId('dev-states-trigger'))
-    fireEvent.change(screen.getByTestId('dev-states-custom-input'), {
-      target: { value: 'My Classes View' },
+  it('the panel asks for one page load per press, and saves, loads and deletes saved states', async () => {
+    let reloads = 0
+    setDevStateReloadForTest(() => {
+      reloads += 1
     })
-    fireEvent.click(screen.getByTestId('dev-states-save-current'))
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('My Classes View')
+    act(() => setDevStatesMenuOpen(true))
+    render(wrap(<DevStatePanel channel="dev" />))
 
-    // Switch away to On My Own
-    fireEvent.click(screen.getByTestId('dev-state-on-my-own'))
-    expect(getStudentState().mode).toBe('solo')
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('On My Own')
-
-    // Simulate reload: unmount and remount SiteApp cleanly
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('dev-state-class-stream'))
+    })
+    expect(reloads).toBe(1)
+    expect(JSON.parse(sessionStorage.getItem(DEV_PENDING_STATE_KEY)!)).toEqual({ kind: 'preset', id: 'class-stream' })
+    // Buttons stay off while the page loads, so a second press cannot race the first.
+    expect((screen.getByTestId('dev-state-signed-out') as HTMLButtonElement).disabled).toBe(true)
     cleanup()
-    const loc2 = memoryLocation({ path: '/library' })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc2.hook} preloadLibraryOnIdle={false} />))
-    // Active state survives reload
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('On My Own')
 
-    // Open States panel and load the saved custom state
-    fireEvent.click(screen.getByTestId('dev-states-trigger'))
-    const customList = screen.getByTestId('dev-states-custom-list')
-    const loadBtn = customList.querySelector<HTMLButtonElement>('[data-testid^="dev-custom-load-"]')!
-    expect(loadBtn.textContent).toContain('My Classes View')
-    fireEvent.click(loadBtn)
+    // Arrive in Class Stream, then save it.
+    act(() => {
+      applyPendingDevState('dev')
+    })
+    window.location.hash = '#/school/study-academy/class/ea-math-10'
+    render(wrap(<DevStatePanel channel="dev" />))
+    fireEvent.change(screen.getByTestId('dev-states-custom-input'), { target: { value: 'My Class View' } })
+    fireEvent.click(screen.getByTestId('dev-states-save-current'))
+    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('My Class View')
+    const saved = getDevStateSnapshot().customStates[0]!
+    expect(saved.route).toBe('/school/study-academy/class/ea-math-10')
 
+    // Go elsewhere, then load the saved state.
+    cleanup()
+    await switchDevState('on-my-own')
+    expect(getStudentState().mode).toBe('solo')
+    const target = await switchDevState({ kind: 'custom', id: saved.id })
+    expect(target).toBe('/school/study-academy/class/ea-math-10')
     expect(getStudentState().mode).toBe('school')
-    expect((await screen.findByTestId('page-settings')).getAttribute('data-section')).toBe('classes')
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('My Classes View')
+    expect(getDevStateSnapshot().active?.label).toBe('My Class View')
 
-    // Delete the custom state
-    fireEvent.click(screen.getByTestId('dev-states-trigger'))
-    const deleteBtn = screen.getByTestId('dev-states-custom-list').querySelector<HTMLButtonElement>('[data-testid^="dev-custom-delete-"]')!
-    fireEvent.click(deleteBtn)
+    render(wrap(<DevStatePanel channel="dev" />))
+    fireEvent.click(screen.getByTestId(`dev-custom-delete-${saved.id}`))
     expect(screen.getByTestId('dev-states-custom-empty')).toBeTruthy()
+    expect(await switchDevState({ kind: 'custom', id: saved.id })).toBeNull()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(isDevStatesMenuOpen()).toBe(false)
+  })
+
+  it('saving with an empty name does nothing', () => {
+    expect(saveCustomDevState('   ')).toBeNull()
+    expect(getDevStateSnapshot().customStates).toHaveLength(0)
+  })
+
+  it('puts a States button into the toolbar row, once, and it opens the panel', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const shadow = host.attachShadow({ mode: 'open' })
+    shadow.innerHTML =
+      '<div class="row" aria-hidden="false">' +
+      '<div class="wrap"><button class="ctl" aria-label="Copy feedback"></button><span class="tip"></span></div>' +
+      '<div class="wrap"><button class="ctl" aria-label="Settings" aria-expanded="false"></button><span class="tip"></span></div>' +
+      '</div>'
+    const button = ensureStatesButton(shadow)!
+    expect(button.getAttribute('aria-label')).toBe('States')
+    expect(button.className).toBe('ctl')
+    expect(ensureStatesButton(shadow)).toBe(button)
+    expect(shadow.querySelectorAll('[data-testid="agentation-states-button"]')).toHaveLength(1)
+    // It sits just before Settings.
+    expect(button.parentElement!.nextElementSibling!.querySelector('button')!.getAttribute('aria-label')).toBe('Settings')
+    // The closed-toolbar rule leaves it alone.
+    syncAgentationTabStops(shadow)
+    expect(button.tabIndex).toBe(0)
+    button.click()
+    expect(isDevStatesMenuOpen()).toBe(true)
+    button.click()
+    expect(isDevStatesMenuOpen()).toBe(false)
+    host.remove()
   })
 })
