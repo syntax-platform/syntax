@@ -380,8 +380,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
-    const countText = screen.getByTestId('library-count').textContent ?? ''
-    expect(countText).toContain(' of ')
+    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Math')
+    expect(screen.queryByTestId('library-count')).toBeNull()
   })
 
   it('B32 (map 5): #/add deep link marks Profile in the Dock, as no tab led there, with the Back to Home header', async () => {

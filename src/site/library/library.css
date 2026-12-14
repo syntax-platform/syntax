@@ -1,6 +1,8 @@
 /* ==========================================================================
-   Syntax Library Styles (UA5: shared ui/menu, ui/card, ui/state, ui/countMark)
-   Uses Slice 1 tokens strictly. Covers carry the page's colour.
+   Syntax Library & Classes Styles
+   Every tile, tab, school, class, and control uses Syntax's raised 3D material
+   (PressFace & Key). Zero count badges beside titles, zero double stacking,
+   zero blue outline on mouse/touch press (focus-visible only).
    ========================================================================== */
 
 .sx-sr-only {
@@ -12,23 +14,40 @@
   white-space: nowrap;
 }
 
-.sx-lib-num {
-  font-variant-numeric: tabular-nums;
-}
-
 .sx-lib-page {
   width: 100%;
   min-width: 0;
+  padding-bottom: 48px;
+}
+
+/* Suppress click outline everywhere in Library; keep crisp keyboard focus-visible ring. */
+.sx-lib-page :is(button, a, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+.sx-lib-page :is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
 }
 
 /* --------------------------------------------------------------------------
-   Header Row 1: Title + Count + Add a course (quiet 1px outline, 14px corners)
+   Single-Row 3D Top Bar (Classes + Schools + Full Library + Add Class/Course + Cards)
+   Stays on one clean row on desktop (1366 & 1440) with zero double stacking.
    -------------------------------------------------------------------------- */
-.sx-lib-title-row {
+.sx-lib-topbar {
   display: flex;
   align-items: center;
-  gap: var(--sx-space-3);
-  margin-bottom: var(--sx-space-4);
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 10px 12px;
+  margin-bottom: 22px;
+}
+
+.sx-lib-topbar-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .sx-lib-title {
@@ -40,359 +59,1130 @@
   color: var(--sx-ink);
 }
 
-.sx-lib-count-desk {
-  display: inline-flex;
+.sx-lib-tab-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 6px;
+  margin: -2px -2px -6px;
 }
 
-.sx-lib-add-btn {
-  margin-left: auto;
-  align-self: center;
+.sx-lib-tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* Raised 3D tab button: thick bottom edge that physically presses down and seats when active. */
+.sx-lib-3d-tab {
+  --tab-face: var(--sx-tile-face);
+  --tab-side: var(--sx-tile-side);
+  --tab-line: var(--sx-tile-line);
+  --tab-ink: var(--sx-ink);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-lib-3d-tab.is-compact {
+  height: 38px;
+  border-radius: 12px;
+}
+
+.sx-lib-3d-tab-face {
   display: inline-flex;
   align-items: center;
-  gap: var(--sx-space-2);
-  height: 44px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  margin-bottom: 4px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: var(--tab-face);
+  color: var(--tab-ink);
+  font-size: 13.5px;
+  line-height: 18px;
+  font-weight: 600;
   white-space: nowrap;
-  text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow:
+    0 4px 0 var(--tab-side),
+    inset 0 0 0 2px var(--tab-line);
+  transition:
+    transform 190ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 190ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .sx-lib-add-btn:hover {
-    background-color: var(--sx-tint-1);
-    border-color: var(--sx-control-border);
+.sx-lib-3d-tab.is-compact .sx-lib-3d-tab-face {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  gap: 6px;
+}
+
+.sx-lib-tab-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tab-c-l, var(--sx-accent));
+}
+
+:root[data-theme='dark'] .sx-lib-tab-crest {
+  color: var(--tab-c-d, var(--sx-accent));
+}
+
+@media (hover: hover) {
+  .sx-lib-3d-tab:not(.is-active):hover {
+    --tab-line: var(--sx-control-border);
+  }
+  .sx-lib-3d-tab:not(.is-active):hover .sx-lib-3d-tab-face {
+    transform: translateY(-1px);
+    box-shadow:
+      0 5px 0 var(--tab-side),
+      inset 0 0 0 2px var(--tab-line);
   }
 }
 
+.sx-lib-3d-tab:active .sx-lib-3d-tab-face {
+  transform: translateY(4px);
+  box-shadow:
+    0 0 0 var(--tab-side),
+    inset 0 0 0 2px var(--tab-line);
+  transition-duration: 65ms, 65ms, 160ms, 160ms;
+}
+
+/* Active 3D tab: bold ink/school face, seated nicely with a crisp raised edge. */
+.sx-lib-3d-tab.is-active {
+  --tab-face: var(--sx-key-face);
+  --tab-side: var(--sx-key-side);
+  --tab-line: transparent;
+  --tab-ink: var(--sx-key-ink);
+}
+
+.sx-lib-3d-tab.is-school.is-active {
+  --tab-face: color-mix(in oklab, var(--tab-c-l) 92%, #000);
+  --tab-side: color-mix(in oklab, var(--tab-c-l) 52%, #000);
+  --tab-line: transparent;
+  --tab-ink: #ffffff;
+}
+
+:root[data-theme='dark'] .sx-lib-3d-tab.is-school.is-active {
+  --tab-face: color-mix(in oklab, var(--tab-c-l) 74%, #111520);
+  --tab-side: color-mix(in oklab, var(--tab-c-l) 36%, #050608);
+  --tab-ink: #ffffff;
+}
+
+.sx-lib-3d-tab.is-school.is-active .sx-lib-tab-crest {
+  color: #ffffff;
+}
+
+.sx-lib-topbar-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+
+.sx-lib-topbar-actions .sx-key[data-size='small'] {
+  height: 42px;
+  border-radius: 13px;
+}
+
+.sx-lib-topbar-actions .sx-key[data-size='small'] .sx-key-face {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.sx-lib-add-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Smooth GPU-only animated view swap (Classes <-> School <-> Full Library <-> Class Detail) */
+.sx-lib-stage {
+  animation: sx-lib-swap-in 260ms cubic-bezier(0.2, 0.9, 0.24, 1) both;
+}
+
+@keyframes sx-lib-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 1080px) {
+  .sx-lib-topbar {
+    flex-wrap: wrap;
+  }
+  .sx-lib-topbar-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.sx-lib-cards-icon-btn > span {
+  position: relative;
+}
+
+.sx-lib-cards-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+}
+
 /* --------------------------------------------------------------------------
-   Header Row 2: States Strip + Combined Subject and Order Menu
+   Controls Row (3D progress buttons, Hide Finished, 3D sort/filter menu)
    -------------------------------------------------------------------------- */
-.sx-lib-controls-row {
+.sx-lib-controls-3d {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sx-space-3);
-  margin-bottom: var(--sx-space-6);
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 20px;
 }
 
-.sx-lib-controls-row.is-count-only-phone {
-  display: none;
+.sx-lib-filter-pills,
+.sx-lib-right-controls,
+.sx-lib-sort-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.sx-lib-count-phone {
-  display: none;
+.sx-lib-right-controls {
+  margin-left: auto;
 }
 
-/* Outlined capsule strip + sliding pill + 44px edge scroll buttons (C31, C44) */
-.sx-capsule-item.sx-lib-strip-btn {
-  transition:
-    color var(--sx-dur-fast) var(--sx-ease-out),
-    opacity var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
+/* Upgrade LibraryViewMenu's FilterMenu trigger into a raised 3D button. */
+.sx-lib-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
 }
 
-/* C31: keep every strip label at >= 4.5:1 AA contrast (ink-subtle is 5.70:1 light, 6.03:1 dark) */
-.sx-lib-strip-btn.is-dimmed {
-  color: var(--sx-ink-subtle);
-  opacity: 1;
-}
-
-.sx-lib-strip-shell:not(.is-ready) .sx-lib-strip-btn {
-  transition: none !important;
-}
-
-/* The filter menu holds Subject (two to a line) and Order. */
 .sx-lib-menu-wrap .sx-filter-panel {
   min-width: 288px;
 }
 
-/* Combined Subject and Order Menu trigger (popup shell owned by src/site/ui/menu) */
-.sx-lib-menu-wrap {
-  position: relative;
-  flex-shrink: 0;
-  margin-left: auto;
+.sx-lib-page .sx-lib-menu-trigger {
+  height: 38px !important;
+  border-radius: 12px !important;
+  border: 2px solid var(--sx-tile-line) !important;
+  border-bottom: 5px solid var(--sx-tile-side) !important;
+  background: var(--sx-tile-face) !important;
+  color: var(--sx-ink) !important;
+  font-weight: 600 !important;
+  transition:
+    transform 160ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    border-color 150ms ease !important;
 }
 
-/* Before-grid extension slot */
+.sx-lib-page .sx-lib-menu-trigger:active {
+  transform: translateY(3px);
+  border-bottom-width: 2px !important;
+}
+
 .sx-lib-before-grid-slot {
   display: flex;
   flex-wrap: wrap;
-  margin-bottom: var(--sx-space-4);
+  margin-bottom: var(--sx-space-3);
+}
+
+.sx-lib-before-grid-slot:empty {
+  display: none;
+  margin-bottom: 0;
 }
 
 /* --------------------------------------------------------------------------
-   Even Collection Grid (identical card size from 1 to 400 courses)
-   CourseCard look is owned by src/site/ui/card/card.css.
+   Course Tile Grid (Home's raised 3D CourseTile)
    -------------------------------------------------------------------------- */
-.sx-lib-grid {
+.sx-lib-tile-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sx-space-6) var(--sx-space-4);
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 20px 16px;
 }
 
-/* C65: stationary cards on sort/filter with one short compositor opacity transition */
-.sx-lib-grid.is-updating {
-  animation: sx-lib-grid-settle var(--sx-dur-enter) var(--sx-ease-out) both;
-}
-
-@keyframes sx-lib-grid-settle {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@media (min-width: 920px) {
-  .sx-lib-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1080px) {
-  .sx-lib-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.sx-lib-grid-item {
+.sx-lib-tile-item {
   min-width: 0;
 }
 
-/* Keep row height even across 1-line and 2-line titles */
-.sx-lib-card .sx-card-caption {
-  min-height: calc(
-    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
-    var(--sx-space-1) +
-    var(--sx-text-meta) * var(--sx-leading-snug)
-  );
+.sx-lib-tile-item .sx-course-tile,
+.sx-lib-tile-item .sx-plus-tile {
+  height: 214px;
+  width: 100%;
 }
 
-.sx-lib-card .sx-card-meta {
-  font-variant-numeric: tabular-nums;
-  min-height: calc(var(--sx-text-meta) * var(--sx-leading-snug));
+/* --------------------------------------------------------------------------
+   Classes View & 3D Class Tiles (PressFace)
+   -------------------------------------------------------------------------- */
+.sx-classes-view {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
 }
 
-/* Search hand-over link after the last cover */
-.sx-lib-search-more {
+.sx-classes-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-classes-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sx-classes-group-title {
+  margin: 0;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  margin-top: var(--sx-space-4);
-  margin-left: -8px;
-  padding: 0 var(--sx-space-2);
-  border: 0;
-  border-radius: var(--sx-radius-sm);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
+  gap: 8px;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.sx-classes-group-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sx-accent);
+}
+
+.sx-class-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 18px 16px;
+}
+
+.sx-class-grid-item {
+  min-width: 0;
+}
+
+.sx-class-tile-wrap {
+  position: relative;
+}
+
+.sx-class-tile-wrap.is-past .sx-class-tile {
+  opacity: 0.92;
+}
+
+.sx-class-tile {
+  --ground: color-mix(in oklab, var(--course-l) 90%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 88%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 78%, #000);
+  --press-face: var(--ground);
+  --press-side: color-mix(in oklab, var(--course-l) 54%, #000);
+  width: 100%;
+  height: 176px;
+  border-radius: 22px;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .sx-class-tile {
+  --ground: color-mix(in oklab, var(--course-l) 56%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 68%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
+  --press-side: color-mix(in oklab, var(--course-l) 32%, #050608);
+}
+
+.sx-class-tile-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(to top, var(--ground-floor) 0 44%, transparent 44.5%),
+    radial-gradient(88% 92% at 80% 18%, var(--ground-lit), var(--ground));
+}
+
+.sx-class-tile-bg::after {
+  content: '';
+  position: absolute;
+  right: -24px;
+  top: -32px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.sx-class-tile-top {
+  position: absolute;
+  z-index: 2;
+  inset: 14px 48px auto 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sx-class-tile-school {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.sx-class-tile-crest {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.22);
+  flex: none;
+}
+
+.sx-class-tile-school-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-class-tile-standing {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  opacity: 0.92;
+}
+
+.sx-class-tile-pin-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+  flex: none;
+}
+
+.sx-class-tile-words {
+  --press-text-left: 16px;
+  position: absolute;
+  z-index: 2;
+  inset: auto 16px 14px 16px;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sx-class-tile-name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.sx-class-tile-teacher {
+  font-size: 13px;
   font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sx-class-tile-live {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-class-tile-menu-host {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+}
+
+.sx-class-tile-menu-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(17, 19, 24, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+@media (hover: hover) {
+  .sx-class-tile-menu-btn:hover {
+    background: rgba(17, 19, 24, 0.44);
+  }
+}
+
+.sx-class-tile-menu-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0.28);
+}
+
+/* --------------------------------------------------------------------------
+   Past Classes Collapsible 3D Fold
+   -------------------------------------------------------------------------- */
+.sx-past-classes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.sx-past-fold-btn {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  text-align: left;
   cursor: pointer;
 }
 
-/* --------------------------------------------------------------------------
-   Loading Skeleton (C53: matches ready control band and card caption geometry)
-   -------------------------------------------------------------------------- */
-.sx-lib-skel-strip {
-  width: 340px;
-  max-width: 100%;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
+.sx-past-fold-face {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px 18px;
+  margin-bottom: 4px;
+  border-radius: 18px;
+  background: var(--sx-tile-face);
+  color: var(--sx-ink);
+  box-shadow:
+    0 4px 0 var(--sx-tile-side),
+    inset 0 0 0 2px var(--sx-tile-line);
+  transition: transform 170ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 170ms ease;
 }
 
-.sx-lib-skel-order {
-  width: 164px;
-  border-radius: var(--sx-radius-md);
+.sx-past-fold-btn:active .sx-past-fold-face {
+  transform: translateY(4px);
+  box-shadow:
+    0 0 0 var(--sx-tile-side),
+    inset 0 0 0 2px var(--sx-tile-line);
+}
+
+.sx-past-fold-title {
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.sx-past-fold-sub {
+  font-size: 13.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-past-fold-chev {
   margin-left: auto;
+  color: var(--sx-ink-muted);
+  transition: transform 200ms ease;
 }
 
-.sx-lib-skel-card {
-  display: flex;
-  flex-direction: column;
-}
-
-.sx-lib-skel-cover {
-  aspect-ratio: 4 / 3;
-  border-radius: var(--sx-radius-md);
-}
-
-.sx-lib-skel-cap {
-  margin-top: var(--sx-space-2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-1);
-  min-height: calc(
-    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
-    var(--sx-space-1) +
-    var(--sx-text-meta) * var(--sx-leading-snug)
-  );
-}
-
-.sx-lib-skel-title {
-  width: 78%;
-  border-radius: var(--sx-radius-sm);
-}
-
-.sx-lib-skel-meta {
-  width: 48%;
-  border-radius: var(--sx-radius-sm);
+.sx-past-fold-chev.is-open {
+  transform: rotate(180deg);
 }
 
 /* --------------------------------------------------------------------------
-   Hover states (mouse only)
+   School Library View (Always Full Colour, Never Locked)
    -------------------------------------------------------------------------- */
-@media (hover: hover) and (pointer: fine) {
-  .sx-lib-search-more:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Phone Layout (< 640px)
-   -------------------------------------------------------------------------- */
-@media (max-width: 639px) {
-  .sx-lib-title-row {
-    align-items: center;
-    margin-bottom: var(--sx-space-3);
-  }
-
-  .sx-lib-count-desk {
-    display: none;
-  }
-
-  .sx-lib-add-btn {
-    height: 44px;
-    padding: 0 var(--sx-space-3);
-  }
-
-  .sx-lib-controls-row {
-    flex-wrap: wrap;
-    gap: var(--sx-space-2);
-    margin-bottom: var(--sx-space-4);
-  }
-
-  .sx-lib-controls-row.is-count-only-phone {
-    display: flex;
-  }
-
-  .sx-lib-strip-shell {
-    width: 100%;
-    min-height: 44px;
-    height: auto;
-  }
-
-  .sx-lib-strip-scroll {
-    scroll-padding-inline: 44px;
-  }
-
-  .sx-lib-strip-btn {
-    min-width: 44px;
-    padding: 0 11px;
-  }
-
-  .sx-lib-count-phone {
-    display: inline-flex;
-  }
-
-  .sx-lib-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sx-space-4) var(--sx-space-3);
-  }
-
-  .sx-lib-done-badge {
-    top: 8px;
-    right: 8px;
-    width: 22px;
-    height: 22px;
-  }
-
-  .sx-lib-skel-strip {
-    width: 100%;
-  }
-
-  .sx-lib-skel-order {
-    height: 44px;
-  }
-}
-
-@media (max-width: 390px) {
-  .sx-lib-strip-btn {
-    min-width: 44px;
-    padding: 0 9px;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Reduced Motion
-   -------------------------------------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  .sx-lib-strip-btn {
-    transition: none !important;
-  }
-
-  .sx-lib-grid.is-updating {
-    animation: none !important;
-  }
-
-  .sx-lib-strip-btn:active {
-    transform: none;
-  }
-}
-
-.sx-lib-make-tile {
+.sx-school-view {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  color: inherit;
-  text-decoration: none;
+  gap: 18px;
 }
-.sx-lib-make-tile-cover {
-  aspect-ratio: 1.35 / 1;
-  border-radius: var(--sx-radius-md);
-  border: 1.5px dashed var(--sx-border-strong);
-  background: var(--sx-bg);
-  display: grid;
-  place-items: center;
-  transition:
-    border-color var(--sx-dur-press) var(--sx-ease-out),
-    background-color 0.25s var(--sx-ease-out);
+
+.sx-school-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 22px;
+  border: 2px solid color-mix(in oklab, var(--school-l) 36%, var(--sx-tile-line));
+  border-bottom: 5px solid color-mix(in oklab, var(--school-l) 48%, var(--sx-tile-side));
+  background:
+    radial-gradient(80% 130% at 10% 10%, color-mix(in oklab, var(--school-l) 16%, transparent), transparent 65%),
+    var(--sx-tile-face);
 }
-/* The same ink plus as the Create button in the top bar, so the two read as one way in. */
-.sx-lib-make-tile-plus {
+
+:root[data-theme='dark'] .sx-school-banner {
+  background:
+    radial-gradient(80% 130% at 10% 10%, color-mix(in oklab, var(--school-d) 18%, transparent), transparent 65%),
+    var(--sx-tile-face);
+}
+
+.sx-school-banner-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sx-school-banner-crest {
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  background: var(--sx-ink);
-  color: var(--sx-bg);
+  border-radius: 15px;
+  background: var(--school-l);
+  color: #ffffff;
+  flex: none;
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--school-l) 52%, #000);
 }
-@media (hover: hover) {
-  .sx-lib-make-tile:hover .sx-lib-make-tile-cover {
-    border-color: var(--sx-control-border);
-    background: var(--sx-tint-1);
-  }
+
+.sx-school-banner-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
 }
-.sx-lib-make-tile-name {
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  line-height: var(--sx-leading-snug);
-}
-.sx-lib-make-tile-meta {
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
+
+.sx-school-banner-sub {
+  margin: 3px 0 0;
+  font-size: 14px;
   color: var(--sx-ink-muted);
 }
+
+/* --------------------------------------------------------------------------
+   Class Detail View
+   -------------------------------------------------------------------------- */
+.sx-class-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sx-class-detail-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sx-class-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 24px;
+  border-radius: 24px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--cd-l) 94%, #fff),
+    color-mix(in oklab, var(--cd-l) 86%, #000)
+  );
+  color: #ffffff;
+  box-shadow: 0 6px 0 color-mix(in oklab, var(--cd-l) 52%, #000);
+}
+
+:root[data-theme='dark'] .sx-class-hero {
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--cd-l) 66%, #121520),
+    color-mix(in oklab, var(--cd-l) 46%, #0b0d14)
+  );
+  box-shadow: 0 6px 0 color-mix(in oklab, var(--cd-l) 30%, #050608);
+}
+
+.sx-class-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sx-class-hero-school {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  opacity: 0.94;
+}
+
+.sx-class-hero-standing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.sx-class-hero-standing:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0.22);
+}
+
+.sx-class-hero-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.sx-class-hero-meta {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  opacity: 0.9;
+}
+
+.sx-class-topics {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.sx-class-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-class-topic-heading {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid color-mix(in oklab, var(--cd-l) 36%, var(--sx-border));
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--sx-ink);
+}
+
+.sx-class-assignments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.sx-assign-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--sx-tile-line);
+  border-bottom: 5px solid var(--sx-tile-side);
+  background: var(--sx-tile-face);
+}
+
+.sx-assign-tile.is-done {
+  opacity: 0.78;
+}
+
+.sx-assign-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  flex: none;
+}
+
+.sx-assign-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-assign-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-assign-meta {
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-assign-tick.is-done > span {
+  background: var(--sx-right-face);
+  border-color: var(--sx-right-side);
+  color: var(--sx-right-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Add School & Tick Classes Sheet
+   -------------------------------------------------------------------------- */
+.sx-acs-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sx-acs-lead {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--sx-ink-muted);
+  line-height: 1.45;
+}
+
+.sx-acs-join-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sx-acs-input-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sx-acs-input-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sx-ink-muted);
+  pointer-events: none;
+}
+
+.sx-acs-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 38px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 14px;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 14.5px;
+}
+
+.sx-acs-input:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-acs-error {
+  margin: -6px 0 0;
+  font-size: 13.5px;
+  color: var(--sx-danger-ink);
+}
+
+.sx-acs-section-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sx-ink-muted);
+}
+
+.sx-acs-school-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-acs-school-tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid var(--sx-tile-line);
+  border-bottom: 5px solid var(--sx-tile-side);
+  border-radius: 18px;
+  background: var(--sx-tile-face);
+  color: var(--sx-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.2, 1.4, 0.36, 1), border-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .sx-acs-school-tile:hover {
+    border-color: var(--sx-control-border);
+    border-bottom-color: var(--sx-tile-side);
+  }
+}
+
+.sx-acs-school-tile:active {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+}
+
+.sx-acs-school-crest {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--sc-l);
+  color: #ffffff;
+  flex: none;
+}
+
+.sx-acs-school-crest.is-banner {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.sx-acs-school-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-acs-school-name {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.sx-acs-school-meta {
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-acs-school-code {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-acs-school-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--sc-l);
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .sx-acs-school-banner {
+  background: color-mix(in oklab, var(--sc-l) 68%, #10131c);
+}
+
+.sx-acs-banner-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sx-acs-banner-sub {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.sx-acs-grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sx-acs-class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 2px 2px 6px;
+}
+
+.sx-acs-class-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 13px;
+  border: 2px solid var(--sx-tile-line);
+  border-bottom: 5px solid var(--sx-tile-side);
+  border-radius: 16px;
+  background: var(--sx-tile-face);
+  color: var(--sx-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.sx-acs-class-tile.is-checked {
+  border-color: var(--cl-l);
+  border-bottom-color: color-mix(in oklab, var(--cl-l) 60%, #000);
+  background: color-mix(in oklab, var(--cl-l) 10%, var(--sx-tile-face));
+}
+
+:root[data-theme='dark'] .sx-acs-class-tile.is-checked {
+  border-color: var(--cl-d);
+  border-bottom-color: color-mix(in oklab, var(--cl-l) 46%, #000);
+  background: color-mix(in oklab, var(--cl-d) 14%, var(--sx-tile-face));
+}
+
+.sx-acs-class-tile:active {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+}
+
+.sx-acs-class-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cl-l);
+  flex: none;
+}
+
+:root[data-theme='dark'] .sx-acs-class-dot {
+  background: var(--cl-d);
+}
+
+.sx-acs-class-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-acs-class-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-acs-class-meta {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-acs-check {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sx-tint-2);
+  color: var(--sx-ink-muted);
+  flex: none;
+}
+
+.sx-acs-check.is-on {
+  background: var(--sx-right-face);
+  color: var(--sx-right-ink);
+}
+
+.sx-acs-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sx-border);
+}
+
+/* --------------------------------------------------------------------------
+   Empty States, Who Made This, Search More, Demo Switcher
+   -------------------------------------------------------------------------- */
+.sx-lib-empty-state,
+.sx-lib-empty-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 44px 20px;
+  border-radius: 22px;
+  border: 2px solid var(--sx-tile-line);
+  border-bottom: 5px solid var(--sx-tile-side);
+  background: var(--sx-tile-face);
+}
+
+.sx-lib-empty-title,
+.sx-lib-empty-panel h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.sx-lib-empty-desc,
+.sx-lib-empty-panel p {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 15px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-lib-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
 .sx-lib-invite {
   margin-top: var(--sx-space-8);
   max-width: 36rem;
@@ -401,14 +1191,7 @@
   align-items: flex-start;
   gap: var(--sx-space-3);
 }
-.sx-lib-invite-copy {
-  margin: 0;
-  max-width: 40ch;
-  font-size: 1.0625rem;
-  line-height: var(--sx-leading-body);
-  font-weight: 400;
-  color: var(--sx-ink-muted);
-}
+
 .sx-lib-invite-words {
   margin: 0;
   font-size: var(--sx-text-display);
@@ -417,9 +1200,209 @@
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
+
+.sx-lib-invite-copy {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 1.0625rem;
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+}
+
 .sx-lib-invite-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sx-space-2);
-  margin-top: var(--sx-space-2);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.sx-lib-search-more-wrap {
+  margin-top: 20px;
+}
+
+.sx-who-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-who-copy {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--sx-ink-muted);
+}
+
+.sx-who-facts {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--sx-tint-1);
+}
+
+.sx-who-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.sx-who-facts dt {
+  color: var(--sx-ink-muted);
+}
+
+.sx-who-facts dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-who-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.sx-lib-demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 36px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-tint-1);
+}
+
+.sx-lib-demo-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sx-ink-muted);
+}
+
+.sx-lib-demo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Loading Skeletons */
+.sx-lib-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.sx-lib-skel-strip {
+  width: 320px;
+  max-width: 100%;
+  border-radius: 14px;
+}
+
+.sx-lib-skel-order {
+  width: 150px;
+  border-radius: 12px;
+}
+
+.sx-lib-skel-tile {
+  min-width: 0;
+}
+
+.sx-lib-skel-cover {
+  border-radius: 22px;
+}
+
+/* --------------------------------------------------------------------------
+   Phone Layout (< 640px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 639px) {
+  .sx-lib-topbar {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .sx-lib-topbar-left {
+    width: 100%;
+  }
+
+  .sx-lib-topbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 2px 6px;
+    margin: -2px -2px -6px;
+  }
+
+  .sx-lib-topbar-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sx-lib-topbar-actions .sx-lib-3d-tab-face,
+  .sx-lib-topbar-actions .sx-key[data-size='small'] .sx-key-face {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+
+  .sx-lib-tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+  }
+
+  .sx-lib-tile-item .sx-course-tile,
+  .sx-lib-tile-item .sx-plus-tile {
+    height: 192px;
+  }
+
+  .sx-class-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .sx-class-tile {
+    height: 164px;
+  }
+
+  .sx-past-fold-sub {
+    display: none;
+  }
+
+  .sx-acs-join-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sx-acs-school-code {
+    display: none;
+  }
+
+  .sx-lib-right-controls {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-lib-stage {
+    animation: none;
+  }
+  .sx-lib-3d-tab-face,
+  .sx-class-tile-menu-btn,
+  .sx-past-fold-face,
+  .sx-past-fold-chev,
+  .sx-acs-school-tile,
+  .sx-acs-class-tile {
+    transition: none;
+  }
 }

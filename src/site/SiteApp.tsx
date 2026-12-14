@@ -28,6 +28,7 @@ import {
   DEFAULT_COURSE_ORIGIN,
   DEFAULT_SETTINGS_ORIGIN,
   defaultResolveCourseName,
+  isLibraryOrClassesPath,
   nextCourseOrigin,
   nextSettingsOrigin,
   settingsOriginWithoutTab,
@@ -559,9 +560,10 @@ function SiteAppInner({
         screenTitle: route.screenTitle,
       })
       const keepLibrarySearch =
-        (prev === '/library' && route.cleanPath.startsWith('/course/')) ||
+        (isLibraryOrClassesPath(prev) && isLibraryOrClassesPath(route.cleanPath)) ||
+        (isLibraryOrClassesPath(prev) && route.cleanPath.startsWith('/course/')) ||
         (prev.startsWith('/course/') && route.cleanPath.startsWith('/course/')) ||
-        (prev.startsWith('/course/') && route.cleanPath === '/library')
+        (prev.startsWith('/course/') && isLibraryOrClassesPath(route.cleanPath))
       if (!keepLibrarySearch) {
         setSearchValue('')
       }
@@ -827,7 +829,7 @@ function SiteAppInner({
   const activeKeepAliveTab: PhoneTab | null =
     route.cleanPath === '/' && !showWelcomeAtRoot
       ? 'home'
-      : route.cleanPath === '/library'
+      : isLibraryOrClassesPath(route.cleanPath)
         ? 'library'
         : profileTabOf(route.cleanPath)
           ? 'profile'

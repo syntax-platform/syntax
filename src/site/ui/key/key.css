@@ -131,8 +131,12 @@
   transition-duration: 70ms, 70ms, 200ms;
   transition-timing-function: ease-out, ease-out, ease;
 }
+.sx-key:focus:not(:focus-visible),
+.sx-key-tile:focus:not(:focus-visible),
+.sx-key-tool:focus:not(:focus-visible) { outline: none; }
 .sx-key.sx-key:focus-visible,
-.sx-key-tile.sx-key-tile:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
+.sx-key-tile.sx-key-tile:focus-visible,
+.sx-key-tool.sx-key-tool:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
 
 /* ---- An answer ---- */
 .sx-key-tile {
