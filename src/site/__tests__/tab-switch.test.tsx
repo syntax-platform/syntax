@@ -53,10 +53,11 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
     expect(pill.style.getPropertyValue('--sx-pill-index')).toBe('1')
     expect(within(dock).getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
 
-    fireEvent.click(within(dock).getByRole('link', { name: 'Profile' }))
-    expect(pill.getAttribute('data-pill-index')).toBe('2')
-    expect(pill.style.getPropertyValue('--sx-pill-index')).toBe('2')
-    expect(within(dock).getByRole('link', { name: 'Profile' }).getAttribute('aria-current')).toBe('page')
+    // Profile is in the phone top bar now (AGREED.md R2), so the Dock holds Home and Library only.
+    expect(within(dock).queryByRole('link', { name: 'Profile' })).toBeNull()
+    fireEvent.click(screen.getByTestId('phone-profile-button'))
+    expect(screen.getByTestId('phone-profile-button').getAttribute('aria-current')).toBe('page')
+    expect(within(dock).queryByTestId('phone-active-pill')).toBeNull()
   })
 
   it('keeps Home, Library and Profile mounted once visited, hiding inactive panes with hidden + inert', async () => {

@@ -82,16 +82,21 @@ describe('F4 item 1: Desktop tab nav sliding pill stays inside the active tab af
     expect(screen.getByTestId('page-course')).toBeTruthy()
     expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
 
-    // Return to Library via nav tab -> course tab unmounts and capsule temporarily resets data-ready so pill snaps instead of gliding from outside
+    // Return to Library via the nav tab: the lesson bubble stays (AGREED.md R10) and the pill moves onto Library
     const libraryTab = nav.querySelector<HTMLElement>('[data-nav-tab="library"]')!
     fireEvent.click(libraryTab)
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(nav.querySelector('[data-nav-tab="course"]')).toBeNull()
-    expect(nav.getAttribute('data-ready')).toBeNull()
+    expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
+    expect(libraryTab.getAttribute('data-active')).toBe('true')
 
     const pillAfter = within(nav).getByTestId('active-tab-pill')
     expect(pillAfter.getAttribute('data-place')).toBe('measured')
     expect(pillAfter.style.transform).toBe('translateX(0px)')
+
+    // Its × closes it; the pill stays on Library
+    fireEvent.click(within(nav).getByTestId('course-tab-close'))
+    expect(screen.getByTestId('page-library')).toBeTruthy()
+    expect(libraryTab.getAttribute('data-active')).toBe('true')
   })
 })
 

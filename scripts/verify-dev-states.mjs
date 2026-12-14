@@ -62,7 +62,7 @@ const STATES = {
   'onboarding-step-starters': step('onboarding-starters'),
   'onboarding-step-all-set': step('onboarding-all-set'),
   'new-account-empty': visible('[data-testid="page-home"]', '[data-testid="home-first-step"]'),
-  'first-visit-home': visible('[data-testid="page-home"]', '[data-testid="home-first-step"]'),
+  'first-visit-home': visible('[data-testid="page-home"]', '[data-testid="home-your-classes"]'),
   'home-with-lessons': homeWithLessons,
   'with-my-school': visible('[data-testid="page-school"]'),
   'installed-lessons': visible('[data-testid="page-library"][data-place="installed"]', '[data-testid="library-installed-list"]'),

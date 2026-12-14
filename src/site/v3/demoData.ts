@@ -11,6 +11,8 @@ export interface DemoSchool {
   colour: CourseCoverHue
   official?: boolean
   grades: readonly string[]
+  /** The short name the school sets for a phone tab bar shared with other schools. */
+  shortName?: string
 }
 
 export interface DemoTeacher {
@@ -112,6 +114,7 @@ export const DEMO_SCHOOLS: readonly DemoSchool[] = [
     shortName: 'Study Acad.',
     town: 'Riverside',
     mark: 'SA',
+    shortName: 'Study',
     colour: 'blue',
     official: true,
     grades: ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'],
@@ -122,6 +125,7 @@ export const DEMO_SCHOOLS: readonly DemoSchool[] = [
     shortName: 'Example',
     town: 'Oakwood',
     mark: 'ET',
+    shortName: 'Tutoring',
     colour: 'violet',
     official: false,
     grades: ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'],

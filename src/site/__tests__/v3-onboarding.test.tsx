@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
+import { LazyMotion, MotionConfig, MotionGlobalConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { resetAccountStateForTest } from '../account/accountState'
@@ -20,6 +20,10 @@ function wrap(node: React.ReactNode) {
 
 describe('Syntax v3 Onboarding (AGREED.md section 1, R1, R3, R4, R5, R13, R15)', () => {
   beforeEach(() => {
+    // Steps change inside AnimatePresence mode="wait", so the next step only
+    // mounts after the last one's exit animation. Finish animations at once so
+    // the tests wait on the steps, not on how fast the machine draws frames.
+    MotionGlobalConfig.skipAnimations = true
     localStorage.clear()
     sessionStorage.clear()
     resetStudentStoreForTest()
@@ -29,6 +33,7 @@ describe('Syntax v3 Onboarding (AGREED.md section 1, R1, R3, R4, R5, R13, R15)',
   })
 
   afterEach(() => {
+    MotionGlobalConfig.skipAnimations = false
     cleanup()
     localStorage.clear()
     sessionStorage.clear()

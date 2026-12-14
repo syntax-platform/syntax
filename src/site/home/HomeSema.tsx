@@ -14,7 +14,7 @@ function prefersReducedMotion(): boolean {
 }
 
 /** A phone, or a desk window too low for the large Sema (home.css, the fit). */
-const SMALL_SEMA = '(max-width: 639px), (min-width: 1024px) and (max-height: 799px)'
+const SMALL_SEMA = '(max-width: 639px), (min-width: 1024px) and (max-height: 849px)'
 
 function isSmallViewport(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
