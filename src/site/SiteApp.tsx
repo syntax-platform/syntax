@@ -88,6 +88,7 @@ const CourseRemakePage = lazyPage(
   CourseLoading,
 )
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
+const DevSema3DPage = lazyPage('Sema in 3D', () => import('./pages/DevSema3DPage').then(mod => mod.DevSema3DPage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
@@ -401,7 +402,8 @@ function SiteAppInner({
     [effectiveKnownCourses],
   )
 
-  const isDevBuild = Boolean(import.meta.env.DEV || channel === 'dev')
+  // Pull request previews (served under /pr-N/) show the dev pages too, so a trial can be opened there.
+  const isDevBuild = Boolean(import.meta.env.DEV || channel === 'dev' || /\/pr-\d+\/$/.test(import.meta.env.BASE_URL))
 
   const parsedRoute = useMemo(
     () => parseSiteRoute(location, resolveCourseName, isDevBuild),
@@ -1085,6 +1087,11 @@ function SiteAppInner({
               {isDevBuild && (
                 <Route path="/dev/sema">
                   <DevSemaPage colorMode={colorMode} onChangeColorMode={setColorMode} />
+                </Route>
+              )}
+              {isDevBuild && (
+                <Route path="/dev/sema-3d">
+                  <DevSema3DPage colorMode={colorMode} onChangeColorMode={setColorMode} />
                 </Route>
               )}
               {isDevBuild && (
