@@ -4,7 +4,7 @@ import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { resetAccountStateForTest } from '../account/accountState'
-import { resetSiteExtensionsForTest } from '../courses'
+import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
 import { getStudentState, resetStudentStoreForTest } from '../v3/studentStore'
 import { V3Onboarding } from '../onboarding/V3Onboarding'
 import { SiteApp } from '../SiteApp'
@@ -81,7 +81,13 @@ describe('Syntax v3 Section 4: Onboarding three paths and circle join', () => {
     expect(screen.getByTestId('onboarding-class-ea-computing-club')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-classes-done'))
 
-    // Step 6: All Set
+    // Step 6: Start With a Few Courses? Not Now adds nothing
+    expect(await screen.findByText('Start With a Few Courses?')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-starter-sample-orbits-and-gravity')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('onboarding-starters-skip'))
+    expect(readInstalledExtensions()).toEqual([])
+
+    // Step 7: All Set
     expect(await screen.findByText('All Set')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-finish'))
 
@@ -91,6 +97,23 @@ describe('Syntax v3 Section 4: Onboarding three paths and circle join', () => {
     expect(st.mode).toBe('school')
     expect(st.joinedSchoolIds).toContain('study-academy')
     expect(st.joinedClassIds).toContain('ea-math-10')
+  })
+
+  it('on my own, offers the starter courses and adds all three when asked', async () => {
+    render(wrap(<V3Onboarding entry={{ kind: 'general' }} showSema={false} onFinished={vi.fn()} />))
+    fireEvent.click(screen.getByTestId('onboarding-next'))
+    expect(await screen.findByText('Work It Out Yourself')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('onboarding-next'))
+    expect(await screen.findByText('Earn Your Cards')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('onboarding-next'))
+    fireEvent.click(await screen.findByTestId('onboarding-mode-solo'))
+    fireEvent.click(screen.getByTestId('onboarding-mode-continue'))
+
+    fireEvent.click(await screen.findByTestId('onboarding-starters-add'))
+    expect(readInstalledExtensions().map(record => record.id).sort()).toEqual(
+      ['sample-boolean-circuits', 'sample-counting-arrangements', 'sample-orbits-and-gravity'],
+    )
+    expect(await screen.findByText('All Set')).toBeTruthy()
   })
 
   it('starts the School path straight on Circle Join for #/join/study-academy', () => {

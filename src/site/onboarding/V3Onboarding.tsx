@@ -2,7 +2,12 @@ import { useCallback, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, Search, Sparkles, Users } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import { installOfficialCourseById } from '../v3/installCourse'
+import { installOfficialCourseById, installStarterCourses, STARTER_COURSE_IDS } from '../v3/installCourse'
+import { officialCourses } from '../courses'
+import { useColorMode } from '../core/theme/colorMode'
+import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
+import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
+import type { SyntaxHue } from '../v3/pixelCards/palette'
 import { realCourses } from '../courses/realCourses'
 import { logInfo } from '../core/log'
 import { playSound } from '../core/sound'
@@ -27,7 +32,7 @@ export type OnboardingEntry =
   | { kind: 'school'; schoolId: string }
   | { kind: 'friend'; inviteId: string }
 
-type GeneralStep = 'scenes' | 'mode' | 'school-search' | 'circle-join' | 'grade' | 'classes' | 'all-set'
+type GeneralStep = 'scenes' | 'mode' | 'school-search' | 'circle-join' | 'grade' | 'classes' | 'starters' | 'all-set'
 
 export interface V3OnboardingProps {
   entry: OnboardingEntry
@@ -238,10 +243,12 @@ function MainOnboardingFlow({
       setStep('grade')
       return
     }
-    if (step === 'all-set') {
+    if (step === 'starters') {
       if (selectedMode === 'school') setStep('classes')
       else setStep('mode')
+      return
     }
+    if (step === 'all-set') setStep('starters')
   }, [step, sceneIdx, presetSchool, selectedMode])
 
   const handleNextScene = useCallback(() => {
@@ -279,6 +286,7 @@ function MainOnboardingFlow({
     step === 'school-search' ||
     (step === 'grade' && !presetSchool) ||
     step === 'classes' ||
+    step === 'starters' ||
     step === 'all-set'
 
   const toggleClass = (id: string) => {
@@ -457,7 +465,7 @@ function MainOnboardingFlow({
                     data-testid="onboarding-mode-continue"
                     onClick={() => {
                       if (!selectedMode) return
-                      if (selectedMode === 'solo') setStep('all-set')
+                      if (selectedMode === 'solo') setStep('starters')
                       else setStep('school-search')
                     }}
                   >
@@ -553,7 +561,7 @@ function MainOnboardingFlow({
                       data-testid="onboarding-learn-own"
                       onClick={() => {
                         setSelectedMode('solo')
-                        setStep('all-set')
+                        setStep('starters')
                       }}
                     >
                       Learn On My Own Instead
@@ -723,8 +731,68 @@ function MainOnboardingFlow({
                 </div>
 
                 <div className="sx-ob-footer">
-                  <Key width="set" data-testid="onboarding-classes-done" onClick={() => setStep('all-set')}>
+                  <Key width="set" data-testid="onboarding-classes-done" onClick={() => setStep('starters')}>
                     Done
+                  </Key>
+                </div>
+              </m.section>
+            )}
+
+            {step === 'starters' && (
+              <m.section
+                key="starters"
+                className="sx-ob-stage"
+                data-testid="onboarding-starters"
+                initial={reduced ? false : { opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, x: -24 }}
+                transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="sx-ob-head-with-sema">
+                  {showSema && (
+                    <Sema
+                      variant="full"
+                      size={64}
+                      state="idle"
+                      expression="happy"
+                      shape="classic"
+                      skin="blueberry"
+                      showTail={true}
+                      interactive={false}
+                      followCursor={false}
+                      animationPaused={reduced}
+                      decorative={true}
+                    />
+                  )}
+                  <div>
+                    <h1 className="sx-ob-title">Start With a Few Courses?</h1>
+                    <p className="sx-ob-sub">Three short courses to begin with. You can remove them any time in Settings.</p>
+                  </div>
+                </div>
+
+                <StarterList />
+
+                <div className="sx-ob-footer is-pair">
+                  <Key
+                    width="set"
+                    tone="quiet"
+                    data-testid="onboarding-starters-skip"
+                    onClick={() => {
+                      logInfo('welcome', 'onboarding.starters_skipped', 'Skipped the starter courses.')
+                      setStep('all-set')
+                    }}
+                  >
+                    Not Now
+                  </Key>
+                  <Key
+                    width="set"
+                    data-testid="onboarding-starters-add"
+                    onClick={() => {
+                      installStarterCourses()
+                      setStep('all-set')
+                    }}
+                  >
+                    Add Them
                   </Key>
                 </div>
               </m.section>
@@ -793,6 +861,33 @@ function MainOnboardingFlow({
         </main>
       </div>
     </div>
+  )
+}
+
+/** The starter courses, each with its picture and name, so the choice is about something real. */
+function StarterList() {
+  const { resolved } = useColorMode()
+  const courses = STARTER_COURSE_IDS.map(id => officialCourses().find(c => c.id === id)).filter(c => c !== undefined)
+  return (
+    <ul className="sx-ob-starters" aria-label="Starter Courses">
+      {courses.map(course => (
+        <li key={course.id} className="sx-ob-starter" data-testid={`onboarding-starter-${course.id}`}>
+          <span className="sx-ob-starter-thumb" aria-hidden="true">
+            <PixelSceneCanvas
+              scene={sceneIdForCourse(course.id)}
+              hue={course.cover.hue as SyntaxHue}
+              dark={resolved === 'dark'}
+              staticOnly={true}
+              className="sx-ob-starter-canvas"
+            />
+          </span>
+          <span className="sx-ob-starter-copy">
+            <span className="sx-ob-starter-name">{course.name}</span>
+            <span className="sx-ob-starter-subject">{course.subject}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
