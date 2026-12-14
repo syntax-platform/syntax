@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
+import { ArrowUpRight, Check, MoreHorizontal, Trash2 } from 'lucide-react'
 import type { CourseCoverHue } from '../library/libraryModel'
 import { useColorMode } from '../core/theme/colorMode'
+import { MenuItem, MenuPanel } from '../ui/menu'
 import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
 import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
 import type { SyntaxHue } from '../v3/pixelCards/palette'
@@ -11,26 +12,41 @@ export interface CourseTileProps {
   id: string
   name: string
   hue: CourseCoverHue
-  /** Lessons finished, and lessons in all. */
+  /** Steps finished, and steps in all. */
   done: number
   total: number
   onOpen: () => void
+  /** Optional quick remove action shown in a three-dot management menu on Installed/Library. */
+  onRemove?: () => void
   /** Something small at the right, such as an extension's badge. */
   extra?: ReactNode
   testId?: string
 }
 
 /**
- * A course as one 3D button: its picture, its name and how far along you are. The Library and the
- * school tab put these on shelves (a heading and a grid), so a course looks the same wherever it sits.
+ * A lesson as one raised 3D button: its pixel artwork, its name, and progress.
+ * Optionally hosts a compact three-dot menu so learners can manage installed lessons in place.
  */
-export function CourseTile({ id, name, hue, done, total, onOpen, extra, testId = 'course-tile' }: CourseTileProps) {
+export function CourseTile({
+  id,
+  name,
+  hue,
+  done,
+  total,
+  onOpen,
+  onRemove,
+  extra,
+  testId = 'course-tile',
+}: CourseTileProps) {
   const { resolved } = useColorMode()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const dotsRef = useRef<HTMLButtonElement>(null)
   const finished = total > 0 && done >= total
-  return (
+
+  const button = (
     <button
       type="button"
-      className={`sx-key-choice sx-course-tile${finished ? ' is-finished' : ''}`}
+      className={`sx-key-choice sx-course-tile${finished ? ' is-finished' : ''}${onRemove ? ' has-manage' : ''}`}
       data-testid={testId}
       data-course-id={id}
       onClick={onOpen}
@@ -47,15 +63,71 @@ export function CourseTile({ id, name, hue, done, total, onOpen, extra, testId =
       <span className="sx-course-tile-copy">
         <span className="sx-course-tile-name">{name}</span>
         <span className="sx-course-tile-meta">
-          {finished ? 'Finished' : done > 0 ? `${done} of ${total} Lessons` : `${total} Lessons`}
+          {finished ? 'Completed' : done > 0 ? `${done} of ${total} Steps` : `${total} Steps`}
         </span>
       </span>
       {extra}
       {finished && (
-        <span className="sx-course-tile-done" aria-label="Finished">
+        <span className="sx-course-tile-done" aria-label="Completed">
           <Check size={14} strokeWidth={3} aria-hidden="true" />
         </span>
       )}
     </button>
+  )
+
+  if (!onRemove) return button
+
+  return (
+    <div className="sx-course-tile-wrap">
+      {button}
+      <div className="sx-course-tile-menu-host">
+        <button
+          ref={dotsRef}
+          type="button"
+          className="sx-course-tile-more"
+          aria-label={`Manage ${name}`}
+          aria-expanded={menuOpen}
+          data-testid={`lesson-manage-${id}`}
+          onClick={event => {
+            event.stopPropagation()
+            setMenuOpen(open => !open)
+          }}
+        >
+          <MoreHorizontal size={16} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+
+        {menuOpen && (
+          <MenuPanel
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            anchorRef={dotsRef}
+            ariaLabel={`Manage ${name}`}
+            align="end"
+            testId={`lesson-menu-${id}`}
+          >
+            <MenuItem
+              icon={<ArrowUpRight size={15} strokeWidth={2} />}
+              onSelect={() => {
+                setMenuOpen(false)
+                onOpen()
+              }}
+            >
+              Open Lesson
+            </MenuItem>
+            <MenuItem
+              icon={<Trash2 size={15} strokeWidth={2} />}
+              danger={true}
+              testId={`lesson-remove-${id}`}
+              onSelect={() => {
+                setMenuOpen(false)
+                onRemove()
+              }}
+            >
+              Remove From Installed
+            </MenuItem>
+          </MenuPanel>
+        )}
+      </div>
+    </div>
   )
 }

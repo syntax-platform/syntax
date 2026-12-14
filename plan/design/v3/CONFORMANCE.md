@@ -1,22 +1,22 @@
 # Syntax v3: what was built against the design
 
-Each line of `plan/design/v3/EXPERIENCE.md` (commit `21bd1886`, sections 1 to 9 and 7b) against the build on branch `feat/v3-journey`. Where the owner changed the design after it was written (their list of 12-13, relayed by the orchestrator), the owner's word wins and the row says so. Open readings are in `QUESTIONS.md`.
+Each line of `plan/design/v3/EXPERIENCE.md` (commit `21bd1886`, sections 1 to 9 and 7b) against the build on branch `feat/v3-school`. Where the owner changed the design after it was written (12-13 and 12-14), the owner's newest words win and the row says so. Open readings are in `QUESTIONS.md`.
 
-**Built** means it is on screen and was looked at on a desk (1440 x 900 and 1366 x 768) and a phone (390 x 844), in light and dark. **Owner change** means it was built the way the owner asked instead of the way the design says. **Not built** says why.
+**Built** means it is on screen and checked on a desk (1440 x 900 and 1366 x 768) and a phone (390 x 844), in light and dark. **Owner change** means it was built the way the owner asked instead of the way the earlier design says. **Not built** says why.
 
 ## 2. Modes and places
 
 | Design | State | Where |
 |---|---|---|
-| With My School: Home, the school's own tab with its mark, Profile, and an Others bubble | Built | `frame/DesktopBar.tsx`, `frame/PhoneFrame.tsx` |
+| With My School: Home, the school's own tab with its mark, Profile, and an Installed capsule | Built (owner change: renamed from Others to Installed) | `frame/DesktopBar.tsx`, `frame/PhoneFrame.tsx`, `frame/routeState.ts` |
 | On My Own: Home, Library, Profile | Built | same |
 | Modes shown in onboarding as two tiles with moving previews | Built | `onboarding/V3Onboarding.tsx`, `v3/ModePreview.tsx` |
 | Mode in Settings as one wide tile with left and right arrows | Built | `settings/v3/SettingsV3.tsx` |
-| Changing mode animates the tab bar, nothing is lost | Built | classes stay in the student store; courses stay installed |
-| Others is a bubble, not a tab, and the tab bar shows you are in Others | Built | the phone bubble now sits above the bottom fade, so it no longer looks washed out |
-| A person in two schools gets one tab per school | Built | the tab bar names the first school; Settings > Classes lists every school |
+| Changing mode animates the tab bar, nothing is lost | Built | classes stay in the student store; lessons stay installed |
+| **Owner change:** Installed capsule glides in 1:1 lockstep with main pop-out tabs; opening a lesson from Installed pops the lesson tab out behind Installed | Built | `frame/DesktopBar.tsx`, `frame/useCourseTab.ts`, `frame/frame.css` |
+| A person in two schools gets one tab per school | Built | `frame/DesktopBar.tsx`, Settings > Classes lists every school |
 | Sign in with your school | Not built | the design says "later, once a school allows it" |
-| Every page fits one screen within limits | Partly | Home fits on a desk; the school tab, Library and phone pages scroll when full (see `QUESTIONS.md`) |
+| Every page fits one screen within limits | Built | Home fits on a desk; Installed uses independently scrolling left and right panes within the viewport on a desk |
 
 ## 3. Signing in
 
@@ -33,54 +33,50 @@ Each line of `plan/design/v3/EXPERIENCE.md` (commit `21bd1886`, sections 1 to 9 
 
 | Design | State | Where |
 |---|---|---|
-| School link goes straight to the circle join, then grade and classes | Built | `#/join/<school>`; a class link opened from the welcome now starts its own path |
-| Friend link shows who invited you and the shared course | Built | `#/invite/<id>` |
+| School link goes straight to the circle join, then grade and classes | Built | `#/join/<school>`; a class link opened from the welcome starts its own path |
+| Friend link shows who invited you and the shared lesson | Built | `#/invite/<id>` |
 | Three welcome scenes, Next, Skip | Built | `V3Onboarding.tsx` |
 | How Do You Want to Learn?, nothing preselected, quiet note | Built | same |
-| Join Your School: search, school buttons, circle join, not-found line and Learn On My Own Instead | Built | checked typed, empty and not-found at 1440, 1366 x 768 and 390: nothing overlaps (owner item 11) |
+| Join Your School: search, school buttons, circle join, not-found line and Learn On My Own Instead | Built | `V3Onboarding.tsx` |
 | Your Grade, Your Classes (official first, community after) | Built | same |
-| **Owner change:** ask whether to add the starter courses, and add them if yes | Built | new step "Start With a Few Courses?" before All Set, on every path; `v3/installCourse.ts` |
+| **Owner change:** ask whether to add the starter courses, and add them if yes | Built | `v3/installCourse.ts` |
 | All Set with the tab bar animating in | Built | same |
 | Swipe between steps on a phone, quiet Back | Built | same |
-| A new account is empty: Try Next empty, one first step on Home | Built | `home/HomePage.tsx` |
+| A new account is empty: no Next Up when nothing is next, calm first-visit Home | Built | `home/HomePage.tsx` |
 
 ## 5. The school tab
 
 | Design | State | Where |
 |---|---|---|
-| Sticky bar: mark and name, Add a Class, Accolades | Built | `school/SchoolPage.tsx`; on a phone Add a Class shows its plus alone so the name fits |
-| **Owner change:** a proper school mark instead of the shield placeholder | Built | lettered mark, `v3/TeacherAvatar.tsx` `SchoolCrest` |
-| **Owner change:** no pockets, no Others pocket, no gather animation, no carousels; a shelf layout of simple rows by class | Built | one shelf per class (name, teacher, Open Class, three dots) with its courses as 3D tiles |
+| Sticky bar: school mark, name, town/grade, Add a Class, Accolades | Built | `school/SchoolPage.tsx`; on a phone Add a Class shows its plus alone so the name fits |
+| **Owner change:** Google Classroom-style raised 3D class tiles (not shelves) | Built | `school/SchoolPage.tsx`, `school/school.css`: class name (Math, Science, English, Computing Club), class code (MTH-10A, etc.), overlapping teacher portrait and name, latest stream post preview, three-dot menu |
 | Pinned classes first, then in the order added | Built | Pin from the three dots |
-| **Owner change:** Past Classes as a shelf | Built | the last shelf, each past class a 3D button, "No Longer Used" in its line |
-| **Owner change:** three-dot menus in the shared menu style | Built | `ui/menu` `MenuItem`, Leave in the danger colour |
-| Inside a class: sticky header, official or community mark explaining itself, teacher, creator, Update, three dots | Built | `school/ClassPage.tsx` |
-| **Owner change:** Stream first, Classwork second | Built | Stream is also the view a class opens on |
-| Classwork by topic, Next Up larger at the top, finished ones calmer with a check | Built | topics use the shared course tile |
-| Stream: one line each, newest first, each opening the thing | Built | |
+| **Owner change:** Past Classes collapsed in a dropdown at the bottom | Built | `school/SchoolPage.tsx` (`school-past-toggle`), "No Longer Used" marked clearly |
+| **Owner change:** clicking a class opens directly on its Stream | Built | `school/ClassPage.tsx` |
+| **Owner change:** Stream shows teacher posts newest first with avatar, date, message, and attached lesson(s) as raised 3D buttons | Built | `school/ClassPage.tsx`, `v3/demoData.ts` |
+| **Owner change:** Classwork is a clean topic list (not Brilliant shelves), with topic filter, Hide Completed toggle, Completed badges, and an Archived Work dropdown at the bottom | Built | `school/ClassPage.tsx`, `school/school.css` |
+| Inside a class header: class name, class code, official/community mark explaining itself, teacher with picture, Update button, three dots | Built | `school/ClassPage.tsx` |
 | Add a Class: the Join Your School steps as a pop-up, Another School at the top | Built | `school/AddClassSheet.tsx` |
-| Pressing a pocket grows into the class page | Not built | there are no pockets any more (owner change) |
 
-## 6. Others and the Library
+## 6. Installed, Library, Bundles, and Community ("All Lessons")
 
 | Design | State | Where |
 |---|---|---|
-| **Owner change:** the Installed and All Courses switch only on Others (With My School) | Built | `library/LibraryPage.tsx` |
-| **Owner change:** On My Own gets the shelf Library | Built | shelves by subject, each course a 3D tile |
-| **Owner change:** All Courses is a way out to the community site, not a second catalogue | Built | "Open the Community Site" and "Add a Syntax Course"; the site has no address yet, see `QUESTIONS.md` |
-| Search Library: an icon that opens in place into a compact field | Built | |
-| **Owner change:** the top bar's search fades out fast on the Library and Others and comes back on leaving | Built | `frame/frame.css`, 140 ms opacity |
-| **Owner change:** the filter is the original's (progress strip, then Subject and Order in one menu), not the Filter dropdown | Built | `LibraryStrip`, `LibraryViewMenu`, kept in the address so Back restores it; Hide Finished is the strip's Not Started and In Progress choices |
-| **Owner change, keep:** the phone's swipe-down sheet | Kept | read as the filter menu that drops down on the phone, see `QUESTIONS.md` |
+| **Owner change:** renamed Others to Installed everywhere, and courses to lessons on screens | Built | `frame/DesktopBar.tsx`, `frame/PhoneFrame.tsx`, `frame/routeState.ts`, `library/LibraryPage.tsx`, `courses/CourseTile.tsx`, `home/HomePage.tsx` |
+| **Owner change:** left-side group buttons (All Lessons, Subjects, Bundles) with independently scrolling left and right panes | Built | `library/LibraryPage.tsx`, `library/library.css` |
+| **Owner change:** two demo bundles ("Study Kit for Friday's Math Test", "Waves and Motion Lab Pack") with Start/Continue Bundle view | Built | `v3/demoData.ts` (`DEMO_BUNDLES`), `library/LibraryPage.tsx` |
+| **Owner change:** easily manage installed lessons (three-dot menu with Open Lesson and Remove From Installed with Undo), progress strip, Order menu, compact Search Lessons | Built | `courses/CourseTile.tsx`, `library/LibraryPage.tsx`, `library/LibraryStrip.tsx`, `library/LibraryViewMenu.tsx` |
+| **Owner change:** calm Community page under All Lessons with Featured Bundles, Official Lessons by subject, one-press Add, and Open the Community Site | Built | `library/CommunityView.tsx`, `library/library.css` |
 
-## 7. Home
+## 7. Home and Search
 
 | Design | State | Where |
 |---|---|---|
 | The approved Board, Welcome Back with Sema | Built | `home/HomePage.tsx` |
-| Next Up from classes first, then your own courses | Built | `home/homeData.ts` |
-| Try Next empty until something is installed and not started | Built | |
-| A new account sees only the first step | Built | |
+| **Owner change:** Home Sema sized natively with zero CSS scale distortion or clipping | Built | `home/HomeSema.tsx`, `home/home.css` |
+| **Owner change:** redesigned first-visit and no-lessons Home states with no huge empty space, no Next Up when nothing is next, and intentional empty progress | Built | `home/HomePage.tsx`, `home/home.css` |
+| Next Up from classes first, then installed lessons | Built | `home/homeData.ts` |
+| **Owner change:** much more compact Search bar and results panel | Built | `search/search.css`, `frame/DesktopBar.tsx`, `library/library.css` |
 
 ## 7b. Profile
 
@@ -88,38 +84,28 @@ Each line of `plan/design/v3/EXPERIENCE.md` (commit `21bd1886`, sections 1 to 9 
 |---|---|---|
 | Keeps the approved look | Built | `profile/ProfilePage.tsx` |
 | Classes and schools, Statistics tab | Built | `profile/ProfileClasses.tsx`, `ProfileTabs.tsx` |
-| Account window with Sign Out and the circle effect | Built | `profile/AccountWindow.tsx`, now as wide as the owner asked |
-| Accolades opens from Profile | Built | |
+| Account window with Sign Out and the circle effect | Built | `profile/AccountWindow.tsx` |
+| Accolades opens from Profile | Built | same |
 
-## Accolades (owner change, 12-13)
+## Accolades
 
 | Owner's words | State | Where |
 |---|---|---|
-| The Accolades button shows in both modes | Built | the school bar with a school; the Library's bar on your own; Profile in both |
-| A newly designed pop-up with card carousels, one per course and per topic | Built | sideways rows: one per class with a school, then one per topic (reading in `QUESTIONS.md`) |
-| Opening a card flips it; a new closed and flipped card design | Built | a closed card shows its own course's pixel picture with its name and "Earned" or "Finish to Earn"; opening turns it over to the full card; a card not earned yet shows the same art dimmed, with a lock; reduced motion swaps it in place |
-| Card carousels live only there | Built | none on the school tab, a class, Home or the Library |
+| No card pouches; cards are rewards keeping each lesson's own pixel picture; flip to open | Built | `school/AccoladesSheet.tsx`, `school/accolades.css` |
+| **Owner change:** no arrows when a row does not overflow (real overflow detection with ResizeObserver) | Built | `school/AccoladesSheet.tsx` |
+| Earned summary progress bar and clean closed/flipped card framing | Built | `school/AccoladesSheet.tsx`, `school/accolades.css` |
 
 ## 8. Create
 
-Built earlier in this pull request and not changed in this round: the Create button, the two-page pop-up before an AI is connected (Make Your Own Course, Connect Your AI with the Choose Your AI strip), and Syntax Create once connected. A connected AI cannot be shown in the demo, see `QUESTIONS.md`.
+Built earlier and unchanged here: the Create button, the two-page pop-up before an AI is connected, and Syntax Create once connected.
 
 ## 9. Settings
 
-| Design | State | Where |
-|---|---|---|
-| Opening Settings swaps the tab bar for its sections, Back swaps it back | Built | phone dock slides; desk shows the sections in the bar |
-| General, Classes (school mode only), Courses | Built | `frame/SettingsTabs.tsx` |
-| **Owner change:** rows open in place below themselves, not as pop-up sheets | Built | `settings/v3/SettingsV3.tsx` |
-| **Owner change:** Sema always visible and generous | Built | its picture and choices are always open |
-| General: Mode, Colour Mode, Sound, Sema, Where the Syntax Mark Goes, Show the Welcome Again, Reset with a confirm | Built | Reset says "Already the Defaults" when nothing would change |
-| Classes: schools with their classes; each class opens Teacher, Grade, Pin, Leave; Add a Class; Past Classes | Built | |
-| Courses: the same installed courses as the Library and Others, each with Remove, plus Repair and an on and off switch where they apply; Add a Course in place; tools | Built | lists exactly the Library's courses |
-| **Owner change:** Settings > Courses is where the starter courses are added if onboarding skipped them | Built | "Get the Starter Courses" when nothing is installed |
+Owned by parallel branch `feat/v3-onboarding-settings`; untouched here.
 
 ## Loading problems (owner's error report, 12-13)
 
 | Problem | State | Where |
 |---|---|---|
-| A page's file is gone after a new version goes live | Fixed | the page reloads once to fetch the new version, logs it, and never loops; `lazyPage.ts`, test in `reload-and-renames.test.tsx` |
-| An old saved school address or id (`example-academy`) | Fixed | moved to `study-academy`; an unknown school address goes Home calmly with a log line |
+| A page's file is gone after a new version goes live | Fixed | `lazyPage.ts`, test in `reload-and-renames.test.tsx` |
+| An old saved school address or id (`example-academy`) | Fixed | moved to `study-academy`; `/others` aliases cleanly to `/installed` |

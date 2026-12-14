@@ -442,6 +442,15 @@ function SiteAppInner({
     return parsedRoute
   }, [parsedRoute, matchedRouteCourse, matchedRouteLesson])
 
+  // Old #/others links redirect cleanly to #/installed.
+  useEffect(() => {
+    const rawPath = (location.split('?')[0] ?? '').replace(/\/$/, '')
+    if (rawPath === '/others') {
+      const q = searchString ? `?${searchString.replace(/^\?/, '')}` : ''
+      setLocation(`/installed${q}`, { replace: true })
+    }
+  }, [location, searchString, setLocation])
+
   // A school address from before a rename opens the school under its new name; an address for
   // a school Syntax does not know goes to Home calmly instead of an error.
   useEffect(() => {
@@ -973,7 +982,7 @@ function SiteAppInner({
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
             samplesOverride={samplesOverride}
-            onNotice={msg => pushNotice(msg)}
+            onNotice={pushNotice}
           />
         </KeepAlivePane>
       )}
@@ -1014,7 +1023,7 @@ function SiteAppInner({
                     schoolId={decodeURIComponent(params.schoolId)}
                     showSema={prefs.showSema}
                     onNavigate={navigate}
-                    onNotice={msg => pushNotice(msg)}
+                    onNotice={pushNotice}
                   />
                 )}
               </Route>
@@ -1025,7 +1034,7 @@ function SiteAppInner({
                     schoolId={decodeURIComponent(params.schoolId)}
                     classId={decodeURIComponent(params.classId)}
                     onNavigate={navigate}
-                    onNotice={msg => pushNotice(msg)}
+                    onNotice={pushNotice}
                   />
                 )}
               </Route>

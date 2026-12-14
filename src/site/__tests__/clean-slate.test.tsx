@@ -120,8 +120,8 @@ describe('Real build without samples shows each screen empty state', () => {
     const libLoc = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="stable" routerHook={libLoc.hook} />)
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(screen.getByText('No Courses Yet')).toBeTruthy()
-    expect(screen.getByText('Every course you add is kept here.')).toBeTruthy()
+    expect(screen.getByText('No Lessons Yet')).toBeTruthy()
+    expect(screen.getByText('Every lesson you add is kept here so you can jump back in anytime.')).toBeTruthy()
     expect(screen.queryByTestId('library-course-card')).toBeNull()
     cleanup()
 

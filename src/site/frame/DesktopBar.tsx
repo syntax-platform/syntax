@@ -185,7 +185,7 @@ function useIsPhoneViewport(): boolean {
 
 
 /** How far an open search reaches past its round button (search.css, --open less 40). */
-const SEARCH_REACH = 300
+const SEARCH_REACH = 220
 
 /**
  * Whether an open search would lie over the tabs, which then fade while it is open. The answer changes nothing that

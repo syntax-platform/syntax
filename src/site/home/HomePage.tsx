@@ -382,21 +382,25 @@ export function HomePage({
   const welcomeSummaryLine = useMemo(() => {
     if (quietGreetingLine) return quietGreetingLine
     if (viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library') {
-      return 'One step to start.'
+      return student.onboardingDone
+        ? 'Add a lesson or open your classes to get going.'
+        : 'Pick how you want to start.'
     }
     if (viewModel.lead.kind === 'state' && viewModel.lead.variant === 'all-finished-none') {
-      return 'Every course in your Library is finished.'
+      return 'Every lesson you have is finished.'
     }
     if (inProgressCount > 0) {
       return 'Pick up where you left off.'
     }
-    return 'Pick a course to start.'
-  }, [quietGreetingLine, liveCourses.length, viewModel.lead, inProgressCount, resolvedMode])
+    return 'Pick a lesson to start.'
+  }, [quietGreetingLine, viewModel.lead, inProgressCount, student.onboardingDone])
 
   const greetingText =
     resolvedSignedIn && resolvedFirstName
-      ? `Welcome Back, ${resolvedFirstName}`
-      : resolvedMode === 'signed-out' && liveCourses.length === 0 && !isFixtureLoading
+      ? viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library' && !student.onboardingDone
+        ? `Welcome, ${resolvedFirstName}`
+        : `Welcome Back, ${resolvedFirstName}`
+      : viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library' && !isFixtureLoading
         ? 'Welcome to Syntax'
         : 'Welcome Back'
 
@@ -408,6 +412,7 @@ export function HomePage({
       : 'full'
 
   const isFirstStep = !isFixtureLoading && viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library'
+  const isBrandNewVisit = isFirstStep && !student.onboardingDone && !resolvedSignedIn
 
   const lookingAtStateButton = !isFixtureLoading && viewModel.lead.kind === 'state'
 
@@ -770,54 +775,71 @@ export function HomePage({
                   data-testid="home-state-all-finished-none"
                 >
                   <p className="sx-home-state-heading">
-                    You&apos;ve Finished Every Course You Have
+                    You&apos;ve Finished Every Lesson You Have
                   </p>
                   <p className="sx-home-state-copy">
-                    Any of them can be done again, or add a new one.
+                    Revisit any finished lesson anytime, or add a new one.
                   </p>
                   <div className="sx-home-state-actions">
                     <Key width="words" data-skip-target="true" data-testid="home-all-finished-add" onClick={() => onNavigate('/add')}>
                       <BookPlus size={20} strokeWidth={2.25} aria-hidden="true" />
-                      Add a Course
+                      Add a Lesson
                     </Key>
                   </div>
                 </Island>
               )
             }
             if (variant === 'empty-library') {
-              // A new account sees one required first step and nothing else (EXPERIENCE.md 4.2).
+              const firstVisit = !student.onboardingDone && liveCourses.length === 0
               return (
                 <Island
                   className="sx-home-state-block sx-home-first-steps"
                   data-testid="home-first-step"
                 >
-                  <p className="sx-home-state-heading">Your First Step</p>
-                  <p className="sx-home-state-copy">Pick one. You can do the other later.</p>
+                  <p className="sx-home-state-heading">
+                    {firstVisit ? 'Start Learning by Doing' : 'No Lessons Yet'}
+                  </p>
+                  <p className="sx-home-state-copy">
+                    {firstVisit
+                      ? 'Pick how you want to begin. You can always do both later.'
+                      : 'Add an interactive lesson to begin, or connect your school to see your classes.'}
+                  </p>
                   <div className="sx-home-first-step-keys">
-                    <Key
-                      width="full"
+                    <button
+                      type="button"
+                      className="sx-key-choice sx-home-start-tile is-primary"
                       data-skip-target="true"
                       data-testid="home-first-step-add"
                       onClick={() => {
-                        logInfo('home', 'home.first_step', 'Chose Add a Course as the first step.', { choice: 'add-course' })
+                        logInfo('home', 'home.first_step', 'Chose Add a Lesson as the first step.', { choice: 'add-lesson' })
                         onNavigate('/add')
                       }}
                     >
-                      <BookPlus size={22} strokeWidth={2.25} aria-hidden="true" />
-                      Add a Course
-                    </Key>
-                    <Key
-                      width="full"
-                      tone="quiet"
+                      <span className="sx-home-start-ico" aria-hidden="true">
+                        <BookPlus size={22} strokeWidth={2.2} />
+                      </span>
+                      <span className="sx-home-start-copy">
+                        <span className="sx-home-start-title">Add a Lesson</span>
+                        <span className="sx-home-start-sub">Explore interactive math, science, and logic lessons.</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="sx-key-choice sx-home-start-tile"
                       data-testid="home-first-step-join"
                       onClick={() => {
                         logInfo('home', 'home.first_step', 'Chose Join Your School as the first step.', { choice: 'join-school' })
                         setJoinOpen(true)
                       }}
                     >
-                      <School size={22} strokeWidth={2.25} aria-hidden="true" />
-                      Join Your School
-                    </Key>
+                      <span className="sx-home-start-ico" aria-hidden="true">
+                        <School size={22} strokeWidth={2.2} />
+                      </span>
+                      <span className="sx-home-start-copy">
+                        <span className="sx-home-start-title">Join Your School</span>
+                        <span className="sx-home-start-sub">See your classes, teachers, and classwork in one place.</span>
+                      </span>
+                    </button>
                   </div>
                 </Island>
               )
@@ -864,8 +886,8 @@ export function HomePage({
           {/* Extension slot 1: after lead */}
           <Slot id="home.after-lead@1" model={{}} className="sx-home-slot" />
 
-          {/* Your Progress: the ring and its subjects. The rest of the numbers live on Profile. */}
-          {showAccountTiles && !isFirstStep && (!effectiveLoadError || fixture?.statsState) && (
+          {/* Your Progress: shown intentionally even with 0 lessons finished (except signed-out brand new visit). */}
+          {showAccountTiles && !isBrandNewVisit && (!effectiveLoadError || fixture?.statsState) && (
             <HomeProgress
               stats={learningStats}
               state={resolvedStatsState}
