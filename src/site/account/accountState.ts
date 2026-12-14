@@ -214,9 +214,10 @@ function restoreKeys(copy: Record<string, string | null>) {
   }
 }
 
-export function startDemo(source: 'sign-in-window' | 'link' | 'dev-default' | 'test' = 'sign-in-window'): DemoResult {
+export function startDemo(source: 'welcome' | 'profile' | 'sign-in-window' | 'link' | 'dev-default' | 'test' = 'welcome'): DemoResult {
   if (demoActive) return { ok: true }
-  if (!isDemoAvailable()) {
+  // Allow opening the demo when on Dev/local OR when sign-in is not configured on this build (EXPERIENCE.md section 3).
+  if (!isDemoAvailable() && isClerkActiveHere()) {
     logWarn('account', 'account.demo_refused', 'The demo account is only on the Dev site.', {
       reason: 'not-dev',
       source,
@@ -447,8 +448,8 @@ export function signInProblem(signIn: SignInAvailability): { title: string; body
   switch (signIn) {
     case 'not-configured':
       return {
-        title: "Sign in isn't set up here",
-        body: 'This copy of Syntax has no account service. Your progress is saved on this device.',
+        title: 'Sign In Is Not Available Here',
+        body: 'This copy of Syntax cannot sign anyone in. Open the demo instead.',
       }
     case 'unavailable':
       return {

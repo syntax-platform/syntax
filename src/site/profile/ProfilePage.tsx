@@ -43,9 +43,8 @@ import {
   type StudiedCategoryPlanet,
 } from './ProfileOrbit'
 import { AVATAR_PX, ProfileHero } from './ProfileHero'
-import { leaveDemo, useAccountMode, useAccountState } from '../account/accountState'
+import { leaveDemo, useAccountState } from '../account/accountState'
 import { ProfileTabs } from './ProfileTabs'
-import { ProfileSignedOut } from './ProfileSignedOut'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
@@ -99,22 +98,10 @@ export interface ProfilePageProps {
 }
 
 /**
- * Signed out, Profile is its own page (ProfileSignedOut, owner 2026-12-08);
- * signed in and in the demo it is the full Profile below.
+ * Profile (EXPERIENCE.md section 7b): the signed-out Profile page no longer exists
+ * because Syntax is only for people with an account or demo session.
  */
 export function ProfilePage(props: ProfilePageProps) {
-  const mode = useAccountMode()
-  // samplesOverride={true} is a test standing in for the demo account.
-  if (mode === 'signed-out' && props.samplesOverride !== true) {
-    return (
-      <ProfileSignedOut
-        prefs={props.prefs}
-        onNavigate={props.onNavigate}
-        onNotice={props.onNotice}
-        onRequestSignIn={props.onRequestSignIn}
-      />
-    )
-  }
   return <ProfileAccountPage {...props} />
 }
 

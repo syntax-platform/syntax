@@ -3,10 +3,9 @@ import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffec
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
-import { ACCOUNT_LOCAL_JOINED_EVENT, useAuthActions } from './core/auth/clerkAuth'
+import { useAuthActions } from './core/auth/clerkAuth'
 import {
   isDemoActive,
-  demoWasLeft,
   isDemoAvailable,
   leaveDemo,
   setAccountChannel,
@@ -14,8 +13,6 @@ import {
   useAccountState,
   type AccountMode,
 } from './account/accountState'
-import { SignInWindow } from './account/SignInWindow'
-import { openSignInWindow, recoverSignInHistory, useFrozenSiteRoute } from './account/signInWindowStore'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
 import { AgentationHost } from './core/dev/AgentationHost'
@@ -55,7 +52,6 @@ import {
 } from './search/searchData'
 import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
 import { notify } from './notice/notify'
-import { isOnboardingDone, type OnboardingState } from './onboarding/onboardingModel'
 import {
   DEFAULT_COLOR_MODE,
   DEFAULT_SITE_PREFS,
@@ -67,12 +63,10 @@ import {
   type SitePrefs,
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
-import { WelcomePage } from './welcome/WelcomePage'
-import {
-  decideRootScreen,
-  markHasHadCourse,
-  readHasEverHadCourse,
-} from './welcome/welcomeRule'
+import { WelcomeGate } from './welcome/WelcomeGate'
+import { WelcomeReplay } from './welcome/WelcomeReplay'
+import { useWelcomeHold } from './welcome/welcomeStore'
+import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberCreateReturn } from './create/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
@@ -136,21 +130,17 @@ function RouteLoadingFallback() {
 
 const useSiteHashLocation: BaseLocationHook = () => {
   const [hashLocation, setLocation] = useHashLocation()
-  const frozen = useFrozenSiteRoute()
-  const rawLocation = frozen ?? hashLocation
-  const qIdx = rawLocation.indexOf('?')
-  const cleanLocation = qIdx >= 0 ? rawLocation.slice(0, qIdx) || '/' : rawLocation
+  const qIdx = hashLocation.indexOf('?')
+  const cleanLocation = qIdx >= 0 ? hashLocation.slice(0, qIdx) || '/' : hashLocation
   return [cleanLocation, setLocation]
 }
 
 const useSiteHashSearch: BaseSearchHook = () => {
   const browserSearch = useBrowserSearch()
   const [hashLocation] = useHashLocation()
-  const frozen = useFrozenSiteRoute()
-  const rawHash = frozen ?? hashLocation
   if (browserSearch) return browserSearch
-  const qIdx = rawHash.indexOf('?')
-  return qIdx >= 0 ? rawHash.slice(qIdx + 1) : ''
+  const qIdx = hashLocation.indexOf('?')
+  return qIdx >= 0 ? hashLocation.slice(qIdx + 1) : ''
 }
 
 function SiteAppInner({
@@ -164,37 +154,6 @@ function SiteAppInner({
 }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
-  const channelForDemo = channelOverride ?? getChannel()
-  // The old preview link ?homePreview=forty-samples now signs in to the demo
-  // account (Dev only), before the first paint, then leaves the URL.
-  useState(() => {
-    setAccountChannel(channelForDemo)
-    if (typeof window === 'undefined' || !isDemoAvailable(channelForDemo)) return null
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('homePreview') !== 'forty-samples') {
-      // Owner, 2026-12-09: the Dev site opens in the demo so there is data to
-      // see and test, until the person leaves the demo themselves. Tests start
-      // clean, so this is off under the test runner.
-      if (import.meta.env.MODE !== 'test' && !isDemoActive() && !demoWasLeft()) startDemo('dev-default')
-      return null
-    }
-    if (!isDemoActive()) startDemo('link')
-    params.delete('homePreview')
-    const rest = params.toString()
-    try {
-      window.history.replaceState(
-        window.history.state,
-        '',
-        `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`,
-      )
-    } catch {
-      // Some embeds refuse history changes; the demo still runs.
-    }
-    return null
-  })
-  useEffect(() => {
-    setAccountChannel(channelForDemo)
-  }, [channelForDemo])
   const accountState = useAccountState()
   const account = accountState.account
   // A test's samplesOverride={true} stands in for the demo account.
@@ -628,15 +587,6 @@ function SiteAppInner({
     return saved
   }, [])
 
-  useState(() => {
-    recoverSignInHistory()
-    return null
-  })
-
-  const handleOpenSignIn = useCallback(() => {
-    openSignInWindow('sign-in', 'profile')
-  }, [])
-
   const handleLeaveDemo = useCallback(() => {
     leaveDemo('menu')
     pushNotice('Left the demo. Your own progress is back.')
@@ -648,15 +598,7 @@ function SiteAppInner({
       return
     }
     void auth.signOut()
-    pushNotice('Signed out. Your progress stays on this device.')
-  }, [accountState.mode, auth, pushNotice, handleLeaveDemo])
-
-  // Signing in while this device had progress of its own: say where it went.
-  useEffect(() => {
-    const onJoined = () => notify('Your progress on this device is now in your account.', { tone: 'success' })
-    window.addEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
-    return () => window.removeEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
-  }, [pushNotice])
+  }, [accountState.mode, auth, handleLeaveDemo])
 
   const handleCourseBack = useCallback(() => {
     navigate(courseOrigin.path)
@@ -717,10 +659,6 @@ function SiteAppInner({
         navigate('/add')
         return
       }
-      if (action === 'sign-in') {
-        handleOpenSignIn()
-        return
-      }
       if (action === 'sign-out') {
         handleSignOut()
         return
@@ -731,7 +669,7 @@ function SiteAppInner({
         }
       }
     },
-    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleOpenSignIn, handleSignOut],
+    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleSignOut],
   )
 
   const searchContext = useMemo<SiteSearchContext>(
@@ -762,8 +700,6 @@ function SiteAppInner({
     return saved
   }, [])
 
-  const updateOnboarding = useCallback((onboarding: OnboardingState) => patchPrefs({ onboarding }), [patchPrefs])
-
   const siteMenu = useMemo(
     () => ({
       colorMode,
@@ -793,7 +729,7 @@ function SiteAppInner({
   const resetAllSettings = useCallback(() => {
     const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
     const soundSaved = updateSound(DEFAULT_SOUND_ON)
-    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS, onboarding: prefsRef.current.onboarding })
+    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS })
     return colorSaved && soundSaved && prefsSaved
   }, [setColorMode, updateSound, patchPrefs])
 
@@ -801,19 +737,6 @@ function SiteAppInner({
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
     : null
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
-  const rootScreen = decideRootScreen({
-    courseCount: installedCourses.length,
-    hasEverHadCourse,
-    onboardingDone: isOnboardingDone(prefs.onboarding),
-  })
-  const showWelcomeAtRoot = !resolvedHomeFixture && rootScreen === 'welcome'
-  const isWelcomeScreen =
-    route.cleanPath === '/welcome' || (route.cleanPath === '/' && showWelcomeAtRoot)
-  const firstPageKeyRef = useRef(route.pageKey)
-  const seenAgainFromSettings = useMemo(() => {
-    const clean = searchString.startsWith('?') ? searchString.slice(1) : searchString
-    return new URLSearchParams(clean).get('from') === 'settings'
-  }, [searchString])
 
   const [showErrorPreview, setShowErrorPreview] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -825,7 +748,7 @@ function SiteAppInner({
   }, [])
 
   const activeKeepAliveTab: PhoneTab | null =
-    route.cleanPath === '/' && !showWelcomeAtRoot
+    route.cleanPath === '/'
       ? 'home'
       : route.cleanPath === '/library'
         ? 'library'
@@ -946,6 +869,18 @@ function SiteAppInner({
     [pushNotice],
   )
 
+  if (route.cleanPath === '/welcome') {
+    return (
+      <SemaLookProvider tail={prefs.semaTail}>
+        <WelcomeReplay
+          channelLabel={getChannelLabel(channel)}
+          showSema={prefs.showSema}
+          onBack={() => navigate('/settings')}
+        />
+      </SemaLookProvider>
+    )
+  }
+
   return (
     <SemaLookProvider tail={prefs.semaTail}>
     <SiteFrame
@@ -971,7 +906,7 @@ function SiteAppInner({
       onRetryError={handleRetryError}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
-      {mountedTabs.home && !showWelcomeAtRoot && (
+      {mountedTabs.home && (
         <KeepAlivePane
           tab="home"
           active={activeKeepAliveTab === 'home'}
@@ -1015,7 +950,6 @@ function SiteAppInner({
           <Suspense fallback={<RouteLoadingFallback />}>
             <MemoProfilePage
               prefs={prefs}
-              onRequestSignIn={handleOpenSignIn}
               onNavigate={navigate}
               onNotice={handleProfileNotice}
               samplesOverride={samplesOverride}
@@ -1028,10 +962,7 @@ function SiteAppInner({
         <div
           key={route.pageKey}
           className={[
-            // The Welcome opened first replaces its boot skeleton, drawn in
-            // the same place, so it skips the page fade (a blank frame between
-            // the two); its card's content fades in instead.
-            firstPageKeyRef.current === route.pageKey && isWelcomeScreen ? '' : 'sx-page-enter',
+            'sx-page-enter',
             route.courseId ? 'sx-course-load-host' : '',
           ]
             .filter(Boolean)
@@ -1039,32 +970,6 @@ function SiteAppInner({
         >
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
-              <Route path="/">
-                <WelcomePage
-                  onNavigate={navigate}
-                  onOpenSignIn={handleOpenSignIn}
-                  isSignedIn={Boolean(account)}
-                  onboarding={prefs.onboarding}
-                  onUpdateOnboarding={updateOnboarding}
-                  isOfflineOverride={isOfflineOverride}
-                  samplesOverride={samplesOverride}
-                  showSema={prefs.showSema}
-                />
-              </Route>
-
-              <Route path="/welcome">
-                <WelcomePage
-                  onNavigate={navigate}
-                  onOpenSignIn={handleOpenSignIn}
-                  isSignedIn={Boolean(account)}
-                  onboarding={prefs.onboarding}
-                  onUpdateOnboarding={updateOnboarding}
-                  isOfflineOverride={isOfflineOverride}
-                  seenAgainFromSettings={seenAgainFromSettings}
-                  samplesOverride={samplesOverride}
-                  showSema={prefs.showSema}
-                />
-              </Route>
 
               <Route path="/settings">
                 <SettingsPage
@@ -1184,12 +1089,6 @@ function SiteAppInner({
       )}
       <CreateSheetHost />
       <AgentationHost channel={channel} />
-      <SignInWindow
-        signIn={accountState.signIn}
-        demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
-        semaShape={prefs.semaShape}
-        onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
-      />
     </SiteFrame>
     </SemaLookProvider>
   )
@@ -1207,6 +1106,45 @@ export function SiteApp({
 }: SiteAppProps) {
   const effectiveHook = routerHook ?? useSiteHashLocation
   const effectiveSearchHook = routerHook ? undefined : useSiteHashSearch
+  const channel = channelOverride ?? getChannel()
+  useState(() => {
+    setAccountChannel(channel)
+    if (typeof window === 'undefined') return null
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('homePreview') === 'forty-samples' && isDemoAvailable(channel)) {
+      if (!isDemoActive()) startDemo('link')
+      params.delete('homePreview')
+      const rest = params.toString()
+      try {
+        window.history.replaceState(
+          window.history.state,
+          '',
+          `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`,
+        )
+      } catch {
+        // Some embeds refuse history changes; the demo still runs.
+      }
+    }
+    return null
+  })
+  useEffect(() => {
+    setAccountChannel(channel)
+  }, [channel])
+  const accountState = useAccountState()
+  const auth = useAuthActions()
+  const welcomeHeld = useWelcomeHold()
+  const bypassGate = samplesOverride === true || Boolean(homeFixture)
+  // Syntax is only for people with an account (EXPERIENCE.md section 3): nobody sees any other page signed out.
+  if (!bypassGate && (welcomeHeld || accountState.mode === 'signed-out')) {
+    return (
+      <WelcomeGate
+        signIn={accountState.signIn}
+        demoAvailable={accountState.demoAvailable}
+        channelLabel={getChannelLabel(channel)}
+        isClerkActive={auth.isClerkActive}
+      />
+    )
+  }
   return (
     <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
       <SiteAppInner

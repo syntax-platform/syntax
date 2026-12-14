@@ -14,7 +14,7 @@ import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
-import { markHasHadCourse } from '../welcome/welcomeRule'
+import { markHasHadCourse } from '../welcome/hadCourse'
 import {
   buildAddCatalogEntries,
   filterAddCatalogEntries,

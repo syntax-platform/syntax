@@ -10,7 +10,8 @@ import {
 } from '../courses'
 import { SiteApp } from './site-app-warm'
 import { resetPartsRegistry } from '../slots/registry'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 const SITE_SOURCE_FILES = import.meta.glob('../**/*.{ts,tsx,js,jsx,css}', {
   query: '?raw',
@@ -104,16 +105,11 @@ describe('Real build without samples shows each screen empty state', () => {
     expect(snapshot.extensions).toEqual([])
   })
 
-  it("offers Syntax's courses on Home and Add, and shows designed empty states in Library and Extensions", () => {
-    // First visit to / without samples shows onboarding; skipping leads to Home empty state
+  it("offers Syntax's courses on Add, and shows designed empty states on Home, Library and Extensions", () => {
+    syncClerkUser({ uid: 'clean-slate-user', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
-    expect(screen.getByTestId('page-welcome')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('onboarding-skip'))
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    // Signed out with nothing saved: the first lesson of one of Syntax's courses, no days tile and
-    // no Your progress (owner, 2026-12-08).
-    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('stats-island')).toBeNull()
     expect(document.body.textContent).not.toContain('Analytic Geometry')
@@ -133,7 +129,6 @@ describe('Real build without samples shows each screen empty state', () => {
     const addLoc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    // Every one of Syntax's courses can be found here, with no account and no demo.
     for (const id of realCourses().keys()) expect(screen.getByTestId(`add-card-${id}`)).toBeTruthy()
     cleanup()
 
@@ -143,6 +138,7 @@ describe('Real build without samples shows each screen empty state', () => {
     expect(screen.getByTestId('page-extensions')).toBeTruthy()
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
     expect(screen.getByText('Nothing Added Yet')).toBeTruthy()
+    resetAccountStoreForTest()
   })
 })
 

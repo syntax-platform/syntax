@@ -12,7 +12,7 @@ import {
 import { logInfo, logWarn } from '../core/log'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { ConfirmDialog } from '../ui/dialog'
-import { markHasHadCourse } from '../welcome/welcomeRule'
+import { markHasHadCourse } from '../welcome/hadCourse'
 import { CourseAbout, primaryWord, type AboutLook } from './CourseAbout'
 import { LessonBoard } from './LessonBoard'
 import { LessonMap } from './LessonMap'
