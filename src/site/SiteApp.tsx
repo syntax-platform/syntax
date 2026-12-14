@@ -907,6 +907,8 @@ function SiteAppInner({
     return (
       <SemaLookProvider tail={prefs.semaTail}>
         <V3Onboarding
+          // A new address starts its own path: a class link opened from the welcome goes straight to the school.
+          key={route.cleanPath}
           entry={onboardingEntry}
           showSema={prefs.showSema}
           onFinished={target => navigate(target)}
