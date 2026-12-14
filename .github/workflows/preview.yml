@@ -60,6 +60,8 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE: ${{ steps.base.outputs.base }}
+          # A preview opens in the demo, with its made-up classes (plan/library-v2/build-1.md).
+          VITE_SYNTAX_CHANNEL: dev
       - uses: actions/upload-artifact@v4
         with:
           name: preview

@@ -44,7 +44,8 @@ import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
-import { LibraryPage } from './library/LibraryPage'
+import { LibraryPlace } from './library/LibraryPlace'
+import { isSecondTabPath } from './library/place'
 import { CourseLoading } from './pages/CourseLoading'
 import { SemaLookProvider } from './sema/semaLook'
 import { NotHerePage } from './pages/Placeholders'
@@ -101,7 +102,7 @@ const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage, CreateApp] as const
 
 const MemoHomePage = memo(HomePage)
-const MemoLibraryPage = memo(LibraryPage)
+const MemoLibraryPlace = memo(LibraryPlace)
 const MemoProfilePage = memo(ProfilePage)
 
 export interface SiteAppProps {
@@ -559,9 +560,10 @@ function SiteAppInner({
         screenTitle: route.screenTitle,
       })
       const keepLibrarySearch =
-        (prev === '/library' && route.cleanPath.startsWith('/course/')) ||
+        (isSecondTabPath(prev) && route.cleanPath.startsWith('/course/')) ||
         (prev.startsWith('/course/') && route.cleanPath.startsWith('/course/')) ||
-        (prev.startsWith('/course/') && route.cleanPath === '/library')
+        (prev.startsWith('/course/') && isSecondTabPath(route.cleanPath)) ||
+        (isSecondTabPath(prev) && isSecondTabPath(route.cleanPath))
       if (!keepLibrarySearch) {
         setSearchValue('')
       }
@@ -827,7 +829,7 @@ function SiteAppInner({
   const activeKeepAliveTab: PhoneTab | null =
     route.cleanPath === '/' && !showWelcomeAtRoot
       ? 'home'
-      : route.cleanPath === '/library'
+      : isSecondTabPath(route.cleanPath)
         ? 'library'
         : profileTabOf(route.cleanPath)
           ? 'profile'
@@ -995,7 +997,7 @@ function SiteAppInner({
           active={activeKeepAliveTab === 'library'}
           shouldAnimate={true}
         >
-          <MemoLibraryPage
+          <MemoLibraryPlace
             searchValue={searchValue}
             onSearchChange={setSearchValue}
             onNavigate={navigate}

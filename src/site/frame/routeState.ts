@@ -1,3 +1,5 @@
+import { faceOf, isSecondTabPath } from '../library/place'
+
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 export type MainTab = 'home' | 'library'
 export type PhoneTab = 'home' | 'library' | 'profile'
@@ -130,12 +132,13 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/library') {
+  const face = faceOf(cleanPath)
+  if (face) {
     return {
       cleanPath,
       area: 'main',
       pageKey: 'library',
-      screenTitle: 'Library',
+      screenTitle: face.kind === 'classes' || face.kind === 'class' ? 'Classes' : 'Library',
       mainTab: 'library',
       phoneTab: 'library',
       settingsTab: null,
@@ -394,8 +397,8 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
       label: route.courseName ?? 'Course',
       phoneTab: 'library',
     }
-  } else if (route.cleanPath === '/library') {
-    next = { path: '/library', label: 'Library', phoneTab: 'library' }
+  } else if (isSecondTabPath(route.cleanPath)) {
+    next = { path: route.cleanPath, label: route.screenTitle, phoneTab: 'library' }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: route.cleanPath, label: 'Profile', phoneTab: 'profile' }
   } else {
@@ -422,8 +425,8 @@ export function nextCourseOrigin(
     : ''
   const fullPath = `${route.cleanPath}${cleanSearch}`
   let next: CourseOrigin
-  if (route.cleanPath === '/library') {
-    next = { path: fullPath, label: 'Library', fromHistory: true }
+  if (isSecondTabPath(route.cleanPath)) {
+    next = { path: fullPath, label: route.screenTitle, fromHistory: true }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add') {
