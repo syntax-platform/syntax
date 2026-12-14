@@ -38,13 +38,13 @@
 
 /* --- Persistent Top Bar --- */
 .sx-ob-top {
-  width: min(1120px, 100%);
+  width: min(1260px, 100%);
   margin: 0 auto;
-  padding: clamp(14px, 2.2vh, 22px) clamp(16px, 3.6vw, 40px) clamp(10px, 1.5vh, 16px);
+  padding: clamp(14px, 2vh, 24px) clamp(16px, 3.8vw, 48px) clamp(8px, 1.4vh, 14px);
   display: grid;
-  grid-template-columns: minmax(96px, 1fr) minmax(120px, 360px) minmax(96px, 1fr);
+  grid-template-columns: minmax(96px, 1fr) minmax(140px, 440px) minmax(96px, 1fr);
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 64px;
   box-sizing: border-box;
 }
@@ -101,9 +101,9 @@
 /* --- Centered Full-Presence Main Stage --- */
 .sx-ob-main {
   flex: 1;
-  width: min(1040px, 100%);
+  width: min(1260px, 100%);
   margin: 0 auto;
-  padding: clamp(12px, 2.2vh, 28px) clamp(16px, 3.6vw, 40px);
+  padding: clamp(12px, 2vh, 28px) clamp(16px, 3.8vw, 48px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -114,7 +114,7 @@
 .sx-ob-stage {
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 2.8vh, 28px);
+  gap: clamp(20px, 3vh, 34px);
   width: 100%;
 }
 
@@ -131,10 +131,10 @@
 }
 
 .sx-ob-bar-inner {
-  width: min(1040px, 100%);
+  width: min(1260px, 100%);
   margin: 0 auto;
-  padding: clamp(14px, 2vh, 20px) clamp(16px, 3.6vw, 40px);
-  min-height: 76px;
+  padding: clamp(14px, 2vh, 22px) clamp(16px, 3.8vw, 48px);
+  min-height: 78px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -185,38 +185,38 @@
 .sx-ob-kicker {
   margin: 0;
   color: var(--sx-accent);
-  font-size: var(--sx-text-meta);
+  font-size: clamp(13px, 1.15vw, 16px);
   font-weight: 750;
   letter-spacing: 0.02em;
 }
 
 .sx-ob-title {
   margin: 0;
-  font-size: clamp(28px, 3.6vw, 42px);
+  font-size: clamp(30px, min(4.2vw, 5.6vh), 54px);
   font-weight: 750;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
 }
 
 .sx-ob-sub {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   color: var(--sx-ink-muted);
-  font-size: clamp(15px, 1.6vw, 18px);
-  line-height: 1.4;
+  font-size: clamp(15.5px, min(1.65vw, 2.3vh), 21px);
+  line-height: 1.42;
 }
 
 .sx-ob-quiet-note {
   margin: 0;
   color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
+  font-size: 14.5px;
   font-weight: 550;
 }
 
 /* --- Step 1: Three Interactive Scenes --- */
 .sx-ob-scene-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  gap: clamp(24px, 4.5vw, 56px);
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+  gap: clamp(28px, 4.8vw, 64px);
   align-items: center;
 }
 
@@ -224,22 +224,22 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 
 .sx-ob-sema-side {
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .sx-ob-dots {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .sx-ob-dot {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -250,24 +250,24 @@
 
 .sx-ob-dot.is-active {
   background: var(--sx-accent);
-  transform: scale(1.28);
+  transform: scale(1.3);
 }
 
 .sx-ob-demo-card {
-  padding: clamp(18px, 2.4vw, 26px);
+  padding: clamp(22px, min(2.8vw, 3.2vh), 34px);
   border: 2px solid var(--sx-tab-line);
-  border-radius: 26px;
+  border-radius: 28px;
   background: var(--sx-tile-face);
-  box-shadow: 0 6px 0 var(--sx-tile-side);
+  box-shadow: 0 7px 0 var(--sx-tile-side);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: clamp(14px, 2vh, 20px);
 }
 
 .sx-ob-demo-card.is-card-scene {
   align-items: center;
   justify-content: center;
-  min-height: 300px;
+  min-height: clamp(320px, 46vh, 450px);
 }
 
 .sx-ob-demo-top {
@@ -378,14 +378,20 @@
 
 .sx-ob-q-prompt {
   margin: 0;
-  font-size: 16.5px;
+  font-size: clamp(17px, 1.6vw, 20px);
   line-height: 1.45;
 }
 
 .sx-ob-q-choices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 14px;
+}
+
+.sx-ob-q-btn.sx-key-choice {
+  min-height: 58px;
+  font-size: 20px;
+  font-weight: 750;
 }
 
 .sx-ob-q-btn[data-state='right'] {
@@ -418,15 +424,15 @@
 }
 
 .sx-ob-holo-sample {
-  width: 230px;
-  border-radius: 20px;
-  padding: 12px;
+  width: clamp(236px, 24vw, 310px);
+  border-radius: 22px;
+  padding: 14px;
   background: var(--sx-bg);
   border: 2px solid color-mix(in oklab, var(--sx-accent) 55%, var(--sx-tab-line));
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--sx-accent) 35%, var(--sx-tile-side));
+  box-shadow: 0 7px 0 color-mix(in oklab, var(--sx-accent) 35%, var(--sx-tile-side));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   text-align: left;
 }
 
@@ -487,12 +493,12 @@
 .sx-ob-mode-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  gap: clamp(18px, 2.4vw, 28px);
 }
 
 .sx-ob-mode-tile {
-  padding: 18px !important;
-  gap: 14px !important;
+  padding: clamp(18px, 2.2vw, 26px) !important;
+  gap: 16px !important;
   align-items: stretch !important;
   text-align: left !important;
 }
@@ -500,33 +506,33 @@
 .sx-ob-mode-copy {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .sx-ob-mode-name {
-  font-size: 21px;
+  font-size: clamp(21px, 2vw, 26px);
   font-weight: 750;
   letter-spacing: -0.02em;
 }
 
 .sx-ob-mode-desc {
-  font-size: 14.5px;
+  font-size: clamp(14.5px, 1.3vw, 16.5px);
   font-weight: 500;
   color: var(--sx-ink-muted);
-  line-height: 1.38;
+  line-height: 1.4;
 }
 
 /* --- Step 3: School Search --- */
 .sx-ob-search-box {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 18px;
-  height: 58px;
+  gap: 14px;
+  padding: 0 22px;
+  height: clamp(58px, 7.5vh, 68px);
   border: 2px solid var(--sx-tab-line);
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--sx-tile-face);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
 }
 
 .sx-ob-search-box:focus-within {
@@ -544,7 +550,7 @@
   background: transparent;
   color: var(--sx-ink);
   font: inherit;
-  font-size: 18px;
+  font-size: clamp(18px, 1.6vw, 21px);
   font-weight: 500;
   outline: none;
 }
@@ -565,20 +571,22 @@
 .sx-ob-school-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: clamp(16px, 2.2vw, 24px);
 }
 
 .sx-ob-school-btn {
-  padding: 24px 20px !important;
-  gap: 10px !important;
+  padding: clamp(26px, 3.6vh, 38px) 24px !important;
+  gap: 12px !important;
+  min-height: clamp(170px, 26vh, 224px) !important;
+  justify-content: center !important;
 }
 
 .sx-ob-school-mark {
   display: grid;
   place-items: center;
-  width: 62px;
-  height: 62px;
-  border-radius: 18px;
+  width: 78px;
+  height: 78px;
+  border-radius: 22px;
   background: color-mix(in oklab, var(--school-light, var(--sx-accent)) 14%, var(--sx-bg));
   color: var(--school-light, var(--sx-accent));
 }
@@ -589,12 +597,12 @@
 }
 
 .sx-ob-school-name {
-  font-size: 20px;
+  font-size: clamp(20px, 2vw, 25px);
   font-weight: 750;
 }
 
 .sx-ob-school-town {
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--sx-ink-muted);
 }
@@ -621,8 +629,8 @@
 
 .sx-cj-orbit {
   position: relative;
-  width: 230px;
-  height: 230px;
+  width: clamp(236px, 32vh, 296px);
+  height: clamp(236px, 32vh, 296px);
   display: grid;
   place-items: center;
 }
@@ -657,8 +665,8 @@
   top: 2px;
   left: 50%;
   transform: translateX(-50%);
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -669,33 +677,55 @@
 
 .sx-cj-words {
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 /* --- Step 4: Grade Row --- */
 .sx-ob-grade-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: clamp(14px, 2vw, 22px);
 }
 
 .sx-ob-grade-btn {
-  min-height: 88px !important;
-  font-size: 20px !important;
+  min-height: clamp(124px, 22vh, 186px) !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  font-size: 22px !important;
   font-weight: 750 !important;
+}
+
+.sx-ob-grade-kicker {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ob-grade-num {
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--sx-ink);
 }
 
 /* --- Step 5: Classes --- */
 .sx-ob-class-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: clamp(14px, 2vw, 20px);
 }
 
 .sx-ob-class-btn {
   justify-content: flex-start !important;
-  padding: 14px 16px !important;
+  min-height: 98px !important;
+  padding: 18px 20px !important;
   text-align: left !important;
-  gap: 14px !important;
+  gap: 16px !important;
 }
 
 .sx-ob-class-swatch {
@@ -781,24 +811,24 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: clamp(16px, 2vw, 24px);
 }
 
 .sx-ob-starter {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  gap: 14px;
+  padding: 18px;
   border: 2px solid var(--sx-tile-line);
-  border-radius: 20px;
+  border-radius: 24px;
   background: var(--sx-tile-face);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
 }
 
 .sx-ob-starter-thumb {
   width: 100%;
   aspect-ratio: 10 / 7;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   border: 1.5px solid var(--sx-border);
 }
@@ -811,18 +841,18 @@
 
 .sx-ob-starter-copy {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
 .sx-ob-starter-name {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 18.5px;
+  font-weight: 750;
   color: var(--sx-ink);
 }
 
 .sx-ob-starter-subject {
-  font-size: var(--sx-text-meta);
+  font-size: 14px;
   color: var(--sx-ink-muted);
 }
 
@@ -832,29 +862,29 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 6px;
+  gap: 14px;
+  margin-top: 10px;
 }
 
 .sx-ob-tabbar-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px;
+  gap: 6px;
+  padding: 8px;
   border-radius: 999px;
   border: 2px solid var(--sx-tab-line);
   background: var(--sx-bg);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
 }
 
 .sx-ob-titem {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 9px 18px;
+  gap: 8px;
+  padding: 12px 24px;
   border-radius: 999px;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 700;
   color: var(--sx-ink-muted);
 }
 
@@ -864,13 +894,13 @@
 }
 
 .sx-ob-others-bubble {
-  padding: 10px 18px;
+  padding: 14px 24px;
   border-radius: 999px;
   border: 2px solid var(--sx-tab-line);
   background: var(--sx-tile-face);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
-  font-size: 14.5px;
-  font-weight: 650;
+  box-shadow: 0 5px 0 var(--sx-tile-side);
+  font-size: 16.5px;
+  font-weight: 700;
   color: var(--sx-ink);
 }
 

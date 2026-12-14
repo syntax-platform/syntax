@@ -289,6 +289,29 @@ describe('Settings, Courses (/settings/courses)', () => {
     expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(false)
     expect(screen.queryByTestId('extension-row-curves-local')).toBeNull()
   })
+
+  it('reorders installed lessons with Move Up and Move Down and persists the order', () => {
+    openSettings('/settings/courses')
+    fireEvent.click(screen.getByTestId('settings-get-starters'))
+
+    const rowIds = () =>
+      Array.from(screen.getByTestId('page-extensions').querySelectorAll('[data-testid^="extension-row-"]')).map(el =>
+        el.getAttribute('data-testid')!.replace('extension-row-', ''),
+      )
+
+    const before = rowIds()
+    expect(before.length).toBe(3)
+    const first = before[0]!
+    const second = before[1]!
+
+    fireEvent.click(screen.getByTestId(`installed-move-down-${first}`))
+    expect(rowIds().slice(0, 2)).toEqual([second, first])
+
+    // Order survives reload
+    cleanup()
+    openSettings('/settings/courses')
+    expect(rowIds().slice(0, 2)).toEqual([second, first])
+  })
 })
 
 describe('Add screen (/add)', () => {

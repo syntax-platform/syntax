@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   BookPlus,
   Check,
@@ -18,6 +20,7 @@ import {
   Plus,
   RotateCcw,
   School,
+  Sparkles,
   Sun,
   Users,
   Volume2,
@@ -25,14 +28,25 @@ import {
   Wrench,
 } from 'lucide-react'
 import { SEMA_EXPRESSIONS, SEMA_SHAPES, SEMA_TAILS, type SemaExpressionName, type SemaShapeName, type SemaTailName } from '../../sema/bloub'
-import type { ColorModePreference } from '../../core/theme/colorMode'
+import { useColorMode, type ColorModePreference } from '../../core/theme/colorMode'
 import { logInfo, logWarn } from '../../core/log'
 import { Slot } from '../../slots/Part'
 import { Island, IslandHeader } from '../../ui/island'
 import { dipKey, Key } from '../../ui/key'
 import { useAccount } from '../../account'
-import { markLeftLibrary, removeSiteExtension, setSiteExtensionEnabled, useSiteCourses } from '../../courses'
-import { installStarterCourses } from '../../v3/installCourse'
+import {
+  finishedLessonCount,
+  markLeftLibrary,
+  officialCourses,
+  removeSiteExtension,
+  reorderInstalledCourse,
+  setSiteExtensionEnabled,
+  useSiteCourses,
+} from '../../courses'
+import { installOfficialCourseById, installStarterCourses, STARTER_COURSE_IDS } from '../../v3/installCourse'
+import { PixelSceneCanvas } from '../../v3/pixelCards/PixelSceneCanvas'
+import { sceneIdForCourse } from '../../v3/pixelCards/courseSceneMap'
+import type { SyntaxHue } from '../../v3/pixelCards/palette'
 import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS, type CourseLayout } from '../../course/courseLayout'
 import { COURSE_HUE_LINE_COLORS } from '../../components/courseColors'
 import { ModePreview } from '../../v3/ModePreview'
@@ -117,15 +131,6 @@ export function SettingsV3(props: SettingsV3Props) {
 }
 
 /* ------------------------------------------------------------ shared parts -- */
-
-function Group({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
-  return (
-    <section className="sx-s3-group" aria-label={title} data-testid={testId}>
-      <h2 className="sx-s3-group-title">{title}</h2>
-      {children}
-    </section>
-  )
-}
 
 /**
  * A raised 3D row that opens a clean recessed tray directly beneath it (never overlapping
@@ -659,8 +664,8 @@ function GeneralSection({
 
           {COURSE_LAYOUT_CHOICE_OPEN && (
             <OpenRow
-              label="Lesson Layout"
-              line="How lessons inside a set are laid out."
+              label="Course Layout"
+              line="How a course's lessons are laid out."
               value={layoutLabel}
               icon={<BookPlus size={18} />}
               open={openRow === 'layout'}
@@ -668,11 +673,11 @@ function GeneralSection({
               testId="settings-course-layout"
             >
               <Choices<CourseLayout>
-                label="Lesson Layout"
+                label="Course Layout"
                 look="chip"
                 testId="settings-layout-choice"
                 value={prefs.courseLayout}
-                onChoose={choose((next: CourseLayout) => onPatchPrefs({ courseLayout: next }), 'lesson layout')}
+                onChoose={choose((next: CourseLayout) => onPatchPrefs({ courseLayout: next }), 'course layout')}
                 choices={COURSE_LAYOUTS.map(l => ({ value: l.value, label: l.label }))}
               />
             </OpenRow>
@@ -1118,13 +1123,17 @@ function ClassesSection({
   )
 }
 
-/* ------------------------------------------------------------- courses -- */
+/* ------------------------------------------------------------- installed -- */
 
-interface CourseRowView {
+interface InstalledRowView {
   id: string
   name: string
   kind: 'course' | 'tool'
   kindLabel: string
+  subject: string | null
+  hue: SyntaxHue
+  doneCount: number
+  totalCount: number
   authorLabel: string
   enabled: boolean
   brokenReason: string | null
@@ -1132,6 +1141,7 @@ interface CourseRowView {
 }
 
 function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, samples }: SettingsV3Props) {
+  const { resolved } = useColorMode()
   const { courses: libraryCourses, extensions } = useSiteCourses({ samples })
   const account = useAccount()
   const [openId, setOpenId] = useState<string | null>(null)
@@ -1143,26 +1153,50 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
     return new Map(items.map(item => [item.id, item]))
   }, [extensions, repaired])
 
-  const courses: CourseRowView[] = libraryCourses.map(course => {
+  const installedLessons: InstalledRowView[] = libraryCourses.map(course => {
     const item = itemsById.get(course.id) ?? null
     return {
       id: course.id,
       name: course.name,
       kind: 'course',
       kindLabel: 'Lesson',
+      subject: course.subject,
+      hue: (course.cover.hue as SyntaxHue) ?? 'blue',
+      doneCount: finishedLessonCount(course),
+      totalCount: course.lessons.length,
       authorLabel: item?.authorLabel ?? `by ${course.author}`,
       enabled: item ? item.record.enabled : course.enabled,
       brokenReason: item?.brokenReason ?? null,
       item,
     }
   })
-  const tools: CourseRowView[] = [...itemsById.values()]
+
+  const installedIds = useMemo(() => installedLessons.map(item => item.id), [installedLessons])
+  const installedSet = useMemo(() => new Set(installedIds), [installedIds])
+
+  const starterCatalog = useMemo(
+    () =>
+      STARTER_COURSE_IDS.map(id => officialCourses().find(c => c.id === id)).filter(
+        (c): c is NonNullable<typeof c> => c !== undefined,
+      ),
+    [],
+  )
+  const missingStarters = useMemo(
+    () => starterCatalog.filter(c => !installedSet.has(c.id)),
+    [starterCatalog, installedSet],
+  )
+
+  const tools: InstalledRowView[] = [...itemsById.values()]
     .filter(item => item.kind === 'tool')
     .map(item => ({
       id: item.id,
       name: item.name,
       kind: 'tool',
       kindLabel: item.kindLabel,
+      subject: null,
+      hue: 'neutral',
+      doneCount: 0,
+      totalCount: 0,
       authorLabel: item.authorLabel,
       enabled: item.record.enabled,
       brokenReason: item.brokenReason,
@@ -1175,16 +1209,16 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
     setOpenId(current => (current === id ? null : id))
   }
 
-  const valueOf = (row: CourseRowView) => (row.brokenReason ? 'Needs Repair' : row.enabled ? 'On' : 'Off')
+  const valueOf = (row: InstalledRowView) => (row.brokenReason ? 'Needs Repair' : row.enabled ? 'On' : 'Off')
 
-  const toggleOn = (row: CourseRowView) => {
+  const toggleOn = (row: InstalledRowView) => {
     const next = !row.enabled
     setSiteExtensionEnabled(row.id, next)
     logInfo('extensions', next ? 'extensions.turned_on' : 'extensions.turned_off', `${row.name} turned ${next ? 'on' : 'off'}.`, { kind: row.kind }, { id: row.id })
     onNotice?.(next ? `${row.name} is on` : `${row.name} is off`)
   }
 
-  const remove = (row: CourseRowView) => {
+  const remove = (row: InstalledRowView) => {
     setRemovingId(null)
     setOpenId(null)
     if (row.kind === 'course') markLeftLibrary(row.id)
@@ -1195,12 +1229,17 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
     }
   }
 
+  const moveLesson = (id: string, delta: -1 | 1) => {
+    reorderInstalledCourse(installedIds, id, delta)
+    logInfo('extensions', 'extensions.reordered', 'Reordered installed lessons.', { id, delta })
+  }
+
   const getStarters = () => {
     const added = installStarterCourses()
     onNotice?.(added === 0 ? 'You already have the starter lessons' : added === 1 ? 'Added 1 starter lesson set' : `Added ${added} starter lesson sets`)
   }
 
-  const panel = (row: CourseRowView) => {
+  const panel = (row: InstalledRowView) => {
     if (removingId === row.id) {
       return (
         <InlineConfirm
@@ -1208,8 +1247,8 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
           body={
             row.kind === 'course'
               ? account
-                ? 'This takes it out of your library. Your progress stays saved unless you delete it in Profile. You can add it again later.'
-                : 'Removing keeps your progress. You can add it again later.'
+                ? 'This takes these lessons out of Installed. Your progress stays saved unless you delete it in Profile. You can add them again later.'
+                : 'Removing keeps your progress. You can add these lessons again later.'
               : 'Removing takes this tool off this device. You can add it again later.'
           }
           confirmLabel="Remove"
@@ -1223,7 +1262,16 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
     const item = row.item
     return (
       <div className="sx-s3-course-panel">
-        {row.brokenReason && <p className="sx-s3-line">{row.brokenReason}</p>}
+        {row.brokenReason ? (
+          <p className="sx-s3-line">{row.brokenReason}</p>
+        ) : row.kind === 'course' ? (
+          <p className="sx-s3-line">
+            {row.subject ? `${row.subject} · ` : ''}
+            {row.doneCount} of {row.totalCount} lessons done · {row.authorLabel}
+          </p>
+        ) : (
+          <p className="sx-s3-line">{row.authorLabel}</p>
+        )}
         <div className="sx-s3-keys">
           {row.kind === 'course' && (
             <Key size="small" width="words" data-testid={`extension-course-open-${row.id}`} onClick={() => onNavigate(`/course/${encodeURIComponent(row.id)}`)}>
@@ -1257,54 +1305,206 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
     )
   }
 
-  const rowOf = (row: CourseRowView) => (
-    <div key={row.id} className="sx-s3-ext" data-testid={`extension-row-${row.id}`} data-enabled={row.enabled || undefined}>
-      <OpenRow
-        label={row.name}
-        line={row.brokenReason ? 'Stopped working. Open it to repair.' : row.authorLabel}
-        value={row.item ? valueOf(row) : undefined}
-        icon={row.kind === 'tool' ? <Wrench size={18} /> : <BookPlus size={18} />}
-        open={openId === row.id}
-        onToggle={() => toggleRow(row.id)}
-        testId={`extension-open-${row.id}`}
+  const renderLessonRow = (row: InstalledRowView, idx: number, total: number) => {
+    const lineText = row.brokenReason
+      ? 'Stopped working. Open to repair.'
+      : row.kind === 'course'
+        ? `${row.subject ? `${row.subject} · ` : ''}${row.doneCount} of ${row.totalCount} Lessons Done`
+        : row.authorLabel
+
+    const thumb =
+      row.kind === 'course' ? (
+        <span className="sx-s3-lesson-thumb" aria-hidden="true">
+          <PixelSceneCanvas
+            scene={sceneIdForCourse(row.id)}
+            hue={row.hue}
+            dark={resolved === 'dark'}
+            staticOnly={true}
+            className="sx-s3-lesson-canvas"
+          />
+        </span>
+      ) : (
+        <Wrench size={18} />
+      )
+
+    return (
+      <div
+        key={row.id}
+        className="sx-s3-ext"
+        data-testid={`extension-row-${row.id}`}
+        data-enabled={row.enabled || undefined}
       >
-        {panel(row)}
-      </OpenRow>
-      {!row.enabled && <span className="sx-sr-only" data-testid={`extension-off-label-${row.id}`}>Off</span>}
-      {row.item && <Slot id="extensions.row.actions@1" model={{ record: row.item.record, isBroken: Boolean(row.brokenReason) }} className="sx-s3-slot" />}
-    </div>
-  )
+        <div className="sx-s3-ext-bar">
+          <div className="sx-s3-ext-main">
+            <OpenRow
+              label={row.name}
+              line={lineText}
+              value={row.item ? valueOf(row) : undefined}
+              icon={thumb}
+              open={openId === row.id}
+              onToggle={() => toggleRow(row.id)}
+              testId={`extension-open-${row.id}`}
+            >
+              {panel(row)}
+            </OpenRow>
+          </div>
+          {row.kind === 'course' && total > 1 && (
+            <div className="sx-s3-reorder" aria-label={`Reorder ${row.name}`}>
+              <button
+                type="button"
+                className="sx-key-tool sx-s3-reorder-btn"
+                aria-label={`Move ${row.name} Up`}
+                disabled={idx === 0}
+                data-testid={`installed-move-up-${row.id}`}
+                onClick={() => moveLesson(row.id, -1)}
+              >
+                <span><ArrowUp size={15} strokeWidth={2.4} aria-hidden="true" /></span>
+              </button>
+              <button
+                type="button"
+                className="sx-key-tool sx-s3-reorder-btn"
+                aria-label={`Move ${row.name} Down`}
+                disabled={idx === total - 1}
+                data-testid={`installed-move-down-${row.id}`}
+                onClick={() => moveLesson(row.id, 1)}
+              >
+                <span><ArrowDown size={15} strokeWidth={2.4} aria-hidden="true" /></span>
+              </button>
+            </div>
+          )}
+        </div>
+        {!row.enabled && <span className="sx-sr-only" data-testid={`extension-off-label-${row.id}`}>Off</span>}
+        {row.item && <Slot id="extensions.row.actions@1" model={{ record: row.item.record, isBroken: Boolean(row.brokenReason) }} className="sx-s3-slot" />}
+      </div>
+    )
+  }
 
   return (
     <div className="sx-s3-list" data-testid="settings-courses">
-      <OpenRow
-        label="Add Lessons"
-        line="Syntax's own lessons, or a file or link."
-        icon={<BookPlus size={18} />}
-        open={addOpen}
-        onToggle={() => {
-          setOpenId(null)
-          onAddOpen(!addOpen)
-        }}
-        testId="settings-add-course"
-      >
-        <div className="sx-s3-add">{addSheet}</div>
-      </OpenRow>
+      <header className="sx-s3-page-head">
+        <h1 className="sx-s3-page-title">Installed</h1>
+        <p className="sx-s3-page-sub">See, reorder, and manage the lessons and tools on this device.</p>
+      </header>
 
-      <Group title="Installed">
-        {courses.length === 0 ? (
+      {/* Block 1: Add Lessons */}
+      <Island className="sx-s3-island" aria-labelledby="s3-add-lessons-heading">
+        <IslandHeader
+          title="Add Lessons"
+          titleId="s3-add-lessons-heading"
+          subtitle="Browse official lessons, or import from a file or link"
+        />
+        <OpenRow
+          label="Add Lessons"
+          line="Syntax lessons, or one from a file or link."
+          icon={<BookPlus size={18} />}
+          open={addOpen}
+          onToggle={() => {
+            setOpenId(null)
+            onAddOpen(!addOpen)
+          }}
+          testId="settings-add-course"
+        >
+          <div className="sx-s3-add">{addSheet}</div>
+        </OpenRow>
+      </Island>
+
+      {/* Block 2: Installed list (visual thumbnails, reorder, manage, remove) */}
+      <Island className="sx-s3-island" aria-labelledby="s3-installed-heading">
+        <IslandHeader
+          title="Installed"
+          titleId="s3-installed-heading"
+          subtitle={
+            installedLessons.length === 0
+              ? 'Nothing installed on this device yet'
+              : 'Use the arrows to change the order, or open any row to manage or remove'
+          }
+        />
+
+        {installedLessons.length === 0 ? (
           <div className="sx-s3-empty" data-testid="extensions-state-empty">
-            <p className="sx-s3-line">Nothing installed yet. Start with three short lesson sets, or add your own above.</p>
-            <Key width="words" data-testid="settings-get-starters" onClick={getStarters}>
+            <p className="sx-s3-line">
+              No lessons installed yet. Start with three short starter sets below, or open Add Lessons above.
+            </p>
+            <Key size="small" width="words" data-testid="settings-get-starters" onClick={getStarters}>
+              <Sparkles size={15} strokeWidth={2.2} aria-hidden="true" />
               Get Starter Lessons
             </Key>
           </div>
         ) : (
-          <div className="sx-s3-rows" data-testid="page-extensions">{courses.map(rowOf)}</div>
+          <div className="sx-s3-rows" data-testid="page-extensions">
+            {installedLessons.map((row, idx) => renderLessonRow(row, idx, installedLessons.length))}
+          </div>
         )}
-      </Group>
+      </Island>
 
-      {tools.length > 0 && <Group title="Tools">{tools.map(rowOf)}</Group>}
+      {/* Block 3: Starter Lessons (shown whenever any starter set is not yet installed) */}
+      {missingStarters.length > 0 && (
+        <Island className="sx-s3-island" aria-labelledby="s3-starters-heading" data-testid="settings-starters-island">
+          <IslandHeader
+            title="Starter Lessons"
+            titleId="s3-starters-heading"
+            subtitle="Three welcoming sets in Math, Science, and Computing"
+            action={
+              installedLessons.length > 0 ? (
+                <Key size="small" width="words" tone="quiet" data-testid="settings-get-starters" onClick={getStarters}>
+                  <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
+                  Add All Starters
+                </Key>
+              ) : undefined
+            }
+          />
+          <div className="sx-s3-starter-grid">
+            {starterCatalog.map(course => {
+              const hasIt = installedSet.has(course.id)
+              return (
+                <div key={course.id} className="sx-s3-starter-card" data-testid={`settings-starter-card-${course.id}`}>
+                  <span className="sx-s3-starter-art" aria-hidden="true">
+                    <PixelSceneCanvas
+                      scene={sceneIdForCourse(course.id)}
+                      hue={course.cover.hue as SyntaxHue}
+                      dark={resolved === 'dark'}
+                      staticOnly={true}
+                      className="sx-s3-lesson-canvas"
+                    />
+                  </span>
+                  <div className="sx-s3-starter-copy">
+                    <span className="sx-s3-starter-name">{course.name}</span>
+                    <span className="sx-s3-starter-meta">
+                      {course.subject} · {course.lessons.length} Lessons
+                    </span>
+                  </div>
+                  <Key
+                    size="small"
+                    width="full"
+                    tone={hasIt ? 'quiet' : 'ink'}
+                    disabled={hasIt}
+                    data-testid={`settings-starter-add-${course.id}`}
+                    onClick={() => {
+                      if (installOfficialCourseById(course.id)) {
+                        onNotice?.(`Added ${course.name}`)
+                      }
+                    }}
+                  >
+                    {hasIt ? 'Installed' : 'Install'}
+                  </Key>
+                </div>
+              )
+            })}
+          </div>
+        </Island>
+      )}
+
+      {/* Block 4: Tools (when installed) */}
+      {tools.length > 0 && (
+        <Island className="sx-s3-island" aria-labelledby="s3-tools-heading">
+          <IslandHeader
+            title="Tools"
+            titleId="s3-tools-heading"
+            subtitle="Workspace helpers installed on this device"
+          />
+          <div className="sx-s3-rows">{tools.map((row, idx) => renderLessonRow(row, idx, tools.length))}</div>
+        </Island>
+      )}
     </div>
   )
 }
