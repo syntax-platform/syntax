@@ -84,7 +84,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
         expect(phoneBar.querySelector('input[type="search"]')).toBeTruthy()
       } else {
         expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe(
-          path === '/settings' ? 'Settings' : 'Courses',
+          path === '/settings' ? 'Settings' : 'Installed',
         )
         expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
       }

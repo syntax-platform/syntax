@@ -113,7 +113,6 @@ export function CircleJoin({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: reduced ? 0 : 0.38, delay: reduced ? 0 : 0.28 }}
       >
-        <p className="sx-ob-kicker">Joining School</p>
         <h2 className="sx-ob-title">{school.name}</h2>
         <p className="sx-ob-sub">{school.town}</p>
       </m.div>

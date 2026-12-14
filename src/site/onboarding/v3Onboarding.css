@@ -18,17 +18,6 @@
   overflow-x: hidden;
 }
 
-.sx-ob-ambient {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 80% 52% at 50% 0%,
-    color-mix(in srgb, var(--sx-accent) 9%, transparent) 0%,
-    transparent 70%
-  );
-}
-
 .sx-ob-frame {
   position: relative;
   min-height: 100dvh;
@@ -331,6 +320,17 @@
   stroke-linecap: round;
 }
 
+.sx-ob-slope-tri {
+  fill: color-mix(in srgb, var(--sx-accent) 12%, transparent);
+}
+
+.sx-ob-slope-rise {
+  stroke: var(--sx-accent);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  opacity: 0.7;
+}
+
 .sx-ob-origin-dot {
   fill: var(--sx-ink);
 }
@@ -348,17 +348,17 @@
 .sx-ob-fork-svg {
   width: 100%;
   height: auto;
-  max-height: 76px;
+  max-height: 126px;
   border-radius: 14px;
   background: var(--sx-bg);
   border: 1.5px solid var(--sx-border);
-  padding: 4px;
+  padding: 10px 14px;
   box-sizing: border-box;
 }
 
 .sx-ob-fork-edge {
   stroke: var(--sx-tab-line);
-  stroke-width: 2;
+  stroke-width: 2.3;
   stroke-linecap: round;
   transition: stroke 220ms ease;
 }
@@ -424,12 +424,12 @@
 }
 
 .sx-ob-holo-sample {
-  width: clamp(236px, 24vw, 310px);
+  width: clamp(256px, 26vw, 332px);
   border-radius: 22px;
   padding: 14px;
   background: var(--sx-bg);
-  border: 2px solid color-mix(in oklab, var(--sx-accent) 55%, var(--sx-tab-line));
-  box-shadow: 0 7px 0 color-mix(in oklab, var(--sx-accent) 35%, var(--sx-tile-side));
+  border: 2px solid var(--sx-tab-line);
+  box-shadow: 0 7px 0 var(--sx-tile-side);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -441,6 +441,7 @@
   border-radius: 13px;
   overflow: hidden;
   aspect-ratio: 10 / 7;
+  border: 1.5px solid var(--sx-border);
 }
 
 .sx-ob-pixel-art {
@@ -450,43 +451,28 @@
   image-rendering: pixelated;
 }
 
-.sx-ob-holo-shine {
-  position: absolute;
-  inset: -40%;
-  background: linear-gradient(
-    115deg,
-    transparent 35%,
-    rgba(255, 255, 255, 0.34) 50%,
-    transparent 65%
-  );
-  animation: sx-ob-shine 3.4s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-@keyframes sx-ob-shine {
-  from { transform: translateX(-28%); }
-  to { transform: translateX(28%); }
-}
-
 .sx-ob-holo-meta {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .sx-ob-holo-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--sx-accent);
 }
 
 .sx-ob-holo-name {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 750;
   color: var(--sx-ink);
+}
+
+.sx-ob-holo-sub {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--sx-ink-muted);
 }
 
 /* --- Step 2: Two Mode Tiles --- */
@@ -552,7 +538,8 @@
   font: inherit;
   font-size: clamp(18px, 1.6vw, 21px);
   font-weight: 500;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .sx-ob-search-clear {

@@ -359,6 +359,22 @@ export function reorderInstalledCourse(currentIds: readonly string[], id: string
   return list
 }
 
+export function reorderInstalledCourseTo(
+  currentIds: readonly string[],
+  fromId: string,
+  toId: string,
+): string[] {
+  if (fromId === toId) return [...currentIds]
+  const list = [...currentIds]
+  const fromIdx = list.indexOf(fromId)
+  const toIdx = list.indexOf(toId)
+  if (fromIdx < 0 || toIdx < 0) return list
+  const [moved] = list.splice(fromIdx, 1)
+  list.splice(toIdx, 0, moved!)
+  writeInstalledOrder(list)
+  return list
+}
+
 export function resetSiteExtensionsForTest(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
