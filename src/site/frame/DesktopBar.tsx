@@ -23,6 +23,8 @@ import { useGlance } from '../sema/useGlance'
 import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
 import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
+import { SchoolCrest } from '../v3/TeacherAvatar'
+import { getJoinedSchools, useStudentState } from '../v3/studentStore'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -45,7 +47,7 @@ export interface DesktopBarProps {
   onTabGo?: (path: string, onReselect?: () => void) => void
 }
 
-type DeskMainTabKey = 'home' | 'library' | 'course'
+type DeskMainTabKey = 'home' | 'library' | 'course' | `school:${string}`
 
 export const PROFILE_BUTTON_SEMA_SIZE = 42
 
@@ -223,11 +225,33 @@ function DesktopMainNav({
 }) {
   const navRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
+  const student = useStudentState()
+  const joinedSchools = getJoinedSchools(student)
+  const isSchoolMode = student.mode === 'school' && joinedSchools.length > 0
   const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
-  const pendingKey: DeskMainTabKey | null =
-    pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
-  const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
-  // The course tab starts to leave on the press, together with the pill, not once the next page is ready.
+
+  const pendingKey: DeskMainTabKey | 'others' | null =
+    pendingPath === '/'
+      ? 'home'
+      : pendingPath === '/library'
+        ? 'library'
+        : pendingPath === '/others'
+          ? 'others'
+          : pendingPath?.startsWith('/school/')
+            ? (`school:${decodeURIComponent(pendingPath.slice('/school/'.length).split('/')[0] || '')}` as DeskMainTabKey)
+            : null
+
+  const isOthersActive = pendingKey === 'others' || (pendingKey === null && route.cleanPath === '/others')
+  const activeKey: DeskMainTabKey | null = isOthersActive
+    ? null
+    : pendingKey
+      ? pendingKey
+      : hasCourseTab
+        ? 'course'
+        : route.mainTab && route.mainTab !== 'others'
+          ? route.mainTab
+          : null
+
   const course = useCourseTab(
     hasCourseTab && route.courseId && route.courseName
       ? { id: route.courseId, name: route.courseName, path: route.cleanPath }
@@ -245,88 +269,130 @@ function DesktopMainNav({
     [course.tabRef, registerCourse],
   )
 
+  const tabs: Array<{ id: DeskMainTabKey; label: string; path: string; mark?: 'shield' | 'spark' }> = isSchoolMode
+    ? [
+        { id: 'home', label: 'Home', path: '/' },
+        ...joinedSchools.map(school => ({
+          id: `school:${school.id}` as DeskMainTabKey,
+          label: school.name,
+          path: `/school/${encodeURIComponent(school.id)}`,
+          mark: school.mark,
+        })),
+      ]
+    : [
+        { id: 'home', label: 'Home', path: '/' },
+        { id: 'library', label: 'Library', path: '/library' },
+      ]
+
+  const modeAnimKey = isSchoolMode
+    ? `school:${joinedSchools.map(s => s.id).join(',')}`
+    : 'solo'
+
   return (
-    <m.nav
-      ref={navRef}
-      key="desk-main-nav"
-      className="sx-capsule sx-main-capsule"
-      aria-label="Main"
-      data-ready={pill.ready ? 'true' : undefined}
+    <m.div
+      key={`desk-main-nav-${modeAnimKey}`}
+      className="sx-desk-main-nav-group"
       initial={reducedMotion ? false : { opacity: 0, x: -12 }}
       animate={{ opacity: 1, x: 0 }}
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
       transition={reducedMotion ? INSTANT_TRANSITION : AREA_TRANSITION}
-      onKeyDown={handleTabArrowKeys}
     >
-      <span className="sx-main-capsule-outline" aria-hidden="true">
-        <span ref={course.outlineRef} className="sx-main-capsule-edge" />
-        <span className="sx-main-capsule-cap" />
-      </span>
-      <div ref={trackRef} className="sx-capsule-track">
-        {activeKey !== null && (
-          <span
-            className="sx-capsule-pill"
-            data-place="measured"
-            data-testid="active-tab-pill"
-            aria-hidden="true"
-            ref={pill.pillRef}
-            style={pill.pillStyle}
-          />
-        )}
-        {(
-          [
-            { id: 'home', label: 'Home', path: '/' },
-            { id: 'library', label: 'Library', path: '/library' },
-          ] as const
-        ).map(tab => {
-          const active = activeKey === tab.id
-          return (
+      <nav
+        ref={navRef}
+        className="sx-capsule sx-main-capsule"
+        aria-label="Main"
+        data-ready={pill.ready ? 'true' : undefined}
+        onKeyDown={handleTabArrowKeys}
+      >
+        <span className="sx-main-capsule-outline" aria-hidden="true">
+          <span ref={course.outlineRef} className="sx-main-capsule-edge" />
+          <span className="sx-main-capsule-cap" />
+        </span>
+        <div ref={trackRef} className="sx-capsule-track">
+          {activeKey !== null && (
+            <span
+              className="sx-capsule-pill"
+              data-place="measured"
+              data-testid="active-tab-pill"
+              aria-hidden="true"
+              ref={pill.pillRef}
+              style={pill.pillStyle}
+            />
+          )}
+          {tabs.map(tab => {
+            const active = activeKey === tab.id
+            return (
+              <a
+                key={tab.id}
+                ref={pill.register(tab.id)}
+                href={`#${tab.path}`}
+                data-nav-tab={tab.id}
+                data-active={active || undefined}
+                aria-current={active ? 'page' : undefined}
+                className="sx-capsule-item"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return
+                  }
+                  event.preventDefault()
+                  onTabClick(tab.path)
+                }}
+              >
+                {tab.mark && (
+                  <span className="sx-tab-school-icon" aria-hidden="true">
+                    <SchoolCrest mark={tab.mark} size={15} />
+                  </span>
+                )}
+                <span className="sx-capsule-label" data-label={tab.label}>
+                  {tab.label}
+                </span>
+              </a>
+            )
+          })}
+
+          {course.tab && (
             <a
-              key={tab.id}
-              ref={pill.register(tab.id)}
-              href={`#${tab.path}`}
-              data-nav-tab={tab.id}
-              data-active={active || undefined}
-              aria-current={active ? 'page' : undefined}
-              className="sx-capsule-item"
+              ref={courseTabRef}
+              href={`#/course/${encodeURIComponent(course.tab.id)}`}
+              data-nav-tab={course.open ? 'course' : undefined}
+              data-leaving={course.open ? undefined : 'true'}
+              aria-hidden={course.open ? undefined : true}
+              tabIndex={course.open ? undefined : -1}
+              data-active={activeKey === 'course' || undefined}
+              aria-current={activeKey === 'course' ? 'page' : undefined}
+              title={course.tab.name}
+              className="sx-capsule-item sx-tab-item-course"
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                   return
                 }
                 event.preventDefault()
-                onTabClick(tab.path)
+                if (course.tab) onTabClick(course.tab.path)
               }}
             >
-              <span className="sx-capsule-label" data-label={tab.label}>{tab.label}</span>
+              <span className="sx-capsule-label sx-tab-label-course">{course.tab.name}</span>
             </a>
-          )
-        })}
+          )}
+        </div>
+      </nav>
 
-        {course.tab && (
-          <a
-            ref={courseTabRef}
-            href={`#/course/${encodeURIComponent(course.tab.id)}`}
-            data-nav-tab={course.open ? 'course' : undefined}
-            data-leaving={course.open ? undefined : 'true'}
-            aria-hidden={course.open ? undefined : true}
-            tabIndex={course.open ? undefined : -1}
-            data-active={activeKey === 'course' || undefined}
-            aria-current={activeKey === 'course' ? 'page' : undefined}
-            title={course.tab.name}
-            className="sx-capsule-item sx-tab-item-course"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                return
-              }
-              event.preventDefault()
-              if (course.tab) onTabClick(course.tab.path)
-            }}
-          >
-            <span className="sx-capsule-label sx-tab-label-course">{course.tab.name}</span>
-          </a>
-        )}
-      </div>
-    </m.nav>
+      {isSchoolMode && (
+        <a
+          href="#/others"
+          className="sx-others-bubble"
+          data-testid="others-bubble"
+          data-active={isOthersActive ? 'true' : undefined}
+          aria-current={isOthersActive ? 'page' : undefined}
+          onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            onTabClick('/others')
+          }}
+        >
+          Others
+        </a>
+      )}
+    </m.div>
   )
 }
 

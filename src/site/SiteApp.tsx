@@ -750,7 +750,7 @@ function SiteAppInner({
   const activeKeepAliveTab: PhoneTab | null =
     route.cleanPath === '/'
       ? 'home'
-      : route.cleanPath === '/library'
+      : route.cleanPath === '/library' || route.cleanPath === '/others'
         ? 'library'
         : profileTabOf(route.cleanPath)
           ? 'profile'
@@ -982,6 +982,24 @@ function SiteAppInner({
         >
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
+
+              <Route path="/school/:schoolId">
+                {params => (
+                  <div data-testid="page-school-placeholder" style={{ padding: '24px 0' }}>
+                    <h1>{route.screenTitle}</h1>
+                    <p>School classes for {params.schoolId}</p>
+                  </div>
+                )}
+              </Route>
+
+              <Route path="/school/:schoolId/class/:classId">
+                {params => (
+                  <div data-testid="page-class-placeholder" style={{ padding: '24px 0' }}>
+                    <h1>{route.screenTitle}</h1>
+                    <p>Class {params.classId}</p>
+                  </div>
+                )}
+              </Route>
 
               <Route path="/settings">
                 <SettingsPage

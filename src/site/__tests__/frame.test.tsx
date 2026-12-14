@@ -288,7 +288,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
   it('shows Not here page inside the frame for unknown routes', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { hook } = memoryLocation({ path: '/no-such-page' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     expect(screen.getByTestId('desktop-bar')).toBeTruthy()
     expect(screen.getByTestId('page-not-here')).toBeTruthy()
