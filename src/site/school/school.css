@@ -658,43 +658,6 @@
   white-space: nowrap;
 }
 
-/* --- Accolades Sheet --- */
-.sx-accolades-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 16px;
-}
-
-.sx-accolades-cell {
-  width: 100%;
-}
-
-.sx-accolades-hero-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--sx-z-dialog) + 10);
-  background: rgba(10, 12, 18, 0.72);
-  display: grid;
-  place-items: center;
-  padding: 20px;
-}
-
-.sx-accolades-hero-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-
-.sx-accolades-hero-card {
-  width: min(300px, 82vw);
-}
-
-.sx-accolades-hero-actions {
-  display: flex;
-  gap: 10px;
-}
-
 /* --- Add Class & Edit Class Sheets --- */
 .sx-add-cls-body,
 .sx-edit-cls-body {

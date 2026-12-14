@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Globe2, Plus, Search, X } from 'lucide-react'
+import { Award, Check, Globe2, Plus, Search, X } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { finishedLessonCount, useSiteCourses, type SiteCourse } from '../courses'
@@ -10,6 +10,7 @@ import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
 import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
 import type { SyntaxHue } from '../v3/pixelCards/palette'
 import { Slot } from '../slots/Part'
+import { AccoladesSheet } from '../school/AccoladesSheet'
 import { siteCourseToLibraryCourse } from './libraryData'
 import {
   buildLibraryUrl,
@@ -87,6 +88,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   const [query, setQuery] = useState(searchValue)
   const [searchOpen, setSearchOpen] = useState(Boolean(searchValue))
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
+  const [accoladesOpen, setAccoladesOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -260,6 +262,21 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
               )}
             </div>
           )}
+          {!isOthers && (
+            // On your own the Library carries Accolades, as the school bar does with a school (owner, 12-13).
+            <button
+              type="button"
+              className="sx-key-tool sx-v3-lib-search-btn"
+              aria-label="Accolades"
+              title="Accolades"
+              data-testid="library-accolades"
+              onClick={() => setAccoladesOpen(true)}
+            >
+              <span>
+                <Award size={18} strokeWidth={2.1} aria-hidden="true" />
+              </span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -321,6 +338,8 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           ))}
         </div>
       )}
+
+      {!isOthers && <AccoladesSheet open={accoladesOpen} onClose={() => setAccoladesOpen(false)} />}
     </div>
   )
 }

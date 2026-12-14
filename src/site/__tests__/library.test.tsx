@@ -168,6 +168,21 @@ describe('Library v3: search and filter narrow in place', () => {
   })
 })
 
+describe('Library v3: Accolades', () => {
+  it('opens Accolades from the Library, with rows by topic and cards that start closed and flip open', () => {
+    renderLibrary()
+    fireEvent.click(screen.getByTestId('library-accolades'))
+    const sheet = screen.getByTestId('accolades-sheet')
+    expect(within(sheet).getByTestId('accolades-row-topic-math')).toBeTruthy()
+    const card = within(sheet).getByTestId('accolades-card-sample-counting-arrangements')
+    expect(card.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(card)
+    expect(card.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(card, { key: 'Enter' })
+    expect(card.getAttribute('aria-pressed')).toBe('false')
+  })
+})
+
 describe('Library v3: extension slots', () => {
   it('isolates throwing entries in library.before-grid and library.card.badge without breaking the Library', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
