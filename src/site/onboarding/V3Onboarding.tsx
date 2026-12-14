@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
+import { m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, Minus, Plus, Search, Users, X } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { installOfficialCourseById, installStarterCourses, STARTER_COURSE_IDS } from '../v3/installCourse'
@@ -536,7 +536,6 @@ function MainOnboardingFlow({
   const slideMotion = {
     initial: reduced ? { opacity: 0 } : { opacity: 0, x: direction * 34 },
     animate: { opacity: 1, x: 0 },
-    exit: reduced ? { opacity: 0 } : { opacity: 0, x: direction * -34 },
     transition: { duration: reduced ? 0.08 : 0.26, ease: STEP_EASE },
   }
 
@@ -686,8 +685,7 @@ function MainOnboardingFlow({
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        {step === 'scenes' && (
+      {step === 'scenes' && (
           <m.section
             key={`scene-${sceneIdx}`}
             className="sx-ob-stage"
@@ -922,10 +920,7 @@ function MainOnboardingFlow({
                     }}
                   >
                     {hasNum ? (
-                      <>
-                        <span className="sx-ob-grade-kicker">Grade</span>
-                        <span className="sx-ob-grade-num">{num}</span>
-                      </>
+                      <span className="sx-ob-grade-num">{num}</span>
                     ) : (
                       grade
                     )}
@@ -1067,7 +1062,6 @@ function MainOnboardingFlow({
             </m.div>
           </m.section>
         )}
-      </AnimatePresence>
     </OnboardingFrame>
   )
 }

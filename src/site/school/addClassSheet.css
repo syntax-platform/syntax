@@ -233,6 +233,14 @@
   gap: 10px;
 }
 
+.sx-ac-list .sx-ob-class-btn.sx-key-choice[aria-pressed='true'] {
+  --choice-face: var(--sx-pick-tint);
+  --choice-hover: var(--sx-pick-tint);
+  --choice-line: var(--sx-accent);
+  --choice-side: var(--sx-pick-side);
+  --choice-ink: var(--sx-ink);
+}
+
 .sx-ac-circle {
   display: flex;
   justify-content: center;
