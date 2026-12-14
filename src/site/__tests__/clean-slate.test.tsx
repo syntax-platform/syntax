@@ -175,8 +175,8 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     const loc = memoryLocation({ path: '/library', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
-    const firstCard = screen.getAllByTestId('library-course-card')[0]!
-    fireEvent.click(firstCard)
+    const card = screen.getAllByTestId('library-course-card').find(c => c.dataset.courseId === 'sample-boolean-circuits')!
+    fireEvent.click(card)
 
     expect(screen.getByTestId('page-course')).toBeTruthy()
     // F2: Sema no longer stands beside the course cover (UI-FINAL SM1, 2026-12-08)

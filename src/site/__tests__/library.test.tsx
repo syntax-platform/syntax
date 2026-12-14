@@ -8,12 +8,12 @@ import { resetSiteExtensionsForTest } from '../courses'
 import { LibraryPage, type LibraryPageProps } from '../library/LibraryPage'
 
 /*
- * The Library in v3 (EXPERIENCE.md section 6): Installed and All Courses, shelves by topic,
- * a compact Search Library, and one Filter (Topic, Hide Finished). The old grid with counts,
- * the state strip and the order menu are gone by design (principle 5: no counts, nothing
- * stacked twice); what they promised that still exists is checked here: search that ignores
- * case and accents, narrowing, a calm empty Library, opening a course, and extension slots
- * that cannot break the page.
+ * The Library in v3 (EXPERIENCE.md section 6, owner 12-13): On My Own the Library is shelves
+ * by subject; Others (With My School) keeps Installed and All Courses, and All Courses is a
+ * way out to the community site. The filter is the original's: the progress strip and the
+ * Subject and Order menu, both kept in the address. Checked here: shelves, search that ignores
+ * case and accents, narrowing, a calm empty Library, Others, opening a course, and extension
+ * slots that cannot break the page.
  */
 
 function mockMatchMedia(overrides?: { reducedMotion?: boolean }) {
@@ -65,11 +65,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Library v3: installed courses as 3D buttons', () => {
-  it('shows each installed course as one button with its picture and name, and no count anywhere', () => {
+describe('Library v3: shelves of installed courses as 3D buttons', () => {
+  it('shows each course as one button on its subject shelf, and no count anywhere', () => {
     renderLibrary()
-    const list = screen.getByTestId('library-installed-list')
-    const buttons = within(list).getAllByTestId('library-course-card')
+    const shelves = screen.getByTestId('library-shelves')
+    expect(within(shelves).getByTestId('library-shelf-math')).toBeTruthy()
+    const titles = within(shelves).getAllByRole('heading', { level: 2 }).map(h => h.textContent)
+    expect(titles[0]).toBe('Math')
+    const buttons = within(shelves).getAllByTestId('library-course-card')
     expect(buttons.length).toBeGreaterThan(3)
     for (const button of buttons) {
       expect(button.tagName).toBe('BUTTON')
@@ -77,17 +80,16 @@ describe('Library v3: installed courses as 3D buttons', () => {
       expect(button.querySelector('.sx-v3-lib-name')?.textContent).toBeTruthy()
     }
     expect(screen.queryByTestId('library-count')).toBeNull()
-    expect(document.querySelector('.sx-count-mark')).toBeNull()
+    expect(screen.queryByTestId('library-tab-switch')).toBeNull()
   })
 
-  it('renders an empty Library calmly with one way to browse, and no Add a Course duplicate', () => {
-    renderLibrary({ samplesOverride: false })
+  it('renders an empty Library calmly with one way to add a course, and no filter', () => {
+    const { onNavigate } = renderLibrary({ samplesOverride: false })
     const empty = screen.getByTestId('library-empty')
     expect(within(empty).getByText('No Courses Yet')).toBeTruthy()
-    expect(within(empty).getByRole('button', { name: 'Browse All Courses' })).toBeTruthy()
-    expect(screen.queryAllByRole('button', { name: 'Add a Course' })).toHaveLength(0)
-    fireEvent.click(screen.getByTestId('library-browse-all'))
-    expect(screen.getByTestId('library-all-shelves')).toBeTruthy()
+    expect(screen.queryByTestId('library-controls-row')).toBeNull()
+    fireEvent.click(screen.getByTestId('library-add-course'))
+    expect(onNavigate).toHaveBeenCalledWith('/add')
   })
 })
 
@@ -105,24 +107,55 @@ describe('Library v3: search and filter narrow in place', () => {
 
     fireEvent.change(input, { target: { value: 'zzzz no such course' } })
     expect(screen.getByTestId('library-nothing-found').textContent).toContain('Nothing Matches')
-    fireEvent.click(screen.getByRole('button', { name: 'Clear Filter' }))
+    fireEvent.click(screen.getByTestId('library-clear-filter'))
     expect(screen.getAllByTestId('library-course-card').length).toBeGreaterThan(1)
   })
 
-  it('narrows by topic and by Hide Finished from one Filter button', () => {
+  it('narrows by subject from the original menu and by progress from the strip', () => {
     renderLibrary()
     const all = screen.getAllByTestId('library-course-card').length
 
-    fireEvent.click(screen.getByTestId('library-filter-btn'))
-    fireEvent.click(screen.getByTestId('filter-hide-finished'))
-    const unfinished = screen.getAllByTestId('library-course-card')
-    expect(unfinished.length).toBeLessThan(all)
-    for (const button of unfinished) expect(button.className).not.toContain('is-finished')
+    fireEvent.click(screen.getByTestId('library-menu-trigger'))
+    fireEvent.click(screen.getByTestId('library-subject-Math'))
+    expect(screen.getByTestId('library-shelf-math')).toBeTruthy()
+    expect(screen.queryByTestId('library-shelf-computing')).toBeNull()
+    expect(screen.getAllByTestId('library-course-card').length).toBeLessThan(all)
 
-    fireEvent.click(screen.getByTestId('filter-topic-math'))
-    const math = screen.queryAllByTestId('library-course-card')
-    expect(math.length).toBeLessThanOrEqual(unfinished.length)
-    expect(screen.getByTestId('library-filter-btn').getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByTestId('library-subject-clear'))
+    expect(screen.getAllByTestId('library-course-card').length).toBe(all)
+
+    const finished = screen.getAllByRole('tab').find(tab => tab.textContent === 'Finished')
+    if (finished) {
+      fireEvent.click(finished)
+      for (const button of screen.getAllByTestId('library-course-card')) expect(button.className).toContain('is-finished')
+    }
+  })
+
+  it('on Others, keeps Installed and All Courses, and All Courses is a way out to the community site', () => {
+    const loc = memoryLocation({ path: '/others', record: true })
+    const onNavigate = vi.fn()
+    const onNotice = vi.fn()
+    render(
+      <Router hook={loc.hook}>
+        <LibraryPage
+          searchValue=""
+          onSearchChange={vi.fn()}
+          onNavigate={onNavigate}
+          onSearchAllOfSyntax={vi.fn()}
+          samplesOverride={true}
+          onNotice={onNotice}
+        />
+      </Router>,
+    )
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Others')
+    expect(screen.getByTestId('library-installed-list')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'All Courses' }))
+    expect(screen.queryAllByTestId('library-course-card')).toHaveLength(0)
+    expect(screen.queryByTestId('library-search-toggle')).toBeNull()
+    fireEvent.click(screen.getByTestId('library-open-community'))
+    expect(onNotice).toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('library-add-course'))
+    expect(onNavigate).toHaveBeenCalledWith('/add')
   })
 
   it('opens the Course page from a course button inside the site', () => {

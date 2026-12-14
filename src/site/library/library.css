@@ -38,34 +38,6 @@
   min-width: 0;
 }
 
-.sx-v3-lib-filter-wrap {
-  position: relative;
-}
-
-.sx-v3-lib-filter-btn {
-  margin-bottom: 0 !important;
-}
-
-.sx-v3-filter-section {
-  display: flex;
-  flex-direction: column;
-}
-
-.sx-v3-filter-heading {
-  padding: 6px 12px 4px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--sx-ink-subtle);
-}
-
-.sx-v3-filter-sep {
-  height: 1px;
-  margin: 6px 8px;
-  background: var(--sx-border);
-}
-
 /* Compact in-place Search Library field: no big gap, no blue outline when pressed */
 .sx-v3-lib-search {
   display: flex;
@@ -167,16 +139,6 @@
   gap: 14px;
 }
 
-.sx-v3-lib-shelf-item {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-}
-
-.sx-v3-lib-shelf-item.is-finished .sx-v3-lib-course-btn {
-  opacity: 0.78;
-}
-
 .sx-v3-lib-course-btn {
   width: 100%;
   justify-content: flex-start !important;
@@ -184,10 +146,6 @@
   padding: 12px 14px !important;
   gap: 14px !important;
   border-radius: 18px !important;
-}
-
-.sx-v3-lib-shelf-item:has(.sx-v3-lib-add-btn) .sx-v3-lib-course-btn {
-  padding-right: 84px !important;
 }
 
 .sx-v3-lib-course-btn.is-finished {
@@ -241,23 +199,6 @@
   flex: none;
 }
 
-.sx-v3-lib-add-btn {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(calc(-50% - 2px));
-  z-index: 2;
-  margin-bottom: 0 !important;
-}
-
-.sx-v3-lib-add-btn:hover {
-  transform: translateY(calc(-50% - 3px)) !important;
-}
-
-.sx-v3-lib-add-btn:active {
-  transform: translateY(calc(-50% + 1px)) !important;
-}
-
 .sx-v3-lib-empty {
   padding: 48px 20px;
   border-radius: 22px;
@@ -295,5 +236,104 @@
 
   .sx-v3-lib-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* The original's filter row: the progress strip, then Subject and Order on the right. */
+.sx-lib-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  margin-top: -8px;
+}
+
+.sx-capsule-item.sx-lib-strip-btn {
+  transition:
+    color var(--sx-dur-fast) var(--sx-ease-out),
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-lib-strip-btn.is-dimmed {
+  color: var(--sx-ink-subtle);
+  opacity: 1;
+}
+
+.sx-lib-strip-shell:not(.is-ready) .sx-lib-strip-btn {
+  transition: none !important;
+}
+
+.sx-lib-menu-wrap .sx-filter-panel {
+  min-width: 288px;
+}
+
+.sx-lib-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* All Courses in Others: one way out to the community site. */
+.sx-v3-lib-way-out {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 20px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 24px;
+  text-align: center;
+}
+
+.sx-v3-lib-way-out h2 {
+  margin: 4px 0 0;
+  font-size: var(--sx-text-title);
+  font-weight: 700;
+}
+
+.sx-v3-lib-way-out p {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--sx-ink-muted);
+}
+
+.sx-v3-lib-way-out-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--sx-accent) 12%, transparent);
+  color: var(--sx-accent);
+}
+
+.sx-v3-lib-way-out-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+@media (max-width: 639px) {
+  .sx-lib-controls-row {
+    flex-wrap: wrap;
+    gap: var(--sx-space-2);
+  }
+
+  .sx-lib-strip-shell {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+  }
+
+  .sx-lib-strip-scroll {
+    scroll-padding-inline: 44px;
+  }
+
+  .sx-lib-strip-btn {
+    min-width: 44px;
+    padding: 0 11px;
   }
 }
