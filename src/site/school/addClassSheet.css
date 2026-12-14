@@ -1,39 +1,58 @@
 /* ==========================================================================
-   Redesigned Add a Class Sheet (Class Code + Find by School + Clear Confirmation)
-   Self-contained styles so school.css stays untouched.
+   Add a Class Sheet (AGREED.md section 3)
+   School classes + Class Code field + quiet Another School action.
+   Bright mini-classroom cards with coloured selection ring (never dark fill).
    ========================================================================== */
 
 .sx-ac-body {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
-/* Mode switcher: Join by Class Code vs Find by School */
-.sx-ac-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.sx-ac-hub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
-.sx-ac-tab.sx-key-choice {
-  width: 100%;
-  min-height: 44px;
-  font-size: 14.5px;
+.sx-ac-school-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--sx-ink);
+}
+
+.sx-ac-grade-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  font-size: 12px;
   font-weight: 650;
+  color: var(--sx-ink-muted);
 }
 
-/* --- Class Code flow --- */
+.sx-ac-verified {
+  color: var(--sx-accent);
+  flex: none;
+}
+
+/* --- Class Code input --- */
 .sx-ac-code-step {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .sx-ac-help {
   margin: 0;
   color: var(--sx-ink-muted);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -41,42 +60,45 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 58px;
-  padding: 0 16px;
-  border: 2px solid var(--sx-tab-line);
-  border-radius: 16px;
+  height: 50px;
+  padding: 0 14px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 14px;
   background: var(--sx-tile-face);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
 }
 
 .sx-ac-code-box:focus-within {
   border-color: var(--sx-accent);
-  box-shadow: 0 4px 0 var(--sx-pick-side);
 }
 
-.sx-ac-code-input {
+.sx-ac-code-ico {
+  color: var(--sx-ink-muted);
+  flex: none;
+}
+
+.sx-ac-code-input,
+.sx-ac-search-input {
   width: 100%;
   border: 0;
   background: transparent;
   color: var(--sx-ink);
   font: inherit;
-  font-size: 20px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
+  font-size: 16px;
+  font-weight: 650;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.sx-ac-code-input {
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  outline: none !important;
-  box-shadow: none !important;
 }
 
-.sx-ac-code-input:focus,
-.sx-ac-code-input:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-.sx-ac-code-input::placeholder {
+.sx-ac-code-input::placeholder,
+.sx-ac-search-input::placeholder {
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: normal;
   text-transform: none;
   color: var(--sx-ink-subtle);
 }
@@ -84,8 +106,8 @@
 .sx-ac-clear {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: 0;
   border-radius: 999px;
   background: var(--sx-tint-2);
@@ -94,61 +116,33 @@
   flex: none;
 }
 
-.sx-ac-sample-codes {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.sx-ac-sample-label {
-  font-size: 12.5px;
-  font-weight: 650;
-  color: var(--sx-ink-muted);
-}
-
-.sx-ac-sample-chip.sx-key-choice {
-  min-height: 30px;
-  padding: 4px 10px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  margin-bottom: 3px;
-  --choice-depth: 3px;
-}
-
 /* Preview card when a class code matches */
 .sx-ac-preview {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  border: 2px solid color-mix(in srgb, var(--cls-light, var(--sx-accent)) 55%, var(--sx-tab-line));
+  gap: 12px;
+  padding: 14px 16px;
+  border: 2px solid var(--cls-light, var(--sx-accent));
   border-radius: 18px;
-  background: var(--sx-tint-1);
+  background: var(--sx-tile-face);
 }
 
 :root[data-theme='dark'] .sx-ac-preview {
-  border-color: color-mix(in srgb, var(--cls-dark, var(--sx-accent)) 55%, var(--sx-tab-line));
+  border-color: var(--cls-dark, var(--sx-accent));
 }
 
 .sx-ac-preview-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .sx-ac-preview-swatch {
-  width: 8px;
+  width: 6px;
   align-self: stretch;
   border-radius: 999px;
   background: var(--cls-light, var(--sx-accent));
   flex: none;
-}
-
-:root[data-theme='dark'] .sx-ac-preview-swatch {
-  background: var(--cls-dark, var(--sx-accent));
 }
 
 .sx-ac-preview-copy {
@@ -178,40 +172,153 @@
 .sx-ac-preview-teacher {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 7px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--sx-ink-muted);
-  margin-top: 2px;
 }
 
-.sx-ac-code-miss {
+/* --- Bright Mini-Classroom Cards (coloured ring + tick, never dark fill) --- */
+.sx-ac-classes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sx-ac-community-wrap {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 10px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  border: 1.5px dashed var(--sx-border);
-  background: var(--sx-tint-1);
+  padding-top: 4px;
 }
 
-/* --- Find by School flow --- */
+.sx-ac-section-label {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ac-cls-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 18px;
+  border: 2px solid var(--sx-tile-line);
+  background: var(--sx-tile-face);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
+  overflow: hidden;
+  text-align: left;
+  font: inherit;
+  color: var(--sx-ink);
+  cursor: pointer;
+  transition: transform 140ms var(--sx-ease-out), border-color 140ms ease;
+}
+
+.sx-ac-cls-card:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.sx-ac-cls-card.is-selected {
+  border-color: var(--cls-light, var(--sx-accent));
+  box-shadow: 0 0 0 1px var(--cls-light, var(--sx-accent)), 0 3px 0 var(--cls-light, var(--sx-accent));
+}
+
+:root[data-theme='dark'] .sx-ac-cls-card.is-selected {
+  border-color: var(--cls-dark, var(--sx-accent));
+  box-shadow: 0 0 0 1px var(--cls-dark, var(--sx-accent)), 0 3px 0 var(--cls-dark, var(--sx-accent));
+}
+
+.sx-ac-cls-card.is-joined {
+  opacity: 0.72;
+  cursor: default;
+}
+
+.sx-ac-cls-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--cls-light, var(--sx-accent));
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .sx-ac-cls-cap {
+  background: color-mix(in oklab, var(--cls-dark, var(--sx-accent)) 56%, #0e121b);
+}
+
+.sx-ac-cls-code {
+  font-family: var(--sx-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.sx-ac-cls-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  display: grid;
+  place-items: center;
+  color: var(--cls-light, var(--sx-accent));
+}
+
+.sx-ac-cls-check.is-checked {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+.sx-ac-cls-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.sx-ac-cls-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sx-ac-cls-name {
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--sx-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-ac-cls-teacher {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ac-joined-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sx-tint-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* --- Another School search & grades --- */
 .sx-ac-nav-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
-}
-
-.sx-ac-school-crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--sx-ink);
 }
 
 .sx-ac-search-step {
@@ -220,17 +327,52 @@
   gap: 14px;
 }
 
-.sx-ac-schools,
+.sx-ac-schools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-ac-school-tile {
+  width: 100%;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 14px 16px !important;
+  gap: 14px !important;
+  border-radius: 16px !important;
+}
+
+.sx-ac-school-tile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-ac-school-tile-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16.5px;
+  font-weight: 750;
+  color: var(--sx-ink);
+}
+
+.sx-ac-school-tile-meta {
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+
 .sx-ac-grades {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
-.sx-ac-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.sx-ac-grade-key {
+  min-height: 68px;
+  font-size: 17px !important;
+  font-weight: 750 !important;
 }
 
 .sx-ac-circle {
@@ -239,50 +381,30 @@
   padding: 16px 0;
 }
 
-.sx-ac-class-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--sx-ink-muted);
-}
-
-.sx-ac-code-tag {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--sx-tint-2);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--sx-ink-muted);
-}
-
-/* --- Clear Confirmation View --- */
+/* --- Confirmation View --- */
 .sx-ac-confirmed {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 16px;
-  padding: 14px 6px 6px;
+  padding: 12px 6px 6px;
 }
 
 .sx-ac-confirmed-icon {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--sx-right-line, #16a34a) 16%, var(--sx-bg));
-  color: var(--sx-right-line, #16a34a);
+  background: var(--sx-right-tint);
+  color: var(--sx-right-line);
 }
 
 .sx-ac-confirmed-title {
   margin: 0;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .sx-ac-confirmed-list {
@@ -324,13 +446,11 @@
 .sx-ac-confirmed-actions {
   width: 100%;
   display: flex;
-  gap: 10px;
   justify-content: center;
-  flex-wrap: wrap;
 }
 
 @media (max-width: 520px) {
-  .sx-ac-schools,
+  .sx-ac-classes-grid,
   .sx-ac-grades {
     grid-template-columns: 1fr;
   }

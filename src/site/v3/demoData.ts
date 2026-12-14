@@ -3,10 +3,13 @@ import type { CourseCoverHue } from '../library/libraryModel'
 export interface DemoSchool {
   id: string
   name: string
+  /** Optional school-set short name used when two or more schools share a phone bar. */
+  shortName?: string
   town: string
   /** The letters on the school's mark. */
   mark: string
   colour: CourseCoverHue
+  official?: boolean
   grades: readonly string[]
 }
 
@@ -49,6 +52,8 @@ export interface ClassStreamItem {
   /** The teacher's announcement or assignment note shown on the Stream post. */
   text: string
   when: string
+  /** Optional due label shown beside the timestamp in amber (e.g. Due Friday). */
+  due?: string
   courseId: string
   lessonId?: string
   /** One or more lessons attached to the post as raised 3D buttons. */
@@ -79,11 +84,14 @@ export interface DemoClass {
   stream: readonly ClassStreamItem[]
 }
 
+export type BundleStanding = 'official' | 'community' | 'ai'
+
 export interface DemoBundle {
   id: string
   name: string
   description: string
   makerId: string
+  standing: BundleStanding
   colour: CourseCoverHue
   courseIds: readonly string[]
 }
@@ -101,17 +109,21 @@ export const DEMO_SCHOOLS: readonly DemoSchool[] = [
   {
     id: 'study-academy',
     name: 'Study Academy',
+    shortName: 'Study Acad.',
     town: 'Riverside',
     mark: 'SA',
     colour: 'blue',
+    official: true,
     grades: ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'],
   },
   {
     id: 'example-tutoring',
     name: 'Example Tutoring',
+    shortName: 'Example',
     town: 'Oakwood',
     mark: 'ET',
     colour: 'violet',
+    official: false,
     grades: ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'],
   },
 ]
@@ -155,6 +167,7 @@ export const DEMO_BUNDLES: readonly DemoBundle[] = [
     name: "Study Kit for Friday's Math Test",
     description: 'Counting, clocks, and reading charts in one focused review pack.',
     makerId: 'teacher-a',
+    standing: 'official',
     colour: 'blue',
     courseIds: [
       'sample-counting-arrangements',
@@ -167,11 +180,24 @@ export const DEMO_BUNDLES: readonly DemoBundle[] = [
     name: 'Waves and Motion Lab Pack',
     description: 'Springs, orbits, and sound patterns collected together for lab week.',
     makerId: 'student-a',
+    standing: 'community',
     colour: 'orange',
     courseIds: [
       'sample-springs-and-pendulums',
       'sample-orbits-and-gravity',
       'sample-patterns-in-sound',
+    ],
+  },
+  {
+    id: 'bundle-ai-practice',
+    name: 'Quick Practice Draft',
+    description: 'Extra review lessons drafted with AI for quick warm-up practice.',
+    makerId: 'friend-a',
+    standing: 'ai',
+    colour: 'violet',
+    courseIds: [
+      'sample-sorting-and-order',
+      'sample-modular-clocks',
     ],
   },
 ]
@@ -242,6 +268,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
         authorId: 'teacher-a',
         text: "This assignment lets you practise for Friday's test. Work through both lessons before class and note any step that trips you up.",
         when: 'Today, 9:15 AM',
+        due: 'Due Friday',
         courseId: 'sample-counting-arrangements',
         lessonId: 'does-the-lineup-change',
         attachments: [
@@ -349,6 +376,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
         authorId: 'teacher-b',
         text: 'Use this simulation lesson before Thursday lab so you know how spring stretch changes with weight.',
         when: 'Today, 11:05 AM',
+        due: 'Due Thursday',
         courseId: 'sample-springs-and-pendulums',
         lessonId: 'how-far-does-it-stretch',
         attachments: [
@@ -424,6 +452,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
         authorId: 'teacher-c',
         text: 'For our media literacy essay, practise checking how visual evidence can persuade or mislead a reader.',
         when: 'Yesterday, 1:45 PM',
+        due: 'Due Monday',
         courseId: 'sample-charts-that-tell-truth',
         attachments: [
           {
@@ -486,6 +515,7 @@ export const DEMO_CLASSES: readonly DemoClass[] = [
         authorId: 'student-a',
         text: 'Try building the two-input gate challenge before club meetup on Wednesday.',
         when: 'Yesterday, 4:10 PM',
+        due: 'Due Friday',
         courseId: 'sample-boolean-circuits',
         lessonId: 'is-one-enough',
         attachments: [
@@ -728,4 +758,53 @@ export function allCourseIdsOfClass(cls: DemoClass): string[] {
     }
   }
   return ids
+}
+
+const DUE_URGENCY_RANK: Readonly<Record<string, number>> = {
+  'Due Today': 0,
+  'Due Tomorrow': 1,
+  'Due Thursday': 2,
+  'Due Friday': 3,
+  'Due Monday': 4,
+  'Due Next Tuesday': 5,
+  'Due Next Week': 6,
+}
+
+/** Numeric sort rank for Classwork due dates (soonest first, no due date last). */
+export function duePriorityRank(due?: string): number {
+  if (!due || due === 'No Due Date') return 99
+  return DUE_URGENCY_RANK[due] ?? 50
+}
+
+/** True when a due label falls within the upcoming week and merits the warm amber chip. */
+export function isDueSoon(due?: string): boolean {
+  if (!due || due === 'No Due Date') return false
+  return duePriorityRank(due) <= 4
+}
+
+/** Returns the soonest due label for an unfinished item in a class, or null if none is due this week. */
+export function getClassUpcomingDue(
+  cls: DemoClass,
+  isCourseFinished?: (courseId: string) => boolean,
+): string | null {
+  let best: { label: string; rank: number } | null = null
+  for (const topic of cls.topics) {
+    if (topic.archived || !topic.items) continue
+    for (const item of topic.items) {
+      if (item.archived || !item.due || !isDueSoon(item.due)) continue
+      if (isCourseFinished?.(item.courseId)) continue
+      const rank = duePriorityRank(item.due)
+      if (!best || rank < best.rank) {
+        best = { label: item.due, rank }
+      }
+    }
+  }
+  return best?.label ?? null
+}
+
+/** Plain words label for bundle standing (R14: never uses sparkle glyphs). */
+export function bundleStandingLabel(standing: BundleStanding): string {
+  if (standing === 'official') return 'Official'
+  if (standing === 'ai') return 'Made With AI'
+  return 'Community'
 }
