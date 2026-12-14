@@ -94,8 +94,9 @@ export function TeacherAvatar({
 }
 
 /**
- * A school's mark: Study Academy wears its signature deep-navy framed cerulean
- * network-node emblem; other schools wear their clean monogram crest.
+ * A school's mark: Study Academy wears a clean cobalt shield with an open-book
+ * emblem and SA monogram (AGREED.md section 1); other schools wear a clean
+ * shield monogram in their colour.
  */
 export function SchoolCrest({
   school,
@@ -107,7 +108,7 @@ export function SchoolCrest({
   className?: string
 }) {
   if (school.mark === 'SA') {
-    const r = Math.max(4, Math.round(size * 0.22))
+    const r = Math.max(4, Math.round(size * 0.24))
     return (
       <span
         className={`sx-school-mark sx-school-mark-tsa${className ? ` ${className}` : ''}`}
@@ -124,33 +125,23 @@ export function SchoolCrest({
         }}
       >
         <svg width={size} height={size} viewBox="0 0 48 48" fill="none" style={{ display: 'block' }}>
-          <defs>
-            <linearGradient id="tsa-sky" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#72c7f3" />
-              <stop offset="100%" stopColor="#3594d6" />
-            </linearGradient>
-          </defs>
-          <rect x="2" y="2" width="44" height="44" rx="10" fill="url(#tsa-sky)" stroke="#132a40" strokeWidth="4" />
-          {/* Connected learning-network constellation inside the emblem */}
-          <g stroke="#ffffff" strokeWidth="1.9" strokeLinecap="round" strokeOpacity="0.88">
-            <line x1="13" y1="15" x2="25" y2="12" />
-            <line x1="25" y1="12" x2="36" y2="18" />
-            <line x1="13" y1="15" x2="22" y2="24" />
-            <line x1="25" y1="12" x2="22" y2="24" />
-            <line x1="36" y1="18" x2="22" y2="24" />
-            <line x1="36" y1="18" x2="34" y2="33" />
-            <line x1="22" y1="24" x2="14" y2="34" />
-            <line x1="22" y1="24" x2="34" y2="33" />
-            <line x1="14" y1="34" x2="34" y2="33" />
-          </g>
-          <g fill="#ffffff">
-            <circle cx="13" cy="15" r="2.7" />
-            <circle cx="25" cy="12" r="2.4" />
-            <circle cx="36" cy="18" r="2.7" />
-            <circle cx="22" cy="24" r="3.2" />
-            <circle cx="14" cy="34" r="2.5" />
-            <circle cx="34" cy="33" r="2.8" />
-          </g>
+          <rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#1D5FD6" stroke="#133D91" strokeWidth="3" />
+          {/* Inner shield silhouette */}
+          <path
+            d="M11 11.5C11 10.4 11.9 9.5 13 9.5H35C36.1 9.5 37 10.4 37 11.5V24.5C37 31.8 31.4 36.8 24 39.5C16.6 36.8 11 31.8 11 24.5V11.5Z"
+            fill="#256CEB"
+            stroke="#7DD3FC"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          {/* Crisp white open-book double arc inside the shield */}
+          <path
+            d="M24 20.5C21.6 18.6 18.4 17.8 15 18.2V28.4C18.4 28 21.6 28.8 24 30.8C26.4 28.8 29.6 28 33 28.4V18.2C29.6 17.8 26.4 18.6 24 20.5Z"
+            fill="#FFFFFF"
+          />
+          <path d="M24 20.2V30.8" stroke="#1D5FD6" strokeWidth="1.8" strokeLinecap="round" />
+          {/* Subtle top monogram bar */}
+          <circle cx="24" cy="14" r="2" fill="#7DD3FC" />
         </svg>
       </span>
     )

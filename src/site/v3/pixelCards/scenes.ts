@@ -2,6 +2,7 @@ import { mixRgb, type PixelPalette, type RGB, type SyntaxHue } from './palette'
 import { bayer, clamp, PixelStage } from './stage'
 
 export type SceneId =
+  | 'unit-circle'
   | 'lines-and-slope'
   | 'perpendicular-lines'
   | 'orbits-and-gravity'
@@ -38,10 +39,35 @@ export interface SceneMeta {
   edition: CardEdition
   masteryScore: string
   earnedDate: string
+  facts?: readonly string[]
   skills: readonly [CardSkill, CardSkill]
 }
 
 export const ALL_SCENES: readonly SceneMeta[] = [
+  {
+    id: 'unit-circle',
+    title: 'The Unit Circle',
+    subject: 'Math',
+    classTag: 'Math',
+    school: 'Study Academy',
+    cardNo: '00',
+    specimenTag: 'MATH  ·  TRIGONOMETRY',
+    defaultHue: 'blue',
+    blurb: 'Unit circle rim with teal cosine leg, orange sine leg, and glowing angle handle.',
+    unlocked: true,
+    edition: 'holo',
+    masteryScore: '100',
+    earnedDate: 'Earned Dec 2026',
+    facts: [
+      'Sine is the height of the point on the circle.',
+      'At 30° and 150°, sine is exactly 1/2.',
+      'Every point on the circle satisfies sin²θ + cos²θ = 1.',
+    ],
+    skills: [
+      { pips: 1, name: 'Exact Angles', detail: 'Read sine and cosine directly at 30°, 45°, and 60°.', stat: '1/2' },
+      { pips: 2, name: 'Twin Heights', detail: 'Spot both angles that share the same sine.', stat: '150°' },
+    ],
+  },
   {
     id: 'lines-and-slope',
     title: 'Lines and Slope',
@@ -288,6 +314,9 @@ export function renderPixelScene(
   stage.oy = stage.h > 90 ? 14 : 0
 
   switch (scene) {
+    case 'unit-circle':
+      drawUnitCircle(stage, pal, t)
+      break
     case 'lines-and-slope':
       drawLinesAndSlope(stage, pal, t)
       break
@@ -494,6 +523,111 @@ export function renderCardBackScene(
 
   s.applySelOut(pal)
   s.applyFoilEffect(t, pointerX)
+}
+
+/* ==========================================================================
+   0. THE UNIT CIRCLE
+   Crisp unit circle on studio axes with teal cosine leg, orange sine leg,
+   translucent right triangle, and glowing handle point on the rim.
+   ========================================================================== */
+function drawUnitCircle(s: PixelStage, pal: PixelPalette, t: number) {
+  s.drawStudioBackdrop(pal, 72, { grid: true })
+
+  const cx = 48
+  const cy = 36
+  const r = 22.5
+
+  const cosRamp: readonly RGB[] = [
+    [16, 86, 78],
+    [27, 126, 114],
+    [39, 155, 141],
+    [97, 196, 184],
+    [192, 242, 235],
+  ]
+  const sinRamp: readonly RGB[] = [
+    [146, 66, 8],
+    [196, 94, 14],
+    [231, 122, 22],
+    [255, 169, 90],
+    [255, 228, 194],
+  ]
+
+  // Coordinate axes
+  for (let x = 14; x <= 82; x++) {
+    s.blendBgPixel(x, cy, pal.ivory[2], 0.34)
+  }
+  for (let y = 7; y <= 65; y++) {
+    s.blendBgPixel(cx, y, pal.ivory[2], 0.34)
+  }
+
+  // Smoothly breathe around 30 deg (between 28 deg and 56 deg) so both legs read clearly
+  const deg = 30 + 24 * (0.5 - 0.5 * Math.cos(t * 0.9))
+  const rad = (deg * Math.PI) / 180
+  const px = cx + r * Math.cos(rad)
+  const py = cy - r * Math.sin(rad)
+
+  // Translucent shaded right triangle inside the circle
+  const xStart = Math.round(Math.min(cx, px))
+  const xEnd = Math.round(Math.max(cx, px))
+  for (let x = xStart; x <= xEnd; x++) {
+    const u = Math.abs(px - cx) < 0.01 ? 0 : (x - cx) / (px - cx)
+    const topY = cy - u * (cy - py)
+    for (let y = Math.ceil(topY); y <= cy; y++) {
+      if ((x + y) % 2 === 0) {
+        s.blendBgPixel(x, y, pal.ramp[6], 0.3)
+      } else {
+        s.blendBgPixel(x, y, cosRamp[3], 0.16)
+      }
+    }
+  }
+
+  // Unit circle rim (3D beveled ivory ring)
+  const segs = 36
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2
+    const a1 = ((i + 1) / segs) * Math.PI * 2
+    s.drawTubeLine(
+      cx + Math.cos(a0) * r,
+      cy - Math.sin(a0) * r,
+      cx + Math.cos(a1) * r,
+      cy - Math.sin(a1) * r,
+      1.35,
+      pal.ivory,
+      8,
+      { glossy: true },
+    )
+  }
+
+  // Special-angle ticks around the rim (every 30 deg)
+  for (let d = 0; d < 360; d += 30) {
+    const a = (d * Math.PI) / 180
+    const tx = cx + Math.cos(a) * (r + 2.6)
+    const ty = cy - Math.sin(a) * (r + 2.6)
+    s.blendBgPixel(tx, ty, d === 30 || d === 150 ? pal.gold[4] : pal.ivory[3], d === 30 || d === 150 ? 0.85 : 0.48, true)
+  }
+
+  // Small angle arc near the origin
+  const arcR = 8
+  for (let step = 0; step <= 14; step++) {
+    const a = (step / 14) * rad
+    s.blendBgPixel(cx + Math.cos(a) * arcR, cy - Math.sin(a) * arcR, pal.gold[4], 0.78, true)
+  }
+
+  // Teal cosine leg (horizontal along x-axis)
+  s.drawTubeLine(cx, cy, px, cy, 1.9, cosRamp, 11, { glossy: true })
+
+  // Orange sine leg (vertical from x-axis to point)
+  s.drawTubeLine(px, cy, px, py, 1.9, sinRamp, 12, { glossy: true })
+
+  // Ivory radius segment from origin to point
+  s.drawTubeLine(cx, cy, px, py, 1.55, pal.ivory, 13, { glossy: true, specColor: [255, 255, 255] })
+
+  // Origin pivot jewel
+  s.drawSphere3D(cx, cy, 15, 2.4, pal.ivory, { glossy: true })
+
+  // Glowing draggable handle jewel on the rim
+  s.drawGlow(px, py, 10, pal.gold[3], 0.6)
+  s.drawSphere3D(px, py, 18, 3.8, pal.gold, { glossy: true, specColor: [255, 255, 255] })
 }
 
 /* ==========================================================================
