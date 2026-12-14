@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Download, LogOut, RefreshCw, Trash2, UserCog } from 'lucide-react'
+import { Award, Download, LogOut, RefreshCw, Trash2, UserCog } from 'lucide-react'
+import { useLocation } from 'wouter'
+import { profileTabOf } from '../frame/routeState'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { useCloudSync } from '../core/sync/clerkSync'
 import { resolveCourseChartColor } from '../components/courseColors'
@@ -45,6 +47,9 @@ import {
 import { AVATAR_PX, ProfileHero } from './ProfileHero'
 import { leaveDemo, useAccountState } from '../account/accountState'
 import { ProfileTabs } from './ProfileTabs'
+import { ProfileClasses } from './ProfileClasses'
+import { AccountWindow } from './AccountWindow'
+import { AccoladesSheet } from '../school/AccoladesSheet'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
@@ -127,6 +132,9 @@ function ProfileAccountPage({
   const [deletingAccountData, setDeletingAccountData] = useState(false)
   const [progressRev, setProgressRev] = useState(0)
   const [semaHovered, setSemaHovered] = useState(false)
+  const [accoladesOpen, setAccoladesOpen] = useState(false)
+  const [profileLocation] = useLocation()
+  const accountOpen = profileTabOf(profileLocation) === 'account'
 
   // Bidirectional highlight state between Planets and ProgressDonut
   const [hoveredPlanetCategory, setHoveredPlanetCategory] = useState<string | null>(null)
@@ -391,59 +399,6 @@ function ProfileAccountPage({
     void auth.signOut()
     onNotice?.('Signed out. Your progress stays on this device.')
   }
-
-  // Your Account: where this is kept, and the account's buttons.
-  const yourAccountIsland = (
-    <Island as="section" aria-labelledby="profile-account-heading" data-testid="profile-account">
-      <IslandHeader title="Your Account" titleId="profile-account-heading" />
-      {statusLine}
-      <p className="sx-profile-subtitle" data-testid="profile-sync-line">
-        {identityLine}
-      </p>
-      <div className="sx-pt-actions" data-testid="profile-account-actions">
-        {isDemo ? (
-          <Key
-            size="small"
-            width="words"
-            data-testid="profile-leave-demo"
-            onClick={() => {
-              leaveDemo('menu')
-              onNotice?.('Left the demo. Your own progress is back.')
-            }}
-          >
-            <LogOut strokeWidth={2} aria-hidden="true" />
-            Leave the Demo
-          </Key>
-        ) : (
-          <>
-            {account && auth.isClerkActive && (
-              <>
-                <Key size="small" width="words" data-testid="profile-manage-account" onClick={() => auth.openAccount()}>
-                  <UserCog strokeWidth={2} aria-hidden="true" />
-                  Manage Account
-                </Key>
-                <Key
-                  size="small"
-                  width="words"
-                  tone="quiet"
-                  data-testid="profile-sync-now"
-                  disabled={cloudSync.status === 'syncing'}
-                  onClick={() => void auth.syncNow()}
-                >
-                  <RefreshCw strokeWidth={2} aria-hidden="true" />
-                  {cloudSync.status === 'syncing' ? 'Saving' : 'Save to Your Account'}
-                </Key>
-              </>
-            )}
-            <Key size="small" width="words" tone="quiet" data-testid="profile-sign-out" onClick={signOut}>
-              <LogOut strokeWidth={2} aria-hidden="true" />
-              Sign Out
-            </Key>
-          </>
-        )}
-      </div>
-    </Island>
-  )
 
   const handleConfirmDeleteAccountData = async () => {
     setDeletingAccountData(true)
@@ -903,7 +858,21 @@ function ProfileAccountPage({
         todayKey={todayKey}
         fixtureRecords={activityRecords}
       >
-        <ProfileTabs onNavigate={onNavigate}>
+        <ProfileTabs
+          onNavigate={onNavigate}
+          actions={
+            <>
+              <Key size="small" width="words" tone="quiet" data-testid="profile-open-accolades" onClick={() => setAccoladesOpen(true)}>
+                <Award strokeWidth={2} aria-hidden="true" />
+                <span className="sx-pt-action-word">Accolades</span>
+              </Key>
+              <Key size="small" width="words" tone="quiet" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
+                <UserCog strokeWidth={2} aria-hidden="true" />
+                <span className="sx-pt-action-word">Account</span>
+              </Key>
+            </>
+          }
+        >
           {tab =>
             tab === 'overview' ? (
               <div className="sx-pt-stack">
@@ -916,26 +885,72 @@ function ProfileAccountPage({
                 </div>
                 {finishedIsland}
               </div>
+            ) : tab === 'classes' ? (
+              <ProfileClasses onNavigate={onNavigate} showSema={prefs.showSema} />
             ) : tab === 'statistics' ? (
               <div className="sx-pt-stack">
                 {figuresIsland}
                 {activityIsland}
                 {chartPair}
                 {byCourseIsland}
+                {savedIsland}
               </div>
             ) : (
               <div className="sx-pt-stack">
-                <div className="sx-pt-account">
-                  {yourAccountIsland}
-                  {deviceIsland}
+                <div className="sx-pt-overview">
+                  {heroSection}
+                  <aside className="sx-profile-side-col" aria-label="Progress">
+                    {progressIsland}
+                    {weekIsland}
+                  </aside>
                 </div>
-                {savedIsland}
-                {dangerIsland}
+                {finishedIsland}
               </div>
             )
           }
         </ProfileTabs>
       </ActivityProvider>
+
+      <AccountWindow
+        open={accountOpen}
+        onClose={() => onNavigate('/profile')}
+        name={displayName}
+        picture={
+          account?.avatarUrl ? (
+            <img src={account.avatarUrl} alt="" className="sx-aw-img" />
+          ) : (
+            <Sema variant="face" state="idle" shape={prefs.semaShape} tail={prefs.semaTail} expression={prefs.semaExpression} size={88} ariaLabel="Your Sema" />
+          )
+        }
+        details={isDemo ? 'Demo Account. Nothing you do here is kept.' : account?.email ?? account?.handle ?? 'Signed in'}
+        status={
+          <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="account-window-status">
+            <span className="sx-profile-id-dot" aria-hidden="true" />
+            <span>{identityStatus.label}</span>
+          </p>
+        }
+        isDemo={isDemo}
+        canManage={Boolean(account && auth.isClerkActive && !isDemo)}
+        syncing={cloudSync.status === 'syncing'}
+        onManage={() => auth.openAccount()}
+        onSync={() => void auth.syncNow()}
+        onSignOut={() => {
+          onNavigate('/profile')
+          signOut()
+        }}
+        onLeaveDemo={() => {
+          onNavigate('/profile')
+          leaveDemo('menu')
+          onNotice?.('Left the demo. Your own progress is back.')
+        }}
+      >
+        <div className="sx-aw-more">
+          {deviceIsland}
+          {dangerIsland}
+        </div>
+      </AccountWindow>
+
+      <AccoladesSheet open={accoladesOpen} onClose={() => setAccoladesOpen(false)} />
 
       <ConfirmDialog
         open={deleteProgressRow !== null}

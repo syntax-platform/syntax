@@ -6,7 +6,8 @@ export type PhoneTab = 'home' | 'library' | 'profile'
 export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses'
 
 /** Profile's tabs, each at its own address: `/profile` is Overview, the others are `/profile/<tab>`. */
-export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
+/** 'account' is not a tab any more: its address opens Overview with the account window (EXPERIENCE.md 7b). */
+export const PROFILE_TABS = ['overview', 'classes', 'statistics', 'account'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
 /** The Profile tab an address opens, or null when it is not a Profile address. */

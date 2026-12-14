@@ -276,7 +276,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     expect(updateMock).toHaveBeenCalledTimes(1)
 
     // The account's buttons are on Profile's Account tab.
-    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
     expect(loc.history?.at(-1)).toBe('/profile/account')
     fireEvent.click(screen.getByTestId('profile-manage-account'))
     expect(clerkMock.openUserProfile).toHaveBeenCalledOnce()
@@ -394,7 +394,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     await waitFor(() => {
       expect(screen.getByTestId('profile-display-name').textContent).toBe('Alan Turing')
     })
-    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Account' }))
+    fireEvent.click(screen.getByTestId('profile-open-account'))
 
     // Click Delete account data -> confirmation dialog opens; data is NOT deleted yet.
     fireEvent.click(screen.getByTestId('profile-delete-account-data'))
