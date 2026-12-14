@@ -46,7 +46,7 @@ describe('Syntax v3 Section 3: Sign-in gate', () => {
     expect(screen.queryByTestId('welcome-try')).toBeNull()
   })
 
-  it('shows exact unavailable copy and Open the Demo button with no Sign Up or Sign In buttons when Clerk is not configured', () => {
+  it('shows exact unavailable copy with no Open the Demo, Sign Up, or Sign In buttons when Clerk is not configured', () => {
     render(
       wrap(
         <WelcomeGate
@@ -60,18 +60,21 @@ describe('Syntax v3 Section 3: Sign-in gate', () => {
 
     expect(screen.getByText('Sign In Is Not Available Here')).toBeTruthy()
     expect(
-      screen.getByText('This copy of Syntax cannot sign anyone in. Open the demo instead.'),
+      screen.getByText('This copy of Syntax cannot sign anyone in right now.'),
     ).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Open the Demo' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Open the Demo' })).toBeNull()
+    expect(screen.queryByTestId('welcome-demo')).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign Up/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
   })
 
-  it('gates SiteApp when signed out even without Clerk and opens the demo on press', () => {
+  it('gates SiteApp when signed out even without Clerk and enters demo via Dev States panel', () => {
     render(wrap(<SiteApp channelOverride="dev" preloadLibraryOnIdle={false} />))
 
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('welcome-demo'))
+    expect(screen.queryByTestId('welcome-demo')).toBeNull()
+    fireEvent.click(screen.getByTestId('dev-states-trigger'))
+    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
     expect(screen.queryByTestId('welcome-not-available')).toBeNull()
   })
 })

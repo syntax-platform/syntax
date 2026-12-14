@@ -27,12 +27,42 @@ import { completeOnboarding, type StudentMode } from '../v3/studentStore'
 import { CircleJoin } from './CircleJoin'
 import './v3Onboarding.css'
 
+export type OnboardingStepParam =
+  | 'scene-1'
+  | 'scene-2'
+  | 'scene-3'
+  | 'mode'
+  | 'school-search'
+  | 'circle-join'
+  | 'grade'
+  | 'classes'
+  | 'starters'
+  | 'all-set'
+
 export type OnboardingEntry =
-  | { kind: 'general' }
+  | { kind: 'general'; initialStep?: OnboardingStepParam | null }
   | { kind: 'school'; schoolId: string }
   | { kind: 'friend'; inviteId: string }
 
 type GeneralStep = 'scenes' | 'mode' | 'school-search' | 'circle-join' | 'grade' | 'classes' | 'starters' | 'all-set'
+
+export function parseOnboardingStepParam(raw: string | null): OnboardingStepParam | null {
+  switch (raw) {
+    case 'scene-1':
+    case 'scene-2':
+    case 'scene-3':
+    case 'mode':
+    case 'school-search':
+    case 'circle-join':
+    case 'grade':
+    case 'classes':
+    case 'starters':
+    case 'all-set':
+      return raw
+    default:
+      return null
+  }
+}
 
 export interface V3OnboardingProps {
   entry: OnboardingEntry
@@ -56,10 +86,12 @@ export function V3Onboarding({ entry, showSema = true, onFinished }: V3Onboardin
   }
 
   const presetSchool = entry.kind === 'school' ? getDemoSchool(entry.schoolId) ?? DEMO_SCHOOLS[0]! : null
+  const initialStep = entry.kind === 'general' ? entry.initialStep ?? null : null
 
   return (
     <MainOnboardingFlow
       presetSchool={presetSchool}
+      initialStep={initialStep}
       showSema={showSema}
       reduced={reduced}
       onFinished={onFinished}
@@ -169,22 +201,61 @@ function FriendOnboardingPath({
    ============================================================================ */
 function MainOnboardingFlow({
   presetSchool,
+  initialStep,
   showSema,
   reduced,
   onFinished,
 }: {
   presetSchool: DemoSchool | null
+  initialStep: OnboardingStepParam | null
   showSema: boolean
   reduced: boolean
   onFinished: (targetPath: string) => void
 }) {
-  const [step, setStep] = useState<GeneralStep>(() => (presetSchool ? 'circle-join' : 'scenes'))
-  const [sceneIdx, setSceneIdx] = useState(0)
-  const [selectedMode, setSelectedMode] = useState<StudentMode | null>(() => (presetSchool ? 'school' : null))
+  const defaultDemoSchool = DEMO_SCHOOLS[0]!
+  const needsSchoolContext =
+    initialStep === 'circle-join' ||
+    initialStep === 'grade' ||
+    initialStep === 'classes' ||
+    initialStep === 'starters' ||
+    initialStep === 'all-set'
+
+  const [step, setStep] = useState<GeneralStep>(() => {
+    if (presetSchool) return 'circle-join'
+    if (!initialStep || initialStep === 'scene-1' || initialStep === 'scene-2' || initialStep === 'scene-3') {
+      return 'scenes'
+    }
+    return initialStep
+  })
+  const [sceneIdx, setSceneIdx] = useState(() => {
+    if (initialStep === 'scene-2') return 1
+    if (initialStep === 'scene-3') return 2
+    return 0
+  })
+  const [selectedMode, setSelectedMode] = useState<StudentMode | null>(() => {
+    if (presetSchool || needsSchoolContext || initialStep === 'school-search') return 'school'
+    return null
+  })
   const [schoolQuery, setSchoolQuery] = useState('')
-  const [selectedSchool, setSelectedSchool] = useState<DemoSchool | null>(presetSchool)
-  const [selectedGrade, setSelectedGrade] = useState<string | null>(null)
-  const [selectedClasses, setSelectedClasses] = useState<string[]>([])
+  const [selectedSchool, setSelectedSchool] = useState<DemoSchool | null>(() => {
+    if (presetSchool) return presetSchool
+    if (needsSchoolContext) return defaultDemoSchool
+    return null
+  })
+  const [selectedGrade, setSelectedGrade] = useState<string | null>(() => {
+    if (initialStep === 'classes' || initialStep === 'starters' || initialStep === 'all-set') {
+      return 'Grade 10'
+    }
+    return null
+  })
+  const [selectedClasses, setSelectedClasses] = useState<string[]>(() => {
+    if (initialStep === 'classes' || initialStep === 'starters' || initialStep === 'all-set') {
+      return classesForSchoolAndGrade(defaultDemoSchool.id, 'Grade 10')
+        .filter(c => c.standing === 'official')
+        .map(c => c.id)
+    }
+    return []
+  })
   const [semaMood, setSemaMood] = useState<'happy' | 'curious' | 'excited'>('happy')
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
 

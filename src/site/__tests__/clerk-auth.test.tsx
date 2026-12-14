@@ -134,7 +134,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
 
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     expect(screen.getByText('Sign In Is Not Available Here')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Open the Demo' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Open the Demo' })).toBeNull()
     expect(screen.queryByTestId('page-profile')).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
 
@@ -207,8 +207,10 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const lastForm = clerkMock.formProps.mock.calls.at(-1)!
     expect(lastForm[0]).toBe('sign-in')
     expect(lastForm[1]).toMatchObject({ routing: 'hash', fallbackRedirectUrl: expect.stringMatching(/#\/$/) })
-    // On Dev the demo is one press away, and it opens the site.
-    fireEvent.click(screen.getByTestId('welcome-demo'))
+    // Open the Demo is removed from the sign-in screen; on Dev the States panel opens any demo state.
+    expect(screen.queryByTestId('welcome-demo')).toBeNull()
+    fireEvent.click(screen.getByTestId('dev-states-trigger'))
+    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
     expect(isDemoActive()).toBe(true)
     expect(screen.queryByTestId('welcome')).toBeNull()
     expect(screen.getByTestId('desktop-bar')).toBeTruthy()

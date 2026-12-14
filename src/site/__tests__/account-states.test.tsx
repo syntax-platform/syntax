@@ -248,10 +248,12 @@ describe('Pages in each state', () => {
     expect(screen.queryByTestId('page-profile')).toBeNull()
   })
 
-  it('pressing Open the Demo enters the demo and leaving returns to the sign-in screen', () => {
+  it('switching into Home with Lessons from Dev States enters the demo and leaving returns to the sign-in screen', () => {
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    fireEvent.click(screen.getByTestId('welcome-demo'))
+    expect(screen.queryByTestId('welcome-demo')).toBeNull()
+    fireEvent.click(screen.getByTestId('dev-states-trigger'))
+    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
     expect(isDemoActive()).toBe(true)
 
     const bar = screen.getByTestId('desktop-bar')

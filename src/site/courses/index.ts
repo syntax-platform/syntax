@@ -20,6 +20,7 @@ import {
 } from './samples'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
 import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
+import { isDevEmptyCoursesActive } from '../core/dev/devStateFlags'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
 import { realCourses } from './realCourses'
 
@@ -56,6 +57,7 @@ export function setSamplesEnabledForTest(value: boolean | null): void {
 export function areSamplesEnabled(override?: boolean): boolean {
   if (override !== undefined) return override
   if (samplesFlagOverrideForTest !== null) return samplesFlagOverrideForTest
+  if (isDevEmptyCoursesActive()) return false
   return isDemoActive()
 }
 

@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import type { SyntaxChannel } from '../channel'
 import { whenCalm } from '../whenCalm'
+import { DevStatePanel } from './DevStatePanel'
 import { LogViewer } from './LogViewer'
 
 const LazyAgentationOverlay = lazy(() => import('./AgentationOverlay'))
@@ -27,9 +28,17 @@ class AgentationErrorBoundary extends Component<
 
 export interface AgentationHostProps {
   channel: SyntaxChannel
+  currentRoute?: string
+  fullscreen?: boolean
+  onNavigate?: (path: string) => void
 }
 
-export function AgentationHost({ channel }: AgentationHostProps) {
+export function AgentationHost({
+  channel,
+  currentRoute = '/',
+  fullscreen = false,
+  onNavigate,
+}: AgentationHostProps) {
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 768 : true,
   )
@@ -64,6 +73,12 @@ export function AgentationHost({ channel }: AgentationHostProps) {
           </Suspense>
         </AgentationErrorBoundary>
       )}
+      <DevStatePanel
+        channel={channel}
+        currentRoute={currentRoute}
+        fullscreen={fullscreen}
+        onNavigate={onNavigate}
+      />
       <LogViewer channel={channel} />
     </div>
   )
