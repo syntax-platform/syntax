@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react'
-import { isClerkActiveHere } from '../../account'
 import {
   DEMO_CHANGED_EVENT,
   isDemoActive,
@@ -16,9 +15,9 @@ import {
 } from '../../courses'
 import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/clerkSync'
 import type { SyntaxChannel } from '../channel'
-import { logInfo } from '../log'
+import { logInfo, logWarn } from '../log'
 import { rehydrateStudentStore, setStudentStateDirect, type StudentState } from '../../v3/studentStore'
-import { enterAfterLoad, releaseWelcome } from '../../welcome/welcomeStore'
+import { releaseWelcome } from '../../welcome/welcomeStore'
 import {
   DEV_ACCOLADES_OPEN_KEY,
   DEV_EMPTY_COURSES_KEY,
@@ -444,30 +443,138 @@ function setWelcomeTab(tab: 'sign-in' | 'sign-up'): void {
   }
 }
 
-function navigateFromStateSwitch(
-  target: string,
-  wasSignedOut: boolean,
-  navigate?: (path: string) => void,
-): void {
-  // When leaving a live Clerk sign-in screen for a non-root route, use enterAfterLoad
-  // so Clerk's hash router never intercepts the route change and redirects away.
-  if (wasSignedOut && target !== '/' && isClerkActiveHere() && import.meta.env.MODE !== 'test') {
-    if (enterAfterLoad(target)) return
-  }
-  if (navigate) {
-    navigate(target)
-  } else if (typeof window !== 'undefined') {
-    window.location.hash = `#${target}`
-  }
+
+/*
+ * Switching states. Every switch keeps what was asked in this tab, loads the page once, and
+ * applies it at start, before the site first draws (applyPendingDevState). Starting from a fresh
+ * page means no screen, sheet or half-finished welcome from the old state can get in the way, so
+ * any state can follow any other, in any order.
+ */
+export const DEV_PENDING_STATE_KEY = 'syntax.dev.pending-state.v1'
+
+export type DevStateRequest =
+  | { kind: 'preset'; id: string }
+  | { kind: 'custom'; id: string }
+  | { kind: 'reset' }
+
+export interface DevStateRequestOptions {
+  /** True while a real account is signed in on this device. It is signed out first. */
+  signedIn?: boolean
+  /** Signs the real account out. May load the page itself. */
+  signOut?: () => Promise<void>
 }
 
-function ensureDemoActive(): boolean {
-  const wasSignedOut = !isDemoActive()
-  if (wasSignedOut) {
-    startDemo('dev-default')
+function defaultReload(): void {
+  window.location.reload()
+}
+
+let reloadPage: () => void = defaultReload
+
+/** Tests replace the page load, which jsdom cannot do. */
+export function setDevStateReloadForTest(next: (() => void) | null): void {
+  reloadPage = next ?? defaultReload
+}
+
+function isValidRequest(value: unknown): value is DevStateRequest {
+  if (!value || typeof value !== 'object') return false
+  const req = value as { kind?: unknown; id?: unknown }
+  if (req.kind === 'reset') return true
+  return (req.kind === 'preset' || req.kind === 'custom') && typeof req.id === 'string'
+}
+
+function requestLabel(req: DevStateRequest): string | null {
+  if (req.kind === 'reset') return 'Reset Everything'
+  if (req.kind === 'preset') return DEV_PRESETS.find(p => p.id === req.id)?.label ?? null
+  return readCustomStates().find(item => item.id === req.id)?.name ?? null
+}
+
+/**
+ * Asks for a state. Returns false when it is unknown or this browser will not keep it;
+ * otherwise the page loads again into that state.
+ */
+export async function requestDevState(req: DevStateRequest, options: DevStateRequestOptions = {}): Promise<boolean> {
+  const label = requestLabel(req)
+  if (!label) {
+    logWarn('dev', 'dev.state_unknown', 'That state is no longer on the list.', { kind: req.kind })
+    return false
+  }
+  try {
+    sessionStorage.setItem(DEV_PENDING_STATE_KEY, JSON.stringify(req))
+  } catch {
+    logWarn('dev', 'dev.state_not_kept', 'This browser would not keep the chosen state.', { kind: req.kind })
+    return false
+  }
+  logInfo('dev', 'dev.state_requested', `Loading the ${label} state.`, { kind: req.kind, signOutFirst: Boolean(options.signedIn) })
+  if (options.signedIn && options.signOut) {
+    try {
+      await options.signOut()
+    } catch (err) {
+      logWarn('dev', 'dev.state_sign_out_failed', 'Signing out before the switch did not finish.', {
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  reloadPage()
+  return true
+}
+
+/** Takes the kept request, once. Call before the site first draws. Returns where to go. */
+export function applyPendingDevState(channel: SyntaxChannel): string | null {
+  let raw: string | null = null
+  try {
+    raw = sessionStorage.getItem(DEV_PENDING_STATE_KEY)
+    if (raw !== null) sessionStorage.removeItem(DEV_PENDING_STATE_KEY)
+  } catch {
+    return null
+  }
+  if (!raw || !isDevStatesEnabled(channel)) return null
+  let req: unknown
+  try {
+    req = JSON.parse(raw)
+  } catch {
+    req = null
+  }
+  if (!isValidRequest(req)) {
+    logWarn('dev', 'dev.state_unreadable', 'The kept state could not be read, so nothing changed.')
+    return null
+  }
+  let target: string | null = null
+  try {
+    if (req.kind === 'preset') target = prepPreset(req.id)
+    else if (req.kind === 'custom') target = prepCustom(req.id)
+    else target = prepReset()
+  } catch (err) {
+    logWarn('dev', 'dev.state_failed', 'The chosen state could not be set up.', {
+      kind: req.kind,
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    return null
+  }
+  if (target === null) return null
+  try {
+    // The old address may carry a query (such as a welcome step) outside the hash; a new
+    // state starts without it, or that step would follow into every later state.
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}#${target}`)
+  } catch {
+    window.location.hash = target
+  }
+  emit()
+  return target
+}
+
+function prepSignedOut(tab: 'sign-in' | 'sign-up'): void {
+  leaveDemo('test')
+  releaseWelcome()
+  setDevEmptyCoursesFlag(false)
+  setWelcomeTab(tab)
+}
+
+function ensureDemoActive(): void {
+  if (!isDemoActive()) {
+    const started = startDemo('dev-default')
+    if (!started.ok) throw new Error(`The demo did not start (${started.reason}).`)
   }
   releaseWelcome()
-  return wasSignedOut
 }
 
 function clearLeftLibraryForDemo(): void {
@@ -478,26 +585,20 @@ function clearLeftLibraryForDemo(): void {
   }
 }
 
-export function applyDevPreset(presetId: string, navigate?: (path: string) => void): boolean {
+function prepPreset(presetId: string): string | null {
   const preset = DEV_PRESETS.find(p => p.id === presetId)
-  if (!preset) return false
+  if (!preset) return null
 
   setDevAccoladesOpenFlag(false)
 
-  // Sign-in gate states
   if (presetId === 'signed-out' || presetId === 'sign-up') {
-    setDevEmptyCoursesFlag(false)
-    setWelcomeTab(presetId === 'sign-up' ? 'sign-up' : 'sign-in')
-    leaveDemo('test')
+    prepSignedOut(presetId === 'sign-up' ? 'sign-up' : 'sign-in')
     writeActiveState({ id: preset.id, label: preset.shortLabel, kind: 'preset' })
-    emit()
-    broadcastDataRefresh()
-    if (navigate) navigate('/')
-    logInfo('dev', 'dev.state_switched', `Switched dev state to ${preset.label}.`, { presetId })
-    return true
+    logInfo('dev', 'dev.state_switched', `Switched to ${preset.label}.`, { presetId })
+    return '/'
   }
 
-  const wasSignedOut = ensureDemoActive()
+  ensureDemoActive()
   let target = '/'
 
   switch (presetId) {
@@ -544,11 +645,7 @@ export function applyDevPreset(presetId: string, navigate?: (path: string) => vo
       } catch {
         // ignore
       }
-      setStudentStateDirect(
-        presetId === 'first-visit-home'
-          ? { ...SOLO_DEMO_STUDENT, onboardingDone: true }
-          : SOLO_DEMO_STUDENT,
-      )
+      setStudentStateDirect(SOLO_DEMO_STUDENT)
       target = '/'
       break
     case 'installed-lessons':
@@ -621,25 +718,25 @@ export function applyDevPreset(presetId: string, navigate?: (path: string) => vo
   }
 
   writeActiveState({ id: preset.id, label: preset.shortLabel, kind: 'preset' })
-  emit()
   broadcastDataRefresh()
-  navigateFromStateSwitch(target, wasSignedOut, navigate)
-  logInfo('dev', 'dev.state_switched', `Switched dev state to ${preset.label}.`, { presetId, target })
-  return true
+  logInfo('dev', 'dev.state_switched', `Switched to ${preset.label}.`, { presetId, target })
+  return target
 }
 
 const EXCLUDED_SNAPSHOT_KEYS = new Set([DEV_CUSTOM_STATES_KEY, DEV_ACTIVE_STATE_KEY])
+
+function isAppKey(key: string): boolean {
+  return key.startsWith('syntax.') || key.startsWith('syntax-flow-added:')
+}
 
 function captureAppStorage(): Record<string, string> {
   const snapshot: Record<string, string> = {}
   try {
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i)
-      if (!key || EXCLUDED_SNAPSHOT_KEYS.has(key)) continue
-      if (key.startsWith('syntax.') || key.startsWith('syntax-flow-added:')) {
-        const val = localStorage.getItem(key)
-        if (val !== null) snapshot[key] = val
-      }
+      if (!key || EXCLUDED_SNAPSHOT_KEYS.has(key) || !isAppKey(key)) continue
+      const val = localStorage.getItem(key)
+      if (val !== null) snapshot[key] = val
     }
   } catch {
     // ignore
@@ -647,7 +744,14 @@ function captureAppStorage(): Record<string, string> {
   return snapshot
 }
 
-export function saveCustomDevState(name: string, currentRoute: string): DevCustomState | null {
+/** The route in the address bar, without the leading #. */
+export function currentHashRoute(): string {
+  if (typeof window === 'undefined') return '/'
+  const route = window.location.hash.replace(/^#/, '')
+  return route.startsWith('/') ? route : '/'
+}
+
+export function saveCustomDevState(name: string, currentRoute: string = currentHashRoute()): DevCustomState | null {
   const trimmed = name.trim()
   if (!trimmed) return null
   const welcomeTabRaw = (() => {
@@ -671,68 +775,47 @@ export function saveCustomDevState(name: string, currentRoute: string): DevCusto
     storage: captureAppStorage(),
   }
 
-  const nextList = [record, ...readCustomStates()]
-  writeCustomStates(nextList)
+  writeCustomStates([record, ...readCustomStates()])
   writeActiveState({ id: record.id, label: record.name, kind: 'custom' })
   emit()
-  logInfo('dev', 'dev.custom_state_saved', `Saved custom dev state "${record.name}".`, {
+  logInfo('dev', 'dev.custom_state_saved', `Saved the state "${record.name}".`, {
     id: record.id,
     route: record.route,
   })
   return record
 }
 
-export function loadCustomDevState(id: string, navigate?: (path: string) => void): boolean {
-  const found = readCustomStates().find(item => item.id === id)
-  if (!found) return false
-
-  const wasSignedOut = !isDemoActive()
-
-  try {
-    const toRemove: string[] = []
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i)
-      if (!key || EXCLUDED_SNAPSHOT_KEYS.has(key)) continue
-      if (key.startsWith('syntax.') || key.startsWith('syntax-flow-added:')) {
-        toRemove.push(key)
-      }
-    }
-    for (const key of toRemove) localStorage.removeItem(key)
-    for (const [key, value] of Object.entries(found.storage)) {
-      localStorage.setItem(key, value)
-    }
-  } catch {
-    return false
+function replaceAppStorage(next: Record<string, string>, keep: ReadonlySet<string>): void {
+  const toRemove: string[] = []
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i)
+    if (!key || keep.has(key) || !isAppKey(key)) continue
+    toRemove.push(key)
   }
+  for (const key of toRemove) localStorage.removeItem(key)
+  for (const [key, value] of Object.entries(next)) localStorage.setItem(key, value)
+}
 
+function prepCustom(id: string): string | null {
+  const found = readCustomStates().find(item => item.id === id)
+  if (!found) {
+    logWarn('dev', 'dev.custom_state_missing', 'That saved state is gone.', { id })
+    return null
+  }
+  replaceAppStorage(found.storage, EXCLUDED_SNAPSHOT_KEYS)
   setDevEmptyCoursesFlag(found.emptyCourses)
   setDevAccoladesOpenFlag(found.accoladesOpen)
-  if (found.welcomeTab) {
-    setWelcomeTab(found.welcomeTab)
-  }
-
+  if (found.welcomeTab) setWelcomeTab(found.welcomeTab)
   rereadDemoFlag()
   rehydrateStudentStore()
-
-  if (!found.signedOut) {
-    releaseWelcome()
-  }
-
+  releaseWelcome()
   writeActiveState({ id: found.id, label: found.name, kind: 'custom' })
-  emit()
   broadcastDataRefresh()
-
-  if (!found.signedOut) {
-    navigateFromStateSwitch(found.route || '/', wasSignedOut, navigate)
-  } else if (navigate) {
-    navigate('/')
-  }
-
-  logInfo('dev', 'dev.custom_state_loaded', `Loaded custom dev state "${found.name}".`, {
+  logInfo('dev', 'dev.custom_state_loaded', `Loaded the state "${found.name}".`, {
     id: found.id,
     route: found.route,
   })
-  return true
+  return found.signedOut ? '/' : found.route || '/'
 }
 
 export function deleteCustomDevState(id: string): boolean {
@@ -745,45 +828,34 @@ export function deleteCustomDevState(id: string): boolean {
     writeActiveState(null)
   }
   emit()
-  logInfo('dev', 'dev.custom_state_deleted', 'Deleted a saved custom dev state.', { id })
+  logInfo('dev', 'dev.custom_state_deleted', 'Deleted a saved state.', { id })
   return true
 }
 
-export function resetEverythingDevState(navigate?: (path: string) => void): void {
+function prepReset(): string {
   leaveDemo('test')
+  replaceAppStorage({}, new Set([DEV_CUSTOM_STATES_KEY]))
   try {
-    const toRemove: string[] = []
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i)
-      if (!key || key === DEV_CUSTOM_STATES_KEY) continue
-      if (key.startsWith('syntax.') || key.startsWith('syntax-flow-added:')) {
-        toRemove.push(key)
-      }
-    }
-    for (const key of toRemove) localStorage.removeItem(key)
-    localStorage.removeItem(DEV_ACTIVE_STATE_KEY)
-    localStorage.removeItem(DEV_EMPTY_COURSES_KEY)
-    localStorage.removeItem(DEV_ACCOLADES_OPEN_KEY)
     sessionStorage.removeItem(WELCOME_TAB_STORAGE_KEY)
   } catch {
     // ignore
   }
-
   rereadDemoFlag()
   rehydrateStudentStore()
-  setWelcomeTab('sign-in')
-  emit()
+  releaseWelcome()
   broadcastDataRefresh()
-  if (navigate) navigate('/')
-  logInfo('dev', 'dev.state_reset', 'Reset all Syntax state to defaults.')
+  logInfo('dev', 'dev.state_reset', 'Reset everything to a first visit.')
+  return '/'
 }
 
 export function resetDevStateStoreForTest(): void {
+  setDevStateReloadForTest(null)
   try {
     localStorage.removeItem(DEV_ACTIVE_STATE_KEY)
     localStorage.removeItem(DEV_CUSTOM_STATES_KEY)
     localStorage.removeItem(DEV_EMPTY_COURSES_KEY)
     localStorage.removeItem(DEV_ACCOLADES_OPEN_KEY)
+    sessionStorage.removeItem(DEV_PENDING_STATE_KEY)
   } catch {
     // ignore
   }

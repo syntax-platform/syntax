@@ -19,6 +19,7 @@ import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
 import { SiteApp } from './site-app-warm'
+import { switchDevState } from './dev-states-util'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
 
@@ -185,15 +186,14 @@ describe('the identity piece and its main button', () => {
     vi.restoreAllMocks()
   })
 
-  it('signed out on a build without accounts: full-screen sign-in has no Open the Demo, Sign Up or Sign In, and Dev States enters demo', () => {
+  it('signed out on a build without accounts: full-screen sign-in has no Open the Demo, Sign Up or Sign In, and Dev States enters demo', async () => {
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     expect(screen.queryByTestId('welcome-demo')).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign Up/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
-    fireEvent.click(screen.getByTestId('dev-states-trigger'))
-    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
+    await switchDevState('home-with-lessons')
     expect(isDemoActive()).toBe(true)
   })
 
