@@ -6,7 +6,7 @@ import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest } from '../account/accountState'
 import { resetSiteExtensionsForTest } from '../courses'
 import { DevStatePanel } from '../core/dev/DevStatePanel'
-import { ensureStatesButton, syncAgentationTabStops } from '../core/dev/AgentationOverlay'
+import { ensureStatesButton, fitToolbar, syncAgentationTabStops } from '../core/dev/AgentationOverlay'
 import {
   DEV_PENDING_STATE_KEY,
   applyPendingDevState,
@@ -268,5 +268,41 @@ describe('States (inside the Agentation toolbar)', () => {
     button.click()
     expect(isDevStatesMenuOpen()).toBe(false)
     host.remove()
+  })
+
+  it('widens the open toolbar for States, and scrolls its buttons only when the screen is too narrow', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const shadow = host.attachShadow({ mode: 'open' })
+    shadow.innerHTML =
+      '<div data-agentation-toolbar="true"><div class="styles-module__toolbarContainer___x styles-module__expanded___y">' +
+      '<div class="styles-module__controlsContent___z" aria-hidden="false">' +
+      '<div class="wrap"><button class="ctl" aria-label="Settings"></button><span class="tip"></span></div>' +
+      '</div></div></div>'
+    ensureStatesButton(shadow)
+    const statesWrapper = shadow.querySelector<HTMLElement>('[data-syntax-states]')!
+    Object.defineProperty(statesWrapper, 'offsetWidth', { value: 34 })
+    const width = window.innerWidth
+    try {
+      fitToolbar(shadow, { lift: true, states: true })
+      expect(shadow.querySelectorAll('style[data-syntax-toolbar-style]')).toHaveLength(1)
+      expect(host.style.getPropertyValue('--sx-extra')).toBe('40px')
+      expect(host.hasAttribute('data-sx-states')).toBe(true)
+      expect(host.hasAttribute('data-syntax-lift')).toBe(true)
+      expect(host.hasAttribute('data-sx-narrow')).toBe(false)
+      expect(shadow.querySelectorAll('[data-sx-bar-arrow]')).toHaveLength(2)
+
+      Object.defineProperty(window, 'innerWidth', { value: 340, configurable: true })
+      fitToolbar(shadow, { lift: false, states: true })
+      expect(host.hasAttribute('data-sx-narrow')).toBe(true)
+      expect(host.hasAttribute('data-syntax-lift')).toBe(false)
+      // Run again: nothing is added twice.
+      fitToolbar(shadow, { lift: false, states: true })
+      expect(shadow.querySelectorAll('[data-sx-bar-arrow]')).toHaveLength(2)
+      expect(shadow.querySelectorAll('style[data-syntax-toolbar-style]')).toHaveLength(1)
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+      host.remove()
+    }
   })
 })
