@@ -16,6 +16,7 @@ import {
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
 import { AgentationHost } from './core/dev/AgentationHost'
+import { closeDevAccolades, useDevStateSnapshot } from './core/dev/devStateStore'
 import { shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
 import { getDemoSchool, RENAMED_SCHOOL_IDS } from './v3/demoData'
@@ -66,7 +67,7 @@ import {
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
-import { V3Onboarding, type OnboardingEntry } from './onboarding/V3Onboarding'
+import { V3Onboarding, parseOnboardingStepParam, type OnboardingEntry } from './onboarding/V3Onboarding'
 import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberCreateReturn } from './create/returnPath'
 
@@ -94,7 +95,8 @@ const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPa
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 const SchoolPage = lazyPage('School', () => import('./school/SchoolPage').then(mod => mod.SchoolPage))
 const ClassPage = lazyPage('Class', () => import('./school/ClassPage').then(mod => mod.ClassPage))
-export const SPLIT_PAGES = [ProfilePage, SettingsV3, AddPage, CourseRemakePage, CreateApp] as const
+const DevAccoladesSheet = lazyPage('Accolades', () => import('./school/AccoladesSheet').then(mod => mod.AccoladesSheet))
+export const SPLIT_PAGES = [ProfilePage, SettingsV3, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage, DevAccoladesSheet] as const
 
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
@@ -895,23 +897,39 @@ function SiteAppInner({
   // - #/join/<schoolId> -> School path (straight to circle join, grade, classes)
   // - #/invite/<inviteId> -> Friend path (who invited you, shared course ready to start)
   // - #/welcome -> General path (from first sign-up or Settings -> Show the Welcome Again)
+  const devState = useDevStateSnapshot()
+  const onboardingStepParam = useMemo(() => {
+    const qIdx = location.indexOf('?')
+    const rawSearch = searchString || (qIdx >= 0 ? location.slice(qIdx + 1) : '')
+    const params = new URLSearchParams(rawSearch)
+    return parseOnboardingStepParam(params.get('step'))
+  }, [searchString, location])
+
   const onboardingEntry: OnboardingEntry | null = route.cleanPath.startsWith('/join/')
     ? { kind: 'school', schoolId: decodeURIComponent(route.cleanPath.slice('/join/'.length).split('/')[0] || 'study-academy') }
     : route.cleanPath.startsWith('/invite/')
       ? { kind: 'friend', inviteId: decodeURIComponent(route.cleanPath.slice('/invite/'.length).split('/')[0] || 'friend-a') }
       : route.cleanPath === '/welcome'
-        ? { kind: 'general' }
+        ? { kind: 'general', initialStep: onboardingStepParam }
         : null
+
+  const currentFullRoute = searchString ? `${route.cleanPath}?${searchString}` : route.cleanPath
 
   if (onboardingEntry) {
     return (
       <SemaLookProvider tail={prefs.semaTail}>
         <V3Onboarding
-          // A new address starts its own path: a class link opened from the welcome goes straight to the school.
-          key={route.cleanPath}
+          // A new address or step starts cleanly on the requested onboarding screen.
+          key={`${route.cleanPath}?${onboardingStepParam ?? ''}`}
           entry={onboardingEntry}
           showSema={prefs.showSema}
           onFinished={target => navigate(target)}
+        />
+        <AgentationHost
+          channel={channel}
+          currentRoute={currentFullRoute}
+          fullscreen={true}
+          onNavigate={navigate}
         />
       </SemaLookProvider>
     )
@@ -1143,7 +1161,17 @@ function SiteAppInner({
         </div>
       )}
       <CreateSheetHost />
-      <AgentationHost channel={channel} />
+      {devState.accoladesOpen && (
+        <Suspense fallback={null}>
+          <DevAccoladesSheet open={true} onClose={closeDevAccolades} />
+        </Suspense>
+      )}
+      <AgentationHost
+        channel={channel}
+        currentRoute={currentFullRoute}
+        fullscreen={false}
+        onNavigate={navigate}
+      />
     </SiteFrame>
     </SemaLookProvider>
   )
@@ -1194,28 +1222,61 @@ export function SiteApp({
   const auth = useAuthActions()
   const welcomeHeld = useWelcomeHold()
   const bypassGate = samplesOverride === true || Boolean(homeFixture)
-  // Syntax is only for people with an account (EXPERIENCE.md section 3): nobody sees any other page signed out.
-  if (!bypassGate && (welcomeHeld || accountState.mode === 'signed-out')) {
-    return (
-      <WelcomeGate
-        signIn={accountState.signIn}
-        demoAvailable={accountState.demoAvailable}
-        channelLabel={getChannelLabel(channel)}
-        isClerkActive={auth.isClerkActive}
-      />
-    )
-  }
   return (
     <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
-      <SiteAppInner
-        channelOverride={channelOverride}
-        startedWithoutExtensions={startedWithoutExtensions}
-        homeFixture={homeFixture}
-        catalogStatusOverride={catalogStatusOverride}
-        isOfflineOverride={isOfflineOverride}
-        samplesOverride={samplesOverride}
-        preloadLibraryOnIdle={preloadLibraryOnIdle}
-      />
+      {!bypassGate && (welcomeHeld || accountState.mode === 'signed-out') ? (
+        <SignedOutGateWithDevTools
+          channel={channel}
+          signIn={accountState.signIn}
+          demoAvailable={accountState.demoAvailable}
+          channelLabel={getChannelLabel(channel)}
+          isClerkActive={auth.isClerkActive}
+        />
+      ) : (
+        <SiteAppInner
+          channelOverride={channelOverride}
+          startedWithoutExtensions={startedWithoutExtensions}
+          homeFixture={homeFixture}
+          catalogStatusOverride={catalogStatusOverride}
+          isOfflineOverride={isOfflineOverride}
+          samplesOverride={samplesOverride}
+          preloadLibraryOnIdle={preloadLibraryOnIdle}
+        />
+      )}
     </Router>
+  )
+}
+
+function SignedOutGateWithDevTools({
+  channel,
+  signIn,
+  demoAvailable,
+  channelLabel,
+  isClerkActive,
+}: {
+  channel: SyntaxChannel
+  signIn: ReturnType<typeof useAccountState>['signIn']
+  demoAvailable: boolean
+  channelLabel: string | null
+  isClerkActive: boolean
+}) {
+  const [location, setLocation] = useLocation()
+  const searchString = useSearch()
+  const currentRoute = searchString ? `${location}?${searchString}` : location
+  return (
+    <>
+      <WelcomeGate
+        signIn={signIn}
+        demoAvailable={demoAvailable}
+        channelLabel={channelLabel}
+        isClerkActive={isClerkActive}
+      />
+      <AgentationHost
+        channel={channel}
+        currentRoute={currentRoute}
+        fullscreen={true}
+        onNavigate={path => setLocation(path)}
+      />
+    </>
   )
 }
