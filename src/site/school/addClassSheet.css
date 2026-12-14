@@ -51,6 +51,7 @@
 
 .sx-ac-code-box:focus-within {
   border-color: var(--sx-accent);
+  box-shadow: 0 4px 0 var(--sx-pick-side);
 }
 
 .sx-ac-code-input {
@@ -63,7 +64,14 @@
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.sx-ac-code-input:focus,
+.sx-ac-code-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .sx-ac-code-input::placeholder {

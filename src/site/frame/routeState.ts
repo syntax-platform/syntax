@@ -243,9 +243,9 @@ export function parseSiteRoute(
   const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
     '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
     '/settings/classes': { tab: 'classes', pageKey: 'settings-classes', title: 'Classes' },
-    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Courses' },
-    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Courses' },
-    '/add': { tab: 'courses', pageKey: 'add', title: 'Add a Course' },
+    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Installed' },
+    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Installed' },
+    '/add': { tab: 'courses', pageKey: 'add', title: 'Add Lessons' },
   }
   const section = settingsSections[cleanPath]
   if (section) {
@@ -485,7 +485,7 @@ export function nextCourseOrigin(
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
-    next = { path: fullPath, label: 'Courses', fromHistory: true }
+    next = { path: fullPath, label: 'Installed', fromHistory: true }
   } else if (route.cleanPath === '/settings/classes') {
     next = { path: fullPath, label: 'Classes', fromHistory: true }
   } else if (route.cleanPath === '/settings') {

@@ -271,8 +271,8 @@ export const DEV_PRESETS: readonly DevPreset[] = [
   {
     id: 'settings-courses',
     group: 'settings',
-    label: 'Settings: Courses',
-    shortLabel: 'Settings Courses',
+    label: 'Settings: Installed',
+    shortLabel: 'Installed',
     description: 'Manage installed lessons and tools.',
   },
   {

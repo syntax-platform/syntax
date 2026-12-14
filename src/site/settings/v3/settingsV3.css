@@ -1,7 +1,7 @@
 /* ==========================================================================
    Settings v3 (EXPERIENCE.md section 9 + PR #480 Island block architecture)
    Calm thick-tab Islands, glitch-free collapsible 3D rows with clean trays,
-   side-by-side Mode cards, ColorModeArt previews, and generous Sema studio.
+   side-by-side Mode cards, ColorModeArt previews, Sema studio, and drag reorder.
    Only transform and opacity animate (N41).
    ========================================================================== */
 
@@ -14,7 +14,7 @@
 .sx-s3-list {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   animation: sx-s3-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -52,12 +52,6 @@
   color: var(--sx-ink);
 }
 
-.sx-s3-page-sub {
-  margin: 0;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-}
-
 .sx-s3-saved-note {
   display: inline-flex;
   align-items: center;
@@ -80,25 +74,12 @@
 .sx-s3-island {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
 }
 
 .sx-s3-island.is-quiet {
-  padding: 16px 20px;
-}
-
-.sx-s3-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sx-s3-group-title {
-  margin: 0 2px 2px;
-  font-size: var(--sx-text-item);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  padding: 14px 18px;
 }
 
 .sx-s3-rows {
@@ -116,7 +97,7 @@
 
 .sx-s3-row.sx-key-choice {
   width: 100%;
-  min-height: 64px;
+  min-height: 58px;
   justify-content: flex-start;
   gap: 14px;
   padding: 11px 16px;
@@ -126,22 +107,31 @@
 
 .sx-s3-item[data-open='true'] > .sx-s3-row.sx-key-choice {
   --choice-line: var(--sx-accent);
-  --choice-face: color-mix(in srgb, var(--sx-accent) 5%, var(--sx-tile-face));
+  --choice-side: var(--sx-pick-side);
+  --choice-face: var(--sx-pick-tint);
+  --choice-hover: var(--sx-pick-tint);
 }
 
 .sx-s3-row.sx-key-choice:disabled {
   cursor: default;
 }
 
-.sx-s3-row-icon {
+.sx-s3-row-media {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.sx-s3-tool-icon {
   display: grid;
   place-items: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--sx-accent) 12%, transparent);
-  color: var(--sx-accent);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
 }
 
 .sx-s3-row-words {
@@ -223,32 +213,30 @@
   gap: 10px;
 }
 
-/* --- Mode block: side-by-side 3D tiles + header stepper --- */
+/* --- Mode block: side-by-side 3D tiles + crisp header stepper --- */
 .sx-s3-mode-stepper {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-.sx-s3-mode-pill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--sx-accent) 12%, var(--sx-bg));
-  color: var(--sx-accent);
-  font-size: 13px;
-  font-weight: 700;
+.sx-s3-mode-current {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+  margin-right: 2px;
   white-space: nowrap;
 }
 
 .sx-s3-mode-arrow.sx-key-tool {
-  min-width: 38px;
-  width: 38px;
-  height: 38px;
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
 }
 
 .sx-s3-mode-arrow.sx-key-tool > span {
-  min-width: 34px;
-  height: 34px;
+  min-width: 32px;
+  height: 32px;
   padding: 0;
 }
 
@@ -269,7 +257,7 @@
 .sx-s3-mode-card-copy {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .sx-s3-mode-card-title {
@@ -282,7 +270,7 @@
   font-size: 13.5px;
   font-weight: 500;
   color: var(--sx-ink-muted);
-  line-height: 1.38;
+  line-height: 1.35;
 }
 
 /* --- Choice tiles and chips --- */
@@ -394,7 +382,7 @@
   font-size: 14.5px;
 }
 
-/* --- Classes and Courses helpers --- */
+/* --- Classes helpers --- */
 .sx-s3-school-title {
   display: inline-flex;
   align-items: center;
@@ -413,7 +401,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 46px;
+  height: 48px;
   padding: 0 14px;
   border: 2px solid var(--sx-tab-line);
   border-radius: 14px;
@@ -423,6 +411,7 @@
 
 .sx-s3-code-field:focus-within {
   border-color: var(--sx-accent);
+  box-shadow: 0 3px 0 var(--sx-pick-side);
 }
 
 .sx-s3-code-hash {
@@ -440,7 +429,14 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.sx-s3-code-input:focus,
+.sx-s3-code-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .sx-s3-code-input::placeholder {
@@ -525,34 +521,19 @@
   min-width: 0;
 }
 
-.sx-s3-school-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: -2px 2px 4px;
-  color: var(--sx-ink-muted);
-  font-weight: 600;
-}
-
 .sx-s3-class-icon {
   display: grid;
   place-items: center;
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--cls-light) 18%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cls-light) 45%, transparent);
+  background: color-mix(in srgb, var(--cls-light) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cls-light) 42%, transparent);
 }
 
 [data-theme='dark'] .sx-s3-class-icon {
-  background: color-mix(in srgb, var(--cls-dark) 18%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cls-dark) 45%, transparent);
-}
-
-.sx-s3-row-icon:has(.sx-s3-class-icon) {
-  background: none;
-  width: auto;
-  height: auto;
+  background: color-mix(in srgb, var(--cls-dark) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cls-dark) 42%, transparent);
 }
 
 .sx-s3-class-panel,
@@ -597,11 +578,25 @@
   gap: 12px;
 }
 
-/* --- Installed Lessons rows, thumbnails, reorder controls, and starter cards --- */
+/* --- Installed Lessons rows, drag handle, thumbnails, and starter cards --- */
+.sx-s3-ext {
+  transition: opacity 160ms ease;
+}
+
+.sx-s3-ext[data-dragging='true'] {
+  opacity: 0.45;
+}
+
+.sx-s3-ext[data-drop-target='true'] .sx-s3-row.sx-key-choice {
+  --choice-line: var(--sx-accent);
+  --choice-side: var(--sx-pick-side);
+  --choice-face: var(--sx-pick-tint);
+}
+
 .sx-s3-ext-bar {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
 
 .sx-s3-ext-main {
@@ -609,10 +604,26 @@
   min-width: 0;
 }
 
-.sx-s3-row-icon:has(.sx-s3-lesson-thumb) {
-  background: none;
-  width: auto;
-  height: auto;
+.sx-s3-drag-handle {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 44px;
+  margin-top: 8px;
+  border-radius: 8px;
+  color: var(--sx-ink-subtle);
+  cursor: grab;
+  flex: none;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.sx-s3-drag-handle:hover {
+  color: var(--sx-ink);
+  background: var(--sx-tint-1);
+}
+
+.sx-s3-drag-handle:active {
+  cursor: grabbing;
 }
 
 .sx-s3-lesson-thumb {
@@ -629,32 +640,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.sx-s3-reorder {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 2px;
-  flex: none;
-}
-
-.sx-s3-reorder-btn.sx-key-tool {
-  min-width: 32px;
-  width: 32px;
-  height: 30px;
-}
-
-.sx-s3-reorder-btn.sx-key-tool > span {
-  min-width: 30px;
-  height: 28px;
-  padding: 0;
-  border-radius: 9px;
-}
-
-.sx-s3-reorder-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .sx-s3-starter-grid {
@@ -712,6 +697,10 @@
     gap: 10px;
   }
 
+  .sx-s3-drag-handle {
+    width: 22px;
+  }
+
   .sx-s3-lesson-thumb {
     width: 50px;
     height: 36px;
@@ -725,6 +714,7 @@
   .sx-s3-starter-grid {
     grid-template-columns: 1fr;
   }
+
   .sx-s3-list {
     gap: 18px;
   }
@@ -762,7 +752,9 @@
   }
 
   .sx-s3-row-go,
-  .sx-s3-saved-note {
+  .sx-s3-saved-note,
+  .sx-s3-ext,
+  .sx-s3-drag-handle {
     transition: none;
   }
 }
