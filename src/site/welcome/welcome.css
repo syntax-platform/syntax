@@ -634,7 +634,9 @@
 @media (max-width: 899px), (max-height: 559px) {
   /* The page under everything is Sema's tint, so the sheet's rounded corners and the fold show it. */
   .sx-wel {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -642,8 +644,9 @@
   }
 
   .sx-wel-sema-page {
+    flex: none;
     align-items: center;
-    padding: 62px 20px 26px;
+    padding: 40px 18px 12px;
     text-align: center;
   }
 
@@ -652,7 +655,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    padding: 10px 20px 16px;
+    padding: 8px 18px 12px;
     cursor: pointer;
   }
 
@@ -661,9 +664,9 @@
   }
 
   .sx-wel-wordmark {
-    top: 16px;
-    left: 20px;
-    font-size: 19px;
+    top: 10px;
+    left: 18px;
+    font-size: 16px;
   }
 
   .sx-wel-hero {
@@ -683,35 +686,43 @@
   }
 
   .sx-wel-tagline-slot {
-    margin-top: 16px;
-    min-height: 30px;
+    margin-top: 6px;
+    min-height: 22px;
   }
 
   .sx-wel-tagline {
-    font-size: 18px;
+    font-size: 15px;
     justify-content: center;
   }
 
-  /* At least a screen tall less the folded band, so the fold never shows a gap under it. */
   .sx-wel-form-page {
-    display: block;
-    min-height: calc(100dvh - 64px);
-    padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
     overflow: visible;
     border-top: 2px solid var(--sx-tab-line);
-    border-radius: 28px 28px 0 0;
+    border-radius: 24px 24px 0 0;
   }
 
   .sx-wel-form-column {
     margin: 0 auto;
+    width: min(380px, 100%);
   }
 
   .sx-wel-tabs {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
-  /* Clerk's form, tighter, so the fields are on the first screen. */
-  .sx-wel .sx-ck-subtitle {
+  .sx-wel-clerk {
+    min-height: 0;
+  }
+
+  /* Clerk's form, tighter, so the fields and Open the Demo fit on a 390x844 phone screen. */
+  .sx-wel .sx-ck-subtitle,
+  .sx-wel .sx-ck-header {
     display: none;
   }
 
@@ -723,10 +734,11 @@
 
   .sx-wel .sx-ck-capsule,
   .sx-wel .sx-ck-input {
-    min-height: 46px;
+    min-height: 42px;
   }
 
   .sx-wel-demo {
-    margin-top: 18px;
+    margin-top: 10px;
+    padding-top: 10px;
   }
 }

@@ -1,0 +1,236 @@
+/* ==========================================================================
+   Small moving previews for With My School and On My Own modes
+   (EXPERIENCE.md sections 2, 4.1, 9.2). Transform & opacity only (N41).
+   ========================================================================== */
+
+.sx-mode-prev {
+  width: 100%;
+  min-height: 152px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--sx-bg);
+  border: 1.5px solid var(--sx-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.sx-mode-prev.is-compact {
+  min-height: 126px;
+  padding: 10px;
+  gap: 8px;
+}
+
+.sx-mp-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-mp-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sx-tab-line);
+  background: var(--sx-bg);
+}
+
+.sx-mp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-mp-tab.is-active {
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-mp-bubble {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sx-tab-line);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+  background: var(--sx-tint-1);
+  animation: sx-mp-bubble-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes sx-mp-bubble-pulse {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* School preview: two mini pockets with fanning cards */
+.sx-mp-pockets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  flex: 1;
+  align-items: end;
+  padding-top: 14px;
+}
+
+.sx-mp-pocket {
+  position: relative;
+  border-radius: 12px;
+  padding-top: 22px;
+}
+
+.sx-mp-cards {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 36px;
+  pointer-events: none;
+}
+
+.sx-mp-card {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  background: linear-gradient(145deg, #60a5fa, #2563eb);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+}
+
+.sx-mp-pocket.is-orange .sx-mp-card {
+  background: linear-gradient(145deg, #fb923c, #ea580c);
+}
+
+.sx-mp-card.is-c1 {
+  transform: translateX(-82%) rotate(-9deg);
+  animation: sx-mp-fan-left 3.4s ease-in-out infinite;
+}
+
+.sx-mp-card.is-c2 {
+  transform: translateX(-50%) translateY(-4px);
+  background: linear-gradient(145deg, #a78bfa, #7c3aed);
+  animation: sx-mp-fan-mid 3.4s ease-in-out infinite;
+}
+
+.sx-mp-card.is-c3 {
+  transform: translateX(-18%) rotate(9deg);
+  background: linear-gradient(145deg, #34d399, #059669);
+  animation: sx-mp-fan-right 3.4s ease-in-out infinite;
+}
+
+@keyframes sx-mp-fan-left {
+  0%, 100% { transform: translateX(-82%) rotate(-9deg) translateY(0); }
+  50% { transform: translateX(-90%) rotate(-13deg) translateY(-5px); }
+}
+
+@keyframes sx-mp-fan-mid {
+  0%, 100% { transform: translateX(-50%) translateY(-4px); }
+  50% { transform: translateX(-50%) translateY(-10px); }
+}
+
+@keyframes sx-mp-fan-right {
+  0%, 100% { transform: translateX(-18%) rotate(9deg) translateY(0); }
+  50% { transform: translateX(-10%) rotate(13deg) translateY(-5px); }
+}
+
+.sx-mp-front {
+  position: relative;
+  z-index: 2;
+  border-radius: 12px;
+  padding: 9px 10px 8px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sx-mp-pocket.is-blue .sx-mp-front {
+  background: #2563eb;
+  box-shadow: 0 3px 0 #1d4ed8;
+}
+
+.sx-mp-pocket.is-orange .sx-mp-front {
+  background: #ea580c;
+  box-shadow: 0 3px 0 #c2410c;
+}
+
+.sx-mp-pname {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.sx-mp-teacher {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+/* Solo preview: Library shelves with raised 3D course buttons */
+.sx-mp-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  justify-content: center;
+}
+
+.sx-mp-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sx-mp-shelf-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+}
+
+.sx-mp-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.sx-mp-tile {
+  display: block;
+  height: 28px;
+  border-radius: 8px;
+  animation: sx-mp-tile-bob 3.6s ease-in-out infinite;
+}
+
+.sx-mp-tile.is-blue { background: #3b82f6; box-shadow: 0 3px 0 #1d4ed8; animation-delay: 0s; }
+.sx-mp-tile.is-rose { background: #f43f5e; box-shadow: 0 3px 0 #be123c; animation-delay: 0.35s; }
+.sx-mp-tile.is-sky { background: #0ea5e9; box-shadow: 0 3px 0 #0369a1; animation-delay: 0.7s; }
+.sx-mp-tile.is-orange { background: #f97316; box-shadow: 0 3px 0 #c2410c; animation-delay: 0.2s; }
+.sx-mp-tile.is-teal { background: #14b8a6; box-shadow: 0 3px 0 #0f766e; animation-delay: 0.55s; }
+.sx-mp-tile.is-emerald { background: #10b981; box-shadow: 0 3px 0 #047857; animation-delay: 0.9s; }
+
+@keyframes sx-mp-tile-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-mp-bubble,
+  .sx-mp-card,
+  .sx-mp-tile {
+    animation: none;
+  }
+}
