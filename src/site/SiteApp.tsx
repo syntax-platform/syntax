@@ -68,6 +68,15 @@ import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
 import { V3Onboarding, parseOnboardingStepParam, type OnboardingEntry } from './onboarding/V3Onboarding'
+import {
+  clearFriendAfterLessonPending,
+  parseOnboardingEntry,
+  readFriendAfterLessonPending,
+} from './onboarding/arrivalLink'
+import { DEMO_FRIEND_INVITES } from './v3/demoData'
+import { getUnitCircleStarterCourse, installOfficialCourseById } from './v3/installCourse'
+import { realCourses } from './courses/realCourses'
+import { getStudentState } from './v3/studentStore'
 import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberCreateReturn } from './create/returnPath'
 
@@ -902,10 +911,11 @@ function SiteAppInner({
     [pushNotice],
   )
 
-  // Full-screen v3 onboarding (EXPERIENCE.md section 4):
-  // - #/join/<schoolId> -> School path (straight to circle join, grade, classes)
-  // - #/invite/<inviteId> -> Friend path (who invited you, shared course ready to start)
-  // - #/welcome -> General path (from first sign-up or Settings -> Show the Welcome Again)
+  // Full-screen v3 onboarding (AGREED.md section 1):
+  // - #/join/<schoolId>/<classId> -> Teacher's class link
+  // - #/join/<schoolId> -> School-wide link
+  // - #/invite/<inviteId> -> Friend's link (or expired recovery)
+  // - #/welcome -> Plain visit (from first sign-up or Settings -> Show the Welcome Again)
   const devState = useDevStateSnapshot()
   const onboardingStepParam = useMemo(() => {
     const qIdx = location.indexOf('?')
@@ -914,13 +924,47 @@ function SiteAppInner({
     return parseOnboardingStepParam(params.get('step'))
   }, [searchString, location])
 
-  const onboardingEntry: OnboardingEntry | null = route.cleanPath.startsWith('/join/')
-    ? { kind: 'school', schoolId: decodeURIComponent(route.cleanPath.slice('/join/'.length).split('/')[0] || 'study-academy') }
-    : route.cleanPath.startsWith('/invite/')
-      ? { kind: 'friend', inviteId: decodeURIComponent(route.cleanPath.slice('/invite/'.length).split('/')[0] || 'friend-a') }
-      : route.cleanPath === '/welcome'
-        ? { kind: 'general', initialStep: onboardingStepParam }
-        : null
+  const onboardingEntry: OnboardingEntry | null = useMemo(
+    () => parseOnboardingEntry(route.cleanPath, onboardingStepParam),
+    [route.cleanPath, onboardingStepParam],
+  )
+
+  // Skip onboarding for already-joined class links and already-onboarded school students opening friend links,
+  // and prompt once for school after leaving a friend-shared lesson with no school joined.
+  useEffect(() => {
+    if (onboardingEntry?.kind === 'class-link') {
+      const st = getStudentState()
+      if (st.onboardingDone && st.joinedClassIds.includes(onboardingEntry.classId)) {
+        navigate(`/school/${encodeURIComponent(onboardingEntry.schoolId)}/class/${encodeURIComponent(onboardingEntry.classId)}`)
+      }
+      return
+    }
+    if (onboardingEntry?.kind === 'friend') {
+      const st = getStudentState()
+      const invite = DEMO_FRIEND_INVITES[onboardingEntry.inviteId]
+      if (invite && st.onboardingDone && st.mode === 'school') {
+        installOfficialCourseById(invite.courseId)
+        const uc = getUnitCircleStarterCourse()
+        const firstLesson =
+          invite.courseId === uc.id ? uc.lessons[0]?.id : realCourses().get(invite.courseId)?.lessons[0]?.id
+        navigate(
+          firstLesson
+            ? `/course/${encodeURIComponent(invite.courseId)}/lesson/${encodeURIComponent(firstLesson)}`
+            : `/course/${encodeURIComponent(invite.courseId)}`,
+        )
+      }
+      return
+    }
+    if (!onboardingEntry && route.area !== 'lesson') {
+      const pendingFriendCourse = readFriendAfterLessonPending()
+      if (pendingFriendCourse) {
+        clearFriendAfterLessonPending()
+        if (getStudentState().joinedSchoolIds.length === 0) {
+          navigate('/welcome?step=friend-after')
+        }
+      }
+    }
+  }, [onboardingEntry, route.area, navigate])
 
   const currentFullRoute = searchString ? `${route.cleanPath}?${searchString}` : route.cleanPath
 

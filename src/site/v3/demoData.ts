@@ -93,6 +93,8 @@ export interface DemoFriendInvite {
   friendId: string
   courseId: string
   note: string
+  /** Trust standing shown in words on the shared lesson tile (never a sparkle icon). */
+  trust?: 'official' | 'ai'
 }
 
 export const DEMO_SCHOOLS: readonly DemoSchool[] = [
@@ -658,8 +660,16 @@ export const DEMO_FRIEND_INVITES: Readonly<Record<string, DemoFriendInvite>> = {
   'friend-a': {
     id: 'friend-a',
     friendId: 'friend-a',
-    courseId: 'sample-boolean-circuits',
-    note: 'I just tried this one and thought you would like it.',
+    courseId: 'sample-unit-circle',
+    note: "This helped me with Friday's trig test.",
+    trust: 'official',
+  },
+  'friend-ai': {
+    id: 'friend-ai',
+    friendId: 'friend-a',
+    courseId: 'sample-counting-arrangements',
+    note: 'I put together a quick counting review.',
+    trust: 'ai',
   },
 }
 

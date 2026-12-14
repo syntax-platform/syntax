@@ -112,20 +112,25 @@ describe('States (inside the Agentation toolbar)', () => {
   })
 
   it('opens every onboarding path and step, in any order', async () => {
-    await switchAndOpen('onboarding-step-mode')
-    expect(await screen.findByTestId('onboarding-mode')).toBeTruthy()
-
     await switchAndOpen('onboarding-general')
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('general')
     expect(screen.getByTestId('onboarding-scene-0')).toBeTruthy()
 
+    await switchAndOpen('onboarding-class-link')
+    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('class-link')
+    expect(screen.getByTestId('onboarding-invitation')).toBeTruthy()
+
     await switchAndOpen('onboarding-school')
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('school')
-    expect(screen.getByTestId('onboarding-circle-join')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-invitation')).toBeTruthy()
 
     await switchAndOpen('onboarding-friend')
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('friend')
     expect(screen.getByTestId('onboarding-friend-start')).toBeTruthy()
+
+    await switchAndOpen('onboarding-expired')
+    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('expired')
+    expect(screen.getByTestId('onboarding-expired')).toBeTruthy()
 
     const stepCases: ReadonlyArray<[string, string]> = [
       ['onboarding-step-all-set', 'onboarding-all-set'],

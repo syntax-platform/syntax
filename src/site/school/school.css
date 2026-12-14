@@ -1234,10 +1234,38 @@
   }
 }
 
+/* 2-second highlight glow when landing from a teacher's class link (AGREED.md section 1) */
+.sx-stream-post.is-highlighted {
+  position: relative;
+  border-color: var(--sx-accent);
+}
+
+.sx-stream-post.is-highlighted::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 3px solid var(--sx-accent);
+  pointer-events: none;
+  opacity: 0;
+  animation: sx-stream-highlight-glow 2s ease-out forwards;
+}
+
+@keyframes sx-stream-highlight-glow {
+  0% { opacity: 0.72; }
+  70% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-past-chevron,
   .sx-cls-bar-fill,
   .sx-class-tabs-bar-fill {
     transition: none;
+  }
+
+  .sx-stream-post.is-highlighted::after {
+    animation: none;
+    opacity: 0.35;
   }
 }
