@@ -20,3 +20,17 @@ What the old Settings (on `next`) did better, kept in the rebuild:
 5. Reset said when there was nothing to reset, instead of asking anyway.
 
 - **Reading taken:** Rows open in place below themselves (one at a time), with their choices at full size. Sema is not a row: its picture and choices are always open. Add a Class stays the Join Your School pop-up, because section 5 says it is the same steps as onboarding.
+
+## Owner list of 12-13: readings taken
+
+- **"Card carousels, one per course and per topic" (Accolades).** There is one card per course, so a row per course would hold a single card. **Reading taken:** with a school, one row per class (its courses' cards), then one row per topic for every other course; on your own, one row per topic. If "per course" meant something else, say what.
+- **"Keep the Library's swipe-down sheet on mobile."** No part of the Library is called that. **Reading taken:** the filter menu that drops down under the filter button on a phone (Subject and Order). It is kept as it was. If it meant another sheet, name where it opens from.
+- **The community site's address.** All Courses in Others leads out to the community site (section 10), which does not exist yet. **Reading taken:** the button is there and says the site opens soon, and Add a Syntax Course is one press beside it. When the site has an address it opens there.
+- **Hide Finished.** The owner asked for the original's filter back, which has no Hide Finished choice. **Reading taken:** the original's progress strip (All, In Progress, Not Started, Finished) covers it; no extra choice was added.
+
+## Other things worth knowing
+
+- **A connected AI.** Syntax Create once an AI is connected needs a real connection; the demo shows the pop-up before connecting.
+- **Saved Progress** moved from Settings to Profile's Statistics, where a person looks for what they did.
+- **Earned cards.** The earlier Accolades counted the first two cards as earned to look full. Now only a finished course earns its card; the demo's finished sample courses show what an earned card looks like.
+- **One screen.** Home fits a desk screen. The school tab, the Library and every phone page scroll once they are full, because shrinking three classes of courses into one phone screen would make them too small to press.
