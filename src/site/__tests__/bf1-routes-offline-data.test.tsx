@@ -381,7 +381,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 
-  it('B32 (map 5): #/add deep link marks Profile in the Dock, as no tab led there, with the Back to Home header', async () => {
+  it('B32: #/add deep link opens Courses with Add, Settings sections in the Dock, and the Back to Home header', async () => {
     expect(DEFAULT_SETTINGS_ORIGIN.phoneTab).toBe('profile')
 
     const loc = memoryLocation({ path: '/add' })
@@ -399,18 +399,13 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     })
 
     const phoneTop = screen.getByTestId('phone-top-bar')
-    expect(within(phoneTop).getByRole('button', { name: /back to home/i })).toBeTruthy()
+    expect(within(phoneTop).getByRole('button', { name: /back to home/i, hidden: true })).toBeTruthy()
 
+    // Settings swaps the phone tab bar for its own sections, Courses marked (EXPERIENCE.md 9.1).
     const dock = screen.getByTestId('phone-bottom-bar')
-    const homeTab = dock.querySelector('[data-nav-tab="home"]')
-    const libraryTab = dock.querySelector('[data-nav-tab="library"]')
-    const profileTab = dock.querySelector('[data-nav-tab="profile"]')
-    expect(within(dock).getByTestId('phone-active-pill').getAttribute('data-pill-index')).toBe('2')
-    expect(profileTab?.getAttribute('data-active')).toBe('true')
-    expect(homeTab?.getAttribute('data-active')).toBeNull()
-    expect(libraryTab?.getAttribute('data-active')).toBeNull()
-    // Marked, not the current page: Add is not Profile
-    expect(profileTab?.getAttribute('aria-current')).toBeNull()
+    expect(within(dock).getByTestId('phone-settings-dock')).toBeTruthy()
+    expect(dock.querySelector('[data-nav-tab="courses"]')?.getAttribute('aria-current')).toBe('page')
+    expect(dock.querySelector('[data-nav-tab="home"]')).toBeNull()
   })
 
   it('B37: Home errorPreview=1 recovers and shows Home after clicking Try again', async () => {

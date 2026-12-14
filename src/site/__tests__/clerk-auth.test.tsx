@@ -334,17 +334,18 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     markCourseLessonFinished('keep-progress-course', 'ag-1', 2)
 
     syncClerkUser({ uid: 'uninstall-user', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
-    const loc = memoryLocation({ path: '/settings/extensions', record: true })
+    const loc = memoryLocation({ path: '/settings/courses', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="">
         <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
       </SyntaxAuthProvider>,
     )
 
+    fireEvent.click(screen.getByTestId('extension-open-keep-progress-course'))
     fireEvent.click(screen.getByTestId('extension-remove-keep-progress-course'))
-    const dialog = screen.getByTestId('extension-remove-dialog')
+    const dialog = screen.getByTestId('extensions-remove-dialog')
     expect(dialog.textContent).toContain('Your progress stays saved')
-    fireEvent.click(screen.getByTestId('extension-remove-dialog-confirm'))
+    fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
 
     // Removed from installed extensions, but progress stays intact.
     expect(readInstalledExtensions().some(e => e.id === 'keep-progress-course')).toBe(false)

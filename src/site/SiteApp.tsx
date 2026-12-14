@@ -78,8 +78,7 @@ import { LoadingBlock } from './ui/state'
 // the browser is idle, so the first paint carries only Home, Library and the
 // frame. See lazyPage.ts.
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
-const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage').then(mod => mod.SettingsPage))
-const ExtensionsPage = lazyPage('Courses and Tools', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
+const SettingsV3 = lazyPage('Settings', () => import('./settings/v3/SettingsV3').then(mod => mod.SettingsV3))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage(
   'Course',
@@ -94,7 +93,7 @@ const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPa
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 const SchoolPage = lazyPage('School', () => import('./school/SchoolPage').then(mod => mod.SchoolPage))
 const ClassPage = lazyPage('Class', () => import('./school/ClassPage').then(mod => mod.ClassPage))
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage, CreateApp] as const
+export const SPLIT_PAGES = [ProfilePage, SettingsV3, AddPage, CourseRemakePage, CreateApp] as const
 
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
@@ -656,7 +655,7 @@ function SiteAppInner({
         return
       }
       if (action === 'open-extensions') {
-        navigate('/settings/extensions')
+        navigate('/settings/courses')
         return
       }
       if (action === 'open-add') {
@@ -1010,8 +1009,9 @@ function SiteAppInner({
                 )}
               </Route>
 
-              <Route path="/settings">
-                <SettingsPage
+              <Route path={/^\/(settings(\/(classes|courses|extensions))?|add)$/}>
+                <SettingsV3
+                  section={route.settingsTab === 'classes' || route.settingsTab === 'courses' ? route.settingsTab : 'general'}
                   colorMode={colorMode}
                   onChangeColorMode={setColorMode}
                   soundOn={soundOn}
@@ -1021,26 +1021,20 @@ function SiteAppInner({
                   onResetAllSettings={resetAllSettings}
                   onNotice={pushNotice}
                   onNavigate={navigate}
-                />
-              </Route>
-
-              <Route path="/settings/extensions">
-                <ExtensionsPage
-                  onNavigate={navigate}
-                  onNotice={msg => pushNotice(msg)}
-                />
-              </Route>
-
-              <Route path="/add">
-                <AddPage
-                  searchValue={searchValue}
-                  onSearchChange={setSearchValue}
-                  catalogStatus={catalogStatusOverride ?? 'ready'}
-                  isOffline={isOffline}
-                  onRetryCatalog={refreshCourses}
-                  onNavigate={navigate}
-                  onNotice={pushActionNotice}
-                  samplesOverride={samplesOverride}
+                  addOpen={route.cleanPath === '/add'}
+                  onAddOpen={open => navigate(open ? '/add' : '/settings/courses')}
+                  addSheet={
+                    <AddPage
+                      searchValue={searchValue}
+                      onSearchChange={setSearchValue}
+                      catalogStatus={catalogStatusOverride ?? 'ready'}
+                      isOffline={isOffline}
+                      onRetryCatalog={refreshCourses}
+                      onNavigate={navigate}
+                      onNotice={pushActionNotice}
+                      samplesOverride={samplesOverride}
+                    />
+                  }
                 />
               </Route>
 

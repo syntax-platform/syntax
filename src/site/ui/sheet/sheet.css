@@ -163,3 +163,7 @@
     animation: none !important;
   }
 }
+
+.sx-sheet-dialog[data-width='wide'] {
+  max-width: 640px;
+}
