@@ -1015,7 +1015,16 @@
   .sx-ob-head {
     flex-direction: column;
     text-align: center;
-    gap: 10px;
+    gap: 8px;
+  }
+
+  .sx-ob-stage {
+    gap: 14px;
+  }
+
+  .sx-ob-mode-tile {
+    padding: 14px !important;
+    gap: 10px !important;
   }
 
   .sx-ob-bar-row {
