@@ -413,7 +413,8 @@ function SiteAppInner({
     [effectiveKnownCourses],
   )
 
-  const isDevBuild = Boolean(import.meta.env.DEV || channel === 'dev')
+  // Pull request previews (served under /pr-N/) show the dev pages too, so a trial can be opened there.
+  const isDevBuild = Boolean(import.meta.env.DEV || channel === 'dev' || /\/pr-\d+\/$/.test(import.meta.env.BASE_URL))
 
   const parsedRoute = useMemo(
     () => parseSiteRoute(location, resolveCourseName, isDevBuild),
