@@ -13,7 +13,25 @@ import type { SyntaxHue } from '../v3/pixelCards/palette'
 import { installOfficialCourseById } from '../v3/installCourse'
 import type { LibraryCourse } from './libraryModel'
 import type { LibraryLoadStatus } from './libraryData'
+import { Slot } from '../slots/Part'
 import './library.css'
+
+/** Letters only: case and accents do not matter when searching. */
+function foldWords(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+function badgeCourse(course: SiteCourse) {
+  return {
+    id: course.id,
+    name: course.name,
+    completedLessons: finishedLessonCount(course),
+    totalLessons: course.lessons.length,
+    hasOpenedLesson: finishedLessonCount(course) > 0,
+    hue: course.cover.hue,
+    art: course.cover.art,
+  }
+}
 
 export interface LibraryPageProps {
   searchValue: string
@@ -97,7 +115,7 @@ export function LibraryPage({
     [installedCourses],
   )
 
-  const normalizedQuery = localQuery.trim().toLowerCase()
+  const normalizedQuery = foldWords(localQuery.trim())
 
   const availableTopics = useMemo(() => {
     const source = view === 'installed' ? installedCourses : allOfficial
@@ -120,7 +138,7 @@ export function LibraryPage({
     }
     if (selectedTopic && topicOf(live) !== selectedTopic) return false
     if (normalizedQuery) {
-      const hay = `${live.name} ${live.subject ?? ''} ${live.quietLine ?? ''}`.toLowerCase()
+      const hay = foldWords(`${live.name} ${live.subject ?? ''} ${live.quietLine ?? ''}`)
       if (!hay.includes(normalizedQuery)) return false
     }
     return true
@@ -315,6 +333,18 @@ export function LibraryPage({
         </div>
       </header>
 
+      <Slot
+        id="library.before-grid@1"
+        model={{
+          count: view === 'installed' ? filteredInstalled.length : shelvesByTopic.reduce((n, s) => n + s.courses.length, 0),
+          total: view === 'installed' ? installedCourses.length : allOfficial.length,
+          activeState: 'all',
+          activeSubject: selectedTopic,
+          searchValue: localQuery,
+        }}
+        className="sx-v3-lib-slot"
+      />
+
       {view === 'installed' ? (
         installedCourses.length === 0 ? (
           <div className="sx-v3-lib-empty" data-testid="library-empty">
@@ -371,6 +401,7 @@ export function LibraryPage({
                       {finished ? 'Finished' : done > 0 ? `${done} of ${total} Lessons` : `${total} Lessons`}
                     </span>
                   </span>
+                  <Slot id="library.card.badge@1" model={{ course: badgeCourse(course) }} className="sx-v3-lib-badge-slot" />
                   {finished && (
                     <span className="sx-v3-lib-done" aria-label="Finished">
                       <Check size={14} strokeWidth={3} aria-hidden="true" />
