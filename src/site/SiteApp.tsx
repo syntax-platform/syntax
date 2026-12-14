@@ -96,6 +96,7 @@ const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').t
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
+const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage, CreateApp] as const
@@ -1154,6 +1155,11 @@ function SiteAppInner({
               {isDevBuild && (
                 <Route path="/dev/parts">
                   <DevPartsPage />
+                </Route>
+              )}
+              {isDevBuild && (
+                <Route path="/dev/ai-window">
+                  <AiWindowDevPage />
                 </Route>
               )}
               {isDevBuild && (
