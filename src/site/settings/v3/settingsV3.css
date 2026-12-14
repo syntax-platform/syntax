@@ -28,6 +28,14 @@
   gap: 4px;
 }
 
+.sx-s3-page-head.is-split {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
 .sx-s3-page-title-row {
   display: flex;
   align-items: center;
@@ -387,6 +395,136 @@
 }
 
 /* --- Classes and Courses helpers --- */
+.sx-s3-school-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sx-s3-code-join-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sx-s3-code-field {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: 14px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
+}
+
+.sx-s3-code-field:focus-within {
+  border-color: var(--sx-accent);
+}
+
+.sx-s3-code-hash {
+  color: var(--sx-ink-muted);
+  flex: none;
+}
+
+.sx-s3-code-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.sx-s3-code-input::placeholder {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-s3-quick-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid color-mix(in srgb, var(--cls-light, var(--sx-accent)) 50%, var(--sx-border));
+  background: var(--sx-tint-1);
+}
+
+:root[data-theme='dark'] .sx-s3-quick-preview {
+  border-color: color-mix(in srgb, var(--cls-dark, var(--sx-accent)) 50%, var(--sx-border));
+}
+
+.sx-s3-quick-swatch {
+  width: 7px;
+  align-self: stretch;
+  min-height: 36px;
+  border-radius: 999px;
+  background: var(--cls-light, var(--sx-accent));
+  flex: none;
+}
+
+:root[data-theme='dark'] .sx-s3-quick-swatch {
+  background: var(--cls-dark, var(--sx-accent));
+}
+
+.sx-s3-quick-copy {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-s3-quick-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+.sx-s3-quick-meta {
+  font-size: 13.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-class-panel-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-s3-code-pill,
+.sx-s3-standing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-past-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .sx-s3-school-head {
   display: flex;
   align-items: center;

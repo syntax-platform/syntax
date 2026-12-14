@@ -9,14 +9,17 @@ import {
   ChevronRight,
   Compass,
   FolderClock,
+  Hash,
   Home,
   Monitor,
   Moon,
   MousePointerClick,
   Pin,
+  Plus,
   RotateCcw,
   School,
   Sun,
+  Users,
   Volume2,
   VolumeX,
   Wrench,
@@ -34,11 +37,20 @@ import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS, type CourseLayout } from '..
 import { COURSE_HUE_LINE_COLORS } from '../../components/courseColors'
 import { ModePreview } from '../../v3/ModePreview'
 import { SchoolCrest, TeacherAvatar } from '../../v3/TeacherAvatar'
-import { DEMO_TEACHERS, getDemoTeacher, pastClassesForSchool, type DemoClass } from '../../v3/demoData'
+import {
+  DEMO_TEACHERS,
+  allCourseIdsOfClass,
+  findDemoClassByCode,
+  getDemoSchool,
+  getDemoTeacher,
+  pastClassesForSchool,
+  type DemoClass,
+} from '../../v3/demoData'
 import {
   editClassDetails,
   getJoinedSchools,
   getOrderedSchoolClasses,
+  joinSchoolAndClasses,
   leaveClass,
   setStudentMode,
   togglePinClass,
@@ -724,11 +736,26 @@ function ClassesSection({
   const schools = getJoinedSchools(student)
   const [openId, setOpenId] = useState<string | null>(null)
   const [leavingId, setLeavingId] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
+  const [addingState, setAddingState] = useState<{ open: boolean; mode: 'code' | 'school'; schoolId: string | null; code: string }>({
+    open: false,
+    mode: 'code',
+    schoolId: null,
+    code: '',
+  })
+  const [quickCode, setQuickCode] = useState('')
   const past = schools.flatMap(s => pastClassesForSchool(s.id))
+
+  const quickMatch = useMemo(() => findDemoClassByCode(quickCode), [quickCode])
+  const quickMatchSchool = quickMatch ? getDemoSchool(quickMatch.schoolId) : null
+  const quickMiss = quickCode.replace(/[^a-z0-9]/gi, '').length >= 4 && !quickMatch
+
   const toggle = (id: string) => {
     setLeavingId(null)
     setOpenId(current => (current === id ? null : id))
+  }
+
+  const openAddSheet = (mode: 'code' | 'school', schoolId: string | null = schools[0]?.id ?? null, code = '') => {
+    setAddingState({ open: true, mode, schoolId, code })
   }
 
   const classPanel = (cls: DemoClass) => {
@@ -762,6 +789,23 @@ function ClassesSection({
     }
     return (
       <div className="sx-s3-class-panel">
+        <div className="sx-s3-class-panel-meta">
+          <span className="sx-s3-code-pill">Class Code: {cls.joinCode}</span>
+          <span className="sx-s3-standing-pill">
+            {cls.standing === 'official' ? (
+              <>
+                <Check size={12} strokeWidth={3} aria-hidden="true" />
+                Official Class
+              </>
+            ) : (
+              <>
+                <Users size={12} strokeWidth={2.4} aria-hidden="true" />
+                Community Class
+              </>
+            )}
+          </span>
+        </div>
+
         <h3 className="sx-s3-sub">Teacher</h3>
         <Choices<string>
           label="Teacher"
@@ -770,6 +814,7 @@ function ClassesSection({
           onChoose={next => change({ teacherId: next })}
           choices={TEACHERS.map(t => ({ value: t.id, label: t.name, picture: <TeacherAvatar avatar={t.avatar} name={t.name} size={40} /> }))}
         />
+
         <h3 className="sx-s3-sub">Grade</h3>
         <Choices<string>
           label="Grade"
@@ -779,9 +824,15 @@ function ClassesSection({
           onChoose={next => change({ grade: next })}
           choices={(school?.grades ?? []).map(g => ({ value: g, label: g }))}
         />
+
         <div className="sx-s3-keys">
-          <Key size="small" width="words" data-testid="settings-class-open" onClick={() => onNavigate(`/school/${encodeURIComponent(cls.schoolId)}/class/${encodeURIComponent(cls.id)}`)}>
-            Open the Class
+          <Key
+            size="small"
+            width="words"
+            data-testid="settings-class-open"
+            onClick={() => onNavigate(`/school/${encodeURIComponent(cls.schoolId)}/class/${encodeURIComponent(cls.id)}`)}
+          >
+            Open Class
           </Key>
           <Key
             size="small"
@@ -789,15 +840,17 @@ function ClassesSection({
             tone="quiet"
             data-testid="settings-class-pin"
             onClick={() => {
+              const wasPinned = pinned
               togglePinClass(cls.id)
               logInfo('settings', 'settings.class_pinned', 'Changed a class pin.', { classId: cls.id })
+              onNotice?.(wasPinned ? `Unpinned ${cls.name}` : `Pinned ${cls.name} to the front`)
             }}
           >
-            <Pin size={16} aria-hidden="true" />
-            {pinned ? 'Unpin' : 'Pin to the Front'}
+            <Pin size={15} aria-hidden="true" />
+            {pinned ? 'Unpin' : 'Pin to Top'}
           </Key>
           <Key size="small" width="words" tone="danger" data-testid="settings-class-leave" onClick={() => setLeavingId(cls.id)}>
-            Leave
+            Leave Class
           </Key>
         </div>
       </div>
@@ -806,55 +859,214 @@ function ClassesSection({
 
   return (
     <div className="sx-s3-list" data-testid="settings-classes">
-      {schools.length === 0 && (
-        <Group title="Your School">
-          <p className="sx-s3-line">You have not joined a school yet. Join yours to see your classes.</p>
-        </Group>
-      )}
-      {schools.map(school => (
-        <Group key={school.id} title={school.name} testId={`settings-school-${school.id}`}>
-          <div className="sx-s3-school-head">
-            <SchoolCrest school={school} size={28} />
-            <span>{student.gradesBySchool[school.id] ?? 'Your Classes'}</span>
+      <header className="sx-s3-page-head is-split">
+        <div>
+          <h1 className="sx-s3-page-title">Classes</h1>
+          <p className="sx-s3-page-sub">Join with a class code or browse your school.</p>
+        </div>
+        <Key
+          size="small"
+          width="words"
+          data-testid="settings-add-class"
+          onClick={() => openAddSheet('code')}
+        >
+          <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
+          Add a Class
+        </Key>
+      </header>
+
+      {/* Block 1: Quick Join by Class Code (Google Classroom style) */}
+      <Island className="sx-s3-island" aria-labelledby="s3-code-heading">
+        <IslandHeader
+          title="Join With a Class Code"
+          titleId="s3-code-heading"
+          subtitle="Enter the code your teacher shared to preview and join right away"
+          action={
+            <Key
+              size="small"
+              width="words"
+              tone="quiet"
+              data-testid="settings-browse-school"
+              onClick={() => openAddSheet('school')}
+            >
+              <School size={15} strokeWidth={2.2} aria-hidden="true" />
+              Browse Schools
+            </Key>
+          }
+        />
+
+        <div className="sx-s3-code-join-row">
+          <label className="sx-s3-code-field">
+            <Hash size={17} strokeWidth={2.3} className="sx-s3-code-hash" aria-hidden="true" />
+            <input
+              type="text"
+              className="sx-s3-code-input"
+              placeholder="Enter Class Code (e.g. LAB-204)"
+              aria-label="Join by Class Code"
+              data-testid="settings-quick-code-input"
+              value={quickCode}
+              onChange={e => setQuickCode(e.target.value)}
+            />
+          </label>
+          <Key
+            size="small"
+            width="words"
+            tone="quiet"
+            data-testid="settings-quick-code-open"
+            onClick={() => openAddSheet('code', schools[0]?.id ?? null, quickCode)}
+          >
+            All Codes
+          </Key>
+        </div>
+
+        {quickMatch && quickMatchSchool && (() => {
+          const teacher = getDemoTeacher(quickMatch.teacherId)
+          const already = student.joinedClassIds.includes(quickMatch.id)
+          const pair = COURSE_HUE_LINE_COLORS[quickMatch.colour]
+          const lessonSets = allCourseIdsOfClass(quickMatch).length
+          return (
+            <div
+              className="sx-s3-quick-preview"
+              data-testid="settings-quick-code-preview"
+              style={{
+                ['--cls-light' as string]: pair.light,
+                ['--cls-dark' as string]: pair.dark,
+              }}
+            >
+              <span className="sx-s3-quick-swatch" aria-hidden="true" />
+              <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={40} />
+              <div className="sx-s3-quick-copy">
+                <span className="sx-s3-quick-name">{quickMatch.name}</span>
+                <span className="sx-s3-quick-meta">
+                  {teacher.name} · {quickMatchSchool.name} · {lessonSets} {lessonSets === 1 ? 'Lesson Set' : 'Lesson Sets'}
+                </span>
+              </div>
+              <Key
+                size="small"
+                width="words"
+                waiting={already}
+                disabled={already}
+                data-testid="settings-quick-code-join"
+                onClick={() => {
+                  joinSchoolAndClasses(quickMatchSchool.id, quickMatch.grade, [quickMatch.id])
+                  logInfo('settings', 'settings.class_joined_code', `Joined ${quickMatch.name} by code.`, {
+                    classId: quickMatch.id,
+                    code: quickMatch.joinCode,
+                  })
+                  onNotice?.(`Joined ${quickMatch.name}`)
+                  setQuickCode('')
+                }}
+              >
+                {already ? 'Joined' : 'Join Class'}
+              </Key>
+            </div>
+          )
+        })()}
+
+        {quickMiss && (
+          <p className="sx-s3-line" data-testid="settings-quick-code-miss">
+            No class matches &ldquo;{quickCode.trim()}&rdquo;. Check the code with your teacher or press Browse Schools.
+          </p>
+        )}
+      </Island>
+
+      {/* Block 2+: One thick-tab Island per joined school */}
+      {schools.length === 0 ? (
+        <Island className="sx-s3-island" aria-label="Your Schools">
+          <IslandHeader
+            title="Your Schools"
+            subtitle="You have not joined a school yet. Enter a class code above or browse schools."
+          />
+          <div>
+            <Key size="small" width="words" onClick={() => openAddSheet('school', null)}>
+              <School size={16} strokeWidth={2.2} aria-hidden="true" />
+              Find Your School
+            </Key>
           </div>
-          {getOrderedSchoolClasses(student, school.id).map(cls => {
-            const override = student.classOverrides[cls.id]
-            const teacher = getDemoTeacher(override?.teacherId ?? cls.teacherId)
-            const pinned = student.pinnedClassIds.includes(cls.id)
-            const pair = COURSE_HUE_LINE_COLORS[cls.colour]
-            return (
-              <OpenRow
-                key={cls.id}
-                label={cls.name}
-                line={pinned ? `${teacher.name}, pinned to the front` : teacher.name}
-                icon={
-                  <span className="sx-s3-class-icon" style={{ ['--cls-light' as string]: pair.light, ['--cls-dark' as string]: pair.dark }}>
-                    <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={30} />
+        </Island>
+      ) : (
+        schools.map(school => {
+          const activeClasses = getOrderedSchoolClasses(student, school.id)
+          return (
+            <Island
+              key={school.id}
+              className="sx-s3-island"
+              aria-label={school.name}
+              data-testid={`settings-school-${school.id}`}
+            >
+              <IslandHeader
+                title={
+                  <span className="sx-s3-school-title">
+                    <SchoolCrest school={school} size={30} />
+                    <span>{school.name}</span>
                   </span>
                 }
-                open={openId === cls.id}
-                onToggle={() => toggle(cls.id)}
-                testId={`settings-class-${cls.id}`}
-              >
-                {classPanel(cls)}
-              </OpenRow>
-            )
-          })}
-        </Group>
-      ))}
+                subtitle={`${school.town} · ${student.gradesBySchool[school.id] ?? 'Active Classes'}`}
+                action={
+                  <Key
+                    size="small"
+                    width="words"
+                    tone="quiet"
+                    onClick={() => openAddSheet('school', school.id)}
+                  >
+                    <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
+                    Add
+                  </Key>
+                }
+              />
 
-      <Group title="More">
-        <OpenRow
-          label={schools.length === 0 ? 'Join Your School' : 'Add a Class'}
-          line="Find your school and your classes."
-          icon={<School size={18} />}
-          open={false}
-          onToggle={() => setAdding(true)}
-          testId="settings-add-class"
+              {activeClasses.length === 0 ? (
+                <div className="sx-s3-empty">
+                  <p className="sx-s3-line">No active classes in {school.name} yet.</p>
+                  <Key size="small" width="words" tone="quiet" onClick={() => openAddSheet('school', school.id)}>
+                    Pick Classes
+                  </Key>
+                </div>
+              ) : (
+                <div className="sx-s3-rows">
+                  {activeClasses.map(cls => {
+                    const override = student.classOverrides[cls.id]
+                    const teacher = getDemoTeacher(override?.teacherId ?? cls.teacherId)
+                    const gradeLabel = override?.grade ?? cls.grade
+                    const pinned = student.pinnedClassIds.includes(cls.id)
+                    const pair = COURSE_HUE_LINE_COLORS[cls.colour]
+                    return (
+                      <OpenRow
+                        key={cls.id}
+                        label={cls.name}
+                        line={`${teacher.name} · ${gradeLabel}${pinned ? ' · Pinned' : ''}`}
+                        value={pinned ? 'Pinned' : cls.joinCode}
+                        icon={
+                          <span className="sx-s3-class-icon" style={{ ['--cls-light' as string]: pair.light, ['--cls-dark' as string]: pair.dark }}>
+                            <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={30} />
+                          </span>
+                        }
+                        open={openId === cls.id}
+                        onToggle={() => toggle(cls.id)}
+                        testId={`settings-class-${cls.id}`}
+                      >
+                        {classPanel(cls)}
+                      </OpenRow>
+                    )
+                  })}
+                </div>
+              )}
+            </Island>
+          )
+        })
+      )}
+
+      {/* Last Block: Past Classes */}
+      <Island className="sx-s3-island" aria-labelledby="s3-past-heading">
+        <IslandHeader
+          title="Past Classes"
+          titleId="s3-past-heading"
+          subtitle="Classes from earlier school years or marked no longer used"
         />
+
         <OpenRow
           label="Past Classes"
-          line="Classes from earlier school years."
+          line={past.length === 0 ? 'When a school year ends, its classes move here.' : 'Open any past class to review its lessons.'}
           value={past.length === 0 ? 'None' : `${past.length}`}
           icon={<FolderClock size={18} />}
           open={openId === 'past'}
@@ -865,30 +1077,40 @@ function ClassesSection({
             <p className="sx-s3-line">When a school year ends, its classes move here.</p>
           ) : (
             <div className="sx-s3-past">
-              {past.map(cls => (
-                <button
-                  key={cls.id}
-                  type="button"
-                  className="sx-key-choice sx-s3-past-row"
-                  data-testid={`settings-past-${cls.id}`}
-                  onClick={() => onNavigate(`/school/${encodeURIComponent(cls.schoolId)}/class/${encodeURIComponent(cls.id)}`)}
-                >
-                  <span className="sx-s3-row-label">{cls.name}</span>
-                  <span className="sx-s3-row-value">{cls.noLongerUsed ? 'No Longer Used' : cls.pastTerm ?? 'Last Year'}</span>
-                </button>
-              ))}
+              {past.map(cls => {
+                const teacher = getDemoTeacher(cls.teacherId)
+                return (
+                  <button
+                    key={cls.id}
+                    type="button"
+                    className="sx-key-choice sx-s3-past-row"
+                    data-testid={`settings-past-${cls.id}`}
+                    onClick={() => onNavigate(`/school/${encodeURIComponent(cls.schoolId)}/class/${encodeURIComponent(cls.id)}`)}
+                  >
+                    <span className="sx-s3-past-left">
+                      <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={30} />
+                      <span className="sx-s3-row-words">
+                        <span className="sx-s3-row-label">{cls.name}</span>
+                        <span className="sx-s3-row-line">{teacher.name} · {cls.grade}</span>
+                      </span>
+                    </span>
+                    <span className="sx-s3-row-value">{cls.noLongerUsed ? 'No Longer Used' : cls.pastTerm ?? 'Last Year'}</span>
+                  </button>
+                )
+              })}
             </div>
           )}
         </OpenRow>
-      </Group>
+      </Island>
 
       <AddClassSheet
-        open={adding}
-        initialSchoolId={schools[0]?.id ?? null}
+        open={addingState.open}
+        initialSchoolId={addingState.schoolId}
+        initialMode={addingState.mode}
+        initialCode={addingState.code}
         showSema={showSema}
-        onClose={() => setAdding(false)}
+        onClose={() => setAddingState(prev => ({ ...prev, open: false }))}
         onAdded={(_schoolId, count) => {
-          setAdding(false)
           if (count > 0) onNotice?.(count === 1 ? 'Added 1 class' : `Added ${count} classes`)
         }}
       />

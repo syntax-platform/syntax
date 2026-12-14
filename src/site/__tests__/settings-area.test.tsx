@@ -172,6 +172,34 @@ describe('Settings, Classes (/settings/classes)', () => {
     expect(getStudentState().joinedClassIds).not.toContain('ea-math-10')
     expect(screen.queryByTestId('settings-class-ea-math-10')).toBeNull()
   })
+
+  it('joins a class by class code with teacher preview and confirmation, and opens Add a Class sheet', () => {
+    resetStudentStoreForTest({
+      onboardingDone: true,
+      mode: 'school',
+      joinedSchoolIds: ['study-academy'],
+      gradesBySchool: { 'study-academy': 'Grade 10' },
+      joinedClassIds: ['ea-math-10'],
+    })
+    openSettings('/settings/classes')
+
+    // Quick join by class code on Settings > Classes
+    fireEvent.change(screen.getByTestId('settings-quick-code-input'), { target: { value: 'LAB-204' } })
+    expect(screen.getByTestId('settings-quick-code-preview').textContent).toContain('Evening Problem Lab')
+    expect(screen.getByTestId('settings-quick-code-preview').textContent).toContain('Teacher C')
+    fireEvent.click(screen.getByTestId('settings-quick-code-join'))
+    expect(getStudentState().joinedClassIds).toContain('et-stem-prep')
+
+    // Add a Class sheet: join another class via Class Code with confirmation view
+    fireEvent.click(screen.getByTestId('settings-add-class'))
+    expect(screen.getByTestId('add-class-sheet')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('add-class-sample-WAVE-10B'))
+    expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Motion and Waves')
+    expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Teacher B')
+    fireEvent.click(screen.getByTestId('add-class-code-join'))
+    expect(screen.getByTestId('add-class-confirmed').textContent).toContain('Motion and Waves')
+    expect(getStudentState().joinedClassIds).toContain('ea-science-10')
+  })
 })
 
 describe('Settings, Courses (/settings/courses)', () => {
