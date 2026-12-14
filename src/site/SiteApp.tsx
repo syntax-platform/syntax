@@ -17,7 +17,8 @@ import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkS
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
 import { AgentationHost } from './core/dev/AgentationHost'
 import { shouldShowLogViewer } from './core/dev/LogViewer'
-import { logError, logInfo, setLogChannel, setLogRoute } from './core/log'
+import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
+import { getDemoSchool, RENAMED_SCHOOL_IDS } from './v3/demoData'
 import type { SiteSearchContext } from './components/SearchField'
 import { lessonToFinishFirst } from './course/courseReading'
 import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
@@ -440,6 +441,24 @@ function SiteAppInner({
     }
     return parsedRoute
   }, [parsedRoute, matchedRouteCourse, matchedRouteLesson])
+
+  // A school address from before a rename opens the school under its new name; an address for
+  // a school Syntax does not know goes to Home calmly instead of an error.
+  useEffect(() => {
+    const schoolId = route.schoolId
+    if (!schoolId) return
+    const renamed = RENAMED_SCHOOL_IDS[schoolId]
+    if (renamed) {
+      logInfo('app', 'app.school_address_renamed', 'Opened a school from its old address.', { from: schoolId, to: renamed })
+      setLocation(route.cleanPath.replace(`/school/${encodeURIComponent(schoolId)}`, `/school/${encodeURIComponent(renamed)}`), { replace: true })
+      return
+    }
+    if (!getDemoSchool(schoolId)) {
+      logWarn('app', 'app.school_unknown', 'Opened a school Syntax does not know, so went Home.', { schoolId })
+      setLocation('/', { replace: true })
+    }
+  }, [route.schoolId, route.cleanPath, setLocation])
+
 
   const searchIndex = useSearchIndex({
     installedCourses,

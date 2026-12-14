@@ -34,6 +34,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
   it('B1: lazyPage shows a retry screen once on offline chunk failure without flooding requests or logs, and recovers on retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
+    // Offline: a missing page file is not a new version, so no reload, just the retry screen.
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     let attempts = 0
     const TestPage = lazyPage('Profile', async () => {
       attempts += 1
