@@ -120,7 +120,7 @@ export function setStudentMode(mode: StudentMode): void {
         joinedClassIds:
           prev.joinedClassIds.length > 0
             ? prev.joinedClassIds
-            : ['ea-math-10', 'ea-science-10', 'ea-computing-club'],
+            : ['ea-math-10', 'ea-science-10', 'ea-english-10', 'ea-computing-club'],
       }
     }
     return { ...prev, mode }

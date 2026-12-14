@@ -7,30 +7,36 @@ export interface CourseTab {
 }
 
 export interface CourseTabMotion {
-  /** The course tab to draw, which stays while it is closing. */
+  /** The lesson/course tab to draw, which stays mounted while sliding shut. */
   tab: CourseTab | null
   open: boolean
   tabRef: RefObject<HTMLAnchorElement | null>
-  /** The capsule's outline. It slides by the course tab's width, so the capsule grows and shrinks. */
+  /** The capsule's outline. It slides by the pop-out tab's width so the capsule grows and shrinks smoothly. */
   outlineRef: RefObject<HTMLSpanElement | null>
+  /**
+   * Optional sibling element sitting immediately to the right (e.g. the Installed capsule).
+   * Translates on the exact same GPU transform and clock as the outline so it glides smoothly
+   * in 1:1 lockstep with zero jump on open and zero lag on close.
+   */
+  followerRef: RefObject<HTMLDivElement | null>
 }
 
-/** A little longer than the slide in frame.css, so the tab leaves only once its place is closed. */
-const GONE_AFTER_MS = 420
+/** Slightly longer than --tab-move (320ms) in frame.css so unmount happens only after the slide settles. */
+const GONE_AFTER_MS = 350
 
 /**
- * The third tab, named after the open course, comes and goes as one smooth movement. It takes its full width at
- * once, so the pill knows straight away where to go, and only the outline slides to it. It runs on transform alone,
- * so a page that is busy opening cannot make it stutter, and turning back halfway simply turns the slide round.
+ * Drives a pop-out lesson tab inside a capsule with pure GPU transforms.
+ * Both the capsule's right edge and any sibling follower element move on one
+ * clock, so opening, closing, or reversing mid-flight never jumps or lags.
  */
 export function useCourseTab(current: CourseTab | null, wanted: boolean, reducedMotion: boolean): CourseTabMotion {
   const open = current !== null && wanted
   const [kept, setKept] = useState<CourseTab | null>(current)
   const tabRef = useRef<HTMLAnchorElement | null>(null)
   const outlineRef = useRef<HTMLSpanElement | null>(null)
+  const followerRef = useRef<HTMLDivElement | null>(null)
   const wasThere = useRef(open)
 
-  // The newest course wins at once; a course that has gone is kept for its way out.
   const tab = open ? current : kept
   useEffect(() => {
     if (open) {
@@ -44,25 +50,58 @@ export function useCourseTab(current: CourseTab | null, wanted: boolean, reduced
 
   const there = tab !== null
   const [slideTo, setSlideTo] = useState({ left: 0 })
+
   useLayoutEffect(() => {
     const outline = outlineRef.current
-    if (!outline) return
-    const closed = -(tabRef.current?.offsetWidth ?? 0)
-    if (!there || (open && !wasThere.current)) {
-      // The capsule has just changed size under the outline: stand where it was, without a slide.
-      outline.style.transition = 'none'
-      outline.style.transform = `translateX(${closed}px)`
-      outline.getBoundingClientRect()
-      outline.style.transition = ''
+    const follower = followerRef.current
+    const width = tabRef.current?.offsetWidth ?? 0
+    const closed = -width
+
+    if (!there) {
+      // Tab just unmounted after closing: snap both back to 0 without a transition so visual position stays identical.
+      if (outline) {
+        outline.style.transition = 'none'
+        outline.style.transform = 'translateX(0px)'
+        outline.getBoundingClientRect()
+        outline.style.transition = ''
+      }
+      if (follower) {
+        follower.style.transition = 'none'
+        follower.style.transform = 'translateX(0px)'
+        follower.getBoundingClientRect()
+        follower.style.transition = ''
+      }
+      wasThere.current = false
+      setSlideTo({ left: 0 })
+      return
     }
+
+    if (open && !wasThere.current) {
+      // Tab just mounted into layout: pull both outline and follower back by -width before first paint
+      // so they start from the exact resting position and glide right in lockstep.
+      if (outline) {
+        outline.style.transition = 'none'
+        outline.style.transform = `translateX(${closed}px)`
+      }
+      if (follower) {
+        follower.style.transition = 'none'
+        follower.style.transform = `translateX(${closed}px)`
+      }
+      outline?.getBoundingClientRect()
+      if (outline) outline.style.transition = ''
+      if (follower) follower.style.transition = ''
+    }
+
     wasThere.current = there
     setSlideTo({ left: open ? 0 : closed })
   }, [there, open])
 
-  // Written in the same draw as the pill's new place. A moment earlier and the two would part while a page opens.
+  // Written in the same paint as the sliding pill so edge, pill, and follower never part.
   useLayoutEffect(() => {
-    if (outlineRef.current) outlineRef.current.style.transform = `translateX(${slideTo.left}px)`
+    const x = `translateX(${slideTo.left}px)`
+    if (outlineRef.current) outlineRef.current.style.transform = x
+    if (followerRef.current) followerRef.current.style.transform = x
   }, [slideTo])
 
-  return { tab, open, tabRef, outlineRef }
+  return { tab, open, tabRef, outlineRef, followerRef }
 }

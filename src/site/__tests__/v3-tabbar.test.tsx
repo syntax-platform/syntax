@@ -15,7 +15,7 @@ function wrap(node: React.ReactNode) {
   )
 }
 
-describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Others bubble', () => {
+describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Installed capsule', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
@@ -32,7 +32,7 @@ describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Others bub
     resetAccountStoreForTest()
   })
 
-  it('shows Home and Library with no Others bubble in On My Own mode', () => {
+  it('shows Home and Library with no Installed capsule in On My Own mode', () => {
     resetStudentStoreForTest({ onboardingDone: true, mode: 'solo', joinedSchoolIds: [] })
     const loc = memoryLocation({ path: '/' })
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
@@ -40,10 +40,10 @@ describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Others bub
     const bar = screen.getByTestId('desktop-bar')
     expect(within(bar).getByRole('link', { name: 'Home' })).toBeTruthy()
     expect(within(bar).getByRole('link', { name: 'Library' })).toBeTruthy()
-    expect(within(bar).queryByTestId('others-bubble')).toBeNull()
+    expect(within(bar).queryByTestId('installed-bubble')).toBeNull()
   })
 
-  it('shows Home, each joined school tab, and the Others bubble in With My School mode', () => {
+  it('shows Home, each joined school tab, and the Installed capsule in With My School mode', () => {
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
@@ -59,11 +59,47 @@ describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Others bub
     expect(within(bar).getByRole('link', { name: 'Example Tutoring' })).toBeTruthy()
     expect(within(bar).queryByRole('link', { name: 'Library' })).toBeNull()
 
-    const bubble = within(bar).getByTestId('others-bubble')
-    expect(bubble.textContent).toBe('Others')
+    const installed = within(bar).getByTestId('installed-bubble')
+    expect(installed.textContent).toBe('Installed')
 
-    // Pressing Others marks the bubble active and opens Others
-    fireEvent.click(bubble)
-    expect(bubble.getAttribute('data-active')).toBe('true')
+    // Pressing Installed marks Installed active and opens the Installed page
+    fireEvent.click(installed)
+    expect(installed.getAttribute('data-active')).toBe('true')
+  })
+
+  it('pops out the lesson tab behind Installed when opening a lesson from Installed', () => {
+    resetStudentStoreForTest({
+      onboardingDone: true,
+      mode: 'school',
+      joinedSchoolIds: ['study-academy'],
+      joinedClassIds: ['ea-math-10'],
+    })
+    const loc = memoryLocation({ path: '/installed' })
+    render(
+      wrap(
+        <SiteApp
+          channelOverride="dev"
+          routerHook={loc.hook}
+          samplesOverride={true}
+          preloadLibraryOnIdle={false}
+        />,
+      ),
+    )
+
+    const bar = screen.getByTestId('desktop-bar')
+    const installed = within(bar).getByTestId('installed-bubble')
+    expect(installed.getAttribute('data-active')).toBe('true')
+
+    // Open a lesson from Installed
+    const cards = screen.getAllByTestId('library-course-card')
+    fireEvent.click(cards[0]!)
+
+    // Installed slides behind while the popped-out lesson tab lives in Installed's capsule
+    expect(within(bar).getByTestId('installed-course-tab')).toBeTruthy()
+    expect(within(bar).getByTestId('installed-bubble').getAttribute('data-behind')).toBe('true')
+
+    // Navigating back to Home retracts Installed's pop-out tab cleanly
+    fireEvent.click(within(bar).getByRole('link', { name: 'Home' }))
+    expect(within(bar).getByRole('link', { name: 'Home' }).getAttribute('data-active')).toBe('true')
   })
 })

@@ -329,6 +329,7 @@
    slides when the course tab comes and goes (useCourseTab). The outline has a
    left end that stays and a right end that slides. */
 .sx-desk-main-nav-group {
+  --tab-move: 320ms cubic-bezier(0.32, 0.72, 0, 1);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -340,58 +341,42 @@
   margin-right: 6px;
 }
 
-/* The small round Others bubble beside the tabs (EXPERIENCE.md section 2). */
-.sx-others-bubble {
+/* Glides in 1:1 GPU lockstep with the main capsule's expanding/retracting pop-out tab. */
+.sx-installed-follower {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 2px solid var(--sx-tile-line);
-  background: var(--sx-tile-face);
+  flex-shrink: 0;
+  transition: transform var(--tab-move);
+  will-change: transform;
+}
+
+.sx-installed-capsule .sx-installed-tab[data-behind='true'] {
   color: var(--sx-ink-muted);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow: 0 3px 0 var(--sx-tile-side);
-  transition:
-    transform 160ms cubic-bezier(0.2, 1.4, 0.36, 1),
-    box-shadow 160ms cubic-bezier(0.2, 1.4, 0.36, 1),
-    background-color 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease;
+  opacity: 0.78;
 }
 
 @media (hover: hover) {
-  .sx-others-bubble:hover {
+  .sx-installed-capsule .sx-installed-tab[data-behind='true']:hover {
     color: var(--sx-ink);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 0 var(--sx-tile-side);
+    opacity: 1;
   }
 }
 
-.sx-others-bubble:active {
-  transform: translateY(3px);
-  box-shadow: 0 0 0 var(--sx-tile-side);
+.sx-main-pill-fade {
+  animation: sx-pill-in 150ms var(--sx-ease-out) backwards;
 }
 
-.sx-others-bubble[data-active='true'] {
-  background: var(--sx-key-face);
-  border-color: var(--sx-key-face);
-  color: var(--sx-key-ink);
-  box-shadow: 0 3px 0 var(--sx-key-side);
-}
-
-.sx-others-bubble:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+@keyframes sx-pill-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .sx-capsule.sx-main-capsule {
-  /* The outline, the pill and the words move on one clock, so they never part. */
-  --tab-move: 340ms cubic-bezier(0.32, 0.72, 0, 1);
+  /* The outline, the pill, the words, and the Installed follower move on one clock so they never part. */
   padding: 4px;
   border: 0;
   background: transparent;
@@ -470,8 +455,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-desk-nav-stage,
+  .sx-installed-follower,
   .sx-main-capsule-edge,
   .sx-main-capsule .sx-capsule-pill,
+  .sx-main-pill-fade,
   .sx-tab-item-course,
   .sx-tab-item-course > .sx-capsule-label {
     animation: none;

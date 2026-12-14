@@ -1,6 +1,8 @@
 /* ==========================================================================
-   Syntax v3 School Tab, Pockets, Card Carousel & Inside a Class
-   (EXPERIENCE.md section 5, commit 21bd1886)
+   Syntax v3 School Tab & Inside a Class
+   Google Classroom-inspired 3D class tiles (PressFace), Stream posts with
+   teacher avatars and 3D lesson attachments, structured Classwork list with
+   topic filtering and Archived Work dropdown.
    ========================================================================== */
 
 .sx-school-page,
@@ -20,25 +22,40 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 12px 0;
+  padding: 10px 0 12px;
   background: var(--sx-bg);
 }
 
 .sx-school-identity {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
+  min-width: 0;
+}
+
+.sx-school-identity-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   min-width: 0;
 }
 
 .sx-school-title {
   margin: 0;
-  font-size: clamp(22px, 2.6vw, 30px);
+  font-size: clamp(22px, 2.4vw, 28px);
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.03em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sx-school-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--sx-ink-muted);
+  font-weight: 500;
 }
 
 .sx-school-bar-actions {
@@ -54,18 +71,315 @@
   }
 }
 
-/* --- Class shelves: the class, its teacher and its courses as tiles --- */
-.sx-school-class-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* ==========================================================================
+   Google Classroom-Style 3D Class Tiles Grid
+   ========================================================================== */
+.sx-class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(308px, 1fr));
+  gap: 22px;
+  padding-bottom: 6px;
+}
+
+.sx-cls-tile-wrap {
+  position: relative;
+  display: grid;
   min-width: 0;
 }
 
+.sx-cls-tile {
+  --press-face: var(--sx-tile-face);
+  --press-side: var(--sx-tile-side);
+  --press-shade: 0.35;
+  --press-lit: 0.45;
+  --press-name-rest: #ffffff;
+  --press-name-glint: #ffffff;
+  border-radius: 22px;
+  min-width: 0;
+}
+
+.sx-cls-tile > .sx-press-face {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 22px;
+  background: var(--sx-tile-face);
+  min-height: 242px;
+}
+
+.sx-cls-banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 16px 52px 18px 18px;
+  min-height: 112px;
+  color: #ffffff;
+  background:
+    radial-gradient(95% 110% at 88% 12%, color-mix(in oklab, var(--course-l) 82%, #ffffff), color-mix(in oklab, var(--course-l) 90%, #000000));
+}
+
+:root[data-theme='dark'] .sx-cls-banner {
+  background:
+    radial-gradient(95% 110% at 88% 12%, color-mix(in oklab, var(--course-l) 58%, #0c0e14), color-mix(in oklab, var(--course-l) 44%, #0b0d12));
+}
+
+.sx-cls-banner-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sx-cls-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.24);
+  font-family: var(--sx-font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.sx-cls-standing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #ffffff;
+}
+
+.sx-cls-pin-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.sx-cls-name {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.sx-cls-grade {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Google Classroom-style teacher portrait overlapping the banner/body seam */
+.sx-cls-avatar-ring {
+  position: absolute;
+  top: 84px;
+  right: 16px;
+  z-index: 3;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--sx-tile-face);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+.sx-cls-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px 16px;
+  color: var(--sx-ink);
+}
+
+.sx-cls-teacher-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 68px;
+}
+
+.sx-cls-teacher-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+.sx-cls-creator-sub {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-cls-stream-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 6px;
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-cls-stream-when {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-cls-stream-snippet {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--sx-ink-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.sx-cls-stream-empty {
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--sx-border);
+  font-size: 13.5px;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-cls-foot {
+  margin-top: auto;
+  padding-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sx-cls-progress-pill {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-cls-update-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sx-accent);
+}
+
+.sx-cls-update-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+}
+
+.sx-cls-menu-host {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+}
+
+.sx-cls-more-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.22);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.sx-cls-more-btn:hover {
+  background: rgba(0, 0, 0, 0.36);
+}
+
+.sx-school-empty {
+  padding: 44px 24px;
+  border-radius: 22px;
+  border: 2px dashed var(--sx-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.sx-school-empty h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.sx-school-empty p {
+  margin: 0 0 6px;
+  color: var(--sx-ink-muted);
+  max-width: 38ch;
+}
+
+/* --- Past Classes collapsible dropdown --- */
+.sx-past-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.sx-past-toggle {
+  width: fit-content;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  padding: 9px 16px !important;
+  color: var(--sx-ink-muted) !important;
+}
+
+.sx-past-toggle-label {
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-past-toggle-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sx-tint-2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+}
+
+.sx-past-chevron {
+  transition: transform 200ms var(--sx-ease-out);
+}
+
+.sx-past-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.sx-past-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
 .sx-class-swatch {
-  width: 8px;
+  width: 6px;
   align-self: stretch;
-  min-height: 40px;
+  min-height: 36px;
   border-radius: 999px;
   background: var(--cls-light, var(--sx-accent));
   flex: none;
@@ -75,57 +389,6 @@
   background: var(--cls-dark, var(--sx-accent));
 }
 
-.sx-school-class-copy {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.sx-school-class .sx-shelf-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-wrap: anywhere;
-}
-
-.sx-school-class-pin {
-  flex: none;
-  color: var(--sx-ink-muted);
-}
-
-.sx-school-class-teacher {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  color: var(--sx-ink-muted);
-}
-
-.sx-school-class-empty {
-  margin: 0;
-  color: var(--sx-ink-muted);
-  font-size: 14px;
-}
-
-.sx-school-empty {
-  padding: 40px 20px;
-  border-radius: 22px;
-  border: 2px dashed var(--sx-border);
-  text-align: center;
-}
-
-.sx-school-empty h2 {
-  margin: 0 0 6px;
-  font-size: 20px;
-}
-
-.sx-school-empty p {
-  margin: 0;
-  color: var(--sx-ink-muted);
-}
-
-/* --- Past Classes shelf --- */
 .sx-past-class-row {
   justify-content: flex-start !important;
   text-align: left !important;
@@ -142,8 +405,18 @@
 }
 
 .sx-past-class-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 15px;
   font-weight: 700;
+}
+
+.sx-past-class-code {
+  font-family: var(--sx-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sx-ink-subtle);
 }
 
 .sx-past-class-meta {
@@ -152,7 +425,7 @@
 }
 
 /* ==========================================================================
-   Inside a Class (Section 5.2)
+   Inside a Class: Hero Banner, Stream Posts & Classwork List
    ========================================================================== */
 .sx-class-header {
   position: sticky;
@@ -164,14 +437,16 @@
   gap: 16px;
   padding: 16px 20px;
   border-radius: 22px;
-  background: color-mix(in oklab, var(--class-l) 86%, #000000);
+  background:
+    radial-gradient(90% 130% at 92% 10%, color-mix(in oklab, var(--class-l) 80%, #ffffff), color-mix(in oklab, var(--class-l) 88%, #000000));
   color: #ffffff;
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--class-l) 46%, #000000);
+  box-shadow: 0 5px 0 color-mix(in oklab, var(--class-l) 46%, #000000);
 }
 
 :root[data-theme='dark'] .sx-class-header {
-  background: color-mix(in oklab, var(--class-l) 52%, #0c0e14);
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--class-l) 26%, #050608);
+  background:
+    radial-gradient(90% 130% at 92% 10%, color-mix(in oklab, var(--class-l) 58%, #0c0e14), color-mix(in oklab, var(--class-l) 46%, #0b0d12));
+  box-shadow: 0 5px 0 color-mix(in oklab, var(--class-l) 26%, #050608);
 }
 
 .sx-class-header-left {
@@ -201,7 +476,7 @@
 .sx-class-header-meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -221,12 +496,22 @@
   letter-spacing: -0.025em;
 }
 
+.sx-class-code-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.24);
+  font-family: var(--sx-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 .sx-class-standing-btn {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 0;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
   display: inline-grid;
   place-items: center;
@@ -236,7 +521,7 @@
 .sx-class-standing-pop {
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.5);
   font-size: 12px;
   font-weight: 600;
 }
@@ -245,7 +530,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   font-size: 14px;
   font-weight: 600;
 }
@@ -253,12 +538,28 @@
 .sx-class-teacher-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+}
+
+.sx-class-grade-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.sx-class-grade-label {
+  opacity: 0.9;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .sx-class-creator {
-  opacity: 0.85;
+  opacity: 0.88;
   font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .sx-class-header-actions {
@@ -285,64 +586,6 @@
   justify-content: center;
 }
 
-.sx-classwork {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-
-/* Large Next Up 3D button */
-.sx-class-next-up {
-  width: 100%;
-  justify-content: flex-start !important;
-  text-align: left !important;
-  padding: 16px 20px !important;
-  gap: 18px !important;
-  border-radius: 22px !important;
-  --choice-depth: 5px;
-}
-
-.sx-class-next-thumb {
-  width: 78px;
-  height: 58px;
-  border-radius: 12px;
-  overflow: hidden;
-  flex: none;
-  border: 1.5px solid var(--sx-border);
-}
-
-.sx-class-next-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sx-class-next-kicker {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--sx-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.sx-class-next-title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.sx-class-next-meta {
-  font-size: 14px;
-  color: var(--sx-ink-muted);
-}
-
-.sx-class-next-go {
-  flex: none;
-  color: var(--sx-ink-muted);
-}
-
 .sx-course-pixel-canvas {
   width: 100%;
   height: 100%;
@@ -351,32 +594,295 @@
   image-rendering: pixelated;
 }
 
-/* Stream */
-.sx-class-stream {
-  list-style: none;
+/* --- Stream Posts (Google Classroom-inspired teacher posts with 3D attachments) --- */
+.sx-stream-feed {
+  width: min(760px, 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sx-stream-post {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: 22px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-tile-face);
+}
+
+.sx-stream-post-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sx-stream-post-author-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sx-stream-post-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+.sx-stream-author-badge {
+  color: var(--sx-accent);
+}
+
+.sx-stream-post-when {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-stream-post-body {
   margin: 0;
-  padding: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--sx-ink);
+}
+
+.sx-stream-attachments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.sx-stream-attachment {
+  width: 100%;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 10px 14px 10px 10px !important;
+  gap: 12px !important;
+  border-radius: 16px !important;
+}
+
+.sx-stream-attachment.is-completed {
+  --choice-face: var(--sx-tint-1);
+}
+
+.sx-stream-att-thumb {
+  width: 56px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex: none;
+  border: 1.5px solid var(--sx-border);
+}
+
+.sx-stream-att-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-stream-att-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sx-ink);
+}
+
+.sx-stream-att-meta {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-stream-att-go {
+  flex: none;
+  color: var(--sx-ink-muted);
+}
+
+/* --- Classwork (Google Classroom-inspired topic list, NOT shelves) --- */
+.sx-classwork {
+  width: min(820px, 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.sx-cw-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sx-cw-topic-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-cw-hide-done {
+  margin-left: auto;
+}
+
+.sx-cw-topics {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.sx-cw-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sx-cw-topic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--class-l, var(--sx-accent));
+}
+
+.sx-cw-topic-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.sx-cw-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.sx-stream-row {
+.sx-cw-row {
   width: 100%;
-  justify-content: space-between !important;
+  justify-content: flex-start !important;
   text-align: left !important;
-  padding: 14px 18px !important;
+  padding: 12px 16px 12px 12px !important;
+  gap: 14px !important;
+  border-radius: 16px !important;
 }
 
-.sx-stream-text {
-  font-size: 15px;
-  font-weight: 600;
+.sx-cw-row.is-completed {
+  --choice-face: var(--sx-tint-1);
 }
 
-.sx-stream-when {
+.sx-cw-row.is-archived {
+  opacity: 0.85;
+}
+
+.sx-cw-thumb {
+  width: 54px;
+  height: 42px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex: none;
+  border: 1.5px solid var(--sx-border);
+}
+
+.sx-cw-row-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-cw-row-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sx-ink);
+}
+
+.sx-cw-row-meta {
   font-size: 13px;
   color: var(--sx-ink-muted);
-  white-space: nowrap;
+}
+
+.sx-cw-row-go {
+  flex: none;
+  color: var(--sx-ink-muted);
+}
+
+.sx-cw-done-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sx-right-tint);
+  color: var(--sx-right-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  flex: none;
+}
+
+.sx-cw-archived-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--sx-tint-2);
+  color: var(--sx-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+
+.sx-cw-empty {
+  padding: 36px 20px;
+  border-radius: 20px;
+  border: 2px dashed var(--sx-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--sx-ink-muted);
+}
+
+/* Archived Work dropdown at bottom */
+.sx-cw-archive {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-cw-archive-toggle {
+  width: 100%;
+  justify-content: flex-start !important;
+  padding: 11px 16px !important;
+  gap: 10px !important;
+  color: var(--sx-ink-muted) !important;
+}
+
+.sx-cw-archive-label {
+  font-weight: 650;
+  color: var(--sx-ink);
+}
+
+.sx-cw-archive-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sx-tint-2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+  margin-right: auto;
 }
 
 /* --- Add Class & Edit Class Sheets --- */
@@ -445,17 +951,12 @@
 @media (max-width: 639px) {
   .sx-school-bar,
   .sx-class-header {
-    top: 56px;
+    top: var(--sx-phone-bar-height);
   }
 
-  .sx-school-pockets-grid {
+  .sx-class-grid {
     grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
-  }
-
-  .sx-v3-pocket {
-    max-width: 340px;
-    margin: 0 auto;
+    gap: 16px;
   }
 
   .sx-class-header {
@@ -469,7 +970,22 @@
     justify-content: flex-end;
   }
 
-  .sx-class-next-up {
-    padding: 14px !important;
+  .sx-stream-post {
+    padding: 16px;
+  }
+
+  .sx-stream-attachments {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-cw-hide-done {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-past-chevron,
+  .sx-cls-more-btn {
+    transition: none !important;
   }
 }

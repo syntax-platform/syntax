@@ -76,8 +76,8 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
   const { courses: siteCourses } = useSiteCourses({ samples: samplesOverride })
-  const isOthers = location.split('?')[0] === '/others'
-  const base = isOthers ? '/others' : '/library'
+  const isOthers = location.split('?')[0] === '/installed' || location.split('?')[0] === '/others'
+  const base = isOthers ? '/installed' : '/library'
 
   const [view, setView] = useState<OthersView>('installed')
   const [query, setQuery] = useState(searchValue)
@@ -188,7 +188,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   return (
     <div className="sx-v3-lib" data-testid="page-library" data-place={isOthers ? 'others' : 'library'}>
       <header className="sx-v3-lib-bar">
-        <h1 className="sx-v3-lib-title">{isOthers ? 'Others' : 'Library'}</h1>
+        <h1 className="sx-v3-lib-title">{isOthers ? 'Installed' : 'Library'}</h1>
 
         <div className="sx-v3-lib-center">
           {isOthers && (
