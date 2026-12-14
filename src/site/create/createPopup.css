@@ -1,0 +1,314 @@
+/* Create's two-page pop-up (EXPERIENCE.md section 8). Both pages are the same size. */
+.sx-cp {
+  --cp-height: clamp(360px, 52dvh, 440px);
+  width: min(520px, 100%);
+  min-width: min(440px, 100%);
+  margin-inline: auto;
+}
+
+.sx-cp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: var(--cp-height);
+}
+
+.sx-cp-foot {
+  margin-top: auto;
+}
+
+.sx-cp-line {
+  margin: 0;
+  text-align: center;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  text-wrap: balance;
+}
+
+.sx-cp-topic {
+  margin: 0;
+  text-align: center;
+  color: var(--sx-ink-muted);
+}
+
+/* The moving picture: a course sheet being written, checked and published. */
+.sx-cp-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 190px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 60%),
+    color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
+  overflow: hidden;
+}
+
+.sx-cp-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 210px;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 16px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
+  animation: sx-cp-lift 7.2s ease-in-out infinite;
+}
+
+.sx-cp-sheet-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-cp-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--sx-accent);
+}
+
+.sx-cp-title-bar {
+  height: 10px;
+  width: 96px;
+  border-radius: 5px;
+  background: var(--sx-ink);
+  opacity: 0.85;
+}
+
+.sx-cp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-cp-row-line {
+  height: 8px;
+  flex: 1;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--sx-ink) 28%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: sx-cp-write 7.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: calc(var(--i) * 0.45s);
+}
+
+.sx-cp-row-check {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sx-success, #1f9d55);
+  color: #fff;
+  transform: scale(0);
+  animation: sx-cp-check 7.2s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  animation-delay: calc(1.6s + var(--i) * 0.35s);
+}
+
+.sx-cp-publish {
+  align-self: flex-end;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  font-size: 12px;
+  font-weight: 650;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: sx-cp-publish 7.2s ease-out infinite;
+}
+
+.sx-cp-cursor {
+  position: absolute;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--sx-accent);
+  left: calc(50% - 60px);
+  top: calc(50% - 22px);
+  animation: sx-cp-cursor 7.2s steps(1) infinite, sx-cp-blink 0.8s steps(1) infinite;
+}
+
+.sx-cp-beats {
+  position: absolute;
+  inset: auto 12px 10px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-cp-beats span {
+  opacity: 0.35;
+  animation: sx-cp-beat 7.2s linear infinite;
+}
+
+.sx-cp-beats span:nth-child(2) { animation-delay: 1.8s; }
+.sx-cp-beats span:nth-child(3) { animation-delay: 3.6s; }
+
+@keyframes sx-cp-write {
+  0%, 4% { transform: scaleX(0); }
+  18%, 88% { transform: scaleX(1); }
+  96%, 100% { transform: scaleX(0); }
+}
+
+@keyframes sx-cp-check {
+  0%, 2% { transform: scale(0); }
+  8%, 88% { transform: scale(1); }
+  94%, 100% { transform: scale(0); }
+}
+
+@keyframes sx-cp-publish {
+  0%, 52% { opacity: 0; transform: translateY(6px); }
+  58%, 88% { opacity: 1; transform: translateY(0); }
+  94%, 100% { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes sx-cp-lift {
+  0%, 56% { transform: translateY(0); box-shadow: 0 5px 0 var(--sx-tile-side); }
+  64%, 86% { transform: translateY(-8px); box-shadow: 0 13px 0 var(--sx-tile-side); }
+  96%, 100% { transform: translateY(0); box-shadow: 0 5px 0 var(--sx-tile-side); }
+}
+
+@keyframes sx-cp-cursor {
+  0% { transform: translate(0, 0); }
+  8% { transform: translate(40px, 18px); }
+  14% { transform: translate(90px, 36px); }
+  22% { transform: translate(110px, 54px); opacity: 1; }
+  30%, 100% { opacity: 0; }
+}
+
+@keyframes sx-cp-blink {
+  50% { visibility: hidden; }
+}
+
+@keyframes sx-cp-beat {
+  0%, 2% { opacity: 0.35; color: inherit; }
+  6%, 24% { opacity: 1; color: var(--sx-ink); }
+  30%, 100% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-cp-sheet,
+  .sx-cp-row-line,
+  .sx-cp-row-check,
+  .sx-cp-publish,
+  .sx-cp-cursor,
+  .sx-cp-beats span {
+    animation-duration: 14s;
+  }
+}
+
+/* Page 2: the AIs as 3D buttons. */
+.sx-cp-ais {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-cp-ai.sx-key-choice {
+  flex-direction: column;
+  width: 100%;
+  min-height: 104px;
+  gap: 8px;
+  padding: 14px 8px;
+}
+
+.sx-cp-ai[aria-pressed='true'] {
+  --choice-line: var(--sx-accent);
+  --choice-side: color-mix(in srgb, var(--sx-accent) 70%, #000);
+  transform: translateY(2px);
+}
+
+.sx-cp-ai-name {
+  font-weight: 650;
+}
+
+.sx-cp-step-slot {
+  min-height: 0;
+}
+
+.sx-cp-hint {
+  margin: 4px 0 0;
+  text-align: center;
+  color: var(--sx-ink-muted);
+}
+
+.sx-cp-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--sx-accent) 7%, transparent);
+  animation: sx-cp-step-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sx-cp-step-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.sx-cp-step-words,
+.sx-cp-step-rules {
+  margin: 0;
+  line-height: var(--sx-leading-body);
+}
+
+.sx-cp-step-rules {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-cp-step-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* The full-width bar: Back, then a raised labelled strip that is not a button. */
+.sx-cp-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.sx-cp-bar > .sx-key {
+  flex: none;
+}
+
+.sx-cp-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  margin-bottom: 4px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 16px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 4px 0 var(--sx-tile-side);
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+  cursor: default;
+  user-select: none;
+}
+
+@media (max-width: 479px) {
+  .sx-cp {
+    --cp-height: clamp(380px, 60dvh, 460px);
+  }
+
+  .sx-cp-ai.sx-key-choice {
+    min-height: 92px;
+  }
+}
