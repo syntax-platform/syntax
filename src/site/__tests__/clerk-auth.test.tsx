@@ -75,6 +75,7 @@ import {
 } from '../courses'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
 import { SiteApp } from './site-app-warm'
+import { switchDevState } from './dev-states-util'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -150,7 +151,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     expect(warnings).toHaveLength(1)
   })
 
-  it('passes shared theme tokens and recovery copy into Clerk while keeping the sign-in action', () => {
+  it('passes shared theme tokens and recovery copy into Clerk while keeping the sign-in action', async () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
@@ -209,8 +210,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     expect(lastForm[1]).toMatchObject({ routing: 'hash', fallbackRedirectUrl: expect.stringMatching(/#\/$/) })
     // Open the Demo is removed from the sign-in screen; on Dev the States panel opens any demo state.
     expect(screen.queryByTestId('welcome-demo')).toBeNull()
-    fireEvent.click(screen.getByTestId('dev-states-trigger'))
-    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
+    await switchDevState('home-with-lessons')
     expect(isDemoActive()).toBe(true)
     expect(screen.queryByTestId('welcome')).toBeNull()
     expect(screen.getByTestId('desktop-bar')).toBeTruthy()
