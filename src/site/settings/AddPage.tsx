@@ -49,7 +49,7 @@ type AddKindFilter = 'all' | 'course' | 'tool'
 
 const KIND_FILTER_CHOICES: readonly CapsuleChoice<AddKindFilter>[] = [
   { value: 'all', label: 'All' },
-  { value: 'course', label: 'Courses' },
+  { value: 'course', label: 'Lessons' },
   { value: 'tool', label: 'Tools' },
 ]
 

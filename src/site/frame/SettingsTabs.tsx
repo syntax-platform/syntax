@@ -8,7 +8,7 @@ import { useStudentState } from '../v3/studentStore'
 const ALL_SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string; path: string; school?: true }> = [
   { id: 'general', label: 'General', path: '/settings' },
   { id: 'classes', label: 'Classes', path: '/settings/classes', school: true },
-  { id: 'courses', label: 'Courses', path: '/settings/courses' },
+  { id: 'courses', label: 'Installed', path: '/settings/courses' },
 ]
 
 export function SettingsTabs({ active, onNavigate }: {

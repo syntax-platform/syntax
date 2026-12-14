@@ -1,25 +1,28 @@
 /* ==========================================================================
-   Miniature UI previews for With My School and On My Own modes
+   Structured miniature UI previews for With My School and On My Own modes
    (EXPERIENCE.md sections 2, 4.1, 9.2). Transform and opacity only (N41).
    ========================================================================== */
 
 .sx-mode-prev {
   width: 100%;
-  padding: 12px;
+  min-height: 174px;
+  padding: 14px;
   border-radius: 14px;
   background: var(--sx-tint-1);
   border: 1.5px solid var(--sx-border);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+  gap: 11px;
   overflow: hidden;
   text-align: left;
   box-sizing: border-box;
 }
 
 .sx-mode-prev.is-compact {
-  padding: 10px;
-  gap: 8px;
+  min-height: 158px;
+  padding: 11px;
+  gap: 9px;
 }
 
 .sx-mp-bar {
@@ -69,34 +72,34 @@
   font-weight: 650;
   color: var(--sx-ink-muted);
   background: var(--sx-bg);
-  animation: sx-mp-float 3.8s ease-in-out infinite;
+  animation: sx-mp-float 4s ease-in-out infinite;
 }
 
-/* School preview: two clean class shelf rows matching the v3 School tab */
+/* --- With My School: structured class rows with miniature lesson tiles --- */
 .sx-mp-classes {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .sx-mp-class-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 7px 9px;
-  border-radius: 11px;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
   border: 1.5px solid var(--sx-border);
   background: var(--sx-bg);
   min-width: 0;
 }
 
 .sx-mp-class-row.is-blue {
-  border-left: 4px solid #2563eb;
+  border-left: 3.5px solid #2563eb;
 }
 
 .sx-mp-class-row.is-orange {
-  border-left: 4px solid #ea580c;
+  border-left: 3.5px solid #ea580c;
 }
 
 :root[data-theme='dark'] .sx-mp-class-row.is-blue {
@@ -107,10 +110,10 @@
   border-left-color: #fb923c;
 }
 
-.sx-mp-class-meta {
+.sx-mp-class-head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -138,37 +141,56 @@
   white-space: nowrap;
 }
 
-.sx-mp-class-tiles {
+.sx-mp-mini-shelf {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex: none;
 }
 
-.sx-mp-mini-tile {
-  display: block;
-  width: 24px;
-  height: 20px;
-  border-radius: 6px;
-  animation: sx-mp-float 3.6s ease-in-out infinite;
+.sx-mp-lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 34px;
+  padding: 3px;
+  border-radius: 7px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-tile-face);
+  box-shadow: 0 2px 0 var(--sx-tile-side);
+  animation: sx-mp-float 3.8s ease-in-out infinite;
 }
 
-.sx-mp-mini-tile.is-blue { background: #3b82f6; box-shadow: 0 2px 0 #1d4ed8; animation-delay: 0s; }
-.sx-mp-mini-tile.is-sky { background: #0ea5e9; box-shadow: 0 2px 0 #0369a1; animation-delay: 0.35s; }
-.sx-mp-mini-tile.is-orange { background: #f97316; box-shadow: 0 2px 0 #c2410c; animation-delay: 0.2s; }
-.sx-mp-mini-tile.is-teal { background: #14b8a6; box-shadow: 0 2px 0 #0f766e; animation-delay: 0.55s; }
+.sx-mp-lesson-band {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--mp-hue, var(--sx-accent));
+}
 
-/* Solo preview: Library shelves with raised 3D lesson tiles */
+.sx-mp-lesson-line {
+  display: block;
+  height: 3px;
+  width: 82%;
+  border-radius: 2px;
+  background: var(--sx-tint-3);
+}
+
+.sx-mp-lesson-line.is-short {
+  width: 58%;
+}
+
+/* --- On My Own: structured miniature Library cards --- */
 .sx-mp-shelves {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 }
 
 .sx-mp-shelf {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .sx-mp-shelf-label {
@@ -179,23 +201,63 @@
 
 .sx-mp-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
 }
 
-.sx-mp-tile {
+.sx-mp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 9px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-bg);
+  box-shadow: 0 2px 0 var(--sx-tile-side);
+  animation: sx-mp-float 3.8s ease-in-out infinite;
+}
+
+.sx-mp-card-art {
   display: block;
-  height: 24px;
-  border-radius: 7px;
-  animation: sx-mp-float 3.6s ease-in-out infinite;
+  height: 16px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--mp-hue, var(--sx-accent)) 22%, var(--sx-tint-1));
+  border-left: 4px solid var(--mp-hue, var(--sx-accent));
 }
 
-.sx-mp-tile.is-blue { background: #3b82f6; box-shadow: 0 2.5px 0 #1d4ed8; animation-delay: 0s; }
-.sx-mp-tile.is-rose { background: #f43f5e; box-shadow: 0 2.5px 0 #be123c; animation-delay: 0.35s; }
-.sx-mp-tile.is-sky { background: #0ea5e9; box-shadow: 0 2.5px 0 #0369a1; animation-delay: 0.7s; }
-.sx-mp-tile.is-orange { background: #f97316; box-shadow: 0 2.5px 0 #c2410c; animation-delay: 0.2s; }
-.sx-mp-tile.is-teal { background: #14b8a6; box-shadow: 0 2.5px 0 #0f766e; animation-delay: 0.55s; }
-.sx-mp-tile.is-emerald { background: #10b981; box-shadow: 0 2.5px 0 #047857; animation-delay: 0.9s; }
+.sx-mp-card-bar {
+  display: block;
+  height: 4px;
+  width: 74%;
+  border-radius: 2px;
+  background: var(--sx-tint-3);
+}
+
+.sx-mp-card-bar.is-short {
+  width: 52%;
+}
+
+.sx-mp-lesson.is-blue,
+.sx-mp-card.is-blue { --mp-hue: #2563eb; animation-delay: 0s; }
+.sx-mp-lesson.is-sky,
+.sx-mp-card.is-sky { --mp-hue: #0284c7; animation-delay: 0.35s; }
+.sx-mp-card.is-rose { --mp-hue: #e11d48; animation-delay: 0.18s; }
+.sx-mp-lesson.is-orange,
+.sx-mp-card.is-orange { --mp-hue: #ea580c; animation-delay: 0.22s; }
+.sx-mp-lesson.is-teal,
+.sx-mp-card.is-teal { --mp-hue: #0d9488; animation-delay: 0.5s; }
+.sx-mp-card.is-emerald { --mp-hue: #059669; animation-delay: 0.72s; }
+
+:root[data-theme='dark'] .sx-mp-lesson.is-blue,
+:root[data-theme='dark'] .sx-mp-card.is-blue { --mp-hue: #60a5fa; }
+:root[data-theme='dark'] .sx-mp-lesson.is-sky,
+:root[data-theme='dark'] .sx-mp-card.is-sky { --mp-hue: #38bdf8; }
+:root[data-theme='dark'] .sx-mp-card.is-rose { --mp-hue: #fb7185; }
+:root[data-theme='dark'] .sx-mp-lesson.is-orange,
+:root[data-theme='dark'] .sx-mp-card.is-orange { --mp-hue: #fb923c; }
+:root[data-theme='dark'] .sx-mp-lesson.is-teal,
+:root[data-theme='dark'] .sx-mp-card.is-teal { --mp-hue: #2dd4bf; }
+:root[data-theme='dark'] .sx-mp-card.is-emerald { --mp-hue: #34d399; }
 
 @keyframes sx-mp-float {
   0%, 100% { transform: translateY(0); }
@@ -204,8 +266,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-mp-bubble,
-  .sx-mp-mini-tile,
-  .sx-mp-tile {
+  .sx-mp-lesson,
+  .sx-mp-card {
     animation: none;
   }
 }

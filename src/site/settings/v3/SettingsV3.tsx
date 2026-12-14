@@ -1,27 +1,19 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown,
   ArrowUp,
   BookOpen,
-  BookPlus,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Compass,
-  FolderClock,
+  GripVertical,
   Hash,
   Home,
-  Monitor,
-  Moon,
-  MousePointerClick,
   Pin,
   Plus,
-  RotateCcw,
   School,
-  Sparkles,
-  Sun,
   Users,
   Volume2,
   VolumeX,
@@ -40,6 +32,7 @@ import {
   officialCourses,
   removeSiteExtension,
   reorderInstalledCourse,
+  reorderInstalledCourseTo,
   setSiteExtensionEnabled,
   useSiteCourses,
 } from '../../courses'
@@ -90,18 +83,18 @@ export interface SettingsV3Props {
   onResetAllSettings: () => boolean | void
   onNotice?: (message: string) => void
   onNavigate: (path: string) => void
-  /** What Add a Course shows when it opens (the Add screen), and whether it is open. */
+  /** What Add Lessons shows when it opens (the Add screen), and whether it is open. */
   addSheet: ReactNode
   addOpen: boolean
   onAddOpen: (open: boolean) => void
-  /** Show the demo's sample courses, as the Library does. */
+  /** Show the demo's sample lessons, as the Library does. */
   samples?: boolean
 }
 
 const MODE_LABEL: Record<StudentMode, string> = { school: 'With My School', solo: 'On My Own' }
 const MODE_LINE: Record<StudentMode, string> = {
-  school: 'Your school tab, classes, and teachers in one place.',
-  solo: 'Home and your Library shelves at your own pace.',
+  school: 'Classes and teachers',
+  solo: 'Library at your pace',
 }
 const COLOR_LABEL: Record<ColorModePreference, string> = { system: 'Match Device', light: 'Light', dark: 'Dark' }
 const LOGO_LABEL: Record<LogoClickTarget, string> = { home: 'Home', library: 'Library' }
@@ -112,9 +105,9 @@ function showChoiceEnter(event: KeyboardEvent<HTMLButtonElement>) {
 }
 
 /**
- * Settings (EXPERIENCE.md section 9, redesigned with PR #480 Island block pieces):
- * Organized inside calm thick-tab Islands. Collapsible rows open into a crisp
- * recessed tray cleanly below the 3D row button (no negative-margin tearing or hover glitch).
+ * Settings (EXPERIENCE.md section 9, redesigned with PR #480 Island blocks):
+ * Quiet thick-tab Islands, zero decorative clutter, glitch-free collapsible 3D rows,
+ * miniature Mode previews, and drag-to-reorder Installed lessons.
  */
 export function SettingsV3(props: SettingsV3Props) {
   return (
@@ -133,14 +126,13 @@ export function SettingsV3(props: SettingsV3Props) {
 /* ------------------------------------------------------------ shared parts -- */
 
 /**
- * A raised 3D row that opens a clean recessed tray directly beneath it (never overlapping
- * with negative margins so hovering or pressing the 3D button never glitches the seam).
+ * A raised 3D row that opens a recessed tray cleanly beneath it (no negative-margin overlap).
  */
 function OpenRow({
   label,
   line,
   value,
-  icon,
+  media,
   open,
   onToggle,
   testId,
@@ -150,7 +142,7 @@ function OpenRow({
   label: string
   line?: string
   value?: string
-  icon?: ReactNode
+  media?: ReactNode
   open: boolean
   onToggle: () => void
   testId: string
@@ -171,7 +163,7 @@ function OpenRow({
         onKeyDown={showChoiceEnter}
         onClick={onToggle}
       >
-        {icon && <span className="sx-s3-row-icon" aria-hidden="true">{icon}</span>}
+        {media && <span className="sx-s3-row-media" aria-hidden="true">{media}</span>}
         <span className="sx-s3-row-words">
           <span className="sx-s3-row-label">{label}</span>
           {line && <span className="sx-s3-row-line">{line}</span>}
@@ -436,18 +428,16 @@ function GeneralSection({
             {savedNote}
           </span>
         </div>
-        <p className="sx-s3-page-sub">Every choice saves right away on this device.</p>
       </header>
 
-      {/* Block 1: Mode (redesigned spacious side-by-side 3D tiles + quick step arrows) */}
+      {/* Block 1: Learning Mode */}
       <Island className="sx-s3-island" aria-labelledby="s3-mode-heading" data-testid="settings-mode" data-mode={student.mode}>
         <IslandHeader
           title="Learning Mode"
           titleId="s3-mode-heading"
-          subtitle="Switch any time without losing your classes or lessons"
           action={
             <div className="sx-s3-mode-stepper">
-              <span className="sx-s3-mode-pill" data-testid="settings-mode-name">
+              <span className="sx-s3-mode-current" data-testid="settings-mode-name">
                 {MODE_LABEL[student.mode]}
               </span>
               <button
@@ -457,7 +447,7 @@ function GeneralSection({
                 data-testid="settings-mode-prev"
                 onClick={() => pickMode(otherMode)}
               >
-                <span><ChevronLeft size={18} strokeWidth={2.4} aria-hidden="true" /></span>
+                <span><ChevronLeft size={17} strokeWidth={2.3} aria-hidden="true" /></span>
               </button>
               <button
                 type="button"
@@ -466,7 +456,7 @@ function GeneralSection({
                 data-testid="settings-mode-next"
                 onClick={() => pickMode(otherMode)}
               >
-                <span><ChevronRight size={18} strokeWidth={2.4} aria-hidden="true" /></span>
+                <span><ChevronRight size={17} strokeWidth={2.3} aria-hidden="true" /></span>
               </button>
             </div>
           }
@@ -503,20 +493,14 @@ function GeneralSection({
         </div>
       </Island>
 
-      {/* Block 2: Appearance and Sound (glitch-free 3D rows + PR #480 ColorModeArt tiles) */}
+      {/* Block 2: Appearance and Sound */}
       <Island className="sx-s3-island" aria-labelledby="s3-appearance-heading">
-        <IslandHeader
-          title="Appearance and Sound"
-          titleId="s3-appearance-heading"
-          subtitle="Pick your look and lesson chimes"
-        />
+        <IslandHeader title="Appearance and Sound" titleId="s3-appearance-heading" />
 
         <div className="sx-s3-rows">
           <OpenRow
             label="Colour Mode"
-            line="Light, dark, or the same as your device."
             value={COLOR_LABEL[colorMode]}
-            icon={colorMode === 'dark' ? <Moon size={18} /> : colorMode === 'light' ? <Sun size={18} /> : <Monitor size={18} />}
             open={openRow === 'color'}
             onToggle={() => toggle('color')}
             testId="settings-color-mode"
@@ -536,9 +520,7 @@ function GeneralSection({
 
           <OpenRow
             label="Sound"
-            line="Short chimes when you answer during lessons."
             value={soundOn ? 'On' : 'Off'}
-            icon={soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
             open={openRow === 'sound'}
             onToggle={() => toggle('sound')}
             testId="settings-sound"
@@ -549,20 +531,19 @@ function GeneralSection({
               value={soundOn ? 'on' : 'off'}
               onChoose={choose((next: 'on' | 'off') => onChangeSound(next === 'on'), 'sound')}
               choices={[
-                { value: 'on', label: 'On', picture: <Volume2 size={28} strokeWidth={2} aria-hidden="true" /> },
-                { value: 'off', label: 'Off', picture: <VolumeX size={28} strokeWidth={2} aria-hidden="true" /> },
+                { value: 'on', label: 'On', picture: <Volume2 size={26} strokeWidth={2} aria-hidden="true" /> },
+                { value: 'off', label: 'Off', picture: <VolumeX size={26} strokeWidth={2} aria-hidden="true" /> },
               ]}
             />
           </OpenRow>
         </div>
       </Island>
 
-      {/* Block 3: Sema Studio (from PR #480: generous live preview + header Show/Hide toggle) */}
+      {/* Block 3: Sema Studio */}
       <Island className="sx-s3-island" aria-labelledby="s3-sema-heading" data-testid="settings-sema">
         <IslandHeader
           title="Sema"
           titleId="s3-sema-heading"
-          subtitle="Shows Sema on Home, Welcome, and lesson pages"
           action={
             <Choices<'on' | 'off'>
               label="Show Sema"
@@ -633,18 +614,12 @@ function GeneralSection({
 
       {/* Block 4: Getting Around */}
       <Island className="sx-s3-island" aria-labelledby="s3-nav-heading">
-        <IslandHeader
-          title="Getting Around"
-          titleId="s3-nav-heading"
-          subtitle="Where Syntax takes you first"
-        />
+        <IslandHeader title="Getting Around" titleId="s3-nav-heading" />
 
         <div className="sx-s3-rows">
           <OpenRow
             label="Where the Syntax Mark Goes"
-            line="Pressing Syntax at the top takes you here."
             value={LOGO_LABEL[prefs.logoClickTarget]}
-            icon={<MousePointerClick size={18} />}
             open={openRow === 'logo'}
             onToggle={() => toggle('logo')}
             testId="settings-logo-target"
@@ -665,9 +640,7 @@ function GeneralSection({
           {COURSE_LAYOUT_CHOICE_OPEN && (
             <OpenRow
               label="Course Layout"
-              line="How a course's lessons are laid out."
               value={layoutLabel}
-              icon={<BookPlus size={18} />}
               open={openRow === 'layout'}
               onToggle={() => toggle('layout')}
               testId="settings-course-layout"
@@ -685,8 +658,6 @@ function GeneralSection({
 
           <OpenRow
             label="Show the Welcome Again"
-            line="Walk through the first steps with Sema."
-            icon={<Compass size={18} />}
             open={false}
             onToggle={() => onNavigate('/welcome')}
             testId="settings-show-welcome"
@@ -696,13 +667,11 @@ function GeneralSection({
 
       <Slot id="settings.end@1" model={{}} className="sx-s3-slot" />
 
-      {/* Block 5: Reset (quiet last row) */}
+      {/* Block 5: Reset (always last) */}
       <Island className="sx-s3-island is-quiet" aria-label="Reset">
         <OpenRow
           label="Reset All Settings"
-          line={atDefaults ? 'Everything is as it started.' : 'Colour, sound, Sema and the rest go back to how they started.'}
           value={atDefaults ? 'Already the Defaults' : undefined}
-          icon={<RotateCcw size={18} />}
           open={openRow === 'reset'}
           onToggle={() => toggle('reset')}
           disabled={atDefaults}
@@ -710,7 +679,7 @@ function GeneralSection({
         >
           <InlineConfirm
             title="Reset All Settings?"
-            body="Your lessons and progress stay. Only these settings go back to how they started."
+            body="Your lessons and progress stay. Only these settings return to defaults."
             confirmLabel="Reset All Settings"
             cancelLabel="Keep My Settings"
             testId="settings-reset-dialog"
@@ -777,7 +746,7 @@ function ClassesSection({
       return (
         <InlineConfirm
           title={`Leave ${cls.name}?`}
-          body="It leaves your school tab. Your progress in its lessons stays."
+          body="It leaves your school tab. Your lesson progress stays."
           confirmLabel="Leave the Class"
           cancelLabel="Stay"
           testId="settings-leave-dialog"
@@ -795,7 +764,7 @@ function ClassesSection({
     return (
       <div className="sx-s3-class-panel">
         <div className="sx-s3-class-panel-meta">
-          <span className="sx-s3-code-pill">Class Code: {cls.joinCode}</span>
+          <span className="sx-s3-code-pill">{cls.joinCode}</span>
           <span className="sx-s3-standing-pill">
             {cls.standing === 'official' ? (
               <>
@@ -865,10 +834,7 @@ function ClassesSection({
   return (
     <div className="sx-s3-list" data-testid="settings-classes">
       <header className="sx-s3-page-head is-split">
-        <div>
-          <h1 className="sx-s3-page-title">Classes</h1>
-          <p className="sx-s3-page-sub">Join with a class code or browse your school.</p>
-        </div>
+        <h1 className="sx-s3-page-title">Classes</h1>
         <Key
           size="small"
           width="words"
@@ -880,12 +846,11 @@ function ClassesSection({
         </Key>
       </header>
 
-      {/* Block 1: Quick Join by Class Code (Google Classroom style) */}
+      {/* Block 1: Join by Class Code */}
       <Island className="sx-s3-island" aria-labelledby="s3-code-heading">
         <IslandHeader
           title="Join With a Class Code"
           titleId="s3-code-heading"
-          subtitle="Enter the code your teacher shared to preview and join right away"
           action={
             <Key
               size="small"
@@ -906,22 +871,13 @@ function ClassesSection({
             <input
               type="text"
               className="sx-s3-code-input"
-              placeholder="Enter Class Code (e.g. LAB-204)"
+              placeholder="Class Code (e.g. LAB-204)"
               aria-label="Join by Class Code"
               data-testid="settings-quick-code-input"
               value={quickCode}
               onChange={e => setQuickCode(e.target.value)}
             />
           </label>
-          <Key
-            size="small"
-            width="words"
-            tone="quiet"
-            data-testid="settings-quick-code-open"
-            onClick={() => openAddSheet('code', schools[0]?.id ?? null, quickCode)}
-          >
-            All Codes
-          </Key>
         </div>
 
         {quickMatch && quickMatchSchool && (() => {
@@ -970,19 +926,17 @@ function ClassesSection({
 
         {quickMiss && (
           <p className="sx-s3-line" data-testid="settings-quick-code-miss">
-            No class matches &ldquo;{quickCode.trim()}&rdquo;. Check the code with your teacher or press Browse Schools.
+            No class matches &ldquo;{quickCode.trim()}&rdquo;. Check with your teacher or press Browse Schools.
           </p>
         )}
       </Island>
 
-      {/* Block 2+: One thick-tab Island per joined school */}
+      {/* Block 2+: One Island per joined school */}
       {schools.length === 0 ? (
         <Island className="sx-s3-island" aria-label="Your Schools">
-          <IslandHeader
-            title="Your Schools"
-            subtitle="You have not joined a school yet. Enter a class code above or browse schools."
-          />
-          <div>
+          <IslandHeader title="Your Schools" />
+          <div className="sx-s3-empty">
+            <p className="sx-s3-line">Enter a class code above or browse schools to get started.</p>
             <Key size="small" width="words" onClick={() => openAddSheet('school', null)}>
               <School size={16} strokeWidth={2.2} aria-hidden="true" />
               Find Your School
@@ -992,6 +946,7 @@ function ClassesSection({
       ) : (
         schools.map(school => {
           const activeClasses = getOrderedSchoolClasses(student, school.id)
+          const schoolGrade = student.gradesBySchool[school.id]
           return (
             <Island
               key={school.id}
@@ -1006,7 +961,7 @@ function ClassesSection({
                     <span>{school.name}</span>
                   </span>
                 }
-                subtitle={`${school.town} · ${student.gradesBySchool[school.id] ?? 'Active Classes'}`}
+                subtitle={schoolGrade ? `${school.town} · ${schoolGrade}` : school.town}
                 action={
                   <Key
                     size="small"
@@ -1022,7 +977,7 @@ function ClassesSection({
 
               {activeClasses.length === 0 ? (
                 <div className="sx-s3-empty">
-                  <p className="sx-s3-line">No active classes in {school.name} yet.</p>
+                  <p className="sx-s3-line">No classes in {school.name} yet.</p>
                   <Key size="small" width="words" tone="quiet" onClick={() => openAddSheet('school', school.id)}>
                     Pick Classes
                   </Key>
@@ -1039,9 +994,9 @@ function ClassesSection({
                       <OpenRow
                         key={cls.id}
                         label={cls.name}
-                        line={`${teacher.name} · ${gradeLabel}${pinned ? ' · Pinned' : ''}`}
-                        value={pinned ? 'Pinned' : cls.joinCode}
-                        icon={
+                        line={`${teacher.name} · ${gradeLabel}`}
+                        value={pinned ? 'Pinned' : undefined}
+                        media={
                           <span className="sx-s3-class-icon" style={{ ['--cls-light' as string]: pair.light, ['--cls-dark' as string]: pair.dark }}>
                             <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={30} />
                           </span>
@@ -1061,19 +1016,11 @@ function ClassesSection({
         })
       )}
 
-      {/* Last Block: Past Classes */}
-      <Island className="sx-s3-island" aria-labelledby="s3-past-heading">
-        <IslandHeader
-          title="Past Classes"
-          titleId="s3-past-heading"
-          subtitle="Classes from earlier school years or marked no longer used"
-        />
-
+      {/* Past Classes: single quiet row without a duplicate section heading */}
+      <Island className="sx-s3-island is-quiet" aria-label="Past Classes">
         <OpenRow
           label="Past Classes"
-          line={past.length === 0 ? 'When a school year ends, its classes move here.' : 'Open any past class to review its lessons.'}
           value={past.length === 0 ? 'None' : `${past.length}`}
-          icon={<FolderClock size={18} />}
           open={openId === 'past'}
           onToggle={() => toggle('past')}
           testId="settings-past-classes"
@@ -1147,6 +1094,9 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
   const [openId, setOpenId] = useState<string | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [repaired, setRepaired] = useState<Set<string>>(() => new Set())
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null)
+
   const itemsById = useMemo(() => {
     const broken: Record<string, string> = {}
     const items = buildExtensionItems(extensions, broken).map(item => (repaired.has(item.id) ? { ...item, brokenReason: null } : item))
@@ -1234,12 +1184,18 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
     logInfo('extensions', 'extensions.reordered', 'Reordered installed lessons.', { id, delta })
   }
 
+  const dropLessonOn = (fromId: string, toId: string) => {
+    if (!fromId || fromId === toId) return
+    reorderInstalledCourseTo(installedIds, fromId, toId)
+    logInfo('extensions', 'extensions.reordered', 'Reordered installed lessons.', { fromId, toId })
+  }
+
   const getStarters = () => {
     const added = installStarterCourses()
     onNotice?.(added === 0 ? 'You already have the starter lessons' : added === 1 ? 'Added 1 starter lesson set' : `Added ${added} starter lesson sets`)
   }
 
-  const panel = (row: InstalledRowView) => {
+  const panel = (row: InstalledRowView, idx: number, total: number) => {
     if (removingId === row.id) {
       return (
         <InlineConfirm
@@ -1247,7 +1203,7 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
           body={
             row.kind === 'course'
               ? account
-                ? 'This takes these lessons out of Installed. Your progress stays saved unless you delete it in Profile. You can add them again later.'
+                ? 'This takes these lessons out of Installed. Your progress stays saved. You can add them again later.'
                 : 'Removing keeps your progress. You can add these lessons again later.'
               : 'Removing takes this tool off this device. You can add it again later.'
           }
@@ -1262,21 +1218,38 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
     const item = row.item
     return (
       <div className="sx-s3-course-panel">
-        {row.brokenReason ? (
-          <p className="sx-s3-line">{row.brokenReason}</p>
-        ) : row.kind === 'course' ? (
-          <p className="sx-s3-line">
-            {row.subject ? `${row.subject} · ` : ''}
-            {row.doneCount} of {row.totalCount} lessons done · {row.authorLabel}
-          </p>
-        ) : (
-          <p className="sx-s3-line">{row.authorLabel}</p>
-        )}
+        {row.brokenReason && <p className="sx-s3-line">{row.brokenReason}</p>}
         <div className="sx-s3-keys">
           {row.kind === 'course' && (
             <Key size="small" width="words" data-testid={`extension-course-open-${row.id}`} onClick={() => onNavigate(`/course/${encodeURIComponent(row.id)}`)}>
               Open Lessons
             </Key>
+          )}
+          {row.kind === 'course' && total > 1 && (
+            <>
+              <Key
+                size="small"
+                width="words"
+                tone="quiet"
+                disabled={idx === 0}
+                data-testid={`installed-move-up-${row.id}`}
+                onClick={() => moveLesson(row.id, -1)}
+              >
+                <ArrowUp size={15} strokeWidth={2.3} aria-hidden="true" />
+                Move Up
+              </Key>
+              <Key
+                size="small"
+                width="words"
+                tone="quiet"
+                disabled={idx === total - 1}
+                data-testid={`installed-move-down-${row.id}`}
+                onClick={() => moveLesson(row.id, 1)}
+              >
+                <ArrowDown size={15} strokeWidth={2.3} aria-hidden="true" />
+                Move Down
+              </Key>
+            </>
           )}
           {item && row.brokenReason ? (
             <Key
@@ -1306,15 +1279,16 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
   }
 
   const renderLessonRow = (row: InstalledRowView, idx: number, total: number) => {
+    const canDrag = row.kind === 'course' && total > 1
     const lineText = row.brokenReason
-      ? 'Stopped working. Open to repair.'
+      ? 'Needs repair'
       : row.kind === 'course'
-        ? `${row.subject ? `${row.subject} · ` : ''}${row.doneCount} of ${row.totalCount} Lessons Done`
+        ? `${row.doneCount} of ${row.totalCount} done`
         : row.authorLabel
 
-    const thumb =
+    const media =
       row.kind === 'course' ? (
-        <span className="sx-s3-lesson-thumb" aria-hidden="true">
+        <span className="sx-s3-lesson-thumb">
           <PixelSceneCanvas
             scene={sceneIdForCourse(row.id)}
             hue={row.hue}
@@ -1324,8 +1298,38 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
           />
         </span>
       ) : (
-        <Wrench size={18} />
+        <span className="sx-s3-tool-icon">
+          <Wrench size={18} strokeWidth={2} />
+        </span>
       )
+
+    const onDragStart = (event: DragEvent<HTMLDivElement>) => {
+      if (!canDrag) return
+      setDraggingId(row.id)
+      event.dataTransfer?.setData('text/plain', row.id)
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+    }
+
+    const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+      if (!canDrag) return
+      event.preventDefault()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+      if (dropTargetId !== row.id) setDropTargetId(row.id)
+    }
+
+    const onDrop = (event: DragEvent<HTMLDivElement>) => {
+      if (!canDrag) return
+      event.preventDefault()
+      const fromId = draggingId ?? event.dataTransfer?.getData('text/plain') ?? ''
+      setDraggingId(null)
+      setDropTargetId(null)
+      if (fromId && fromId !== row.id) dropLessonOn(fromId, row.id)
+    }
+
+    const onDragEnd = () => {
+      setDraggingId(null)
+      setDropTargetId(null)
+    }
 
     return (
       <div
@@ -1333,45 +1337,41 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
         className="sx-s3-ext"
         data-testid={`extension-row-${row.id}`}
         data-enabled={row.enabled || undefined}
+        data-dragging={draggingId === row.id ? 'true' : undefined}
+        data-drop-target={dropTargetId === row.id && draggingId !== row.id ? 'true' : undefined}
+        draggable={canDrag}
+        onDragStart={onDragStart}
+        onDragOver={onDragOver}
+        onDragLeave={() => {
+          if (dropTargetId === row.id) setDropTargetId(null)
+        }}
+        onDrop={onDrop}
+        onDragEnd={onDragEnd}
       >
         <div className="sx-s3-ext-bar">
+          {canDrag && (
+            <span
+              className="sx-s3-drag-handle"
+              aria-hidden="true"
+              title="Drag to reorder"
+              data-testid={`installed-drag-${row.id}`}
+            >
+              <GripVertical size={17} strokeWidth={2.2} />
+            </span>
+          )}
           <div className="sx-s3-ext-main">
             <OpenRow
               label={row.name}
               line={lineText}
               value={row.item ? valueOf(row) : undefined}
-              icon={thumb}
+              media={media}
               open={openId === row.id}
               onToggle={() => toggleRow(row.id)}
               testId={`extension-open-${row.id}`}
             >
-              {panel(row)}
+              {panel(row, idx, total)}
             </OpenRow>
           </div>
-          {row.kind === 'course' && total > 1 && (
-            <div className="sx-s3-reorder" aria-label={`Reorder ${row.name}`}>
-              <button
-                type="button"
-                className="sx-key-tool sx-s3-reorder-btn"
-                aria-label={`Move ${row.name} Up`}
-                disabled={idx === 0}
-                data-testid={`installed-move-up-${row.id}`}
-                onClick={() => moveLesson(row.id, -1)}
-              >
-                <span><ArrowUp size={15} strokeWidth={2.4} aria-hidden="true" /></span>
-              </button>
-              <button
-                type="button"
-                className="sx-key-tool sx-s3-reorder-btn"
-                aria-label={`Move ${row.name} Down`}
-                disabled={idx === total - 1}
-                data-testid={`installed-move-down-${row.id}`}
-                onClick={() => moveLesson(row.id, 1)}
-              >
-                <span><ArrowDown size={15} strokeWidth={2.4} aria-hidden="true" /></span>
-              </button>
-            </div>
-          )}
         </div>
         {!row.enabled && <span className="sx-sr-only" data-testid={`extension-off-label-${row.id}`}>Off</span>}
         {row.item && <Slot id="extensions.row.actions@1" model={{ record: row.item.record, isBroken: Boolean(row.brokenReason) }} className="sx-s3-slot" />}
@@ -1383,20 +1383,12 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
     <div className="sx-s3-list" data-testid="settings-courses">
       <header className="sx-s3-page-head">
         <h1 className="sx-s3-page-title">Installed</h1>
-        <p className="sx-s3-page-sub">See, reorder, and manage the lessons and tools on this device.</p>
       </header>
 
-      {/* Block 1: Add Lessons */}
-      <Island className="sx-s3-island" aria-labelledby="s3-add-lessons-heading">
-        <IslandHeader
-          title="Add Lessons"
-          titleId="s3-add-lessons-heading"
-          subtitle="Browse official lessons, or import from a file or link"
-        />
+      {/* Block 1: Add Lessons (single clean expandable row, no duplicate heading) */}
+      <Island className="sx-s3-island is-quiet" aria-label="Add Lessons">
         <OpenRow
           label="Add Lessons"
-          line="Syntax lessons, or one from a file or link."
-          icon={<BookPlus size={18} />}
           open={addOpen}
           onToggle={() => {
             setOpenId(null)
@@ -1408,25 +1400,19 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
         </OpenRow>
       </Island>
 
-      {/* Block 2: Installed list (visual thumbnails, reorder, manage, remove) */}
+      {/* Block 2: Installed list (drag handle to reorder, keyboard Move Up/Down inside row menu) */}
       <Island className="sx-s3-island" aria-labelledby="s3-installed-heading">
         <IslandHeader
-          title="Installed"
+          title="On This Device"
           titleId="s3-installed-heading"
-          subtitle={
-            installedLessons.length === 0
-              ? 'Nothing installed on this device yet'
-              : 'Use the arrows to change the order, or open any row to manage or remove'
-          }
+          subtitle={installedLessons.length > 1 ? 'Drag to reorder' : undefined}
         />
 
         {installedLessons.length === 0 ? (
           <div className="sx-s3-empty" data-testid="extensions-state-empty">
-            <p className="sx-s3-line">
-              No lessons installed yet. Start with three short starter sets below, or open Add Lessons above.
-            </p>
+            <p className="sx-s3-line">No lessons installed yet.</p>
             <Key size="small" width="words" data-testid="settings-get-starters" onClick={getStarters}>
-              <Sparkles size={15} strokeWidth={2.2} aria-hidden="true" />
+              <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
               Get Starter Lessons
             </Key>
           </div>
@@ -1443,12 +1429,11 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
           <IslandHeader
             title="Starter Lessons"
             titleId="s3-starters-heading"
-            subtitle="Three welcoming sets in Math, Science, and Computing"
             action={
               installedLessons.length > 0 ? (
                 <Key size="small" width="words" tone="quiet" data-testid="settings-get-starters" onClick={getStarters}>
                   <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
-                  Add All Starters
+                  Add All
                 </Key>
               ) : undefined
             }
@@ -1497,11 +1482,7 @@ function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, sa
       {/* Block 4: Tools (when installed) */}
       {tools.length > 0 && (
         <Island className="sx-s3-island" aria-labelledby="s3-tools-heading">
-          <IslandHeader
-            title="Tools"
-            titleId="s3-tools-heading"
-            subtitle="Workspace helpers installed on this device"
-          />
+          <IslandHeader title="Tools" titleId="s3-tools-heading" />
           <div className="sx-s3-rows">{tools.map((row, idx) => renderLessonRow(row, idx, tools.length))}</div>
         </Island>
       )}
