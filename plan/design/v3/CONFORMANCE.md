@@ -97,7 +97,7 @@ Each line of `plan/design/v3/EXPERIENCE.md` (commit `21bd1886`, sections 1 to 9 
 |---|---|---|
 | The Accolades button shows in both modes | Built | the school bar with a school; the Library's bar on your own; Profile in both |
 | A newly designed pop-up with card carousels, one per course and per topic | Built | sideways rows: one per class with a school, then one per topic (reading in `QUESTIONS.md`) |
-| Opening a card flips it; a new closed and flipped card design | Built | a closed card shows its pixel back with its name and "Earned" or "Finish to Earn"; opening turns it over to the card; reduced motion swaps it in place |
+| Opening a card flips it; a new closed and flipped card design | Built | a closed card shows its own course's pixel picture with its name and "Earned" or "Finish to Earn"; opening turns it over to the full card; a card not earned yet shows the same art dimmed, with a lock; reduced motion swaps it in place |
 | Card carousels live only there | Built | none on the school tab, a class, Home or the Library |
 
 ## 8. Create
