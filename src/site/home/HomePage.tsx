@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
-import { Plus } from 'lucide-react'
+import { BookPlus, School } from 'lucide-react'
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
@@ -33,17 +33,20 @@ import { dismissNotice, notify } from '../notice/notify'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
 import { Island } from '../ui/island'
-import { CountMark } from '../ui/countMark'
 import {
   buildHomeViewModel,
-  buildTryNextCandidates,
+  siteCourseToHomeItem,
   isCourseInProgress,
   readInstalledHomeCourses,
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
-import { PressFace, PressName } from '../ui/key'
+import { Key, PressFace, PressName } from '../ui/key'
+import { getAllJoinedActiveClasses, useStudentState } from '../v3/studentStore'
+import { allCourseIdsOfClass } from '../v3/demoData'
+import { AddClassSheet } from '../school/AddClassSheet'
+import { installOfficialCourseById } from '../v3/installCourse'
 import { HomeProgress } from './HomeProgress'
 import { CourseObject, hasCourseObject } from '../course/pictures'
 import type { AccountMode } from '../account/accountState'
@@ -193,13 +196,29 @@ export function HomePage({
     return readInstalledHomeCourses(siteCourses)
   }, [fixture?.courses, leadRetried, siteCourses, progressRev])
 
-  const tryNextPool = useMemo(() => {
-    if (fixture && 'tryNext' in fixture) {
-      return fixture.tryNext ?? []
+  // Next Up comes from your classes first (EXPERIENCE.md section 7), in your class order.
+  const student = useStudentState()
+  const classCourses = useMemo(() => {
+    if (fixture || student.mode !== 'school') return []
+    const installed = new Map(liveCourses.map(c => [c.id, c]))
+    const known = new Map(availableCourses.map(c => [c.id, c]))
+    const seen = new Set<string>()
+    const items: HomeCourseItem[] = []
+    for (const cls of getAllJoinedActiveClasses(student)) {
+      for (const id of allCourseIdsOfClass(cls)) {
+        if (seen.has(id)) continue
+        seen.add(id)
+        const mine = installed.get(id)
+        if (mine) items.push(mine)
+        else {
+          const course = known.get(id)
+          if (course) items.push(siteCourseToHomeItem(course, false))
+        }
+      }
     }
-    const installedIds = new Set(liveCourses.map(c => c.id))
-    return buildTryNextCandidates(installedIds, availableCourses)
-  }, [fixture, liveCourses, availableCourses])
+    return items
+  }, [fixture, student, liveCourses, availableCourses])
+  const [joinOpen, setJoinOpen] = useState(false)
 
   const effectiveLoadError = Boolean(fixture?.loadError) || loadingTimedOut
 
@@ -250,12 +269,11 @@ export function HomePage({
     () =>
       buildHomeViewModel({
         libraryCourses: liveCourses,
-        tryNextCourses: tryNextPool,
+        classCourses,
         offline,
-        tryNextFailed: fixture?.tryNextFailed,
         loadError: effectiveLoadError,
       }),
-    [liveCourses, tryNextPool, offline, fixture?.tryNextFailed, effectiveLoadError],
+    [liveCourses, classCourses, offline, effectiveLoadError],
   )
 
   // Return-from-finished-lesson transition (home.md section 5.9 touch #3)
@@ -337,6 +355,10 @@ export function HomePage({
         return
       }
 
+      // A class's course is added to this device the first time it is opened.
+      if (!course.inLibrary && !installOfficialCourseById(course.id)) {
+        logWarn('course', 'course.class_install_failed', `${course.name} could not be added.`, { courseId: course.id })
+      }
       recordCourseProgressOpened(course.id, course.nextLessonId)
       logInfo('course', 'course.lesson_opened', `Opened lesson "${course.nextLessonTitle}".`, {
         courseId: course.id,
@@ -359,14 +381,10 @@ export function HomePage({
 
   const welcomeSummaryLine = useMemo(() => {
     if (quietGreetingLine) return quietGreetingLine
-    if (liveCourses.length === 0) {
-      return resolvedMode === 'signed-out' ? 'Good to have you here.' : 'Add a course to begin.'
+    if (viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library') {
+      return 'One step to start.'
     }
-    if (
-      viewModel.lead.kind === 'state' &&
-      (viewModel.lead.variant === 'all-finished-with-try-next' ||
-        viewModel.lead.variant === 'all-finished-none')
-    ) {
+    if (viewModel.lead.kind === 'state' && viewModel.lead.variant === 'all-finished-none') {
       return 'Every course in your Library is finished.'
     }
     if (inProgressCount > 0) {
@@ -388,6 +406,8 @@ export function HomePage({
     : viewModel.lead.kind !== 'lesson'
       ? 'state'
       : 'full'
+
+  const isFirstStep = !isFixtureLoading && viewModel.lead.kind === 'state' && viewModel.lead.variant === 'empty-library'
 
   const lookingAtStateButton = !isFixtureLoading && viewModel.lead.kind === 'state'
 
@@ -414,9 +434,6 @@ export function HomePage({
             <h2 id={options.headingId} className="sx-home-row-heading">
               {options.heading}
             </h2>
-            {options.totalCount > 0 && (
-              <CountMark className="sx-home-row-count">{options.totalCount}</CountMark>
-            )}
           </div>
           {options.totalCount > options.courses.length && (
             <a
@@ -453,7 +470,7 @@ export function HomePage({
                 ? `${course.name}. ${course.completedLessons} of ${course.totalLessons} lessons finished.`
                 : options.kind === 'next-up'
                   ? `${course.name}. Not started.`
-                  : `${course.name}. Not in your Library yet.`
+                  : `${course.name}. Not started.`
 
             const navigateCourse = () => {
               if (cardUnavailable) return
@@ -510,28 +527,6 @@ export function HomePage({
               </li>
             )
           })}
-          {options.kind === 'next-up' && options.courses.length < 5 && (
-            <li>
-              <PressFace
-                href="#/add"
-                className="sx-home-up sx-home-up-add"
-                data-testid="home-add-course"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate('/add')
-                }}
-              >
-                <span className="sx-home-up-art">
-                  <Plus size={24} strokeWidth={2.25} aria-hidden="true" />
-                </span>
-                <span className="sx-home-up-words">
-                  <h3 className="sx-course-card-name"><PressName>Add a Course</PressName></h3>
-                  <span className="sx-course-card-meta">From Syntax, or one you make</span>
-                </span>
-              </PressFace>
-            </li>
-          )}
         </ul>
       </Island>
     )
@@ -563,6 +558,7 @@ export function HomePage({
       className="sx-home"
       data-testid="page-home"
       data-layout={homeLayout}
+      data-first-step={isFirstStep || undefined}
       data-account={resolvedMode}
     >
       {/* Welcome back island */}
@@ -718,6 +714,7 @@ export function HomePage({
                   )}
 
                   <span className="sx-home-lead-body">
+                    <span className="sx-lead-eyebrow" data-testid="home-next-up">Next Up</span>
                     <span className="sx-lead-meta">
                       <span className="sx-lead-filled-word" data-unavailable={unavailableOffline || undefined} data-testid="home-lead-verb">
                         {openingLead ? (
@@ -766,33 +763,6 @@ export function HomePage({
             )
           })() : (() => {
             const { variant } = viewModel.lead
-            if (variant === 'all-finished-with-try-next') {
-              return (
-                <Island
-                  className="sx-home-state-block"
-                  data-testid="home-state-all-finished"
-                >
-                  <p className="sx-home-state-heading">
-                    You&apos;ve finished every course in your Library
-                  </p>
-                  <p className="sx-home-state-copy">Pick another below, or add one.</p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/add')
-                      }}
-                    >
-                      Add a Course
-                    </a>
-                  </div>
-                </Island>
-              )
-            }
             if (variant === 'all-finished-none') {
               return (
                 <Island
@@ -800,93 +770,54 @@ export function HomePage({
                   data-testid="home-state-all-finished-none"
                 >
                   <p className="sx-home-state-heading">
-                    You&apos;ve finished every course in your Library
+                    You&apos;ve Finished Every Course You Have
                   </p>
                   <p className="sx-home-state-copy">
-                    Any of them can be done again from your Library.
+                    Any of them can be done again, or add a new one.
                   </p>
                   <div className="sx-home-state-actions">
-                    <a
-                      href="#/library"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/library')
-                      }}
-                    >
-                      Open Your Library
-                    </a>
-                  </div>
-                </Island>
-              )
-            }
-            if (variant === 'empty-library' && resolvedMode === 'signed-out') {
-              // Signed out with nothing saved: a calm way in, to a course and
-              // its first lesson (owner, 2026-12-08). No sign-in prompt here.
-              return (
-                <Island
-                  className="sx-home-state-block sx-home-first-steps"
-                  data-testid="home-state-first-course"
-                >
-                  <p className="sx-home-state-heading">Your First Course Starts Here</p>
-                  <p className="sx-home-state-copy">
-                    Add a course, then open its first lesson. Your progress is saved on this device.
-                  </p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      data-testid="home-first-course-add"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/add')
-                      }}
-                    >
-                      Find a Course
-                    </a>
-                    <a
-                      href="#/library"
-                      className="sx-home-quiet-btn sx-pressable"
-                      data-testid="home-first-course-library"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/library')
-                      }}
-                    >
-                      Open Your Library
-                    </a>
+                    <Key width="words" data-skip-target="true" data-testid="home-all-finished-add" onClick={() => onNavigate('/settings/courses?add=1')}>
+                      <BookPlus size={20} strokeWidth={2.25} aria-hidden="true" />
+                      Add a Course
+                    </Key>
                   </div>
                 </Island>
               )
             }
             if (variant === 'empty-library') {
+              // A new account sees one required first step and nothing else (EXPERIENCE.md 4.2).
               return (
                 <Island
-                  className="sx-home-state-block"
-                  data-testid="home-state-empty-library"
+                  className="sx-home-state-block sx-home-first-steps"
+                  data-testid="home-first-step"
                 >
-                  <p className="sx-home-state-heading">No Courses Yet</p>
-                  <p className="sx-home-state-copy">
-                    Add one to start. It is kept in your Library.
-                  </p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
+                  <p className="sx-home-state-heading">Your First Step</p>
+                  <p className="sx-home-state-copy">Pick one. You can do the other later.</p>
+                  <div className="sx-home-first-step-keys">
+                    <Key
+                      width="full"
                       data-skip-target="true"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/add')
+                      data-testid="home-first-step-add"
+                      onClick={() => {
+                        logInfo('home', 'home.first_step', 'Chose Add a Course as the first step.', { choice: 'add-course' })
+                        onNavigate('/settings/courses?add=1')
                       }}
                     >
+                      <BookPlus size={22} strokeWidth={2.25} aria-hidden="true" />
                       Add a Course
-                    </a>
+                    </Key>
+                    <Key
+                      width="full"
+                      tone="quiet"
+                      data-testid="home-first-step-join"
+                      onClick={() => {
+                        logInfo('home', 'home.first_step', 'Chose Join Your School as the first step.', { choice: 'join-school' })
+                        setJoinOpen(true)
+                      }}
+                    >
+                      <School size={22} strokeWidth={2.25} aria-hidden="true" />
+                      Join Your School
+                    </Key>
                   </div>
                 </Island>
               )
@@ -934,7 +865,7 @@ export function HomePage({
           <Slot id="home.after-lead@1" model={{}} className="sx-home-slot" />
 
           {/* Your Progress: the ring and its subjects. The rest of the numbers live on Profile. */}
-          {showAccountTiles && (!effectiveLoadError || fixture?.statsState) && (
+          {showAccountTiles && !isFirstStep && (!effectiveLoadError || fixture?.statsState) && (
             <HomeProgress
               stats={learningStats}
               state={resolvedStatsState}
@@ -947,30 +878,32 @@ export function HomePage({
           )}
 
           {/* The one row: the learner's other courses, or courses to add. */}
-          {viewModel.rowKind === 'next-up'
-            ? renderCourseRow({
-                testId: 'home-next-up',
-                headingId: 'sx-home-next-up-heading',
-                heading: 'Next Up',
-                courses: viewModel.row,
-                totalCount: viewModel.rowTotal,
-                kind: 'next-up',
-                seeAllPath: '/library',
-                seeAllAriaLabel: 'See all your courses',
-              })
-            : renderCourseRow({
-                testId: 'home-try-next',
-                headingId: 'sx-home-try-next-heading',
-                heading: 'Try Next',
-                courses: viewModel.row,
-                totalCount: viewModel.rowTotal,
-                kind: 'try-next',
-                seeAllPath: '/add',
-                seeAllAriaLabel: 'See all courses you can add',
-              })}
+          {/* Try Next: installed courses you have not started. Never filled with samples. */}
+          {viewModel.rowKind === 'try-next' &&
+            renderCourseRow({
+              testId: 'home-try-next',
+              headingId: 'sx-home-try-next-heading',
+              heading: 'Try Next',
+              courses: viewModel.row,
+              totalCount: viewModel.rowTotal,
+              kind: 'try-next',
+              seeAllPath: '/library',
+              seeAllAriaLabel: 'See all your courses',
+            })}
         </div>
       )}
       </Part>
+
+      <AddClassSheet
+        open={joinOpen}
+        initialSchoolId={null}
+        showSema={showSema}
+        onClose={() => setJoinOpen(false)}
+        onAdded={() => {
+          setJoinOpen(false)
+          logInfo('home', 'home.school_joined', 'Joined a school from the first step.', {})
+        }}
+      />
 
       {/* Extension slot 2: end of Home */}
       <Slot id="home.end@1" model={{}} className="sx-home-slot" />
