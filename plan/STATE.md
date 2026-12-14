@@ -15,7 +15,7 @@ The classes design (draft #424) is turned down ("everything I asked for and noth
 | 3 | Swapping and adding classes | Same team | Waiting |
 | 4 | Doing a class's courses | Same team | Waiting |
 | Alongside | Onboarding from zero: full screen, no app behind it, a welcome animation, sign up first, no questions a person may not know, with the sign-in window and the signed-out Profile reworked as one | One Opus High helper | Started on `feat/onboarding-v2`. Sign up first replaces step 4.4's "a lesson without an account"; the decision is recorded in its pull request |
-| Alongside | Sema in 3D: a movement library, a real shadow, light from one side, and a big burst when a course is finished | One Opus High helper | Started on `feat/sema-3d`. The product study may be read for how its motion is made; none of its code, files, art or names enter this repository |
+| Alongside | Sema in 3D: a movement library, a real shadow, light from one side, and a big burst when a course is finished | One Opus High helper | A trial in a draft pull request from `feat/sema-3d`: page `#/dev/sema-3d`, blueprint `plan/blueprints/sema-3d.md`, N86. No screen uses it yet; that waits for the owner to see it. The product study was read for how its motion is made; none of its code, files, art or names enter this repository |
 | Done | The Create button starts on "Create" and turns into the larger AI icons; it rests sharp, with a shimmer on the streak | Helper, reviewed here | Merged (#468); the wrong first try (#465) was reverted (#467) |
 | Done | Pull request previews on the Infra site, kept after merge | Orchestrator | Merged (#466) |
 
