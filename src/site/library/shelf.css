@@ -243,7 +243,7 @@
   will-change: transform, opacity;
 }
 
-/* ---- The card (look-1.md 3) ---- */
+/* ---- The card (look-1.md 3): a tall card, the picture in a window on the top half, the words on the bottom ---- */
 
 .sx-shelf-card {
   --course-l: var(--course-light);
@@ -258,9 +258,9 @@
 }
 
 .sx-shelf-card-btn {
-  display: flex;
-  flex-direction: column;
+  display: block;
   width: 100%;
+  height: 100%;
   color: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -269,37 +269,53 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-shelf-pic {
+/* The cardstock. Sealed (not finished) it is plain and grey; earned it takes the course's colour. */
+.sx-shelf-face {
   --rx: 0deg;
   --ry: 0deg;
   --ox: 0px;
   --oy: 0px;
   --fx: 0%;
-  --c-side: color-mix(in oklab, var(--course-l) 58%, #000);
+  --c-stock: var(--sx-tint-1);
+  --c-edge: inset 0 0 0 1px var(--sx-border);
+  --c-side: color-mix(in oklab, var(--sx-ink) 14%, var(--sx-bg));
   --c-rim: rgba(255, 255, 255, 0.35);
   position: relative;
-  display: block;
-  width: 100%;
-  border-radius: 18px;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 16px;
   isolation: isolate;
+  background: var(--c-stock);
   box-shadow:
-    0 5px 0 var(--c-side),
-    inset 0 0 0 1.5px var(--c-rim);
+    var(--c-edge),
+    0 5px 0 var(--c-side);
   transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry));
   transition: transform 300ms var(--sx-ease-out);
 }
 
-:root[data-theme='dark'] .sx-shelf-pic {
-  --c-side: color-mix(in oklab, var(--course-l) 34%, #050608);
+:root[data-theme='dark'] .sx-shelf-face {
+  --c-stock: color-mix(in oklab, var(--sx-ink) 6%, var(--sx-bg));
+  --c-side: color-mix(in oklab, var(--sx-bg) 70%, #000);
 }
 
-.sx-shelf-card[data-state='finished'] .sx-shelf-pic {
+.sx-shelf-card[data-state='finished'] .sx-shelf-face {
+  --c-stock: color-mix(in oklab, var(--course-l) 6%, var(--sx-bg));
+  --c-edge: inset 0 0 0 1px color-mix(in oklab, var(--course-l) 26%, var(--sx-border)),
+    inset 0 0 0 2.5px color-mix(in oklab, var(--course-l) 40%, #fff);
+  --c-side: color-mix(in oklab, var(--course-l) 58%, #000);
   --c-rim: rgba(255, 255, 255, 0.55);
 }
 
+:root[data-theme='dark'] .sx-shelf-card[data-state='finished'] .sx-shelf-face {
+  --c-stock: color-mix(in oklab, var(--course-l) 12%, #12141a);
+  --c-edge: inset 0 0 0 1px color-mix(in oklab, var(--course-l) 34%, rgba(255, 255, 255, 0.1)),
+    inset 0 0 0 2.5px color-mix(in oklab, var(--course-l) 40%, #fff);
+  --c-side: color-mix(in oklab, var(--course-l) 34%, #050608);
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .sx-shelf-card-btn:hover .sx-shelf-pic,
+  .sx-shelf-card-btn:hover .sx-shelf-face,
   .sx-shelf-card-btn:hover .sx-shelf-object,
   .sx-shelf-card-btn:hover .sx-shelf-art {
     transition-duration: 80ms;
@@ -312,14 +328,38 @@
   }
 }
 
-.sx-shelf-card-btn:active .sx-shelf-pic {
+/* Pressing sinks the card 2 px onto its side. */
+.sx-shelf-card-btn:active .sx-shelf-face {
   transform: translateY(2px);
+  box-shadow:
+    var(--c-edge),
+    0 3px 0 var(--c-side);
   transition: transform 90ms var(--sx-ease-out);
 }
 
-.sx-shelf-card-btn:focus-visible .sx-shelf-pic {
+.sx-shelf-card-btn:focus-visible .sx-shelf-face {
   outline: 2px solid var(--sx-accent);
   outline-offset: 3px;
+}
+
+/* The picture's window: 6 px in from the top and sides, down to the middle line. */
+.sx-shelf-pic {
+  position: relative;
+  display: block;
+  flex: none;
+  margin: 6px 6px 0;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.sx-shelf-pic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--c-rim);
+  pointer-events: none;
 }
 
 .sx-shelf-ground {
@@ -341,13 +381,28 @@
   );
 }
 
+/* Sealed: the window is grey and the picture in it has no colour at all. */
+.sx-shelf-card[data-sealed] .sx-shelf-ground {
+  background: var(--sx-tint-2);
+}
+
+:root[data-theme='dark'] .sx-shelf-card[data-sealed] .sx-shelf-ground {
+  background: color-mix(in oklab, var(--sx-ink) 10%, var(--sx-bg));
+}
+
+.sx-shelf-card[data-sealed] .sx-shelf-object,
+.sx-shelf-card[data-sealed] .sx-shelf-art {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
 .sx-shelf-object,
 .sx-shelf-art {
   position: absolute;
   top: 9%;
   left: 50%;
-  height: 78%;
-  max-width: 84%;
+  height: 82%;
+  max-width: 88%;
   width: auto;
   object-fit: contain;
   transform: translate3d(calc(-50% + var(--ox)), var(--oy), 0);
@@ -356,10 +411,16 @@
 }
 
 .sx-shelf-art {
-  width: 84%;
+  width: 88%;
   --sx-cov-ln: #fff;
   --sx-cov-md: rgba(255, 255, 255, 0.55);
   --sx-cov-bg: color-mix(in oklab, var(--course-l) 80%, #000);
+}
+
+.sx-shelf-card[data-sealed] .sx-shelf-art {
+  --sx-cov-ln: var(--sx-ink);
+  --sx-cov-md: var(--sx-ink-subtle);
+  --sx-cov-bg: var(--sx-tint-2);
 }
 
 .sx-shelf-work-icon {
@@ -371,16 +432,120 @@
   opacity: 0.9;
 }
 
-/* The shine of a finished card: a band three times the card's size, moved by transform, so it is never painted again
-   while it drifts, flying or not (look-1.md 8). */
+.sx-shelf-lock {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  color: var(--sx-ink-subtle);
+  opacity: 0.7;
+}
+
+.sx-shelf-add {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1b1e26;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sx-shelf-done {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--course-l);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+/* The words: the name and one line about it share three lines, then how far, at the bottom. */
+.sx-shelf-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 0;
+  padding: 10px 12px 11px;
+  transition: opacity 160ms ease-out;
+}
+
+.sx-shelf-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-shelf-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 19px;
+  color: var(--sx-ink);
+}
+
+.sx-shelf-card[data-sealed] .sx-shelf-name {
+  color: var(--sx-ink-muted);
+}
+
+.sx-shelf-how {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-shelf-card[data-state='finished'] .sx-shelf-how {
+  color: var(--sx-ink);
+}
+
+/* In the pile only the pictures stay (look-1.md 6.5). */
+.sx-shelf-card[data-mode='pile'] .sx-shelf-words {
+  opacity: 0;
+}
+
+@media (max-width: 359px) {
+  .sx-shelf-words {
+    padding: 8px 9px 9px;
+  }
+  .sx-shelf-text {
+    -webkit-line-clamp: 2;
+  }
+  .sx-shelf-name {
+    font-size: 14px;
+  }
+}
+
+/* The shine of a finished card: over the whole card, a band three times its size moved by transform, so it is never
+   painted again while it drifts, flying or not (look-1.md 3 and 8). */
 .sx-shelf-foil {
   position: absolute;
   inset: 0;
+  z-index: 4;
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
   mix-blend-mode: soft-light;
-  z-index: 2;
 }
 
 .sx-shelf-foil-band {
@@ -416,81 +581,6 @@
     transform: translate3d(var(--fx), 0, 0);
     transition: transform 80ms linear;
   }
-}
-
-.sx-shelf-done {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--course-l);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
-}
-
-.sx-shelf-bar {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 3;
-  height: 5px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.28);
-}
-
-.sx-shelf-bar-fill {
-  display: block;
-  height: 100%;
-  background: #fff;
-  border-radius: 3px;
-  transform-origin: left center;
-}
-
-.sx-shelf-caption {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  margin-top: 14px;
-  transition: opacity 140ms ease-out;
-}
-
-.sx-shelf-card:not([data-mode='wall']) .sx-shelf-caption {
-  opacity: 0;
-}
-
-.sx-shelf-card[data-mode='pocket'] .sx-shelf-done,
-.sx-shelf-card[data-mode='pocket'] .sx-shelf-bar,
-.sx-shelf-card[data-mode='pile'] .sx-shelf-done,
-.sx-shelf-card[data-mode='pile'] .sx-shelf-bar {
-  opacity: 0;
-}
-
-.sx-shelf-name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.32;
-  color: var(--sx-ink);
-}
-
-.sx-shelf-second {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13px;
-  line-height: 1.3;
-  color: var(--sx-ink-subtle);
 }
 
 /* ---- The pocket (look-1.md 4) ---- */
@@ -795,12 +885,33 @@ button.sx-shelf-heading-words {
   cursor: pointer;
 }
 
+/* A pile of one or two still shows two edges behind its top card: blank backs of whole cards in its colour, under
+   the card layer. Placed by left and top, which never move; the rise moves it by transform. */
+.sx-shelf-pile-backs {
+  --course-l: var(--course-light, #4a5160);
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  animation: sx-shelf-rise 300ms var(--sx-ease-out) 300ms both;
+}
+
+:root[data-theme='dark'] .sx-shelf-pile-backs {
+  --course-l: var(--course-dark, #a4acb9);
+}
+
 .sx-shelf-pile-edge {
   position: absolute;
-  inset: 8px 6px 14px;
-  border-radius: 18px;
-  background: color-mix(in oklab, var(--sx-ink) 10%, var(--sx-bg));
-  box-shadow: 0 5px 0 color-mix(in oklab, var(--sx-ink) 18%, var(--sx-bg));
+  top: 10px;
+  left: 3%;
+  width: 94%;
+  height: 94%;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--course-l) 62%, var(--sx-bg));
+  box-shadow: 0 5px 0 color-mix(in oklab, var(--course-l) 58%, #000);
+}
+
+:root[data-theme='dark'] .sx-shelf-pile-edge {
+  background: color-mix(in oklab, var(--course-l) 40%, #0c0e14);
 }
 
 .sx-shelf-pile-edge[data-edge='2'] {
@@ -813,8 +924,6 @@ button.sx-shelf-heading-words {
 
 .sx-shelf-pile-pill {
   position: absolute;
-  left: 50%;
-  bottom: 18px;
   z-index: 30;
   padding: 8px 16px;
   border-radius: 999px;
@@ -824,14 +933,14 @@ button.sx-shelf-heading-words {
   font-weight: 500;
   white-space: nowrap;
   box-shadow: var(--sx-shadow-float);
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   animation: sx-shelf-pill-in 260ms var(--sx-ease-out) 380ms both;
 }
 
 @keyframes sx-shelf-pill-in {
   from {
     opacity: 0;
-    transform: translate3d(-50%, 8px, 0);
+    transform: translate3d(-50%, calc(-50% + 8px), 0);
   }
 }
 
@@ -913,7 +1022,7 @@ button.sx-shelf-heading-words {
     animation: none;
     transform: none;
   }
-  .sx-shelf-pic,
+  .sx-shelf-face,
   .sx-shelf-object,
   .sx-shelf-art {
     transform: none;
@@ -924,6 +1033,7 @@ button.sx-shelf-heading-words {
     transform: translate3d(-50%, 0, 0);
   }
   .sx-shelf-heading > *,
+  .sx-shelf-pile-backs,
   .sx-shelf-pile-pill {
     animation-duration: 160ms;
     animation-delay: 0ms;

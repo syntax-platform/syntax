@@ -17,6 +17,8 @@ export interface ShelfCourse {
   id: string
   name: string
   subject: string | null
+  /** The line about it on its card: its own sentence, else its subject (look-1.md 3). */
+  about: string | null
   hue: CourseCoverHue
   art: CourseArtKind
   /** Whether the course has its own see-through object picture (course/pictures.tsx). */
@@ -28,6 +30,8 @@ export interface ShelfCourse {
   lastOpenedAt: number | null
   /** A made-up course of the demo, with no lessons on this site. */
   placeholder?: boolean
+  /** A school's course the person does not have yet: its card is sealed, with Add in place of the lock. */
+  notYours?: boolean
   needsConnection?: boolean
 }
 
@@ -128,6 +132,7 @@ function fromSiteCourse(course: SiteCourse): ShelfCourse {
     id: course.id,
     name: course.name,
     subject: course.subject,
+    about: course.doc.description?.trim() || course.subject,
     hue: course.cover.hue,
     art: course.cover.art,
     object: hasCourseObject(course.id),
@@ -155,6 +160,7 @@ function demoCourses(sample: Sample, person: string, site: readonly SiteCourse[]
       id,
       name: card.name,
       subject: card.subject,
+      about: card.about ?? card.subject,
       hue: card.colour,
       art: (ARTS.has(card.picture) ? card.picture : 'letter') as CourseArtKind,
       object: hasCourseObject(id),

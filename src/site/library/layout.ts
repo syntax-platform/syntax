@@ -11,9 +11,10 @@ export interface Rect {
 
 export interface Sizes {
   phone: boolean
-  /** The card: the picture and the name under it. */
+  /** The card, 5 wide to 7 high: its picture's window in the top half, its words in the bottom half. */
   cardW: number
   cardH: number
+  /** The picture's window, 6 px in from the card's top and sides, down to its middle line. */
   pictureH: number
   cardGapX: number
   cardGapY: number
@@ -28,20 +29,28 @@ export interface Sizes {
 
 const PHONE_BELOW = 640
 
-/** look-1.md 3 and 4 for a content width and the window's height. */
+/** Cards in a row on a desk (look-1.md 3): 6 at a full width, 5 from 840 to 999 of content, 4 from 640 to 839. */
+function deskColumns(width: number): number {
+  if (width >= 1000) return 6
+  if (width >= 840) return 5
+  if (width >= 640) return 4
+  return 3
+}
+
+/** look-1.md 3 and 4 for a content width and the window's height: 170 x 238 cards at 1100, 173 x 242 at 390. */
 export function sizesFor(width: number, windowWidth: number, windowHeight: number): Sizes {
   const phone = windowWidth < PHONE_BELOW
-  const cardGapX = phone ? 12 : 20
-  const cardColumns = phone ? 2 : Math.max(2, Math.floor((width + cardGapX) / (204 + cardGapX)))
+  const cardGapX = phone ? 12 : 16
+  const cardColumns = phone ? 2 : deskColumns(width)
   const cardW = (width - cardGapX * (cardColumns - 1)) / cardColumns
-  const pictureH = Math.round(cardW * 0.8)
-  // The picture, its 5 px side, 14 below it, and two lines of a 15 px name.
-  const cardH = pictureH + 5 + 14 + 42
+  const cardH = Math.round((cardW * 7) / 5)
+  const pictureH = Math.round(cardH / 2 - 6)
   const pocketGap = phone ? 12 : 20
   const pocketColumns = phone ? 2 : Math.max(2, Math.floor((width + pocketGap) / (260 + pocketGap)))
   const pocketW = (width - pocketGap * (pocketColumns - 1)) / pocketColumns
-  const pocketH = phone ? 190 : Math.min(236, Math.max(196, (windowHeight - 268) / 2))
-  return { phone, cardW, cardH, pictureH, cardGapX, cardGapY: phone ? 20 : 24, cardColumns, pocketW, pocketH, pocketGap, pocketColumns, band: 34 }
+  // A 320 phone's pockets are a little taller, for their narrower fronts' words.
+  const pocketH = phone ? (width < 300 ? 196 : 190) : Math.min(236, Math.max(196, (windowHeight - 268) / 2))
+  return { phone, cardW, cardH, pictureH, cardGapX, cardGapY: phone ? 16 : 24, cardColumns, pocketW, pocketH, pocketGap, pocketColumns, band: 34 }
 }
 
 // ---- The wall ----
@@ -145,31 +154,41 @@ export interface Pose {
   opacity: number
 }
 
+/** How much of a card stands above the pocket's lip: its picture, never its words (look-1.md 4). */
+export const ABOVE_LIP = 0.38
+
 /**
- * Where a pocket's card stands (look-1.md 4): the first three fanned and standing up out of the back, the rest
- * inside it, unseen. With fewer than three the fan is centred, so the back never shows a hole.
+ * Where a pocket's card stands (look-1.md 4): deep in the pocket like fries in a carton, half the pocket wide, only
+ * its top 38% above the lip. The first three are fanned, each turned about the point where it meets the lip; the rest
+ * are inside, lower down, unseen. With fewer than three the fan is centred, so the back never shows a hole.
  */
 export function pocketCardPose(pocket: Rect, rank: number, shown: number, sizes: Sizes): Pose {
-  const scale = (pocket.w * 0.44) / sizes.cardW
+  const scale = (pocket.w * 0.5) / sizes.cardW
   const w = sizes.cardW * scale
+  const h = sizes.cardH * scale
+  const side = sizes.phone ? 6 : 8
   const fans: Record<number, { at: number[]; down: number[]; turn: number[] }> = {
     1: { at: [0], down: [0], turn: [0] },
     2: { at: [-0.12, 0.12], down: [4, 4], turn: [-4, 4] },
-    3: { at: [-0.24, 0, 0.24], down: [8, 0, 8], turn: [-7, 0, 7] },
+    3: { at: [-0.22, 0, 0.22], down: [side, 0, side], turn: [-6, 0, 6] },
   }
   const fan = fans[Math.min(3, Math.max(1, shown))]!
-  // The card's top stands about 84 px over the front, which begins at 40% of the pocket's height.
-  const top = pocket.y + pocket.h * 0.4 - 84 * (sizes.phone ? 0.8 : 1)
+  // The front, and so the lip, begins at 40% of the pocket's height.
+  const lip = pocket.y + pocket.h * 0.4
+  const top = lip - h * ABOVE_LIP
   if (rank < Math.min(3, shown)) {
+    // A pose turns about the card's middle; turning about the lip instead moves the middle by this much.
+    const turn = (fan.turn[rank]! * Math.PI) / 180
+    const below = h * (0.5 - ABOVE_LIP)
     return {
-      x: pocket.x + pocket.w / 2 + pocket.w * fan.at[rank]! - w / 2,
-      y: top + fan.down[rank]!,
+      x: pocket.x + pocket.w / 2 + pocket.w * fan.at[rank]! - w / 2 - below * Math.sin(turn),
+      y: top + fan.down[rank]! + below * (Math.cos(turn) - 1),
       scale,
       rotate: fan.turn[rank]!,
       opacity: 1,
     }
   }
-  return { x: pocket.x + (pocket.w - w) / 2, y: pocket.y + pocket.h * 0.5, scale: scale * 0.9, rotate: 0, opacity: 0 }
+  return { x: pocket.x + (pocket.w - w) / 2, y: top + h * 0.3, scale, rotate: 0, opacity: 0 }
 }
 
 const PILE_TURNS = [-4, 3, -2, 5, -3]

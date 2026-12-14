@@ -1,8 +1,9 @@
-// The card (look-1.md 3): a course's picture standing on its colour, its name in ink under it, a progress line
-// once started, and the shine of a finished course. The same element on every face: it only moves, scales and
-// turns (build-1.md, 2). Built from Builder N's p1-gather card.
+// The card (look-1.md 3): a tall card, its picture in a window on the top half and its words on the bottom half.
+// Until the course is finished it is sealed, its picture in grey with a lock; finished, it is earned, in colour with
+// its shine. The same element on every face: it only moves, scales and turns (build-1.md, 2). Built from Builder N's
+// p1-gather card.
 import { forwardRef, memo, useRef, type CSSProperties, type PointerEvent } from 'react'
-import { Check, FileText } from 'lucide-react'
+import { Check, FileText, Lock } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { CourseArt } from '../components/CourseCover'
 import { CourseObject } from '../course/pictures'
@@ -18,28 +19,29 @@ export interface ShelfCardProps {
   mode: CardMode
   secondLine?: string
   width: number
+  height: number
   pictureHeight: number
   onOpen: (key: string) => void
 }
 
-function colours(hue: ShelfCourse['hue']): CSSProperties {
-  const pair = COURSE_HUE_LINE_COLORS[hue] ?? COURSE_HUE_LINE_COLORS.blue
+/** A course's colour for its card, and for the pile's blank backs. */
+export function cardColours(hue: ShelfCourse['hue'] | undefined): CSSProperties {
+  const pair = (hue && COURSE_HUE_LINE_COLORS[hue]) || COURSE_HUE_LINE_COLORS.blue
   return { ['--course-light' as string]: pair.light, ['--course-dark' as string]: pair.dark }
 }
 
 export const ShelfCard = memo(
-  forwardRef<HTMLDivElement, ShelfCardProps>(function ShelfCard({ course, work, mode, secondLine, width, pictureHeight, onOpen }, ref) {
-    const pictureRef = useRef<HTMLSpanElement>(null)
+  forwardRef<HTMLDivElement, ShelfCardProps>(function ShelfCard({ course, work, mode, secondLine, width, height, pictureHeight, onOpen }, ref) {
+    const faceRef = useRef<HTMLSpanElement>(null)
     const key = course?.id ?? work!.key
     const name = course?.name ?? work!.title
     const state = course ? courseState(course) : 'not-started'
     const finished = state === 'finished'
     const pressable = mode === 'wall'
-    const percent = course && course.lessons > 0 ? course.finished / course.lessons : 0
 
     const onPointerMove = (event: PointerEvent<HTMLSpanElement>) => {
       if (!pressable || event.pointerType !== 'mouse') return
-      const el = pictureRef.current
+      const el = faceRef.current
       if (!el) return
       const box = event.currentTarget.getBoundingClientRect()
       const nx = Math.max(-0.5, Math.min(0.5, (event.clientX - box.left) / box.width - 0.5))
@@ -51,43 +53,24 @@ export const ShelfCard = memo(
       el.style.setProperty('--fx', `${(nx * 60).toFixed(1)}%`)
     }
     const onPointerLeave = () => {
-      const el = pictureRef.current
+      const el = faceRef.current
       if (!el) return
       for (const name of ['--rx', '--ry', '--ox', '--oy', '--fx']) el.style.removeProperty(name)
     }
 
     const label = course
-      ? `${name}. ${finished ? 'Finished.' : state === 'in-progress' ? `${course.finished} of ${course.lessons} lessons.` : 'Not started.'}`
+      ? `${name}. ${course.notYours ? 'Not in your Library yet.' : finished ? 'Finished.' : state === 'in-progress' ? `${course.finished} of ${course.lessons} lessons.` : 'Not started.'}`
       : `${name}${work?.due ? `, ${work.due}` : ''}`
 
-    const picture = (
-      <span ref={pictureRef} className="sx-shelf-pic" style={{ height: pictureHeight }}>
-        <span className={`sx-shelf-ground sx-lib-hue-${course?.hue ?? work!.hue}`} aria-hidden="true">
-          {course?.object ? (
-            <CourseObject courseId={course.id} className="sx-shelf-object" />
-          ) : course ? (
-            <CourseArt art={course.art} name={name} className="sx-shelf-art" />
-          ) : (
-            <FileText className="sx-shelf-work-icon" size={40} strokeWidth={1.6} />
-          )}
-        </span>
-        {finished && (
-          <span className="sx-shelf-foil" aria-hidden="true">
-            <span className="sx-shelf-foil-band" />
-          </span>
-        )}
-        {finished && (
-          <span className="sx-shelf-done" aria-hidden="true">
-            <Check size={14} strokeWidth={3} />
-          </span>
-        )}
-        {state === 'in-progress' && (
-          <span className="sx-shelf-bar" aria-hidden="true">
-            <span className="sx-shelf-bar-fill" style={{ transform: `scaleX(${Math.max(0.06, percent)})` }} />
-          </span>
-        )}
-      </span>
-    )
+    const sealed = Boolean(course) && !finished
+    const about = secondLine ?? (course ? course.about : work?.due)
+    const howFar = !course
+      ? null
+      : finished
+        ? 'Finished'
+        : state === 'in-progress'
+          ? `${course.finished} of ${course.lessons} ${course.lessons === 1 ? 'Lesson' : 'Lessons'}`
+          : `${course.lessons} ${course.lessons === 1 ? 'Lesson' : 'Lessons'}`
 
     return (
       <div
@@ -95,9 +78,10 @@ export const ShelfCard = memo(
         className="sx-shelf-card"
         data-mode={mode}
         data-state={state}
+        data-sealed={sealed || undefined}
         data-key={key}
         aria-hidden={pressable ? undefined : true}
-        style={{ ...colours(course?.hue ?? work!.hue), width }}
+        style={{ ...cardColours(course?.hue ?? work!.hue), width, height }}
       >
         <a
           className="sx-shelf-card-btn"
@@ -121,10 +105,51 @@ export const ShelfCard = memo(
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
         >
-          {picture}
-          <span className="sx-shelf-caption">
-            <span className="sx-shelf-name">{name}</span>
-            {(secondLine ?? work?.due) && <span className="sx-shelf-second">{secondLine ?? work?.due}</span>}
+          <span ref={faceRef} className="sx-shelf-face">
+            <span className="sx-shelf-pic" style={{ height: pictureHeight }}>
+              <span className={`sx-shelf-ground sx-lib-hue-${course?.hue ?? work!.hue}`} aria-hidden="true">
+                {course?.object ? (
+                  <CourseObject courseId={course.id} className="sx-shelf-object" />
+                ) : course ? (
+                  <CourseArt art={course.art} name={name} className="sx-shelf-art" />
+                ) : (
+                  <FileText className="sx-shelf-work-icon" size={40} strokeWidth={1.6} />
+                )}
+              </span>
+              {finished && (
+                <span className="sx-shelf-done" aria-hidden="true">
+                  <Check size={14} strokeWidth={3} />
+                </span>
+              )}
+              {sealed && course?.notYours && (
+                <span className="sx-shelf-add" aria-hidden="true">
+                  Add
+                </span>
+              )}
+              {sealed && !course?.notYours && <Lock className="sx-shelf-lock" size={16} strokeWidth={2} aria-hidden="true" />}
+            </span>
+            <span className="sx-shelf-words">
+              <span className="sx-shelf-text">
+                <span className="sx-shelf-name">{name}</span>
+                {about && (
+                  <>
+                    <br />
+                    <span className="sx-shelf-about">{about}</span>
+                  </>
+                )}
+              </span>
+              {howFar && (
+                <span className="sx-shelf-how">
+                  {finished && <Check size={14} strokeWidth={2.6} aria-hidden="true" />}
+                  {howFar}
+                </span>
+              )}
+            </span>
+            {finished && (
+              <span className="sx-shelf-foil" aria-hidden="true">
+                <span className="sx-shelf-foil-band" />
+              </span>
+            )}
           </span>
         </a>
       </div>

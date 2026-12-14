@@ -197,9 +197,11 @@ export function LibraryPlace({ searchValue, onSearchChange, onNavigate, onSearch
     for (const course of school?.courses ?? []) next.set(course.id, { key: course.id, course })
     for (const work of classes.work.values()) next.set(work.key, { key: work.key, work })
     for (const work of opened?.work.values() ?? []) next.set(work.key, { key: work.key, work })
+    // Fresh progress for every course card kept; a school's course that is not yours stays marked so.
     for (const key of [...next.keys()]) {
       const course = data.courses.get(key)
-      if (course && next.get(key)!.course) next.set(key, { key, course })
+      const held = next.get(key)!.course
+      if (course && held) next.set(key, { key, course: held.notYours ? { ...course, notYours: true } : course })
     }
     layerRef.current = next
     return [...next.values()]

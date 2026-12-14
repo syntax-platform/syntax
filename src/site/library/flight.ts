@@ -72,7 +72,16 @@ interface Running {
   delay: number
   duration: number
   curve: Curve
+  via?: Via
+  opaqueBy?: number
   animation: Animation | null
+}
+
+/** A stop on the way (look-1.md 6.1 and 6.2): reached at `at` of the time; `curve` is the second part's. */
+export interface Via {
+  pose: Pose
+  at: number
+  curve: Curve
 }
 
 export interface MoveOptions {
@@ -83,6 +92,10 @@ export interface MoveOptions {
   curve?: Curve
   /** Reduced motion: no travel, a fade of this length when the opacity changes. */
   fadeOnly?: number
+  /** Carried to a stop first: above its pocket before dropping in, or up out of it before flying. */
+  via?: Via
+  /** The opacity is reached by this part of the time, so a pocket's front is solid before cards drop behind it. */
+  opaqueBy?: number
 }
 
 const same = (a: Pose, b: Pose) =>
@@ -101,8 +114,15 @@ export class Flight {
   poseAt(key: string, at = this.now()): Pose | undefined {
     const move = this.running.get(key)
     if (!move) return undefined
-    const time = move.duration <= 0 ? 1 : (at - move.start - move.delay) / move.duration
-    return poseBetween(move.from, move.to, ease(move.curve, Math.min(1, Math.max(0, time))))
+    const time = Math.min(1, Math.max(0, move.duration <= 0 ? 1 : (at - move.start - move.delay) / move.duration))
+    const { from, to, via, curve } = move
+    const pose = !via
+      ? poseBetween(from, to, ease(curve, time))
+      : time < via.at
+        ? poseBetween(from, via.pose, ease(curve, time / via.at))
+        : poseBetween(via.pose, to, ease(via.curve, (time - via.at) / (1 - via.at)))
+    if (move.opaqueBy) pose.opacity = mix(from.opacity, to.opacity, ease(curve, Math.min(1, time / move.opaqueBy)))
+    return pose
   }
 
   /** The pose an element is going to. */
@@ -150,14 +170,21 @@ export class Flight {
     const delay = options.delay ?? 0
     const duration = options.duration ?? 480
     const curve = options.curve ?? THROWN
-    const animation = el.animate(
-      [
-        { transform: transformOf(from, size), opacity: from.opacity },
-        { transform: transformOf(to, size), opacity: to.opacity },
-      ],
-      { duration, delay, easing: css(curve), fill: 'backwards' },
-    )
-    this.running.set(key, { el, size, from, to, start: at, delay, duration, curve, animation })
+    const { via, opaqueBy } = options
+    // Each part's curve rides on the frame that starts it, so the page draws exactly what poseAt works out.
+    const frame = (pose: Pose, offset: number, easing?: Curve): Keyframe => ({
+      offset,
+      transform: transformOf(pose, size),
+      opacity: pose.opacity,
+      ...(easing ? { easing: css(easing) } : {}),
+    })
+    const frames: Keyframe[] = via
+      ? [frame(from, 0, curve), frame(via.pose, via.at, via.curve), frame(to, 1)]
+      : opaqueBy
+        ? [frame(from, 0, curve), { offset: opaqueBy, opacity: to.opacity }, frame(to, 1)]
+        : [frame(from, 0, curve), frame(to, 1)]
+    const animation = el.animate(frames, { duration, delay, fill: 'backwards' })
+    this.running.set(key, { el, size, from, to, start: at, delay, duration, curve, ...(via ? { via } : {}), ...(opaqueBy ? { opaqueBy } : {}), animation })
     this.finish(key, animation)
   }
 

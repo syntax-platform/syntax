@@ -292,6 +292,8 @@ export function schoolView(data: LibraryData, schoolId: string, grade: string | 
     const doc = data.classes.get(id)
     return doc ? (doc.teacher ? `${doc.name}, ${doc.teacher}` : doc.name) : id
   }
+  // Yours means on your own Library's wall; the rest of the school's courses are sealed with Add (look-1.md 3).
+  const mine = new Set(wallOf(data).map(card => card.courseId))
   const courses: ShelfCourse[] = []
   const classNames = new Map<string, string>()
   const sections = new Map<string, { key: string; title: string; ids: string[] }>()
@@ -299,10 +301,11 @@ export function schoolView(data: LibraryData, schoolId: string, grade: string | 
     const id = data.facts.courseOf(item.card.ref) ?? item.card.ref
     const have = data.courses.get(id)
     courses.push(
-      have ?? {
+      have && mine.has(id) ? have : have ? { ...have, notYours: true } : {
         id,
         name: item.card.name,
         subject: item.card.subject,
+        about: item.card.about ?? item.card.subject,
         hue: item.card.colour,
         art: 'letter',
         object: false,
@@ -311,6 +314,7 @@ export function schoolView(data: LibraryData, schoolId: string, grade: string | 
         opened: false,
         addedAt: Date.parse(`${item.card.updated}T09:00:00Z`),
         lastOpenedAt: null,
+        notYours: true,
       },
     )
     classNames.set(id, label(item.classes[0]!))

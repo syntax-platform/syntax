@@ -59,6 +59,8 @@ export const CourseCard = z.object({
   ref: Ref,
   name: Name,
   subject: z.string().max(40).nullable(),
+  /** One sentence about the course, shown on its card (look-1.md 3); the card shows the subject when there is none. */
+  about: z.string().max(140).optional(),
   colour: z.enum(COLOURS),
   picture: z.string().max(64),
   lessons: z.number().int().nonnegative(),

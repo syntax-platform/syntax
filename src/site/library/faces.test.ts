@@ -226,3 +226,31 @@ describe('a school and a class', () => {
     expect(classFace(data, 'no-such-class', onWall)).toBeNull()
   })
 })
+
+describe('the tall card', () => {
+  it('sizes a desk card 170 by 238 and a phone card 173 by 242, the picture down to the middle line', () => {
+    const desk = sizesFor(1100, 1440, 900)
+    expect([desk.cardColumns, Math.round(desk.cardW), desk.cardH, desk.pictureH]).toEqual([6, 170, 238, 113])
+    const phone = sizesFor(358, 390, 844)
+    expect([Math.round(phone.cardW), phone.cardH]).toEqual([173, 242])
+    expect(sizesFor(900, 1024, 768).cardColumns).toBe(5)
+    expect(sizesFor(700, 800, 768).cardColumns).toBe(4)
+  })
+
+  it('stands deep in its pocket: half the pocket wide, only its top 38% above the lip', () => {
+    const sizes = sizesFor(1100, 1440, 900)
+    const pocket = { x: 0, y: 0, w: 260, h: 236 }
+    const middle = pocketCardPose(pocket, 1, 3, sizes)
+    expect(sizes.cardW * middle.scale).toBeCloseTo(130)
+    const lip = pocket.h * 0.4
+    expect((lip - middle.y) / (sizes.cardH * middle.scale)).toBeCloseTo(0.38)
+  })
+
+  it("seals a school's course you do not have, and keeps yours as they are", () => {
+    const data = dataFor('ana')
+    const view = schoolView(data, 'example-academy', null)!
+    const mine = new Set(wallOf(data).map(card => card.courseId))
+    for (const course of view.courses) expect(Boolean(course.notYours)).toBe(!mine.has(course.id))
+    expect(view.courses.some(course => course.notYours)).toBe(true)
+  })
+})

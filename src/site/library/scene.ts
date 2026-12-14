@@ -49,7 +49,8 @@ export interface Scene {
   cards: Map<string, SceneCard>
   pockets: ScenePocket[]
   headings: SceneHeading[]
-  pile: { rect: Rect; count: number } | null
+  /** The pile, and the key of its top card, whose colour its blank backs take. */
+  pile: { rect: Rect; count: number; top: string } | null
   pastLine: { y: number; open: boolean; count: number } | null
   height: number
 }
@@ -144,7 +145,7 @@ export function wallScene(
     }
     height = layout.height
   }
-  return { kind: 'wall', cards, pockets: [], headings, pile: pileRect ? { rect: pileRect, count: pile.length } : null, pastLine: null, height }
+  return { kind: 'wall', cards, pockets: [], headings, pile: pileRect && pile[0] ? { rect: pileRect, count: pile.length, top: pile[0] } : null, pastLine: null, height }
 }
 
 export function classScene(face: ClassFace, sizes: Sizes): Scene {
