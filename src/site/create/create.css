@@ -155,6 +155,78 @@
   display: flex;
   flex-direction: column;
   gap: var(--sx-space-4);
+  overflow-x: clip;
+  padding: 2px;
+  margin: -2px;
+}
+
+.sx-connect-intro,
+.sx-connect-choose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+}
+
+.sx-connect-intro-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--sx-radius-lg);
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-tint-1);
+}
+
+.sx-connect-intro-marks {
+  display: flex;
+  align-items: center;
+}
+
+.sx-connect-intro-marks .sx-connect-mark {
+  width: 38px;
+  height: 38px;
+  box-shadow: 0 0 0 2px var(--sx-tint-1), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.sx-connect-intro-marks .sx-connect-mark + .sx-connect-mark {
+  margin-left: -10px;
+}
+
+.sx-connect-intro-lead {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  line-height: 1.45;
+  color: var(--sx-ink);
+  font-weight: 500;
+}
+
+.sx-connect-intro-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sx-connect-intro-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.sx-connect-intro-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  color: var(--sx-accent);
+  flex: none;
 }
 
 .sx-connect-ais {

@@ -8,10 +8,57 @@
    opacity animate (N41); framer-motion drives them.
    ========================================================================== */
 
-.sx-wel {
+.sx-wel-crt-stage {
+  --sx-wel-crt-open: 640ms;
+  --sx-wel-crt-beam: #ffffff;
+  --sx-wel-crt-glow: color-mix(in srgb, var(--sx-accent) 70%, #ffffff);
+  --sx-wel-crt-flash: color-mix(in srgb, var(--sx-accent) 14%, #ffffff);
   position: fixed;
   inset: 0;
   z-index: var(--sx-z-dialog);
+  background-color: var(--sx-bg);
+}
+
+.sx-wel-crt-stage[data-crt='playing'] {
+  background-color: #0b0d12;
+}
+
+:root[data-theme='dark'] .sx-wel-crt-stage {
+  --sx-wel-crt-flash: color-mix(in srgb, var(--sx-accent) 30%, #ffffff);
+}
+
+.sx-wel-crt-beam {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background-color: var(--sx-wel-crt-beam);
+  box-shadow:
+    0 0 6px 1px var(--sx-wel-crt-beam),
+    0 0 18px 4px var(--sx-wel-crt-glow);
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-wel-crt-beam-in var(--sx-wel-crt-open) linear both;
+}
+
+.sx-wel-crt-flash {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background-color: var(--sx-wel-crt-flash);
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-wel-crt-flash-in var(--sx-wel-crt-open) linear both;
+}
+
+.sx-wel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
   display: grid;
   /* The form's page is as wide as the form needs; Sema's page has the rest. */
   grid-template-columns: minmax(0, 1fr) clamp(460px, 38vw, 560px);
@@ -21,6 +68,82 @@
   font-family: var(--sx-font-sans);
   --wel-title: 120px;
   --wel-tint: color-mix(in srgb, var(--sx-accent) 7%, var(--sx-bg));
+}
+
+.sx-wel.sx-wel-crt {
+  animation: sx-wel-crt-in var(--sx-wel-crt-open) linear both;
+}
+
+@keyframes sx-wel-crt-beam-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.006) scaleY(1);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  8% {
+    opacity: 1;
+    transform: scaleX(0.012) scaleY(1.6);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  38% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+    animation-timing-function: ease-out;
+  }
+  62% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes sx-wel-crt-in {
+  0% {
+    clip-path: inset(calc(50% - 1px) 50% calc(50% - 1px) 50%);
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  40% {
+    clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0);
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  72% {
+    clip-path: inset(0 0 0 0);
+    transform: scaleY(1.012);
+    animation-timing-function: ease-in-out;
+  }
+  86%,
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sx-wel-crt-flash-in {
+  0%,
+  42% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  88%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-wel-crt-beam,
+  .sx-wel-crt-flash {
+    display: none;
+  }
+
+  .sx-wel.sx-wel-crt {
+    animation: none;
+  }
 }
 
 /* --- Sema's page ---------------------------------------------------------- */
@@ -387,6 +510,14 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
+}
+
+.sx-wel-required-note {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
 }
 
 .sx-wel-tabs {

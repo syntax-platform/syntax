@@ -311,12 +311,14 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
-  it('renders empty Library state', () => {
-    render(
+  it('renders empty Library state with No Courses Inside, empty Try Next, and a required first-step popup for a new account', () => {
+    const onNavigate = vi.fn()
+    const { rerender } = render(
       <HomePage
         firstName="Ada"
         signedIn={true}
-        onNavigate={vi.fn()}
+        active={true}
+        onNavigate={onNavigate}
         fixture={{
           firstName: 'Ada',
           signedIn: true,
@@ -327,7 +329,41 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
+    expect(screen.getByTestId('home-state-empty-library').textContent).toContain('No Courses Inside')
+    expect(screen.queryByTestId('home-try-next')).toBeNull()
+
+    const dialog = screen.getByTestId('home-no-data-dialog')
+    expect(dialog.textContent).toContain('No Courses Inside')
+    expect(dialog.querySelector('.sx-dialog-close')).toBeNull()
+
+    // Required popup: Escape and backdrop click do not close it.
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.mouseDown(screen.getByTestId('home-no-data-dialog-backdrop'))
+    expect(screen.getByTestId('home-no-data-dialog')).toBeTruthy()
+
+    // Both raised 3D choices navigate cleanly.
+    fireEvent.click(screen.getByTestId('home-nodata-add-class'))
+    expect(onNavigate).toHaveBeenCalledWith('/library')
+    fireEvent.click(screen.getByTestId('home-nodata-add-course'))
+    expect(onNavigate).toHaveBeenCalledWith('/add')
+
+    // Leaving Home (KeepAlivePane inactive) hides the popup so it never covers another route.
+    rerender(
+      <HomePage
+        firstName="Ada"
+        signedIn={true}
+        active={false}
+        onNavigate={onNavigate}
+        fixture={{
+          firstName: 'Ada',
+          signedIn: true,
+          courses: [],
+          tryNext: SAMPLE_TRY_NEXT_COURSES,
+          todayKey: FIXED_PREVIEW_TODAY,
+        }}
+      />,
+    )
+    expect(screen.queryByTestId('home-no-data-dialog')).toBeNull()
   })
 
   it('renders loading shapes with spoken status and transitions to failure after 8 seconds', () => {

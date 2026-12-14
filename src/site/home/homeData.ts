@@ -148,17 +148,10 @@ export function buildHomeViewModel(input: {
   const onOffer = offline || tryNextFailed ? [] : tryNextCourses
 
   if (libraryCourses.length === 0) {
-    // Nothing saved yet: lead with the first course on offer, so a visitor can try a lesson straight away.
-    const [offer, ...rest] = onOffer
-    if (offer) {
-      return {
-        lead: { kind: 'lesson', course: offer, verb: 'Start', unavailableOffline: false, loadError: false },
-        ...rowOf('try-next', rest),
-      }
-    }
+    // No course installed yet: Try Next stays empty and Continue shows the No Courses Inside layout.
     return {
       lead: { kind: 'state', variant: 'empty-library' },
-      ...rowOf('try-next', onOffer),
+      ...rowOf('try-next', []),
     }
   }
 

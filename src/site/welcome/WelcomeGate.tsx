@@ -341,6 +341,9 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
     >
       {moment === 'account' && (
         <div ref={formRef} className="sx-wel-account">
+          <p className="sx-wel-required-note" data-testid="welcome-required-note">
+            Sign in or create a free account to get started.
+          </p>
           <CapsuleControl
             className="sx-wel-tabs"
             choices={TABS}

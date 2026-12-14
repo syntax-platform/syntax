@@ -345,4 +345,23 @@ describe('The welcome, where accounts are set up', () => {
     expect(document.querySelector('[data-sema-renderer]')).toBeNull()
     expect(screen.getByTestId('welcome-bubble').getAttribute('data-plain')).toBe('true')
   })
+
+  it('plays the CRT turn-on animation when motion is allowed and tells the person to sign in first', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      })),
+    })
+    renderSite()
+    expect(screen.getByTestId('welcome-crt-stage').getAttribute('data-crt')).toBe('playing')
+    expect(screen.getByTestId('welcome-crt-beam')).toBeTruthy()
+    expect(screen.getByTestId('welcome-crt-flash')).toBeTruthy()
+    expect(screen.getByTestId('welcome-required-note').textContent).toContain('Sign in or create a free account')
+  })
 })

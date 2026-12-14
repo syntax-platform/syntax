@@ -146,7 +146,18 @@ export function WelcomeStage({
   const [skipped, setSkipped] = useState(false)
   const [arrived, setArrived] = useState(false)
   const instant = reduced || skipped
+  const [crtDone, setCrtDone] = useState(instant)
   const full = kind === 'full' && !instant
+  const crtActive = !instant && !crtDone
+
+  useEffect(() => {
+    if (!crtActive) {
+      setCrtDone(true)
+      return
+    }
+    const timer = window.setTimeout(() => setCrtDone(true), 700)
+    return () => window.clearTimeout(timer)
+  }, [crtActive])
   const rootRef = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<HTMLSpanElement>(null)
   // Where the middle of the screen is, from Sema's own place: the arrival starts there.
@@ -291,18 +302,25 @@ export function WelcomeStage({
   )
 
   return (
-    <m.div
-      ref={rootRef}
-      layoutScroll
-      className="sx-wel"
-      data-testid={testId}
-      data-arrival={instant ? 'done' : kind}
-      data-arrived={arrived ? 'true' : 'false'}
-      data-layout={phone ? 'phone' : 'desk'}
-      data-folded={isFolded ? 'true' : 'false'}
-      style={{ ['--wel-title' as string]: `${titleSize}px` }}
-      {...foldHandlers}
-    >
+    <div className="sx-wel-crt-stage" data-crt={crtActive ? 'playing' : 'done'} data-testid="welcome-crt-stage">
+      {crtActive && <span className="sx-wel-crt-beam" aria-hidden="true" data-testid="welcome-crt-beam" />}
+      <m.div
+        ref={rootRef}
+        layoutScroll
+        className={crtActive ? 'sx-wel sx-wel-crt' : 'sx-wel'}
+        data-testid={testId}
+        data-arrival={instant ? 'done' : kind}
+        data-arrived={arrived ? 'true' : 'false'}
+        data-layout={phone ? 'phone' : 'desk'}
+        data-folded={isFolded ? 'true' : 'false'}
+        style={{ ['--wel-title' as string]: `${titleSize}px` }}
+        onAnimationEnd={event => {
+          if (event.target === event.currentTarget && event.animationName === 'sx-wel-crt-in') {
+            setCrtDone(true)
+          }
+        }}
+        {...foldHandlers}
+      >
       <section
         className="sx-wel-sema-page"
         aria-label="Welcome to Syntax"
@@ -394,7 +412,9 @@ export function WelcomeStage({
           </AnimatePresence>
         </div>
       </m.section>
+      {crtActive && <span className="sx-wel-crt-flash" aria-hidden="true" data-testid="welcome-crt-flash" />}
     </m.div>
+    </div>
   )
 }
 

@@ -104,14 +104,16 @@ describe('Real build without samples shows each screen empty state', () => {
     expect(snapshot.extensions).toEqual([])
   })
 
-  it("offers Syntax's courses on Home and Add, and shows designed empty states in Library and Extensions", () => {
+  it("offers Syntax's courses on Add, and shows designed empty states on Home, Library and Extensions", () => {
     // A build without accounts opens straight on Home (the welcome is where accounts are set up).
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    // Signed out with nothing saved: the first lesson of one of Syntax's courses, no days tile and
-    // no Your progress (owner, 2026-12-08).
-    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
+    // Signed out with nothing saved: Home shows No Courses Inside, Try Next is empty, no days tile and
+    // no Your progress.
+    expect(screen.getByTestId('home-state-empty-library').textContent).toContain('No Courses Inside')
+    expect(screen.queryByTestId('home-lead')).toBeNull()
+    expect(screen.queryByTestId('home-try-next')).toBeNull()
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('stats-island')).toBeNull()
     expect(document.body.textContent).not.toContain('Analytic Geometry')

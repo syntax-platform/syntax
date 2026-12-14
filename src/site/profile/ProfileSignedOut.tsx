@@ -128,17 +128,18 @@ export function ProfileSignedOut({
     </div>
   )
 
-  // Only copies of Syntax with no account service reach this page (everywhere else an account comes
-  // first, DECISIONS N87): there is nothing to sign in to, so the top says where progress lives, and
-  // on Dev the demo is one press away.
-  const signInBlock = (
-    <div className="sx-so-sign-in" data-testid="profile-local-only">
+  // Signed-out Profile carries no Sign In or Sign Up block (required sign-in happens on WelcomeGate,
+  // DECISIONS N87). Only copies of Syntax with no account service reach this page, so the top says
+  // where progress lives and Dev offers the demo on a raised 3D button.
+  const localHeader = (
+    <div className="sx-so-header" data-testid="profile-local-only">
       <h1 className="sx-so-title">Profile</h1>
       <p className="sx-so-line">Your progress is saved on this device.</p>
       {accountState.demoAvailable && (
-        <button
-          type="button"
-          className="sx-profile-signup-btn is-hero"
+        <Key
+          tone="ink"
+          width="words"
+          size="small"
           data-testid="profile-try-demo"
           onClick={() => {
             const result = startDemo('profile')
@@ -149,8 +150,8 @@ export function ProfileSignedOut({
             )
           }}
         >
-          <span>Try the Demo Account</span>
-        </button>
+          Try the Demo Account
+        </Key>
       )}
     </div>
   )
@@ -170,7 +171,7 @@ export function ProfileSignedOut({
         viewportHeight={viewportHeight}
         heightReserve={isPhone ? 280 : 260}
         grey={true}
-        above={signInBlock}
+        above={localHeader}
       />
 
       <Island

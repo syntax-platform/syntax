@@ -5,6 +5,8 @@ import { Sema, type SemaLookPoint } from '../sema/Sema'
 export interface HomeSemaProps {
   /** Whether Home is currently showing a centred state block instead of the lead. */
   lookingAtStateButton?: boolean
+  /** Larger Sema for the tall signed-out desktop welcome card. */
+  prominent?: boolean
   size?: number
 }
 
@@ -67,20 +69,31 @@ export function useInView(ref: RefObject<HTMLElement | null>): boolean {
 export const HOVER_IN_MS = 220
 export const HOVER_OUT_MS = 450
 
-export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) {
+export function HomeSema({ lookingAtStateButton = false, prominent = false, size }: HomeSemaProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const pageVisible = usePageVisible()
   const inView = useInView(hostRef)
   const reducedMotion = useReducedMotion()
   const small = useSmallSema()
   const [hovered, setHovered] = useState(false)
+  const [welcoming, setWelcoming] = useState(() => !prefersReducedMotion())
   // Hover is an event with hold times: it starts once the pointer rests on Sema and ends a beat after it leaves, so a
   // pointer passing over Sema does not flip the face between two moods and two looks (E1, faceState.ts).
   const hoverTimer = useRef(0)
   useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
   const [pausedForReduced, setPausedForReduced] = useState(false)
 
-  const resolvedSize = size ?? (small ? 64 : 88)
+  useEffect(() => {
+    if (reducedMotion) {
+      setWelcoming(false)
+      return
+    }
+    if (!welcoming) return
+    const timer = window.setTimeout(() => setWelcoming(false), 1300)
+    return () => window.clearTimeout(timer)
+  }, [reducedMotion, welcoming])
+
+  const resolvedSize = size ?? (small ? 76 : prominent ? 128 : 108)
 
   const restingLook: SemaLookPoint = lookingAtStateButton
     ? { x: 0.3, y: 0.3 }
@@ -110,9 +123,10 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
   return (
     <div
       ref={hostRef}
-      className="sx-home-sema"
+      className={welcoming && !reducedMotion ? 'sx-home-sema is-welcoming' : 'sx-home-sema'}
       aria-hidden="true"
       data-testid="home-sema"
+      data-welcoming={welcoming && !reducedMotion ? 'true' : 'false'}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-animation-paused={pausedForReduced ? 'true' : 'false'}
       onPointerEnter={event => {
@@ -129,12 +143,13 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
       <Sema
         size={resolvedSize}
         state="idle"
-        expression={hovered ? 'curious' : 'attentive'}
+        expression={hovered ? 'curious' : welcoming ? 'happy' : 'attentive'}
         shape="classic"
         skin="blueberry"
         interactive={!reducedMotion}
         followCursor={!reducedMotion}
         lookAt={hovered ? null : lookAt}
+        blinkKey={welcoming && !reducedMotion ? 1 : 0}
         showTail={true}
         animationPaused={pausedForReduced || !pageVisible || !inView}
         decorative={true}

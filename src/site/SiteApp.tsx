@@ -961,6 +961,7 @@ function SiteAppInner({
             firstName={firstName}
             signedIn={Boolean(account)}
             accountMode={accountMode}
+            active={activeKeepAliveTab === 'home'}
             onNavigate={navigate}
             fixture={resolvedHomeFixture}
             samplesOverride={samplesOverride}

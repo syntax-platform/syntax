@@ -50,20 +50,21 @@
   align-items: center;
 }
 
-/* Owner, 2026-12-13: the welcome is the right size from the start, and still. */
+/* Owner, 2026-12-13: Sema larger and higher in Welcome Back, greeting with motion. */
 .sx-home-welcome-identity {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
 .sx-home-welcome-sema-wrap {
-  width: 72px;
-  height: 104px;
+  width: 96px;
+  height: 124px;
+  margin-top: -6px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   flex-shrink: 0;
 }
@@ -75,6 +76,29 @@
   flex-shrink: 0;
   line-height: 0;
   user-select: none;
+  transform-origin: 50% 86%;
+}
+
+.sx-home-sema.is-welcoming {
+  animation: sx-home-sema-greet 720ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+@keyframes sx-home-sema-greet {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(3px) scale(1.06, 0.92);
+  }
+  48% {
+    transform: translateY(-10px) scale(0.96, 1.05);
+  }
+  76% {
+    transform: translateY(2px) scale(1.04, 0.95);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
 }
 
 .sx-home-welcome-titles {
@@ -937,12 +961,37 @@
   }
 
   .sx-home[data-layout] .sx-home-welcome-sema-wrap {
-    width: max(56px, calc(var(--u) * 72));
-    height: calc(var(--u) * 104);
+    width: max(68px, calc(var(--u) * 96));
+    height: calc(var(--u) * 124);
+    margin-top: calc(var(--u) * -6);
   }
 
   .sx-home[data-layout] .sx-home-welcome-identity {
-    gap: calc(var(--u) * 14);
+    gap: calc(var(--u) * 16);
+  }
+
+  .sx-home[data-account='signed-out'][data-layout] .sx-home-welcome-tab {
+    justify-content: center;
+    padding: calc(var(--u) * 32) calc(var(--u) * 28);
+  }
+
+  .sx-home[data-account='signed-out'][data-layout] .sx-home-welcome-identity {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: calc(var(--u) * 20);
+  }
+
+  .sx-home[data-account='signed-out'][data-layout] .sx-home-welcome-sema-wrap {
+    width: max(92px, calc(var(--u) * 128));
+    height: calc(var(--u) * 154);
+    margin-top: calc(var(--u) * -10);
+  }
+
+  .sx-home[data-account='signed-out'][data-layout] .sx-home-welcome-titles {
+    align-items: center;
+    gap: calc(var(--u) * 8);
   }
 
   .sx-home[data-layout] .sx-hp-sub {
@@ -1099,8 +1148,8 @@
 
   .sx-home-welcome-sema-wrap,
   .sx-home-skeleton-sema {
-    width: 56px;
-    height: 80px;
+    width: 68px;
+    height: 92px;
   }
 
   .sx-home-island-lead {
@@ -1188,9 +1237,40 @@
 }
 
 /* --------------------------------------------------------------------------
+   Required first-step popup for an empty account (HomePage.tsx)
+   -------------------------------------------------------------------------- */
+.sx-home-nodata-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.sx-home-nodata-sema {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.sx-home-nodata-copy {
+  max-width: 34ch;
+}
+
+.sx-home-nodata-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
    Reduced motion: no animations, no press transforms
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
+  .sx-home-sema.is-welcoming,
   .sx-lead-lesson-title.is-rolling-in,
   .sx-lead-lesson-title-prev,
   .sx-lesson-step.is-done.is-animating {

@@ -219,14 +219,15 @@ describe('The demo account', () => {
 })
 
 describe('Pages in each state', () => {
-  it('signed out with nothing saved: Home offers the first lesson of a Syntax course, no days tile, no Your progress', () => {
+  it('signed out with nothing saved: Home shows No Courses Inside with empty Try Next, no days tile, no Your progress', () => {
     const loc = memoryLocation({ path: '/', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     const home = screen.getByTestId('page-home')
     expect(home.getAttribute('data-account')).toBe('signed-out')
     expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome to Syntax')
-    // A build without accounts: a visitor can try a lesson straight away.
-    expect(screen.getByTestId('home-lead')).toBeTruthy()
+    expect(screen.getByTestId('home-state-empty-library').textContent).toContain('No Courses Inside')
+    expect(screen.queryByTestId('home-lead')).toBeNull()
+    expect(screen.queryByTestId('home-try-next')).toBeNull()
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('home-stats-island')).toBeNull()
   })
