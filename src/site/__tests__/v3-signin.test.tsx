@@ -5,6 +5,7 @@ import { resetAccountStateForTest } from '../account/accountState'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { WelcomeGate } from '../welcome/WelcomeGate'
 import { SiteApp } from '../SiteApp'
+import { switchDevState } from './dev-states-util'
 
 function wrap(node: React.ReactNode) {
   return <LazyMotion features={domAnimation}>{node}</LazyMotion>
@@ -68,13 +69,12 @@ describe('Syntax v3 Section 3: Sign-in gate', () => {
     expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
   })
 
-  it('gates SiteApp when signed out even without Clerk and enters demo via Dev States panel', () => {
+  it('gates SiteApp when signed out even without Clerk and enters demo via Dev States panel', async () => {
     render(wrap(<SiteApp channelOverride="dev" preloadLibraryOnIdle={false} />))
 
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     expect(screen.queryByTestId('welcome-demo')).toBeNull()
-    fireEvent.click(screen.getByTestId('dev-states-trigger'))
-    fireEvent.click(screen.getByTestId('dev-state-home-with-lessons'))
+    await switchDevState('home-with-lessons')
     expect(screen.queryByTestId('welcome-not-available')).toBeNull()
   })
 })
