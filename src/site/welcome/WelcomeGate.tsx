@@ -170,6 +170,9 @@ function WelcomeGateClerk({
   const [formFailed, setFormFailed] = useState(false)
   const [formShown, setFormShown] = useState(false)
   const [demoError, setDemoError] = useState<string | null>(null)
+  // Clerk's form must leave the page before the address changes: its hash router
+  // sends any address it does not know to the hosted sign-up page.
+  const [demoLeaving, setDemoLeaving] = useState(false)
   const finishedRef = useRef(false)
 
   const play = useCallback((next: WelcomeSemaMove) => {
@@ -243,7 +246,7 @@ function WelcomeGateClerk({
   const openDemo = () => {
     const result = startDemo('welcome')
     if (result.ok) {
-      finish('/', 'demo')
+      setDemoLeaving(true)
       return
     }
     setDemoError(
@@ -252,6 +255,10 @@ function WelcomeGateClerk({
         : 'The demo account is not available here.',
     )
   }
+
+  useEffect(() => {
+    if (demoLeaving) finish('/', 'demo')
+  }, [demoLeaving, finish])
 
   // Sema watches the active form field and looks curious on a validation error.
   const formRef = useRef<HTMLDivElement>(null)
@@ -316,7 +323,7 @@ function WelcomeGateClerk({
           ariaLabel="Sign Up or Sign In"
           testId="welcome-tabs"
         />
-        {problem ? (
+        {demoLeaving ? null : problem ? (
           <div className="sx-wel-problem" role="alert" data-testid="welcome-problem">
             <h2 className="sx-wel-problem-title">{problem.title}</h2>
             <p className="sx-wel-problem-body">{problem.body}</p>
