@@ -12,7 +12,7 @@ import { HUE_BASE_HEX, type SyntaxHue } from '../engine/palette'
 
 export function Sema3DCanvas({
   skin = 'blueberry',
-  dither = 'subtle',
+  dither = 'stitch',
   mood = 'calm',
   dark,
   gazeX = 0,
@@ -145,24 +145,20 @@ type PresetId = 'dual' | 'classroom' | 'sunset' | 'emerald'
 
 const LIGHT_PRESETS: Record<PresetId, readonly DraggableLight[]> = {
   dual: [
-    { id: 'cyan', label: 'Sky Card', hex: '#28c7ff', x: 17, y: 36, intensity: 1.15 },
-    { id: 'coral', label: 'Coral Card', hex: '#ff5c6c', x: 82, y: 56, intensity: 1.15 },
-    { id: 'gold', label: 'Gold Glow', hex: '#ffc940', x: 52, y: 12, intensity: 0.62 },
+    { id: 'cyan', label: 'Sky Card', hex: '#38ccff', x: 18, y: 42, intensity: 0.95 },
+    { id: 'coral', label: 'Coral Card', hex: '#ff6b78', x: 82, y: 54, intensity: 0.95 },
   ],
   classroom: [
-    { id: 'blue', label: 'Math 9', hex: '#3e84ff', x: 18, y: 46, intensity: 1.05 },
-    { id: 'teal', label: 'Science 9', hex: '#22d3b5', x: 82, y: 36, intensity: 1.0 },
-    { id: 'amber', label: 'Desk Lamp', hex: '#ffcf6e', x: 46, y: 12, intensity: 0.72 },
+    { id: 'blue', label: 'Math 9', hex: '#4892ff', x: 18, y: 48, intensity: 0.85 },
+    { id: 'teal', label: 'Science 9', hex: '#28d8bc', x: 82, y: 42, intensity: 0.9 },
   ],
   sunset: [
-    { id: 'rose', label: 'Optics', hex: '#ff4f93', x: 18, y: 28, intensity: 1.18 },
-    { id: 'amber', label: 'Solar Orbit', hex: '#ffb538', x: 84, y: 42, intensity: 1.15 },
-    { id: 'violet', label: 'Deep Space', hex: '#8c6bff', x: 50, y: 86, intensity: 0.85 },
+    { id: 'rose', label: 'Optics', hex: '#ff5c9c', x: 18, y: 38, intensity: 0.92 },
+    { id: 'amber', label: 'Solar Orbit', hex: '#ffc04a', x: 82, y: 48, intensity: 0.92 },
   ],
   emerald: [
-    { id: 'mint', label: 'Physics 11', hex: '#28e09b', x: 18, y: 42, intensity: 1.2 },
-    { id: 'sky', label: 'Geometry', hex: '#48b8ff', x: 82, y: 28, intensity: 0.95 },
-    { id: 'lime', label: 'Ground Bounce', hex: '#90f270', x: 54, y: 86, intensity: 0.72 },
+    { id: 'mint', label: 'Physics 11', hex: '#30e6a2', x: 18, y: 46, intensity: 0.95 },
+    { id: 'sky', label: 'Geometry', hex: '#52beff', x: 82, y: 38, intensity: 0.85 },
   ],
 }
 
@@ -175,11 +171,11 @@ const CONTEXT_CARDS: readonly { id: string; title: string; classTag: string; hue
 
 export function SemaStudio({ dark }: { dark: boolean }) {
   const [skin, setSkin] = useState<SemaSkinId>('blueberry')
-  const [dither, setDither] = useState<SemaDitherMode>('subtle')
+  const [dither, setDither] = useState<SemaDitherMode>('stitch')
   const [mood, setMood] = useState<SemaMood>('calm')
   const [preset, setPreset] = useState<PresetId>('dual')
   const [enablePageLight, setEnablePageLight] = useState(true)
-  const [lightStrength, setLightStrength] = useState(1.05)
+  const [lightStrength, setLightStrength] = useState(0.9)
   const [nodes, setNodes] = useState<DraggableLight[]>(() => [...LIGHT_PRESETS.dual])
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [gaze, setGaze] = useState({ x: 0, y: 0 })
@@ -296,25 +292,25 @@ export function SemaStudio({ dark }: { dark: boolean }) {
             setGaze({ x: 0, y: 0 })
           }}
         >
-          {/* Ambient coloured glows behind each draggable page light */}
+        <div className="sm-stage-auralist" aria-hidden="true">
           {enablePageLight &&
             nodes.map(n => (
               <div
                 key={`glow-${n.id}`}
                 className="sm-light-aura"
-                aria-hidden="true"
                 style={
                   {
                     left: `${n.x}%`,
                     top: `${n.y}%`,
                     ['--light-hex' as string]: n.hex,
-                    opacity: Math.min(0.95, 0.35 + lightStrength * 0.35),
+                    opacity: Math.min(0.45, 0.14 + lightStrength * 0.2),
                   } as CSSProperties
                 }
               />
             ))}
+        </div>
 
-          {/* Crisp 4x Integer-Scaled 3D Dithered Pixel Sema */}
+          {/* Crisp 6x Integer-Scaled True-Resolution 3D Pixel Sema (24px head) */}
           <div className="sm-hero-sema">
             <Sema3DCanvas
               skin={skin}
@@ -326,8 +322,8 @@ export function SemaStudio({ dark }: { dark: boolean }) {
               lights={stageLights}
               lightStrength={lightStrength}
               enablePageLight={enablePageLight}
-              width={SEMA_W * 4}
-              height={SEMA_H * 4}
+              width={SEMA_W * 6}
+              height={SEMA_H * 6}
             />
           </div>
 
@@ -363,14 +359,13 @@ export function SemaStudio({ dark }: { dark: boolean }) {
         {/* ================= CLEAN STUDIO CONTROLS ================= */}
         <div className="sm-controls">
           <div className="ps-ctrl-block">
-            <div className="ps-ctrl-label">Dithering Style</div>
+            <div className="ps-ctrl-label">Shadow Shading</div>
             <div className="ps-ctrl-row">
               {(
                 [
-                  ['off', 'Flat Bands'],
-                  ['subtle', 'Tasteful Bayer'],
-                  ['sculpt', 'Deep 3D Sculpt'],
-                  ['retro', 'Crisp Retro'],
+                  ['cel', 'Crisp Cel'],
+                  ['stitch', 'Shadow Stitch'],
+                  ['shadow-bayer', 'Shadow Bayer'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -409,13 +404,13 @@ export function SemaStudio({ dark }: { dark: boolean }) {
           </div>
 
           <div className="ps-ctrl-block">
-            <div className="ps-ctrl-label">Lighting Strength</div>
+            <div className="ps-ctrl-label">Rim Light Polish</div>
             <div className="ps-ctrl-row">
               {(
                 [
-                  [0.65, 'Soft'],
-                  [1.05, 'Balanced'],
-                  [1.4, 'Vivid'],
+                  [0.55, 'Whisper'],
+                  [0.9, 'Studio Rim'],
+                  [1.25, 'Accent'],
                 ] as const
               ).map(([val, label]) => (
                 <button
@@ -481,30 +476,30 @@ export function SemaStudio({ dark }: { dark: boolean }) {
 
           <div className="sm-compare-row">
             <div className="sm-compare-card">
-              <span className="sm-compare-tag">Flat (Before)</span>
+              <span className="sm-compare-tag">Crisp Cel (No Rim)</span>
               <Sema3DCanvas
                 skin={skin}
-                dither="off"
+                dither="cel"
                 mood={mood}
                 dark={dark}
                 lights={[]}
                 enablePageLight={false}
-                width={SEMA_W * 2}
-                height={SEMA_H * 2}
+                width={SEMA_W * 3}
+                height={SEMA_H * 3}
               />
             </div>
             <div className="sm-compare-card is-lit">
-              <span className="sm-compare-tag">Dithered + Page Light</span>
+              <span className="sm-compare-tag">Shadow Stitch + Rim</span>
               <Sema3DCanvas
                 skin={skin}
-                dither={dither === 'off' ? 'subtle' : dither}
+                dither={dither === 'cel' ? 'stitch' : dither}
                 mood={mood}
                 dark={dark}
                 lights={stageLights}
                 lightStrength={lightStrength}
                 enablePageLight={true}
-                width={SEMA_W * 2}
-                height={SEMA_H * 2}
+                width={SEMA_W * 3}
+                height={SEMA_H * 3}
               />
             </div>
           </div>
@@ -552,10 +547,10 @@ export function SemaStudio({ dark }: { dark: boolean }) {
               gazeX={contextGaze.x}
               gazeY={contextGaze.y}
               lights={contextLights}
-              lightStrength={1.15}
+              lightStrength={0.92}
               enablePageLight={enablePageLight}
-              width={SEMA_W * 2}
-              height={SEMA_H * 2}
+              width={SEMA_W * 3}
+              height={SEMA_H * 3}
             />
           </div>
 

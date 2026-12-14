@@ -600,17 +600,17 @@ export function App() {
                 >
                   <Sema3DCanvas
                     skin="blueberry"
-                    dither="subtle"
+                    dither="stitch"
                     mood={hoveredPocket ? 'curious' : 'calm'}
                     dark={dark}
                     gazeX={headerSemaGaze.x}
                     gazeY={headerSemaGaze.y}
                     lights={headerSemaLights}
-                    lightStrength={1.05}
+                    lightStrength={0.85}
                     enablePageLight={true}
                     frameIntervalMs={110}
-                    width={SEMA_W}
-                    height={SEMA_H}
+                    width={SEMA_W * 2}
+                    height={SEMA_H * 2}
                   />
                 </button>
                 <div>

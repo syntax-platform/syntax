@@ -149,10 +149,10 @@
 
 .ps-header-sema-btn {
   flex: 0 0 auto;
-  width: 72px;
-  height: 98px;
+  width: 96px;
+  height: 128px;
   padding: 2px;
-  border-radius: 18px;
+  border-radius: 20px;
   border: 1px solid var(--sx-border);
   background: var(--sx-tint-1);
   display: grid;
@@ -1817,15 +1817,15 @@
 
 .sm-light-aura {
   position: absolute;
-  width: 240px;
-  height: 240px;
-  margin-left: -120px;
-  margin-top: -120px;
+  width: 190px;
+  height: 190px;
+  margin-left: -95px;
+  margin-top: -95px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in oklab, var(--light-hex) 46%, transparent) 0%,
-    color-mix(in oklab, var(--light-hex) 14%, transparent) 42%,
+    color-mix(in oklab, var(--light-hex) 30%, transparent) 0%,
+    color-mix(in oklab, var(--light-hex) 8%, transparent) 44%,
     transparent 72%
   );
   pointer-events: none;
