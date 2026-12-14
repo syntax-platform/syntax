@@ -197,7 +197,7 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 })
 
 describe('F2 donut states: empty, loading, and failed', () => {
-  it('shows a quiet empty ring and one line when there are no finishes yet', () => {
+  it('shows no ring at all while nothing is finished (no empty rings, designer-o.md 3.2)', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -219,11 +219,9 @@ describe('F2 donut states: empty, loading, and failed', () => {
       />,
     )
 
-    expect(screen.getByTestId('donut-empty')).toBeTruthy()
-    expect(screen.getByTestId('donut-center-count').textContent).toBe('0')
-    expect(screen.getByTestId('donut-empty-message').textContent).toBe(
-      'Finish a lesson to see your progress here.',
-    )
+    expect(screen.queryByTestId('home-stats-island')).toBeNull()
+    expect(screen.queryByTestId('donut-empty')).toBeNull()
+    expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
 
   it('shows still loading placeholders and failure recovery state', () => {

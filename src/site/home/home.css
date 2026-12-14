@@ -1404,3 +1404,577 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   v3 Home (AGREED.md section 2): Next Up with due work first, Due Soon beside it,
+   Your Classes on day one and Your Progress per class after, a new account tile.
+   ========================================================================== */
+
+/* The lead's class line: teacher face, class and teacher, and the due chip. */
+.sx-lead-class {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: var(--sx-text-body);
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.sx-lead-face {
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85);
+}
+
+.sx-lead-due {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffd76a;
+  color: #4a3300;
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Tiles of rows: Due Soon, Your Classes, Your Progress. */
+.sx-hc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sx-hc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.sx-hc-heading {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--sx-ink);
+}
+
+.sx-hc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-hc-row.sx-key-choice {
+  --choice-depth: 3px;
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: max(48px, calc(var(--u, 1px) * 56));
+  margin: 0 0 3px;
+  padding: 6px 14px 6px 0;
+  gap: 12px;
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.sx-hc-bar {
+  flex: none;
+  align-self: stretch;
+  width: 6px;
+  margin: -6px 0;
+  background: var(--course-l, var(--sx-accent));
+}
+
+:root[data-theme='dark'] .sx-hc-bar {
+  background: var(--course-d, var(--sx-accent));
+}
+
+.sx-hc-face {
+  flex: none;
+  border-radius: 50%;
+}
+
+.sx-hc-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sx-hc-name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sx-ink);
+}
+
+.sx-hc-sub {
+  font-size: var(--sx-text-meta);
+  font-weight: 450;
+  line-height: 1.3;
+  color: var(--sx-ink-muted);
+}
+
+.sx-hc-days {
+  flex: none;
+  font-size: var(--sx-text-body);
+  font-weight: 650;
+  color: var(--sx-ink);
+  white-space: nowrap;
+}
+
+.sx-hc-days[data-soon] {
+  color: var(--sx-again-line);
+}
+
+.sx-hc-arrow {
+  flex: none;
+  color: var(--sx-ink-muted);
+}
+
+.sx-hc-nothing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-hc-percent {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+.sx-hc-ring {
+  position: relative;
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+}
+
+.sx-hc-ring svg {
+  grid-area: 1 / 1;
+}
+
+.sx-hc-ring-rest,
+.sx-hc-ring-done {
+  fill: none;
+  stroke-width: 4;
+}
+
+.sx-hc-ring-rest {
+  stroke: var(--sx-tint-2, var(--sx-border));
+}
+
+.sx-hc-ring-done {
+  stroke: var(--course-l, var(--sx-accent));
+  stroke-linecap: round;
+}
+
+:root[data-theme='dark'] .sx-hc-ring-done {
+  stroke: var(--course-d, var(--sx-accent));
+}
+
+.sx-hc-ring-star {
+  grid-area: 1 / 1;
+  color: var(--course-l, var(--sx-accent));
+}
+
+/* The All sheet: every class with its lessons as dots. */
+.sx-hc-all {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 8px;
+}
+
+.sx-hc-all-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+}
+
+.sx-hc-all-head .sx-hc-bar {
+  height: 24px;
+  margin: 0;
+  border-radius: 3px;
+}
+
+.sx-hc-all-head .sx-hc-name {
+  flex: 1;
+}
+
+.sx-hc-all-lessons {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-hc-all-lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-hc-all-lesson:hover {
+    background: var(--sx-tint-1);
+  }
+}
+
+.sx-hc-all-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+
+.sx-hc-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.sx-hc-dots > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sx-tint-2, var(--sx-border));
+}
+
+.sx-hc-dots > i[data-done] {
+  background: var(--course-l, var(--sx-accent));
+}
+
+:root[data-theme='dark'] .sx-hc-dots > i[data-done] {
+  background: var(--course-d, var(--sx-accent));
+}
+
+.sx-hc-all-check {
+  flex: none;
+  color: var(--sx-right-fill);
+}
+
+/* The day one greeting line: crest and school name. */
+.sx-home-school-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+  color: var(--sx-ink);
+}
+
+/* The Board with a school (desk): Welcome and Due Soon beside Next Up; Your Progress beside Try Next. */
+@media (min-width: 1024px) {
+  .sx-home[data-layout][data-school] {
+    grid-template-areas:
+      'w l'
+      'd l'
+      'p l';
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .sx-home[data-layout][data-school][data-try] {
+    grid-template-areas:
+      'w l'
+      'd l'
+      'p n';
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .sx-home[data-layout] .sx-hc-due {
+    grid-area: d;
+  }
+
+  .sx-home[data-layout] .sx-hc-classes {
+    grid-area: p;
+  }
+
+  /* On My Own with nothing finished yet: no empty ring, the lead takes its place. */
+  .sx-home[data-layout]:not([data-school]):not([data-progress]) {
+    grid-template-areas:
+      'w l'
+      'n n';
+    grid-template-rows: 1fr auto;
+  }
+
+  .sx-home[data-layout]:not([data-school]):not([data-progress]) .sx-home-welcome-tab {
+    align-self: start;
+  }
+
+  .sx-home[data-layout][data-school][data-try] .sx-home-up-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .sx-home[data-layout][data-school] .sx-home-island-lead {
+    min-height: calc(var(--u) * 400);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-hc-due {
+    order: 3;
+  }
+
+  .sx-hc-classes {
+    order: 6;
+  }
+}
+
+/* A new account with nothing (designer-o.md 3.2): one calm centred tile, two choices. */
+.sx-home-new.sx-island {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  width: min(100%, 640px);
+  margin: clamp(16px, 8dvh, 96px) auto 0;
+  padding: 32px;
+}
+
+.sx-home[data-first-step] {
+  display: flex !important;
+  flex-direction: column;
+}
+
+.sx-home-new-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.sx-home-new-sema {
+  display: flex;
+  width: 96px;
+  height: 120px;
+  align-items: center;
+  justify-content: center;
+  animation: sx-home-sema-hop 520ms cubic-bezier(0.22, 1.28, 0.36, 1) 80ms both;
+}
+
+.sx-home-new-title {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--sx-ink);
+}
+
+.sx-home-new-keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.sx-home-new-key.sx-key-choice {
+  --choice-depth: 5px;
+  position: relative;
+  flex-direction: column;
+  min-height: 120px;
+  padding: 20px 16px 16px;
+  gap: 10px;
+  border-radius: 20px;
+}
+
+.sx-home-new-key.is-recommended {
+  --choice-face: var(--sx-pick-tint);
+  --choice-hover: var(--sx-pick-tint);
+  --choice-line: var(--sx-accent);
+  --choice-side: var(--sx-pick-side);
+}
+
+.sx-home-new-key-title {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.sx-home-new-pill {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 639px) {
+  .sx-home-new.sx-island {
+    margin-top: 8px;
+    padding: 24px 20px;
+  }
+
+  .sx-home-new-sema {
+    width: 72px;
+    height: 96px;
+  }
+
+  .sx-home-new-keys {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-home-new-sema {
+    animation: none;
+  }
+}
+
+/* Pick Some Lessons */
+.sx-home-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+}
+
+.sx-home-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 18px;
+  background: var(--sx-tile-face);
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--sx-tile-side);
+  transition: transform 160ms var(--sx-ease-out), box-shadow 160ms var(--sx-ease-out), border-color 140ms ease;
+}
+
+.sx-home-pick:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--sx-tile-side);
+}
+
+.sx-home-pick[aria-pressed='true'] {
+  border-color: var(--sx-accent);
+  box-shadow: 0 4px 0 var(--sx-pick-side);
+}
+
+.sx-home-pick-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+.sx-home-pick-name {
+  padding: 10px 40px 12px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.sx-home-pick-tick {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 50%;
+  background: var(--sx-tile-face);
+  color: var(--sx-accent-ink);
+}
+
+.sx-home-pick[aria-pressed='true'] .sx-home-pick-tick {
+  border-color: var(--sx-accent);
+  background: var(--sx-accent);
+}
+
+.sx-home-pick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+@media (max-width: 639px) {
+  .sx-home-pick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.sx-home-new-ico {
+  display: inline-flex;
+  color: var(--sx-ink);
+}
+
+.sx-home-new-key.is-recommended .sx-home-new-ico {
+  color: var(--sx-accent);
+}
+
+/* Fit one desk screen: rows and tiles take their size from --u like the rest of the Board. */
+@media (min-width: 1024px) {
+  .sx-home[data-layout] .sx-hc {
+    gap: calc(var(--u) * 10);
+  }
+
+  .sx-home[data-layout] .sx-hc-list {
+    gap: calc(var(--u) * 6);
+  }
+
+  .sx-home[data-layout] .sx-hc-row.sx-key-choice {
+    min-height: max(34px, calc(var(--u) * 48));
+    padding-block: calc(var(--u) * 3);
+  }
+
+  .sx-home[data-layout] .sx-hc-face {
+    width: max(22px, calc(var(--u) * 28));
+    height: max(22px, calc(var(--u) * 28));
+  }
+
+  .sx-home[data-layout] .sx-hc-head {
+    min-height: calc(var(--u) * 28);
+  }
+}
