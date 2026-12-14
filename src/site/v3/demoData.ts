@@ -3,8 +3,6 @@ import type { CourseCoverHue } from '../library/libraryModel'
 export interface DemoSchool {
   id: string
   name: string
-  /** Optional school-set short name used when two or more schools share a phone bar. */
-  shortName?: string
   town: string
   /** The letters on the school's mark. */
   mark: string
@@ -111,7 +109,6 @@ export const DEMO_SCHOOLS: readonly DemoSchool[] = [
   {
     id: 'study-academy',
     name: 'Study Academy',
-    shortName: 'Study Acad.',
     town: 'Riverside',
     mark: 'SA',
     shortName: 'Study',
@@ -122,7 +119,6 @@ export const DEMO_SCHOOLS: readonly DemoSchool[] = [
   {
     id: 'example-tutoring',
     name: 'Example Tutoring',
-    shortName: 'Example',
     town: 'Oakwood',
     mark: 'ET',
     shortName: 'Tutoring',
