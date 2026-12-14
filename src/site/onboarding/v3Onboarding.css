@@ -1,0 +1,745 @@
+/* ==========================================================================
+   Syntax v3 Full-Screen Onboarding (EXPERIENCE.md section 4)
+   Fits one screen within limits on desk and phone; 3D buttons everywhere.
+   ========================================================================== */
+
+.sx-ob-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--sx-z-dialog);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font-family: var(--sx-font-sans);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sx-ob-shell {
+  min-height: 100dvh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(16px, 2.8vh, 28px) clamp(16px, 4vw, 40px) clamp(20px, 3vh, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2vh, 24px);
+}
+
+.sx-ob-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.sx-ob-top-left {
+  display: flex;
+  align-items: center;
+}
+
+.sx-ob-brand {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.sx-ob-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+
+.sx-ob-stage {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.5vh, 26px);
+  width: 100%;
+}
+
+.sx-ob-stage.is-centered {
+  align-items: center;
+  text-align: center;
+}
+
+.sx-ob-kicker {
+  margin: 0 0 4px;
+  color: var(--sx-accent);
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.sx-ob-title {
+  margin: 0;
+  font-size: clamp(26px, 3.6vw, 38px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.sx-ob-sub {
+  margin: 6px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: clamp(15px, 1.8vw, 17px);
+  line-height: 1.4;
+}
+
+.sx-ob-head-with-sema {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.sx-ob-footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.sx-ob-quiet-note {
+  margin: 0;
+  text-align: center;
+  color: var(--sx-ink-subtle);
+  font-size: var(--sx-text-meta);
+}
+
+/* --- Step 1: Three Interactive Scenes --- */
+.sx-ob-scene-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(20px, 4vw, 44px);
+  align-items: center;
+}
+
+.sx-ob-scene-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sx-ob-sema-side {
+  margin-bottom: 6px;
+}
+
+.sx-ob-dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sx-ob-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sx-tab-line);
+  transition: transform 200ms var(--sx-ease-out), background-color 200ms ease;
+}
+
+.sx-ob-dot.is-active {
+  background: var(--sx-accent);
+  transform: scale(1.25);
+}
+
+.sx-ob-demo-card {
+  padding: 20px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: 22px;
+  background: var(--sx-tint-1);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-ob-demo-card.is-card-scene {
+  align-items: center;
+  justify-content: center;
+  min-height: 270px;
+}
+
+.sx-ob-demo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sx-ob-demo-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sx-bg);
+  border: 1.5px solid var(--sx-tab-line);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sx-ob-demo-hint {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ob-graph-svg {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: var(--sx-bg);
+  border: 1.5px solid var(--sx-border);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.sx-ob-grid-line {
+  stroke: var(--sx-border);
+  stroke-width: 1;
+}
+
+.sx-ob-axis {
+  stroke: var(--sx-ink-subtle);
+  stroke-width: 1.5;
+}
+
+.sx-ob-slope-line {
+  stroke: var(--sx-accent);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.sx-ob-origin-dot {
+  fill: var(--sx-ink);
+}
+
+.sx-ob-handle-halo {
+  fill: color-mix(in srgb, var(--sx-accent) 20%, transparent);
+}
+
+.sx-ob-handle-dot {
+  fill: var(--sx-accent);
+  stroke: var(--sx-bg);
+  stroke-width: 2.5;
+}
+
+.sx-ob-q-prompt {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.sx-ob-q-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.sx-ob-q-btn[data-state='right'] {
+  --choice-face: var(--sx-right-tint);
+  --choice-line: var(--sx-right-line);
+  --choice-side: var(--sx-right-line);
+  font-weight: 700;
+}
+
+.sx-ob-q-btn[data-state='wrong'] {
+  --choice-face: var(--sx-again-tint);
+  --choice-line: var(--sx-again-line);
+  --choice-side: var(--sx-again-line);
+}
+
+.sx-ob-q-feedback {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+/* Scene 3 Collector Card sample */
+.sx-ob-card-flip-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  perspective: 900px;
+}
+
+.sx-ob-holo-sample {
+  width: 210px;
+  border-radius: 18px;
+  padding: 10px;
+  background: var(--sx-bg);
+  border: 2px solid color-mix(in oklab, var(--sx-accent) 55%, var(--sx-tab-line));
+  box-shadow: 0 6px 0 color-mix(in oklab, var(--sx-accent) 35%, var(--sx-tile-side));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.sx-ob-holo-art {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 10 / 7;
+}
+
+.sx-ob-pixel-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.sx-ob-holo-shine {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 65%
+  );
+  animation: sx-ob-shine 3.4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes sx-ob-shine {
+  from { transform: translateX(-28%); }
+  to { transform: translateX(28%); }
+}
+
+.sx-ob-holo-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sx-ob-holo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sx-accent);
+}
+
+.sx-ob-holo-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+/* --- Step 2: Two Mode Tiles --- */
+.sx-ob-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sx-ob-mode-tile {
+  padding: 16px !important;
+  gap: 10px !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+}
+
+.sx-ob-mode-name {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sx-ob-mode-desc {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+  line-height: 1.35;
+}
+
+/* --- Step 3: School Search --- */
+.sx-ob-search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  height: 56px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: 18px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 4px 0 var(--sx-tile-side);
+}
+
+.sx-ob-search-box:focus-within {
+  border-color: var(--sx-accent);
+}
+
+.sx-ob-search-icon {
+  color: var(--sx-ink-muted);
+  flex: none;
+}
+
+.sx-ob-search-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  outline: none;
+}
+
+.sx-ob-school-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sx-ob-school-btn {
+  padding: 20px 18px !important;
+  gap: 8px !important;
+}
+
+.sx-ob-school-mark {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--school-light, var(--sx-accent)) 14%, var(--sx-bg));
+  color: var(--school-light, var(--sx-accent));
+}
+
+:root[data-theme='dark'] .sx-ob-school-mark {
+  background: color-mix(in oklab, var(--school-dark, var(--sx-accent)) 20%, var(--sx-bg));
+  color: var(--school-dark, var(--sx-accent));
+}
+
+.sx-ob-school-name {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.sx-ob-school-town {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ob-not-found {
+  padding: 28px 20px;
+  border-radius: 20px;
+  border: 2px dashed var(--sx-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+/* --- Circle Join --- */
+.sx-cj-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  cursor: pointer;
+}
+
+.sx-cj-orbit {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+.sx-cj-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.sx-cj-ring-track {
+  fill: none;
+  stroke: var(--sx-border);
+  stroke-width: 8;
+}
+
+.sx-cj-ring-arc {
+  fill: none;
+  stroke: var(--cj-light, var(--sx-accent));
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+:root[data-theme='dark'] .sx-cj-ring-arc {
+  stroke: var(--cj-dark, var(--sx-accent));
+}
+
+.sx-cj-crest-badge {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--cj-light, var(--sx-accent));
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+.sx-cj-words {
+  text-align: center;
+}
+
+/* --- Step 4: Grade Row --- */
+.sx-ob-grade-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sx-ob-grade-btn {
+  min-height: 74px !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+}
+
+/* --- Step 5: Classes --- */
+.sx-ob-class-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sx-ob-class-btn {
+  justify-content: flex-start !important;
+  padding: 12px 14px !important;
+  text-align: left !important;
+  gap: 12px !important;
+}
+
+.sx-ob-class-swatch {
+  width: 10px;
+  align-self: stretch;
+  border-radius: 999px;
+  background: var(--cls-light, var(--sx-accent));
+  flex: none;
+}
+
+:root[data-theme='dark'] .sx-ob-class-swatch {
+  background: var(--cls-dark, var(--sx-accent));
+}
+
+.sx-ob-class-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-ob-class-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-ob-class-name {
+  font-size: 16px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-ob-standing {
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.sx-ob-standing.is-official {
+  background: color-mix(in oklab, var(--sx-accent) 16%, var(--sx-bg));
+  color: var(--sx-accent);
+}
+
+.sx-ob-standing.is-community {
+  background: var(--sx-tint-2);
+  color: var(--sx-ink-muted);
+}
+
+.sx-ob-class-teacher {
+  font-size: 13px;
+  opacity: 0.78;
+}
+
+.sx-ob-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid currentColor;
+  display: grid;
+  place-items: center;
+  opacity: 0.45;
+  flex: none;
+}
+
+.sx-ob-check.is-checked {
+  opacity: 1;
+}
+
+/* --- Step 6: All Set Tab Bar Demo --- */
+.sx-ob-tabbar-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+.sx-ob-tabbar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  border: 2px solid var(--sx-tab-line);
+  background: var(--sx-bg);
+  box-shadow: 0 4px 0 var(--sx-tile-side);
+}
+
+.sx-ob-titem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ob-titem.is-active {
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-ob-others-bubble {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--sx-tab-line);
+  background: var(--sx-tile-face);
+  box-shadow: 0 4px 0 var(--sx-tile-side);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+/* --- Friend Path Card --- */
+.sx-ob-main.is-friend {
+  align-items: center;
+}
+
+.sx-ob-friend-card {
+  width: min(560px, 100%);
+  padding: 28px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: 26px;
+  background: var(--sx-bg);
+  box-shadow: 0 6px 0 var(--sx-tile-side);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sx-ob-friend-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sx-ob-friend-who-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sx-ob-friend-course {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--sx-tint-1);
+  border: 1.5px solid var(--sx-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sx-ob-friend-course-badge {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--sx-bg);
+  border: 1px solid var(--sx-tab-line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sx-accent);
+}
+
+.sx-ob-friend-course-name {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.sx-ob-friend-course-meta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+}
+
+/* --- Responsive: Phone (390px) --- */
+@media (max-width: 720px) {
+  .sx-ob-scene-layout,
+  .sx-ob-mode-grid,
+  .sx-ob-school-grid,
+  .sx-ob-class-list {
+    grid-template-columns: 1fr;
+  }
+
+  .sx-ob-grade-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sx-ob-scene-copy {
+    align-items: center;
+    text-align: center;
+  }
+
+  .sx-ob-head-with-sema {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .sx-ob-friend-card {
+    padding: 20px;
+  }
+
+  .sx-ob-friend-sema {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-ob-holo-shine {
+    animation: none;
+  }
+}

@@ -13,6 +13,7 @@ import { clearReturnRoute, isClerkStep, keepArrivalRoute, logKeptArrival, readRe
 import { holdWelcome, releaseWelcome } from './welcomeStore'
 import { WelcomeStage } from './WelcomeStage'
 import type { WelcomeSemaMove } from './WelcomeSema'
+import { getStudentState } from '../v3/studentStore'
 
 /**
  * Full-screen Sign-In gate (EXPERIENCE.md section 3).
@@ -105,7 +106,8 @@ function WelcomeGateUnavailable({ channelLabel }: { channelLabel: string | null 
     if (result.ok) {
       const kept = readReturnRoute()
       clearReturnRoute()
-      const target = kept ?? '/'
+      const needsOnboarding = !getStudentState().onboardingDone && import.meta.env.MODE !== 'test'
+      const target = kept ?? (needsOnboarding ? '/welcome' : '/')
       try {
         window.history.replaceState(null, '', pageAddress(`#${target}`))
       } catch {
@@ -201,7 +203,11 @@ function WelcomeGateClerk({
     if (finishedRef.current) return
     finishedRef.current = true
     const kept = readReturnRoute()
-    const target = kept ?? path
+    const needsOnboarding =
+      (reason === 'demo' || reason === 'signed-up') &&
+      !getStudentState().onboardingDone &&
+      import.meta.env.MODE !== 'test'
+    const target = kept ?? (needsOnboarding ? '/welcome' : path)
     clearReturnRoute()
     logInfo('welcome', 'welcome.finished', 'Sign-in complete.', { reason, target, kept: Boolean(kept) })
     try {
@@ -213,9 +219,11 @@ function WelcomeGateClerk({
   }, [])
 
   // One session everywhere: once signed in, enter directly with no pop-up.
+  // A brand-new sign-up enters full-screen onboarding right away.
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !user) return
-    finish('/', 'signed-in')
+    const isFreshSignUp = Boolean(user.createdAt && Date.now() - user.createdAt.getTime() < 5 * 60 * 1000)
+    finish('/', isFreshSignUp ? 'signed-up' : 'signed-in')
   }, [isLoaded, isSignedIn, user, finish])
 
   const chooseTab = (next: Tab) => {

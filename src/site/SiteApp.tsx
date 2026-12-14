@@ -64,8 +64,8 @@ import {
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
-import { WelcomeReplay } from './welcome/WelcomeReplay'
 import { useWelcomeHold } from './welcome/welcomeStore'
+import { V3Onboarding, type OnboardingEntry } from './onboarding/V3Onboarding'
 import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberCreateReturn } from './create/returnPath'
 
@@ -869,13 +869,25 @@ function SiteAppInner({
     [pushNotice],
   )
 
-  if (route.cleanPath === '/welcome') {
+  // Full-screen v3 onboarding (EXPERIENCE.md section 4):
+  // - #/join/<schoolId> -> School path (straight to circle join, grade, classes)
+  // - #/invite/<inviteId> -> Friend path (who invited you, shared course ready to start)
+  // - #/welcome -> General path (from first sign-up or Settings -> Show the Welcome Again)
+  const onboardingEntry: OnboardingEntry | null = route.cleanPath.startsWith('/join/')
+    ? { kind: 'school', schoolId: decodeURIComponent(route.cleanPath.slice('/join/'.length).split('/')[0] || 'example-academy') }
+    : route.cleanPath.startsWith('/invite/')
+      ? { kind: 'friend', inviteId: decodeURIComponent(route.cleanPath.slice('/invite/'.length).split('/')[0] || 'friend-a') }
+      : route.cleanPath === '/welcome'
+        ? { kind: 'general' }
+        : null
+
+  if (onboardingEntry) {
     return (
       <SemaLookProvider tail={prefs.semaTail}>
-        <WelcomeReplay
-          channelLabel={getChannelLabel(channel)}
+        <V3Onboarding
+          entry={onboardingEntry}
           showSema={prefs.showSema}
-          onBack={() => navigate('/settings')}
+          onFinished={target => navigate(target)}
         />
       </SemaLookProvider>
     )
