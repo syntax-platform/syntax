@@ -1,17 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Compass,
+  Home,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import {
   SEMA_EXPRESSIONS,
   SEMA_SHAPES,
   SEMA_TAILS,
   type SemaExpressionName,
 } from '../sema/bloub'
-import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { logInfo, logWarn } from '../core/log'
 import { Slot } from '../slots/Part'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { SettingsSema } from './SettingsSema'
 import { ConfirmDialog } from '../ui/dialog'
+import { Island, IslandHeader } from '../ui/island'
+import { dipKey, Key } from '../ui/key'
 import {
   DEFAULT_LOGO_TARGET,
   isAtDefaultSettings,
@@ -35,26 +45,56 @@ export interface SettingsPageProps {
 
 type SoundChoice = 'on' | 'off'
 
-const COLOR_MODE_CHOICES: readonly CapsuleChoice<ColorModePreference>[] = [
+const COLOR_MODE_OPTIONS: readonly { value: ColorModePreference; label: string }[] = [
   { value: 'system', label: 'Match device' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ]
 
-const SOUND_CHOICES: readonly CapsuleChoice<SoundChoice>[] = [
-  { value: 'on', label: 'On' },
-  { value: 'off', label: 'Off' },
-]
-
-const SHOW_SEMA_CHOICES: readonly CapsuleChoice<SoundChoice>[] = [
-  { value: 'on', label: 'On' },
-  { value: 'off', label: 'Off' },
-]
-
-const LOGO_TARGET_CHOICES: readonly CapsuleChoice<LogoClickTarget>[] = [
-  { value: 'home', label: 'Home' },
-  { value: 'library', label: 'Library' },
-]
+function ColorModeArt({ mode }: { mode: ColorModePreference }) {
+  if (mode === 'light') {
+    return (
+      <svg className="sx-set-mode-art" viewBox="0 0 132 68" aria-hidden="true">
+        <rect x="1" y="1" width="130" height="66" rx="11" fill="#ffffff" stroke="#d5dae2" strokeWidth="2" />
+        <rect x="12" y="12" width="38" height="8" rx="4" fill="#1d55ee" />
+        <rect x="12" y="28" width="108" height="10" rx="5" fill="#eaecef" />
+        <rect x="12" y="44" width="68" height="10" rx="5" fill="#dfe3e8" />
+        <circle cx="110" cy="16" r="6" fill="#f0b52e" />
+      </svg>
+    )
+  }
+  if (mode === 'dark') {
+    return (
+      <svg className="sx-set-mode-art" viewBox="0 0 132 68" aria-hidden="true">
+        <rect x="1" y="1" width="130" height="66" rx="11" fill="#15171d" stroke="#343a46" strokeWidth="2" />
+        <rect x="12" y="12" width="38" height="8" rx="4" fill="#5c8bff" />
+        <rect x="12" y="28" width="108" height="10" rx="5" fill="#262a34" />
+        <rect x="12" y="44" width="68" height="10" rx="5" fill="#323845" />
+        <path d="M113 13a5.5 5.5 0 1 0 3 9.5 4.6 4.6 0 0 1-3-9.5Z" fill="#e8c35b" />
+      </svg>
+    )
+  }
+  return (
+    <svg className="sx-set-mode-art" viewBox="0 0 132 68" aria-hidden="true">
+      <defs>
+        <clipPath id="sx-mode-half-right">
+          <rect x="66" y="0" width="66" height="68" />
+        </clipPath>
+      </defs>
+      <rect x="1" y="1" width="130" height="66" rx="11" fill="#ffffff" stroke="#d5dae2" strokeWidth="2" />
+      <rect x="12" y="12" width="36" height="8" rx="4" fill="#1d55ee" />
+      <rect x="12" y="28" width="108" height="10" rx="5" fill="#eaecef" />
+      <rect x="12" y="44" width="68" height="10" rx="5" fill="#dfe3e8" />
+      <g clipPath="url(#sx-mode-half-right)">
+        <rect x="1" y="1" width="130" height="66" rx="11" fill="#15171d" stroke="#343a46" strokeWidth="2" />
+        <rect x="12" y="28" width="108" height="10" rx="5" fill="#262a34" />
+        <rect x="12" y="44" width="68" height="10" rx="5" fill="#323845" />
+        <rect x="80" y="12" width="36" height="8" rx="4" fill="#5c8bff" />
+      </g>
+      <line x1="66" y1="2" x2="66" y2="66" stroke="#808794" strokeWidth="1.5" strokeOpacity="0.45" />
+    </svg>
+  )
+}
 
 const COURSE_LAYOUT_DRAWINGS: Record<CourseLayout, ReactNode> = {
   map: (
@@ -66,15 +106,13 @@ const COURSE_LAYOUT_DRAWINGS: Record<CourseLayout, ReactNode> = {
     </>
   ),
   board: (
-    <>
-      <g fill="var(--sx-tint-3)">
-        <rect x="22" y="6" width="22" height="20" rx="5" />
-        <rect x="49" y="3" width="22" height="20" rx="5" fill="var(--sx-set-layout-warm)" />
-        <rect x="76" y="6" width="22" height="20" rx="5" />
-        <rect x="22" y="32" width="22" height="20" rx="5" />
-        <rect x="49" y="32" width="22" height="20" rx="5" />
-      </g>
-    </>
+    <g fill="var(--sx-tint-3)">
+      <rect x="22" y="6" width="22" height="20" rx="5" />
+      <rect x="49" y="3" width="22" height="20" rx="5" fill="var(--sx-set-layout-warm)" />
+      <rect x="76" y="6" width="22" height="20" rx="5" />
+      <rect x="22" y="32" width="22" height="20" rx="5" />
+      <rect x="49" y="32" width="22" height="20" rx="5" />
+    </g>
   ),
   shelf: (
     <>
@@ -97,6 +135,10 @@ const COURSE_LAYOUT_DRAWINGS: Record<CourseLayout, ReactNode> = {
       </g>
     </>
   ),
+}
+
+function showChoiceEnter(event: KeyboardEvent<HTMLButtonElement>) {
+  if (event.key === 'Enter' && !event.repeat) dipKey(event.currentTarget)
 }
 
 export function SettingsPage({
@@ -149,6 +191,19 @@ export function SettingsPage({
   const expressionChoices = useMemo(
     () => SEMA_EXPRESSIONS.map(item => ({ value: item.id, label: item.label })),
     [],
+  )
+
+  const activeShapeLabel = useMemo(
+    () => shapeChoices.find(item => item.value === prefs.semaShape)?.label ?? prefs.semaShape,
+    [shapeChoices, prefs.semaShape],
+  )
+  const activeTailLabel = useMemo(
+    () => tailChoices.find(item => item.value === prefs.semaTail)?.label ?? prefs.semaTail,
+    [tailChoices, prefs.semaTail],
+  )
+  const activeExpressionLabel = useMemo(
+    () => expressionChoices.find(item => item.value === prefs.semaExpression)?.label ?? prefs.semaExpression,
+    [expressionChoices, prefs.semaExpression],
   )
 
   const markTargetChanged = prefs.logoClickTarget !== DEFAULT_LOGO_TARGET
@@ -206,172 +261,270 @@ export function SettingsPage({
 
   return (
     <section className="sx-set-page sx-set-page-narrow" data-testid="page-settings">
-      <header className="sx-set-title-row">
-        <h1 className="sx-set-title">Settings</h1>
-        <span
-          className={`sx-set-saved-note${savedMessage ? ' is-visible' : ''}`}
-          role="status"
-          aria-live="polite"
-          data-testid="settings-saved-status"
-        >
-          {savedMessage}
-        </span>
+      <header className="sx-set-head">
+        <div className="sx-set-title-row">
+          <h1 className="sx-set-title">Settings</h1>
+          <span
+            className={`sx-set-saved-note${savedMessage ? ' is-visible' : ''}`}
+            role="status"
+            aria-live="polite"
+            data-testid="settings-saved-status"
+          >
+            {savedMessage}
+          </span>
+        </div>
+        <p className="sx-set-subtitle">
+          Every choice saves right away on this device.
+        </p>
       </header>
 
-      {/* Section 1: Appearance and sound */}
-      <section className="sx-set-section" aria-labelledby="set-appearance-heading">
-        <h2 id="set-appearance-heading" className="sx-set-section-title">
-          Appearance and Sound
-        </h2>
+      <div className="sx-island-stack">
+        {/* Thick tab 1: Appearance and Sound */}
+        <Island aria-labelledby="set-appearance-heading" className="sx-set-island">
+          <IslandHeader
+            title="Appearance and Sound"
+            titleId="set-appearance-heading"
+            subtitle="Pick your look and lesson chimes"
+          />
 
-        <div className="sx-set-list">
-          <div className="sx-set-row">
-            <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Color Mode</div>
-              <p className="sx-set-row-help">Follows your device until you pick light or dark</p>
+          <div className="sx-set-group">
+            <div className="sx-set-block">
+              <div className="sx-set-row-copy">
+                <div className="sx-set-row-label">Color Mode</div>
+                <p className="sx-set-row-help">Follows your device until you pick light or dark</p>
+              </div>
+              <div
+                className="sx-set-mode-grid"
+                role="group"
+                aria-label="Color Mode"
+                data-testid="settings-color-mode"
+              >
+                {COLOR_MODE_OPTIONS.map(option => {
+                  const chosen = colorMode === option.value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className="sx-key-choice sx-set-mode-tile"
+                      data-layout="tile"
+                      aria-pressed={chosen}
+                      onKeyDown={showChoiceEnter}
+                      onClick={() => handleColorMode(option.value)}
+                    >
+                      <ColorModeArt mode={option.value} />
+                      {chosen && (
+                        <span className="sx-set-tile-tick" aria-hidden="true">
+                          <Check size={13} strokeWidth={3} />
+                        </span>
+                      )}
+                      {option.label}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-            <div className="sx-set-row-control">
-              <CapsuleControl
-                choices={COLOR_MODE_CHOICES}
-                value={colorMode}
-                onChange={handleColorMode}
-                ariaLabel="Color Mode"
-                testId="settings-color-mode"
-              />
+
+            <div className="sx-set-row">
+              <div className="sx-set-row-copy">
+                <div className="sx-set-row-label">Sounds</div>
+                <p className="sx-set-row-help">Plays short chimes during lessons</p>
+              </div>
+              <div
+                className="sx-set-choice-pair"
+                role="group"
+                aria-label="Sounds"
+                data-testid="settings-sound"
+              >
+                <button
+                  type="button"
+                  className="sx-key-choice"
+                  aria-pressed={soundOn}
+                  onKeyDown={showChoiceEnter}
+                  onClick={() => handleSound('on')}
+                >
+                  <Volume2 size={16} strokeWidth={2} aria-hidden="true" />
+                  On
+                </button>
+                <button
+                  type="button"
+                  className="sx-key-choice"
+                  aria-pressed={!soundOn}
+                  onKeyDown={showChoiceEnter}
+                  onClick={() => handleSound('off')}
+                >
+                  <VolumeX size={16} strokeWidth={2} aria-hidden="true" />
+                  Off
+                </button>
+              </div>
             </div>
+
+            {COURSE_LAYOUT_CHOICE_OPEN ? (
+              <div className="sx-set-block sx-set-block-divided">
+                <div className="sx-set-row-copy">
+                  <div className="sx-set-row-label">Course Page Layout</div>
+                  <p className="sx-set-row-help">How a course's lessons are laid out. Your progress stays the same.</p>
+                </div>
+                <div
+                  className="sx-set-layout-options"
+                  role="radiogroup"
+                  aria-label="Course Page Layout"
+                  data-testid="settings-course-layout"
+                >
+                  {COURSE_LAYOUTS.map((option, index) => {
+                    const chosen = prefs.courseLayout === option.value
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        className="sx-key-choice sx-set-layout-tile"
+                        data-layout="tile"
+                        aria-label={option.label}
+                        aria-describedby={`settings-course-layout-${option.value}-hint`}
+                        aria-checked={chosen}
+                        tabIndex={chosen ? 0 : -1}
+                        data-testid={`settings-course-layout-${option.value}`}
+                        onClick={() => handleCourseLayout(option)}
+                        onKeyDown={event => {
+                          showChoiceEnter(event)
+                          const { key } = event
+                          const forward = key === 'ArrowRight' || key === 'ArrowDown'
+                          if (!forward && key !== 'ArrowLeft' && key !== 'ArrowUp') return
+                          event.preventDefault()
+                          const count = COURSE_LAYOUTS.length
+                          const nextIndex = (index + (forward ? 1 : -1) + count) % count
+                          const buttons = event.currentTarget.parentElement?.querySelectorAll('button')
+                          buttons?.[nextIndex]?.focus()
+                          handleCourseLayout(COURSE_LAYOUTS[nextIndex]!)
+                        }}
+                      >
+                        <svg viewBox="0 0 120 58" aria-hidden="true">
+                          {COURSE_LAYOUT_DRAWINGS[option.value]}
+                        </svg>
+                        {option.label}
+                        <small id={`settings-course-layout-${option.value}-hint`}>{option.hint}</small>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : null}
           </div>
+        </Island>
 
-          <div className="sx-set-row">
-            <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Sounds</div>
-              <p className="sx-set-row-help">Plays short chimes during lessons</p>
-            </div>
-            <div className="sx-set-row-control">
-              <CapsuleControl
-                choices={SOUND_CHOICES}
-                value={soundOn ? 'on' : 'off'}
-                onChange={handleSound}
-                ariaLabel="Sounds"
-                testId="settings-sound"
-              />
-            </div>
-          </div>
-
-          {COURSE_LAYOUT_CHOICE_OPEN ? (
-          <div className="sx-set-row sx-set-layout-row">
-            <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Course Page Layout</div>
-              <p className="sx-set-row-help">How a course's lessons are laid out. Your progress stays the same.</p>
-            </div>
-            <div
-              className="sx-set-row-control sx-set-layout-options"
-              role="radiogroup"
-              aria-label="Course Page Layout"
-              data-testid="settings-course-layout"
-            >
-              {COURSE_LAYOUTS.map((option, index) => {
-                const chosen = prefs.courseLayout === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-label={option.label}
-                    aria-describedby={`settings-course-layout-${option.value}-hint`}
-                    aria-checked={chosen}
-                    tabIndex={chosen ? 0 : -1}
-                    data-testid={`settings-course-layout-${option.value}`}
-                    onClick={() => handleCourseLayout(option)}
-                    onKeyDown={event => {
-                      const { key } = event
-                      const forward = key === 'ArrowRight' || key === 'ArrowDown'
-                      if (!forward && key !== 'ArrowLeft' && key !== 'ArrowUp') return
-                      event.preventDefault()
-                      const count = COURSE_LAYOUTS.length
-                      const nextIndex = (index + (forward ? 1 : -1) + count) % count
-                      const buttons = event.currentTarget.parentElement?.querySelectorAll('button')
-                      buttons?.[nextIndex]?.focus()
-                      handleCourseLayout(COURSE_LAYOUTS[nextIndex])
-                    }}
-                  >
-                    <svg viewBox="0 0 120 58" aria-hidden="true">
-                      {COURSE_LAYOUT_DRAWINGS[option.value]}
-                    </svg>
-                    {option.label}
-                    <small id={`settings-course-layout-${option.value}-hint`}>{option.hint}</small>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Section 2: Sema */}
-      <section className="sx-set-section" aria-labelledby="set-sema-heading">
-        <h2 id="set-sema-heading" className="sx-set-section-title">
-          Sema
-        </h2>
-
-        <div className="sx-set-list">
-          <div className="sx-set-row">
-            <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Show Sema</div>
-              <p className="sx-set-row-help">Shows Sema on Home, Welcome, and course pages</p>
-            </div>
-            <div className="sx-set-row-control">
-              <CapsuleControl
-                choices={SHOW_SEMA_CHOICES}
-                value={prefs.showSema ? 'on' : 'off'}
-                onChange={handleShowSema}
-                ariaLabel="Show Sema"
-                testId="settings-show-sema"
-              />
-            </div>
-          </div>
+        {/* Thick tab 2: Sema */}
+        <Island aria-labelledby="set-sema-heading" className="sx-set-island">
+          <IslandHeader
+            title="Sema"
+            titleId="set-sema-heading"
+            subtitle="Shows Sema on Home, Welcome, and course pages"
+            action={
+              <div
+                className="sx-set-choice-pair"
+                role="group"
+                aria-label="Show Sema"
+                data-testid="settings-show-sema"
+              >
+                <button
+                  type="button"
+                  className="sx-key-choice"
+                  data-size="compact"
+                  aria-pressed={prefs.showSema}
+                  onKeyDown={showChoiceEnter}
+                  onClick={() => handleShowSema('on')}
+                >
+                  On
+                </button>
+                <button
+                  type="button"
+                  className="sx-key-choice"
+                  data-size="compact"
+                  aria-pressed={!prefs.showSema}
+                  onKeyDown={showChoiceEnter}
+                  onClick={() => handleShowSema('off')}
+                >
+                  Off
+                </button>
+              </div>
+            }
+          />
 
           {prefs.showSema && (
-            <div className="sx-set-sema-layout">
-              <SettingsSema
-                shape={prefs.semaShape}
-                tail={prefs.semaTail}
-                expression={prefs.semaExpression}
-              />
+            <div className="sx-set-sema-studio">
+              <div className="sx-set-sema-column">
+                <SettingsSema
+                  shape={prefs.semaShape}
+                  tail={prefs.semaTail}
+                  expression={prefs.semaExpression}
+                />
+                <p className="sx-set-sema-caption" aria-hidden="true">
+                  {activeShapeLabel} · {activeTailLabel} · {activeExpressionLabel}
+                </p>
+              </div>
 
               <div className="sx-set-sema-controls">
                 <div className="sx-set-sema-row" data-testid="settings-sema-shape-overflow">
                   <div className="sx-set-row-label">Shape</div>
-                  <CapsuleControl
-                    size="small"
-                    choices={shapeChoices}
-                    value={prefs.semaShape}
-                    onChange={next => handleSemaPatch({ semaShape: next })}
-                    ariaLabel="Sema shape"
-                    testId="settings-sema-shape"
-                  />
+                  <div
+                    className="sx-set-choice-grid"
+                    role="group"
+                    aria-label="Sema shape"
+                    data-testid="settings-sema-shape"
+                  >
+                    {shapeChoices.map(choice => {
+                      const chosen = prefs.semaShape === choice.value
+                      return (
+                        <button
+                          key={choice.value}
+                          type="button"
+                          className="sx-key-choice"
+                          data-size="compact"
+                          aria-pressed={chosen}
+                          onKeyDown={showChoiceEnter}
+                          onClick={() => handleSemaPatch({ semaShape: choice.value })}
+                        >
+                          {choice.label}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
                 <div className="sx-set-sema-row" data-testid="settings-sema-tail-overflow">
                   <div className="sx-set-row-label">Tail</div>
-                  <CapsuleControl
-                    size="small"
-                    choices={tailChoices}
-                    value={prefs.semaTail}
-                    onChange={next => handleSemaPatch({ semaTail: next })}
-                    ariaLabel="Sema tail"
-                    testId="settings-sema-tail"
-                  />
+                  <div
+                    className="sx-set-choice-grid"
+                    role="group"
+                    aria-label="Sema tail"
+                    data-testid="settings-sema-tail"
+                  >
+                    {tailChoices.map(choice => {
+                      const chosen = prefs.semaTail === choice.value
+                      return (
+                        <button
+                          key={choice.value}
+                          type="button"
+                          className="sx-key-choice"
+                          data-size="compact"
+                          aria-pressed={chosen}
+                          onKeyDown={showChoiceEnter}
+                          onClick={() => handleSemaPatch({ semaTail: choice.value })}
+                        >
+                          {choice.label}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
                 <div className="sx-set-sema-row">
                   <label htmlFor="settings-sema-expression-select" className="sx-set-row-label">
                     Expression
                   </label>
-                  <div className="sx-set-select-wrap">
+                  <div className="sx-key-select-wrap">
                     <select
                       id="settings-sema-expression-select"
-                      className="sx-set-select"
+                      className="sx-key-select"
                       value={prefs.semaExpression}
                       aria-label="Sema expression"
                       data-testid="settings-sema-expression"
@@ -390,7 +543,7 @@ export function SettingsPage({
                     <ChevronDown
                       size={16}
                       strokeWidth={2}
-                      className="sx-set-select-chevron"
+                      className="sx-key-select-chevron"
                       aria-hidden="true"
                     />
                   </div>
@@ -398,67 +551,98 @@ export function SettingsPage({
               </div>
             </div>
           )}
-        </div>
-      </section>
+        </Island>
 
-      {/* Section 3: Navigation and reset */}
-      <section className="sx-set-section" aria-labelledby="set-navigation-heading">
-        <h2 id="set-navigation-heading" className="sx-set-section-title">
-          Navigation and Reset
-        </h2>
+        {/* Thick tab 3: Navigation and Welcome */}
+        <Island aria-labelledby="set-navigation-heading" className="sx-set-island">
+          <IslandHeader
+            title="Navigation and Welcome"
+            titleId="set-navigation-heading"
+            subtitle="Where Syntax takes you first"
+          />
 
-        <div className="sx-set-list">
-          <div className="sx-set-row">
-            <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Where the Syntax Mark Goes</div>
-              <p className="sx-set-row-help">Chooses where Syntax in the top bar takes you</p>
+          <div className="sx-set-group">
+            <div className="sx-set-row">
+              <div className="sx-set-row-copy">
+                <div className="sx-set-row-label">Where the Syntax Mark Goes</div>
+                <p className="sx-set-row-help">Chooses where Syntax in the top bar takes you</p>
+              </div>
+              <div className="sx-set-row-control sx-set-row-control-pair">
+                <div
+                  className="sx-set-choice-pair"
+                  role="group"
+                  aria-label="Where the Syntax Mark Goes"
+                  data-testid="settings-mark-target"
+                >
+                  <button
+                    type="button"
+                    className="sx-key-choice"
+                    aria-pressed={prefs.logoClickTarget === 'home'}
+                    onKeyDown={showChoiceEnter}
+                    onClick={() => handleLogoTarget('home')}
+                  >
+                    <Home size={16} strokeWidth={2} aria-hidden="true" />
+                    Home
+                  </button>
+                  <button
+                    type="button"
+                    className="sx-key-choice"
+                    aria-pressed={prefs.logoClickTarget === 'library'}
+                    onKeyDown={showChoiceEnter}
+                    onClick={() => handleLogoTarget('library')}
+                  >
+                    <BookOpen size={16} strokeWidth={2} aria-hidden="true" />
+                    Library
+                  </button>
+                </div>
+                <Key
+                  tone="quiet"
+                  size="small"
+                  width="words"
+                  disabled={!markTargetChanged}
+                  title={!markTargetChanged ? 'Already set to Home' : undefined}
+                  aria-label={!markTargetChanged ? 'Reset mark target (already set to Home)' : 'Reset'}
+                  data-testid="settings-mark-target-reset"
+                  onClick={handleResetLogoTarget}
+                >
+                  Reset
+                </Key>
+              </div>
             </div>
-            <div className="sx-set-row-control sx-set-row-control-pair">
-              <CapsuleControl
-                choices={LOGO_TARGET_CHOICES}
-                value={prefs.logoClickTarget}
-                onChange={handleLogoTarget}
-                ariaLabel="Where the Syntax Mark Goes"
-                testId="settings-mark-target"
-              />
-              <button
-                type="button"
-                className="sx-set-reset-inline sx-pressable"
-                disabled={!markTargetChanged}
-                title={!markTargetChanged ? 'Already set to Home' : undefined}
-                aria-label={!markTargetChanged ? 'Reset mark target (already set to Home)' : 'Reset'}
-                data-testid="settings-mark-target-reset"
-                onClick={handleResetLogoTarget}
-              >
-                Reset
-              </button>
+
+            <div className="sx-set-row">
+              <div className="sx-set-row-copy">
+                <div className="sx-set-row-label">Welcome</div>
+                <p className="sx-set-row-help">Walk through the first-visit guide with Sema again</p>
+              </div>
+              <div className="sx-set-row-control">
+                <Key
+                  tone="quiet"
+                  size="small"
+                  width="words"
+                  href="#/welcome?from=settings"
+                  data-testid="settings-see-welcome"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    onNavigate('/welcome?from=settings')
+                  }}
+                >
+                  <Compass size={16} strokeWidth={2} aria-hidden="true" />
+                  Show Welcome Again
+                </Key>
+              </div>
             </div>
           </div>
+        </Island>
 
-          <div className="sx-set-row">
+        {/* Thick tab 4: Reset */}
+        <Island aria-labelledby="set-reset-heading" className="sx-set-island">
+          <div className="sx-set-reset-row">
             <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Welcome</div>
-              <p className="sx-set-row-help">Walk through the first-visit guide with Sema again</p>
-            </div>
-            <div className="sx-set-row-control">
-              <a
-                href="#/welcome?from=settings"
-                className="sx-btn-outline sx-pressable"
-                data-testid="settings-see-welcome"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate('/welcome?from=settings')
-                }}
-              >
-                Show Welcome Again
-              </a>
-            </div>
-          </div>
-
-          <div className="sx-set-row">
-            <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Reset All Settings</div>
+              <h2 id="set-reset-heading" className="sx-set-row-label">
+                Reset All Settings
+              </h2>
               <p className="sx-set-row-help">
                 Returns color mode, sounds, Sema, the course page layout and the mark to the way Syntax starts
               </p>
@@ -473,20 +657,22 @@ export function SettingsPage({
               )}
             </div>
             <div className="sx-set-row-control">
-              <button
-                type="button"
-                className="sx-btn-outline sx-pressable"
+              <Key
+                tone="danger"
+                size="small"
+                width="words"
                 disabled={atDefaults}
                 aria-describedby={atDefaults ? 'set-reset-all-reason' : undefined}
                 data-testid="settings-reset-all"
                 onClick={() => setConfirmResetOpen(true)}
               >
+                <RotateCcw size={16} strokeWidth={2} aria-hidden="true" />
                 Reset All Settings
-              </button>
+              </Key>
             </div>
           </div>
-        </div>
-      </section>
+        </Island>
+      </div>
 
       <Slot id="settings.end@1" model={{}} className="sx-settings-end-slot" />
 
@@ -495,6 +681,7 @@ export function SettingsPage({
         title="Reset All Settings?"
         body="This returns color mode, sounds, Sema, the course page layout and the mark to the way Syntax starts. Your courses stay in your Library."
         confirmLabel="Reset All Settings"
+        confirmTone="danger"
         onConfirm={handleConfirmResetAll}
         onCancel={() => setConfirmResetOpen(false)}
         testId="settings-reset-dialog"

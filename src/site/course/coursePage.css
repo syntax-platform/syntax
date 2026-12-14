@@ -1,4 +1,4 @@
-/* The course page (plan/design/in-course.md 3): the panel with one button, and the journey beside it.
+/* The course page (plan/design/in-course.md 3): the panel with its 3D tools, and the journey beside it.
    One hue, the course's own, carries the page. No `bottom`, `inset` or fixed height on any part. */
 
 .sx-cp {
@@ -8,6 +8,9 @@
   /* One hue per theme drives everything (3.2): the warm ground, the lower edge and the halo mix from it. */
   --course-tint: color-mix(in srgb, var(--course) 9%, var(--sx-bg));
   --course-mid: color-mix(in srgb, var(--course) 28%, var(--sx-bg));
+  --cp-ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --cp-ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+  --cp-ground-floor: color-mix(in oklab, var(--cp-ground) 82%, #000);
   display: grid;
   grid-template-columns: minmax(340px, 420px) minmax(0, 520px);
   gap: clamp(32px, 4vw, 64px);
@@ -22,6 +25,9 @@
   --course-ink: #111318;
   --course-tint: color-mix(in srgb, var(--course) 16%, var(--sx-bg));
   --course-mid: color-mix(in srgb, var(--course) 34%, var(--sx-bg));
+  --cp-ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+  --cp-ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
+  --cp-ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
 }
 
 /* So a scrolling row disappears gradually under the site header. */
@@ -46,23 +52,54 @@
 .sx-cp-about {
   position: sticky;
   top: 88px;
-  border: 2px solid var(--sx-border);
+  border: 2px solid var(--sx-tab-line);
   border-radius: 24px;
   background: var(--sx-bg);
+  box-shadow: 0 5px 0 var(--sx-tab-line);
 }
 /* Only the picture is cut to the corners. The panel and this box must not cut, or they hide the menu. */
 .sx-cp-cover {
   position: relative;
-  height: 220px;
+  height: 224px;
   background: var(--course-tint);
   display: grid;
   place-items: center;
   border-radius: 22px 22px 0 0;
 }
+.sx-cp-cover-stage,
 .sx-cp-cover-art,
 .sx-cp-cover-render {
   overflow: hidden;
   border-radius: inherit;
+}
+.sx-cp-cover-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.sx-cp-cover-ground {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--cp-ground-floor) 0 24%, transparent 24.3%),
+    radial-gradient(88% 88% at 50% 24%, var(--cp-ground-lit), var(--cp-ground));
+}
+.sx-cp-cover-ground::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 24%;
+  background: var(--pattern, none) center / cover;
+  opacity: 0.16;
+}
+.sx-cp-cover-object {
+  position: relative;
+  z-index: 1;
+  width: 78%;
+  height: 80%;
+  object-fit: contain;
+  object-position: 50% 85%;
+  user-select: none;
 }
 .sx-cp-cover-art {
   width: 100%;
@@ -94,11 +131,64 @@
 .sx-cp-cover-art .sx-lib-done-badge {
   display: none;
 }
+
+/* ---- Raised 3D More key and 3D course menu ---- */
 .sx-cp-more-spot {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
 }
+.sx-cp-more > span {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.sx-cp-more-menu {
+  min-width: 268px;
+  padding: 10px;
+  border-radius: 18px;
+  border: 2px solid var(--sx-tile-line);
+  box-shadow: 0 4px 0 var(--sx-tile-side), var(--sx-shadow-overlay);
+  gap: 8px;
+}
+.sx-cp-more-menu .sx-menu-item {
+  min-height: 42px;
+  margin-bottom: 3px;
+  padding: 8px 12px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 13px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
+  font-weight: 600;
+  transition:
+    transform 160ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+@media (hover: hover) {
+  .sx-cp-more-menu .sx-menu-item:not(:disabled):hover {
+    background: var(--sx-tile-face);
+    border-color: var(--sx-control-border);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 var(--sx-tile-side);
+  }
+}
+.sx-cp-more-menu .sx-menu-item:not(:disabled):active {
+  background: var(--sx-tile-face);
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--sx-tile-side);
+  transition-duration: 70ms;
+}
+.sx-cp-more-menu .sx-menu-item[data-testid='course-remove-from-library'] {
+  color: var(--sx-danger-ink);
+}
+.sx-cp-more-menu .sx-menu-item[data-testid='course-remove-from-library'] .sx-menu-item-icon {
+  color: var(--sx-danger-ink);
+}
+.sx-cp-more-menu .sx-menu-separator {
+  margin: 2px 4px;
+}
+
 .sx-cp-body {
   padding: 24px 28px 28px;
 }
@@ -126,15 +216,15 @@
   color: var(--sx-ink-muted);
 }
 .sx-cp-next {
-  margin-top: 24px;
-  padding-top: 20px;
+  margin-top: 22px;
+  padding-top: 18px;
   border-top: 1px solid var(--sx-border);
 }
 .sx-cp-steps {
   display: flex;
-  gap: 4px;
+  gap: 5px;
   height: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .sx-cp-steps i {
   flex: 1;
@@ -151,45 +241,61 @@
   border-radius: 5px;
 }
 .sx-cp-next .sx-cp-count {
-  margin: 0 0 18px;
+  margin: 0;
 }
 .sx-cp-next-name {
-  margin: 0 0 12px;
+  margin: 14px 0 0;
   font-size: 16px;
   line-height: 24px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.sx-cp-quiet:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 3px;
+.sx-cp-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
 }
-.sx-cp-quiet {
-  display: block;
-  width: 100%;
-  height: 44px;
-  margin-top: 8px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--sx-ink-muted);
-  cursor: pointer;
-}
-.sx-cp-quiet:hover {
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
+.sx-cp-tools:empty {
+  display: none;
 }
 
-/* ---- The state pages (a lesson not in this course) ---- */
+/* ---- The state pages (a lesson not in this course or locked) ---- */
 .sx-cp-state {
   width: 100%;
   max-width: calc(720px + var(--sx-gutter) * 2);
   margin-inline: auto;
   padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
+}
+
+.sx-cp-state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-8) var(--sx-space-6);
+}
+
+.sx-cp-state-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink);
+}
+
+.sx-cp-state-desc {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+  max-width: 40ch;
+}
+
+.sx-cp-state-actions {
+  margin-top: var(--sx-space-2);
 }
 
 @media (min-width: 992px) and (max-height: 739px) {
@@ -204,6 +310,7 @@
   align-items: center;
   border: none;
   border-radius: 0;
+  box-shadow: none;
 }
 .sx-cp-about:is(.is-head, .is-short-head) .sx-cp-next {
   padding-top: 0;
@@ -309,7 +416,7 @@
     margin-bottom: 0;
   }
   .sx-cp-about.is-panel {
-    padding: 14px 16px 18px;
+    padding: 16px 16px 18px;
   }
   .sx-cp-about.is-head {
     padding: 0 16px;
@@ -319,6 +426,16 @@
     width: var(--cover-size);
     height: var(--cover-size);
     border-radius: 18px;
+  }
+  .sx-cp-cover-stage {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+  }
+  .sx-cp-cover-object {
+    width: 82%;
+    height: 82%;
   }
   .sx-cp-cover-render {
     position: static;
@@ -336,7 +453,7 @@
   }
   .sx-cp-title {
     grid-column: 2;
-    padding-right: 44px;
+    padding-right: 48px;
     font-size: 22px;
     line-height: 27px;
   }
@@ -367,7 +484,7 @@
     right: 0;
   }
   .is-short-head .sx-cp-facts {
-    padding-right: 44px;
+    padding-right: 48px;
   }
 }
 
@@ -378,13 +495,20 @@
   .sx-cp-lead {
     display: -webkit-box;
     -webkit-line-clamp: 4;
+    line-clamp: 4;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .sx-cp-next .sx-cp-count:not(:last-child) {
-    margin-bottom: 10px;
-  }
   .sx-cp-next-name {
-    margin-bottom: 8px;
+    margin-top: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-cp-more-menu .sx-menu-item {
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .sx-cp-more-menu .sx-menu-item:not(:disabled):hover {
+    transform: none;
   }
 }

@@ -11,13 +11,15 @@ import { CourseCover } from '../components/CourseCover'
 import { logInfo } from '../core/log'
 import { Slot } from '../slots/Part'
 import { CountMark } from '../ui/countMark'
+import { ConfirmDialog } from '../ui/dialog'
+import { Island, IslandHeader } from '../ui/island'
+import { Key } from '../ui/key'
 import {
   buildExtensionItems,
   readExtensionsPreviewMode,
   repairExtensionRecord,
   type ExtensionItemView,
 } from './extensionsData'
-import { ConfirmDialog } from '../ui/dialog'
 import { SettingsStateBlock } from './SettingsStates'
 import { formatCountWithUnit } from './settingsModel'
 import './settings.css'
@@ -205,93 +207,102 @@ export function ExtensionsPage({
           />
 
           {isBroken ? (
-            <button
-              type="button"
-              className="sx-item-action-btn sx-pressable"
+            <Key
+              tone="ink"
+              size="small"
+              width="words"
               data-testid={`extension-repair-${item.id}`}
               onClick={() => handleRepair(item)}
             >
               Repair
-            </button>
+            </Key>
           ) : (
             <button
               type="button"
               role="switch"
               aria-checked={isEnabled}
               aria-label={`${item.name} ${isEnabled ? 'on' : 'off'}`}
-              className="sx-ext-switch sx-pressable"
+              className="sx-key-switch"
               data-testid={`extension-toggle-${item.id}`}
               onClick={() => handleToggle(item)}
             >
-              <span className="sx-ext-switch-track" aria-hidden="true">
-                <span className="sx-ext-switch-thumb" />
+              <span className="sx-key-switch-track" aria-hidden="true">
+                <span className="sx-key-switch-thumb" />
               </span>
             </button>
           )}
 
-          <button
-            type="button"
-            className="sx-item-action-quiet sx-pressable"
+          <Key
+            tone="quiet"
+            size="small"
+            width="words"
             data-testid={`extension-remove-${item.id}`}
             onClick={() => setPendingRemove(item)}
           >
             {account ? 'Remove from Account' : 'Remove'}
-          </button>
+          </Key>
         </div>
       </li>
     )
   }
 
   return (
-    <section className="sx-set-page" data-testid="page-extensions">
-      <header className="sx-set-title-row">
-        <h1 className="sx-set-title">Courses and Tools</h1>
-        {items.length > 0 && (
-          <CountMark data-testid="extensions-count">
-            {formatCountWithUnit(items.length, items.length, false, 'in the Library', 'in the Library')}
-          </CountMark>
-        )}
+    <section className="sx-set-page sx-set-page-narrow" data-testid="page-extensions">
+      <header className="sx-set-head">
+        <div className="sx-set-title-row">
+          <h1 className="sx-set-title">Courses and Tools</h1>
+          {items.length > 0 && (
+            <CountMark data-testid="extensions-count">
+              {formatCountWithUnit(items.length, items.length, false, 'in the Library', 'in the Library')}
+            </CountMark>
+          )}
+        </div>
+        <p className="sx-set-subtitle">
+          Turn off or remove anything on this device. Your progress stays safe.
+        </p>
       </header>
 
       {items.length === 0 ? (
-        <SettingsStateBlock
-          art="empty"
-          title="Nothing Added Yet"
-          subtitle="Courses and tools you add live in your Library."
-          primaryLabel="Add a Course"
-          onPrimary={() => onNavigate('/add')}
-          testId="extensions-state-empty"
-        />
+        <Island>
+          <SettingsStateBlock
+            art="empty"
+            title="Nothing Added Yet"
+            subtitle="Courses and tools you add live in your Library."
+            primaryLabel="Add a Course"
+            onPrimary={() => onNavigate('/add')}
+            testId="extensions-state-empty"
+          />
+        </Island>
       ) : showGroupHeadings ? (
-        <>
-          <section className="sx-set-section" aria-labelledby="ext-courses-heading">
-            <div className="sx-set-section-head">
-              <h2 id="ext-courses-heading" className="sx-set-section-title">
-                Courses
-              </h2>
-              <CountMark>{courses.length}</CountMark>
-            </div>
+        <div className="sx-island-stack">
+          <Island aria-labelledby="ext-courses-heading" className="sx-set-island">
+            <IslandHeader
+              title="Courses"
+              titleId="ext-courses-heading"
+              count={<CountMark>{courses.length}</CountMark>}
+            />
             <ul className="sx-item-list" role="list" aria-label="Courses in your Library">
               {courses.map(renderRow)}
             </ul>
-          </section>
+          </Island>
 
-          <section className="sx-set-section" aria-labelledby="ext-tools-heading">
-            <div className="sx-set-section-head">
-              <h2 id="ext-tools-heading" className="sx-set-section-title">
-                Tools
-              </h2>
-              <CountMark>{tools.length}</CountMark>
-            </div>
+          <Island aria-labelledby="ext-tools-heading" className="sx-set-island">
+            <IslandHeader
+              title="Tools"
+              titleId="ext-tools-heading"
+              count={<CountMark>{tools.length}</CountMark>}
+            />
             <ul className="sx-item-list" role="list" aria-label="Tools in your Library">
               {tools.map(renderRow)}
             </ul>
-          </section>
-        </>
+          </Island>
+        </div>
       ) : (
-        <ul className="sx-item-list" role="list" aria-label="Courses and tools on this device">
-          {items.map(renderRow)}
-        </ul>
+        <Island className="sx-set-island">
+          <ul className="sx-item-list" role="list" aria-label="Courses and tools on this device">
+            {items.map(renderRow)}
+          </ul>
+        </Island>
       )}
 
       <ConfirmDialog
@@ -305,6 +316,7 @@ export function ExtensionsPage({
         }
         body={removeBody}
         confirmLabel={account ? 'Remove from Account' : 'Remove'}
+        confirmTone="danger"
         onConfirm={handleConfirmRemove}
         onCancel={() => setPendingRemove(null)}
         testId="extension-remove-dialog"

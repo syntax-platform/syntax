@@ -161,20 +161,7 @@
   align-items: center;
   gap: 18px;
 }
-.sx-cp-shelf-nav button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 2px solid var(--sx-border);
-  border-radius: 22px;
-  background: var(--sx-bg);
-  color: inherit;
-  box-shadow: 0 3px 0 var(--sx-border);
-  cursor: pointer;
-}
-.sx-cp-shelf-nav span {
+.sx-cp-shelf-nav > span {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

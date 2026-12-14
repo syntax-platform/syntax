@@ -74,12 +74,16 @@ export function LessonShelf(props: LessonsProps) {
         ) : prize}
       </div>
       <div className="sx-cp-shelf-nav">
-        <button type="button" aria-label="Back" onClick={() => slide(-1)}><ChevronLeft size={20} /></button>
+        <button type="button" className="sx-key-tool" aria-label="Back" onClick={() => slide(-1)}>
+          <span><ChevronLeft size={20} aria-hidden="true" /></span>
+        </button>
         <span aria-hidden="true">
           {reading.lessons.map(lesson => <i key={lesson.id} className={lesson.standing === 'current' ? 'is-current' : undefined} />)}
           <i className={earned ? 'is-current' : undefined} />
         </span>
-        <button type="button" aria-label="Next" onClick={() => slide(1)}><ChevronRight size={20} /></button>
+        <button type="button" className="sx-key-tool" aria-label="Next" onClick={() => slide(1)}>
+          <span><ChevronRight size={20} aria-hidden="true" /></span>
+        </button>
       </div>
     </section>
   )

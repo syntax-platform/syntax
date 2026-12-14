@@ -1,3 +1,5 @@
+import { Key } from '../ui/key'
+
 export { ConfirmDialog, type ConfirmDialogProps } from '../ui/dialog'
 
 export type SettingsStateArtKind = 'empty' | 'search' | 'offline' | 'failed'
@@ -123,21 +125,13 @@ export function SettingsStateBlock({
       <p className="sx-set-state-title">{title}</p>
       <p className="sx-set-state-sub">{subtitle}</p>
       <div className="sx-set-state-actions">
-        <button
-          type="button"
-          className="sx-btn-outline sx-pressable"
-          onClick={onPrimary}
-        >
+        <Key tone="ink" size="small" width="words" onClick={onPrimary}>
           {primaryLabel}
-        </button>
+        </Key>
         {secondaryLabel && onSecondary && (
-          <button
-            type="button"
-            className="sx-btn-quiet sx-pressable"
-            onClick={onSecondary}
-          >
+          <Key tone="quiet" size="small" width="words" onClick={onSecondary}>
             {secondaryLabel}
-          </button>
+          </Key>
         )}
       </div>
     </div>
