@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Award, Download, LogOut, RefreshCw, Trash2, UserCog } from 'lucide-react'
+import { Download, LogOut, RefreshCw, Trash2, UserCog } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { profileTabOf } from '../frame/routeState'
 import { useAuthActions } from '../core/auth/clerkAuth'
@@ -50,6 +50,7 @@ import { ProfileTabs } from './ProfileTabs'
 import { ProfileClasses } from './ProfileClasses'
 import { AccountWindow } from './AccountWindow'
 import { AccoladesSheet } from '../school/AccoladesSheet'
+import { AccoladesButton } from '../school/AccoladesButton'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
@@ -862,10 +863,7 @@ function ProfileAccountPage({
           onNavigate={onNavigate}
           actions={
             <>
-              <Key size="small" width="words" tone="quiet" data-testid="profile-open-accolades" onClick={() => setAccoladesOpen(true)}>
-                <Award strokeWidth={2} aria-hidden="true" />
-                <span className="sx-pt-action-word">Accolades</span>
-              </Key>
+              <AccoladesButton testId="profile-open-accolades" onClick={() => setAccoladesOpen(true)} />
               <Key size="small" width="words" tone="quiet" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
                 <UserCog strokeWidth={2} aria-hidden="true" />
                 <span className="sx-pt-action-word">Account</span>
@@ -950,7 +948,7 @@ function ProfileAccountPage({
         </div>
       </AccountWindow>
 
-      <AccoladesSheet open={accoladesOpen} onClose={() => setAccoladesOpen(false)} />
+      <AccoladesSheet open={accoladesOpen} onClose={() => setAccoladesOpen(false)} onNavigate={onNavigate} />
 
       <ConfirmDialog
         open={deleteProgressRow !== null}
