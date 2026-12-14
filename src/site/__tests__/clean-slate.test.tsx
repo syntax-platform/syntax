@@ -133,11 +133,9 @@ describe('Real build without samples shows each screen empty state', () => {
     cleanup()
 
     // Extensions
-    const extLoc = memoryLocation({ path: '/settings/extensions' })
+    const extLoc = memoryLocation({ path: '/settings/courses' })
     render(<SiteApp channelOverride="stable" routerHook={extLoc.hook} />)
-    expect(screen.getByTestId('page-extensions')).toBeTruthy()
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
-    expect(screen.getByText('Nothing Added Yet')).toBeTruthy()
     resetAccountStoreForTest()
   })
 })

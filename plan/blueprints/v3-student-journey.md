@@ -23,7 +23,7 @@ This blueprint records the structure of Syntax version 3's student journey built
 7. **Part 7 (Create Two-Page Pop-Up, section 8)**:
    - `src/site/create/connect/ConnectPanel.tsx`, `create.css`: Same-size two-page pop-up before an AI is connected: page 1 (`Make Your Own Course` with moving picture and `Next`), page 2 (`Connect Your AI` with 3D AI buttons, full-width bottom bar with 3D `Back` on left and non-pressable raised strip reading `Choose Your AI` filling the rest; choosing an AI shows its single step in place).
 8. **Part 8 (Settings, section 9)**:
-   - `src/site/settings/SettingsPage.tsx`, `SettingsTabs.tsx`, `settings.css`: Opening Settings swaps the tab bar for `General`, `Classes` (in With My School mode), and `Courses` with a slide animation; each section is a short list of 3D button rows showing current value, opening a swipe-up/centred sheet on press; wide `Mode` tile with moving preview and left/right arrows; replaces separate Add and Courses and Tools pages.
+   - `src/site/settings/v3/SettingsV3.tsx` and `settingsV3.css` (the old `SettingsPage.tsx` and `ExtensionsPage.tsx` are removed), `src/site/frame/SettingsTabs.tsx`, and the phone tab bar in `PhoneFrame.tsx`: Opening Settings swaps the tab bar for `General`, `Classes` (in With My School mode), and `Courses` with a slide animation; each section is a short list of 3D button rows showing current value, opening a swipe-up/centred sheet on press; wide `Mode` tile with moving preview and left/right arrows; replaces separate Add and Courses and Tools pages.
 
 ## Key Constraints and Edge Cases
 

@@ -776,7 +776,7 @@ export function HomePage({
                     Any of them can be done again, or add a new one.
                   </p>
                   <div className="sx-home-state-actions">
-                    <Key width="words" data-skip-target="true" data-testid="home-all-finished-add" onClick={() => onNavigate('/settings/courses?add=1')}>
+                    <Key width="words" data-skip-target="true" data-testid="home-all-finished-add" onClick={() => onNavigate('/add')}>
                       <BookPlus size={20} strokeWidth={2.25} aria-hidden="true" />
                       Add a Course
                     </Key>
@@ -800,7 +800,7 @@ export function HomePage({
                       data-testid="home-first-step-add"
                       onClick={() => {
                         logInfo('home', 'home.first_step', 'Chose Add a Course as the first step.', { choice: 'add-course' })
-                        onNavigate('/settings/courses?add=1')
+                        onNavigate('/add')
                       }}
                     >
                       <BookPlus size={22} strokeWidth={2.25} aria-hidden="true" />

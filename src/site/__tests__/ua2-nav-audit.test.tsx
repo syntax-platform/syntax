@@ -45,42 +45,34 @@ afterEach(() => {
 })
 
 describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
-  it('marks Profile in the Dock on Settings, Extensions, and Add when no tab led there (map 5)', () => {
-    for (const path of ['/settings', '/settings/extensions', '/add']) {
+  it('swaps the phone Dock for the Settings sections on Settings, Courses and Add (EXPERIENCE.md 9.1)', () => {
+    for (const [path, section] of [['/settings', 'general'], ['/settings/extensions', 'courses'], ['/add', 'courses']] as const) {
       cleanup()
       const { hook } = memoryLocation({ path })
       render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
       const dock = screen.getByTestId('phone-bottom-bar')
-      expect(within(dock).getByTestId('phone-active-pill').getAttribute('data-pill-index')).toBe('2')
-      for (const link of within(dock).getAllByRole('link')) {
-        expect(link.getAttribute('aria-current')).toBeNull()
-        const isProfile = link.getAttribute('data-nav-tab') === 'profile'
-        expect(link.getAttribute('data-active')).toBe(isProfile ? 'true' : null)
-      }
+      expect(within(dock).getByTestId('phone-settings-dock')).toBeTruthy()
+      expect(dock.querySelector('[data-nav-tab="profile"]')).toBeNull()
+      expect(dock.querySelector(`[data-nav-tab="${section}"]`)?.getAttribute('aria-current')).toBe('page')
     }
   })
 
-  it('keeps the Library tab marked when Add is reached from the Library, and marks Profile when the Menu led there', async () => {
+  it('opening Settings from the Menu on the Library swaps the Dock and goes Back to Library', async () => {
     const { hook, navigate } = memoryLocation({ path: '/library', record: true })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
-    act(() => navigate('/add'))
-    const dock = screen.getByTestId('phone-bottom-bar')
-    await waitFor(() => {
-      expect(dock.querySelector('[data-nav-tab="library"]')?.getAttribute('data-active')).toBe('true')
-    })
-
     act(() => navigate('/library'))
     const phoneBar = screen.getByTestId('phone-top-bar')
     fireEvent.click(within(phoneBar).getByTestId('site-menu-trigger'))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
+    const dock = screen.getByTestId('phone-bottom-bar')
     await waitFor(() => {
-      expect(dock.querySelector('[data-nav-tab="profile"]')?.getAttribute('data-active')).toBe('true')
+      expect(dock.querySelector('[data-nav-tab="general"]')?.getAttribute('aria-current')).toBe('page')
     })
     expect(within(phoneBar).getByRole('button', { name: 'Back to Library' })).toBeTruthy()
   })
 
-  it('shows the back arrow then the screen name on Settings and Extensions, and the search on Add (map 5)', () => {
+  it('shows the back arrow then the screen name on Settings and Courses, and the search on Add (map 5)', () => {
     for (const path of ['/settings', '/settings/extensions', '/add']) {
       cleanup()
       const { hook } = memoryLocation({ path })
@@ -92,11 +84,12 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
         expect(phoneBar.querySelector('input[type="search"]')).toBeTruthy()
       } else {
         expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe(
-          path === '/settings' ? 'Settings' : 'Courses and Tools',
+          path === '/settings' ? 'Settings' : 'Courses',
         )
         expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
       }
-      const backBtn = within(phoneBar).getByRole('button', { name: /^Back to / })
+      // On Add the Add sheet is open, so the frame behind it is hidden from the reader.
+      const backBtn = within(phoneBar).getByRole('button', { name: /^Back to /, hidden: true })
       expect(backBtn.classList.contains('sx-icon-btn')).toBe(true)
       const arrowSvg = backBtn.querySelector('svg')
       expect(arrowSvg?.getAttribute('width')).toBe('18')

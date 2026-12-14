@@ -764,9 +764,9 @@ function ProfileAccountPage({
           width="words"
           tone="quiet"
           data-testid="profile-open-extensions"
-          onClick={() => onNavigate('/settings/extensions')}
+          onClick={() => onNavigate('/settings/courses')}
         >
-          Courses and Tools
+          Your Courses
         </Key>
       </div>
       {savedProgressRows.length > 0 ? (

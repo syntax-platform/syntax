@@ -941,15 +941,17 @@
     white-space: nowrap;
   }
 
-  .sx-phone-settings-subbar {
+  .sx-phone-settings-dock {
+    display: flex;
+    justify-content: center;
     padding: 0 var(--sx-gutter);
   }
 
-  .sx-phone-settings-subbar .sx-settings-tabs {
-    width: 100%;
+  .sx-phone-settings-dock .sx-settings-tabs {
+    width: min(100%, 420px);
   }
 
-  .sx-phone-settings-subbar .sx-capsule-item {
+  .sx-phone-settings-dock .sx-capsule-item {
     flex: 1 0 auto;
   }
 

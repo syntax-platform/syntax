@@ -341,7 +341,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(document.activeElement).toBe(remove)
   })
 
-  it('Saved Progress lists what each course has saved, and leads to Courses and Tools', () => {
+  it('Saved Progress lists what each course has saved, and leads to Your Courses', () => {
     const locEmpty = memoryLocation({ path: '/profile/statistics', record: true })
     const { unmount } = render(
       <SiteApp channelOverride="stable" routerHook={locEmpty.hook} samplesOverride={false} />,
@@ -372,6 +372,6 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(row.textContent).toContain('Paused Geometry1 of 2 lessons finished')
     expect(within(row).getByRole('button', { name: 'Delete saved progress for Paused Geometry' })).toBeTruthy()
     fireEvent.click(screen.getByTestId('profile-open-extensions'))
-    expect(loc.history?.at(-1)).toBe('/settings/extensions')
+    expect(loc.history?.at(-1)).toBe('/settings/courses')
   })
 })

@@ -238,49 +238,25 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/settings') {
-    return {
-      cleanPath,
-      area: 'settings',
-      pageKey: 'settings',
-      screenTitle: 'Settings',
-      mainTab: null,
-      phoneTab: 'profile',
-      settingsTab: 'settings',
-      courseId: null,
-      courseName: null,
-      lessonId: null,
-      isNotHere: false,
-      showSearchInPhoneTop: false,
-    }
+  // Settings (EXPERIENCE.md section 9): General, Classes and Courses. The old addresses of
+  // Courses and Tools and of Add open Courses (Add opens its sheet).
+  const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
+    '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
+    '/settings/classes': { tab: 'classes', pageKey: 'settings-classes', title: 'Classes' },
+    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Courses' },
+    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Courses' },
+    '/add': { tab: 'courses', pageKey: 'add', title: 'Add a Course' },
   }
-
-  if (cleanPath === '/settings/extensions') {
+  const section = settingsSections[cleanPath]
+  if (section) {
     return {
       cleanPath,
       area: 'settings',
-      pageKey: 'extensions',
-      screenTitle: 'Courses and Tools',
+      pageKey: section.pageKey,
+      screenTitle: section.title,
       mainTab: null,
       phoneTab: 'profile',
-      settingsTab: 'extensions',
-      courseId: null,
-      courseName: null,
-      lessonId: null,
-      isNotHere: false,
-      showSearchInPhoneTop: false,
-    }
-  }
-
-  if (cleanPath === '/add') {
-    return {
-      cleanPath,
-      area: 'settings',
-      pageKey: 'add',
-      screenTitle: 'Add',
-      mainTab: null,
-      phoneTab: 'profile',
-      settingsTab: 'add',
+      settingsTab: section.tab,
       courseId: null,
       courseName: null,
       lessonId: null,
@@ -508,10 +484,10 @@ export function nextCourseOrigin(
     next = { path: fullPath, label: route.screenTitle, fromHistory: true }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
-  } else if (route.cleanPath === '/add') {
-    next = { path: fullPath, label: 'Add', fromHistory: true }
-  } else if (route.cleanPath === '/settings/extensions') {
-    next = { path: fullPath, label: 'Courses and Tools', fromHistory: true }
+  } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
+    next = { path: fullPath, label: 'Courses', fromHistory: true }
+  } else if (route.cleanPath === '/settings/classes') {
+    next = { path: fullPath, label: 'Classes', fromHistory: true }
   } else if (route.cleanPath === '/settings') {
     next = { path: fullPath, label: 'Settings', fromHistory: true }
   } else if (route.cleanPath === '/welcome') {

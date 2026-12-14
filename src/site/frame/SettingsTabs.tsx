@@ -2,17 +2,21 @@ import { useRef } from 'react'
 import { CapsuleArrows, useCapsuleOverflow } from '../components/capsule/CapsuleArrows'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { SettingsTab } from './routeState'
+import { useStudentState } from '../v3/studentStore'
 
-const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string; path: string }> = [
-  { id: 'settings', label: 'Settings', path: '/settings' },
-  { id: 'extensions', label: 'Courses and Tools', path: '/settings/extensions' },
-  { id: 'add', label: 'Add', path: '/add' },
+// Settings' own sections take the tab bar's place (EXPERIENCE.md 9.1). Classes only With My School.
+const ALL_SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string; path: string; school?: true }> = [
+  { id: 'general', label: 'General', path: '/settings' },
+  { id: 'classes', label: 'Classes', path: '/settings/classes', school: true },
+  { id: 'courses', label: 'Courses', path: '/settings/courses' },
 ]
 
 export function SettingsTabs({ active, onNavigate }: {
   active: SettingsTab | null
   onNavigate: (path: string) => void
 }) {
+  const { mode } = useStudentState()
+  const SETTINGS_TABS = ALL_SETTINGS_TABS.filter(tab => !tab.school || mode === 'school')
   const scroller = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const pill = useSlidingPill(active, [scroller, track])
