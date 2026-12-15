@@ -1,0 +1,760 @@
+/* ==========================================================================
+   Settings v3 (EXPERIENCE.md section 9 + PR #480 Island block architecture)
+   Calm thick-tab Islands, glitch-free collapsible 3D rows with clean trays,
+   side-by-side Mode cards, ColorModeArt previews, Sema studio, and drag reorder.
+   Only transform and opacity animate (N41).
+   ========================================================================== */
+
+.sx-s3 {
+  width: min(820px, 100%);
+  margin-inline: auto;
+  padding-block: 8px 48px;
+}
+
+.sx-s3-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: sx-s3-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sx-s3-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.sx-s3-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sx-s3-page-head.is-split {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.sx-s3-page-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sx-s3-page-title {
+  margin: 0;
+  font-size: var(--sx-text-display);
+  font-weight: 700;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.025em;
+  color: var(--sx-ink);
+}
+
+.sx-s3-saved-note {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 11px;
+  border-radius: var(--sx-radius-pill);
+  background: color-mix(in srgb, var(--sx-accent) 12%, var(--sx-tint-1));
+  color: var(--sx-accent);
+  font-size: var(--sx-text-meta);
+  font-weight: 650;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.sx-s3-saved-note.is-visible {
+  opacity: 1;
+}
+
+/* Thick-tab Island containers */
+.sx-s3-island {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sx-s3-island.is-quiet {
+  padding: 14px 18px;
+}
+
+.sx-s3-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Glitch-free collapsible 3D row + clean independent tray below */
+.sx-s3-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-s3-row.sx-key-choice {
+  width: 100%;
+  min-height: 58px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 11px 16px;
+  text-align: left;
+  margin-bottom: 4px;
+}
+
+.sx-s3-item[data-open='true'] > .sx-s3-row.sx-key-choice {
+  --choice-line: var(--sx-accent);
+  --choice-side: var(--sx-pick-side);
+  --choice-face: var(--sx-pick-tint);
+  --choice-hover: var(--sx-pick-tint);
+}
+
+.sx-s3-row.sx-key-choice:disabled {
+  cursor: default;
+}
+
+.sx-s3-row-media {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.sx-s3-tool-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-row-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sx-s3-row-label {
+  font-weight: 650;
+  color: var(--sx-ink);
+}
+
+.sx-s3-row-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 450;
+}
+
+.sx-s3-row-value {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  color: var(--sx-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sx-s3-row-go {
+  flex: none;
+  color: var(--sx-ink-muted);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-s3-item[data-open='true'] .sx-s3-row-go.is-down {
+  transform: rotate(180deg);
+  color: var(--sx-accent);
+}
+
+/* Clean recessed tray: completely separate from the 3D button above so hover/press never tears */
+.sx-s3-panel {
+  padding: 18px;
+  border: 2px solid var(--sx-border);
+  border-radius: 18px;
+  background: var(--sx-tint-1);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-s3-line {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.sx-s3-sub {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* --- Mode block: side-by-side 3D tiles + crisp header stepper --- */
+.sx-s3-mode-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-s3-mode-current {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+
+.sx-s3-mode-arrow.sx-key-tool {
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+}
+
+.sx-s3-mode-arrow.sx-key-tool > span {
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.sx-s3-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sx-s3-mode-card {
+  position: relative;
+  padding: 14px !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+  text-align: left !important;
+}
+
+.sx-s3-mode-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-s3-mode-card-title {
+  font-size: 16.5px;
+  font-weight: 750;
+  color: var(--sx-ink);
+}
+
+.sx-s3-mode-card-line {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+  line-height: 1.35;
+}
+
+/* --- Choice tiles and chips --- */
+.sx-s3-choices[data-look='tile'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 14px;
+}
+
+.sx-s3-choices[data-look='chip'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-s3-choices[data-look='chip'] .sx-s3-choice.sx-key-choice {
+  min-height: 38px;
+  padding: 6px 13px;
+  font-size: 14px;
+}
+
+.sx-s3-choice[data-layout='tile'] {
+  position: relative;
+  min-height: 112px;
+  justify-content: center;
+  padding: 14px 12px 12px;
+}
+
+.sx-s3-choice-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-s3-tile-tick {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--sx-accent);
+  color: #fff;
+}
+
+.sx-s3-color-art {
+  display: block;
+  width: 100%;
+  max-width: 152px;
+  height: auto;
+  aspect-ratio: 132 / 68;
+  border-radius: 10px;
+}
+
+/* --- Sema Studio (PR #480 layout) --- */
+.sx-s3-sema {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.sx-s3-sema-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.sx-s3-sema-stage {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  border-radius: 18px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-tint-1);
+}
+
+.sx-s3-sema-caption {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+  text-align: center;
+}
+
+.sx-s3-sema-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sx-s3-sema-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sx-s3-sema-off-note {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  font-size: 14.5px;
+}
+
+/* --- Classes helpers --- */
+.sx-s3-school-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sx-s3-code-join-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sx-s3-code-field {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: 14px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
+}
+
+.sx-s3-code-field:focus-within {
+  border-color: var(--sx-accent);
+  box-shadow: 0 3px 0 var(--sx-pick-side);
+}
+
+.sx-s3-code-hash {
+  color: var(--sx-ink-muted);
+  flex: none;
+}
+
+.sx-s3-code-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.sx-s3-code-input:focus,
+.sx-s3-code-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.sx-s3-code-input::placeholder {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-s3-quick-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid color-mix(in srgb, var(--cls-light, var(--sx-accent)) 50%, var(--sx-border));
+  background: var(--sx-tint-1);
+}
+
+:root[data-theme='dark'] .sx-s3-quick-preview {
+  border-color: color-mix(in srgb, var(--cls-dark, var(--sx-accent)) 50%, var(--sx-border));
+}
+
+.sx-s3-quick-swatch {
+  width: 7px;
+  align-self: stretch;
+  min-height: 36px;
+  border-radius: 999px;
+  background: var(--cls-light, var(--sx-accent));
+  flex: none;
+}
+
+:root[data-theme='dark'] .sx-s3-quick-swatch {
+  background: var(--cls-dark, var(--sx-accent));
+}
+
+.sx-s3-quick-copy {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-s3-quick-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+.sx-s3-quick-meta {
+  font-size: 13.5px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-class-panel-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-s3-code-pill,
+.sx-s3-standing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+}
+
+.sx-s3-past-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sx-s3-class-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cls-light) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cls-light) 42%, transparent);
+}
+
+[data-theme='dark'] .sx-s3-class-icon {
+  background: color-mix(in srgb, var(--cls-dark) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cls-dark) 42%, transparent);
+}
+
+.sx-s3-class-panel,
+.sx-s3-course-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-s3-past {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-s3-past-row.sx-key-choice {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+}
+
+.sx-s3-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-s3-confirm-title {
+  margin: 0;
+  font-size: var(--sx-text-item);
+  font-weight: 700;
+}
+
+.sx-s3-add .sx-set-title {
+  display: none;
+}
+
+.sx-s3-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* --- Installed Lessons rows, drag handle, thumbnails, and starter cards --- */
+.sx-s3-ext {
+  transition: opacity 160ms ease;
+}
+
+.sx-s3-ext[data-dragging='true'] {
+  opacity: 0.45;
+}
+
+.sx-s3-ext[data-drop-target='true'] .sx-s3-row.sx-key-choice {
+  --choice-line: var(--sx-accent);
+  --choice-side: var(--sx-pick-side);
+  --choice-face: var(--sx-pick-tint);
+}
+
+.sx-s3-ext-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.sx-s3-ext-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sx-s3-drag-handle {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 44px;
+  margin-top: 8px;
+  border-radius: 8px;
+  color: var(--sx-ink-subtle);
+  cursor: grab;
+  flex: none;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.sx-s3-drag-handle:hover {
+  color: var(--sx-ink);
+  background: var(--sx-tint-1);
+}
+
+.sx-s3-drag-handle:active {
+  cursor: grabbing;
+}
+
+.sx-s3-lesson-thumb {
+  display: block;
+  width: 64px;
+  height: 46px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--sx-border);
+  flex: none;
+}
+
+.sx-s3-lesson-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sx-s3-starter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sx-s3-starter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 2px solid var(--sx-border);
+  background: var(--sx-tint-1);
+}
+
+.sx-s3-starter-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 10 / 7;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1.5px solid var(--sx-border);
+}
+
+.sx-s3-starter-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.sx-s3-starter-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+.sx-s3-starter-meta {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+}
+
+/* --- Responsive: Phone (390px) --- */
+@media (max-width: 680px) {
+  .sx-s3-island .sx-island-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .sx-s3-row.sx-key-choice {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .sx-s3-drag-handle {
+    width: 22px;
+  }
+
+  .sx-s3-lesson-thumb {
+    width: 50px;
+    height: 36px;
+    border-radius: 8px;
+  }
+
+  .sx-s3-row-line {
+    white-space: normal;
+  }
+
+  .sx-s3-starter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sx-s3-list {
+    gap: 18px;
+  }
+
+  .sx-s3-mode-grid,
+  .sx-s3-sema {
+    grid-template-columns: 1fr;
+  }
+
+  .sx-s3-sema-stage {
+    min-height: 184px;
+  }
+
+  .sx-s3-choices[data-look='tile'] {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 10px;
+  }
+
+  .sx-s3-panel {
+    padding: 14px;
+  }
+
+  .sx-s3-row-value {
+    max-width: 34%;
+  }
+
+  .sx-s3-mode-stepper {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-s3-list {
+    animation: none;
+  }
+
+  .sx-s3-row-go,
+  .sx-s3-saved-note,
+  .sx-s3-ext,
+  .sx-s3-drag-handle {
+    transition: none;
+  }
+}

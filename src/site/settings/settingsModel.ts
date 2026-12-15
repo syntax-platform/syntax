@@ -6,11 +6,6 @@ import {
   type SemaShapeName,
   type SemaTailName,
 } from '../sema/bloub'
-import {
-  DEFAULT_ONBOARDING_STATE,
-  normalizeOnboardingState,
-  type OnboardingState,
-} from '../onboarding/onboardingModel'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { DEFAULT_COURSE_LAYOUT, readCourseLayout, type CourseLayout } from '../course/courseLayout'
 
@@ -24,7 +19,6 @@ export interface SitePrefs {
   semaExpression: SemaExpressionName
   /** How a course page lays out its lessons (DECISIONS N71). */
   courseLayout: CourseLayout
-  onboarding: OnboardingState
 }
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
@@ -45,7 +39,6 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
   courseLayout: DEFAULT_COURSE_LAYOUT,
-  onboarding: { ...DEFAULT_ONBOARDING_STATE },
 }
 
 const VALID_SHAPES = new Set<string>(SEMA_SHAPES.map(item => item.id))
@@ -75,7 +68,6 @@ function normalizePrefs(raw: unknown): SitePrefs {
       : DEFAULT_SEMA_EXPRESSION
 
   const courseLayout = readCourseLayout(rec.courseLayout)
-  const onboarding = normalizeOnboardingState(rec.onboarding)
 
   return {
     logoClickTarget,
@@ -84,17 +76,16 @@ function normalizePrefs(raw: unknown): SitePrefs {
     semaTail,
     semaExpression,
     courseLayout,
-    onboarding,
   }
 }
 
 export function loadSitePrefs(): SitePrefs {
   try {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY)
-    if (!raw) return { ...DEFAULT_SITE_PREFS, onboarding: { ...DEFAULT_ONBOARDING_STATE } }
+    if (!raw) return { ...DEFAULT_SITE_PREFS }
     return normalizePrefs(JSON.parse(raw))
   } catch {
-    return { ...DEFAULT_SITE_PREFS, onboarding: { ...DEFAULT_ONBOARDING_STATE } }
+    return { ...DEFAULT_SITE_PREFS }
   }
 }
 

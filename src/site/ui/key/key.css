@@ -239,14 +239,216 @@
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 .sx-key-tool svg { flex: none; width: 20px; height: 20px; }
 @media (hover: hover) {
-  .sx-key-tool:hover > span { border-color: var(--sx-control-border); }
+  .sx-key-tool:hover > span {
+    border-color: var(--sx-control-border);
+    border-bottom-color: var(--sx-tile-side);
+  }
 }
+.sx-key-tool:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
 .sx-key-tool:active > span,
+.sx-key-tool[data-down] > span,
 .sx-key-tool[aria-expanded='true'] > span,
 .sx-key-tool[aria-pressed='true'] > span { height: 37px; margin-top: 3px; border-bottom-width: 2px; }
+
+/* ---- A raised 3D choice key (Settings, Add filters, pickers) ---- */
+.sx-key-choice {
+  --choice-face: var(--sx-tile-face);
+  --choice-hover: var(--sx-tile-face);
+  --choice-line: var(--sx-tile-line);
+  --choice-side: var(--sx-tile-side);
+  --choice-ink: var(--sx-ink);
+  --choice-shine: transparent;
+  --choice-depth: 4px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0 0 var(--choice-depth);
+  padding: 8px 15px;
+  border: 2px solid var(--choice-line);
+  border-radius: 14px;
+  background: var(--choice-face);
+  color: var(--choice-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  box-shadow: 0 var(--choice-depth) 0 var(--choice-side), inset 0 1.5px 0 var(--choice-shine);
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.sx-key-choice:not([data-layout='tile']) > svg { flex: none; width: 16px; height: 16px; }
+.sx-key-choice[data-size='compact'] {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.sx-key-choice:is([aria-pressed='true'], [aria-checked='true']) {
+  --choice-face: var(--sx-key-face);
+  --choice-hover: var(--sx-key-face-hover);
+  --choice-line: var(--sx-key-face);
+  --choice-side: var(--sx-key-side);
+  --choice-ink: var(--sx-key-ink);
+  --choice-shine: rgba(255, 255, 255, 0.16);
+  font-weight: 600;
+}
+/* Visual 3D tile choice (e.g. Color Mode previews, Course Page Layout cards) */
+.sx-key-choice[data-layout='tile'] {
+  --choice-depth: 5px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 12px 11px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sx-key-choice[data-layout='tile']:is([aria-pressed='true'], [aria-checked='true']) {
+  --choice-face: var(--sx-pick-tint);
+  --choice-hover: var(--sx-pick-tint);
+  --choice-line: var(--sx-accent);
+  --choice-side: var(--sx-pick-side);
+  --choice-ink: var(--sx-ink);
+  --choice-shine: transparent;
+}
+.sx-key-choice:disabled { cursor: default; opacity: 0.48; }
+@media (hover: hover) {
+  .sx-key-choice:not(:disabled):hover {
+    background: var(--choice-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 calc(var(--choice-depth) + 1px) 0 var(--choice-side), inset 0 1.5px 0 var(--choice-shine);
+  }
+  .sx-key-choice:not(:disabled, [aria-pressed='true'], [aria-checked='true']):hover {
+    --choice-line: var(--sx-control-border);
+  }
+}
+.sx-key-choice:not(:disabled):active,
+.sx-key-choice[data-down] {
+  transform: translateY(var(--choice-depth));
+  box-shadow: 0 0 0 var(--choice-side), inset 0 1.5px 0 var(--choice-shine);
+  transition-duration: 70ms, 70ms, 160ms, 160ms, 160ms;
+  transition-timing-function: ease-out, ease-out, ease, ease, ease;
+}
+.sx-key-choice:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
+
+/* ---- A raised 3D native select (long option lists like Sema Expression) ---- */
+.sx-key-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: min(280px, 100%);
+  margin-bottom: 4px;
+}
+.sx-key-select {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 40px 0 14px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 14px;
+  background: var(--sx-tile-face);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--sx-tile-side);
+  transition:
+    transform 160ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    border-color 160ms ease;
+}
+@media (hover: hover) {
+  .sx-key-select:hover { border-color: var(--sx-control-border); }
+}
+.sx-key-select:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
+.sx-key-select-chevron {
+  position: absolute;
+  right: 14px;
+  pointer-events: none;
+  color: var(--sx-ink-muted);
+}
+
+/* ---- A raised 3D boolean switch (Courses and Tools rows) ---- */
+.sx-key-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+.sx-key-switch-track {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+  margin-bottom: 3px;
+  border-radius: 9999px;
+  border: 2px solid var(--sx-tile-line);
+  background: var(--sx-tint-2);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 90ms ease-out;
+}
+.sx-key-switch[aria-checked='true'] .sx-key-switch-track {
+  border-color: var(--sx-key-face);
+  background: var(--sx-key-face);
+  box-shadow: 0 3px 0 var(--sx-key-side);
+}
+.sx-key-switch:active .sx-key-switch-track {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--sx-tile-side);
+}
+.sx-key-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--sx-tile-face);
+  border: 1.5px solid var(--sx-tile-line);
+  transform: translateX(0);
+  transition: transform 200ms cubic-bezier(0.2, 1.4, 0.36, 1);
+}
+.sx-key-switch[aria-checked='true'] .sx-key-switch-thumb {
+  transform: translateX(22px);
+  border-color: transparent;
+  background: var(--sx-key-ink);
+}
+.sx-key-switch:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
 
 /* ---- One page in the bar. Height, fill and sign say how it went, so it reads without colour. ---- */
 .sx-key-pieces {
@@ -313,6 +515,12 @@
   .sx-key-tile[data-look='again'],
   [data-look='right'] > .sx-key-mark path { animation: none; }
   .sx-key-groove > i { transition: none; }
-  .sx-key-face { transition: background-color 200ms ease; }
-  .sx-key:not([aria-disabled='true'], :disabled):hover .sx-key-face { transform: none; }
+  .sx-key-face,
+  .sx-key-choice,
+  .sx-key-select,
+  .sx-key-tool > span,
+  .sx-key-switch-track,
+  .sx-key-switch-thumb { transition: background-color 200ms ease, border-color 160ms ease; }
+  .sx-key:not([aria-disabled='true'], :disabled):hover .sx-key-face,
+  .sx-key-choice:not(:disabled):hover { transform: none; }
 }

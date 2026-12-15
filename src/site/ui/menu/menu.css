@@ -324,3 +324,7 @@
     margin-right: 3px;
   }
 }
+
+.sx-menu-item[data-tone='danger'] {
+  color: var(--sx-danger-ink);
+}

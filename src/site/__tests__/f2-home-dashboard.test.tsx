@@ -197,7 +197,7 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 })
 
 describe('F2 donut states: empty, loading, and failed', () => {
-  it('shows a quiet empty ring and one line when there are no finishes yet', () => {
+  it('shows no ring at all while nothing is finished (no empty rings, designer-o.md 3.2)', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -219,11 +219,9 @@ describe('F2 donut states: empty, loading, and failed', () => {
       />,
     )
 
-    expect(screen.getByTestId('donut-empty')).toBeTruthy()
-    expect(screen.getByTestId('donut-center-count').textContent).toBe('0')
-    expect(screen.getByTestId('donut-empty-message').textContent).toBe(
-      'Finish a lesson to see your progress here.',
-    )
+    expect(screen.queryByTestId('home-stats-island')).toBeNull()
+    expect(screen.queryByTestId('donut-empty')).toBeNull()
+    expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
 
   it('shows still loading placeholders and failure recovery state', () => {
@@ -266,7 +264,6 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
       'home-greeting',
       'home-continue-island',
       'home-stats-island',
-      'home-next-up',
     ]
     const elements = orderedTestIds.map(id => screen.getByTestId(id))
 
@@ -280,6 +277,8 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     for (const el of elements.slice(1)) {
       expect(el.className).toContain('sx-island')
     }
+    // v3: Next Up is the lead itself (EXPERIENCE.md section 7).
+    expect(screen.getByTestId('home-continue-island').contains(screen.getByTestId('home-next-up'))).toBe(true)
     expect(page.querySelector('.sx-home-welcome-tab')).toBeTruthy()
     expect(page.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
     expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
@@ -474,8 +473,8 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(homeCss).not.toMatch(/\.sx-course-ground::after/)
     expect(pressCss).toMatch(/\.sx-press:not\(\[aria-disabled='true'\]\):hover \.sx-press-name-words\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
 
-    // Welcome uses the same shared CourseCard rules checked above.
-    expect(welcomeCss).toMatch(/\.sx-welcome-lead:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    // The old Welcome page with course cards is gone in v3 (sign-in is full screen); its sheet has no course cards.
+    expect(welcomeCss).not.toMatch(/\.sx-welcome-lead/)
 
     // Verify a rendered Library course card accepts keyboard focus and holds .sx-lib-cover + title
     const libLoc = memoryLocation({ path: '/library' })
@@ -483,8 +482,10 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     const firstCard = screen.getAllByTestId('library-course-card')[0]!
     firstCard.focus()
     expect(document.activeElement).toBe(firstCard)
-    expect(firstCard.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(firstCard.querySelector('.sx-card-title')).toBeTruthy()
+    // v3: a Library course is a 3D button with its pixel picture and its name (principle 4).
+    expect(firstCard.tagName).toBe('BUTTON')
+    expect(firstCard.querySelector('.sx-course-tile-thumb')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-course-tile-name')).toBeTruthy()
   })
 })
 
@@ -509,8 +510,9 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
 
     const lead = screen.getByTestId('home-lead')
     expect(lead.querySelector('[data-testid="home-lead-sema"]')).toBeNull()
-    expect(screen.getByTestId('home-next-up').querySelector('.sx-count-mark')).toBeTruthy()
-    expect(screen.queryByTestId('home-try-next')).toBeNull()
+    // v3 principle 5: no counts beside titles.
+    expect(screen.getByTestId('home-continue-island').querySelector('.sx-count-mark')).toBeNull()
+    expect(document.querySelector('.sx-home-row-section .sx-count-mark')).toBeNull()
   })
 
   it('enforces the Board grid, zero cover rotation/zoom (B34), lead hover light+underline (B35), one-column phone list, and 360px legend fit (B25)', async () => {

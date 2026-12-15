@@ -3,10 +3,9 @@ import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffec
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
-import { ACCOUNT_LOCAL_JOINED_EVENT, useAuthActions } from './core/auth/clerkAuth'
+import { useAuthActions } from './core/auth/clerkAuth'
 import {
   isDemoActive,
-  demoWasLeft,
   isDemoAvailable,
   leaveDemo,
   setAccountChannel,
@@ -14,13 +13,13 @@ import {
   useAccountState,
   type AccountMode,
 } from './account/accountState'
-import { SignInWindow } from './account/SignInWindow'
-import { openSignInWindow, recoverSignInHistory, useFrozenSiteRoute } from './account/signInWindowStore'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
 import { AgentationHost } from './core/dev/AgentationHost'
+import { applyPendingDevState, closeDevAccolades, useDevStateSnapshot } from './core/dev/devStateStore'
 import { shouldShowLogViewer } from './core/dev/LogViewer'
-import { logError, logInfo, setLogChannel, setLogRoute } from './core/log'
+import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
+import { getDemoSchool, RENAMED_SCHOOL_IDS } from './v3/demoData'
 import type { SiteSearchContext } from './components/SearchField'
 import { lessonToFinishFirst } from './course/courseReading'
 import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
@@ -55,7 +54,6 @@ import {
 } from './search/searchData'
 import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
 import { notify } from './notice/notify'
-import { isOnboardingDone, type OnboardingState } from './onboarding/onboardingModel'
 import {
   DEFAULT_COLOR_MODE,
   DEFAULT_SITE_PREFS,
@@ -67,12 +65,19 @@ import {
   type SitePrefs,
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
-import { WelcomePage } from './welcome/WelcomePage'
+import { WelcomeGate } from './welcome/WelcomeGate'
+import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
+import { V3Onboarding, parseOnboardingStepParam, type OnboardingEntry } from './onboarding/V3Onboarding'
 import {
-  decideRootScreen,
-  markHasHadCourse,
-  readHasEverHadCourse,
-} from './welcome/welcomeRule'
+  clearFriendAfterLessonPending,
+  parseOnboardingEntry,
+  readFriendAfterLessonPending,
+} from './onboarding/arrivalLink'
+import { DEMO_FRIEND_INVITES } from './v3/demoData'
+import { getUnitCircleStarterCourse, installOfficialCourseById } from './v3/installCourse'
+import { realCourses } from './courses/realCourses'
+import { getStudentState } from './v3/studentStore'
+import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberCreateReturn } from './create/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
@@ -84,8 +89,7 @@ import { LoadingBlock } from './ui/state'
 // the browser is idle, so the first paint carries only Home, Library and the
 // frame. See lazyPage.ts.
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
-const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage').then(mod => mod.SettingsPage))
-const ExtensionsPage = lazyPage('Courses and Tools', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
+const SettingsV3 = lazyPage('Settings', () => import('./settings/v3/SettingsV3').then(mod => mod.SettingsV3))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage(
   'Course',
@@ -98,7 +102,10 @@ const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage'
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage, CreateApp] as const
+const SchoolPage = lazyPage('School', () => import('./school/SchoolPage').then(mod => mod.SchoolPage))
+const ClassPage = lazyPage('Class', () => import('./school/ClassPage').then(mod => mod.ClassPage))
+const DevAccoladesSheet = lazyPage('Accolades', () => import('./school/AccoladesSheet').then(mod => mod.AccoladesSheet))
+export const SPLIT_PAGES = [ProfilePage, SettingsV3, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage, DevAccoladesSheet] as const
 
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
@@ -136,21 +143,17 @@ function RouteLoadingFallback() {
 
 const useSiteHashLocation: BaseLocationHook = () => {
   const [hashLocation, setLocation] = useHashLocation()
-  const frozen = useFrozenSiteRoute()
-  const rawLocation = frozen ?? hashLocation
-  const qIdx = rawLocation.indexOf('?')
-  const cleanLocation = qIdx >= 0 ? rawLocation.slice(0, qIdx) || '/' : rawLocation
+  const qIdx = hashLocation.indexOf('?')
+  const cleanLocation = qIdx >= 0 ? hashLocation.slice(0, qIdx) || '/' : hashLocation
   return [cleanLocation, setLocation]
 }
 
 const useSiteHashSearch: BaseSearchHook = () => {
   const browserSearch = useBrowserSearch()
   const [hashLocation] = useHashLocation()
-  const frozen = useFrozenSiteRoute()
-  const rawHash = frozen ?? hashLocation
   if (browserSearch) return browserSearch
-  const qIdx = rawHash.indexOf('?')
-  return qIdx >= 0 ? rawHash.slice(qIdx + 1) : ''
+  const qIdx = hashLocation.indexOf('?')
+  return qIdx >= 0 ? hashLocation.slice(qIdx + 1) : ''
 }
 
 function SiteAppInner({
@@ -164,37 +167,6 @@ function SiteAppInner({
 }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
-  const channelForDemo = channelOverride ?? getChannel()
-  // The old preview link ?homePreview=forty-samples now signs in to the demo
-  // account (Dev only), before the first paint, then leaves the URL.
-  useState(() => {
-    setAccountChannel(channelForDemo)
-    if (typeof window === 'undefined' || !isDemoAvailable(channelForDemo)) return null
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('homePreview') !== 'forty-samples') {
-      // Owner, 2026-12-09: the Dev site opens in the demo so there is data to
-      // see and test, until the person leaves the demo themselves. Tests start
-      // clean, so this is off under the test runner.
-      if (import.meta.env.MODE !== 'test' && !isDemoActive() && !demoWasLeft()) startDemo('dev-default')
-      return null
-    }
-    if (!isDemoActive()) startDemo('link')
-    params.delete('homePreview')
-    const rest = params.toString()
-    try {
-      window.history.replaceState(
-        window.history.state,
-        '',
-        `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`,
-      )
-    } catch {
-      // Some embeds refuse history changes; the demo still runs.
-    }
-    return null
-  })
-  useEffect(() => {
-    setAccountChannel(channelForDemo)
-  }, [channelForDemo])
   const accountState = useAccountState()
   const account = accountState.account
   // A test's samplesOverride={true} stands in for the demo account.
@@ -317,6 +289,8 @@ function SiteAppInner({
 
   useEffect(() => {
     const onWindowError = (event: ErrorEvent) => {
+      // The browser's own note that a size watcher skipped a frame: harmless, and not Syntax's error.
+      if (/^ResizeObserver loop/.test(event.message ?? '')) return
       logError('app', 'app.window_error', event.message || 'Unhandled window error.', {
         filename: event.filename,
         lineno: event.lineno,
@@ -479,6 +453,33 @@ function SiteAppInner({
     return parsedRoute
   }, [parsedRoute, matchedRouteCourse, matchedRouteLesson])
 
+  // Old #/others links redirect cleanly to #/installed.
+  useEffect(() => {
+    const rawPath = (location.split('?')[0] ?? '').replace(/\/$/, '')
+    if (rawPath === '/others') {
+      const q = searchString ? `?${searchString.replace(/^\?/, '')}` : ''
+      setLocation(`/installed${q}`, { replace: true })
+    }
+  }, [location, searchString, setLocation])
+
+  // A school address from before a rename opens the school under its new name; an address for
+  // a school Syntax does not know goes to Home calmly instead of an error.
+  useEffect(() => {
+    const schoolId = route.schoolId
+    if (!schoolId) return
+    const renamed = RENAMED_SCHOOL_IDS[schoolId]
+    if (renamed) {
+      logInfo('app', 'app.school_address_renamed', 'Opened a school from its old address.', { from: schoolId, to: renamed })
+      setLocation(route.cleanPath.replace(`/school/${encodeURIComponent(schoolId)}`, `/school/${encodeURIComponent(renamed)}`), { replace: true })
+      return
+    }
+    if (!getDemoSchool(schoolId)) {
+      logWarn('app', 'app.school_unknown', 'Opened a school Syntax does not know, so went Home.', { schoolId })
+      setLocation('/', { replace: true })
+    }
+  }, [route.schoolId, route.cleanPath, setLocation])
+
+
   const searchIndex = useSearchIndex({
     installedCourses,
     catalogStatus: catalogStatusOverride ?? 'ready',
@@ -559,9 +560,9 @@ function SiteAppInner({
         screenTitle: route.screenTitle,
       })
       const keepLibrarySearch =
-        (prev === '/library' && route.cleanPath.startsWith('/course/')) ||
+        ((prev === '/library' || prev === '/installed') && route.cleanPath.startsWith('/course/')) ||
         (prev.startsWith('/course/') && route.cleanPath.startsWith('/course/')) ||
-        (prev.startsWith('/course/') && route.cleanPath === '/library')
+        (prev.startsWith('/course/') && (route.cleanPath === '/library' || route.cleanPath === '/installed'))
       if (!keepLibrarySearch) {
         setSearchValue('')
       }
@@ -628,15 +629,6 @@ function SiteAppInner({
     return saved
   }, [])
 
-  useState(() => {
-    recoverSignInHistory()
-    return null
-  })
-
-  const handleOpenSignIn = useCallback(() => {
-    openSignInWindow('sign-in', 'profile')
-  }, [])
-
   const handleLeaveDemo = useCallback(() => {
     leaveDemo('menu')
     pushNotice('Left the demo. Your own progress is back.')
@@ -648,15 +640,7 @@ function SiteAppInner({
       return
     }
     void auth.signOut()
-    pushNotice('Signed out. Your progress stays on this device.')
-  }, [accountState.mode, auth, pushNotice, handleLeaveDemo])
-
-  // Signing in while this device had progress of its own: say where it went.
-  useEffect(() => {
-    const onJoined = () => notify('Your progress on this device is now in your account.', { tone: 'success' })
-    window.addEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
-    return () => window.removeEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
-  }, [pushNotice])
+  }, [accountState.mode, auth, handleLeaveDemo])
 
   const handleCourseBack = useCallback(() => {
     navigate(courseOrigin.path)
@@ -710,15 +694,11 @@ function SiteAppInner({
         return
       }
       if (action === 'open-extensions') {
-        navigate('/settings/extensions')
+        navigate('/settings/courses')
         return
       }
       if (action === 'open-add') {
         navigate('/add')
-        return
-      }
-      if (action === 'sign-in') {
-        handleOpenSignIn()
         return
       }
       if (action === 'sign-out') {
@@ -731,7 +711,7 @@ function SiteAppInner({
         }
       }
     },
-    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleOpenSignIn, handleSignOut],
+    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleSignOut],
   )
 
   const searchContext = useMemo<SiteSearchContext>(
@@ -762,8 +742,6 @@ function SiteAppInner({
     return saved
   }, [])
 
-  const updateOnboarding = useCallback((onboarding: OnboardingState) => patchPrefs({ onboarding }), [patchPrefs])
-
   const siteMenu = useMemo(
     () => ({
       colorMode,
@@ -793,7 +771,7 @@ function SiteAppInner({
   const resetAllSettings = useCallback(() => {
     const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
     const soundSaved = updateSound(DEFAULT_SOUND_ON)
-    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS, onboarding: prefsRef.current.onboarding })
+    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS })
     return colorSaved && soundSaved && prefsSaved
   }, [setColorMode, updateSound, patchPrefs])
 
@@ -801,19 +779,6 @@ function SiteAppInner({
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
     : null
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
-  const rootScreen = decideRootScreen({
-    courseCount: installedCourses.length,
-    hasEverHadCourse,
-    onboardingDone: isOnboardingDone(prefs.onboarding),
-  })
-  const showWelcomeAtRoot = !resolvedHomeFixture && rootScreen === 'welcome'
-  const isWelcomeScreen =
-    route.cleanPath === '/welcome' || (route.cleanPath === '/' && showWelcomeAtRoot)
-  const firstPageKeyRef = useRef(route.pageKey)
-  const seenAgainFromSettings = useMemo(() => {
-    const clean = searchString.startsWith('?') ? searchString.slice(1) : searchString
-    return new URLSearchParams(clean).get('from') === 'settings'
-  }, [searchString])
 
   const [showErrorPreview, setShowErrorPreview] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -825,9 +790,9 @@ function SiteAppInner({
   }, [])
 
   const activeKeepAliveTab: PhoneTab | null =
-    route.cleanPath === '/' && !showWelcomeAtRoot
+    route.cleanPath === '/'
       ? 'home'
-      : route.cleanPath === '/library'
+      : route.cleanPath === '/library' || route.cleanPath === '/installed'
         ? 'library'
         : profileTabOf(route.cleanPath)
           ? 'profile'
@@ -946,6 +911,83 @@ function SiteAppInner({
     [pushNotice],
   )
 
+  // Full-screen v3 onboarding (AGREED.md section 1):
+  // - #/join/<schoolId>/<classId> -> Teacher's class link
+  // - #/join/<schoolId> -> School-wide link
+  // - #/invite/<inviteId> -> Friend's link (or expired recovery)
+  // - #/welcome -> Plain visit (from first sign-up or Settings -> Show the Welcome Again)
+  const devState = useDevStateSnapshot()
+  const onboardingStepParam = useMemo(() => {
+    const qIdx = location.indexOf('?')
+    const rawSearch = searchString || (qIdx >= 0 ? location.slice(qIdx + 1) : '')
+    const params = new URLSearchParams(rawSearch)
+    return parseOnboardingStepParam(params.get('step'))
+  }, [searchString, location])
+
+  const onboardingEntry: OnboardingEntry | null = useMemo(
+    () => parseOnboardingEntry(route.cleanPath, onboardingStepParam),
+    [route.cleanPath, onboardingStepParam],
+  )
+
+  // Skip onboarding for already-joined class links and already-onboarded school students opening friend links,
+  // and prompt once for school after leaving a friend-shared lesson with no school joined.
+  useEffect(() => {
+    if (onboardingEntry?.kind === 'class-link') {
+      const st = getStudentState()
+      if (st.onboardingDone && st.joinedClassIds.includes(onboardingEntry.classId)) {
+        navigate(`/school/${encodeURIComponent(onboardingEntry.schoolId)}/class/${encodeURIComponent(onboardingEntry.classId)}`)
+      }
+      return
+    }
+    if (onboardingEntry?.kind === 'friend') {
+      const st = getStudentState()
+      const invite = DEMO_FRIEND_INVITES[onboardingEntry.inviteId]
+      if (invite && st.onboardingDone && st.mode === 'school') {
+        installOfficialCourseById(invite.courseId)
+        const uc = getUnitCircleStarterCourse()
+        const firstLesson =
+          invite.courseId === uc.id ? uc.lessons[0]?.id : realCourses().get(invite.courseId)?.lessons[0]?.id
+        navigate(
+          firstLesson
+            ? `/course/${encodeURIComponent(invite.courseId)}/lesson/${encodeURIComponent(firstLesson)}`
+            : `/course/${encodeURIComponent(invite.courseId)}`,
+        )
+      }
+      return
+    }
+    if (!onboardingEntry && route.area !== 'lesson') {
+      const pendingFriendCourse = readFriendAfterLessonPending()
+      if (pendingFriendCourse) {
+        clearFriendAfterLessonPending()
+        if (getStudentState().joinedSchoolIds.length === 0) {
+          navigate('/welcome?step=friend-after')
+        }
+      }
+    }
+  }, [onboardingEntry, route.area, navigate])
+
+  const currentFullRoute = searchString ? `${route.cleanPath}?${searchString}` : route.cleanPath
+
+  if (onboardingEntry) {
+    return (
+      <SemaLookProvider tail={prefs.semaTail}>
+        <V3Onboarding
+          // A new address or step starts cleanly on the requested onboarding screen.
+          key={`${route.cleanPath}?${onboardingStepParam ?? ''}`}
+          entry={onboardingEntry}
+          showSema={prefs.showSema}
+          onFinished={target => navigate(target)}
+        />
+        <AgentationHost
+          channel={channel}
+          currentRoute={currentFullRoute}
+          fullscreen={true}
+          onNavigate={navigate}
+        />
+      </SemaLookProvider>
+    )
+  }
+
   return (
     <SemaLookProvider tail={prefs.semaTail}>
     <SiteFrame
@@ -971,7 +1013,7 @@ function SiteAppInner({
       onRetryError={handleRetryError}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
-      {mountedTabs.home && !showWelcomeAtRoot && (
+      {mountedTabs.home && (
         <KeepAlivePane
           tab="home"
           active={activeKeepAliveTab === 'home'}
@@ -1002,6 +1044,7 @@ function SiteAppInner({
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
             samplesOverride={samplesOverride}
+            onNotice={pushNotice}
           />
         </KeepAlivePane>
       )}
@@ -1015,7 +1058,6 @@ function SiteAppInner({
           <Suspense fallback={<RouteLoadingFallback />}>
             <MemoProfilePage
               prefs={prefs}
-              onRequestSignIn={handleOpenSignIn}
               onNavigate={navigate}
               onNotice={handleProfileNotice}
               samplesOverride={samplesOverride}
@@ -1028,10 +1070,7 @@ function SiteAppInner({
         <div
           key={route.pageKey}
           className={[
-            // The Welcome opened first replaces its boot skeleton, drawn in
-            // the same place, so it skips the page fade (a blank frame between
-            // the two); its card's content fades in instead.
-            firstPageKeyRef.current === route.pageKey && isWelcomeScreen ? '' : 'sx-page-enter',
+            'sx-page-enter',
             route.courseId ? 'sx-course-load-host' : '',
           ]
             .filter(Boolean)
@@ -1039,35 +1078,32 @@ function SiteAppInner({
         >
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
-              <Route path="/">
-                <WelcomePage
-                  onNavigate={navigate}
-                  onOpenSignIn={handleOpenSignIn}
-                  isSignedIn={Boolean(account)}
-                  onboarding={prefs.onboarding}
-                  onUpdateOnboarding={updateOnboarding}
-                  isOfflineOverride={isOfflineOverride}
-                  samplesOverride={samplesOverride}
-                  showSema={prefs.showSema}
-                />
+
+              <Route path="/school/:schoolId">
+                {params => (
+                  <SchoolPage
+                    schoolId={decodeURIComponent(params.schoolId)}
+                    showSema={prefs.showSema}
+                    onNavigate={navigate}
+                    onNotice={pushNotice}
+                  />
+                )}
               </Route>
 
-              <Route path="/welcome">
-                <WelcomePage
-                  onNavigate={navigate}
-                  onOpenSignIn={handleOpenSignIn}
-                  isSignedIn={Boolean(account)}
-                  onboarding={prefs.onboarding}
-                  onUpdateOnboarding={updateOnboarding}
-                  isOfflineOverride={isOfflineOverride}
-                  seenAgainFromSettings={seenAgainFromSettings}
-                  samplesOverride={samplesOverride}
-                  showSema={prefs.showSema}
-                />
+              <Route path="/school/:schoolId/class/:classId">
+                {params => (
+                  <ClassPage
+                    schoolId={decodeURIComponent(params.schoolId)}
+                    classId={decodeURIComponent(params.classId)}
+                    onNavigate={navigate}
+                    onNotice={pushNotice}
+                  />
+                )}
               </Route>
 
-              <Route path="/settings">
-                <SettingsPage
+              <Route path={/^\/(settings(\/(classes|courses|extensions))?|add)$/}>
+                <SettingsV3
+                  section={route.settingsTab === 'classes' || route.settingsTab === 'courses' ? route.settingsTab : 'general'}
                   colorMode={colorMode}
                   onChangeColorMode={setColorMode}
                   soundOn={soundOn}
@@ -1077,26 +1113,21 @@ function SiteAppInner({
                   onResetAllSettings={resetAllSettings}
                   onNotice={pushNotice}
                   onNavigate={navigate}
-                />
-              </Route>
-
-              <Route path="/settings/extensions">
-                <ExtensionsPage
-                  onNavigate={navigate}
-                  onNotice={msg => pushNotice(msg)}
-                />
-              </Route>
-
-              <Route path="/add">
-                <AddPage
-                  searchValue={searchValue}
-                  onSearchChange={setSearchValue}
-                  catalogStatus={catalogStatusOverride ?? 'ready'}
-                  isOffline={isOffline}
-                  onRetryCatalog={refreshCourses}
-                  onNavigate={navigate}
-                  onNotice={pushActionNotice}
-                  samplesOverride={samplesOverride}
+                  samples={samplesOverride}
+                  addOpen={route.cleanPath === '/add'}
+                  onAddOpen={open => navigate(open ? '/add' : '/settings/courses')}
+                  addSheet={
+                    <AddPage
+                      searchValue={searchValue}
+                      onSearchChange={setSearchValue}
+                      catalogStatus={catalogStatusOverride ?? 'ready'}
+                      isOffline={isOffline}
+                      onRetryCatalog={refreshCourses}
+                      onNavigate={navigate}
+                      onNotice={pushActionNotice}
+                      samplesOverride={samplesOverride}
+                    />
+                  }
                 />
               </Route>
 
@@ -1183,12 +1214,16 @@ function SiteAppInner({
         </div>
       )}
       <CreateSheetHost />
-      <AgentationHost channel={channel} />
-      <SignInWindow
-        signIn={accountState.signIn}
-        demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
-        semaShape={prefs.semaShape}
-        onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
+      {devState.accoladesOpen && (
+        <Suspense fallback={null}>
+          <DevAccoladesSheet open={true} onClose={closeDevAccolades} />
+        </Suspense>
+      )}
+      <AgentationHost
+        channel={channel}
+        currentRoute={currentFullRoute}
+        fullscreen={false}
+        onNavigate={navigate}
       />
     </SiteFrame>
     </SemaLookProvider>
@@ -1207,17 +1242,96 @@ export function SiteApp({
 }: SiteAppProps) {
   const effectiveHook = routerHook ?? useSiteHashLocation
   const effectiveSearchHook = routerHook ? undefined : useSiteHashSearch
+  const channel = channelOverride ?? getChannel()
+  useState(() => {
+    setAccountChannel(channel)
+    if (typeof window === 'undefined') return null
+    // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
+    if (!routerHook) {
+      // A state picked in the States panel (Dev only) is set up here, before anything draws.
+      applyPendingDevState(channel)
+      const entered = applyEntryAfterLoad()
+      if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
+    }
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('homePreview') === 'forty-samples' && isDemoAvailable(channel)) {
+      if (!isDemoActive()) startDemo('link')
+      params.delete('homePreview')
+      const rest = params.toString()
+      try {
+        window.history.replaceState(
+          window.history.state,
+          '',
+          `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`,
+        )
+      } catch {
+        // Some embeds refuse history changes; the demo still runs.
+      }
+    }
+    return null
+  })
+  useEffect(() => {
+    setAccountChannel(channel)
+  }, [channel])
+  const accountState = useAccountState()
+  const auth = useAuthActions()
+  const welcomeHeld = useWelcomeHold()
+  const bypassGate = samplesOverride === true || Boolean(homeFixture)
   return (
     <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
-      <SiteAppInner
-        channelOverride={channelOverride}
-        startedWithoutExtensions={startedWithoutExtensions}
-        homeFixture={homeFixture}
-        catalogStatusOverride={catalogStatusOverride}
-        isOfflineOverride={isOfflineOverride}
-        samplesOverride={samplesOverride}
-        preloadLibraryOnIdle={preloadLibraryOnIdle}
-      />
+      {!bypassGate && (welcomeHeld || accountState.mode === 'signed-out') ? (
+        <SignedOutGateWithDevTools
+          channel={channel}
+          signIn={accountState.signIn}
+          demoAvailable={accountState.demoAvailable}
+          channelLabel={getChannelLabel(channel)}
+          isClerkActive={auth.isClerkActive}
+        />
+      ) : (
+        <SiteAppInner
+          channelOverride={channelOverride}
+          startedWithoutExtensions={startedWithoutExtensions}
+          homeFixture={homeFixture}
+          catalogStatusOverride={catalogStatusOverride}
+          isOfflineOverride={isOfflineOverride}
+          samplesOverride={samplesOverride}
+          preloadLibraryOnIdle={preloadLibraryOnIdle}
+        />
+      )}
     </Router>
+  )
+}
+
+function SignedOutGateWithDevTools({
+  channel,
+  signIn,
+  demoAvailable,
+  channelLabel,
+  isClerkActive,
+}: {
+  channel: SyntaxChannel
+  signIn: ReturnType<typeof useAccountState>['signIn']
+  demoAvailable: boolean
+  channelLabel: string | null
+  isClerkActive: boolean
+}) {
+  const [location, setLocation] = useLocation()
+  const searchString = useSearch()
+  const currentRoute = searchString ? `${location}?${searchString}` : location
+  return (
+    <>
+      <WelcomeGate
+        signIn={signIn}
+        demoAvailable={demoAvailable}
+        channelLabel={channelLabel}
+        isClerkActive={isClerkActive}
+      />
+      <AgentationHost
+        channel={channel}
+        currentRoute={currentRoute}
+        fullscreen={true}
+        onNavigate={path => setLocation(path)}
+      />
+    </>
   )
 }
