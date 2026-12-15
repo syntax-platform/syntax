@@ -40,45 +40,32 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Syntax v3 section 8: Create before an AI is connected', () => {
-  it('page 1 is Make Your Own Course: one moving picture, one line, and Next', () => {
+describe('Create before an AI is connected', () => {
+  it('page 1 is Make Your Own Lesson: one picture, one line about Syntax with no AI, and Next', () => {
     open()
     const sheet = screen.getByTestId('create-sheet')
-    expect(within(sheet).getByText('Make Your Own Course')).toBeTruthy()
+    expect(within(sheet).getByText('Make Your Own Lesson')).toBeTruthy()
     expect(screen.getByTestId('create-making-picture')).toBeTruthy()
-    expect(within(screen.getByTestId('create-page-make')).getByText('Your AI writes it, Syntax checks it, you publish it.')).toBeTruthy()
-    const buttons = within(screen.getByTestId('create-page-make')).getAllByRole('button')
+    const make = screen.getByTestId('create-page-make')
+    expect(within(make).getByText('Make a lesson in minutes, right here in Syntax.')).toBeTruthy()
+    expect(make.textContent).not.toMatch(/\bAI\b|ChatGPT|Claude|Gemini/)
+    const buttons = within(make).getAllByRole('button')
     expect(buttons.map(b => b.textContent)).toEqual(['Next'])
     expect(buttons[0]!.className).toContain('sx-key')
   })
 
-  it('page 2 is Connect Your AI: three AI 3D buttons, Back, and a strip that is not a button', async () => {
+  it('page 2 is the approved How to Connect Your AI panel, unchanged', async () => {
     open()
     await act(async () => {
       fireEvent.click(screen.getByTestId('create-next'))
     })
     const page = await screen.findByTestId('create-page-connect')
-    expect(within(screen.getByTestId('create-sheet')).getByText('Connect Your AI')).toBeTruthy()
-    const ais = ['chatgpt', 'claude', 'gemini'].map(id => screen.getByTestId(`create-ai-${id}`))
-    expect(ais.map(b => b.textContent)).toEqual(['ChatGPT', 'Claude', 'Gemini'])
-    for (const ai of ais) expect(ai.className).toContain('sx-key-choice')
-
-    const strip = screen.getByTestId('create-choose-strip')
-    expect(strip.textContent).toBe('Choose Your AI')
-    expect(strip.tagName).not.toBe('BUTTON')
-    expect(strip.closest('button')).toBeNull()
-    expect(within(page).getByRole('button', { name: 'Back' }).className).toContain('sx-key')
-
-    // Choosing an AI shows its one step in place, with no numbered steps.
-    fireEvent.click(screen.getByTestId('create-ai-claude'))
-    const step = screen.getByTestId('create-route-claude')
-    expect(step.textContent).toContain('add it in Claude')
-    expect(page.querySelector('ol')).toBeNull()
-    expect(screen.getByTestId('create-ai-claude').getAttribute('aria-pressed')).toBe('true')
-
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('create-back'))
-    })
-    expect(await screen.findByTestId('create-page-make')).toBeTruthy()
+    expect(within(screen.getByTestId('create-sheet')).getByText('How to Connect Your AI')).toBeTruthy()
+    expect(within(page).getByTestId('create-start')).toBeTruthy()
+    for (const id of ['chatgpt', 'claude', 'gemini']) {
+      expect(screen.getByTestId(`create-ai-${id}`).className).toContain('sx-connect-ai')
+    }
+    expect(screen.queryByTestId('create-choose-strip')).toBeNull()
+    expect(screen.queryByTestId('create-making-picture')).toBeNull()
   })
 })
