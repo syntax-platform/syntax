@@ -8,7 +8,8 @@ Where a learner finds lessons and bundles to add (DECISIONS N89). It is one brow
 
 - **The bar.** A search field that filters as you type (Escape clears it), Made By ("Anyone", or one maker) and Sort (Name, Most Lessons, Fewest Lessons). Sort is kept on the device; the rest lasts as long as the page.
 - **The chips.** Everything, then each subject, each with how many things it holds. One chip is on at a time, drawn in ink. On a phone they slide sideways in one row and are 44px tall.
-- **The lists.** Bundles as covers, then New to You and In Your Library as rows: a small cover, the name by its maker, one line on what it is about, its subject and size, and Added when it is in the Library. A row or a bundle opens its sheet, which has one Add button (or Start, once added).
+- **Featured and New.** While nothing is searched or chosen, the page opens on Featured (two wide cards: cover, name, what it is about, its facts) and New (rows that start with the day each arrived). Both are chosen by hand in `communityShelves.ts`; an id there that no longer exists is left out.
+- **The lists.** Bundles as covers, then Lessons to Add and In Your Library as rows: a small cover, the name by its maker, one line on what it is about, its subject and size, and Added when it is in the Library. A row or a bundle opens its sheet, which has one Add button (or Start, once added).
 - **Nothing matches.** One message, "Nothing Matches ...", and Show Everything, which clears the search and the filters.
 - **Offline.** The lessons come with Syntax, so they can still be added, and the note under the lists says so.
 - **In Settings.** A line saying what Community is and Open Full Window, above the browser. On a phone the line and the button are left out.
@@ -21,7 +22,7 @@ Where a learner finds lessons and bundles to add (DECISIONS N89). It is one brow
 | `src/site/library/CommunityBrowser.tsx` | The bar, the chips, the nothing-matches state, and `CommunityView` under them. Holds the search, the choice and the order. |
 | `src/site/library/CommunityWindow.tsx` | The full window, and `openCommunityWindow(onNavigate)`. |
 | `src/site/settings/v3/CommunitySection.tsx` | The Settings tab: the line, Open Full Window, the browser. |
-| `src/site/library/community.ts`, `CommunityView.tsx` | Unchanged: what is shown and how it is arranged, and the lists with their sheets. |
+| `src/site/library/community.ts`, `CommunityView.tsx`, `communityShelves.ts` | What is shown and how it is arranged (with `featured` and `newest` while browsing), and the lists with their sheets. |
 | `src/site/library/library.css` | The Community styles, under the comment that names N89. |
 | `SettingsV3.tsx`, `routeState.ts`, `SiteApp.tsx` | The `community` section, its address, and the frameless route. |
 | `LibraryPage.tsx`, `LibraryToolbar.tsx`, `useLibraryVisit.ts`, `yours.ts`, `LibraryStates.tsx` | The view switch and the maker filter leave the Library; Browse All and the old-link redirect come in. `?bundle=id` opens the Library on a bundle, which Community's See in Library uses. |

@@ -16,7 +16,20 @@ function Official() {
 }
 
 /** Things to add, as Modrinth's discover lists them: picture, name by maker, what it is about, and its facts. */
-function LessonRows({ lessons, inLibrary, onOpen }: { lessons: readonly CommunityLesson[]; inLibrary: ReadonlySet<string>; onOpen: (lesson: CommunityLesson) => void }) {
+const ARRIVED = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+function LessonRows({
+  lessons,
+  inLibrary,
+  onOpen,
+  arrived,
+}: {
+  lessons: readonly CommunityLesson[]
+  inLibrary: ReadonlySet<string>
+  onOpen: (lesson: CommunityLesson) => void
+  /** On New: the day each lesson arrived. */
+  arrived?: ReadonlyMap<string, string>
+}) {
   return (
     <RowList className="sx-community-rows">
       {lessons.map(lesson => {
@@ -37,7 +50,7 @@ function LessonRows({ lessons, inLibrary, onOpen }: { lessons: readonly Communit
                 {course.author === 'Syntax' && <Official />}
               </>
             }
-            meta={site.quietLine}
+            meta={arrived?.has(course.id) ? `Added ${ARRIVED.format(new Date(arrived.get(course.id)!))} · ${site.quietLine}` : site.quietLine}
             end={
               <>
                 <span className="sx-community-facts">
@@ -104,6 +117,49 @@ export function CommunityView({
 
   return (
     <>
+      {arranged.featured.length > 0 && (
+        <Section title="Featured" testId="library-community-featured">
+          <ul className="sx-community-featured">
+            {arranged.featured.map(item => (
+              <li key={item.course.id}>
+                <button
+                  type="button"
+                  className="sx-community-feature"
+                  data-testid={`community-featured-${item.course.id}`}
+                  onClick={() => openLesson(item)}
+                >
+                  <span className="sx-community-feature-cover">
+                    <CourseCover course={item.course} showBadgeSlot={false} showProgressLine={false} />
+                  </span>
+                  <span className="sx-community-feature-words">
+                    <span className="sx-community-feature-name">
+                      {item.course.name}
+                      {item.course.author === 'Syntax' && <Official />}
+                    </span>
+                    <span className="sx-community-feature-line">{item.site.quietLine}</span>
+                    <span className="sx-community-facts">
+                      {[item.course.subject, `${item.course.totalLessons} ${item.course.totalLessons === 1 ? 'Lesson' : 'Lessons'}`].filter(Boolean).join(' · ')}
+                      {inLibrary.has(item.course.id) && ' · Added'}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {arranged.newest.length > 0 && (
+        <Section title="New" testId="library-community-new">
+          <LessonRows
+            lessons={arranged.newest.map(item => item.lesson)}
+            inLibrary={inLibrary}
+            onOpen={openLesson}
+            arrived={new Map(arranged.newest.map(item => [item.lesson.course.id, item.date]))}
+          />
+        </Section>
+      )}
+
       {arranged.bundles.length > 0 && (
         <Section title="Bundles" testId="library-community-bundles">
           <CoverGrid>
@@ -130,7 +186,7 @@ export function CommunityView({
       )}
 
       {arranged.newToYou.length > 0 && (
-        <Section title="New to You" testId="library-community-lessons">
+        <Section title="Lessons to Add" testId="library-community-lessons">
           <LessonRows lessons={arranged.newToYou} inLibrary={inLibrary} onOpen={openLesson} />
         </Section>
       )}
