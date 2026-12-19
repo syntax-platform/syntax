@@ -121,6 +121,7 @@ export const DEMO_DEVICE_KEYS = [
   'syntax.library.order.v1',
   'syntax.library.last-count.v1',
   'syntax.search.recent.v1',
+  'syntax.profile.v1',
   'syntax.site.had-course.v1',
 ] as const
 

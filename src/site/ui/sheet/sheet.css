@@ -128,7 +128,8 @@
 .sx-sheet-title {
   margin: 0;
   font-size: var(--sx-text-title);
-  font-weight: 400;
+  font-weight: 650;
+  letter-spacing: -0.015em;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
 }
@@ -153,6 +154,38 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* The keys stand on the sheet's own colour, over whatever scrolls under them. */
+.sx-sheet-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(var(--sx-space-6) * -1);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sx-space-2);
+  margin: 0 calc(var(--sx-space-6) * -1) calc(var(--sx-space-6) * -1);
+  padding: var(--sx-space-4) var(--sx-space-6);
+  border-top: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+}
+
+.sx-sheet-foot > :first-child:not(:last-child) {
+  margin-right: auto;
+}
+
+.sx-sheet-content .sx-sheet-foot {
+  bottom: calc((var(--sx-space-6) + env(safe-area-inset-bottom, 0px)) * -1);
+  margin-bottom: calc((var(--sx-space-6) + env(safe-area-inset-bottom, 0px)) * -1);
+  padding-bottom: calc(var(--sx-space-4) + env(safe-area-inset-bottom, 0px));
+}
+
+.sx-sheet-content .sx-sheet-foot > * {
+  flex: 1;
+}
+
+.sx-sheet-dialog[data-width='reading'] {
+  max-width: 560px;
 }
 
 @media (prefers-reduced-motion: reduce) {

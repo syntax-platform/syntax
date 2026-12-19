@@ -19,7 +19,7 @@ import { WaitingScreen } from './WaitingScreen'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { copyText } from '../core/copyText'
 import { writeHandoff } from './handoff'
-import { usePhone, usePrefersReducedMotion } from './useMedia'
+import { usePhone, usePrefersReducedMotion } from '../ui/useMedia'
 import './create.css'
 
 export interface CreateAppProps {

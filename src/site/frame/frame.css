@@ -901,9 +901,13 @@
     margin-left: -4px;
   }
 
+  /* The bar names the page, so it is the size of a page's name and cannot be missed. */
   .sx-phone-top-title {
-    font-size: var(--sx-text-item);
-    font-weight: 600;
+    flex: 1;
+    min-width: 0;
+    font-size: var(--sx-text-title);
+    font-weight: 650;
+    letter-spacing: -0.02em;
     color: var(--sx-ink);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1380,8 +1384,59 @@
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(2) { opacity: 0; transform: scaleX(0); }
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
 
-.sx-site-dropdown {
-  width: 288px;
+.sx-menu-panel.sx-site-dropdown {
+  width: 372px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+}
+
+/* Two to a line, so the whole menu is in view at once. */
+.sx-site-menu-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.sx-site-menu-person b,
+.sx-site-menu-person small {
+  display: block;
+}
+
+.sx-site-menu-person b {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.sx-site-menu-person small {
+  margin-top: 2px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+}
+
+.sx-site-menu-face {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--sx-tint-1);
+}
+
+.sx-site-menu-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sx-site-dropdown .sx-create-menu-key {
+  margin-block: 4px 8px;
+}
+
+.sx-site-dropdown .sx-menu-separator {
+  margin-block: 6px;
 }
 
 /* Shared 44px Switch row for Appearance inside the menu (C14, C40) */
@@ -1399,12 +1454,8 @@
 }
 
 .sx-site-menu-mode {
-  flex: 0 0 auto;
+  flex: 1 1 0;
   padding: 0 12px;
-}
-
-.sx-site-menu-mode[data-menu-mode='system'] {
-  flex: 1 1 auto;
 }
 
 .sx-site-menu-mode[aria-checked='true'] {
@@ -1442,24 +1493,6 @@
   font-weight: 400;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-subtle);
-}
-
-/* On phones the menu opens below the top bar with 16px outer clearance (C25, C67), and ends at least 12px above the
-   tab bar, which is 64 high and stands 12 above the screen's foot. In dvh, so the browser's own bars count. A menu
-   taller than that scrolls inside itself. */
-@media (max-width: 639px) {
-  .sx-site-dropdown.is-align-end {
-    position: fixed;
-    top: calc(var(--sx-phone-bar-height) + 8px);
-    left: var(--sx-gutter);
-    right: var(--sx-gutter);
-    width: auto;
-    max-width: none;
-    max-height: min(
-      var(--sx-menu-room, 440px),
-      calc(100dvh - var(--sx-phone-bar-height) - 8px - 64px - 12px - env(safe-area-inset-bottom, 0px) - 12px)
-    );
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

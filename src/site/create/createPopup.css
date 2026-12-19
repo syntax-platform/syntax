@@ -23,18 +23,6 @@
   text-wrap: balance;
 }
 
-.sx-make-ask {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-2);
-  font-weight: 600;
-}
-
-/* 16 keeps iOS from zooming the page when the field is pressed. */
-.sx-make-ask .sx-input {
-  font-size: 16px;
-}
-
 /* A quiet way from How to Connect Your AI to the AIs already connected. Only there when one is. */
 .sx-make-more {
   align-self: center;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { aiChoice } from './ai'
 import type { AiName } from './contract'
-import { usePrefersReducedMotion } from './useMedia'
+import { usePrefersReducedMotion } from '../ui/useMedia'
 
 // A small looping picture of that AI's chat, so the steps have somewhere to point.
 export function ChatPicture({ ai, words }: { ai: AiName; words: string }) {

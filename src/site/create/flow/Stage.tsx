@@ -121,7 +121,7 @@ export function Stage({
             {mark ? MARK_LABEL[mark.kind] : 'Mark'}
           </Button>
         </div>
-        {marking ? <MarkPanel mark={mark} onPick={onMark} onClear={onClearMark} /> : null}
+        {marking ? <MarkPanel mark={mark} onPick={onMark} onClear={onClearMark} onClose={() => setMarking(false)} /> : null}
         {words ? (
           <form
             className="sx-flow-words"

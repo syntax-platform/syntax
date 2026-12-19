@@ -1,0 +1,71 @@
+/* A page's own search: a soft capsule with its glass on the left and a cross once there are words. */
+.sx-searchbox {
+  position: relative;
+  min-width: 0;
+}
+
+.sx-searchbox > svg {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 15px;
+  color: var(--sx-ink-subtle);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.sx-searchbox .sx-input {
+  height: 44px;
+  padding-inline: 42px 14px;
+  text-overflow: ellipsis;
+  border-color: transparent;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+}
+
+/* Room for the cross, only while it is there. */
+.sx-searchbox .sx-input:not(:placeholder-shown) {
+  padding-right: 42px;
+}
+
+.sx-searchbox .sx-input:focus {
+  border-color: var(--sx-border-strong);
+  background-color: var(--sx-bg);
+}
+
+.sx-searchbox .sx-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sx-searchbox-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: none;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+
+.sx-searchbox-clear:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .sx-searchbox-clear:hover {
+    color: var(--sx-ink);
+  }
+}
+
+/* 16 keeps iOS from zooming the page when the field is pressed. */
+@media (max-width: 639px) {
+  .sx-searchbox .sx-input {
+    font-size: 16px;
+  }
+}

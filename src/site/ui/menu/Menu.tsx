@@ -11,6 +11,8 @@ import {
 import { Check } from 'lucide-react'
 import { Part } from '../../slots/Part'
 import { useOverlayPresence } from '../overlayPresence'
+import { Sheet } from '../sheet'
+import { usePhone } from '../useMedia'
 import './menu.css'
 
 const MENU_ITEM_SELECTOR =
@@ -33,7 +35,48 @@ export interface MenuPanelProps {
   children: ReactNode
 }
 
-export function MenuPanel({
+/** Where the keys go inside a menu: up and down by row, Home and End, and a letter to the next row starting with it. */
+function moveInMenu(event: KeyboardEvent<HTMLDivElement>) {
+  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
+  if (items.length === 0) return
+  const at = items.indexOf(document.activeElement as HTMLElement)
+  const go = (item: HTMLElement | undefined) => {
+    event.preventDefault()
+    item?.focus()
+  }
+  if (event.key === 'ArrowDown') go(items[at >= 0 ? (at + 1) % items.length : 0])
+  else if (event.key === 'ArrowUp') go(items[at >= 0 ? (at - 1 + items.length) % items.length : items.length - 1])
+  else if (event.key === 'Home') go(items[0])
+  else if (event.key === 'End') go(items[items.length - 1])
+  else if (/^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    // Pressing S again goes on from Settings to Sign Out.
+    const letter = event.key.toLowerCase()
+    const after = [...items.slice(at + 1), ...items.slice(0, at + 1)]
+    const next = after.find(item => item.textContent?.trim().toLowerCase().startsWith(letter))
+    if (next) go(next)
+  }
+}
+
+/** A menu under its button on a desk. On a phone it is the shared sheet, so it closes with a swipe down like every pop-up. */
+export function MenuPanel(props: MenuPanelProps) {
+  const isPhone = usePhone()
+  return isPhone ? <PhoneMenu {...props} /> : <DeskMenu {...props} />
+}
+
+function PhoneMenu({ open, onClose, ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
+  return (
+    // The sheet gives focus back to the button itself.
+    <Sheet open={open} onClose={() => onClose(false)} title={ariaLabel}>
+      <Part id="ui.menu@1" model={{ open, align }}>
+        <div id={id} role="menu" aria-label={ariaLabel} className={`sx-menu-sheet${className ? ` ${className}` : ''}`} data-testid={testId} onKeyDown={moveInMenu}>
+          {children}
+        </div>
+      </Part>
+    </Sheet>
+  )
+}
+
+function DeskMenu({
   open,
   onClose,
   ariaLabel,
@@ -62,7 +105,7 @@ export function MenuPanel({
     // Bound popup height to available viewport below the trigger with 16px outer clearance (C25).
     const available = Math.floor(window.innerHeight - rect.bottom - 22)
     if (available > 120) {
-      setMaxHeightPx(Math.min(440, available))
+      setMaxHeightPx(Math.min(560, available))
     } else {
       setMaxHeightPx(Math.max(120, Math.floor(window.innerHeight - 32)))
     }
@@ -111,41 +154,6 @@ export function MenuPanel({
     }
   }, [open, anchorRef])
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const panel = panelRef.current
-    if (!panel) return
-    const items = Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
-    if (items.length === 0) return
-
-    const currentIndex = items.indexOf(document.activeElement as HTMLElement)
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      const next = currentIndex >= 0 ? (currentIndex + 1) % items.length : 0
-      items[next]?.focus()
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      const next = currentIndex >= 0 ? (currentIndex - 1 + items.length) % items.length : items.length - 1
-      items[next]?.focus()
-    } else if (event.key === 'Home') {
-      event.preventDefault()
-      items[0]?.focus()
-    } else if (event.key === 'End') {
-      event.preventDefault()
-      items[items.length - 1]?.focus()
-    } else if (/^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
-      // A letter moves to the next row that starts with it, so pressing S again goes on from Settings to Sign Out.
-      const letter = event.key.toLowerCase()
-      for (let step = 1; step <= items.length; step++) {
-        const item = items[(currentIndex + step) % items.length]
-        if (item?.textContent?.trim().toLowerCase().startsWith(letter)) {
-          event.preventDefault()
-          item.focus()
-          return
-        }
-      }
-    }
-  }
-
   if (!presence.present) return null
 
   const classes = [
@@ -175,7 +183,7 @@ export function MenuPanel({
         data-state={presence.state}
         data-sx-portal="true"
         data-testid={testId}
-        onKeyDown={handleKeyDown}
+        onKeyDown={moveInMenu}
         onAnimationEnd={presence.onAnimationEnd}
       >
         {children}
@@ -234,6 +242,8 @@ export interface MenuRadioItemProps {
   testId?: string
   /** A smaller row, for long lists such as the Library's subjects. */
   compact?: boolean
+  /** A quiet word or number at the right end. */
+  hint?: ReactNode
   children: ReactNode
 }
 
@@ -243,6 +253,7 @@ export function MenuRadioItem({
   onSelect,
   testId,
   compact = false,
+  hint,
   children,
 }: MenuRadioItemProps) {
   return (
@@ -261,6 +272,7 @@ export function MenuRadioItem({
         {checked ? <Check size={16} strokeWidth={2} /> : null}
       </span>
       <span className="sx-menu-item-label">{children}</span>
+      {hint !== undefined && <span className="sx-menu-item-hint">{hint}</span>}
     </button>
   )
 }

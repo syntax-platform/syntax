@@ -38,8 +38,11 @@ describe("What's New", () => {
     expect(screen.queryByTestId('whats-new')).toBeNull()
     act(() => vi.advanceTimersByTime(OPEN_AFTER_MS))
     vi.useRealTimers()
-    expect(screen.getByTestId('whats-new').textContent).toContain(CHANGES[0]!.title)
-    expect(screen.getByText('Latest')).toBeTruthy()
+    expect(screen.getByTestId('whats-new').textContent).toContain(CHANGES[0]!.parts[0]!.points[0]!.lead)
+    // The latest update alone, until every update is asked for.
+    expect(screen.getAllByTestId('whats-new-update')).toHaveLength(1)
+    fireEvent.click(screen.getByTestId('whats-new-all'))
+    expect(screen.getAllByTestId('whats-new-update')).toHaveLength(CHANGES.length)
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('whats-new')).toBeNull()
     expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(CHANGES[0]!.id)

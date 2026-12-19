@@ -35,6 +35,7 @@ import {
   pageCountLine,
 } from './edits'
 import { LiveCard } from './LiveCard'
+import { FlowPanel } from './FlowPanel'
 import { MarkPanel } from './MarkPanel'
 import { NameControl } from './NameControl'
 import { Stage } from './Stage'
@@ -482,7 +483,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     const onDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null
       if (!target) return
-      if (target.closest('[data-flow-panel], [data-flow-panel-anchor]')) return
+      if (target.closest('[data-flow-panel], [data-flow-panel-anchor], .sx-sheet-content, .sx-sheet-overlay')) return
       setPanel(null)
     }
     document.addEventListener('pointerdown', onDown)
@@ -856,10 +857,11 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
                                 setMark(page.id, kind, note)
                               }}
                               onClear={() => clearPage(page.id)}
+                              onClose={() => setPanel(null)}
                             />
                           ) : null}
                           {panel?.pageId === page.id && panel.which === 'more' ? (
-                            <div className="sx-flow-pop" role="menu" aria-label="Page actions" data-flow-panel="true" data-testid={`flow-menu-${page.id}`}>
+                            <FlowPanel role="menu" label="This Page" onClose={() => setPanel(null)} testId={`flow-menu-${page.id}`}>
                               <button
                                 type="button"
                                 role="menuitem"
@@ -884,7 +886,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
                               >
                                 Delete
                               </button>
-                            </div>
+                            </FlowPanel>
                           ) : null}
                         </article>
                       )

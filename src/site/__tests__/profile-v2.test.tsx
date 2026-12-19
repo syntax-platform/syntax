@@ -50,8 +50,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Profile: open hero, right-hand data column, 3D planets and tilted rings', () => {
-  it('Overview: the open hero with the orbit, Your Progress and This Week beside it, then the courses finished', () => {
+describe('Profile: the head with its banner, the figures, 3D planets and tilted rings', () => {
+  it('Overview: the head with the orbit, the figures, Your Progress and This Week, then the courses finished', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
@@ -60,31 +60,24 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const tabs = within(screen.getByTestId('profile-tabs'))
     expect(tabs.getByRole('button', { name: 'Overview' }).getAttribute('aria-pressed')).toBe('true')
 
-    // The hero has no cutouts (owner, 2026-12-09): a plain header holding the
-    // orbit, then the name and where it is kept. The account's buttons are in Account.
-    const hero = screen.getByTestId('profile-hero')
-    const measure = screen.getByTestId('profile-hero-measure')
-    expect(hero.contains(measure)).toBe(true)
-    expect(measure.classList.contains('sx-profile-hero-stage')).toBe(false)
-    expect(hero.classList.contains('sx-notched-island')).toBe(false)
+    // The head: a banner with the orbit in it, the picture over its edge, then the name and the two keys.
+    const head = screen.getByTestId('profile-head')
+    const banner = screen.getByTestId('profile-banner')
+    expect(head.contains(banner)).toBe(true)
+    expect(banner.contains(screen.getByTestId('profile-orbit-stage'))).toBe(true)
+    expect(banner.getAttribute('data-banner')).toBe('blue')
     expect(page.querySelector('.sx-notched-island')).toBeNull()
-    expect(hero.textContent).not.toContain('Sign Out')
-    expect(hero.contains(screen.getByTestId('profile-orbit-stage'))).toBe(true)
-    // jsdom has no layout width; its 768px window height sets the ring
-    // (a short window gets a smaller ring, 360 to 600px).
-    const rings = Number(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings'))
-    expect(rings).toBeGreaterThanOrEqual(360)
-    expect(rings).toBeLessThanOrEqual(600)
+    expect(head.textContent).not.toContain('Sign Out')
+    expect(head.contains(screen.getByTestId('profile-edit'))).toBe(true)
+    expect(head.contains(screen.getByTestId('profile-open-account'))).toBe(true)
+    expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('420')
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 
-    // Beside the hero: Your Progress, then This Week. Under them, the courses finished.
-    const side = panel.querySelector('.sx-profile-side-col')!
-    expect(Array.from(side.children).map(el => el.getAttribute('data-testid'))).toEqual([
-      'profile-stats-island',
-      'profile-week',
-    ])
+    // Under the tabs: the six figures, then Your Progress and This Week, then the courses finished.
+    expect(panel.querySelectorAll('[data-testid^="stat-value-"]')).toHaveLength(6)
+    expect(panel.contains(screen.getByTestId('profile-stats-island'))).toBe(true)
     const days = Array.from(screen.getByTestId('profile-week').querySelectorAll('.sx-pt-day b')).map(el => el.textContent)
     expect(days).toHaveLength(7)
     // Every day says what it added, and a day with no lessons says 0 (owner, 2026-12-13).
@@ -93,7 +86,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(screen.getByTestId('profile-finished')).toBeTruthy()
 
     // Nothing from the other tabs, and no number said twice.
-    for (const id of ['profile-summary-stats', 'profile-activity-island', 'profile-storage-section']) {
+    for (const id of ['profile-activity-island', 'profile-storage-section']) {
       expect(screen.queryByTestId(id)).toBeNull()
     }
   }, 15000)
@@ -102,10 +95,9 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const loc = memoryLocation({ path: '/profile/statistics', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
-    // Opening the address opens the tab: four numbers, the activity, its charts, each course.
+    // Opening the address opens the tab: the activity, its charts, each course.
     const stats = screen.getByTestId('profile-tab-statistics')
     expect(Array.from(stats.firstElementChild!.children).map(el => el.getAttribute('data-testid'))).toEqual([
-      'profile-figures',
       'profile-activity-island',
       'profile-chart-pair',
       'profile-by-course',
@@ -118,7 +110,8 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     })
     expect(shares.length).toBeGreaterThan(1)
     expect(shares).toEqual([...shares].sort((a, b) => b - a))
-    expect(screen.queryByTestId('profile-hero')).toBeNull()
+    // The person stays at the top on every tab.
+    expect(screen.getByTestId('profile-head')).toBeTruthy()
 
     // Pressing a tab changes the address.
     const tabs = within(screen.getByTestId('profile-tabs'))
@@ -144,7 +137,19 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(screen.getByTestId('profile-tab-statistics')).toBeTruthy()
     fireEvent.click(tabs.getByRole('button', { name: 'Overview' }))
     expect(loc.history?.at(-1)).toBe('/profile')
-    expect(screen.getByTestId('profile-hero')).toBeTruthy()
+  }, 15000)
+
+  it('Edit Profile keeps a line about you and a banner colour on this device, and shows them', async () => {
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    fireEvent.click(screen.getByTestId('profile-edit'))
+    const sheet = await screen.findByTestId('edit-profile')
+    fireEvent.change(within(sheet).getByTestId('edit-profile-bio'), { target: { value: 'Learning how circuits think.' } })
+    fireEvent.click(within(sheet).getByRole('radio', { name: 'Teal' }))
+    fireEvent.click(screen.getByTestId('edit-profile-save'))
+    expect(JSON.parse(localStorage.getItem('syntax.profile.v1')!)).toEqual({ bio: 'Learning how circuits think.', banner: 'teal' })
+    expect(screen.getByTestId('profile-banner').getAttribute('data-banner')).toBe('teal')
+    expect(screen.getByTestId('profile-head').textContent).toContain('Learning how circuits think.')
   }, 15000)
 
   it('each tab has one address, and only those addresses are Profile', () => {
@@ -167,10 +172,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
-    // jsdom has no layout width, so the phone ring takes its cap.
-    const phoneRings = Number(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings'))
-    expect(phoneRings).toBeGreaterThanOrEqual(360)
-    expect(phoneRings).toBeLessThanOrEqual(480)
+    expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('240')
     expect(within(screen.getByTestId('profile-tabs')).getAllByRole('button').map(el => el.textContent)).toEqual([
       'Overview',
       'Statistics',

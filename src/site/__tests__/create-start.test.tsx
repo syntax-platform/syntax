@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { ConnectPanel } from '../create/connect/ConnectPanel'
-import { CreateOpenButton } from '../create/CreateBar'
+import { CreateOpenButton } from '../create/CreateOpenButton'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 
 function mockMatchMedia() {

@@ -74,7 +74,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     expect(within(phoneBar).getByRole('button', { name: 'Back to Library' })).toBeTruthy()
   })
 
-  it('shows the back arrow then the screen name on Settings and Courses, and the search on Add (map 5)', () => {
+  it('shows the back arrow then Settings on every Settings tab, and the search on Add (map 5)', () => {
     for (const path of ['/settings', '/settings/extensions', '/add']) {
       cleanup()
       const { hook } = memoryLocation({ path })
@@ -85,9 +85,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
         expect(phoneBar.querySelector('.sx-phone-top-title')).toBeNull()
         expect(phoneBar.querySelector('input[type="search"]')).toBeTruthy()
       } else {
-        expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe(
-          path === '/settings' ? 'Settings' : 'Courses',
-        )
+        expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe('Settings')
         expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
       }
       // On Add the Add sheet is open, so the frame behind it is hidden from the reader.
@@ -112,7 +110,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     expect(screen.queryByTestId('add-search-row')).toBeNull()
   })
 
-  it('uses ui/menu, ui/action IconButton, Match device capsule, and shared Switch in SiteMenu (C14, C39, C40, C67)', async () => {
+  it('uses ui/menu, ui/action IconButton, Auto capsule, and shared Switch in SiteMenu (C14, C39, C40, C67)', async () => {
     const onColorMode = vi.fn()
     render(
       <SiteMenu
@@ -135,16 +133,15 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     await flushFrame()
 
     const panel = screen.getByTestId('site-menu-dropdown')
-    expect(panel.classList.contains('sx-menu-panel')).toBe(true)
-    expect(panel.getAttribute('data-sx-portal')).toBe('true')
+    // On a phone the menu is the shared sheet, so it closes with a swipe down.
+    expect(panel.classList.contains('sx-menu-sheet')).toBe(true)
 
-    const matchDevice = within(panel).getByRole('menuitemradio', { name: 'Match device' })
-    expect(matchDevice.getAttribute('aria-checked')).toBe('true')
-    expect(within(panel).queryByRole('menuitemradio', { name: 'Auto' })).toBeNull()
+    const auto = within(panel).getByRole('menuitemradio', { name: 'Auto' })
+    expect(auto.getAttribute('aria-checked')).toBe('true')
 
     // ArrowLeft/ArrowRight move within the Appearance switch row
-    matchDevice.focus()
-    fireEvent.keyDown(matchDevice, { key: 'ArrowRight' })
+    auto.focus()
+    fireEvent.keyDown(auto, { key: 'ArrowRight' })
     expect(document.activeElement).toBe(within(panel).getByRole('menuitemradio', { name: 'Light' }))
 
     // Sounds uses the same On/Off capsule as Settings, not a coloured toggle (rule 1)

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { CourseCover } from '../../components/CourseCover'
 import { getOnboardingStarterCourses } from '../../courses/installCourse'
-import { readCommunityLessons } from '../../library/community'
+import { readCommunityLessons } from '../../community/community'
 import { Choice, Choices } from '../Choice'
 import { Step } from '../Frame'
 import type { StepProps } from '../flow'

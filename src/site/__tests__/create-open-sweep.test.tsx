@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { CreateOpenButton } from '../create/CreateBar'
+import { CreateOpenButton } from '../create/CreateOpenButton'
 
 /** Stands in for the browser's Animation, which jsdom lacks: it keeps the rate, the time and each call to play. */
 class FakeAnimation {

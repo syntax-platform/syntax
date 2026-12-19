@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Blocks, LogOut, Plus, Settings, Sparkles, Terminal } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Blocks, Bug, ChevronRight, Compass, House, LayoutDashboard, LibraryBig, Plus, Settings, Sparkles, Terminal, type LucideIcon } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
@@ -7,12 +7,15 @@ import { IconButton } from '../ui/action'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { CreateMenuKey } from '../create/CreateMenuKey'
 import { openCreate } from '../create/createSheetState'
+import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
+import { Sema } from '../sema/Sema'
+import { setHomeEditing } from '../home/homeEditing'
 import { openWhatsNew } from '../whatsNew/whatsNewState'
 
 /**
- * The site menu that sits beside the profile button. It holds the few things a
- * learner reaches for from anywhere: Settings, Extensions, adding a course, the
- * color mode, sounds, and Sema. Built on the shared ui/menu shell, ui/action
+ * The site menu that sits beside the profile button. It holds what a
+ * learner reaches for from anywhere, under three headings: the places to go, what
+ * is yours to manage, and the choices that change how Syntax looks and sounds. Built on the shared ui/menu shell, ui/action
  * controls, and the shared Switch row so menu and Settings stay one family.
  */
 export interface SiteMenuModel {
@@ -22,7 +25,8 @@ export interface SiteMenuModel {
   onSound: (on: boolean) => void
   showSema: boolean
   onShowSema: (on: boolean) => void
-  /** The Menu holds no account rows (owner, 2026-12-09): Sign In lives on Profile, the account in the profile dropdown. */
+  /** Who is learning: the first row on a phone, where the profile button opens the page and not a dropdown. */
+  person?: { name: string; line: string; avatarUrl: string | null; semaShape: SemaShapeName; semaExpression: SemaExpressionName } | null
   /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
   showLogs?: boolean
 }
@@ -43,14 +47,22 @@ const MENU_ITEM_SELECTOR =
 const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
   { id: 'light', label: 'Light' },
   { id: 'dark', label: 'Dark' },
-  { id: 'system', label: 'Match device' },
+  { id: 'system', label: 'Auto' },
 ]
 
-const LINKS: ReadonlyArray<{ path: string; label: string; icon: ReactNode }> = [
-  { path: '/settings', label: 'Settings', icon: <Settings size={16} strokeWidth={2} aria-hidden="true" /> },
-  { path: '/settings/courses', label: 'Your Courses', icon: <Blocks size={16} strokeWidth={2} aria-hidden="true" /> },
-  { path: '/add', label: 'Add Tools or Files', icon: <Plus size={16} strokeWidth={2} aria-hidden="true" /> },
+const PLACES: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
+  { path: '/', label: 'Home', icon: House },
+  { path: '/library', label: 'Library', icon: LibraryBig },
+  { path: '/community', label: 'Community', icon: Compass },
 ]
+
+const MANAGE: typeof PLACES = [
+  { path: '/settings', label: 'Settings', icon: Settings },
+  { path: '/settings/courses', label: 'Your Courses', icon: Blocks },
+  { path: '/add', label: 'Add Tools or Files', icon: Plus },
+]
+
+const ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const
 
 function MenuModeSwitchRow({
   colorMode,
@@ -113,6 +125,7 @@ export function SiteMenu({
   onSound,
   showSema,
   onShowSema,
+  person,
   showLogs = false,
   onNavigate,
   path,
@@ -170,6 +183,13 @@ export function SiteMenu({
     }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       const current = document.activeElement as HTMLElement | null
+      const pair = current?.closest<HTMLElement>('.sx-site-menu-pairs')
+      if (current && pair) {
+        const beside = event.key === 'ArrowRight' ? current.nextElementSibling : current.previousElementSibling
+        event.preventDefault()
+        if (beside instanceof HTMLElement) beside.focus()
+        return
+      }
       const group = current?.closest<HTMLElement>('[data-menu-choices]')
       if (!current || !group) return
       const modes = Array.from(group.querySelectorAll<HTMLElement>('[role="menuitemradio"]'))
@@ -230,6 +250,22 @@ export function SiteMenu({
         testId="site-menu-dropdown"
         className="sx-site-dropdown"
       >
+        {placement === 'phone' && person && (
+          <button type="button" role="menuitem" className="sx-menu-item sx-site-menu-person" data-testid="site-menu-person" onClick={() => go('/profile')}>
+            <span className="sx-site-menu-face" aria-hidden="true">
+              {person.avatarUrl ? (
+                <img src={person.avatarUrl} alt="" />
+              ) : (
+                <Sema variant="face" size={44} shape={person.semaShape} expression={person.semaExpression} interactive={false} followCursor={false} decorative animationPaused />
+              )}
+            </span>
+            <span className="sx-menu-item-label">
+              <b>{person.name}</b>
+              <small>{person.line}</small>
+            </span>
+            <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
         {placement === 'phone' && (
           <CreateMenuKey
             onOpen={() => {
@@ -240,39 +276,68 @@ export function SiteMenu({
             }}
           />
         )}
-        {LINKS.map(link => (
+        <MenuGroupLabel>Go To</MenuGroupLabel>
+        <div className="sx-site-menu-pairs">
+          {PLACES.map(place => (
+            <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
+              {place.label}
+            </MenuItem>
+          ))}
           <MenuItem
-            key={link.path}
-            icon={link.icon}
-            onSelect={() => go(link.path)}
-          >
-            {link.label}
-          </MenuItem>
-        ))}
-        <MenuItem
-          icon={<Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
-          testId="site-menu-whats-new"
-          onSelect={() => {
-            close(false)
-            openWhatsNew('menu')
-          }}
-        >
-          What's New
-        </MenuItem>
-
-        {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && <MenuItem icon={<Terminal size={16} />} onSelect={() => { close(false); window.dispatchEvent(new Event('syntax-report')) }}>Report a Problem</MenuItem>}
-        {showLogs && (
-          <MenuItem
-            icon={<Terminal size={16} strokeWidth={2} aria-hidden="true" />}
-            testId="site-menu-logs"
+            icon={<Sparkles {...ICON} />}
+            testId="site-menu-whats-new"
             onSelect={() => {
               close(false)
-              openLogViewer()
+              openWhatsNew('menu')
             }}
           >
-            Logs
+            What's New
           </MenuItem>
-        )}
+        </div>
+
+        <MenuSeparator />
+
+        <MenuGroupLabel>Manage</MenuGroupLabel>
+        <div className="sx-site-menu-pairs">
+          {MANAGE.map(place => (
+            <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
+              {place.label}
+            </MenuItem>
+          ))}
+          <MenuItem
+            icon={<LayoutDashboard {...ICON} />}
+            testId="site-menu-edit-home"
+            onSelect={() => {
+              go('/')
+              setHomeEditing(true, 'menu')
+            }}
+          >
+            Edit Home
+          </MenuItem>
+          {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (
+            <MenuItem
+              icon={<Bug {...ICON} />}
+              onSelect={() => {
+                close(false)
+                window.dispatchEvent(new Event('syntax-report'))
+              }}
+            >
+              Report a Problem
+            </MenuItem>
+          )}
+          {showLogs && (
+            <MenuItem
+              icon={<Terminal {...ICON} />}
+              testId="site-menu-logs"
+              onSelect={() => {
+                close(false)
+                openLogViewer()
+              }}
+            >
+              Logs
+            </MenuItem>
+          )}
+        </div>
 
         <MenuSeparator />
 

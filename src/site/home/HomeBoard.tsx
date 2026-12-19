@@ -1,9 +1,11 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   DndContext,
+  DragOverlay,
   KeyboardCode,
   KeyboardSensor,
+  MeasuringStrategy,
   PointerSensor,
   closestCenter,
   pointerWithin,
@@ -13,23 +15,23 @@ import {
   useSensors,
   type Announcements,
   type CollisionDetection,
-  type DragEndEvent,
+  type DragOverEvent,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
-import { CSS } from '@dnd-kit/utilities'
-import { Eye, Minus, GripHorizontal } from 'lucide-react'
+import { Eye, Minus } from 'lucide-react'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
-import { CARD_NAMES, HIDEABLE, gridOf, sequenceOf, type HomeCard, type useHomeLayout } from './homeLayout'
+import { HomeLineHandle } from './HomeLineHandle'
+import { CARD_NAMES, HIDEABLE, gridOf, linesOf, sequenceOf, swapHere, type HomeCard, type HomeLayout, type HomeLine, type useHomeLayout } from './homeLayout'
 
 const nameOf = (id: string | number) => CARD_NAMES[id as HomeCard] ?? String(id)
 
 /** What a screen reader hears while a card is moved with the keyboard or a finger. */
 const ANNOUNCE: Announcements = {
-  onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}. Use the arrow keys to choose a card to swap with, Space to swap, Escape to cancel.`,
-  onDragOver: ({ active, over }) => (over && over.id !== active.id ? `Swap with ${nameOf(over.id)}?` : `${nameOf(active.id)} is back in its place.`),
-  onDragEnd: ({ active, over }) => (over && over.id !== active.id ? `${nameOf(active.id)} and ${nameOf(over.id)} swapped places.` : `${nameOf(active.id)} stayed where it was.`),
-  onDragCancel: ({ active }) => `${nameOf(active.id)} stayed where it was.`,
+  onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}. Use the arrow keys to move it, Space to put it down, Escape to cancel.`,
+  onDragOver: ({ active, over }) => (over && over.id !== active.id ? `${nameOf(active.id)} changed places with ${nameOf(over.id)}.` : undefined),
+  onDragEnd: ({ active }) => `Put down ${nameOf(active.id)}.`,
+  onDragCancel: ({ active }) => `${nameOf(active.id)} is back where it was.`,
 }
 
 /** Under the pointer when there is one; for the keyboard, the card the carried one is centred on. */
@@ -56,22 +58,19 @@ const jumpToCard: KeyboardCoordinateGetter = (event, { context: { active, droppa
   return { x: best.x - collisionRect.width / 2, y: best.y - collisionRect.height / 2 }
 }
 
-/**
- * One place on the Board. While editing, the card is picked up and carried; the card it is dropped on swaps
- * places with it, and both glide to their new places.
- */
-function Place({ card, index, editing, onHide, children }: {
+/** One place on the Board. While editing, its card can be picked up; a copy is carried and the place shows where it will land. */
+function Place({ card, index, editing, held, onHide, children }: {
   card: HomeCard
   index: number
   editing: boolean
+  /** A line is being pulled, so the card follows it at once and does not glide after it. */
+  held: boolean
   onHide: () => void
   children: ReactNode
 }) {
-  const still = useReducedMotion() ?? false
+  const still = (useReducedMotion() ?? false) || held
   const drag = useDraggable({ id: card, disabled: !editing })
   const drop = useDroppable({ id: card, disabled: !editing })
-  const carried = drag.isDragging
-  const target = drop.isOver && !carried
 
   return (
     <motion.div
@@ -81,14 +80,12 @@ function Place({ card, index, editing, onHide, children }: {
       transition={{ type: 'spring', stiffness: 520, damping: 42 }}
       className="sx-home-place"
       data-card={card}
-      data-target={target || undefined}
+      data-carried={drag.isDragging || undefined}
       style={{ '--place': card, '--order': index } as CSSProperties}
     >
       <div
         ref={drag.setNodeRef}
         className="sx-home-place-card"
-        data-carried={carried || undefined}
-        style={{ transform: CSS.Translate.toString(drag.transform) }}
         {...(editing ? { ...drag.attributes, ...drag.listeners, 'aria-roledescription': 'Card you can move', 'aria-label': `Move ${CARD_NAMES[card]}` } : {})}
       >
         <div className="sx-home-place-inside" inert={editing || undefined}>
@@ -96,9 +93,6 @@ function Place({ card, index, editing, onHide, children }: {
         </div>
         {editing && (
           <>
-            <span className="sx-home-place-grip" aria-hidden="true">
-              <GripHorizontal size={16} strokeWidth={2.4} />
-            </span>
             {HIDEABLE.has(card) && (
               <button
                 type="button"
@@ -123,9 +117,10 @@ function Place({ card, index, editing, onHide, children }: {
 }
 
 /**
- * The Board, with an Edit mode (owner, 2026-12-19): pick a card up, drop it on another and the two swap places.
- * Welcome and Your Progress can be put away, and Reset puts everything back. dnd-kit does the dragging, by mouse,
- * touch and keyboard, and tells a screen reader what moved. The layout is kept on this device (homeLayout.ts).
+ * The Board, with an Edit mode (owner, 2026-12-19). Pick a card up and the others make room as it passes over them;
+ * pull a line between two cards and both change size, so the Board is always full. Welcome and Your Progress can be put
+ * away, and Reset puts everything back. dnd-kit does the moving, by mouse, touch and keyboard, and tells a screen
+ * reader what moved. The layout is kept on this device (homeLayout.ts).
  */
 export function HomeBoard({ cards, home, editing, onDone }: {
   cards: Record<HomeCard, ReactNode>
@@ -133,52 +128,108 @@ export function HomeBoard({ cards, home, editing, onDone }: {
   editing: boolean
   onDone: () => void
 }) {
-  const { layout, swapCards, setHidden, reset } = home
+  const { layout: kept, arrange, resize, setHidden, reset } = home
+  const still = useReducedMotion() ?? false
+  const boardRef = useRef<HTMLDivElement>(null)
   const sensors = useSensors(
     // A few pixels of movement first, so a tap on a phone is still a tap.
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: jumpToCard }),
   )
 
+  // What the Board would be if the card or the line were let go now. It is kept only once it is let go.
+  const [carried, setCarried] = useState<{ card: HomeCard; layout: HomeLayout } | null>(null)
+  const [pulled, setPulled] = useState<{ line: HomeLine; size: number } | null>(null)
+  const layout = carried?.layout ?? (pulled ? { ...kept, sizes: { ...kept.sizes, [pulled.line]: pulled.size } } : kept)
+
   // Escape while a card is carried puts the card back; only Escape at rest ends Edit mode.
-  const carrying = useRef(false)
-  const putDown = () => window.setTimeout(() => (carrying.current = false))
+  const busy = useRef(false)
+  const putDown = () => {
+    setCarried(null)
+    window.setTimeout(() => (busy.current = false))
+  }
 
   useEffect(() => {
     if (!editing) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !carrying.current) onDone()
+      if (event.key === 'Escape' && !busy.current) onDone()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [editing, onDone])
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    putDown()
-    if (over && active.id !== over.id) swapCards(active.id as HomeCard, over.id as HomeCard)
+  const onDragOver = ({ active, over }: DragOverEvent) => {
+    if (!over || over.id === active.id) return
+    setCarried(now => now && { ...now, layout: swapHere(now.layout, now.card, over.id as HomeCard) })
   }
 
   const grid = gridOf(layout)
 
   return (
     <>
-      <DndContext sensors={sensors} collisionDetection={landing} onDragStart={() => (carrying.current = true)} onDragCancel={putDown} onDragEnd={onDragEnd} accessibility={{ announcements: ANNOUNCE }}>
-        <div className="sx-home-board" data-editing={editing || undefined} style={{ gridTemplateAreas: grid.areas, gridTemplateColumns: grid.columns, gridTemplateRows: grid.rows }}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={landing}
+        measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+        accessibility={{ announcements: ANNOUNCE }}
+        onDragStart={({ active }) => {
+          busy.current = true
+          setCarried({ card: active.id as HomeCard, layout: kept })
+        }}
+        onDragOver={onDragOver}
+        onDragCancel={putDown}
+        onDragEnd={() => {
+          if (carried && carried.layout !== kept) arrange(carried.layout, carried.card)
+          putDown()
+        }}
+      >
+        <div
+          ref={boardRef}
+          className="sx-home-board"
+          data-editing={editing || undefined}
+          style={{ gridTemplateAreas: grid.areas, gridTemplateColumns: grid.columns, gridTemplateRows: grid.rows }}
+        >
           {sequenceOf(layout).map((card, index) =>
             layout.hidden.includes(card) ? null : (
-              <Place key={card} card={card} index={index} editing={editing} onHide={() => setHidden(card, true)}>
+              <Place key={card} card={card} index={index} editing={editing} held={pulled !== null} onHide={() => setHidden(card, true)}>
                 {cards[card]}
               </Place>
             ),
           )}
+          {editing && linesOf(layout).map(place => (
+            <HomeLineHandle
+              key={place.line}
+              place={place}
+              layout={layout}
+              board={boardRef}
+              onPull={size => setPulled({ line: place.line, size })}
+              onDone={size => {
+                setPulled(null)
+                resize(place.line, size)
+              }}
+              onCancel={() => setPulled(null)}
+            />
+          ))}
+          <DragOverlay dropAnimation={still ? null : { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }} zIndex={50}>
+            {carried && (
+              <div className="sx-home-place sx-home-carried" data-card={carried.card} inert>
+                <div className="sx-home-place-card">
+                  <div className="sx-home-place-inside">{cards[carried.card]}</div>
+                </div>
+              </div>
+            )}
+          </DragOverlay>
         </div>
       </DndContext>
 
       {editing && (
         <div className="sx-home-edit-bar" role="toolbar" aria-label="Edit Home" data-testid="home-edit-bar">
-          <p className="sx-home-edit-hint">Drag a card onto another to swap them.</p>
+          <p className="sx-home-edit-hint">
+            <span className="sx-home-edit-desk">Drag a card to move it. Pull the line between two cards to resize them.</span>
+            <span className="sx-home-edit-phone">Drag to move</span>
+          </p>
           {layout.hidden.map(card => (
-            <Button key={card} variant="outline" data-testid={`home-show-${card}`} onClick={() => setHidden(card, false)}>
+            <Button key={card} variant="outline" className="sx-home-edit-show" data-card={card} data-testid={`home-show-${card}`} onClick={() => setHidden(card, false)}>
               <Eye size={16} strokeWidth={2.2} aria-hidden="true" />
               Show {CARD_NAMES[card]}
             </Button>

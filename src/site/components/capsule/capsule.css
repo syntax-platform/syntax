@@ -80,6 +80,14 @@
   outline-offset: -2px;
 }
 
+/* How many a choice leaves, quieter than its word. */
+.sx-capsule-count {
+  margin-inline-start: 7px;
+  color: var(--sx-ink-subtle);
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The label sits above the pill when the pill is drawn inside the item. */
 .sx-capsule-label {
   position: relative;

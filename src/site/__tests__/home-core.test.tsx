@@ -66,7 +66,7 @@ describe('Home, the core app (School put away)', () => {
     render(<HomePage firstName="Ada" signedIn={true} onNavigate={onNavigate} showSema={false} fixture={{ firstName: 'Ada', signedIn: true, courses: [] }} />)
     expect(screen.queryByTestId('home-first-step-join')).toBeNull()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start Here')
-    expect(screen.getByTestId('home-progress').textContent).toContain('Finish a lesson and it fills in here')
+    expect(screen.getByTestId('home-progress').textContent).toContain('Finish a lesson to see your progress here')
     expect(screen.getByTestId('home-more-empty')).toBeTruthy()
     // No lessons to try on Home (owner, 2026-12-19): only the way to add one.
     expect(screen.getByTestId('home-more').querySelectorAll('.sx-card')).toHaveLength(0)

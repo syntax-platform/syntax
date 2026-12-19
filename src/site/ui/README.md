@@ -1,5 +1,7 @@
 # Shared UI parts (`src/site/ui/`)
 
+Every pop-up on a phone is the shared sheet and closes with a swipe down: `Sheet`, `MenuPanel`, `Dialog` and `ConfirmDialog` all do it by themselves (`plan/DECISIONS.md` N93). Never draw a pop-up any other way.
+
 Each shared UI part lives in its own folder with its own stylesheet and is registered in `src/site/slots/targets.ts` when mods may restyle or replace it.
 
 - `activity/`: Learning activity calendar heatmap and lessons-over-time bar chart (`ActivityTimeline`).

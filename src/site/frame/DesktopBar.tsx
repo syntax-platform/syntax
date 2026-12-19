@@ -9,11 +9,13 @@ import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { profileTabOf, type CourseOrigin, type RouteState } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { CreateDeskNav, CreateOpenButton } from '../create/CreateBar'
+import { CreateOpenButton } from '../create/CreateOpenButton'
+import { SUB_SITE_NAMES, SubSiteDeskNav, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
 import { DesktopMainNav, isHiddenDesktopBar } from './DesktopMainNav'
+import { usePhone } from '../ui/useMedia'
 import { usePageVisible } from './pageVisibility'
 import { useInView } from '../home/HomeSema'
 import { Sema } from '../sema/Sema'
@@ -91,24 +93,6 @@ export function ProfileButtonSema({
   )
 }
 
-function useIsPhoneViewport(): boolean {
-  const [isPhone, setIsPhone] = useState<boolean>(isHiddenDesktopBar)
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 639px)')
-    const onChange = () => setIsPhone(mq.matches)
-    onChange()
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-    mq.addListener(onChange)
-    return () => mq.removeListener(onChange)
-  }, [])
-  return isPhone
-}
-
-
 /** How far an open search reaches past its round button (search.css, --open less 40). */
 const SEARCH_REACH = 220
 
@@ -158,8 +142,8 @@ export const DesktopBar = memo(function DesktopBar({
   pendingPath: controlledPendingPath,
   onTabGo,
 }: DesktopBarProps) {
-  const isPhone = useIsPhoneViewport()
-  const isCreateArea = route.area === 'create'
+  const isPhone = usePhone()
+  const subSite = subSiteOf(route)
   const reducedMotion = Boolean(useReducedMotion())
   const innerRef = useRef<HTMLDivElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
@@ -240,7 +224,7 @@ export const DesktopBar = memo(function DesktopBar({
             channel={channel}
             targetPath={logoTargetPath}
             onNavigate={onNavigate}
-            label={isCreateArea ? 'Create' : undefined}
+            label={subSite ? SUB_SITE_NAMES[subSite] : undefined}
           />
 
           <Part
@@ -250,8 +234,8 @@ export const DesktopBar = memo(function DesktopBar({
           >
             <div className="sx-desk-nav-stage">
             <AnimatePresence mode="wait" initial={false}>
-              {isCreateArea ? (
-                <CreateDeskNav key="desk-create-nav" onNavigate={onNavigate} />
+              {subSite ? (
+                <SubSiteDeskNav key={`desk-${subSite}-nav`} site={subSite} route={route} onNavigate={onNavigate} />
               ) : (
                 <DesktopMainNav
                   key="desk-main-nav"
@@ -269,8 +253,8 @@ export const DesktopBar = memo(function DesktopBar({
         <div
           className="sx-desk-bar-right"
           ref={rightRef}
-          // The Library has its own search, so the bar's search steps aside there.
-          data-search-away={route.cleanPath === '/library' || undefined}
+          // The Library and Community have their own search, so the bar's search steps aside there.
+          data-search-away={route.cleanPath === '/library' || subSite === 'community' || undefined}
         >
           <SearchField
             inputRef={searchRef}
@@ -287,7 +271,7 @@ export const DesktopBar = memo(function DesktopBar({
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
 
-          {!isCreateArea && <CreateOpenButton />}
+          {subSite !== 'create' && <CreateOpenButton />}
           <AiActivityButton onNavigate={onNavigate} />
 
           {menu && (
@@ -310,7 +294,7 @@ export const DesktopBar = memo(function DesktopBar({
                   profileMenu.onSignOut?.()
                 })}
                 // The compact form on Profile and in Create (owner, 2026-12-13); the Sema card everywhere else.
-                form={isCreateArea || route.cleanPath === '/profile' || route.cleanPath.startsWith('/profile/') ? 'compact' : 'card'}
+                form={subSite === 'create' || route.cleanPath === '/profile' || route.cleanPath.startsWith('/profile/') ? 'compact' : 'card'}
                 account={account}
                 isDemo={isDemo}
                 path={route.cleanPath}

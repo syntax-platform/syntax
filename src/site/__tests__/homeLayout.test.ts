@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, gridOf, readLayout, sequenceOf, swap, swapOnPhone, type HomeCard, type HomeLayout } from '../home/homeLayout'
+import { clampLine, DEFAULT_LAYOUT, gridOf, linesOf, readLayout, sequenceOf, swap, swapOnPhone, welcomeFills, type HomeCard, type HomeLayout } from '../home/homeLayout'
 
 const stored = (value: unknown) => ({ getItem: () => JSON.stringify(value) })
 const CARDS: HomeCard[] = ['welcome', 'progress', 'lead', 'lessons']
@@ -18,8 +18,10 @@ function reach(step: typeof swap, pairs = PAIRS): HomeLayout[] {
 
 describe('the Board layout (homeLayout.ts)', () => {
   it('reads a saved layout only when it names every card once, and keeps only cards that may be put away', () => {
-    const kept: HomeLayout = { order: ['progress', 'welcome', 'lessons', 'lead'], column: 'right', row: 'top', hidden: ['welcome'] }
+    const kept: HomeLayout = { order: ['progress', 'welcome', 'lessons', 'lead'], column: 'right', row: 'top', hidden: ['welcome'], sizes: { row: 0.4 } }
     expect(readLayout(stored({ ...kept, hidden: ['welcome', 'lead'] }))).toEqual(kept)
+    // A size that is not a number is left out, and one past the end of its line is brought back to it.
+    expect(readLayout(stored({ ...kept, sizes: { column: 'wide', row: 0.4, split: 9 } })).sizes).toEqual({ row: 0.4, split: 0.7 })
     expect(readLayout(stored({ order: ['lead', 'lead', 'progress', 'lessons'] }))).toEqual(DEFAULT_LAYOUT)
     expect(readLayout({ getItem: () => '{not json' })).toEqual(DEFAULT_LAYOUT)
     expect(readLayout({ getItem: () => null })).toEqual(DEFAULT_LAYOUT)
@@ -59,5 +61,28 @@ describe('the Board layout (homeLayout.ts)', () => {
     expect(gridOf({ ...DEFAULT_LAYOUT, hidden: ['welcome'] }).areas).toBe("'progress lead' 'progress lead' 'lessons lessons'")
     expect(gridOf({ ...DEFAULT_LAYOUT, hidden: ['welcome', 'progress'] }).areas).toBe("'lead lead' 'lead lead' 'lessons lessons'")
     expect(gridOf({ ...DEFAULT_LAYOUT, column: 'right', row: 'top' }).areas).toBe("'lessons lessons' 'lead welcome' 'lead progress'")
+  })
+
+  it('gives a pulled line its size, and keeps the Board\'s own for every other', () => {
+    expect(gridOf(DEFAULT_LAYOUT)).toMatchObject({ columns: 'var(--home-column) minmax(0, 1fr)', rows: 'auto minmax(0, 1fr) var(--home-row)' })
+    const pulled = gridOf({ ...DEFAULT_LAYOUT, sizes: { column: 0.4, split: 0.6 } })
+    expect(pulled.columns).toBe('max(var(--home-column-least), 40.00%) minmax(0, 1fr)')
+    expect(pulled.rows).toBe('minmax(var(--home-welcome-least), 60.00fr) minmax(var(--home-progress-least), 40.00fr) var(--home-row)')
+    expect(clampLine('column', 0.9)).toBe(0.5)
+    expect(clampLine('column', 0)).toBe(0.22)
+  })
+
+  it('has a line between every two cards that are out, and none beside one put away', () => {
+    const lines = (hidden: HomeCard[]) => linesOf({ ...DEFAULT_LAYOUT, hidden }).map(place => place.line)
+    expect(lines([])).toEqual(['row', 'column', 'split'])
+    expect(lines(['welcome'])).toEqual(['row', 'column'])
+    expect(lines(['welcome', 'progress'])).toEqual(['row'])
+  })
+
+  it('the greeting grows only when it was given more room than its words need', () => {
+    expect(welcomeFills(DEFAULT_LAYOUT)).toBe(false)
+    expect(welcomeFills({ ...DEFAULT_LAYOUT, sizes: { split: 0.5 } })).toBe(true)
+    expect(welcomeFills({ ...DEFAULT_LAYOUT, hidden: ['progress'] })).toBe(true)
+    expect(welcomeFills({ ...DEFAULT_LAYOUT, hidden: ['welcome'] })).toBe(false)
   })
 })

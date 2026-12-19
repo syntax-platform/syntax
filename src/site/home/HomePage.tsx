@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLocation } from 'wouter'
 import type { AccountMode } from '../account/accountState'
 import { logInfo, logWarn } from '../core/log'
 import { schoolIsOn } from '../core/schoolSwitch'
@@ -12,11 +13,13 @@ import { installOfficialCourseById } from '../courses/installCourse'
 import { setStudentMode } from '../student/studentStore'
 import { HomeDue } from './HomeDue'
 import { HomeLead } from './HomeLead'
-import { HomeSema } from './HomeSema'
+import { HomeWelcome } from './HomeWelcome'
+import { usePhone } from '../ui/useMedia'
 import { HomeInvite } from './HomeInvite'
 import { HomeBoard } from './HomeBoard'
+import { setHomeEditing, useHomeEditing } from './homeEditing'
 import { HomeMore } from './HomeMore'
-import { useHomeLayout, type HomeCard } from './homeLayout'
+import { useHomeLayout, welcomeFills, type HomeCard } from './homeLayout'
 import { HomeProgress } from './HomeProgress'
 import { HomeStart } from './HomeStart'
 import { LessonPicker } from './LessonPicker'
@@ -36,6 +39,8 @@ export interface HomePageProps {
   samplesOverride?: boolean
   showSema?: boolean
 }
+
+const stopEditing = () => setHomeEditing(false, 'home')
 
 /**
  * Home answers one question: what do I do now. The lesson to do next. With My School
@@ -57,8 +62,14 @@ export function HomePage({
   const home = useHome({ fixture, signedIn, samples: samplesOverride })
   const openLesson = useOpenLesson(onNavigate, fixture?.openLessonShouldFail)
   const [sheet, setSheet] = useState<'join' | 'pick' | null>(null)
-  const [editing, setEditing] = useState(false)
+  const editing = useHomeEditing()
   const layout = useHomeLayout()
+  const isPhone = usePhone()
+  // Leaving Home ends Edit Home, so it is never open behind another page (Home stays mounted there).
+  const [path] = useLocation()
+  useEffect(() => {
+    if (path !== '/') stopEditing()
+  }, [path])
   const { plan, status, school } = home
 
   const model = useMemo<HomeIslandModel>(
@@ -146,13 +157,7 @@ export function HomePage({
   const cards: Record<HomeCard, ReactNode> = {
     welcome: (
       <Part id="home.welcome@1" model={model}>
-        <Island className="sx-home-welcome" aria-label="Welcome">
-          {showSema && <HomeSema size={56} lookingAtStateButton={status !== 'ready'} />}
-          <div className="sx-home-welcome-words">
-            <h1 className="sx-home-welcome-title" data-testid="home-greeting">{greeting}</h1>
-            <p className="sx-home-welcome-sub" data-testid="home-quiet-line">{quietLine}</p>
-          </div>
-        </Island>
+        <HomeWelcome greeting={greeting} line={quietLine} showSema={showSema} waiting={status !== 'ready'} fills={board && !isPhone && welcomeFills(layout.layout)} onEdit={board ? () => setHomeEditing(true, 'greeting') : undefined} />
       </Part>
     ),
     progress: due ? (
@@ -184,7 +189,6 @@ export function HomePage({
         courses={plan.courses.filter(course => course.id !== plan.lead?.course.id)}
         onOpen={openLesson}
         onNavigate={onNavigate}
-        onEdit={() => setEditing(true)}
       />
     ),
   }
@@ -193,7 +197,7 @@ export function HomePage({
     <div data-testid="page-home" data-account={accountMode ?? (signedIn ? 'signed-in' : 'signed-out')} data-state={status}>
       {/* The Board (owner, 2026-12-13, brought back 2026-12-19): one screen that never scrolls (DECISIONS N87). */}
       {board ? (
-        <HomeBoard cards={cards} home={layout} editing={editing} onDone={() => setEditing(false)} />
+        <HomeBoard cards={cards} home={layout} editing={editing} onDone={stopEditing} />
       ) : (
         <div className="sx-home-board is-alone">
           {cards.welcome}

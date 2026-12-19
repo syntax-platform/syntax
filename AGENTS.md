@@ -87,6 +87,7 @@ The most common failure on this project is a change that is right where its auth
 - **The three people.** The learner, the author and the builder. Good for one and worse for another is not done.
 - **Against the original.** Wherever the original does the same job, compare side by side.
 - **Screens.** A desk and a phone, light and dark.
+- **Pop-ups on a phone.** Every pop-up closes with a swipe down: sheets, menus, sort and filter lists, confirm boxes, What's New, all of them (the owner's rule, `plan/DECISIONS.md` N93). Use `Sheet`, `MenuPanel`, `Dialog` or `ConfirmDialog` from `src/site/ui/`, which already do it, and never draw a pop-up of your own. `popups-swipe.test.ts` fails when one does.
 - **Input.** Mouse, touch and keyboard. The original can be finished with the keyboard alone, so the rebuild can too.
 - **Motion and sound.** Reduced motion honoured. Sound off works.
 - **Unusual situations.** Each one has a message for the person, a next step, and a log entry. Nothing fails silently.
@@ -132,7 +133,7 @@ The most common failure on this project is a change that is right where its auth
 | `REVIEW.md` | What a reviewer checks on every pull request. |
 | `.review-service/` | The service that reviews each ready pull request into `next` from this repository, on the review machine. Whatever is on `next` in this folder runs on the owner's machine from its next run: read `HOW-IT-RUNS.md` there before changing it. |
 | `CLAUDE.md` | One line that makes Claude Code load this file. |
-| `src/site/` | The rebuild: the website's screens (`home/`, `library/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared parts (`ui/`, every one shown at `#/dev/ui`), Sema (`sema/`, every size at `#/dev/sema`), accounts (`clerkAuth.tsx`, `clerkSync.ts`), courses (`courses/`) and the places extensions plug into (`slots/`). |
+| `src/site/` | The rebuild: the website's screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared parts (`ui/`, every one shown at `#/dev/ui`), Sema (`sema/`, every size at `#/dev/sema`), accounts (`clerkAuth.tsx`, `clerkSync.ts`), courses (`courses/`) and the places extensions plug into (`slots/`). |
 | `src/site/ui/README.md` | The list of shared parts and how to use them. Use a shared part before writing a new one. |
 
 ### What to read before working in an area

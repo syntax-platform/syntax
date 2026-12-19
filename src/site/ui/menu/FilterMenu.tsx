@@ -6,6 +6,8 @@ import './menu.css'
 export interface FilterMenuOption<T extends string> {
   value: T
   label: string
+  /** How many it leaves, at the row's right end. */
+  count?: number
 }
 
 export interface FilterMenuGroup<T extends string> {
@@ -199,6 +201,7 @@ export function FilterMenu({
               <MenuRadioItem
                 key={`${group.label}:${option.value}`}
                 compact={group.compact}
+                hint={option.count}
                 checked={group.value === option.value}
                 testId={group.itemTestIdPrefix ? `${group.itemTestIdPrefix}-${option.value}` : undefined}
                 onSelect={() => {

@@ -1,7 +1,8 @@
 import { schoolIsOn } from '../core/schoolSwitch'
+import { COMMUNITY_PLACES, parseCommunityPath, type CommunityScreen } from '../community/communityPath'
 import { getDemoClass, getDemoSchool } from '../student/demoData'
 
-export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
+export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create' | 'community'
 export type MainTab = 'home' | 'library' | `school:${string}`
 export type PhoneTab = 'home' | 'library' | 'profile'
 export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses' | 'community' | 'ai'
@@ -96,6 +97,15 @@ export function defaultResolveCourseName(courseId: string): string {
     .join(' ')
 }
 
+function communityTitle(screen: CommunityScreen): string {
+  if (screen.kind !== 'place') {
+    if (screen.kind === 'maker') return screen.id
+    return screen.kind === 'lesson' ? 'Lesson on Community' : 'Bundle on Community'
+  }
+  if (screen.view === 'discover') return 'Community'
+  return `Community ${COMMUNITY_PLACES.find(place => place.view === screen.view)!.label}`
+}
+
 export function parseSiteRoute(
   location: string,
   resolveCourseName: (id: string) => string = defaultResolveCourseName,
@@ -121,12 +131,12 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/welcome' || cleanPath === '/community') {
+  if (cleanPath === '/welcome') {
     return {
       cleanPath,
       area: 'main',
-      pageKey: cleanPath.slice(1),
-      screenTitle: cleanPath === '/welcome' ? 'Welcome' : 'Community',
+      pageKey: 'welcome',
+      screenTitle: 'Welcome',
       mainTab: 'home',
       phoneTab: 'home',
       settingsTab: null,
@@ -227,11 +237,11 @@ export function parseSiteRoute(
   // Courses and Tools and of Add open Courses (Add opens its sheet).
   const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
     '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
-    '/settings/classes': { tab: 'classes', pageKey: 'settings-classes', title: 'Classes' },
-    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Courses' },
-    '/settings/community': { tab: 'community', pageKey: 'settings-community', title: 'Community' },
+    '/settings/classes': { tab: 'classes', pageKey: 'settings-classes', title: 'Settings' },
+    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Settings' },
+    '/settings/community': { tab: 'community', pageKey: 'settings-community', title: 'Settings' },
     '/settings/ai': { tab: 'ai', pageKey: 'settings-ai', title: 'AI' },
-    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Courses' },
+    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Settings' },
     '/add': { tab: 'courses', pageKey: 'add', title: 'Add Lessons' },
   }
   const section = settingsSections[cleanPath]
@@ -290,6 +300,24 @@ export function parseSiteRoute(
         isNotHere: false,
         showSearchInPhoneTop: false,
       }
+    }
+  }
+
+  const community = parseCommunityPath(cleanPath)
+  if (community) {
+    return {
+      cleanPath,
+      area: 'community',
+      pageKey: `community:${cleanPath}`,
+      screenTitle: communityTitle(community),
+      mainTab: null,
+      phoneTab: 'library',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
     }
   }
 
@@ -421,7 +449,7 @@ export function parseSiteRoute(
 }
 
 export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): SettingsOrigin {
-  if (route.area === 'lesson' || route.area === 'settings' || route.area === 'create' || route.isNotHere) {
+  if (route.area === 'lesson' || route.area === 'settings' || route.area === 'create' || route.area === 'community' || route.isNotHere) {
     return prev
   }
   let next: SettingsOrigin
@@ -469,7 +497,7 @@ export function nextCourseOrigin(
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
     next = { path: fullPath, label: 'Courses', fromHistory: true }
-  } else if (route.cleanPath === '/settings/community' || route.cleanPath === '/community') {
+  } else if (route.cleanPath === '/settings/community' || route.area === 'community') {
     next = { path: fullPath, label: 'Community', fromHistory: true }
   } else if (route.cleanPath === '/settings/classes') {
     next = { path: fullPath, label: 'Classes', fromHistory: true }

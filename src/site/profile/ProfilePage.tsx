@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Download, LogOut, RefreshCw, Trash2, UserCog } from 'lucide-react'
+import { Download, Trash2 } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { profileTabOf } from '../frame/routeState'
 import { useAuthActions } from '../core/auth/clerkAuth'
@@ -44,56 +44,21 @@ import {
   measureLocalStorageBytes,
   type StudiedCategoryPlanet,
 } from './ProfileOrbit'
-import { AVATAR_PX, ProfileHero } from './ProfileHero'
+import { EditProfile } from './EditProfile'
+import { useProfileCard } from './profileCard'
+import { ProfileHead } from './ProfileHead'
 import { leaveDemo, useAccountState } from '../account/accountState'
 import { ProfileTabs } from './ProfileTabs'
 import { ProfileClasses } from './ProfileClasses'
 import { AccountWindow } from './AccountWindow'
 import { AccoladesSheet } from '../school/AccoladesSheet'
-import { AccoladesButton } from '../school/AccoladesButton'
+import { useAccoladeCount } from '../school/AccoladesButton'
+import { AccoladeGlyph } from '../student/Glyphs'
+import { usePhone } from '../ui/useMedia'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
 const STORAGE_BUDGET_BYTES = 5 * 1024 * 1024
-const PHONE_MEDIA_QUERY = '(max-width: 767px)'
-
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-    return window.matchMedia(query).matches
-  })
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia(query)
-    const update = () => setMatches(mq.matches)
-    update()
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', update)
-      return () => mq.removeEventListener('change', update)
-    }
-    mq.addListener(update)
-    return () => mq.removeListener(update)
-  }, [query])
-
-  return matches
-}
-
-/** The window's height, kept current on resize (0 where there is no window). */
-function useViewportHeight(): number {
-  const [height, setHeight] = useState<number>(() =>
-    typeof window === 'undefined' ? 0 : window.innerHeight,
-  )
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const update = () => setHeight(prev => (prev === window.innerHeight ? prev : window.innerHeight))
-    update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [])
-  return height
-}
-
 export interface ProfilePageProps {
   prefs?: SitePrefs
   onNavigate: (path: string) => void
@@ -117,8 +82,10 @@ function ProfileAccountPage({
   onNotice,
   samplesOverride,
 }: ProfilePageProps) {
-  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
-  const viewportHeight = useViewportHeight()
+  const isPhone = usePhone()
+  const card = useProfileCard()
+  const accolades = useAccoladeCount()
+  const [editing, setEditing] = useState(false)
   const [heroVisible, setHeroVisible] = useState(true)
   const { courses, allKnown, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
@@ -272,9 +239,6 @@ function ProfileAccountPage({
     return matchingSlice ? matchingSlice.id : null
   }, [planetSelectedCategory, stats.donut.mode, stats.donut.slices, courseCategoryById])
 
-  // A highlighted planet slows the orbit down; it never stops it (owner, 2026-12-08).
-  const isOrbitSlowed = highlightedCategoryIds !== null
-
   const handlePlanetToggle = useCallback((categoryId: string) => {
     setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
   }, [])
@@ -422,24 +386,14 @@ function ProfileAccountPage({
         : 'Lessons finished by course'
       : 'Lessons Finished'
 
-  // Statistics leads with four numbers, each said once on Profile.
+  // Overview leads with these numbers, each said once on Profile.
   const figures = [
-    {
-      key: 'lessonsFinished',
-      value: stats.lessonsFinished,
-      label: stats.lessonsFinished === 1 ? 'Lesson Finished' : 'Lessons Finished',
-    },
-    {
-      key: 'coursesFinished',
-      value: stats.coursesFinished,
-      label: stats.coursesFinished === 1 ? 'Course Finished' : 'Courses Finished',
-    },
-    {
-      key: 'daysActive',
-      value: stats.daysActive,
-      label: stats.daysActive === 1 ? 'Day You Learned' : 'Days You Learned',
-    },
-    { key: 'bestStreak', value: streaks.bestStreak, label: 'Most Days in a Row' },
+    { key: 'lessonsFinished', value: stats.lessonsFinished, one: 'Lesson', many: 'Lessons' },
+    { key: 'coursesFinished', value: stats.coursesFinished, one: 'Course', many: 'Courses' },
+    { key: 'subjects', value: studiedCategories.length, one: 'Subject', many: 'Subjects' },
+    { key: 'daysActive', value: stats.daysActive, one: 'Day Learned', many: 'Days Learned' },
+    { key: 'currentStreak', value: streaks.currentStreak, one: 'Day in a Row', many: 'Days in a Row' },
+    { key: 'bestStreak', value: streaks.bestStreak, one: 'Longest Run', many: 'Longest Run' },
   ] as const
 
   // How far into each course it is, furthest first. Overview's ring already
@@ -456,8 +410,7 @@ function ProfileAccountPage({
         .sort((a, b) => b.done / b.course.lessons.length - a.done / a.course.lessons.length),
     [courses],
   )
-  // The avatar keeps its size (UI-FINAL section 5: 144px desk, 120px phone).
-  const avatarSize = isPhone ? AVATAR_PX.phone : AVATAR_PX.desk
+  const pictureSize = isPhone ? 92 : 132
 
   // Sema follows the cursor while it moves and looks around the room while it
   // rests (owner, 2026-12-08: "more like looking around").
@@ -495,7 +448,7 @@ function ProfileAccountPage({
             shape={prefs.semaShape}
             tail={prefs.semaTail}
             expression={semaHovered ? 'happy' : prefs.semaExpression}
-            size={avatarSize - 8}
+            size={pictureSize - 8}
             interactive={true}
             followCursor={true}
             lookAt={semaGlancing ? semaGlance : null}
@@ -506,46 +459,64 @@ function ProfileAccountPage({
     </div>
   )
 
-  // The hero: one huge orbit, the name, and where this is kept. The account's
-  // buttons are in Account.
-  const heroSection = (
-    <ProfileHero
-      avatar={avatarNode}
-      avatarSize={avatarSize}
+  const head = (
+    <ProfileHead
+      picture={avatarNode}
+      banner={card.banner}
       categories={studiedCategories}
       isPhone={isPhone}
-      viewportHeight={viewportHeight}
-      heightReserve={isPhone ? 330 : 300}
-      maxRings={{ desk: 600, phone: 480 }}
       highlightedCategoryIds={highlightedCategoryIds}
       pinnedCategoryId={pinnedPlanetCategory}
-      activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
-      slowed={isOrbitSlowed}
+      activeTooltipCategoryId={planetSelectedCategory}
       onPlanetHover={setHoveredPlanetCategory}
       onPlanetFocus={setFocusedPlanetCategory}
       onPlanetToggle={handlePlanetToggle}
       onVisibleChange={setHeroVisible}
     >
-      <div className="sx-profile-hero-identity" data-testid="profile-identity">
-        <h1 className="sx-profile-id-name" data-testid="profile-display-name">
-          {displayName}
-        </h1>
-        {statusLine}
-        {/* Three facts in one quiet line under the name (mockup choice, 2026-12-19). Only once there is something to count. */}
-        {stats.lessonsFinished > 0 && (
-          <p className="sx-profile-id-facts" data-testid="profile-facts">
-            <span><b>{stats.lessonsFinished}</b> {stats.lessonsFinished === 1 ? 'Lesson' : 'Lessons'}</span>
-            <span><b>{finishedCourses.length}</b> {finishedCourses.length === 1 ? 'Course' : 'Courses'}</span>
-            <span><b>{streaks.currentStreak}</b> {streaks.currentStreak === 1 ? 'Day' : 'Days'} in a Row</span>
-          </p>
-        )}
+      <div className="sx-profile-words">
+        <div className="sx-profile-name-row" data-testid="profile-identity">
+          <h1 className="sx-profile-id-name" data-testid="profile-display-name">
+            {displayName}
+          </h1>
+          {statusLine}
+        </div>
+        <ul className="sx-profile-badges">
+          <li>
+            <button
+              type="button"
+              className="sx-profile-badge"
+              data-testid="profile-open-accolades"
+              data-has-new={accolades.hasNew || undefined}
+              aria-label={accolades.hasNew ? 'Accolades, new card earned' : 'Accolades'}
+              onClick={() => setAccoladesOpen(true)}
+            >
+              <AccoladeGlyph size={16} />
+              {accolades.earned === 0 ? 'Accolades' : `${accolades.earned} ${accolades.earned === 1 ? 'Accolade' : 'Accolades'}`}
+            </button>
+          </li>
+          {studiedCategories.slice(0, isPhone ? 2 : 4).map(category => (
+            <li key={category.categoryId} className={`sx-profile-badge sx-lib-hue-${resolveCategory(category.categoryId).hue}`} data-subject>
+              {category.name}
+            </li>
+          ))}
+        </ul>
       </div>
-    </ProfileHero>
+      <div className="sx-profile-keys">
+        <Key size="small" width="words" tone="quiet" data-testid="profile-edit" onClick={() => setEditing(true)}>
+          Edit Profile
+        </Key>
+        <Key size="small" width="words" tone="quiet" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
+          Account
+        </Key>
+      </div>
+      {card.bio ? (
+        <p className="sx-profile-bio" data-testid="profile-bio">{card.bio}</p>
+      ) : studiedCategories.length === 0 && (
+        <p className="sx-profile-bio" data-quiet>Finish a lesson, and its subject joins your orbit as a planet.</p>
+      )}
+    </ProfileHead>
   )
 
-  // Your Progress is the number card. On a wide desk it sits in the
-  // right-hand column with the account, which is where #132 to #170 put
-  // them. The activity and its charts stay with the person, on the left.
   const progressIsland = (
     <Island
       as="section"
@@ -572,7 +543,7 @@ function ProfileAccountPage({
   )
 
   const weekIsland = (
-    <Island as="section" aria-labelledby="profile-week-heading" data-testid="profile-week">
+    <Island as="section" className="sx-pt-week-island" aria-labelledby="profile-week-heading" data-testid="profile-week">
       <IslandHeader
         title="This Week"
         titleId="profile-week-heading"
@@ -637,17 +608,15 @@ function ProfileAccountPage({
     </Island>
   )
 
-  const figuresIsland = (
-    <Island as="section" aria-label="In Numbers" data-testid="profile-figures">
-      <dl className="sx-pt-figures" data-testid="profile-summary-stats">
-        {figures.map(item => (
-          <div key={item.key} className="sx-pt-figure">
-            <dt>{item.label}</dt>
-            <dd data-testid={`stat-value-${item.key}`}>{item.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </Island>
+  const figuresRow = (
+    <dl className="sx-pt-figures" aria-label="In Numbers" data-testid="profile-summary-stats">
+      {figures.map(item => (
+        <div key={item.key} className="sx-pt-figure">
+          <dt>{item.value === 1 ? item.one : item.many}</dt>
+          <dd data-testid={`stat-value-${item.key}`}>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 
   const byCourseIsland = (
@@ -867,35 +836,13 @@ function ProfileAccountPage({
         todayKey={todayKey}
         fixtureRecords={activityRecords}
       >
-        <ProfileTabs
-          onNavigate={onNavigate}
-          actions={
-            <>
-              <AccoladesButton testId="profile-open-accolades" onClick={() => setAccoladesOpen(true)} />
-              <Key size="small" width="words" tone="quiet" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
-                <UserCog strokeWidth={2} aria-hidden="true" />
-                <span className="sx-pt-action-word">Account</span>
-              </Key>
-            </>
-          }
-        >
+        {head}
+        <ProfileTabs onNavigate={onNavigate}>
           {tab =>
-            tab === 'overview' ? (
-              <div className="sx-pt-stack">
-                <div className="sx-pt-overview">
-                  {heroSection}
-                  <aside className="sx-profile-side-col" aria-label="Progress">
-                    {progressIsland}
-                    {weekIsland}
-                  </aside>
-                </div>
-                {finishedIsland}
-              </div>
-            ) : tab === 'classes' ? (
+            tab === 'classes' ? (
               <ProfileClasses onNavigate={onNavigate} showSema={prefs.showSema} />
             ) : tab === 'statistics' ? (
               <div className="sx-pt-stack">
-                {figuresIsland}
                 {activityIsland}
                 {chartPair}
                 {byCourseIsland}
@@ -903,12 +850,10 @@ function ProfileAccountPage({
               </div>
             ) : (
               <div className="sx-pt-stack">
+                {figuresRow}
                 <div className="sx-pt-overview">
-                  {heroSection}
-                  <aside className="sx-profile-side-col" aria-label="Progress">
-                    {progressIsland}
-                    {weekIsland}
-                  </aside>
+                  {progressIsland}
+                  {weekIsland}
                 </div>
                 {finishedIsland}
               </div>
@@ -955,6 +900,16 @@ function ProfileAccountPage({
           {dangerIsland}
         </div>
       </AccountWindow>
+
+      <EditProfile
+        open={editing}
+        onClose={() => setEditing(false)}
+        onNotice={onNotice}
+        onEditAccount={account && auth.isClerkActive && !isDemo ? () => {
+          setEditing(false)
+          auth.openAccount()
+        } : undefined}
+      />
 
       <AccoladesSheet open={accoladesOpen} onClose={() => setAccoladesOpen(false)} onNavigate={onNavigate} />
 

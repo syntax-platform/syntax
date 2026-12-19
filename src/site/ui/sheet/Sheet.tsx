@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { Drawer } from 'vaul'
 import { Part } from '../../slots/Part'
+import { usePhone } from '../useMedia'
 import './sheet.css'
 
 export interface SheetProps {
@@ -12,36 +13,13 @@ export interface SheetProps {
   description?: string
   testId?: string
   backdropTestId?: string
-  /** On a desk: 'wide' for a sheet that holds a whole screen's worth, 'gallery' for wide collections like Accolades. */
-  width?: 'normal' | 'wide' | 'gallery'
+  /** On a desk: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide collections like Accolades. */
+  width?: 'normal' | 'reading' | 'wide' | 'gallery'
+  /** What has focus as it opens. Otherwise the sheet itself, so no button looks chosen. */
+  initialFocusRef?: RefObject<HTMLElement | null>
+  /** Its keys, the main one last. They stay in view at the foot while what is over them scrolls. */
+  footer?: ReactNode
   children: ReactNode
-}
-
-function readIsPhoneViewport(): boolean {
-  if (typeof window === 'undefined') return false
-  if (typeof window.matchMedia === 'function') {
-    return window.matchMedia('(max-width: 639px)').matches
-  }
-  return window.innerWidth < 640
-}
-
-function useIsPhoneViewport(): boolean {
-  const [isPhone, setIsPhone] = useState<boolean>(readIsPhoneViewport)
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 639px)')
-    const sync = () => setIsPhone(mq.matches)
-    sync()
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', sync)
-      return () => mq.removeEventListener('change', sync)
-    }
-    mq.addListener(sync)
-    return () => mq.removeListener(sync)
-  }, [])
-
-  return isPhone
 }
 
 /** Open sheets, oldest first. */
@@ -55,9 +33,11 @@ export function Sheet({
   testId,
   backdropTestId,
   width = 'normal',
+  initialFocusRef,
+  footer,
   children,
 }: SheetProps) {
-  const isPhone = useIsPhoneViewport()
+  const isPhone = usePhone()
   const prevFocusRef = useRef<HTMLElement | null>(null)
   const wasOpenRef = useRef(false)
 
@@ -101,6 +81,12 @@ export function Sheet({
     }
   }, [open])
 
+  const focusFirst = (event: Event) => {
+    if (!initialFocusRef?.current) return
+    event.preventDefault()
+    initialFocusRef.current.focus()
+  }
+
   if (isPhone) {
     return (
       <Drawer.Root
@@ -121,6 +107,7 @@ export function Sheet({
             className="sx-sheet-content"
             data-testid={testId}
             data-sheet-mode="phone"
+            onOpenAutoFocus={focusFirst}
             data-sx-portal="true"
           >
             <div className="sx-sheet-handle-row">
@@ -146,6 +133,7 @@ export function Sheet({
                 {description ?? title}
               </Drawer.Description>
               <div className="sx-sheet-body">{children}</div>
+              {footer && <div className="sx-sheet-foot">{footer}</div>}
             </Part>
           </Drawer.Content>
         </Drawer.Portal>
@@ -169,6 +157,7 @@ export function Sheet({
             data-width={width}
             data-testid={testId}
             data-sheet-mode="desk"
+            onOpenAutoFocus={focusFirst}
             data-sx-portal="true"
           >
             <Part
@@ -191,6 +180,7 @@ export function Sheet({
                 {description ?? title}
               </Dialog.Description>
               <div className="sx-sheet-body">{children}</div>
+              {footer && <div className="sx-sheet-foot">{footer}</div>}
             </Part>
           </Dialog.Content>
         </div>

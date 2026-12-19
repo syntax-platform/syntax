@@ -15,7 +15,7 @@ import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
 import { profileTabOf, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { CreatePhoneBar } from '../create/CreateBar'
+import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
 import { useTabIntent } from './tabIntent'
 import { SchoolCrest } from '../student/TeacherAvatar'
@@ -86,7 +86,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
       profileTabOf(route.cleanPath) !== null)
 
   const isSettingsArea = route.area === 'settings'
-  const isCreateArea = route.area === 'create'
+  const subSite = subSiteOf(route)
   const isAdd = route.cleanPath === '/add'
 
   const backTarget = isSettingsArea
@@ -105,8 +105,8 @@ export const PhoneTopBar = memo(function PhoneTopBar({
         ? 'add'
         : 'global'
 
-  if (isCreateArea) {
-    return <CreatePhoneBar route={route} onNavigate={onNavigate} menu={menu} />
+  if (subSite) {
+    return <SubSitePhoneBar site={subSite} route={route} onNavigate={onNavigate} menu={menu} />
   }
 
   return (
@@ -304,7 +304,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   }, [])
 
   const inSettingsArea = route.area === 'settings'
-  const inCreate = route.area === 'create'
+  const inSubSite = subSiteOf(route) !== null
   const onBubbleLesson = Boolean(openLesson && route.courseId === openLesson.courseId && (route.area === 'course' || route.area === 'lesson'))
   const bubbleParent = openLesson?.parent ?? null
   const routeKey: MainTabKey | null = route.isNotHere
@@ -312,7 +312,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
     : onBubbleLesson
       ? bubbleParent
       : tabOfPath(inSettingsArea ? settingsOrigin.path : route.cleanPath)
-  const activeKey: MainTabKey | null = inCreate ? null : tabOfPath(pendingPath) ?? routeKey
+  const activeKey: MainTabKey | null = inSubSite ? null : tabOfPath(pendingPath) ?? routeKey
   const activeIndex = tabs.findIndex(tab => tab.key === activeKey)
 
   const dockSwap = reducedMotion

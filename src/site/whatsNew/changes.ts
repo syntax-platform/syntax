@@ -2,42 +2,89 @@
  * Syntax's own changelog, newest first. Add an entry at the top for each update a learner would notice;
  * its `id` is what "seen" is measured by, so a new id shows What's New once to everyone who was here before.
  */
+export interface ChangePoint {
+  /** The thing that changed, in a word or three. It reads as the start of the line. */
+  lead: string
+  /** One plain sentence on what the learner can do now. */
+  text: string
+  /** Where to see it. Makes the lead a link. */
+  to?: string
+}
+
 export interface Change {
   id: string
   /** ISO date, shown as "19 December 2026". */
   date: string
-  title: string
-  points: readonly string[]
+  parts: ReadonlyArray<{ title: string; points: readonly ChangePoint[] }>
 }
 
 export const CHANGES: readonly Change[] = [
   {
-    id: '2026-12-19-community',
+    id: '2026-12-19-own-pages',
     date: '2026-12-19',
-    title: 'Community Moves to Settings',
-    points: [
-      'Your Library now shows only your lessons. Browse All opens Community.',
-      'Community has search as you type, subject chips, Made By and Sort.',
-      'Open Full Window shows Community in a tab of its own.',
+    parts: [
+      {
+        title: 'Community',
+        points: [
+          { lead: 'A site of its own.', text: 'Discover, Lessons, Bundles and Makers each have a page.', to: '/community' },
+          { lead: 'Pages for everything.', text: 'Open a lesson, a bundle or a maker to see what is inside before you add it.', to: '/community/lessons' },
+        ],
+      },
+      {
+        title: 'Home',
+        points: [
+          { lead: 'Yours to arrange.', text: 'Press Edit Home to move cards, make them larger or smaller, or put some away.', to: '/' },
+          { lead: 'No scrolling.', text: 'Everything fits your window, with your lessons along the bottom.' },
+        ],
+      },
+      {
+        title: 'Profile',
+        points: [
+          { lead: 'A new look.', text: 'Your name, your picture and your numbers, under a banner with a planet for each subject.', to: '/profile' },
+          { lead: 'Edit Profile.', text: 'Write a line about yourself and choose the colour of your banner.' },
+        ],
+      },
+      {
+        title: 'Library',
+        points: [
+          { lead: 'Quick filters.', text: 'See what is in progress, not started or finished in one press.', to: '/library' },
+          { lead: 'Browse All.', text: 'The way to more lessons, at the top of your Library.' },
+        ],
+      },
+      {
+        title: 'On Your Phone',
+        points: [{ lead: 'Swipe to close.', text: 'Every pop-up closes when you swipe it down.' }],
+      },
     ],
   },
   {
-    id: '2026-12-19-home',
-    date: '2026-12-19',
-    title: 'Home Is Yours to Arrange',
-    points: [
-      'Home fits your window and never scrolls.',
-      'Your lessons sit along the bottom, with a way to add more.',
-      'Edit Home lets you swap cards by dragging them, or put some away.',
+    id: '2026-12-18-unit-circle',
+    date: '2026-12-18',
+    parts: [
+      {
+        title: 'New Lessons',
+        points: [{ lead: 'The Unit Circle.', text: 'Read sine and cosine straight off a circle.', to: '/community/lesson/sample-unit-circle' }],
+      },
     ],
   },
   {
-    id: '2026-12-19-simpler',
-    date: '2026-12-19',
-    title: 'A Simpler Start',
-    points: [
-      'Two tabs, Home and Library.',
-      'Getting started is three short screens, then your first lesson.',
+    id: '2026-12-15-charts',
+    date: '2026-12-15',
+    parts: [
+      {
+        title: 'New Lessons',
+        points: [{ lead: 'Charts That Fool You.', text: 'Spot a chart that hides something.', to: '/community/lesson/sample-charts-that-tell-truth' }],
+      },
+    ],
+  },
+  {
+    id: '2026-12-12-clocks',
+    date: '2026-12-12',
+    parts: [
+      {
+        title: 'New Lessons',
+        points: [{ lead: 'Clocks and Leftovers.', text: 'Add hours on a clock and name a day weeks from now.', to: '/community/lesson/sample-modular-clocks' }],
+      },
     ],
   },
 ]

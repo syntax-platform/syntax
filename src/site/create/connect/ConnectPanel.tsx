@@ -6,7 +6,7 @@ import { logInfo, logWarn } from '../../core/log'
 import { AI_CHOICES, aiChoice } from '../ai'
 import type { AiName } from '../contract'
 import { HeldMessage } from '../HeldMessage'
-import { usePrefersReducedMotion } from '../useMedia'
+import { usePrefersReducedMotion } from '../../ui/useMedia'
 import { CONNECT_ROUTES, connectLink } from './routes'
 
 export const CONNECT_TITLE = 'How to Connect Your AI'

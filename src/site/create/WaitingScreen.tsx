@@ -6,7 +6,7 @@ import { ChatPicture } from './ChatPicture'
 import type { Draft, DraftStore, MessageWriter } from './contract'
 import { clearHandoff, peekHandoff, type CreateHandoff } from './handoff'
 import { HeldMessage } from './HeldMessage'
-import { usePhone } from './useMedia'
+import { usePhone } from '../ui/useMedia'
 
 const STEPS = [
   { title: 'Paste', body: 'Press and hold, or Ctrl V, then send.' },

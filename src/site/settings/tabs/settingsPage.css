@@ -10,15 +10,12 @@
   padding-bottom: 16px;
 }
 
-/* The bar names the page, so the heading is for screen readers. */
 .sx-set-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
   margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  font-size: var(--sx-text-display);
+  font-weight: 650;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.02em;
 }
 
 .sx-set-edge {
@@ -31,8 +28,9 @@
   position: sticky;
   top: var(--set-top);
   z-index: 4;
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   margin-block: -8px;
   padding-block: 8px;
   background: var(--sx-bg);
@@ -52,14 +50,12 @@
   opacity: 1;
 }
 
-/* One readable column of cards, centred under the switch. A new tab rises in. */
+/* The tab's cards, as wide as the page. A new tab rises in. */
 .sx-set-panel {
   display: flex;
   flex-direction: column;
   gap: 24px;
   width: 100%;
-  max-width: 880px;
-  margin-inline: auto;
   min-width: 0;
   animation: sx-set-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -86,7 +82,7 @@
 }
 
 /* A setting's line wraps instead of being cut: it explains the choice beside it. */
-.sx-settings .sx-row-meta {
+.sx-settings .sx-row-meta:not(.sx-community-rows *) {
   white-space: normal;
 }
 
@@ -204,6 +200,10 @@
   min-width: 0;
 }
 
+.sx-set-add-back.sx-set-add-back {
+  margin-left: calc(-1 * var(--sx-space-3));
+}
+
 .sx-set-add > :not(.sx-set-add-back) {
   width: 100%;
 }
@@ -217,6 +217,20 @@
 
   .sx-set-panel {
     gap: 16px;
+  }
+
+  /* The phone's top bar says Settings, at the size of a page's name. */
+  .sx-set-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sx-set-bar {
+    display: flex;
   }
 
   /* The tabs share the width of the screen equally, as on Profile. */
@@ -260,7 +274,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-auto-flow: dense;
     align-items: start;
-    max-width: 1160px;
   }
 
   .sx-set-panel[data-tab='general'] > .sx-set-card:not(.sx-set-card-sema) {
@@ -274,5 +287,36 @@
 
   .sx-set-panel[data-tab='general'] .sx-set-sema {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Community: what it is, and the way to its own site. */
+.sx-set-community {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.sx-set-community-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-4);
+}
+
+.sx-set-community-head p {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+@media (max-width: 639px) {
+  .sx-set-community-head {
+    align-items: center;
+    font-size: var(--sx-text-meta);
+  }
+
+  .sx-set-community-head .sx-key {
+    flex: none;
   }
 }
