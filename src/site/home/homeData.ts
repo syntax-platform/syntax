@@ -25,6 +25,8 @@ export interface HomeCourseItem {
   needsConnection?: boolean
   loadFailed?: boolean
   disabled?: boolean
+  /** Syntax made it. */
+  official?: boolean
 }
 
 export function cleanDisplayWords(text: string): string {
@@ -61,6 +63,7 @@ export function siteCourseToHomeItem(
     inLibrary,
     needsConnection: course.needsConnection ?? false,
     disabled: !course.enabled,
+    official: course.isSample || course.author === 'Syntax',
   }
 }
 

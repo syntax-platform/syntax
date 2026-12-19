@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Part } from '../../slots/Part'
-import { Button, type ButtonVariant } from '../action'
 import { Key } from '../key'
 import './state.css'
 
@@ -119,7 +118,6 @@ export function StateArt({ kind }: { kind: StateArtKind }) {
 export interface StateAction {
   label: string
   onClick: () => void
-  variant?: ButtonVariant
   testId?: string
 }
 
@@ -160,25 +158,16 @@ export function StateBlock({
         {description && <p className="sx-state-description">{description}</p>}
         {(primaryAction || secondaryAction) && (
           <div className="sx-state-actions">
-            {primaryAction &&
-              // The one main action is the raised key, as it is everywhere else; a lesser one names its look.
-              (primaryAction.variant && primaryAction.variant !== 'primary' ? (
-                <Button variant={primaryAction.variant} data-testid={primaryAction.testId} onClick={primaryAction.onClick}>
-                  {primaryAction.label}
-                </Button>
-              ) : (
-                <Key size="small" width="words" data-testid={primaryAction.testId} onClick={primaryAction.onClick}>
-                  {primaryAction.label}
-                </Key>
-              ))}
+            {/* Raised keys, as everywhere else: the one way forward in ink, a second one quiet beside it. */}
+            {primaryAction && (
+              <Key size="small" width="words" data-testid={primaryAction.testId} onClick={primaryAction.onClick}>
+                {primaryAction.label}
+              </Key>
+            )}
             {secondaryAction && (
-              <Button
-                variant={secondaryAction.variant ?? 'outline'}
-                data-testid={secondaryAction.testId}
-                onClick={secondaryAction.onClick}
-              >
+              <Key size="small" width="words" tone="quiet" data-testid={secondaryAction.testId} onClick={secondaryAction.onClick}>
                 {secondaryAction.label}
-              </Button>
+              </Key>
             )}
           </div>
         )}

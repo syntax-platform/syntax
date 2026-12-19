@@ -5,6 +5,7 @@ import type { CourseCoverCourse } from '../components/CourseCover'
 import { courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { Slot } from '../slots/Part'
 import { PressFace, PressName } from '../ui/key'
+import { OfficialMark } from '../components/OfficialMark'
 import { sceneForLesson } from './courseSceneMap'
 import { PixelSceneCanvas } from './PixelSceneCanvas'
 import './lessonTile.css'
@@ -43,7 +44,7 @@ export function LessonObject({ lesson, className }: {
  * the key lifts, its picture comes forward and plays, and the floor rises to show what comes next. The Library and
  * Community draw every lesson this way; `large` is the Library's Continue row.
  */
-export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted = false, justAdded = false, progress = false, large = false, corner, testId }: {
+export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted = false, justAdded = false, progress = false, large = false, official = false, corner, testId }: {
   lesson: CourseCoverCourse
   /** The quiet line under the name. */
   line: ReactNode
@@ -59,6 +60,8 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
   progress?: boolean
   /** Larger, for the lessons you were just doing. */
   large?: boolean
+  /** Syntax made it: the check after its name. */
+  official?: boolean
   /** A word or a mark in the picture's corner, where a finished lesson has its tick. */
   corner?: ReactNode
   testId?: string
@@ -100,7 +103,10 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
         {progress && done > 0 && !finished && (
           <span className="sx-lesson-tile-steps" data-testid="course-progress-plate"><LessonSteps total={total} done={done} /></span>
         )}
-        <span className="sx-lesson-tile-name"><PressName>{lesson.name}</PressName></span>
+        <span className="sx-lesson-tile-title">
+          <span className="sx-lesson-tile-name"><PressName>{lesson.name}</PressName></span>
+          {official && <OfficialMark size={15} />}
+        </span>
         <span className="sx-lesson-tile-foot">
           <span className="sx-lesson-tile-line">{line}</span>
           {next && !muted && (

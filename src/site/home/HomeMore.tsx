@@ -44,6 +44,7 @@ export function HomeMore({ courses, onOpen, onNavigate }: {
               href={`#${lessonPath(course)}`}
               line={where(course)}
               progress
+              official={course.official}
               testId={`home-more-${course.id}`}
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

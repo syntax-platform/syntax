@@ -557,8 +557,8 @@
 }
 
 @media (max-width: 639px) {
-  /* Not on the Library, whose own field is on the page while the bar's is put away. */
-  .sx-phone-top-bar:has(.sx-phone-search-slot:not([data-search-away]) :is(.sx-search-wrap.is-open, .sx-search-field-shell.is-phone-expanded))
+  /* The open search takes the bar's room. */
+  .sx-phone-top-bar:has(.sx-phone-search-slot :is(.sx-search-wrap.is-open, .sx-search-field-shell.is-phone-expanded))
     > :is(.sx-mark, .sx-site-menu, .sx-phone-back-btn, .sx-phone-top-title, .sx-bar-end-slot) {
     display: none;
   }

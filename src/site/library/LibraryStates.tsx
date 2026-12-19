@@ -9,7 +9,7 @@ export function EmptyLibrary({ onBrowse }: { onBrowse: () => void }) {
       art="empty"
       title="No Lessons Yet"
       description="Every lesson you add is kept here, with your place in it."
-      primaryAction={{ label: 'Browse All', onClick: onBrowse, variant: 'outline', testId: 'library-browse-community' }}
+      primaryAction={{ label: 'Browse All', onClick: onBrowse, testId: 'library-browse-community' }}
       testId="library-empty"
     />
   )
@@ -21,7 +21,7 @@ export function UnreadableLibrary({ onTryAgain }: { onTryAgain: () => void }) {
       art="failed"
       title="Your Lessons Could Not Be Read"
       description="They are still saved. This browser is not letting Syntax see them, so check that it allows saved data for this website."
-      primaryAction={{ label: 'Try Again', onClick: onTryAgain, variant: 'outline' }}
+      primaryAction={{ label: 'Try Again', onClick: onTryAgain }}
       role="alert"
       testId="library-failed"
     />
@@ -49,8 +49,8 @@ export function NothingFound({
       description={elsewhere ? `${communityMatches} on Community ${communityMatches === 1 ? 'does' : 'do'}.` : undefined}
       primaryAction={
         elsewhere
-          ? { label: 'See on Community', onClick: onSeeCommunity, variant: 'outline', testId: 'library-see-community' }
-          : { label: 'Show All Lessons', onClick: onClear, variant: 'outline', testId: 'library-clear-filter' }
+          ? { label: 'See on Community', onClick: onSeeCommunity, testId: 'library-see-community' }
+          : { label: 'Show All Lessons', onClick: onClear, testId: 'library-clear-filter' }
       }
       testId="library-nothing-found"
     />

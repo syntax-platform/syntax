@@ -477,7 +477,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             title="No matches"
             description="Try a shorter word or add a new course from the catalog."
             primaryAction={{ label: 'Clear Search', onClick: () => {} }}
-            secondaryAction={{ label: 'Browse catalog', onClick: () => {}, variant: 'outline' }}
+            secondaryAction={{ label: 'Browse catalog', onClick: () => {} }}
             compact={true}
             testId="uikit-state-block"
           />

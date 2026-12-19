@@ -41,6 +41,7 @@ function homeItem(
     installedAt: at.installedAt,
     inLibrary: at.inLibrary,
     needsConnection: false,
+    official: true,
   }
 }
 

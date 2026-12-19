@@ -8,7 +8,7 @@ export function CommunityFailed() {
       art="failed"
       title="Community Could Not Be Shown"
       description="Your own lessons are safe. Try again, and if it still fails, reload the page."
-      primaryAction={{ label: 'Try Again', onClick: tryAgain, variant: 'outline', testId: 'community-try-again' }}
+      primaryAction={{ label: 'Try Again', onClick: tryAgain, testId: 'community-try-again' }}
       role="alert"
       testId="community-failed"
     />

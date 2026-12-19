@@ -86,7 +86,7 @@ function Connected({ connections, onConnect }: { connections: Connections; onCon
       role="alert"
       title={connections.why === 'offline' ? "You're Offline" : 'Your AI Could Not Be Loaded'}
       description={connections.why === 'offline' ? 'Reconnect to see and change your connected AI.' : connections.say}
-      primaryAction={{ label: 'Try Again', onClick: () => void refreshConnections(), variant: 'outline' }}
+      primaryAction={{ label: 'Try Again', onClick: () => void refreshConnections() }}
     />
   )
 }
