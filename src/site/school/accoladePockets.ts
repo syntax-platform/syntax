@@ -8,8 +8,8 @@ import {
   type DemoClass,
   type DemoSchool,
   type DemoTeacher,
-} from '../v3/demoData'
-import { getAllJoinedActiveClasses, type StudentState } from '../v3/studentStore'
+} from '../student/demoData'
+import { getAllJoinedActiveClasses, type StudentState } from '../student/studentStore'
 
 /** A pouch of cards: one card for each course of a class, of a subject, or of what you added yourself. */
 export interface AccoladePocket {

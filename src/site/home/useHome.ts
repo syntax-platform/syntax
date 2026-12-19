@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { readHomeRecency, toLocalDayKey, useSiteCourses, type SiteCourse } from '../courses'
 import { logWarn } from '../core/log'
-import { getAllJoinedActiveClasses, getJoinedSchools, useStudentState } from '../v3/studentStore'
+import { getAllJoinedActiveClasses, getJoinedSchools, useStudentState } from '../student/studentStore'
 import { cleanDisplayWords, readInstalledHomeCourses, siteCourseToHomeItem, type HomeCourseItem } from './homeData'
 import { planHome, type HomePlan } from './homePlan'
 import { collectAssignments } from './homeSchool'

@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { HomePage } from '../home/HomePage'
 import type { HomeCourseItem } from '../home/homeData'
 import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
-import { resetStudentStoreForTest } from '../v3/studentStore'
+import { resetStudentStoreForTest } from '../student/studentStore'
 
 /*
  * Home is the Board (owner, 2026-12-13, brought back 2026-12-19): Welcome, Your Progress, the lead and your lessons,

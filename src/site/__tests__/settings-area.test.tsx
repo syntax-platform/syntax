@@ -11,7 +11,7 @@ import { SiteApp } from './site-app-warm'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { getStudentState, resetStudentStoreForTest } from '../v3/studentStore'
+import { getStudentState, resetStudentStoreForTest } from '../student/studentStore'
 import { turnSchoolOn, withSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {

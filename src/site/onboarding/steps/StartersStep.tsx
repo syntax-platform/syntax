@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { getOnboardingStarterCourses } from '../../v3/installCourse'
+import { getOnboardingStarterCourses } from '../../courses/installCourse'
 import { Choice, Choices } from '../Choice'
 import { Step } from '../Frame'
 import type { StepProps } from '../flow'

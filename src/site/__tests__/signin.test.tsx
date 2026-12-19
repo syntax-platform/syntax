@@ -12,7 +12,7 @@ function wrap(node: React.ReactNode) {
   return <LazyMotion features={domAnimation}>{node}</LazyMotion>
 }
 
-describe('Syntax v3 Section 3: Sign-in gate', () => {
+describe('Sign-in gate', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()

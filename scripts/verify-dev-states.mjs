@@ -38,7 +38,7 @@ const visible = (...selectors) => async page => {
   for (const selector of selectors) await page.locator(selector).first().waitFor({ state: 'visible', timeout: 20000 })
 }
 const onboarding = (pathName, stepTestId) => async page => {
-  await visible(`[data-testid="v3-onboarding"][data-path="${pathName}"]`, `[data-testid="${stepTestId}"]`)(page)
+  await visible(`[data-testid="onboarding"][data-path="${pathName}"]`, `[data-testid="${stepTestId}"]`)(page)
 }
 const step = stepTestId => onboarding('general', stepTestId)
 const homeWithLessons = async page => {

@@ -1,6 +1,6 @@
 import { officialCourses, type SiteCourse } from '../courses'
-import { getDemoTeacher } from '../v3/demoData'
-import { getUnitCircleStarterCourse } from '../v3/installCourse'
+import { getDemoTeacher } from '../student/demoData'
+import { getUnitCircleStarterCourse } from '../courses/installCourse'
 import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
 import type { FilterGroup } from './FilterGroups'
 import { siteCourseToLibraryCourse } from './libraryData'

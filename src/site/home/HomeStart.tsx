@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { schoolIsOn } from '../core/schoolSwitch'
 import { CourseObject } from '../course/pictures'
-import type { DemoSchool } from '../v3/demoData'
-import { SchoolCrest } from '../v3/SchoolCrest'
+import type { DemoSchool } from '../student/demoData'
+import { SchoolCrest } from '../student/SchoolCrest'
 
 /**
  * A new account with nothing: one choice with two ways in. The way you chose when you joined comes first and is

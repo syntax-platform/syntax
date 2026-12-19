@@ -4,7 +4,7 @@ import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { markCourseLessonFinished, resetSiteExtensionsForTest } from '../courses'
-import { getStudentState, resetStudentStoreForTest, togglePinClass } from '../v3/studentStore'
+import { getStudentState, resetStudentStoreForTest, togglePinClass } from '../student/studentStore'
 import { SchoolPage } from '../school/SchoolPage'
 import { ClassPage } from '../school/ClassPage'
 import { AddClassSheet } from '../school/AddClassSheet'
@@ -17,7 +17,7 @@ function wrap(node: React.ReactNode) {
   )
 }
 
-describe('Syntax v3 Section 3: School tab, Add a Class, Stream posts, and Classwork', () => {
+describe('School tab, Add a Class, Stream posts, and Classwork', () => {
   beforeEach(() => {
     localStorage.clear()
     resetSiteExtensionsForTest()

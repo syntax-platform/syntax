@@ -11,10 +11,10 @@ import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
 import { schoolIsOn } from '../../core/schoolSwitch'
 import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
-import { useStudentState } from '../../v3/studentStore'
+import { useStudentState } from '../../student/studentStore'
 import { ChoiceMenu } from './RowControls'
 import { SemaSettings } from './SemaSettings'
-import type { SettingsV3Props } from './SettingsV3'
+import type { SettingsPageProps } from './SettingsPage'
 
 const COLOR_MODES: readonly { value: ColorModePreference; label: string; ariaLabel?: string }[] = [
   { value: 'light', label: 'Light' },
@@ -40,7 +40,7 @@ export function GeneralSection({
   onResetAllSettings,
   onNotice,
   onNavigate,
-}: SettingsV3Props) {
+}: SettingsPageProps) {
   const [askReset, setAskReset] = useState(false)
   const { mode } = useStudentState()
   const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs })

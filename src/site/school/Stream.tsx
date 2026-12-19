@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { RowList } from '../ui/page'
 import { StateBlock } from '../ui/state'
-import { getDemoTeacher, type ClassStreamItem, type DemoClass } from '../v3/demoData'
-import { TeacherAvatar } from '../v3/TeacherAvatar'
+import { getDemoTeacher, type ClassStreamItem, type DemoClass } from '../student/demoData'
+import { TeacherAvatar } from '../student/TeacherAvatar'
 import { workState, type CoursesById } from './classWork'
 import { LessonRow } from './LessonRow'
 

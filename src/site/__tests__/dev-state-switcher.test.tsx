@@ -17,7 +17,7 @@ import {
   setDevStateReloadForTest,
 } from '../core/dev/devStateStore'
 import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
-import { resetStudentStoreForTest, getStudentState } from '../v3/studentStore'
+import { resetStudentStoreForTest, getStudentState } from '../student/studentStore'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { SiteApp } from './site-app-warm'
 import { switchDevState } from './dev-states-util'
@@ -124,23 +124,23 @@ describe('States (inside the Agentation toolbar)', () => {
   it('opens every onboarding path and step, in any order', async () => {
     turnSchoolOn()
     await switchAndOpen('onboarding-general')
-    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('general')
+    expect(screen.getByTestId('onboarding').getAttribute('data-path')).toBe('general')
     expect(screen.getByTestId('onboarding-welcome')).toBeTruthy()
 
     await switchAndOpen('onboarding-class-link')
-    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('class-link')
+    expect(screen.getByTestId('onboarding').getAttribute('data-path')).toBe('class-link')
     expect(screen.getByTestId('onboarding-invitation')).toBeTruthy()
 
     await switchAndOpen('onboarding-school')
-    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('school')
+    expect(screen.getByTestId('onboarding').getAttribute('data-path')).toBe('school')
     expect(screen.getByTestId('onboarding-invitation')).toBeTruthy()
 
     await switchAndOpen('onboarding-friend')
-    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('friend')
+    expect(screen.getByTestId('onboarding').getAttribute('data-path')).toBe('friend')
     expect(screen.getByTestId('onboarding-friend-start')).toBeTruthy()
 
     await switchAndOpen('onboarding-expired')
-    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('expired')
+    expect(screen.getByTestId('onboarding').getAttribute('data-path')).toBe('expired')
     expect(screen.getByTestId('onboarding-expired')).toBeTruthy()
 
     const stepCases: ReadonlyArray<[string, string]> = [

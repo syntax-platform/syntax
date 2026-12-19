@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Check, LayoutGrid, Plus } from 'lucide-react'
 import { Sheet } from '../ui/sheet'
-import { pastClassesForSchool, type DemoClass, type DemoSchool } from '../v3/demoData'
-import { getOrderedSchoolClasses, useStudentState } from '../v3/studentStore'
+import { pastClassesForSchool, type DemoClass, type DemoSchool } from '../student/demoData'
+import { getOrderedSchoolClasses, useStudentState } from '../student/studentStore'
 import { ClassArt } from './ClassArt'
 import { classPath } from './classFacts'
 

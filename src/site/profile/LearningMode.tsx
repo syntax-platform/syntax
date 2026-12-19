@@ -1,5 +1,5 @@
 import { logInfo } from '../core/log'
-import { setStudentMode, useStudentState, type StudentMode } from '../v3/studentStore'
+import { setStudentMode, useStudentState, type StudentMode } from '../student/studentStore'
 
 const MODES: readonly { value: StudentMode; label: string; line: string; recommended?: true }[] = [
   { value: 'school', label: 'With My School', line: 'Your classes, what your teachers post, and what is due.', recommended: true },

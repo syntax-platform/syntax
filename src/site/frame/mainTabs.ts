@@ -1,5 +1,5 @@
-import type { DemoSchool } from '../v3/demoData'
-import { getJoinedSchools, useStudentState, type StudentState } from '../v3/studentStore'
+import type { DemoSchool } from '../student/demoData'
+import { getJoinedSchools, useStudentState, type StudentState } from '../student/studentStore'
 import type { RouteState } from './routeState'
 
 /*

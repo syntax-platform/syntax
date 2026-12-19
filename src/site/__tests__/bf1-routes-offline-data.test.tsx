@@ -334,7 +334,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     await waitFor(() => {
       // v3: #/welcome is the full-screen onboarding (EXPERIENCE.md section 4).
-      expect(screen.getByTestId('v3-onboarding')).toBeTruthy()
+      expect(screen.getByTestId('onboarding')).toBeTruthy()
     })
 
     const notFoundLogs = getLogEntries().filter(entry => entry.event === 'navigation.not_found')

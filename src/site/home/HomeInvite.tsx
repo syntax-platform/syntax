@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { SchoolCrest } from '../v3/SchoolCrest'
+import { SchoolCrest } from '../student/SchoolCrest'
 import { logInfo, logWarn } from '../core/log'
-import type { DemoSchool } from '../v3/demoData'
+import type { DemoSchool } from '../student/demoData'
 
 /** Hidden for good once you say Not Now: Home asks once and never nags. */
 const HIDDEN_KEY = 'syntax.home.school-invite-hidden.v1'

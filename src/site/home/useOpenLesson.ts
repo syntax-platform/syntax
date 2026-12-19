@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { recordCourseProgressOpened } from '../courses'
 import { logError, logInfo } from '../core/log'
 import { dismissNotice, notify } from '../notice/notify'
-import { installOfficialCourseById } from '../v3/installCourse'
+import { installOfficialCourseById } from '../courses/installCourse'
 import type { HomeCourseItem } from './homeData'
 
 const NOTICE_ID = 'home-lesson-failed'

@@ -12,7 +12,9 @@ The owner put School and classes away and asked for the core app to be refined u
 - **Community is a tab of Settings** (N89), with Open Full Window at `#/community`. The Library shows only your lessons, with Browse All.
 - **What's New** (N90) opens once on Home after an update, and from the menu.
 - **Phones:** every sheet is the shared sheet and closes with a swipe down (checked by touch for Accolades, What's New, Create and the Library's filters). Tap targets are 44px, nothing runs off the side at 360 wide, and the dev feedback button sits beside the phone bar instead of over it. The Home no-scroll script now checks 360x740 too.
-- **Next, in order:** every core screen refined, then the code base.
+- **Onboarding and sign-in** show a wall of Syntax's own lessons beside their words (chosen from three mockups; the reason is in the planning folder, `rebuild-2026-12-18/mockup-choices.md`).
+- **The code base** (N91): `v3/` is `student/`, `settings/v3/` is `settings/tabs/`, and code nothing used is gone.
+- **Next:** the owner's look at the core app on port 5192.
 
 ## Now (2026-12-13, late evening): the owner's new order
 

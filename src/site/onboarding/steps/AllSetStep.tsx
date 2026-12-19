@@ -1,4 +1,4 @@
-import { getDemoClass, getDemoSchool } from '../../v3/demoData'
+import { getDemoClass, getDemoSchool } from '../../student/demoData'
 import { Sema } from '../../sema/Sema'
 import { CircleJoin } from '../CircleJoin'
 import { Step } from '../Frame'

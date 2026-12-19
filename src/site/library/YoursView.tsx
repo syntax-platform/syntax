@@ -1,4 +1,4 @@
-import { getDemoTeacher } from '../v3/demoData'
+import { getDemoTeacher } from '../student/demoData'
 import { CoverGrid, Section } from '../ui/page'
 import { LibraryItem, type LibraryItemActions } from './LibraryItem'
 import type { arrangeYours, YourLesson } from './yours'

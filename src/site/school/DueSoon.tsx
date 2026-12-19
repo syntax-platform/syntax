@@ -1,5 +1,5 @@
 import { Row, RowList, Section } from '../ui/page'
-import type { DemoClass } from '../v3/demoData'
+import type { DemoClass } from '../student/demoData'
 import { dueSoon, workPath, type CoursesById } from './classWork'
 
 const DUE_ROWS = 4

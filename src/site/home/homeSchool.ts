@@ -1,4 +1,4 @@
-import type { DemoClass } from '../v3/demoData'
+import type { DemoClass } from '../student/demoData'
 import { isCourseFinished, isCourseInProgress, type HomeCourseItem } from './homeData'
 
 /*

@@ -19,7 +19,7 @@ import { AgentationHost } from './core/dev/AgentationHost'
 import { applyPendingDevState, closeDevAccolades, useDevStateSnapshot } from './core/dev/devStateStore'
 import { shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
-import { getDemoSchool, RENAMED_SCHOOL_IDS } from './v3/demoData'
+import { getDemoSchool, RENAMED_SCHOOL_IDS } from './student/demoData'
 import { schoolIsOn } from './core/schoolSwitch'
 import type { SiteSearchContext } from './components/SearchField'
 import { lessonToFinishFirst } from './course/courseReading'
@@ -75,10 +75,10 @@ import {
   parseOnboardingEntry,
   readFriendAfterLessonPending,
 } from './onboarding/arrivalLink'
-import { DEMO_FRIEND_INVITES } from './v3/demoData'
-import { getUnitCircleStarterCourse, installOfficialCourseById } from './v3/installCourse'
+import { DEMO_FRIEND_INVITES } from './student/demoData'
+import { getUnitCircleStarterCourse, installOfficialCourseById } from './courses/installCourse'
 import { realCourses } from './courses/realCourses'
-import { getStudentState } from './v3/studentStore'
+import { getStudentState } from './student/studentStore'
 import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberCreateReturn } from './create/returnPath'
 
@@ -91,7 +91,7 @@ import { LoadingBlock } from './ui/state'
 // the browser is idle, so the first paint carries only Home, Library and the
 // frame. See lazyPage.ts.
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
-const SettingsV3 = lazyPage('Settings', () => import('./settings/v3/SettingsV3').then(mod => mod.SettingsV3))
+const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage(
   'Course',
@@ -107,7 +107,7 @@ const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').
 const SchoolPage = lazyPage('School', () => import('./school/SchoolPage').then(mod => mod.SchoolPage))
 const ClassPage = lazyPage('Class', () => import('./school/ClassPage').then(mod => mod.ClassPage))
 const DevAccoladesSheet = lazyPage('Accolades', () => import('./school/AccoladesSheet').then(mod => mod.AccoladesSheet))
-export const SPLIT_PAGES = [ProfilePage, SettingsV3, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage, DevAccoladesSheet] as const
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage, DevAccoladesSheet] as const
 
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
@@ -918,7 +918,7 @@ function SiteAppInner({
     [pushNotice],
   )
 
-  // Full-screen v3 onboarding (AGREED.md section 1):
+  // Full-screen onboarding (AGREED.md section 1):
   // - #/join/<schoolId>/<classId> -> Teacher's class link
   // - #/join/<schoolId> -> School-wide link
   // - #/invite/<inviteId> -> Friend's link (or expired recovery)
@@ -1113,7 +1113,7 @@ function SiteAppInner({
               ]}
 
               <Route path={/^\/(settings(\/(classes|courses|community|ai|extensions))?|add)$/}>
-                <SettingsV3
+                <SettingsPage
                   section={route.settingsTab === 'classes' || route.settingsTab === 'courses' || route.settingsTab === 'community' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
                   colorMode={colorMode}
                   onChangeColorMode={setColorMode}

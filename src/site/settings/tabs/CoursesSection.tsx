@@ -18,17 +18,17 @@ import { Key } from '../../ui/key'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
 import { StateBlock } from '../../ui/state'
-import { installOfficialCourseById, installStarterCourses, STARTER_COURSE_IDS } from '../../v3/installCourse'
+import { installOfficialCourseById, installStarterCourses, STARTER_COURSE_IDS } from '../../courses/installCourse'
 import { buildCoverCourseForExtension, repairExtensionRecord } from '../extensionsData'
 import { readInstalledItems, type InstalledItem } from './installedItems'
 import { InstalledRow } from './InstalledRow'
-import type { SettingsV3Props } from './SettingsV3'
+import type { SettingsPageProps } from './SettingsPage'
 import { useDragOrder } from './useDragOrder'
 
 const coursePath = (id: string) => `/course/${encodeURIComponent(id)}`
 
 /** What is on this device: turn a course or tool off, put courses in order, remove one, add more. */
-export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, samples }: SettingsV3Props) {
+export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, samples }: SettingsPageProps) {
   const { courses: libraryCourses, extensions } = useSiteCourses({ samples })
   const account = useAccount()
   const [removing, setRemoving] = useState<InstalledItem | null>(null)
