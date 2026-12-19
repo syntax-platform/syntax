@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   BotEngine,
   DEFAULT_TAIL,
@@ -72,6 +72,8 @@ export interface PixelSemaProps {
 }
 
 const R = RAYON_BOULE // 100
+/** How far a face reaches from its middle, as a share of its round frame: the widest point sits at 72% across. */
+const FACE_FILL = 0.36
 const VB = DEMI_VIEWBOX // 158
 const TAIL_VB_TOP = -130
 const TAIL_VB_HEIGHT = 456
@@ -227,7 +229,9 @@ export function PixelSema({
       ? Math.round(stageHeight * ((VB * 2) / vbHeight))
       : clampedSize
   const faceInnerSize = Math.max(16, clampedSize - 4)
-  const scale = isFace ? (faceInnerSize * 0.38) / R : stageHeight / vbHeight
+  // In a round frame each shape is fitted by its widest point, so a star's points stay inside the circle.
+  const widest = useMemo(() => (isFace ? Math.max(1, ...resolveShapeRadii(shape)) : 1), [isFace, shape])
+  const scale = isFace ? (faceInnerSize * FACE_FILL) / (R * widest) : stageHeight / vbHeight
   const ox = isFace ? clampedSize * 0.5 : VB * scale
   const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
   const artPx = chooseArtPixelSize(stageHeight)

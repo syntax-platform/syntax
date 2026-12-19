@@ -149,7 +149,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     fireEvent.change(within(sheet).getByTestId('edit-profile-bio'), { target: { value: 'Learning how circuits think.' } })
     fireEvent.click(within(sheet).getByRole('radio', { name: 'Teal' }))
     fireEvent.click(screen.getByTestId('edit-profile-save'))
-    expect(JSON.parse(localStorage.getItem('syntax.profile.v1')!)).toEqual({ bio: 'Learning how circuits think.', banner: 'teal' })
+    expect(JSON.parse(localStorage.getItem('syntax.profile.v1')!)).toEqual({ bio: 'Learning how circuits think.', banner: 'teal', picture: 'sema' })
     expect(screen.getByTestId('profile-banner').getAttribute('data-banner')).toBe('teal')
     expect(screen.getByTestId('profile-head').textContent).toContain('Learning how circuits think.')
   }, 15000)

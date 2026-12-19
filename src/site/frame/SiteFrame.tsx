@@ -288,7 +288,6 @@ export function SiteFrame({
       key="phone-bottom-bar"
       route={route}
       lesson={lesson}
-      settingsOrigin={settingsOrigin}
       hidden={keyboardOpen || hideFrame}
       onNavigate={onNavigate}
       onTabScrollTop={scrollToTop}

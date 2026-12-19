@@ -1647,3 +1647,13 @@ The menu drew Sounds and Show Sema as On/Off capsules while Settings drew a blue
 
 Rejected: On/Off capsules everywhere (twice as wide, and a list of them reads as a form); keeping the blue (rule 1).
 
+
+## N111. Your picture is your choice, Sema by default, decided in one place (owner, 2026-12-19)
+
+The owner: "sema as a profile icon the code quality is bad because only demo uses it ... sema as a profile option should be a customization option on profile". Five places (the desk bar, the phone bar, the phone menu, Profile's head, the account window) each decided the picture themselves, with different rules: a photo always won, then Sema if Show Sema was on, then an initial. A signed-in account always has a photo from sign-in, so only the demo ever showed Sema.
+
+Now `src/site/profile/profilePicture.ts` decides it for all five: your Sema, unless you chose Your Photo in Edit Profile and the account has one. The choice is a field of the saved profile card (`syntax.profile.v1`); a card saved before it reads as Sema. The initial letter is gone, and Show Sema no longer changes the picture: it is about Sema appearing as a companion on pages, not about who you are.
+
+Also: in a round frame Sema is fitted by its shape's widest point, so a star's points no longer touch or cross the frame.
+
+Rejected: the photo by default (every signed-in person would look different from the demo the owner judges, and Sema is Syntax's face); keeping the initial as a third choice (one more idea for nothing a photo or Sema does not already do).

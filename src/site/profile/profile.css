@@ -278,6 +278,74 @@ button.sx-profile-badge:focus-visible {
   outline-offset: 2px;
 }
 
+/* Picture: two choices side by side, each its round picture and its name. */
+.sx-edit-profile-pictures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-space-2);
+}
+
+.sx-edit-profile-picture {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px 12px;
+  text-align: center;
+  border: 2px solid var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-edit-profile-picture small {
+  display: block;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+}
+
+.sx-edit-profile-picture input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.sx-edit-profile-picture-face {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink-subtle);
+}
+
+.sx-edit-profile-picture-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sx-edit-profile-picture:has(:checked) {
+  border-color: var(--sx-ink);
+}
+
+.sx-edit-profile-picture:has(:focus-visible) {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-edit-profile-picture[data-disabled] {
+  color: var(--sx-ink-muted);
+  cursor: default;
+}
+
 .sx-edit-profile-note {
   margin: 0;
   color: var(--sx-ink-muted);

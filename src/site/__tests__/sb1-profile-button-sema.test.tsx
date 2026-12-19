@@ -5,6 +5,7 @@ import { DesktopBar } from '../frame/DesktopBar'
 import { DEFAULT_SETTINGS_ORIGIN, parseSiteRoute } from '../frame/routeState'
 import type { SiteMenuModel } from '../frame/SiteMenu'
 import type { SiteAccount } from '../account'
+import { PROFILE_CARD_KEY } from '../profile/profileCard'
 
 function menu(showSema: boolean): SiteMenuModel {
   return {
@@ -35,7 +36,10 @@ function renderBar(account: SiteAccount | null, showSema: boolean) {
   return screen.getByTestId('profile-button')
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  localStorage.removeItem(PROFILE_CARD_KEY)
+})
 
 describe('SB1 profile button Sema', () => {
   it('signed out, the profile button is the grey person outline with a sign-in dot, and stays one link', () => {
@@ -50,19 +54,21 @@ describe('SB1 profile button Sema', () => {
     expect(btn.querySelectorAll('a, button').length).toBe(0)
   })
 
-  it('with an avatar URL, it holds the picture', () => {
-    const btn = renderBar({ displayName: 'Ada Lovelace', avatarUrl: 'https://img.example/ada.png' }, true)
-    expect((btn.querySelector('img') as HTMLImageElement).src).toBe('https://img.example/ada.png')
-    expect(within(btn).queryByTestId('profile-button-sema')).toBeNull()
+  it('signed in, it is Sema until the person chooses their photo in Edit Profile', () => {
+    const ada = { displayName: 'Ada Lovelace', avatarUrl: 'https://img.example/ada.png' }
+    const sema = renderBar(ada, true)
+    expect(within(sema).getByTestId('profile-button-sema')).toBeTruthy()
+    expect(sema.querySelector('img')).toBeNull()
+    cleanup()
+    localStorage.setItem(PROFILE_CARD_KEY, JSON.stringify({ bio: '', banner: 'blue', picture: 'photo' }))
+    const photo = renderBar(ada, true)
+    expect((photo.querySelector('img') as HTMLImageElement).src).toBe('https://img.example/ada.png')
+    expect(within(photo).queryByTestId('profile-button-sema')).toBeNull()
   })
 
-  it('with Sema off, it shows the initial or the user icon', () => {
-    const signedIn = renderBar({ displayName: 'Ada Lovelace' }, false)
-    expect(within(signedIn).queryByTestId('profile-button-sema')).toBeNull()
-    expect(signedIn.querySelector('.sx-profile-initial')?.textContent).toBe('A')
-    cleanup()
-    const signedOut = renderBar(null, false)
-    expect(within(signedOut).queryByTestId('profile-button-sema')).toBeNull()
-    expect(signedOut.querySelector('svg')).toBeTruthy()
+  it('a chosen photo with no photo on the account falls back to Sema, whatever the Sema setting says', () => {
+    localStorage.setItem(PROFILE_CARD_KEY, JSON.stringify({ bio: '', banner: 'blue', picture: 'photo' }))
+    const btn = renderBar({ displayName: 'Ada Lovelace' }, false)
+    expect(within(btn).getByTestId('profile-button-sema')).toBeTruthy()
   })
 })

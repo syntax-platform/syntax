@@ -54,6 +54,10 @@ One row of four large numbers: Lessons Finished, Courses Finished, Days You Lear
 - Every button on the tab is a small raised key; Delete Account Data is the danger tone. Restore a Backup is the same key on the signed-out page too, with Download a Backup and Settings beside it.
 - Your Courses and Tools, the row of course cards the old page had, leaves Profile: the Library shows the courses, and Courses and Tools in Settings turns them on and off.
 
+## 3a. Your picture
+
+Everywhere you appear (the top bar on a desk and a phone, the phone's menu, Profile's head, the account window) shows one picture, decided in one place, `src/site/profile/profilePicture.ts`. It is your Sema unless you chose **Your Photo** under **Picture** in Edit Profile and your account has a photo. A demo learner and a signed-in learner follow the same rule; signed out, the bar shows the plain person outline. The choice is kept with the banner and the line about you (N111).
+
 ## 4. Signed out
 
 The signed-out page stays as it is (grey planets, a smaller orbit, Sign Up and Sign In), with only two tabs: Overview and Classes. Until the Classes tab comes (PF5) it has no tabs at all. No statistics and no account tab, as the owner ruled: nothing about learning activity, progress or days in a row is shown signed out.

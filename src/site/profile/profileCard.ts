@@ -17,14 +17,18 @@ export const BANNER_COLOURS: ReadonlyArray<{ id: CourseCoverHue; label: string }
 /** Long enough for a sentence or two, short enough to stay a line about yourself. */
 export const BIO_LIMIT = 160
 
-/** What a learner says about themselves. Their name and picture come from their account. */
+/** What stands for you: your Sema, or the photo on your account. */
+export type PictureChoice = 'sema' | 'photo'
+
+/** What a learner says about themselves and how they look. Their name and photo come from their account. */
 export interface ProfileCard {
   bio: string
   banner: CourseCoverHue
+  picture: PictureChoice
 }
 
 export const PROFILE_CARD_KEY = 'syntax.profile.v1'
-export const DEFAULT_PROFILE_CARD: ProfileCard = { bio: '', banner: 'blue' }
+export const DEFAULT_PROFILE_CARD: ProfileCard = { bio: '', banner: 'blue', picture: 'sema' }
 
 /** Anything saved that is not a profile reads as the default, one field at a time. */
 export function parseProfileCard(raw: string | null): ProfileCard {
@@ -34,6 +38,8 @@ export function parseProfileCard(raw: string | null): ProfileCard {
     return {
       bio: typeof saved?.bio === 'string' ? saved.bio.slice(0, BIO_LIMIT) : '',
       banner: BANNER_COLOURS.find(colour => colour.id === saved?.banner)?.id ?? DEFAULT_PROFILE_CARD.banner,
+      // Saved before the choice existed: Sema.
+      picture: saved?.picture === 'photo' ? 'photo' : 'sema',
     }
   } catch {
     return DEFAULT_PROFILE_CARD
@@ -57,7 +63,7 @@ function read(): ProfileCard {
 /** Keeps the card on this device. False when the browser would not keep it. */
 export function saveProfileCard(card: ProfileCard): boolean {
   try {
-    localStorage.setItem(PROFILE_CARD_KEY, JSON.stringify({ bio: card.bio.trim().slice(0, BIO_LIMIT), banner: card.banner }))
+    localStorage.setItem(PROFILE_CARD_KEY, JSON.stringify({ bio: card.bio.trim().slice(0, BIO_LIMIT), banner: card.banner, picture: card.picture }))
   } catch (error) {
     logWarn('profile', 'profile.card_not_saved', 'Your profile could not be saved on this device.', { error: String(error) })
     return false

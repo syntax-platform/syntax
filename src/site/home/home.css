@@ -1244,6 +1244,19 @@
   .sx-home-more-row > li:nth-child(n + 5) {
     display: flex;
   }
+
+  /* Nothing added yet: Add a Lesson and one empty place, standing still. Nothing to swipe to. */
+  .sx-home-more-row[data-empty] {
+    grid-auto-columns: minmax(0, 1fr);
+    overflow: hidden;
+    scroll-snap-type: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .sx-home-more-row[data-empty] > li:nth-child(n + 3) {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

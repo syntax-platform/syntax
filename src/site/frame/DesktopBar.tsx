@@ -13,6 +13,7 @@ import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateOpenButton } from '../create/CreateOpenButton'
 import { SUB_SITE_NAMES, SubSiteDeskNav, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
+import { useShownPicture } from '../profile/profilePicture'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
 import { DesktopMainNav } from './DesktopMainNav'
@@ -155,6 +156,7 @@ export const DesktopBar = memo(function DesktopBar({
   const go = onTabGo ?? localIntent.go
   const searchCovers = useSearchCovers(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
   const isDemo = useAccountMode() === 'demo'
+  const picture = useShownPicture(account)
 
   if (isPhone) return null
 
@@ -165,8 +167,6 @@ export const DesktopBar = memo(function DesktopBar({
       : route.cleanPath === '/add'
         ? 'add'
         : 'global'
-
-  const profileInitial = account?.displayName?.trim().charAt(0).toUpperCase() || null
 
   const profileLabel = isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'
 
@@ -191,26 +191,16 @@ export const DesktopBar = memo(function DesktopBar({
         </>
       )
     }
-    if (account?.avatarUrl) return <img src={account.avatarUrl} alt="" className="sx-profile-avatar" />
-    if (menu?.showSema ?? true) {
-      return (
-        <ProfileButtonSema
-          reducedMotion={reducedMotion}
-          shape={shape}
-          expression={expression}
-          cue={cue}
-          blinkKey={blinkKey}
-        />
-      )
-    }
-    if (profileInitial) {
-      return (
-        <span className="sx-profile-initial" aria-hidden="true">
-          {profileInitial}
-        </span>
-      )
-    }
-    return <User size={18} strokeWidth={1.85} aria-hidden="true" />
+    if (picture.kind === 'photo') return <img src={picture.url} alt="" className="sx-profile-avatar" />
+    return (
+      <ProfileButtonSema
+        reducedMotion={reducedMotion}
+        shape={shape}
+        expression={expression}
+        cue={cue}
+        blinkKey={blinkKey}
+      />
+    )
   }
 
   function handleTabClick(path: string) {
