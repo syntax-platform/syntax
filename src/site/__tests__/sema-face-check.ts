@@ -10,7 +10,7 @@ import {
   type SemaShapeName,
   type SemaTailName,
 } from '../sema/bloub'
-import { FACE_FILL, chooseArtPixelSize, type PixelSemaVariant } from '../sema/pixel/PixelSema'
+import { chooseArtPixelSize, type PixelSemaVariant } from '../sema/pixel/PixelSema'
 import { LitRenderer, type Extras, type RigFrame, type View } from '../sema/pixel/renderer'
 import { SKINS } from '../sema/pixel/shade'
 import { makeSemaCanvasSink } from './sema-renderer-frames'
@@ -118,8 +118,8 @@ export interface Probe {
 export function viewFor(size: number, variant: PixelSemaVariant, dpr = 1): View {
   const face = variant === 'face'
   const stage = face ? size : Math.round(size * 1.28)
-  const scale = face ? Math.max(16, size - 4) * FACE_FILL / RAYON_BOULE : stage / 456
-  return { ox: face ? size / 2 : DEMI_VIEWBOX * scale, oy: face ? size / 2 : 130 * scale, scale, px: chooseArtPixelSize(2 * RAYON_BOULE * scale, dpr), dpr, left: 0, top: 0 }
+  const scale = face ? Math.max(16, size - 4) * 0.43 / RAYON_BOULE : stage / 456
+  return { ox: face ? size / 2 : DEMI_VIEWBOX * scale, oy: face ? size / 2 : 130 * scale, scale, px: chooseArtPixelSize(stage), dpr, left: 0, top: 0 }
 }
 
 /** A renderer whose head layer is read back as art cells after every draw. */
