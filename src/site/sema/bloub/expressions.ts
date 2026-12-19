@@ -98,16 +98,16 @@ export const EXPRESSIONS: BotExpression[] = [
   {
     // hauts des yeux qui convergent fort vers le centre + yeux étrécis
     id: 'colere',
-    gaze: { yaw: 4, pitch: -4, roll: 0 },
-    split: 21,
-    eyes: pair(0.44, 0.44, 38)
+    gaze: { yaw: 4, pitch: -2, roll: 0 },
+    split: 23,
+    eyes: pair(0.44, 0.58, 42)
   },
   {
     // l'inverse : les hauts divergent, et le regard tombe
     id: 'triste',
-    gaze: { yaw: 3, pitch: -8, roll: 0 },
-    split: 22,
-    eyes: pair(0.38, 0.5, -28)
+    gaze: { yaw: 3, pitch: -4, roll: 0 },
+    split: 23,
+    eyes: pair(0.44, 0.68, -28)
   },
   {
     id: 'effraye',
@@ -119,8 +119,8 @@ export const EXPRESSIONS: BotExpression[] = [
     // un œil franchement plus fermé que l'autre
     id: 'mefiant',
     gaze: { yaw: 10, pitch: 2, roll: 0 },
-    split: 22,
-    eyes: [eye(0.36, 0.52), eye(0.4, 0.2)]
+    split: 23,
+    eyes: [eye(0.44, 0.58, 0, 0.75), eye(0.44, 0.58, 0, 0.5)]
   },
   {
     // asymétrique sur les deux axes : tailles ET inclinaisons dépareillées.
@@ -128,8 +128,8 @@ export const EXPRESSIONS: BotExpression[] = [
     // de 1 il serait rond, et son inclinaison ne se verrait pas.
     id: 'confus',
     gaze: { yaw: -8, pitch: 1, roll: 7 },
-    split: 22,
-    eyes: [eye(0.42, 0.62), eye(0.32, 0.44)]
+    split: 23,
+    eyes: [eye(0.46, 0.62), eye(0.42, 0.5)]
   },
   {
     // la tête penche : c'est le roulis qui porte la curiosité
@@ -148,22 +148,22 @@ export const EXPRESSIONS: BotExpression[] = [
     id: 'timide',
     gaze: { yaw: -13, pitch: -6, roll: -5 },
     split: 23,
-    eyes: pair(0.3, 0.4)
+    eyes: pair(0.4, 0.5)
   },
   {
     // fentes horizontales et regard qui part sur le côté
     id: 'blase',
     gaze: { yaw: -12, pitch: 0, roll: 0 },
-    split: 22,
-    eyes: pair(0.42, 0.22)
+    split: 23,
+    eyes: pair(0.44, 0.58, 0, 0.5)
   },
   {
     // paupières à moitié tombées : on passe par `open`, donc l'écrasement
     // vertical à l'écran, le même mécanisme que le clignement
     id: 'somnolent',
     gaze: { yaw: 6, pitch: -6, roll: 0 },
-    split: 22,
-    eyes: pair(0.38, 0.5, 0, 0.42)
+    split: 23,
+    eyes: pair(0.44, 0.58, 0, 0.5)
   }
 ]
 

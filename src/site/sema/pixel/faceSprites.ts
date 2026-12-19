@@ -8,17 +8,20 @@ export type Ink = 'eye' | 'iris' | 'glint' | 'mouth' | 'inside' | 'tongue' | 'bl
 export type InkCell = [x: number, y: number, ink: Ink]
 
 /**
- * An open eye, `w` by `h`, with round corners. `slope` tips its top edge (rows a column; positive falls to the right), for
- * anger and sadness. `shut` is how many rows the lid has come down: the lid is a straight edge and the foot never moves.
+ * An open eye, `w` by `h`, with round corners: the same round eye in every mood. The lid does the acting. `shut` is how
+ * many rows it has come down, and `slope` how many rows lower it ends on one side (positive: on the right), for anger and
+ * sadness. A lid is drawn as a lash line that reaches one pixel past the eye on its `flick` side (-1 left, 1 right). The
+ * foot never moves, and no lid leaves a spike at a corner.
  */
-export function eyeSprite(w: number, h: number, slope = 0, shut = 0): Cell[] {
+export function eyeSprite(w: number, h: number, slope = 0, shut = 0, flick = 0): Cell[] {
   const round = Math.min(w, h) >= 7 ? 2 : w >= 4 && h >= 3 ? 1 : 0, out: Cell[] = []
-  const low = w >= 4 && h <= 4 && !slope && !shut
-  for (let x = 0; x < w; x++) {
-    const side = Math.min(x, w - 1 - x), corner = Math.max(0, round - side)
-    const lid = slope ? Math.min(h - 3, Math.round(Math.abs(slope) * (slope > 0 ? x : w - 1 - x) - .25)) : low ? 0 : corner
-    for (let y = Math.max(lid, shut); y < h - corner; y++) out.push([x, y])
+  const top = (x: number) => {
+    const corner = Math.max(0, round - Math.min(x, w - 1 - x)), along = (slope > 0 ? x : w - 1 - x) / (w - 1)
+    const lid = shut + Math.round(Math.abs(slope) * along)
+    return Math.min(h - 3, shut ? lid : Math.max(corner, lid))
   }
+  for (let x = 0; x < w; x++) for (let y = top(x); y < h - Math.max(0, round - Math.min(x, w - 1 - x)); y++) out.push([x, y])
+  if (flick) out.push([flick > 0 ? w : -1, top(flick > 0 ? w - 1 : 0)])
   return out
 }
 
@@ -45,7 +48,7 @@ export function closedMouth(w: number, rise: number, step = false): Cell[] {
 export function openMouth(w: number, h: number, smiling: boolean): Cell[] {
   const out: Cell[] = []
   for (let x = 0; x < w; x++) {
-    const side = Math.min(x, w - 1 - x), top = smiling || side || h < 3 ? 0 : 1
+    const side = Math.min(x, w - 1 - x), top = smiling || side || h < 4 ? 0 : 1
     const foot = smiling ? (side === 0 ? Math.floor(h / 2) : side === 1 && w >= 6 && h >= 4 ? 1 : 0) : top
     for (let y = top; y < h - foot; y++) out.push([x, y])
   }
@@ -60,21 +63,30 @@ function insideOf(cells: readonly Cell[]) {
 }
 
 /**
- * Colours a pair of open eyes: dark all round, one shine upper left toward the light, a violet iris at the foot. Both go
- * only where dark wraps them, and the pair shines together or not at all. There is never a second shine (owner, N112).
+ * Colours a pair of open eyes: dark all round, one shine toward the light, a violet iris at the foot. Both go only where
+ * dark wraps them. The shine is the highest spot, then the furthest left, that lies inside BOTH eyes measured from
+ * under their own lids, so two eyes always shine alike however their lids tip or how far each one is open. There is never a second shine (owner, N112).
  */
 export function inkEyes(eyes: readonly Cell[][]): InkCell[][] {
-  const inked = eyes.map(cells => {
-    const inside = insideOf(cells), xs = cells.map(c => c[0]), ys = cells.map(c => c[1]), foot = Math.max(...ys)
-    const w = Math.max(...xs) - Math.min(...xs) + 1, h = foot - Math.min(...ys) + 1, size = w >= 5 && h >= 7 ? 2 : 1
-    const shine = [...cells].sort((p, q) => p[1] - q[1] || p[0] - q[0])
-      .find(([x, y]) => inside(x, y) && inside(x + size - 1, y) && inside(x, y + size - 1) && inside(x + size - 1, y + size - 1))
-    const lit = ([x, y]: Cell) => !!shine && x >= shine[0] && x < shine[0] + size && y >= shine[1] && y < shine[1] + size
-    const glow = w >= 4 && h >= 6 ? foot - (h >= 10 ? 2 : 1) : Infinity
-    return { shine: !!shine, cells, ink: (c: Cell, shining: boolean): Ink => shining && lit(c) ? 'glint' : c[1] >= glow && inside(c[0], c[1]) ? 'iris' : 'eye' }
+  const boxes = eyes.map(cells => {
+    const foot = Math.max(...cells.map(c => c[1])), top = Math.min(...cells.map(c => c[1])), ground = cells.filter(c => c[1] >= foot - 1).map(c => c[0])
+    return { cells, foot, top, left: Math.min(...ground), w: Math.max(...ground) - Math.min(...ground) + 1, h: foot - top + 1, inside: insideOf(cells) }
   })
-  const shining = inked.every(eye => eye.shine)
-  return inked.map(eye => eye.cells.map((c): InkCell => [c[0], c[1], eye.ink(c, shining)]))
+  const both = (x: number, y: number) => boxes.every(b => b.inside(b.left + x, b.top + y))
+  const shortest = Math.min(...boxes.map(b => b.h)), narrowest = Math.min(...boxes.map(b => b.w))
+  let shine: { x: number; y: number; size: number } | null = null
+  for (const size of narrowest >= 5 && shortest >= 6 ? [2, 1] : [1]) {
+    for (let y = 0; y < shortest && !shine; y++) for (let x = 0; x < narrowest && !shine; x++) {
+      // A big shine stays clear of the iris; only a half-shut eye lets them touch.
+      if (size === 2 && y > shortest - 5) continue
+      if (both(x, y) && both(x + size - 1, y) && both(x, y + size - 1) && both(x + size - 1, y + size - 1)) shine = { x, y, size }
+    }
+  }
+  return boxes.map(b => b.cells.map(([x, y]): InkCell => {
+    const dx = x - b.left, dy = y - b.top, up = b.foot - y
+    if (shine && dx >= shine.x && dx < shine.x + shine.size && dy >= shine.y && dy < shine.y + shine.size) return [x, y, 'glint']
+    return [x, y, b.w >= 4 && up <= (b.h >= 10 ? 2 : 1) && b.inside(x, y) ? 'iris' : 'eye']
+  }))
 }
 
 /** Colours a mouth: dark lips, and inside an open one the dark of the mouth, with a tongue in a wide laugh. */

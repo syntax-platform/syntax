@@ -39,8 +39,8 @@ const at = <T extends Cell | InkCell>(cells: readonly T[], dx: number, dy: numbe
 export function composeFace(p: FacePose, size = 1): Face {
   const px = p.across / 2 * size, whole = (v: number, least: number) => Math.max(least, Math.round(v * px))
   const [l, r] = p.eyes.map(eye => {
-    const w = whole(eye.w * p.scaleX, 3), slope = Math.abs(eye.tilt) < 15 ? 0 : clamp(Math.tan(eye.tilt * Math.PI / 180), -.5, .5)
-    return { w, slope, shut: eye.shut, h: Math.max(whole(eye.h * p.scaleY, 3), slope ? w : 3) }
+    const w = whole(eye.w * p.scaleX, 3), slope = clamp(Math.round(eye.tilt / 14), -3, 3)
+    return { w, slope, shut: eye.shut, h: whole(eye.h * p.scaleY, 3) }
   }) as [EyeBox, EyeBox]
   type EyeBox = { w: number; h: number; slope: number; shut: number }
 
@@ -52,14 +52,19 @@ export function composeFace(p: FacePose, size = 1): Face {
   const foot = Math.max(...boxes.map(b => b.y + b.h))
 
   const open: Cell[][] = [], lashes: InkCell[][] = []
+  // How many rows a lid is down; half shut leaves the bigger half. Eyes that are both closing close together, whatever their sizes.
+  const down = (b: EyeBox) => Math.ceil(b.h * b.shut - .5), closes = (b: EyeBox) => b.shut > .5 && b.h - down(b) < 3
+  const together = boxes.every(b => b.shut > .5) && boxes.some(closes)
+  // Lashes come as a pair: in toward the nose when both lids frown, out when both lids are down or droop, else none.
+  const frowns = boxes.map((b, i) => (i ? -b.slope : b.slope) > 0), lidded = boxes.every(b => (b.slope !== 0 || down(b) > 0))
+  const lash = !lidded ? 0 : frowns[0] && frowns[1] ? (gap >= 3 ? -1 : 0) : frowns[0] || frowns[1] ? 0 : 1
   boxes.forEach((b, i) => {
-    const down = Math.round(b.h * b.shut)
-    if (b.shut > .5 && b.h - down < 3) {
+    if (together || closes(b)) {
       // A lash is a little wider than its eye, stays a pixel short of the other one, and rests where the lid came down to.
-      const w = Math.min(Math.max(p.across * size >= 20 ? 5 : 3, b.w + 1), b.w + gap - 2), lash = lashSprite(w, p.happy), tall = Math.max(...lash.map(c => c[1])) + 1
+      const w = Math.min(Math.max(p.across * size >= 20 ? 5 : 3, b.w + 1), b.w + gap - 2), bow = lashSprite(w, p.happy), tall = Math.max(...bow.map(c => c[1])) + 1
       const over = i ? Math.floor((b.w - w) / 2) : Math.ceil((b.w - w) / 2)
-      lashes[i] = at(lash, b.x + over, b.y + (p.happy ? Math.floor((b.h - tall) / 2) : b.h - tall)).map(([x, y]): InkCell => [x, y, 'eye'])
-    } else open[i] = at(eyeSprite(b.w, b.h, b.slope, Math.min(down, b.h - 3)), b.x, b.y)
+      lashes[i] = at(bow, b.x + over, b.y + (p.happy ? Math.floor((b.h - tall) / 2) : b.h - tall)).map(([x, y]): InkCell => [x, y, 'eye'])
+    } else open[i] = at(eyeSprite(b.w, b.h, b.slope, Math.min(down(b), b.h - 3), i ? lash : -lash), b.x, b.y)
   })
   const inked = inkEyes(open.filter(Boolean)), eyes = boxes.map((_, i) => lashes[i] ?? inked.shift()!)
 
