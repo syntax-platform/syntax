@@ -6,7 +6,7 @@ import type { SceneId } from '../../../src/site/pixelCards/scenes'
 
 const COURSES = fileURLToPath(new URL('../../../courses', import.meta.url))
 
-export interface ShippedCourse {
+interface ShippedCourse {
   id: string
   hue: CourseCoverHue
   scene: SceneId
