@@ -16,7 +16,7 @@ function dragFrames(size: number, variant: PixelSemaVariant, shape: string, mood
   const face = variant === 'face'
   const stage = face ? size : Math.round(size * 1.28)
   const scale = face ? Math.max(16, size - 4) * 0.43 / RAYON_BOULE : stage / 456
-  const view: View = { ox: face ? size / 2 : DEMI_VIEWBOX * scale, oy: face ? size / 2 : 130 * scale, scale, px: chooseArtPixelSize(stage), dpr: 2, left: 0, top: 0 }
+  const view: View = { ox: face ? size / 2 : DEMI_VIEWBOX * scale, oy: face ? size / 2 : 130 * scale, scale, px: chooseArtPixelSize(2 * RAYON_BOULE * scale, 2), dpr: 2, left: 0, top: 0 }
   const mag = Math.hypot(dx, dy), amount = face ? Math.min(0.12, mag * 0.01) : Math.min(0.24, mag * 0.0044)
   const engine = new BotEngine(RAYON_BOULE)
   engine.setState('idle', 0)

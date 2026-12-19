@@ -30,8 +30,9 @@ describe('the colours of an eye', () => {
     }
   })
 
-  it('leaves small eyes solid dark', () => {
-    for (const size of [[2, 6], [3, 3], [3, 4]] as [number, number][]) expect(paint(size, size).white.flat()).toEqual([])
+  it('is never empty once it is three pixels wide and tall, and solid dark at two', () => {
+    expect(paint([2, 6], [2, 6]).white.flat()).toEqual([])
+    for (const size of [[3, 4], [3, 5], [4, 3], [5, 3], [5, 4]] as [number, number][]) for (const white of paint(size, size).white) expect(white, `${size}`).toHaveLength(1)
   })
 
   it('shines in both upright eyes or in neither, and a squinted eye does not count', () => {

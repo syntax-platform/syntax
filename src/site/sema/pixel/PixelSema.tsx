@@ -135,15 +135,16 @@ function detectDark(): boolean {
   return document.documentElement.getAttribute('data-theme') === 'dark'
 }
 
+/** How many art pixels wide Sema's head is, at every size. One count means one drawing: a tiny Sema is the same character. */
+const HEAD_ART = 24
+
 /**
- * CSS pixels per art pixel, from the stage height: the #103 sizes the owner
- * prefers (chunky pixels on small Sema, 2 px minimum).
+ * The size of one art pixel, in CSS pixels, for a head this wide. It is always a whole number of the screen's own pixels,
+ * so the art stays crisp; where that would leave the head too coarse for its face, the head gets finer pixels instead.
  */
-export function chooseArtPixelSize(heightPx: number): number {
-  if (heightPx >= 260) return 5
-  if (heightPx >= 190) return 4
-  if (heightPx >= 135) return 3
-  return 2
+export function chooseArtPixelSize(headPx: number, dpr = 1): number {
+  const screen = headPx * dpr, px = Math.max(1, Math.round(screen / HEAD_ART))
+  return (px > 1 && screen / px < HEAD_ART * .84 ? px - 1 : px) / dpr
 }
 
 /**
@@ -241,7 +242,7 @@ export function PixelSema({
   const scale = isFace ? (faceInnerSize * FACE_FILL) / (R * widest) : stageHeight / vbHeight
   const ox = isFace ? clampedSize * 0.5 : VB * scale
   const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
-  const artPx = chooseArtPixelSize(stageHeight)
+  const artPx = chooseArtPixelSize(2 * R * scale, typeof window === 'undefined' ? 1 : Math.max(1, window.devicePixelRatio || 1))
 
   const geomRef = useRef({ stageWidth, stageHeight, scale, ox, oy, artPx, left: 0, top: 0 })
   geomRef.current.stageWidth = stageWidth

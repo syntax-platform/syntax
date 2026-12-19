@@ -6,8 +6,8 @@ const m = (width: number, curve: number, open = 0, skew = 0): MouthShape => ({ w
 /** Angles on the head sphere, in radians. A positive curve smiles. */
 export const MOUTHS: Record<string, MouthShape> = {
   neutral: m(.235, .115), attentive: m(.13, .05), happy: m(.23, .09, .3), laughing: m(.28, .08, .46),
-  excited: m(.22, .08, .36), proud: m(.2, .1), curious: m(.1, .06), surprised: m(.14, 0, .36),
-  confused: m(.13, -.045, 0, .028), suspicious: m(.15, 0, 0, .025), shy: m(.12, .06), sleepy: m(.1, 0),
+  excited: m(.22, .08, .36), proud: m(.2, .1), curious: m(.13, .06), surprised: m(.14, 0, .36),
+  confused: m(.15, 0, 0, .04), suspicious: m(.15, 0), shy: m(.12, .06), sleepy: m(.12, 0),
   unimpressed: m(.15, -.012), sad: m(.16, -.075), angry: m(.17, -.065), scared: m(.17, -.06),
   // Only reached by touching Sema.
   yawn: m(.15, 0, .27), beam: m(.23, .09, .15), dizzy: m(.12, -.03, .1), purr: m(.17, .105), giggle: m(.24, .085, .22), strain: m(.24, -.02, .13), gasp: m(.11, 0, .21),
@@ -33,6 +33,7 @@ export class FaceRig {
   drop = new Spring(.375, 200, 24)
   dragX = new Spring(0, 150, 12)
   dragY = new Spring(0, 150, 12)
+  private met = false
 
   step(key: string, dt: number, pull: { x: number; y: number; amount: number }, squash: number, talk: number, eyeHeight: number) {
     const t = MOUTHS[key] ?? MOUTHS.neutral!
@@ -49,5 +50,8 @@ export class FaceRig {
     this.lids.step(LIDS[key] ?? 0, dt)
     this.drop.step(Math.max(.375, eyeHeight + .13), dt)
     this.arch.step(ARCH[key] ?? 0, dt)
+    // Sema appears already wearing its expression: a still Sema draws its first frame and no other.
+    if (!this.met) for (const s of [this.width, this.open, this.curve, this.skew, this.blush, this.lids, this.drop, this.arch]) { s.x = s.goal; s.v = 0 }
+    this.met = true
   }
 }

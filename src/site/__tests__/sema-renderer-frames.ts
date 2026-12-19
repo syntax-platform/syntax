@@ -28,7 +28,7 @@ export function makeSemaFrames(size: number, variant: PixelSemaVariant): { rig: 
     ox: isFace ? size / 2 : DEMI_VIEWBOX * scale,
     oy: isFace ? size / 2 : 130 * scale,
     scale,
-    px: chooseArtPixelSize(stageHeight),
+    px: chooseArtPixelSize(2 * RAYON_BOULE * scale, 2),
     dpr: 2,
     left: 0.25,
     top: 0.75,

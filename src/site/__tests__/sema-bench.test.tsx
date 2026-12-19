@@ -33,12 +33,13 @@ describe('Restored PixelSema minimum size and face avatar', () => {
     expect(faceHost.dataset.semaSize).toBe('42')
   })
 
-  it('keeps the #103 art pixel sizes (2 px minimum) and sizes canvas backing stores to devicePixelRatio', () => {
-    expect(chooseArtPixelSize(24)).toBe(2)
-    expect(chooseArtPixelSize(113)).toBe(2)
-    expect(chooseArtPixelSize(144)).toBe(3)
-    expect(chooseArtPixelSize(215)).toBe(4)
-    expect(chooseArtPixelSize(260)).toBe(5)
+  it('draws a head about 24 art pixels wide at every size, in whole screen pixels, and sizes canvas backing stores to devicePixelRatio', () => {
+    for (const dpr of [1, 2, 3]) for (let head = 24; head <= 200; head++) {
+      const px = chooseArtPixelSize(head, dpr), across = head / px
+      expect(Math.abs(px * dpr - Math.round(px * dpr))).toBeLessThan(1e-9)
+      expect(across, `${head} at ${dpr}x`).toBeGreaterThanOrEqual(20)
+      expect(across, `${head} at ${dpr}x`).toBeLessThanOrEqual(40.01)
+    }
 
     const sinks = [makeSemaCanvasSink(), makeSemaCanvasSink(), makeSemaCanvasSink()] as const
     const renderer = new LitRenderer(sinks[0].canvas, sinks[1].canvas, sinks[2].canvas)
