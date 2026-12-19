@@ -942,3 +942,20 @@ a.sx-profile-row-copy:focus-visible {
 .sx-island-header + .sx-lm {
   margin-top: 14px;
 }
+
+/* Three facts under the name: lessons, courses, days in a row. Quiet words, the numbers in ink. */
+.sx-profile-id-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin: 6px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-profile-id-facts b {
+  color: var(--sx-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

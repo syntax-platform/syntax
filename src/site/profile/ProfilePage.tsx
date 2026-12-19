@@ -531,6 +531,14 @@ function ProfileAccountPage({
           {displayName}
         </h1>
         {statusLine}
+        {/* Three facts in one quiet line under the name (mockup choice, 2026-12-19). Only once there is something to count. */}
+        {stats.lessonsFinished > 0 && (
+          <p className="sx-profile-id-facts" data-testid="profile-facts">
+            <span><b>{stats.lessonsFinished}</b> {stats.lessonsFinished === 1 ? 'Lesson' : 'Lessons'}</span>
+            <span><b>{finishedCourses.length}</b> {finishedCourses.length === 1 ? 'Course' : 'Courses'}</span>
+            <span><b>{streaks.currentStreak}</b> {streaks.currentStreak === 1 ? 'Day' : 'Days'} in a Row</span>
+          </p>
+        )}
       </div>
     </ProfileHero>
   )

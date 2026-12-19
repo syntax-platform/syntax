@@ -11,6 +11,7 @@ The owner put School and classes away and asked for the core app to be refined u
 - **Home is the Board again** (N88): Welcome, Your Progress, the lead, and Your Lessons along the bottom, fitted to the window by one unit, with Edit Home to swap or put away cards. `scripts/check-home-fits.mjs` proves it never scrolls.
 - **Community is a tab of Settings** (N89), with Open Full Window at `#/community`, opening on Featured and New. The Library shows only your lessons, with Browse All. Lessons are added only through Community; Add keeps tools and files (N92).
 - **Create's first page** asks what the lesson is about and carries it to the AI page (chosen from three mockups).
+- **Profile** shows lessons, courses and days in a row in one quiet line under the name; **Settings** General stands in two columns on a wide desk; **sign-in's** Continue is drawn as Syntax's raised key (each chosen from three mockups, reasons in the planning folder).
 - **What's New** (N90) opens once on Home after an update, and from the menu.
 - **Phones:** every sheet is the shared sheet and closes with a swipe down (checked by touch for Accolades, What's New, Create and the Library's filters). Tap targets are 44px, nothing runs off the side at 360 wide, and the dev feedback button sits beside the phone bar instead of over it. The Home no-scroll script now checks 360x740 too.
 - **Onboarding and sign-in** show a wall of Syntax's own lessons beside their words (chosen from three mockups; the reason is in the planning folder, `rebuild-2026-12-18/mockup-choices.md`).

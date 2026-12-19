@@ -22,7 +22,7 @@ export function SemaSettings({
   onChange: (patch: Partial<SitePrefs>, what: string) => void
 }) {
   return (
-    <Section title="Sema" testId="settings-sema-section">
+    <Section title="Sema" className="sx-set-card-sema" testId="settings-sema-section">
       <div className="sx-set-sema" data-showing={prefs.showSema || undefined}>
         {prefs.showSema && (
           <div className="sx-set-sema-stage" data-testid="settings-sema-preview">
