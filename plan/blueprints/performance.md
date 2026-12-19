@@ -9,7 +9,7 @@ The owner asked for a site that loads and moves far more smoothly, above all on 
 - The Dev feedback tool (Agentation) is blocked in every run: it is never on the public site. It is blocked through the browser's own request blocking, because Playwright's request routing turns the browser cache off and makes every second visit look cold.
 - Per page: first paint, the moment the real page replaces the start-up screen, a second visit with the cache warm, bytes downloaded before the page shows and in the first 15 seconds, long tasks, the time from a tap to the next frame, canvas draws per second while the page sits still, a scroll trace, and screenshots at 1440x900 and 390x844 in light and dark with reduced motion on, compared pixel by pixel.
 - The scripts live in the planning folder (`perf-2026-12-19/`), not in the repository.
-- Wall-clock times on the shared laptop move with its load: during this work the load average went from about 5 to over 400. Before and after runs are therefore interleaved, and bytes, draws per second and pixel fingerprints, which do not depend on load, carry the weight.
+- Wall-clock times on the shared laptop move with its load: during this work the load average went from about 5 to over 400. Before and after are therefore loaded at the same moment, in pairs, and bytes, draws per second and pixel fingerprints, which do not depend on load, carry the weight.
 
 ## What the measurements found
 
@@ -40,7 +40,29 @@ While the page arrives, `loading.css` gives the page's top-level parts the arriv
 
 ## Before and after
 
-Still owed. The findings above are the "before"; the same measurements have not yet been repeated on the finished work.
+Phone, 390x844, 4x CPU, slow mobile network. Bytes and draws do not depend on the laptop's load. The times do, so the old and the new build were loaded at the same moment, in pairs, and both saw the same load (load average 30 to 100; medians of three, five for a lesson). "Shown" is when the real page replaces the start-up screen or the lesson's own wait.
+
+| | Before | After |
+|---|---|---|
+| JavaScript in the first download, compressed | 508 KB | 491 KB |
+| CSS in the first download | 47 KB | 47 KB |
+| Downloaded in the first 15 s, Home, Library or Profile | 2600 KB | 801 KB |
+| Downloaded in the first 15 s, a lesson or Settings | 2587 KB | 788 KB |
+| Home: first paint / shown / shown on a second visit | 0.33 / 4.23 / 0.87 s | 0.35 / 4.18 / 0.78 s |
+| Library | 0.25 / 4.01 / 0.69 s | 0.26 / 3.86 / 0.67 s |
+| Profile | 0.24 / 4.79 / 0.80 s | 0.24 / 4.60 / 0.73 s |
+| A lesson | 0.28 / 5.41 / 0.74 s | 0.27 / 5.33 / 0.78 s |
+| Settings | 0.28 / 4.62 / 0.85 s | 0.27 / 4.65 / 0.75 s |
+| Outlines seen on a cold visit to Profile or Settings | 2 | 1 |
+| Times Profile's first tab and the Library's first covers come in | 2 | 1 |
+| Canvas draws a second, Home at rest | 125 | 106 |
+| Drawing one boolean circuits, sorting, counting, building blocks or patterns in sound picture | 1 | 30 to 55% less |
+| Main thread busy over six fast flicks, Library / Profile | 2.07 to 2.52 / 2.22 to 2.43 s | 2.12 to 2.50 / 2.15 to 2.34 s |
+| `tsc -b` with nothing changed | 9.0 s | about 1 s |
+| `tsc -b` after editing one page | 9.0 s | about 3 s |
+| `vite build` | 19.9 s of CPU | 20.4 s of CPU |
+
+What this says plainly: the time to the first screen moved by 0 to 4%, which is within the noise, and so did scrolling and the answer to a tap. The large gains are the data a visit downloads (3.2 times less), the jumps that are gone, and the type check. The first screen will not be several times faster until less has to arrive before it: see the course files below.
 
 ## Found and left
 
