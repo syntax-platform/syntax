@@ -1104,7 +1104,7 @@
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
 
 .sx-menu-panel.sx-site-dropdown {
-  width: 372px;
+  width: 380px;
   max-width: calc(100vw - 32px);
   padding: 8px;
 }
@@ -1116,49 +1116,110 @@
   gap: 2px;
 }
 
-/* On a phone, the four places are four big tiles in a row, and Manage is one list, so no name wraps. */
-.sx-menu-sheet .sx-site-menu-pairs.is-places {
+/* The four places are four tiles in a row: a sign on its own small plate above the name. */
+.sx-site-dropdown .sx-site-menu-pairs.is-places {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  margin-inline: 12px;
-  padding-block: 2px 6px;
+  padding-bottom: 4px;
 }
 
-.sx-menu-sheet .sx-site-menu-pairs.is-places .sx-menu-item {
+.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item {
   position: relative;
   flex-direction: column;
   justify-content: center;
   gap: 8px;
-  min-height: 92px;
-  padding: 10px 4px;
-  border-radius: 18px;
+  min-height: 84px;
+  padding: 10px 4px 9px;
+  border-radius: 16px;
   background-color: var(--sx-tint-1);
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
+  transition: background-color 120ms var(--sx-ease-out);
 }
 
-.sx-menu-sheet .sx-site-menu-pairs.is-places .sx-menu-item-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
+.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.08);
+  transition: transform 160ms var(--sx-ease-out);
 }
 
-.sx-menu-sheet .sx-site-menu-pairs.is-places .sx-menu-item-label {
+.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-label {
   flex: none;
   line-height: 1.2;
 }
 
-/* Community opens its own website: its arrow sits in the tile's corner. */
-.sx-menu-sheet .sx-site-menu-pairs.is-places .sx-menu-item-hint {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+@media (hover: hover) {
+  .sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item:hover {
+    background-color: var(--sx-tint-2);
+  }
+
+  .sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item:hover .sx-menu-item-icon {
+    transform: translateY(-2px);
+  }
 }
 
-.sx-menu-sheet .sx-site-menu-pairs.is-manage {
+.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item:focus-visible {
+  background-color: var(--sx-tint-2);
+}
+
+/* Community opens its own website: its arrow sits in the tile's corner. */
+.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-hint {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+}
+
+/* A phone's sheet runs its rows to the edge; the tiles keep the sheet's margin. */
+.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places {
+  margin-inline: 12px;
+}
+
+/* What is yours to manage: one list, each sign on a small tinted plate. */
+.sx-site-dropdown .sx-site-menu-pairs.is-manage {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.sx-menu-panel.sx-site-dropdown .sx-site-menu-pairs.is-manage .sx-menu-item {
+  min-height: 42px;
+  padding: 5px 8px;
+  gap: 12px;
+}
+
+.sx-menu-panel.sx-site-dropdown .sx-site-menu-pairs.is-manage .sx-menu-item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+/* Theme, Sounds and Show Sema: the names on the left, their switches one height on the right. */
+.sx-site-menu-prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-site-menu-prefs .sx-capsule-item {
+  block-size: 32px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-site-dropdown .sx-site-menu-pairs.is-places :is(.sx-menu-item, .sx-menu-item-icon) {
+    transition: none;
+  }
 }
 
 .sx-site-menu-person b,
@@ -1204,22 +1265,8 @@
 }
 
 /* Shared 44px Switch row for Appearance inside the menu (C14, C40) */
-.sx-site-menu-modes-wrap {
-  padding: 2px 4px 6px;
-}
-
 .sx-site-menu-modes {
-  width: 100%;
-}
-
-.sx-site-menu-modes-track {
-  width: 100%;
-  min-inline-size: 0;
-}
-
-.sx-site-menu-mode {
-  flex: 1 1 0;
-  padding: 0 12px;
+  flex-shrink: 0;
 }
 
 .sx-site-menu-mode[aria-checked='true'] {
