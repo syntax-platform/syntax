@@ -84,10 +84,12 @@
 .sx-ck-capsule {
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid var(--sx-control-border);
+  /* Edges are marked important for the same reason as the main key below: Clerk takes the border away and draws a
+     shadow of its own that is all but invisible, and its rule is the more specific. */
+  border: 1px solid var(--sx-control-border) !important;
   border-radius: var(--sx-radius-pill);
   background: transparent;
-  box-shadow: none;
+  box-shadow: none !important;
   color: var(--sx-ink);
   font-size: var(--sx-text-body);
   font-weight: 500;
@@ -110,7 +112,7 @@
 @media (hover: hover) {
   .sx-ck-capsule:hover {
     background: var(--sx-tint-1);
-    border-color: var(--sx-control-border-hover);
+    border-color: var(--sx-control-border-hover) !important;
   }
 }
 
@@ -165,10 +167,10 @@
   min-height: 48px;
   padding-inline: 14px;
   /* A field must read as a field on its own, with no box around the form. */
-  border: 1px solid var(--sx-border-strong);
+  border: 1px solid var(--sx-control-border) !important;
   border-radius: var(--sx-radius-md);
   background: var(--sx-bg);
-  box-shadow: none;
+  box-shadow: none !important;
   color: var(--sx-ink);
   font-size: var(--sx-text-item);
   transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
@@ -176,20 +178,19 @@
 
 @media (hover: hover) {
   .sx-ck-input:hover {
-    border-color: var(--sx-control-border-hover);
+    border-color: var(--sx-control-border-hover) !important;
   }
 }
 
 .sx-ck-input:focus,
 .sx-ck-input:focus-visible {
-  border-color: var(--sx-accent);
+  border-color: var(--sx-accent) !important;
   outline: 2px solid var(--sx-accent);
   outline-offset: 0;
-  box-shadow: none;
 }
 
 .sx-ck-input[aria-invalid='true'] {
-  border-color: var(--sx-danger-line);
+  border-color: var(--sx-danger-line) !important;
 }
 
 .sx-ck-input[aria-invalid='true']:focus {

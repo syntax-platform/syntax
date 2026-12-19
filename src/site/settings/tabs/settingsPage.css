@@ -244,10 +244,6 @@
     gap: var(--sx-space-3);
   }
 
-  .sx-set-sema-stage {
-    height: 200px;
-  }
-
   .sx-set-more {
     width: 44px;
     height: 44px;

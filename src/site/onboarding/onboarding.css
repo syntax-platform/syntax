@@ -354,6 +354,12 @@
   place-items: center;
 }
 
+/* A lesson's own picture beside its name. */
+.sx-choice-media .sx-lib-cover {
+  width: 88px;
+  border-radius: var(--sx-radius-md);
+}
+
 .sx-choice-text {
   display: flex;
   flex: 1;

@@ -354,3 +354,11 @@ agentation-toolbar {
     scroll-behavior: auto;
   }
 }
+
+/* On a phone the button sits under a sheet (300), never over its key, and still over the phone bar (220). It is set
+   here, on the toolbar's own element, because that is what is ordered against the page; nothing inside it is. */
+@media (max-width: 768px) {
+  agentation-toolbar {
+    z-index: 290 !important;
+  }
+}
