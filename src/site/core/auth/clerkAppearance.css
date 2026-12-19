@@ -226,13 +226,14 @@
 
 .sx-ck-primary {
   /* Drawn as Syntax's raised key (ui/key): the same face, side, ink and press, so the sign-in form
-     speaks the site's one language. Only transform moves (N41). */
+     speaks the site's one language. Only transform moves (N41). Its shadow is marked
+     important: Clerk's own rule for a solid button draws a blue ring and is more specific than a class. */
   min-height: 52px;
   margin-bottom: 4px;
   border: 0;
   border-radius: 24px;
   background: var(--sx-key-face);
-  box-shadow: 0 4px 0 var(--sx-key-side);
+  box-shadow: 0 4px 0 var(--sx-key-side) !important;
   color: var(--sx-key-ink);
   font-size: var(--sx-text-body);
   font-weight: 600;
@@ -248,16 +249,16 @@
 @media (hover: hover) {
   .sx-ck-primary:hover:not(:disabled) {
     background: var(--sx-key-face-hover);
-    box-shadow: 0 4px 0 var(--sx-key-side);
+    box-shadow: 0 4px 0 var(--sx-key-side) !important;
   }
 }
 
 .sx-ck-primary:focus {
-  box-shadow: 0 4px 0 var(--sx-key-side);
+  box-shadow: 0 4px 0 var(--sx-key-side) !important;
 }
 
 .sx-ck-primary:active:not(:disabled) {
-  box-shadow: 0 0 0 var(--sx-key-side);
+  box-shadow: 0 0 0 var(--sx-key-side) !important;
   transform: translateY(4px);
 }
 
@@ -269,7 +270,7 @@
 .sx-ck-primary:disabled {
   background: var(--sx-disabled-bg);
   color: var(--sx-disabled-ink);
-  box-shadow: none;
+  box-shadow: none !important;
 }
 
 .sx-ck-quiet {
