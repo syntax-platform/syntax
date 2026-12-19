@@ -13,6 +13,7 @@ import {
   readLocalLessonActivityRecords,
 } from '../../courses'
 import { logWarn } from '../log'
+import { storedKeysOf } from '../storage/saved'
 import { clearRecentSearches } from '../../search/searchData'
 import {
   DEFAULT_COLOR_MODE,
@@ -226,22 +227,7 @@ export function clearAllLocalAccountData(): void {
   writeSoundPreference(DEFAULT_SOUND_ON)
   writeColorModePreference(DEFAULT_COLOR_MODE)
   try {
-    const keysToRemove: string[] = []
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i)
-      if (!key) continue
-      if (
-        key.startsWith('syntax.welcome') ||
-        key.startsWith('syntax.library') ||
-        key.startsWith('syntax.profile') ||
-        key.startsWith('syntax.extensions')
-      ) {
-        keysToRemove.push(key)
-      }
-    }
-    for (const key of keysToRemove) {
-      localStorage.removeItem(key)
-    }
+    for (const key of [...storedKeysOf('learning'), ...storedKeysOf('screen')]) localStorage.removeItem(key)
   } catch {
     // Ignore storage errors.
   }

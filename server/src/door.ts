@@ -1,0 +1,76 @@
+// The one door for the course server's actions (packages/course/src/actions.ts). HTTP comes in here,
+// and the MCP will too: the input is checked against the action's schema, the caller's role on the
+// course is checked, then the action's work in courses.ts runs. Nothing else decides who may do what.
+import { ACTIONS, ROLES, type ActionName, type Role } from '@syntax-platform/course/actions'
+import * as courses from './courses.ts'
+import type { Actor, Done, Fail } from './courses.ts'
+import type { Caller } from './auth.ts'
+import type { Db } from './db/index.ts'
+import { log } from './log.ts'
+
+type Answer = Record<string, unknown>
+/** An action's answer is kept apart from `ok`, because a course check's own answer has an `ok` of its own. */
+export type Result = { ok: true; answer: Answer } | Fail
+type Work = (db: Db, actor: Actor, input: Record<string, any>, role: Role | null) => Promise<Result> | Result
+
+const answer = (value: object): Result => ({ ok: true, answer: value as Answer })
+const settle = (done: Done<object>): Result => {
+  if (!done.ok) return done
+  const { ok: _ok, ...value } = done as { ok: true } & Answer
+  return answer(value)
+}
+const removed = (): Fail => ({ ok: false, status: 404, error: 'Ask the owner to put this course back from Removed.' })
+
+async function live(db: Db, courseId: string) {
+  const row = await courses.readCourse(db, courseId)
+  return row && row.removedAt === null ? row : null
+}
+
+const WORK: Record<ActionName, Work> = {
+  list_courses: async (db, actor) => answer({ courses: await courses.listCourses(db, actor.id) }),
+  read_course: async (db, _actor, { courseId }, role) => {
+    const row = await live(db, courseId)
+    if (!row) return removed()
+    return answer({ id: row.id, version: row.version, course: row.document, role, linkAccess: row.linkAccess, listed: row.listed, publishedVersion: row.publishedVersion })
+  },
+  read_outline: async (db, _actor, { courseId }) => {
+    const row = await live(db, courseId)
+    return row ? answer(courses.outlineOf(row.document, row.version)) : removed()
+  },
+  read_lesson: async (db, _actor, { courseId, lessonId }) => {
+    const row = await live(db, courseId)
+    return row ? settle(courses.lessonOf(row.document, row.version, lessonId)) : removed()
+  },
+  list_kinds: () => answer(courses.reference()),
+  check_course: (_db, _actor, { course }) => answer(courses.checkWholeCourse(course)),
+  create_course: async (db, actor, { course, requestId }) => settle(await courses.createCourse(db, actor, course, requestId)),
+  edit_course: async (db, actor, { courseId, ops, baseVersion, summary, requestId }) =>
+    settle(await courses.applyCourseOps(db, courseId, actor, ops, baseVersion, summary, requestId)),
+  undo: async (db, actor, { courseId, version, requestId }) => settle(await courses.undoChange(db, courseId, actor, version, requestId)),
+  redo: async (db, actor, { courseId, requestId }) => settle(await courses.redoChange(db, courseId, actor, requestId)),
+  undo_run: async (db, actor, { runId }) => settle(await courses.undoRun(db, actor, runId)),
+}
+
+/**
+ * Runs one action for a signed-in caller, or for nobody when the action is open to anyone.
+ * A wrong input is refused before anything is read, naming the field and what it must be.
+ */
+export async function runAction(db: Db, caller: Caller | null, actor: Actor | null, name: ActionName, input: unknown): Promise<Result> {
+  const action = ACTIONS[name]
+  const parsed = action.input.safeParse(input ?? {})
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]!
+    const field = issue.path.join('.') || 'input'
+    log('warn', 'door.bad_input', { action: name, field })
+    return { ok: false, status: 400, error: `${field}: ${issue.message}` }
+  }
+  const fields = parsed.data as Record<string, unknown>
+  if (action.gate !== 'anyone' && (!caller || !actor)) return { ok: false, status: 403, error: 'Sign in to do this.' }
+  let role: Role | null = null
+  if ((ROLES as readonly string[]).includes(action.gate)) {
+    const allowed = await courses.requireRole(db, String(fields.courseId), caller!.userId, action.gate as Role)
+    if (!allowed.ok) return allowed
+    role = allowed.role
+  }
+  return WORK[name](db, actor!, fields, role)
+}

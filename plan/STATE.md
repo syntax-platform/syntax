@@ -2,6 +2,10 @@
 
 Last updated 2026-12-19. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
 
+## Alongside (2026-12-19): one data layer, ready for the MCP (N101)
+
+On `arch/data-layer`, for the orchestrator to merge. Every key saved in the browser is named once (`src/site/core/storage/saved.ts`); the course server's actions are written once (`packages/course/src/actions.ts`) and run through one door (`server/src/door.ts`) with a code on every refusal; the website has one client for the server (`src/site/core/server.ts`); the starter course is a course file. The board is [arch/BOARD.md](arch/BOARD.md), the hosting advice [arch/HOSTING.md](arch/HOSTING.md) (Railway and Neon; the owner ruled out Fly.io). Next: an independent council once Gemini Neon has quota, then hosting, then progress on the server.
+
 ## Now (2026-12-19): the core app, with School put away (N87)
 
 The owner put School and classes away and asked for the core app to be refined until it is excellent: Home, the Library, Community, Profile, Settings, the Create pop-up, sign-in and onboarding. The work is on `feat/core-app` (made from `feat/v3-layout`), served on the owner's home network on port 5192.

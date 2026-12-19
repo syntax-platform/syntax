@@ -8,6 +8,11 @@ const FILES = import.meta.glob('../../../courses/*.syntax', { query: '?raw', imp
   string,
   string
 >
+// Starter courses are offered in onboarding and on a friend's link, not in the Library by themselves.
+const STARTER_FILES = import.meta.glob('../../../courses/starters/*.syntax', { query: '?raw', import: 'default', eager: true }) as Record<
+  string,
+  string
+>
 
 /** Reads one course file. Returns the checked course, or the problems in plain words. */
 export function readCourseText(text: string): { ok: true; course: CourseDoc } | { ok: false; problems: string[] } {
@@ -22,13 +27,10 @@ export function readCourseText(text: string): { ok: true; course: CourseDoc } | 
   return { ok: true, course: result.course }
 }
 
-let cache: Map<string, CourseDoc> | null = null
-
-/** Every course file that passes the checker, by course id. */
-export function realCourses(): Map<string, CourseDoc> {
-  if (cache) return cache
-  cache = new Map()
-  for (const [path, text] of Object.entries(FILES)) {
+/** Every course file that passes the checker, by course id. A refused file is left out and logged. */
+function readFiles(files: Record<string, string>): Map<string, CourseDoc> {
+  const found = new Map<string, CourseDoc>()
+  for (const [path, text] of Object.entries(files)) {
     const read = readCourseText(text)
     if (!read.ok) {
       logWarn('courses', 'courses.file_refused', 'A course file was left out because the checker refused it.', {
@@ -37,7 +39,20 @@ export function realCourses(): Map<string, CourseDoc> {
       })
       continue
     }
-    cache.set(read.course.id, read.course)
+    found.set(read.course.id, read.course)
   }
-  return cache
+  return found
+}
+
+let cache: Map<string, CourseDoc> | null = null
+let starters: Map<string, CourseDoc> | null = null
+
+/** Syntax's own courses, by course id. */
+export function realCourses(): Map<string, CourseDoc> {
+  return (cache ??= readFiles(FILES))
+}
+
+/** Syntax's starter courses (`courses/starters/`), by course id. */
+export function starterCourses(): Map<string, CourseDoc> {
+  return (starters ??= readFiles(STARTER_FILES))
 }

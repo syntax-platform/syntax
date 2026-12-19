@@ -52,6 +52,8 @@ The website's approval screen is not part of this PR (the website is being reorg
 
 ## HTTP
 
+The actions an AI and the website use (list, read, outline, lesson, kinds, check, create, edit, undo, redo, undo a run) are written once in `packages/course/src/actions.ts` and run through one door, `src/door.ts`, which checks the input and the caller's role before the work in `src/courses.ts`. The MCP's tools will be the same actions. Every refusal is `{ code, error }`, with `problems` when the course core found some; `code` is one of `not_signed_in`, `not_allowed`, `not_found`, `bad_input`, `conflict`, `stale_version`, `id_taken`, `refused`, `too_many`, `server_error`.
+
 To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId` in the JSON body. Use 1 to 64 letters, digits, underscores or hyphens. Use a fresh id for each new action, even after another edit. A retry returns the first successful answer including the course as it was then. A rejected write leaves its id free. Create ids are unique per owner. Edits, undo and redo share ids per course. A different caller or connection gets 409 if it uses an id already taken.
 
 | Route | Role | Does |
@@ -75,7 +77,7 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 | `POST /api/courses/:id/publish` | owner, signed in on Syntax, never a connection | Checks the current course and optional `note`, creates a numbered release and lists it. Returns `{ number, publishedVersion }`. At most 20 per maker per UTC day. A 429 includes `resetAt` in milliseconds and `next`. |
 | `GET /api/courses/:id/members`, `PUT /api/courses/:id/members` | viewer, owner | `{ userId, role }`: editor, commenter, viewer, or null to remove. |
 | `POST /api/runs/:id/undo` | starter or their signed-in user | Returns `{ undone, kept }` with ids, names and a reason for each course kept. One new version per course, newest edits reversed first. New courses go to Removed. Published copies stay available. |
-| `GET /api/courses?removed=1` | owner | Drafts available to put back for 30 days. |
+| `GET /api/removed` | owner | Drafts available to put back for 30 days. |
 | `POST /api/courses/:id/restore` | signed-in owner | Put a removed course back with its history. |
 | `GET /api/courses/:id/runs` | viewer | The AI runs, newest first, for the AI Steps panel; their steps are the changes with the same run id. |
 | `PUT /api/courses/:id/runs/:runId` | editor | `{ status: running or ended, summary }`, by whoever started the run. A run also opens on its first change. |
