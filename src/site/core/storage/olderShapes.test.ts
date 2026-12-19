@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PageDoc } from '@syntax-platform/course'
 import { getSiteCourses, readHomeRecency, recordCourseProgressOpened, resetSiteExtensionsForTest } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
+import { realCourses } from '../../courses/realCourses'
 
 const pages: PageDoc[] = [
   { id: 'p1', kind: 'choose-one', input: { prompt: 'Which?', choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], answer: 'a' } },
@@ -34,6 +35,17 @@ describe('older saved shapes', () => {
     expect(course.lessons.map(lesson => lesson.id)).toEqual(['first', 'second'])
     expect(course.progress.completedLessonIds).toEqual(['first'])
     expect(course.progress.lastOpenedAt).toBe(1000)
+  })
+
+  it("reads Syntax's own course from its current file when an older build stored a frozen copy of it", () => {
+    const file = realCourses().get('sample-boolean-circuits')!
+    localStorage.setItem('syntax.site.extensions.v1', JSON.stringify([{
+      id: file.id, kind: 'course', name: 'An Older Name', subject: null, author: 'Syntax', quietLine: 'Old words.',
+      enabled: true, installedAt: 5, source: 'device', isSample: false, doc: { ...file, name: 'An Older Name' },
+    }]))
+    const course = getSiteCourses({ samples: false }).courses.find(item => item.id === file.id)!
+    expect(course.name).toBe(file.name)
+    expect(course.isSample).toBe(true)
   })
 
   it('keeps the first lesson day from a recency record that also held when each course was opened', () => {

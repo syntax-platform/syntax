@@ -18,7 +18,7 @@ import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from '
 import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
 import { isDevEmptyCoursesActive } from '../core/dev/devStateFlags'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
-import { realCourses } from './realCourses'
+import { realCourses, syntaxCourse } from './realCourses'
 
 export * from './types'
 export * from './activityStore'
@@ -69,9 +69,10 @@ function currentProgress(
 }
 
 function extensionToSiteCourse(record: SiteExtensionRecord, progressMap: ReturnType<typeof readAllCourseProgress>): SiteCourse {
-  // Syntax's own courses always read the current file, so a fix reaches people who added it earlier.
-  // Courses saved before documents were stored get one made from their names and lessons.
-  const doc = (record.isSample ? realCourses().get(record.id) : undefined) ?? record.doc ?? docFromLegacy(record)
+  // Syntax's own courses always read the current file, however they were added, so a fix reaches
+  // people who added it earlier. Courses saved before documents were stored get one made from their names and lessons.
+  const file = syntaxCourse(record.id)
+  const doc = file ?? record.doc ?? docFromLegacy(record)
   const saved = progressMap[record.id]
   const lastOpenedAt = saved?.lastOpenedAt ?? null
   return siteCourseFromDoc(doc, {
@@ -84,7 +85,7 @@ function extensionToSiteCourse(record: SiteExtensionRecord, progressMap: ReturnT
     },
     addedAt: record.installedAt,
     enabled: record.enabled,
-    isSample: record.isSample,
+    isSample: record.isSample || Boolean(file),
   })
 }
 

@@ -243,8 +243,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       name: 'Orbits Lab',
       subject: 'Physics',
       lessons: [
-        { id: 'orb-1', name: 'Kepler first law' },
-        { id: 'orb-2', name: 'Ellipses' },
+        { id: 'orb-1', name: 'Kepler first law', pages: [{ id: 'p1', kind: 'text', input: { body: 'Planets move on ellipses.' } }] },
+        { id: 'orb-2', name: 'Ellipses', pages: [{ id: 'p2', kind: 'text', input: { body: 'An ellipse has two foci.' } }] },
       ],
     })
     const file = new File([payload], 'orbits.json', { type: 'application/json' })
