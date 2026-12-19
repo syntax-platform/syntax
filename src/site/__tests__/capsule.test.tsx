@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { CapsuleControl } from '../components/capsule/CapsuleControl'
+import { CapsuleControl } from '../ui/tabs'
 
 afterEach(() => cleanup())
 

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CapsuleControl } from '../components/capsule/CapsuleControl'
+import { CapsuleControl } from '../ui/tabs'
 
 const choices = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'].map(label => ({ value: label.toLowerCase(), label }))
 
@@ -50,7 +50,7 @@ describe('capsule overflow arrows', () => {
     render(<CapsuleControl choices={choices} value="one" onChange={change} ariaLabel="Count" testId="count" />)
     const scroller = screen.getByTestId('count').querySelector('.sx-capsule-scroll') as HTMLElement
     stubScroller(scroller, { client: 200, scroll: 600 })
-    const item = screen.getByText('Four')
+    const item = screen.getByRole('button', { name: 'Four' })
     vi.spyOn(item, 'getBoundingClientRect').mockReturnValue(new DOMRect(175, 0, 60, 40))
     Object.defineProperty(item, 'offsetWidth', { value: 60 })
     fireEvent.focus(item)

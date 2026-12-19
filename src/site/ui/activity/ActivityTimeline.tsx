@@ -39,7 +39,7 @@ import {
   type ChartPeriod,
   type CourseCatalogHint,
 } from './activityModel'
-import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
+import { CapsuleControl, type CapsuleChoice } from '../tabs'
 import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
 import './activity.css'
 

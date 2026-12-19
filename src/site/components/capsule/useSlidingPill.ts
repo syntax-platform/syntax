@@ -1,4 +1,6 @@
+// Only the site menu (SiteMenu.tsx) still uses this. Every other pill is ui/tabs; delete this when the menu moves.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import './slidingPill.css'
 
 export interface SlidingPill<K extends string> {
   /** Ref callback for each choice, keyed by its value. */

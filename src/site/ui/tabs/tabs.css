@@ -1,11 +1,82 @@
 /* ==========================================================================
-   The outlined capsule with the raised pill (RULES.md rules 2 and 7)
+   Tabs: the outlined capsule with the raised pill (RULES.md rules 2 and 7)
 
-   One look for every tab row and segmented control on the site: the frame's
-   tabs, the Library's strip and the activity timeline's choices. A screen may
-   add layout of its own (a scroller, arrows, equal columns) but never a second
-   capsule look.
+   One look for every tab row and segmented control on the site. A screen may
+   add layout of its own (equal columns, a size) but never a second look.
    ========================================================================== */
+
+/* A rounded shape in three parts: a middle and two round ends. An end is as wide
+   as the roundest corner we have: half of the tallest row, 44px. Each end is
+   cut off 2px before its flat side, so its line and shadow never show there. It
+   lies 1px over the middle, so no seam shows between two pixels, but its shadow
+   stops where the middle's starts, so none of it is drawn twice. */
+.sx-plate {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.sx-plate > span {
+  position: absolute;
+  inset-block: 0;
+  box-sizing: border-box;
+  border: var(--plate-line, 0 solid transparent);
+  background-color: var(--plate-bg);
+  box-shadow: var(--plate-shadow, none);
+}
+
+.sx-plate > :nth-child(1) {
+  inset-inline: 21px;
+  border-inline: 0;
+  transform-origin: 0 50%;
+  clip-path: inset(-4px 0);
+}
+
+.sx-plate > :nth-child(2) {
+  left: 0;
+  width: 24px;
+  border-right: 0;
+  border-radius: var(--plate-radius, var(--sx-radius-pill)) 0 0 var(--plate-radius, var(--sx-radius-pill));
+  clip-path: polygon(-4px -4px, 21px -4px, 21px 0, 22px 0, 22px 100%, 21px 100%, 21px calc(100% + 4px), -4px calc(100% + 4px));
+}
+
+.sx-plate > :nth-child(3) {
+  right: 0;
+  width: 24px;
+  border-left: 0;
+  border-radius: 0 var(--plate-radius, var(--sx-radius-pill)) var(--plate-radius, var(--sx-radius-pill)) 0;
+  clip-path: polygon(28px -4px, 3px -4px, 3px 0, 2px 0, 2px 100%, 3px 100%, 3px calc(100% + 4px), 28px calc(100% + 4px));
+}
+
+/* The raised pill. Every tab has one and the active tab's shows. A tab makes no
+   layer of its own, so a pill on its way passes under every word in the row. */
+.sx-tab-pill {
+  --plate-bg: var(--sx-pill-bg);
+  --plate-shadow: var(--sx-shadow-pill);
+  opacity: 0;
+}
+
+[data-tab][data-active] > .sx-tab-pill {
+  opacity: 1;
+}
+
+/* A tab that comes and goes (usePassingTab). On its way out it has no place in
+   the row any more; it stands just past the end, where it was. */
+.sx-tab-window {
+  position: relative;
+  z-index: 1;
+  display: block;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+[data-tab][data-leaving] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 100%;
+  pointer-events: none;
+}
 
 .sx-capsule {
   position: relative;
@@ -18,13 +89,10 @@
   background-color: var(--sx-tint-1);
 }
 
-.sx-capsule:not([data-scroll='true']) {
-  overflow: hidden;
-}
-
 /* The row of choices inside a capsule that may scroll sideways. */
 .sx-capsule-track {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   min-inline-size: max-content;
@@ -33,7 +101,6 @@
 
 .sx-capsule-item {
   position: relative;
-  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -51,9 +118,7 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
+  transition: color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 .sx-capsule-item:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']) {
@@ -67,8 +132,26 @@
   }
 }
 
-.sx-capsule-item:not(:disabled):active {
+/* The word gives under the finger. The tab itself keeps still, so the pill starts and lands exactly. */
+.sx-capsule-label {
+  position: relative;
+  z-index: 1;
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-capsule-item:not(:disabled):active .sx-capsule-label {
   transform: scale(0.97);
+}
+
+/* The chosen tab's word is a little heavier, so each tab keeps the heavier
+   word's width and nothing beside it shifts when the choice changes. */
+.sx-capsule-label[data-label]::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 500;
 }
 
 .sx-capsule-item:disabled {
@@ -82,46 +165,13 @@
 
 /* How many a choice leaves, quieter than its word. */
 .sx-capsule-count {
+  position: relative;
+  z-index: 1;
+  font-weight: 400;
   margin-inline-start: 7px;
   color: var(--sx-ink-subtle);
   font-size: var(--sx-text-meta);
   font-variant-numeric: tabular-nums;
-}
-
-/* The label sits above the pill when the pill is drawn inside the item. */
-.sx-capsule-label {
-  position: relative;
-  z-index: 2;
-}
-
-/* The raised pill. Two ways to place it:
-   - measured: one pill in the track, moved by useSlidingPill;
-   - inside the active item (inset 0), moved by a shared layout animation. */
-.sx-capsule-pill {
-  position: absolute;
-  z-index: 0;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-pill-bg);
-  box-shadow: var(--sx-shadow-pill);
-  pointer-events: none;
-}
-
-.sx-capsule-pill[data-place='measured'] {
-  inset-block: 0;
-  inset-inline-start: 0;
-}
-
-.sx-capsule-pill[data-place='inside'] {
-  inset: 0;
-  z-index: 1;
-}
-
-/* The measured pill glides only after its first placement, so it never
-   slides in from the left edge when a screen opens. */
-.sx-capsule[data-ready='true'] .sx-capsule-pill[data-place='measured'] {
-  transition:
-    transform var(--sx-dur-base) var(--sx-ease-out),
-    inline-size var(--sx-dur-base) var(--sx-ease-out);
 }
 
 /* A smaller capsule for controls inside a card (the activity timeline). */
@@ -136,17 +186,6 @@
   pointer-events: none;
 }
 
-/* A capsule that scrolls sideways when its words do not fit. */
-.sx-capsule[data-scroll='true'] {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.sx-capsule[data-scroll='true']::-webkit-scrollbar {
-  display: none;
-}
-
 @media (max-width: 639px) {
   .sx-capsule-item {
     min-block-size: 44px;
@@ -156,11 +195,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-capsule-item,
-  .sx-capsule[data-ready='true'] .sx-capsule-pill[data-place='measured'] {
+  .sx-capsule-label {
     transition: none !important;
   }
 
-  .sx-capsule-item:not(:disabled):active {
+  .sx-capsule-item:not(:disabled):active .sx-capsule-label {
     transform: none;
   }
 }
@@ -267,7 +306,6 @@
 
 .sx-capsule-arrow:active > svg { transform: scale(0.86); }
 .sx-capsule-arrow:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
-.sx-capsule:not([data-ready='true']) .sx-capsule-arrow { transition: none; }
 
 @media (hover: hover) and (pointer: fine) {
   .sx-capsule-arrow:hover { background-color: var(--sx-glass-bg-hover); }

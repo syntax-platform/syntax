@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
+import { CapsuleControl, type CapsuleChoice } from '../ui/tabs'
 import {
   MIN_SEMA_SIZE,
   Sema,
