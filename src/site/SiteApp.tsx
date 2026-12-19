@@ -84,12 +84,13 @@ import { rememberReturn } from './frame/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { CreateSheetHost } from './create/CreateSheetHost'
+import { useCreateSheet } from './create/createSheetState'
 import { registerOfflineShell } from './core/offline/registerSw'
 import { PageSkeleton } from './ui/loading'
 
-// Pages off the first screen load in their own chunks and are fetched while
-// the browser is idle, so the first paint carries only Home, Library and the
-// frame. See lazyPage.ts.
+// Pages off the first screen load in their own chunks, so the first paint
+// carries only Home, Library and the frame. See lazyPage.ts. Every split page
+// is listed for the tests; pagesToPreload says which are fetched when calm.
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
 const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
 const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
@@ -110,6 +111,17 @@ const SchoolPage = lazyPage('School', () => import('./deprecated/school/SchoolPa
 const ClassPage = lazyPage('Class', () => import('./deprecated/school/ClassPage').then(mod => mod.ClassPage))
 const DevAccoladesSheet = lazyPage('Accolades', () => import('./accolades/AccoladesSheet').then(mod => mod.AccoladesSheet))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage, DevAccoladesSheet] as const
+
+/**
+ * The pages fetched in the first quiet moment: the ones a person opens next. Create is not one of
+ * them: its file holds the maths engine (about 1.8 MB compressed), so it loads when the Create
+ * pop-up opens instead (plan/blueprints/performance.md).
+ */
+function pagesToPreload() {
+  return schoolIsOn()
+    ? [ProfilePage, CourseRemakePage, SettingsPage, AddPage, SchoolPage, ClassPage]
+    : [ProfilePage, CourseRemakePage, SettingsPage, AddPage]
+}
 
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
@@ -192,7 +204,12 @@ function SiteAppInner({
   const prefsRef = useRef<SitePrefs>(prefs)
   prefsRef.current = prefs
 
-  useEffect(() => preloadWhenIdle(SPLIT_PAGES), [])
+  useEffect(() => preloadWhenIdle(pagesToPreload()), [])
+  // Create's file starts loading as its pop-up opens, so it is there by the time a choice is made.
+  const createRequest = useCreateSheet()
+  useEffect(() => {
+    if (createRequest) void CreateApp.preload()
+  }, [createRequest])
   const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
   const [searchValue, setSearchValue] = useState('')
   const [globalSearchSignal, setGlobalSearchSignal] = useState(0)
