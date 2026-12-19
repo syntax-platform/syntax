@@ -1,7 +1,7 @@
 import { CHANGES } from '../../../src/site/whatsNew/changes'
 import { APP } from './site'
 
-export interface ChangeDay {
+interface ChangeDay {
   date: string
   /** "19 December 2026" */
   label: string

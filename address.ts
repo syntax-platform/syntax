@@ -7,9 +7,9 @@
  * Moving to a new domain is this line and nothing else in the code. What else the move needs, above all carrying
  * saved progress over, is in docs/running/addresses.md.
  */
-export const ADDRESS = 'https://syntax-platform.github.io/syntax/'
+const ADDRESS = 'https://syntax-platform.github.io/syntax/'
 
-export interface Addresses {
+interface Addresses {
   /** The website: the landing page and the docs. */
   website: string
   /** The app. */
