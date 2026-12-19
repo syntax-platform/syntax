@@ -1,6 +1,5 @@
 import type { CourseDoc } from '@syntax-platform/course'
-import unitCircleText from '../../../courses/starters/unit-circle.syntax?raw'
-import { readCourseText } from './realCourses'
+import { starterCourses } from './realCourses'
 import { installSiteExtension, officialCourses, readInstalledExtensions, siteCourseFromDoc, type SiteCourse } from '.'
 import { logInfo } from '../core/log'
 import { markHasHadCourse } from '../welcome/hadCourse'
@@ -10,12 +9,12 @@ import { markHasHadCourse } from '../welcome/hadCourse'
  * course file like Syntax's others, kept apart from them so it is not offered in the Library by itself.
  * A test holds that the checker accepts it.
  */
-export const UNIT_CIRCLE_STARTER_DOC: CourseDoc = readStarter(unitCircleText)
+export const UNIT_CIRCLE_STARTER_DOC: CourseDoc = starter('sample-unit-circle')
 
-function readStarter(text: string): CourseDoc {
-  const read = readCourseText(text)
-  if (!read.ok) throw Error(`The starter course file was refused: ${read.problems[0]}`)
-  return read.course
+function starter(id: string): CourseDoc {
+  const course = starterCourses().get(id)
+  if (!course) throw Error(`The starter course "${id}" is missing or was refused by the checker. See the log.`)
+  return course
 }
 
 export function getUnitCircleStarterCourse(): SiteCourse {

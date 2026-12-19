@@ -9,7 +9,8 @@ The Unit Circle, the starter course offered in onboarding and on a friend's link
 ## Files
 
 - `courses/starters/unit-circle.syntax`: the course, written out from the old object. The checker gives back the same course, with three fields in another order.
-- `src/site/courses/installCourse.ts`: `UNIT_CIRCLE_STARTER_DOC` is read from the file with `readCourseText` (`realCourses.ts`). A refused file throws when the module loads, with the checker's first problem: it is our own file, and the test below stops a broken one before it ships.
+- `src/site/courses/realCourses.ts`: `starterCourses()` reads `courses/starters/*.syntax` the way `realCourses()` reads `courses/*.syntax` (one `readFiles`, a refused file left out and logged), so no file in `src/site/` imports from outside it (`clean-slate.test.tsx`).
+- `src/site/courses/installCourse.ts`: `UNIT_CIRCLE_STARTER_DOC` is `starterCourses().get('sample-unit-circle')`. A missing or refused file throws when the module loads: it is our own file, and the test below stops a broken one before it ships.
 - `src/site/courses/starterFile.test.ts`: the file passes, its id and lesson ids are the ones progress was saved against, and the site course is made from it.
 
 ## Saved progress
