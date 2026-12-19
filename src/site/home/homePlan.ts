@@ -1,4 +1,4 @@
-import { isCourseFinished, isCourseInProgress, type HomeCourseItem } from './homeData'
+import { isCourseInProgress, type HomeCourseItem } from './homeData'
 import { dueSoonList, isDayOne, pickNextUp, type HomeAssignment } from './homeSchool'
 
 /*
@@ -32,10 +32,8 @@ export function planHome(input: {
   /** The work your classes set; empty when you are on your own. */
   assignments: readonly HomeAssignment[]
   offline: boolean
-  /** The course picked from the course picker, if any. */
-  chosenId?: string | null
 }): HomePlan {
-  const { installed, assignments, offline, chosenId } = input
+  const { installed, assignments, offline } = input
   const usable = (course: HomeCourseItem) => !(offline && course.needsConnection)
   // Right after joining a class. On your own, lessons that were never opened may be a second device.
   const firstVisit = assignments.length > 0 && isDayOne(assignments, installed)
@@ -55,12 +53,9 @@ export function planHome(input: {
     ).values(),
   ]
 
-  const chosen = courses.find(course => course.id === chosenId && !isCourseFinished(course))
-  const ready = chosen ? null : pickNextUp({ assignments, installed, usable })
-  const pick = chosen
-    ? { course: chosen, assignment: assignments.find(a => a.course.id === chosen.id) ?? null }
-    : (ready ?? pickNextUp({ assignments, installed }))
-  const lead = pick && { course: pick.course, assignment: pick.assignment, unavailable: chosen ? !usable(chosen) : !ready }
+  const ready = pickNextUp({ assignments, installed, usable })
+  const pick = ready ?? pickNextUp({ assignments, installed })
+  const lead = pick && { course: pick.course, assignment: pick.assignment, unavailable: !ready }
 
   const due = dueSoonList(assignments, pick?.course.id ?? null).slice(0, DUE_ROWS)
 

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { readHomeRecency, toLocalDayKey, useSiteCourses, type SiteCourse } from '../courses'
-import { logInfo, logWarn } from '../core/log'
+import { logWarn } from '../core/log'
 import { getAllJoinedActiveClasses, getJoinedSchools, useStudentState } from '../v3/studentStore'
 import { cleanDisplayWords, readInstalledHomeCourses, siteCourseToHomeItem, type HomeCourseItem } from './homeData'
 import { planHome, type HomePlan } from './homePlan'
@@ -25,7 +25,6 @@ export interface HomeStateFixture {
 
 const LOAD_TIMEOUT_MS = 8000
 /** The course picked from the course picker, for this visit. */
-const CHOSEN_KEY = 'syntax.home.chosen-course.v1'
 
 export interface HomeView {
   status: 'loading' | 'failed' | HomePlan['state']
@@ -38,7 +37,6 @@ export interface HomeView {
   pausedSchool: ReturnType<typeof getJoinedSchools>[number] | null
   installed: HomeCourseItem[]
   /** Shows another course on Home, from the course picker. Kept for the visit. */
-  choose: (courseId: string) => void
   /** Lessons anyone can add that are not on this device. */
   lessonsToAdd: SiteCourse[]
   /** A short line under the greeting, when there is something to say. */
@@ -75,24 +73,12 @@ export function useHome({
 
   const school = fixture || student.mode !== 'school' ? null : (getJoinedSchools(student)[0] ?? null)
 
-  const [chosenId, setChosenId] = useState(() => (fixture ? null : readChosen()))
-  const choose = useCallback((courseId: string) => {
-    setChosenId(courseId)
-    if (fixture) return
-    try {
-      sessionStorage.setItem(CHOSEN_KEY, courseId)
-    } catch {
-      logWarn('home', 'home.choice_not_kept', 'The chosen course could not be kept for this visit.', { courseId })
-    }
-    logInfo('home', 'home.course_chosen', 'Home now shows another course.', { courseId })
-  }, [fixture])
-
   const plan = useMemo(() => {
     const byId = new Map(available.map(course => [course.id, siteCourseToHomeItem(course, false)]))
     for (const course of installed) byId.set(course.id, course)
     const assignments = school ? collectAssignments(getAllJoinedActiveClasses(student), byId) : []
-    return planHome({ installed, assignments, offline, chosenId })
-  }, [available, installed, school, student, offline, chosenId])
+    return planHome({ installed, assignments, offline })
+  }, [available, installed, school, student, offline])
 
   const failed = loading === 'timed-out' || (Boolean(fixture?.loadError) && !retried)
 
@@ -104,7 +90,6 @@ export function useHome({
     mode: school ? 'school' : 'solo',
     pausedSchool: fixture || school ? null : (getJoinedSchools(student)[0] ?? null),
     installed,
-    choose,
     lessonsToAdd,
     note: readNote(fixture, signedIn),
     retry: () => setTries(count => count + 1),
@@ -118,14 +103,6 @@ function readNote(fixture: HomeStateFixture | undefined, signedIn: boolean): str
   if (!signedIn && startedToday) return 'Your progress is saved on this device.'
   if (signedIn && fixture?.noLessonsStartedOnDevice) return 'Progress is kept on each device, so this one starts fresh.'
   return null
-}
-
-function readChosen(): string | null {
-  try {
-    return sessionStorage.getItem(CHOSEN_KEY)
-  } catch {
-    return null
-  }
 }
 
 function useOnline(): boolean {

@@ -103,10 +103,8 @@ describe('Home lead and course navigation', () => {
     fireEvent.click(lead)
     expect(onNavigate).toHaveBeenCalledWith('/course/sample-boolean-circuits/lesson/is-one-enough')
 
-    // The course picker at the top right puts another course on Home.
-    fireEvent.click(screen.getByTestId('home-course-switch'))
-    fireEvent.click(screen.getByTestId('home-course-sample-patterns-in-sound'))
-    expect(screen.getByTestId('home-lead-meta').textContent).toBe('Patterns in Sound')
+    // Nothing sits at the top right of Home: the lesson is changed from Your Lessons, not a picker (owner, 2026-12-19).
+    expect(screen.queryByTestId('home-course-switch')).toBeNull()
   })
 
   it('opens the real lesson route inside SiteApp when pressing the lead', () => {
@@ -263,11 +261,9 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    // Home shows no shelves; every course you have is one press away in the course picker.
+    // One row of four other lessons, and See All for the rest.
     expect(screen.queryByTestId('home-yours')).toBeNull()
-    fireEvent.click(screen.getByTestId('home-course-switch'))
-    expect(screen.getAllByRole('menuitemradio')).toHaveLength(inProgress.length + notStarted.length)
-    expect(screen.getByTestId('home-course-find-more')).toBeTruthy()
+    expect(screen.getByTestId('home-more').querySelectorAll('.sx-home-more-item')).toHaveLength(4)
     expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 
@@ -291,7 +287,6 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByText('Revisit any finished lesson anytime, or add a new one.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add a Lesson' })).toBeTruthy()
     expect(screen.queryByTestId('home-lead')).toBeNull()
-    expect(screen.getByTestId('home-course-switch')).toBeTruthy()
   })
 
   it('renders empty Library state', () => {

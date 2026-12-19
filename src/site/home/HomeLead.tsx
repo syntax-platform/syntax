@@ -14,7 +14,13 @@ import './homeLead.css'
  * Next Up: the one thing to do now, and the one raised thing on Home. The whole tile is the way in, so it has
  * no button on it (owner, 2026-12-13).
  */
-export function HomeLead({ lead, onOpen, onRetry }: { lead: HomeLeadPlan; onOpen: () => void; onRetry: () => void }) {
+export function HomeLead({ lead, eyebrow = 'Next Up', onOpen, onRetry }: {
+  lead: HomeLeadPlan
+  /** "Next Up" for a lesson you have; "Start Here" for a new account's first one. */
+  eyebrow?: string
+  onOpen: () => void
+  onRetry: () => void
+}) {
   const { course, assignment, unavailable } = lead
   const failed = Boolean(course.loadFailed)
   const verb = failed ? 'Try Again' : isCourseInProgress(course) ? 'Continue' : 'Start'
@@ -70,7 +76,7 @@ export function HomeLead({ lead, onOpen, onRetry }: { lead: HomeLeadPlan; onOpen
 
       <span className="sx-home-lead-words">
         <span className="sx-home-lead-top">
-          <span data-testid="home-next-up">Next Up</span>
+          <span data-testid="home-next-up">{eyebrow}</span>
           {due && !failed && <span className="sx-home-lead-due" data-testid="home-lead-due">{due}</span>}
         </span>
         <span className="sx-home-lead-stage">

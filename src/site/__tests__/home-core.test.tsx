@@ -60,19 +60,18 @@ describe('Home, the core app (School put away)', () => {
     expect(document.querySelector('.sx-page.sx-home.is-fit')).toBeTruthy()
   })
 
-  it('a new account picks its first lessons right on Home, and Add puts them in the Library', () => {
-    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} fixture={{ firstName: 'Ada', signedIn: true, courses: [] }} />)
+  it('a new account sees the same Home filled in: Start Here, and more to start with; pressing one adds and opens it', () => {
+    const onNavigate = vi.fn()
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={onNavigate} showSema={false} fixture={{ firstName: 'Ada', signedIn: true, courses: [] }} />)
     expect(screen.queryByTestId('home-first-step-join')).toBeNull()
-    const pick = screen.getByTestId('home-pick')
-    const covers = within(pick).getAllByRole('button').filter(b => b.getAttribute('aria-pressed') !== null)
-    expect(covers.length).toBeGreaterThan(0)
-    expect(covers.length).toBeLessThanOrEqual(6)
-    const add = screen.getByTestId('home-pick-add')
-    expect(add.textContent).toBe('Pick a Lesson')
-    fireEvent.click(covers[0]!)
-    expect(add.textContent).toBe('Add 1 Lesson')
-    const id = covers[0]!.getAttribute('data-testid')!.replace('home-pick-', '')
-    fireEvent.click(add)
+    expect(screen.getByTestId('home-next-up').textContent).toBe('Start Here')
+    const more = screen.getByTestId('home-more')
+    expect(more.textContent).toContain('More to Start With')
+    expect(more.querySelectorAll('.sx-home-more-item').length).toBe(4)
+    fireEvent.click(screen.getByTestId('home-lead'))
+    const path = onNavigate.mock.calls[0]![0] as string
+    expect(path).toMatch(/^\/course\/[^/]+\/lesson\//)
+    const id = decodeURIComponent(path.split('/')[2]!)
     expect(readInstalledExtensions().map(record => record.id)).toContain(id)
   })
 

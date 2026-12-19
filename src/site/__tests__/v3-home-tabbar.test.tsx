@@ -124,12 +124,6 @@ describe('What Home shows', () => {
     expect(ids(p)).toEqual(['due', 'new', 'old', 'lead', 'later', 'mine'])
   })
 
-  it('leads with the course picked in the course picker', () => {
-    const p = plan({ installed: [going('was-in', 10), course('other')], chosenId: 'other' })
-    expect(p.lead?.course.id).toBe('other')
-    expect(plan({ installed: [going('was-in', 10)], chosenId: 'gone' }).lead?.course.id).toBe('was-in')
-  })
-
   it('on your own leads with the lesson you were in, and has nothing due', () => {
     const p = plan({ installed: [course('fresh', { installedAt: 99 }), going('was-in', 10)] })
     expect(p.lead?.course.id).toBe('was-in')
