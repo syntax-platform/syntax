@@ -1500,7 +1500,7 @@ The owner: "make sure you add somewhere like agents.md or skill that all pop ups
 
 Rejected: a rule in words alone (it was forgotten three times before this).
 
-## N94. Community is a site of its own inside Syntax, and every item has a page (owner, 2026-12-19)
+## N94. Community is a site of its own inside Syntax, and every item has a page (owner, 2026-12-19; item 1 replaced by N99)
 
 The owner: "there should be a dedicated community page ... not just like a full screen version. It's a sublink", and, on what opens when an item is pressed, "look at Modrinth". This replaces the full window and the sheets of N89.
 
@@ -1540,5 +1540,38 @@ Rejected: followers, comments and public profiles (there is no one to follow unt
 
 1. The menu is in three named groups, two rows side by side (Go To, Manage, then Appearance, Sounds and Sema). On a phone it opens on the learner's own card. The colour choice that follows the device is called Auto, as in Settings.
 2. What's New is one update at a time: its date, then short groups of points, each with a bold lead that links to the thing. See All Updates shows the older ones. This replaces the thin line and the Latest badge.
-3. The Library's progress choices (All, In Progress, Not Started, Finished) are always in view with their counts; subject and source are in one menu, and sort in another, each named for what it is set to. An empty Library shows no controls.
+3. (Replaced by N100: progress is now a question in the Filter menu, and the sections show it.) The Library's progress choices (All, In Progress, Not Started, Finished) are always in view with their counts; subject and source are in one menu, and sort in another, each named for what it is set to. An empty Library shows no controls.
 4. Create's first page no longer has a field. It reverses the mockup choice of the same day: the owner had asked for the pop-up as it was.
+
+## N98. One tab library, and the lesson tab leaves by itself (owner, 2026-12-19)
+
+The owner: tabs should be "an extremely good library to use, way less buggy", and on leaving a lesson "it shouldn't wait for you to click the X button. It should automatically just retract".
+
+1. Every row of tabs in Syntax is `src/site/ui/tabs` ([tabs.md](blueprints/tabs.md)): one pill that is never measured at rest and moves on one clock. `CapsuleControl` is a pointer to it.
+2. The lesson's tab in the bar slides shut by itself when the learner leaves the lesson. The X, the saved open lesson (`syntax.frame.open-lesson.v1`) and the phone's lesson bubble are gone.
+3. Going straight from one course to another turns the tab into the new one, and every edge case is listed in the blueprint. `scripts/check-tabs.mjs` drives them in a browser.
+
+Rejected: framer's shared layout (it measures on every change); a measured pill (it jumped on resize); CSS anchor positioning (not in every browser yet); keeping the bubble until it is closed (the owner asked for it to go by itself).
+
+## N99. Community is a website of its own, and Syntax takes lessons from it with an arrival screen (owner, 2026-12-19)
+
+The owner: "the dedicated open syntax community should be its own page ... It's not a sub UI that's hard to access. It's a separate whole page that when you click download ... it'll show like a cool animation, and it adds it to the account." This replaces N94 item 1 (`#/community` inside Syntax's bar).
+
+1. One build makes two pages: Syntax (`index.html`) and Syntax Community (`community.html`), each finding the other beside it unless a build names their addresses ([community-website.md](blueprints/community-website.md)).
+2. The website's main key is Add to Syntax. It opens Syntax in its own named tab at `#/get/lesson/<id>` (or a bundle), and Syntax adds it there, showing it drop into its place in the Library, then Start and See Your Library.
+3. Inside Syntax, Community stays as the Community tab of Settings, adding straight to the Library, with Open Community. The menu's Community opens the website. Old `#/community` addresses open the tab.
+4. The `syntax-community` repository will publish the website once the public Syntax has the arrival screen; until then Add would lead to a page the original app does not have.
+
+Rejected: the website writing to the Library itself (it works only on a shared address and the account never hears of it); keeping Community inside Syntax's bar (the owner asked for a separate page).
+
+## N100. The lesson button, and a Library that shows what you are doing (owner, 2026-12-19)
+
+The owner: the cards "are for the accolades", lessons are "3D ... buttons with pixel icons" designed "with Next Up as base"; "it looked better before" (the picture in a window, the darker floor); "the library page shows them all the same no matter if you recently did it"; it "NEEDS REALLY GOOD INTERACTION animations ... with that gray part below"; "WHY IS THERE EVEN A CONTINUE BUTTON YOU CAN JUST CLICK ON IT"; and, after looking at the references, that the layout looked bad.
+
+1. A lesson in the Library and on Community is the lesson button ([lesson-tile.md](blueprints/lesson-tile.md)): a raised key in its colour, its pixel picture in a window, the name and one line on the darker floor. The whole key is pressed; nothing inside it is another button. Collector cards are for Accolades only.
+2. Under the pointer or the keyboard the picture comes forward and the floor's line rolls up to the next lesson.
+3. The Library stands in sections (Continue, Not Started, Finished), the lessons you are doing two columns wide and first, on one set of columns edge to edge. On a phone Continue is a row you swipe along.
+4. Progress is a question in the Filter menu; the bar is one row.
+
+Rejected: collector cards in the Library; a Continue pill inside the key; the object on a wall with no window; rows of different sizes that do not line up.
+
