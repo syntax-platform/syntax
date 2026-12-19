@@ -40,6 +40,8 @@ export function makeSemaFrames(size: number, variant: PixelSemaVariant): { rig: 
     const yaw = [0, 24, -26, 12][i % 4]!
     const pitch = [0, -18, -12, 23][i % 4]!
     const engine = new BotEngine(RAYON_BOULE)
+    // As PixelSema draws it: no sub-pixel float (N119).
+    engine.float = false
     engine.setState('idle', 0)
     engine.setExpression(resolveExpression(mood), 0)
     engine.setShape(resolveShapeRadii(i === 7 ? 'squircle' : 'classic'), 0)
