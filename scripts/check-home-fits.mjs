@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:5189'
 const STATES = ['home-with-lessons', 'first-visit-home', 'new-account-empty']
-const SIZES = [[1440, 900], [1280, 720], [390, 844]]
+const SIZES = [[1440, 900], [1280, 720], [390, 844], [360, 740]]
 const THEMES = ['light', 'dark']
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })

@@ -10,7 +10,9 @@ The owner put School and classes away and asked for the core app to be refined u
 - **Onboarding** is three screens: welcome, a few lessons, the end.
 - **Home is the Board again** (N88): Welcome, Your Progress, the lead, and Your Lessons along the bottom, fitted to the window by one unit, with Edit Home to swap or put away cards. `scripts/check-home-fits.mjs` proves it never scrolls.
 - **Community is a tab of Settings** (N89), with Open Full Window at `#/community`. The Library shows only your lessons, with Browse All.
-- **Next, in order:** What's New, phones, every core screen refined, then the code base.
+- **What's New** (N90) opens once on Home after an update, and from the menu.
+- **Phones:** every sheet is the shared sheet and closes with a swipe down (checked by touch for Accolades, What's New, Create and the Library's filters). Tap targets are 44px, nothing runs off the side at 360 wide, and the dev feedback button sits beside the phone bar instead of over it. The Home no-scroll script now checks 360x740 too.
+- **Next, in order:** every core screen refined, then the code base.
 
 ## Now (2026-12-13, late evening): the owner's new order
 

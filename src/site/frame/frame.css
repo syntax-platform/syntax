@@ -75,10 +75,10 @@
   }
 }
 
-/* The mark's press area is 40px high on the phone (rule 6). */
+/* The mark's press area is 44px high on the phone, the least a finger can be sure of. */
 @media (max-width: 639px) {
   .sx-mark {
-    min-height: 40px;
+    min-height: 44px;
     align-items: center;
   }
 
@@ -943,6 +943,12 @@
     pointer-events: none;
   }
 
+  /* Dev, Beta and local builds: the feedback button sits beside the bar, never over a tab or a page. */
+  .sx-site-root[data-dev-tools='true'] ~ .sx-phone-bottom-dock .sx-phone-bottom-row,
+  .sx-site-root[data-dev-tools='true'] .sx-phone-bottom-row {
+    margin-right: calc(var(--sx-gutter) + 56px);
+  }
+
   .sx-phone-bottom-bar {
     position: relative;
     flex: 1;
@@ -1530,10 +1536,11 @@
     padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
   }
 
+  /* 44, the least a finger can be sure of hitting. */
   .sx-phone-profile-btn {
     flex: none;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 
   .sx-phone-profile-btn[data-active] {
