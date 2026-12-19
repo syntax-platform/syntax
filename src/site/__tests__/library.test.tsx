@@ -140,7 +140,11 @@ describe('Library: one page of covers, filters behind one button, Yours and Comm
   it('Community, in Settings, searches as you type, narrows by subject chip, and adds a lesson from its sheet', () => {
     render(<CommunityBrowser onNavigate={vi.fn()} samples={false} />)
     const browser = screen.getByTestId('community-browser')
+    // Browsing opens on Featured and New; choosing anything shows only the results.
+    expect(within(browser).getByTestId('community-featured-sample-boolean-circuits')).toBeTruthy()
+    expect(within(browser).getByTestId('library-community-new').textContent).toContain('Added 18 December')
     fireEvent.click(within(browser).getByTestId('community-subject-Math'))
+    expect(within(browser).queryByTestId('library-community-featured')).toBeNull()
     expect(within(browser).getByTestId('community-subject-Math').getAttribute('aria-pressed')).toBe('true')
     expect(within(browser).queryByTestId('community-lesson-sample-boolean-circuits')).toBeNull()
     fireEvent.click(within(browser).getByTestId('community-subject-all'))

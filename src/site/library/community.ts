@@ -2,6 +2,7 @@ import { officialCourses, type SiteCourse } from '../courses'
 import { getDemoTeacher } from '../student/demoData'
 import { getUnitCircleStarterCourse } from '../courses/installCourse'
 import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
+import { FEATURED_IDS, NEW_ARRIVALS } from './communityShelves'
 import type { FilterGroup } from './FilterGroups'
 import { siteCourseToLibraryCourse } from './libraryData'
 import { getAvailableSubjects, matchesSearch, normalizeSearchText, type LibraryCourse } from './libraryModel'
@@ -52,7 +53,7 @@ export interface CommunityChoice {
   maker: string | null
 }
 
-/** Community, as Modrinth's discover pages arrange it: filters at the side, then sections of things to add. */
+/** Community: Featured and New when browsing, then bundles and lessons, narrowed by search, subject and maker. */
 export function arrangeCommunity(input: {
   lessons: readonly CommunityLesson[]
   inLibrary: ReadonlySet<string>
@@ -109,8 +110,21 @@ export function arrangeCommunity(input: {
     },
   ]
 
+  // Featured and New only open the page: once anything is searched or chosen, the results are the page.
+  const browsing = !words && !subject && !maker
+  const byId = new Map(lessons.map(lesson => [lesson.course.id, lesson]))
+  const featured = browsing ? FEATURED_IDS.flatMap(id => byId.get(id) ?? []) : []
+  const newest = browsing
+    ? NEW_ARRIVALS.flatMap(({ id, date }) => {
+        const lesson = byId.get(id)
+        return lesson ? [{ lesson, date }] : []
+      })
+    : []
+
   return {
     groups,
+    featured,
+    newest,
     filterCount: [subject, maker].filter(Boolean).length,
     bundles,
     newToYou: found.filter(lesson => !inLibrary.has(lesson.course.id)),
