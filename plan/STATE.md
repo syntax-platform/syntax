@@ -9,7 +9,8 @@ The owner put School and classes away and asked for the core app to be refined u
 - **School is off by one switch.** `src/site/core/schoolSwitch.ts`; start the dev server or build with `VITE_SYNTAX_SCHOOL=1` to bring it back. The code is in `src/site/school/` and `src/site/v3/`, its tests turn the switch on for themselves (`src/site/__tests__/schoolOn.ts`), and saved schools and classes are never rewritten.
 - **Onboarding** is three screens: welcome, a few lessons, the end.
 - **Home is the Board again** (N88): Welcome, Your Progress, the lead, and Your Lessons along the bottom, fitted to the window by one unit, with Edit Home to swap or put away cards. `scripts/check-home-fits.mjs` proves it never scrolls.
-- **Community is a tab of Settings** (N89), with Open Full Window at `#/community`. The Library shows only your lessons, with Browse All.
+- **Community is a tab of Settings** (N89), with Open Full Window at `#/community`, opening on Featured and New. The Library shows only your lessons, with Browse All. Lessons are added only through Community; Add keeps tools and files (N92).
+- **Create's first page** asks what the lesson is about and carries it to the AI page (chosen from three mockups).
 - **What's New** (N90) opens once on Home after an update, and from the menu.
 - **Phones:** every sheet is the shared sheet and closes with a swipe down (checked by touch for Accolades, What's New, Create and the Library's filters). Tap targets are 44px, nothing runs off the side at 360 wide, and the dev feedback button sits beside the phone bar instead of over it. The Home no-scroll script now checks 360x740 too.
 - **Onboarding and sign-in** show a wall of Syntax's own lessons beside their words (chosen from three mockups; the reason is in the planning folder, `rebuild-2026-12-18/mockup-choices.md`).
