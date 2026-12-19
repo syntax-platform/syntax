@@ -324,9 +324,10 @@ const jobs = [
     }
     await go.rest()
     await go.on('home')
+    // Settings is no tab's page (DECISIONS N107).
     await go.to('/settings')
     await go.rest()
-    await go.on('home')
+    await go.on(null)
   })),
 ]
 
