@@ -1,7 +1,6 @@
 /* ==========================================================================
-   Shared StateBlock & LoadingBlock (src/site/ui/state/)
+   Shared StateBlock (src/site/ui/state/)
    C54 (centered state, 12px content gap, 32px top inset, stable reserved area),
-   C66 (lightweight opacity-only loading skeleton paused offscreen & reduced motion),
    C71 (144x100 art slot, 22/400 heading, at most two actions).
    ========================================================================== */
 
@@ -60,37 +59,3 @@
   margin-top: var(--sx-space-1);
 }
 
-/* Shared lightweight loading skeleton (opacity-only, compositor-promoted, pauses offscreen) */
-.sx-loading-block {
-  display: block;
-  width: 100%;
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
-  contain: layout paint style;
-  will-change: opacity;
-  animation: sx-loading-pulse 1800ms ease-in-out infinite;
-  animation-play-state: running;
-}
-
-.sx-loading-block[data-offscreen='true'] {
-  animation-play-state: paused;
-  will-change: auto;
-}
-
-@keyframes sx-loading-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-loading-block {
-    animation: none !important;
-    will-change: auto;
-    opacity: 1;
-  }
-}

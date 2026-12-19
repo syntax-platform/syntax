@@ -11,7 +11,8 @@ import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader, NotchedIsland, buildNotchedIslandPath } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../ui/menu'
-import { LoadingBlock, StateBlock } from '../ui/state'
+import { LoadingBlock } from '../ui/loading'
+import { StateBlock } from '../ui/state'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
