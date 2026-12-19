@@ -27,6 +27,7 @@ It is not for building the finished Home, Library, Profile, Settings, Extensions
 | `src/site/components/FrameIcons.tsx` | Clean outline and filled SVG icons for Home, Library, and Profile phone tabs so active tabs show filled icons. |
 | `src/site/frame/routeState.ts` | Pure route parser, settings-area origin memory, active tab resolution, and document title helper. |
 | `src/site/frame/DesktopBar.tsx` | Sticky desktop bar (mark, outlined capsule tabs with spring sliding pill, course 3rd tab, settings-area back bubble + 3 tabs, search, `frame.bar.end` slot, Profile button). |
+| `src/site/frame/useNameOnScreen.ts` | Whether a page's own big name is still below the phone bar, so the bar shows its small copy only once the big one has scrolled under it (the course page). |
 | `src/site/frame/PhoneFrame.tsx` | Short sticky phone top bar, settings-area sub-tabs, and floating gutter-to-gutter bottom bar with fade scrim, home-bar safe area, scroll-to-top on active tab, and auto-hide on lessons or open keyboard. |
 | `src/site/frame/SiteFrame.tsx` | Composes skip-to-content link, desktop bar, phone bars, offline/safe-mode strips, page error boundary, directional page transition, and main landmark. |
 | `src/site/frame/frame.css` | Layout and interaction styles for desktop bar, phone bars, capsules, pills, search stub, strips, and placeholders. |
