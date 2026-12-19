@@ -12,6 +12,14 @@
   font-family: var(--sx-font-sans);
   display: flex;
   flex-direction: column;
+  /* A page sliding in starts a little to the side. Unclipped, it made a phone's whole screen wider for that moment,
+     and the tab bar stretched and snapped back. */
+  overflow-x: clip;
+}
+
+/* A page that fits does not move under a finger; a long one keeps its pull to refresh (useStillPage.ts). */
+html[data-fits] {
+  overscroll-behavior-y: none;
 }
 
 .sx-site-fullscreen {
@@ -703,12 +711,6 @@
     pointer-events: none;
   }
 
-  /* Dev, Beta and local builds: the feedback button sits beside the bar, never over a tab or a page. */
-  .sx-site-root[data-dev-tools='true'] ~ .sx-phone-bottom-dock .sx-phone-bottom-row,
-  .sx-site-root[data-dev-tools='true'] .sx-phone-bottom-row {
-    margin-right: calc(var(--sx-gutter) + 56px);
-  }
-
   .sx-phone-bottom-bar {
     position: relative;
     isolation: isolate;
@@ -724,6 +726,25 @@
     background-color: var(--sx-bg);
     box-shadow: var(--sx-shadow-float);
     pointer-events: auto;
+    /* A finger that lands here is choosing a tab, and may slide from one to the next (usePressedTab.ts). */
+    touch-action: none;
+  }
+
+  /* What an extension puts beside the tabs: it takes the room it needs, up to two fifths of the row, and the tabs
+     share the rest. One that draws nothing, or has stopped working, leaves no gap. */
+  .sx-slot.sx-phone-beside {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 40%;
+    max-height: 64px;
+    overflow-x: clip;
+    pointer-events: auto;
+  }
+
+  .sx-slot.sx-phone-beside:not(:has(.sx-mod-root > *)) {
+    display: none;
   }
 
   .sx-phone-tab {
@@ -735,9 +756,12 @@
     border-radius: calc(var(--sx-radius-lg) - 4px);
     color: var(--sx-ink-muted);
     user-select: none;
-    touch-action: manipulation;
+    -webkit-user-select: none;
+    /* Holding a tab is not asking for its address. */
+    -webkit-touch-callout: none;
+    touch-action: none;
     -webkit-tap-highlight-color: transparent;
-    transition: color var(--sx-dur-enter) var(--sx-ease-out);
+    transition: color var(--sx-dur-fast) var(--sx-ease-out);
   }
 
   .sx-phone-tab[data-active='true'] {
@@ -766,16 +790,38 @@
     padding-inline: 4px;
   }
 
+  /* The outline and the solid picture lie on each other: one melts into the other, and the solid one lands with a
+     small spring. These are transitions, not entrances, so nothing plays when the page arrives. */
   .sx-phone-tab-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform var(--sx-dur-press) var(--sx-ease-out);
-    will-change: transform;
+    display: inline-grid;
+    place-items: center;
+    transition: transform 320ms cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+
+  .sx-phone-tab-icon > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity 140ms linear,
+      transform 320ms cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+
+  .sx-phone-tab-icon > * + *,
+  .sx-phone-tab[data-active='true'] .sx-phone-tab-icon > :first-child:not(:last-child) {
+    opacity: 0;
+  }
+
+  .sx-phone-tab-icon > * + * {
+    transform: scale(0.72);
+  }
+
+  .sx-phone-tab[data-active='true'] .sx-phone-tab-icon > * + * {
+    opacity: 1;
+    transform: none;
   }
 
   .sx-phone-tab:active .sx-phone-tab-icon {
-    transform: scale(0.92);
+    transform: scale(0.88);
+    transition: transform var(--sx-dur-press) var(--sx-ease-out);
   }
 
   .sx-phone-tab-label {
@@ -833,15 +879,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-/* Dev and Beta: the feedback button (desk only, 44px at 20px from the bottom
-   right) floats; the page ends clear of it so it never covers the last row
-   (rule 2). Logs live in the Menu, so nothing else floats. */
-@media (min-width: 769px) {
-  .sx-site-root[data-dev-tools='true'] .sx-site-main:not(.sx-site-main-course):not(.sx-site-main-lesson):not(.sx-site-main-home) {
-    padding-bottom: var(--sx-main-bottom, 88px);
-  }
 }
 
 @media (max-width: 639px) {
@@ -1470,6 +1507,7 @@ button.sx-site-menu-switch-row .sx-switch::before {
   .sx-pancake > span,
   .sx-phone-tab,
   .sx-phone-tab-icon,
+  .sx-phone-tab-icon > *,
   .sx-back-bubble,
   .sx-profile-btn,
   .sx-site-btn-primary,

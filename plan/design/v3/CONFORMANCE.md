@@ -27,7 +27,7 @@ Each line of `plan/design/v3/EXPERIENCE.md` (commit `21bd1886`, sections 1 to 9 
 | A line that rewrites itself ("Graph a line.", ...) | Built | placed under the headline, see `QUESTIONS.md` section 3 |
 | One session everywhere, no pop-up about it | Built | Clerk session |
 | Without the account service: "Sign In Is Not Available Here" | Built | `account/accountState.ts`, `WelcomeGate.tsx`; **Owner change (12-14):** "Open the Demo" removed from sign-in screen in favor of the Dev States panel |
-| Dev State Switcher ("States" panel on Dev and preview builds, never Stable) | Built | `core/dev/DevStatePanel.tsx`, `core/dev/devStateStore.ts`, `core/dev/AgentationHost.tsx`; grouped one-click presets for Sign In, Sign Up, all onboarding paths and steps, modes, Settings sections, Accolades, Reset Everything, plus Save/Load/Delete custom states surviving reload |
+| Dev State Switcher ("States" panel on Dev and preview builds, never Stable) | Built | `core/dev/DevStatePanel.tsx`, `core/dev/devStateStore.ts`, grouped one-click presets for Sign In, Sign Up, all onboarding paths and steps, modes, Settings sections, Accolades, Reset Everything, plus Save/Load/Delete custom states surviving reload |
 | No signed-out Profile | Built | signed out shows only the sign-in screen |
 
 ## 4. Onboarding
