@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { HoloCard } from '../student/pixelCards/HoloCard'
-import { ALL_SCENES } from '../student/pixelCards/scenes'
+import { HoloCard } from '../pixelCards/HoloCard'
 
 describe('Two-sided HoloCard component (AGREED.md R9)', () => {
   afterEach(() => {
@@ -20,6 +19,7 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
     const { container } = render(
       <HoloCard
         scene="unit-circle"
+        hue="blue"
         title="The Unit Circle"
         subject="Math"
         facts={facts}
@@ -30,7 +30,6 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
         foil={false}
         dark={false}
         flipped={true}
-        staticOnly={true}
         onClick={onClick}
       />,
     )
@@ -59,35 +58,14 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
-  it('supports Earned and Foil looks only, and accepts custom frontArt', () => {
-    const { container, rerender } = render(
-      <HoloCard
-        frontArt={<div data-testid="custom-art">Custom</div>}
-        title="The Unit Circle"
-        subject="Math"
-        foil={false}
-        official={true}
-        dark={false}
-        staticOnly={true}
-      />,
+  it('has two looks only, Earned and Foil', () => {
+    const card = (foil: boolean) => (
+      <HoloCard scene="unit-circle" hue="blue" title="The Unit Circle" subject="Math" facts={[]} foil={foil} official={{ kind: 'syntax' }} dark={foil} />
     )
-
-    expect(screen.getByTestId('custom-art')).toBeTruthy()
+    const { container, rerender } = render(card(false))
     expect(container.querySelector('.hc-shell')?.getAttribute('data-look')).toBe('earned')
     expect(container.querySelector('.hc-foot-tier')?.textContent).toBe('Earned')
-
-    rerender(
-      <HoloCard
-        frontArt={<div data-testid="custom-art">Custom</div>}
-        title="The Unit Circle"
-        subject="Math"
-        foil={true}
-        official={true}
-        dark={true}
-        staticOnly={true}
-      />,
-    )
-
+    rerender(card(true))
     expect(container.querySelector('.hc-shell')?.getAttribute('data-look')).toBe('foil')
     expect(container.querySelector('.hc-foot-tier')?.textContent).toBe('Foil')
   })
@@ -96,14 +74,14 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
     render(
       <HoloCard
         scene="orbits-and-gravity"
+        hue="indigo"
         title="Orbits and Gravity"
         subject="Science"
         facts={[]}
         earnedDate="Earned 14 Dec"
-        official={true}
+        official={{ kind: 'syntax' }}
         dark={false}
         flipped={true}
-        staticOnly={true}
       />,
     )
 
@@ -113,10 +91,10 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
     expect(back.textContent).toContain('Earned 14 Dec')
   })
 
-  it('stays backwards-compatible with existing SceneMeta callers', () => {
-    const sceneMeta = ALL_SCENES.find(s => s.id === 'orbits-and-gravity')!
-    const { container } = render(<HoloCard meta={sceneMeta} dark={false} staticOnly={true} />)
-    expect(container.querySelector('.hc-title')?.textContent).toBe('Orbits and Gravity')
-    expect(screen.getByTestId('holo-card-back')).toBeTruthy()
+  it('says what the lesson teaches on the front when its scene has no skills of its own', () => {
+    const { container } = render(
+      <HoloCard scene="building-blocks" hue="teal" title="My Lesson" subject="Other" facts={['Leaves turn toward light.']} dark={false} />,
+    )
+    expect(container.querySelector('.hc-concepts')?.textContent).toBe('Leaves turn toward light.')
   })
 })

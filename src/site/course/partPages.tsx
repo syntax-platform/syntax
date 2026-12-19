@@ -1,5 +1,6 @@
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
+import { useShownTheme } from '../core/theme/colorMode'
 import { dark, light } from '../lesson/parts/core/tokens'
 import { Rich } from '../lesson/parts/core/Rich'
 import { FigureView } from '../lesson/parts/core/FigureView'
@@ -10,20 +11,6 @@ import '../lesson/parts/build-from-tiles/tiles.css'
 import '../lesson/parts/keypad/keypad.css'
 import 'katex/dist/katex.min.css'
 
-function useThemeMode(): 'light' | 'dark' {
-  const [mode, setMode] = useState<'light' | 'dark'>(() =>
-    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
-  )
-  useEffect(() => {
-    const root = document.documentElement
-    const read = () => setMode(root.dataset.theme === 'dark' ? 'dark' : 'light')
-    const observer = new MutationObserver(read)
-    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => observer.disconnect()
-  }, [])
-  return mode
-}
-
 function themeOf(mode: 'light' | 'dark'): CSSProperties {
   const tokens = mode === 'dark' ? dark : light
   return Object.fromEntries(Object.entries(tokens).map(([name, value]) => [`--${name}`, value])) as CSSProperties
@@ -31,7 +18,7 @@ function themeOf(mode: 'light' | 'dark'): CSSProperties {
 
 /** The question parts and figures draw with their own token names. Anything of theirs goes in here. */
 export function PartTokens({ className, children, ...rest }: { className?: string; children: ReactNode; 'data-testid'?: string }) {
-  const mode = useThemeMode()
+  const mode = useShownTheme()
   return <div {...rest} className={`sx${className ? ` ${className}` : ''}`} style={themeOf(mode)}>{children}</div>
 }
 

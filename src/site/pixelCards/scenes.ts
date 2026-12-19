@@ -15,291 +15,66 @@ export type SceneId =
   | 'charts-that-tell-truth'
   | 'light-and-prisms'
   | 'parabolas-and-curves'
+  | 'building-blocks'
 
-export type CardEdition = 'holo' | 'cosmos' | 'gold'
-
-export interface CardSkill {
-  pips: 1 | 2
-  name: string
-  detail: string
-  stat: string
+/** The two things a card's front says you can do now. A scene with none shows the lesson's own facts instead. */
+export const SCENE_SKILLS: Partial<Record<SceneId, readonly { name: string; detail: string }[]>> = {
+  'unit-circle': [
+    { name: 'Exact Angles', detail: 'Read sine and cosine directly at 30°, 45°, and 60°.' },
+    { name: 'Twin Heights', detail: 'Spot both angles that share the same sine.' },
+  ],
+  'lines-and-slope': [
+    { name: 'Rise Over Run', detail: 'Measure exact steepness between any two points.' },
+    { name: 'Intercept Lock', detail: 'Place a straight line from one clear anchor.' },
+  ],
+  'perpendicular-lines': [
+    { name: 'Opposite Reciprocal', detail: 'Flip the sign and ratio for a square corner.' },
+    { name: 'Right-Angle Lock', detail: 'Cross two tilted lines at an exact 90 degrees.' },
+  ],
+  'orbits-and-gravity': [
+    { name: 'Orbital Pull', detail: 'Balance sideways speed against inward gravity.' },
+    { name: 'Kepler Sweep', detail: 'Predict faster passes near the bright centre.' },
+  ],
+  'patterns-in-sound': [
+    { name: 'Pitch Pulse', detail: 'Tighten or widen waves to shift every note.' },
+    { name: 'Harmonic Echo', detail: 'Layer matching waves to amplify clear tones.' },
+  ],
+  'boolean-circuits': [
+    { name: 'Gate Wire', detail: 'Route clean on-off signals through logic gates.' },
+    { name: 'Truth Cascade', detail: 'Chain switches so the bulb lights on cue.' },
+  ],
+  'springs-and-pendulums': [
+    { name: 'Restoring Pull', detail: 'Stretch twice as far for twice the snap back.' },
+    { name: 'Steady Beat', detail: 'Tune swing timing using cord length alone.' },
+  ],
+  'counting-arrangements': [
+    { name: 'Choice Tree', detail: 'Multiply independent picks without double-counting.' },
+    { name: 'Fair Odds', detail: 'Spot which dice totals appear most often.' },
+  ],
+  'modular-clocks': [
+    { name: 'Clock Wrap', detail: 'Jump hours ahead and land on the remainder.' },
+    { name: 'Cycle Sync', detail: 'Find when spinning dials strike twelve together.' },
+  ],
+  'sorting-and-order': [
+    { name: 'Pair Swap', detail: 'Compare neighbours and slide order into place.' },
+    { name: 'Split Merge', detail: 'Halve the stack to sort large lists fast.' },
+  ],
+  'charts-that-tell-truth': [
+    { name: 'Zero Baseline', detail: 'Catch cropped axes that exaggerate small gaps.' },
+    { name: 'True Wedge', detail: 'Check real area before trusting a flashy chart.' },
+  ],
+  'light-and-prisms': [
+    { name: 'Glass Bend', detail: 'Slow a beam in crystal to steer its angle.' },
+    { name: 'Full Spectrum', detail: 'Split white light cleanly from red to violet.' },
+  ],
+  'parabolas-and-curves': [
+    { name: 'Vertex Shift', detail: 'Move the entire arch from one anchor point.' },
+    { name: 'Mirror Beads', detail: 'Pair twin points evenly across the centre line.' },
+  ],
 }
-
-export interface SceneMeta {
-  id: SceneId
-  title: string
-  subject: 'Math' | 'Physics' | 'Computing' | 'Data'
-  classTag: string
-  school: string
-  cardNo: string
-  specimenTag: string
-  blurb: string
-  defaultHue: SyntaxHue
-  unlocked: boolean
-  edition: CardEdition
-  masteryScore: string
-  earnedDate: string
-  facts?: readonly string[]
-  skills: readonly [CardSkill, CardSkill]
-}
-
-export const ALL_SCENES: readonly SceneMeta[] = [
-  {
-    id: 'unit-circle',
-    title: 'The Unit Circle',
-    subject: 'Math',
-    classTag: 'Math',
-    school: 'The Study Academy',
-    cardNo: '00',
-    specimenTag: 'MATH  ·  TRIGONOMETRY',
-    defaultHue: 'blue',
-    blurb: 'Unit circle rim with teal cosine leg, orange sine leg, and glowing angle handle.',
-    unlocked: true,
-    edition: 'holo',
-    masteryScore: '100',
-    earnedDate: 'Earned Dec 2026',
-    facts: [
-      'Sine is the height of the point on the circle.',
-      'At 30° and 150°, sine is exactly 1/2.',
-      'Every point on the circle satisfies sin²θ + cos²θ = 1.',
-    ],
-    skills: [
-      { pips: 1, name: 'Exact Angles', detail: 'Read sine and cosine directly at 30°, 45°, and 60°.', stat: '1/2' },
-      { pips: 2, name: 'Twin Heights', detail: 'Spot both angles that share the same sine.', stat: '150°' },
-    ],
-  },
-  {
-    id: 'lines-and-slope',
-    title: 'Lines and Slope',
-    subject: 'Math',
-    classTag: 'Math 9',
-    school: 'The Study Academy',
-    cardNo: '01',
-    specimenTag: 'NO. 001  ·  MATH  ·  MATH 9',
-    defaultHue: 'blue',
-    blurb: 'Laser-straight 3:2 beveled rail, hatched rise-run shadow, gliding luminous bead.',
-    unlocked: true,
-    edition: 'holo',
-    masteryScore: '94',
-    earnedDate: 'Earned Nov 2026',
-    skills: [
-      { pips: 1, name: 'Rise Over Run', detail: 'Measure exact steepness between any two points.', stat: '3/2' },
-      { pips: 2, name: 'Intercept Lock', detail: 'Place a straight line from one clear anchor.', stat: 'y=mx' },
-    ],
-  },
-  {
-    id: 'perpendicular-lines',
-    title: 'Perpendicular Lines',
-    subject: 'Math',
-    classTag: 'Math 9',
-    school: 'The Study Academy',
-    cardNo: '02',
-    specimenTag: 'NO. 002  ·  MATH  ·  MATH 9',
-    defaultHue: 'sky',
-    blurb: 'Exact orthogonal -1/2 and +2/1 3D beams meeting at a pulsing golden 90-degree lock.',
-    unlocked: true,
-    edition: 'cosmos',
-    masteryScore: '98',
-    earnedDate: 'Earned Dec 2026',
-    skills: [
-      { pips: 1, name: 'Opposite Reciprocal', detail: 'Flip the sign and ratio for a square corner.', stat: '-1/m' },
-      { pips: 2, name: 'Right-Angle Lock', detail: 'Cross two tilted lines at an exact 90 degrees.', stat: '90°' },
-    ],
-  },
-  {
-    id: 'orbits-and-gravity',
-    title: 'Orbits and Gravity',
-    subject: 'Physics',
-    classTag: 'Science 9',
-    school: 'The Study Academy',
-    cardNo: '03',
-    specimenTag: 'NO. 003  ·  PHYSICS  ·  SCIENCE 9',
-    defaultHue: 'teal',
-    blurb: 'Tilted 3D planetary rings, rotating banded sphere, and an orbiting moon with true depth.',
-    unlocked: true,
-    edition: 'gold',
-    masteryScore: '100',
-    earnedDate: 'Mastered Dec 2026',
-    skills: [
-      { pips: 1, name: 'Orbital Pull', detail: 'Balance sideways speed against inward gravity.', stat: 'v²/r' },
-      { pips: 2, name: 'Kepler Sweep', detail: 'Predict faster passes near the bright centre.', stat: '100' },
-    ],
-  },
-  {
-    id: 'patterns-in-sound',
-    title: 'Patterns in Sound',
-    subject: 'Physics',
-    classTag: 'Science 9',
-    school: 'The Study Academy',
-    cardNo: '04',
-    specimenTag: 'NO. 004  ·  PHYSICS  ·  SCIENCE 9',
-    defaultHue: 'orange',
-    blurb: '3D beveled acoustic speaker cabinet pumping concentric luminous wave arcs.',
-    unlocked: false,
-    edition: 'holo',
-    masteryScore: '90',
-    earnedDate: 'Complete to Unlock',
-    skills: [
-      { pips: 1, name: 'Pitch Pulse', detail: 'Tighten or widen waves to shift every note.', stat: 'Hz' },
-      { pips: 2, name: 'Harmonic Echo', detail: 'Layer matching waves to amplify clear tones.', stat: '2×' },
-    ],
-  },
-  {
-    id: 'boolean-circuits',
-    title: 'Circuits That Decide',
-    subject: 'Computing',
-    classTag: 'Computing 10',
-    school: 'The Study Academy',
-    cardNo: '05',
-    specimenTag: 'NO. 005  ·  COMPUTING  ·  COMP 10',
-    defaultHue: 'indigo',
-    blurb: 'Raised circuit board, copper traces, racing electric pulses lighting a 3D bulb.',
-    unlocked: true,
-    edition: 'holo',
-    masteryScore: '96',
-    earnedDate: 'Earned Dec 2026',
-    skills: [
-      { pips: 1, name: 'Gate Wire', detail: 'Route clean on-off signals through logic gates.', stat: '1/0' },
-      { pips: 2, name: 'Truth Cascade', detail: 'Chain switches so the bulb lights on cue.', stat: '60' },
-    ],
-  },
-  {
-    id: 'springs-and-pendulums',
-    title: 'Springs and Pendulums',
-    subject: 'Physics',
-    classTag: 'Physics 11',
-    school: 'The Study Academy',
-    cardNo: '06',
-    specimenTag: 'NO. 006  ·  PHYSICS  ·  PHYSICS 11',
-    defaultHue: 'emerald',
-    blurb: '3D metallic crossbar, oscillating coil spring, swinging glossy sphere with cast shadow.',
-    unlocked: true,
-    edition: 'cosmos',
-    masteryScore: '97',
-    earnedDate: 'Earned Nov 2026',
-    skills: [
-      { pips: 1, name: 'Restoring Pull', detail: 'Stretch twice as far for twice the snap back.', stat: '-kx' },
-      { pips: 2, name: 'Steady Beat', detail: 'Tune swing timing using cord length alone.', stat: '2π' },
-    ],
-  },
-  {
-    id: 'counting-arrangements',
-    title: 'Counting Arrangements',
-    subject: 'Math',
-    classTag: 'Math 9',
-    school: 'The Study Academy',
-    cardNo: '07',
-    specimenTag: 'NO. 007  ·  MATH  ·  MATH 9',
-    defaultHue: 'violet',
-    blurb: 'Levitating 3D beveled ivory and coral dice over soft cast shadows with stacked gold coins.',
-    unlocked: false,
-    edition: 'holo',
-    masteryScore: '92',
-    earnedDate: 'Complete to Unlock',
-    skills: [
-      { pips: 1, name: 'Choice Tree', detail: 'Multiply independent picks without double-counting.', stat: 'n!' },
-      { pips: 2, name: 'Fair Odds', detail: 'Spot which dice totals appear most often.', stat: '36' },
-    ],
-  },
-  {
-    id: 'modular-clocks',
-    title: 'Clocks and Leftovers',
-    subject: 'Math',
-    classTag: 'Computing 10',
-    school: 'The Study Academy',
-    cardNo: '08',
-    specimenTag: 'NO. 008  ·  MATH  ·  COMP 10',
-    defaultHue: 'rose',
-    blurb: '3D desk clock with twin golden bells, recessed shaded dial, and glowing modular ticks.',
-    unlocked: false,
-    edition: 'cosmos',
-    masteryScore: '95',
-    earnedDate: 'Complete to Unlock',
-    skills: [
-      { pips: 1, name: 'Clock Wrap', detail: 'Jump hours ahead and land on the remainder.', stat: 'mod' },
-      { pips: 2, name: 'Cycle Sync', detail: 'Find when spinning dials strike twelve together.', stat: '12' },
-    ],
-  },
-  {
-    id: 'sorting-and-order',
-    title: 'Sorting and Order',
-    subject: 'Computing',
-    classTag: 'Computing 10',
-    school: 'The Study Academy',
-    cardNo: '09',
-    specimenTag: 'NO. 009  ·  COMPUTING  ·  COMP 10',
-    defaultHue: 'plum',
-    blurb: '3D extruded columns on a lit pedestal swapping beneath a luminous golden comparison arc.',
-    unlocked: false,
-    edition: 'holo',
-    masteryScore: '93',
-    earnedDate: 'Complete to Unlock',
-    skills: [
-      { pips: 1, name: 'Pair Swap', detail: 'Compare neighbours and slide order into place.', stat: 'O(n)' },
-      { pips: 2, name: 'Split Merge', detail: 'Halve the stack to sort large lists fast.', stat: 'log' },
-    ],
-  },
-  {
-    id: 'charts-that-tell-truth',
-    title: 'Charts That Fool You',
-    subject: 'Data',
-    classTag: 'Physics 11',
-    school: 'The Study Academy',
-    cardNo: '10',
-    specimenTag: 'NO. 010  ·  DATA  ·  PHYSICS 11',
-    defaultHue: 'green',
-    blurb: '3D cylindrical pie disc standing on a lit floor with a breathing highlighted wedge.',
-    unlocked: true,
-    edition: 'gold',
-    masteryScore: '100',
-    earnedDate: 'Mastered Nov 2026',
-    skills: [
-      { pips: 1, name: 'Zero Baseline', detail: 'Catch cropped axes that exaggerate small gaps.', stat: '0%' },
-      { pips: 2, name: 'True Wedge', detail: 'Check real area before trusting a flashy chart.', stat: '100' },
-    ],
-  },
-  {
-    id: 'light-and-prisms',
-    title: 'Light and Prisms',
-    subject: 'Physics',
-    classTag: 'Science 9',
-    school: 'The Study Academy',
-    cardNo: '11',
-    specimenTag: 'NO. 011  ·  PHYSICS  ·  SCIENCE 9',
-    defaultHue: 'coral',
-    blurb: 'Faceted crystal 3D prism refracting a white beam into five shimmering spectral rays.',
-    unlocked: false,
-    edition: 'cosmos',
-    masteryScore: '96',
-    earnedDate: 'Complete to Unlock',
-    skills: [
-      { pips: 1, name: 'Glass Bend', detail: 'Slow a beam in crystal to steer its angle.', stat: 'n₁' },
-      { pips: 2, name: 'Full Spectrum', detail: 'Split white light cleanly from red to violet.', stat: '7×' },
-    ],
-  },
-  {
-    id: 'parabolas-and-curves',
-    title: 'Parabolas and Curves',
-    subject: 'Math',
-    classTag: 'Math 9',
-    school: 'The Study Academy',
-    cardNo: '12',
-    specimenTag: 'NO. 012  ·  MATH  ·  MATH 9',
-    defaultHue: 'amber',
-    blurb: 'Sub-pixel smooth 3D parabolic rail with golden vertex jewel and symmetric reflection beads.',
-    unlocked: false,
-    edition: 'gold',
-    masteryScore: '99',
-    earnedDate: 'Complete to Unlock',
-    skills: [
-      { pips: 1, name: 'Vertex Shift', detail: 'Move the entire arch from one anchor point.', stat: '(h,k)' },
-      { pips: 2, name: 'Mirror Beads', detail: 'Pair twin points evenly across the centre line.', stat: 'x²' },
-    ],
-  },
-] as const
 
 /**
- * Renders any of the 12 handcrafted 3D-shaded pixel scenes onto a PixelStage (96x72).
+ * Renders any of the handcrafted 3D-shaded pixel scenes onto a PixelStage (96x72).
  */
 export function renderPixelScene(
   stage: PixelStage,
@@ -353,6 +128,9 @@ export function renderPixelScene(
     case 'parabolas-and-curves':
       drawParabolasAndCurves(stage, pal, t)
       break
+    case 'building-blocks':
+      drawBuildingBlocks(stage, pal, t)
+      break
   }
 
   stage.applySelOut(pal)
@@ -361,168 +139,6 @@ export function renderPixelScene(
   if (opts?.finished) {
     stage.applyFoilEffect(t, opts.pointerX ?? null)
   }
-}
-
-/* ==========================================================================
-   ICONIC 3D-SHADED PIXEL-ART COLLECTOR CARD BACK (96x134 Full-Bleed!)
-   Deep royal obsidian-sapphire (or velvet gold) enamel, sculpted 3D beveled
-   metallic frame with golden corner clasps, rotating celestial astrolabe,
-   crossed Z-buffered 3D golden rings, and a levitating faceted Syntax Crystal!
-   ========================================================================== */
-export function renderCardBackScene(
-  s: PixelStage,
-  pal: PixelPalette,
-  t: number,
-  edition: CardEdition = 'holo',
-  pointerX: number | null = null,
-): void {
-  s.clear()
-  s.oy = 0
-
-  const cx = 48
-  const cy = 67
-  const isGold = edition === 'gold'
-
-  // 1. Deep nocturnal celestial backdrop tracking live pointer light
-  const bgLit: RGB = isGold ? [56, 42, 16] : [26, 38, 84]
-  const bgMid: RGB = isGold ? [34, 25, 10] : [16, 23, 54]
-  const bgDeep: RGB = isGold ? [18, 13, 6] : [9, 12, 30]
-  const lx = cx + s.keyLight[0] * 22
-  const ly = cy + s.keyLight[1] * 24
-
-  for (let y = 0; y < s.h; y++) {
-    for (let x = 0; x < s.w; x++) {
-      const dist = clamp(Math.hypot((x - lx) / 56, (y - ly) / 72))
-      const b = bayer(x, y)
-      let c: RGB
-      if (dist < 0.35) c = bgLit
-      else if (dist < 0.56) c = (dist - 0.35) / 0.21 > b ? bgMid : bgLit
-      else if (dist < 0.8) c = bgMid
-      else c = (dist - 0.8) / 0.2 > b ? bgDeep : bgMid
-      s.setBgPixel(x, y, c)
-    }
-  }
-
-  // 2. Subtle rotating radial energy rays + starry celestial field
-  for (let y = 8; y < s.h - 8; y++) {
-    for (let x = 8; x < s.w - 8; x++) {
-      const dx = x - cx
-      const dy = y - cy
-      const r = Math.hypot(dx, dy)
-      if (r < 12 || r > 52) continue
-      const ang = Math.atan2(dy, dx) + t * 0.14
-      const ray = Math.sin(ang * 12)
-      if (ray > 0.72 && bayer(x, y) < 0.45) {
-        const fade = clamp(1 - Math.abs(r - 30) / 24)
-        s.blendBgPixel(x, y, isGold ? pal.gold[3] : [126, 198, 255], fade * 0.22, true)
-      }
-    }
-  }
-
-  // Concentric etched astrolabe rings (34px & 42px)
-  for (let k = 0; k < 64; k++) {
-    const a = (k / 64) * Math.PI * 2 + t * 0.18
-    const r1 = 31
-    s.blendBgPixel(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, pal.gold[3], k % 2 === 0 ? 0.52 : 0.18, true)
-    if (k % 4 === 0) {
-      const r2 = 38
-      s.blendBgPixel(cx + Math.cos(-a) * r2, cy + Math.sin(-a) * r2, isGold ? pal.gold[4] : [164, 228, 255], 0.45, true)
-    }
-  }
-
-  // 3. Sculpted 3D Beveled Metallic Collector Frame (outer + inner hairline)
-  const frameRamp = pal.gold
-  const drawFrameEdge = (x0: number, y0: number, x1: number, y1: number, rad: number, z: number) => {
-    s.drawTubeLine(x0, y0, x1, y1, rad, frameRamp, z, { glossy: true, specColor: [255, 255, 255] })
-  }
-  drawFrameEdge(7, 7, 88, 7, 1.45, 10)
-  drawFrameEdge(88, 7, 88, 126, 1.45, 10)
-  drawFrameEdge(88, 126, 7, 126, 1.45, 10)
-  drawFrameEdge(7, 126, 7, 7, 1.45, 10)
-
-  // Inner chamfered filigree lines
-  for (let x = 13; x <= 82; x++) {
-    s.blendBgPixel(x, 12, pal.gold[3], 0.42, true)
-    s.blendBgPixel(x, 121, pal.gold[3], 0.42, true)
-  }
-  for (let y = 13; y <= 120; y++) {
-    s.blendBgPixel(12, y, pal.gold[3], 0.42, true)
-    s.blendBgPixel(83, y, pal.gold[3], 0.42, true)
-  }
-
-  // 4 Ornate 3D Golden Corner Clasps
-  const corners: [number, number][] = [
-    [10, 10],
-    [85, 10],
-    [10, 123],
-    [85, 123],
-  ]
-  for (const [kx, ky] of corners) {
-    s.drawSphere3D(kx, ky, 14, 3.4, pal.gold, { glossy: true, specColor: [255, 255, 255] })
-  }
-
-  // Twin vertical axis crest jewels (top & bottom symmetry)
-  s.drawGlow(cx, 23, 8, pal.gold[3], 0.45)
-  s.drawGlow(cx, 111, 8, pal.gold[3], 0.45)
-  s.drawSphere3D(cx, 23, 15, 3.2, isGold ? pal.ivory : pal.gold, { glossy: true })
-  s.drawSphere3D(cx, 111, 15, 3.2, isGold ? pal.ivory : pal.gold, { glossy: true })
-  s.drawTubeLine(cx, 27, cx, 35, 1.0, pal.gold, 12)
-  s.drawTubeLine(cx, 99, cx, 107, 1.0, pal.gold, 12)
-
-  // 4. Crossed 3D Z-Buffered Golden Orbital Rings wrapping the Syntax Crystal Core!
-  const cz = 22
-  s.drawGlow(cx, cy, 26, isGold ? pal.gold[3] : [92, 198, 255], 0.46)
-  s.drawRing3D(cx, cy, cz, 19, 25.5, 0.36, -0.45 + Math.sin(t * 0.5) * 0.08, pal.gold, 2)
-  s.drawRing3D(cx, cy, cz, 19, 25.5, 0.36, 0.45 - Math.sin(t * 0.5) * 0.08, isGold ? pal.ivory : pal.gold, 3)
-
-  // 5. Central 3D Faceted Syntax Octahedron Crystal Core (breathing gently!)
-  const bob = Math.sin(t * 1.6) * 1.4
-  const cyCore = cy + bob
-  const rx = 12.5
-  const ry = 17.5
-  const coreRamp: readonly RGB[] = isGold
-    ? pal.gold
-    : [
-        [24, 58, 138],
-        [44, 110, 214],
-        [86, 174, 250],
-        [164, 224, 255],
-        [236, 250, 255],
-      ]
-
-  for (let y = Math.floor(cyCore - ry); y <= Math.ceil(cyCore + ry); y++) {
-    const dy = (y - cyCore) / ry
-    const span = (1 - Math.abs(dy)) * rx
-    if (span <= 0) continue
-    for (let x = Math.floor(cx - span); x <= Math.ceil(cx + span); x++) {
-      const dx = (x - cx) / rx
-      // 4 crisp beveled crystal facets meeting at the central ridge
-      const nx = dx < 0 ? -0.58 : 0.58
-      const ny = dy < 0 ? -0.46 : 0.46
-      const nz = 0.68
-      const depthH = (1 - Math.abs(dx) - Math.abs(dy)) * 12
-      const isRidge = Math.abs(x - cx) < 0.7 || Math.abs(y - cyCore) < 0.7
-      const { color, level } = s.shadeRamp(x, y, [nx, ny, nz], coreRamp, {
-        ao: dy > 0 ? 0.14 : 0,
-        glossy: true,
-        specColor: [255, 255, 255],
-        dither: 0.14,
-      })
-      const c = isRidge ? mixRgb(color, [255, 255, 255], 0.45) : color
-      s.plot3D(x, y, cz + 4 + depthH, c, isRidge ? 7 : level, 1)
-    }
-  }
-
-  // Sparkling starlight accents around the core
-  if (Math.sin(t * 2.4) > 0.1) {
-    s.drawSparkle(cx - 10, cyCore - 14, 2, [255, 255, 255], pal.gold[3])
-  }
-  if (Math.sin(t * 2.4 + 2.1) > 0.1) {
-    s.drawSparkle(cx + 12, cyCore + 12, 2, [255, 255, 255], [164, 234, 255])
-  }
-
-  s.applySelOut(pal)
-  s.applyFoilEffect(t, pointerX)
 }
 
 /* ==========================================================================
@@ -1506,42 +1122,23 @@ function drawParabolasAndCurves(s: PixelStage, pal: PixelPalette, t: number) {
 }
 
 /* ==========================================================================
-   LEGACY BEFORE COMPARISON (for the Studio Inspector Before vs After card)
-   Shows the exact old crooked 48x36 flat Bresenham triangle so the jump is unmistakable!
+   14. BUILDING BLOCKS
+   For a lesson with no picture of its own: three blocks, the top one lifting and settling.
    ========================================================================== */
-export function drawLegacyPerpendicularComparison(ctx: CanvasRenderingContext2D, dark: boolean): void {
-  const W = 48
-  const H = 36
-  ctx.imageSmoothingEnabled = false
-  ctx.fillStyle = dark ? '#122336' : '#e4f2fe'
-  ctx.fillRect(0, 0, W, H)
-  const ln = dark ? '#6dc0ff' : '#146ec2'
-  const md = dark ? '#1e4266' : '#bdddfa'
-  const line = (x0: number, y0: number, x1: number, y1: number) => {
-    let ix0 = x0, iy0 = y0
-    const dx = Math.abs(x1 - ix0), dy = Math.abs(y1 - iy0)
-    const sx = ix0 < x1 ? 1 : -1, sy = iy0 < y1 ? 1 : -1
-    let err = dx - dy
-    ctx.fillStyle = ln
-    for (let g = 0; g < 100; g++) {
-      ctx.fillRect(ix0, iy0, 1, 1)
-      if (ix0 === x1 && iy0 === y1) break
-      const e2 = 2 * err
-      if (e2 > -dy) { err -= dy; ix0 += sx }
-      if (e2 < dx) { err += dx; iy0 += sy }
-    }
-  }
-  ctx.fillStyle = md
-  for (let y = 10; y <= 26; y++) {
-    const xs = Math.round(15 + (1 - (y - 10) / 16) * 18)
-    for (let x = xs; x <= 33; x++) ctx.fillRect(x, y, 1, 1)
-  }
-  line(15, 26, 33, 26)
-  line(33, 26, 33, 10)
-  line(15, 26, 33, 10)
-  ctx.fillStyle = ln
-  ctx.fillRect(29, 22, 4, 1)
-  ctx.fillRect(29, 22, 1, 4)
-}
+function drawBuildingBlocks(s: PixelStage, pal: PixelPalette, t: number) {
+  s.drawStudioBackdrop(pal, 57)
+  const lift = Math.pow(Math.max(0, Math.sin(t * 1.3)), 2) * 6
 
-export { bayer, clamp }
+  s.drawCastShadow(50, 60, 27, 5, pal, 0.75)
+  s.drawBevelBox3D(24, 39, 21, 18, 5, -4, 12, pal.ivory, { radius: 3, rimColor: [255, 255, 255] })
+  s.drawBevelBox3D(47, 39, 21, 18, 5, -4, 13, pal.accent, { radius: 3 })
+  s.drawBevelBox3D(36, Math.round(19 - lift), 20, 17, 5, -4, 18, pal.gold, { radius: 3 })
+
+  // A mark pressed into each face, so they read as blocks and not boxes.
+  s.drawSphere3D(34, 48, 19, 3.6, pal.accent, { glossy: true })
+  s.drawTubeLine(53, 48, 62, 48, 1.5, pal.ivory, 20)
+  s.drawTubeLine(57.5, 43.5, 57.5, 52.5, 1.5, pal.ivory, 20)
+  s.drawTubeLine(42, 31 - lift, 46, 24 - lift, 1.4, pal.ramp, 25)
+  s.drawTubeLine(46, 24 - lift, 50, 31 - lift, 1.4, pal.ramp, 25)
+  if (lift > 5.2) s.drawSparkle(61, 14 - lift, 2, [255, 255, 255], pal.gold[3])
+}

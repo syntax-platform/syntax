@@ -5,10 +5,9 @@ import { logDebug } from '../core/log'
 import type { SiteCourse } from '../courses'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
-import { sceneIdForCourse } from '../student/pixelCards/courseSceneMap'
-import { HoloCard } from '../student/pixelCards/HoloCard'
-import type { SyntaxHue } from '../student/pixelCards/palette'
-import { PixelSceneCanvas } from '../student/pixelCards/PixelSceneCanvas'
+import { sceneForLesson } from '../pixelCards/courseSceneMap'
+import { HoloCard } from '../pixelCards/HoloCard'
+import { PixelSceneCanvas } from '../pixelCards/PixelSceneCanvas'
 import { isEarned, type AccoladePocket } from './accoladePockets'
 
 /** A finger that moves this far sideways turns to the next card. */
@@ -196,7 +195,7 @@ function AccoladeCard({
   if (!isEarned(course)) return <LockedCard key={rattle} course={course} dark={dark} rattling={rattle > 0} />
   return (
     <HoloCard
-      scene={sceneIdForCourse(course.id)}
+      scene={sceneForLesson(course.id, course.cover.art)}
       title={course.name}
       subject={course.subject ?? 'General'}
       facts={course.doc.facts ?? []}
@@ -206,18 +205,12 @@ function AccoladeCard({
       official={
         pocket.officialSchool
           ? { kind: 'school', schoolName: pocket.officialSchool.name, schoolMark: pocket.officialSchool.mark }
-          : course.isSample
+          : course.isSample ? { kind: 'syntax' } : null
       }
-      foil={false}
-      unlocked={true}
-      hue={course.cover.hue as SyntaxHue}
+      hue={course.cover.hue}
       dark={dark}
       hero={middle}
-      compact={!middle}
       flipped={flipped}
-      staticOnly={!middle}
-      paused={!middle}
-      maxTilt={middle ? 10 : 0}
     />
   )
 }
@@ -234,11 +227,10 @@ function LockedCard({ course, dark, rattling }: { course: SiteCourse; dark: bool
       <span className="sx-acc-locked-title">{course.name}</span>
       <div className="sx-acc-locked-window">
         <PixelSceneCanvas
-          scene={sceneIdForCourse(course.id)}
-          hue={course.cover.hue as SyntaxHue}
+          scene={sceneForLesson(course.id, course.cover.art)}
+          hue={course.cover.hue}
           dark={dark}
-          portrait={false}
-          staticOnly={true}
+          still
         />
         <span className="sx-acc-locked-badge">
           <Lock size={24} strokeWidth={2.2} aria-hidden="true" />

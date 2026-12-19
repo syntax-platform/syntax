@@ -44,6 +44,11 @@ export class PixelStage {
   oy = 0
   /** True when user is actively steering light on this specific stage (bypasses static backdrop cache). */
   liveLight = false
+  /**
+   * The object alone, with no room around it: the wall and floor stay see-through and a shadow is a see-through dark,
+   * so the picture can stand on a lesson tile's own coloured wall.
+   */
+  bare = false
 
   constructor(w = STAGE_W, h = STAGE_H) {
     this.w = w
@@ -94,6 +99,14 @@ export class PixelStage {
     const iy = (y + this.oy) | 0
     if (ix < 0 || iy < 0 || ix >= this.w || iy >= this.h) return
     const o = (iy * this.w + ix) * 4
+    if (this.bare && this.pixels[o + 3]! < 255) {
+      // Nothing under it yet: the shadow or glow is laid down as see-through colour.
+      this.pixels[o] = c[0]
+      this.pixels[o + 1] = c[1]
+      this.pixels[o + 2] = c[2]
+      this.pixels[o + 3] = Math.min(254, Math.round(this.pixels[o + 3]! + alpha * (additive ? 150 : 120)))
+      return
+    }
     if (additive) {
       this.pixels[o] = Math.min(255, Math.round(this.pixels[o]! + c[0] * alpha))
       this.pixels[o + 1] = Math.min(255, Math.round(this.pixels[o + 1]! + c[1] * alpha))
@@ -168,6 +181,10 @@ export class PixelStage {
    * crisp horizon step onto a lit studio floor plane!
    */
   drawStudioBackdrop(pal: PixelPalette, floorY = 54, opts?: { grid?: boolean; space?: boolean }): void {
+    if (this.bare) {
+      this.pixels.fill(0)
+      return
+    }
     const effFloorY = opts?.space || floorY >= 72 ? this.h : floorY + this.oy
     const cacheKey = !this.liveLight
       ? `${this.w}x${this.h}:${effFloorY}:${this.oy}:${opts?.grid ? 1 : 0}:${opts?.space ? 1 : 0}:${pal.wallLit.join(',')}:${pal.wallDeep.join(',')}`

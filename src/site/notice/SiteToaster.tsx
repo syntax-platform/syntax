@@ -1,23 +1,6 @@
-import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
+import { useShownTheme } from '../core/theme/colorMode'
 import './notice.css'
-
-type DocTheme = 'light' | 'dark'
-
-function readDocTheme(): DocTheme {
-  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
-}
-
-/** The site's resolved light or dark mode, read from <html data-theme> and kept current. */
-function useDocumentTheme(): DocTheme {
-  const [theme, setTheme] = useState<DocTheme>(readDocTheme)
-  useEffect(() => {
-    const observer = new MutationObserver(() => setTheme(readDocTheme()))
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => observer.disconnect()
-  }, [])
-  return theme
-}
 
 /**
  * Notices are Sonner's own toasts (owner, 2026-12-09: "I do like their design"): its card, icons, entry, stacking,
@@ -25,7 +8,7 @@ function useDocumentTheme(): DocTheme {
  * Top right under the bar, lined up with the content's right edge; on a phone, across the top under the bar.
  */
 export function SiteToaster({ lesson = false }: { lesson?: boolean }) {
-  const theme = useDocumentTheme()
+  const theme = useShownTheme()
   return (
     <Toaster
       position={lesson ? 'top-center' : 'top-right'}

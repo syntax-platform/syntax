@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
 import { Award, Ellipsis, Info, PenLine, Trash2 } from 'lucide-react'
+import { getNextLessonForCourse } from '../courses'
+import { LessonTile } from '../pixelCards/LessonTile'
 import { Part } from '../slots/Part'
-import { CourseCard } from '../ui/card'
 import { MenuItem, MenuPanel } from '../ui/menu'
 import { formatCardAriaLabel, getCourseState } from './libraryModel'
 import type { YourLesson } from './yours'
@@ -24,14 +25,24 @@ function quietLine({ course, madeWithAi }: YourLesson, isOffline: boolean): stri
   return course.subject ?? `By ${course.author}`
 }
 
-/** A cover in the Library. Pressing it opens the lesson; everything else is in its one menu. */
+/** What pressing it opens: the next lesson inside, by name. A finished one has nothing next. */
+function nextLine({ site, course }: YourLesson): string | undefined {
+  if (getCourseState(course) === 'finished') return undefined
+  const next = getNextLessonForCourse(site)
+  return `${next.lessonNumber === 1 ? 'First' : 'Next'}: ${next.lessonTitle}`
+}
+
+/** A card in the Library. Pressing it opens the lesson; everything else is in its one menu. */
 export function LibraryItem({
   lesson,
+  large = false,
   isOffline,
   justAdded,
   actions,
 }: {
   lesson: YourLesson
+  /** The Continue row: the same key, larger. */
+  large?: boolean
   isOffline: boolean
   justAdded: boolean
   actions: LibraryItemActions
@@ -50,17 +61,17 @@ export function LibraryItem({
     <div className="sx-library-item">
       {/* An extension may draw this card its own way; the menu beside it stays Syntax's. */}
       <Part id="library.card.cover@1" model={{ course, isOffline, justAdded }}>
-      <CourseCard
-        course={course}
+      <LessonTile
+        lesson={course}
         href={`#/course/${encodeURIComponent(course.id)}`}
-        meta={quietLine(lesson, isOffline)}
+        line={quietLine(lesson, isOffline)}
+        next={nextLine(lesson)}
+        large={large}
         ariaLabel={formatCardAriaLabel(course, isOffline)}
-        isOffline={isOffline}
+        muted={course.disabled || (isOffline && course.needsConnection)}
         justAdded={justAdded}
-        showBadgeSlot
-        showProgressLine={getCourseState(course) === 'in-progress'}
+        progress
         testId="library-course-card"
-        data-course-id={course.id}
         onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()

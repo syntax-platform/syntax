@@ -423,7 +423,7 @@ describe('F3 owner fixes: calm greeting and restored course card selection effec
     expect(document.activeElement).toBe(firstCard)
     // A Library course is pressable and shows its picture and its name.
     expect(['A', 'BUTTON']).toContain(firstCard.tagName)
-    expect(firstCard.querySelector('.sx-lib-cover, .sx-course-tile-thumb')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-lesson-tile-window')).toBeTruthy()
     expect(firstCard.textContent?.trim()).toBeTruthy()
   })
 })

@@ -36,6 +36,8 @@ export function HomeWelcome({ greeting, line, showSema, waiting, fills, onEdit }
     const watch = new ResizeObserver(([entry]) => {
       if (!entry) return
       const { width, height } = entry.contentRect
+      // Hidden behind another page, it keeps the size it had.
+      if (width === 0 || height === 0) return
       setTall(height > width)
       const room = width > height ? Math.min(width * 0.3, height * 0.66) : Math.min(width * 0.5, height * 0.34)
       setSema(Math.min(168, Math.max(SEMA, Math.floor(room / SEMA_STEP) * SEMA_STEP)))

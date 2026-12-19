@@ -1,9 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Lock } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import { PixelSceneCanvas } from '../student/pixelCards/PixelSceneCanvas'
-import { sceneIdForCourse } from '../student/pixelCards/courseSceneMap'
-import type { SyntaxHue } from '../student/pixelCards/palette'
+import { PixelSceneCanvas } from '../pixelCards/PixelSceneCanvas'
+import { sceneForLesson } from '../pixelCards/courseSceneMap'
 import { TeacherAvatar } from '../student/TeacherAvatar'
 import { EverythingGlyph, SubjectGlyph } from '../student/Glyphs'
 import { isEarned, type AccoladePocket } from './accoladePockets'
@@ -67,11 +66,11 @@ function Pocket({ pocket, dark, onOpen }: { pocket: AccoladePocket; dark: boolea
             data-earned={isEarned(course) || undefined}
           >
             <PixelSceneCanvas
-              scene={sceneIdForCourse(course.id)}
-              hue={course.cover.hue as SyntaxHue}
+              scene={sceneForLesson(course.id, course.cover.art)}
+              hue={course.cover.hue}
               dark={dark}
-              portrait={true}
-              staticOnly={true}
+              portrait
+              still
             />
             {!isEarned(course) && (
               <span className="sx-acc-peek-lock">

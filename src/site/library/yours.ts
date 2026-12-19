@@ -29,6 +29,13 @@ const WORTH_A_SHELF = 10
 const SHELF_LENGTH = 4
 const NEW_FOR_MS = 7 * 86_400_000
 
+/** The Library's sections when nothing is narrowed, in order. The first is drawn large. */
+const GROUPS = [
+  { state: 'in-progress', title: 'Continue' },
+  { state: 'not-started', title: 'Not Started' },
+  { state: 'finished', title: 'Finished' },
+] as const
+
 export function readYourLessons(
   courses: readonly SiteCourse[],
   records: readonly SiteExtensionRecord[],
@@ -84,14 +91,18 @@ export function arrangeYours(input: {
   const toggle = <K extends 'subject' | 'origin' | 'bundle'>(key: K, value: LibraryFilters[K]) =>
     onChoose({ [key]: filters[key] === value ? null : value })
 
-  const progress: ChoiceGroup = {
-    key: 'progress',
-    heading: 'Progress',
-    active: filters.progress,
-    items: states.map(state => ({ key: state, label: STRIP_STATE_LABELS[state], count: countWith({ progress: state }) })),
-    onPick: key => onChoose({ progress: key as LibraryFilters['progress'] }),
-  }
+  // How far along is one more question in the Filter menu: the sections below already show it at a glance.
+  const stages = states.filter(state => state !== 'all')
   const narrowings: ChoiceGroup[] = []
+  if (stages.length > 1) {
+    narrowings.push({
+      key: 'progress',
+      heading: 'Progress',
+      active: filters.progress === 'all' ? null : filters.progress,
+      items: stages.map(state => ({ key: state, label: STRIP_STATE_LABELS[state], count: countWith({ progress: state }) })),
+      onPick: key => onChoose({ progress: filters.progress === key ? 'all' : (key as LibraryFilters['progress']) }),
+    })
+  }
   if (subjects.length > 1) {
     narrowings.push({
       key: 'subject',
@@ -126,7 +137,14 @@ export function arrangeYours(input: {
   const ids = bundle ? bundle.courseIds : sortLibraryCourses(kept.map(lesson => lesson.course), order).map(course => course.id)
   const shown = ids.flatMap(id => byId.get(id) ?? [])
 
-  const showShelf = lessons.length >= WORTH_A_SHELF && filterCount === 0 && !query.trim() && order !== 'added'
+  // Looking at everything in the usual order, the lessons part done come first and large, then the rest by how far
+  // along: the Library says what to do next, and is not one even wall.
+  const grouped = filterCount === 0 && !query.trim() && order === 'active'
+  const groups = grouped
+    ? GROUPS.map(({ state, title }) => ({ state, title, lessons: shown.filter(lesson => getCourseState(lesson.course) === state) })).filter(group => group.lessons.length > 0)
+    : []
+
+  const showShelf = !grouped && lessons.length >= WORTH_A_SHELF && filterCount === 0 && !query.trim() && order !== 'added'
   const recent = showShelf
     ? sortLibraryCourses(courses, 'added')
         .filter(course => now - course.addedAt < NEW_FOR_MS)
@@ -134,5 +152,5 @@ export function arrangeYours(input: {
         .flatMap(course => byId.get(course.id) ?? [])
     : []
 
-  return { states, subjects, filters, progress, narrowings, filterCount, bundle, shown, recent }
+  return { states, subjects, filters, narrowings, filterCount, bundle, shown, recent, groups }
 }

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { coursePatternUrl } from '../course/coursePattern'
 import type { CourseCoverHue } from '../library/libraryModel'
+import './lessonSteps.css'
 
 /** The course's colour in each theme, for everything inside one course's tile. */
 export function courseColorVars(hue: CourseCoverHue): CSSProperties {
