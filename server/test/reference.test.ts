@@ -8,24 +8,31 @@ let t: Awaited<ReturnType<typeof setup>>
 before(async () => (t = await setup()))
 after(() => t.close())
 
-it('gives every installed kind with its task, and the whole schema, guide and version', async () => {
-  const { body } = await t.call('GET', '/api/reference')
-  const names = body.kinds.map((k: { kind: string }) => k.kind)
-  assert.deepEqual(names.sort(), courseKinds().list().map(k => k.kind).sort())
-  for (const kind of body.kinds) assert.ok(kind.task, `${kind.kind} has a usual task`)
-  assert.ok(body.kinds.some((k: { answer?: unknown }) => k.answer), 'question kinds carry their answer shape')
-  assert.ok(body.courseSchema.$defs, 'the course schema holds each kind')
-  assert.match(body.guide, /^## /m)
+it('lists every installed kind and edit in a line each, short enough to read whole', async () => {
+  const { body, status } = await t.call('GET', '/api/reference')
+  assert.equal(status, 200)
+  assert.deepEqual(body.kinds.map((k: { kind: string }) => k.kind).sort(), courseKinds().list().map(k => k.kind).sort())
+  for (const kind of body.kinds) assert.ok(kind.task && kind.purpose, `${kind.kind} has a purpose and a usual task`)
+  assert.ok(body.ops.some((o: { op: string; purpose: string }) => o.op === 'page.add' && o.purpose))
+  assert.ok(JSON.stringify(body).length < 6000, `the list is ${JSON.stringify(body).length} characters`)
   assert.match(body.version, /^[0-9a-f]{12}$/)
   assert.equal((await t.call('GET', '/api/reference')).body.version, body.version)
 })
 
-it("passes each kind's own example through the page check", async () => {
+it("gives one kind whole, and passes its own example through the page check", async () => {
   const { body } = await t.call('GET', '/api/reference')
-  for (const kind of body.kinds) {
-    const checked = await t.call('POST', '/api/check-page', undefined, { kind: kind.kind, input: kind.example })
-    assert.equal(checked.body.ok, true, `${kind.kind}: ${JSON.stringify(checked.body.problems)}`)
+  for (const { kind } of body.kinds) {
+    const whole = (await t.call('GET', `/api/reference/${kind}`)).body
+    assert.equal(whole.version, body.version)
+    assert.ok(whole.input && whole.example, `${kind} has its input schema and an example`)
+    const checked = await t.call('POST', '/api/check-page', undefined, { kind, input: whole.example })
+    assert.equal(checked.body.ok, true, `${kind}: ${JSON.stringify(checked.body.problems)}`)
   }
+  assert.ok((await t.call('GET', '/api/reference/choose-one')).body.answer, 'question kinds carry their answer shape')
+  const missing = await t.call('GET', '/api/reference/choose-two')
+  assert.equal(missing.status, 404)
+  assert.equal(missing.body.code, 'not_found')
+  assert.match(missing.body.error, /The kinds are: .*choose-one/)
 })
 
 it('checks a whole course without writing it', async () => {

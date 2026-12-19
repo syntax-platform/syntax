@@ -74,6 +74,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
   app.route('/api/reports', reportRoutes(db))
   app.route('/', oauthRoutes(db, urls))
   app.get('/api/reference', act('list_kinds'))
+  app.get('/api/reference/:kind', act('read_kind'))
   app.post('/api/check-page', async c => {
     const body = await json(c)
     return c.json(courses.checkPage(body.kind, body.input))

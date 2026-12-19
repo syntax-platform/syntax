@@ -27,7 +27,7 @@ To write once what an AI or the website can ask the course server to do (each ac
    - `input`: a zod object. It checks the shape only; the course core still checks the course and the edits and answers with where and what to write. So `course` and `ops` are `unknown` here, and optional to the door so the core can say what is missing.
    - `answer`: a zod object for what comes back.
 
-   The eleven: `list_courses`, `read_course`, `read_outline`, `read_lesson`, `list_kinds`, `check_course`, `create_course`, `edit_course`, `undo`, `redo`, `undo_run`.
+   The twelve: `list_courses`, `read_course`, `read_outline`, `read_lesson`, `list_kinds`, `read_kind` (added by N116), `check_course`, `create_course`, `edit_course`, `undo`, `redo`, `undo_run`.
 5. `type ActionName`, `ActionInput<N>`, `ActionAnswer<N>`.
 6. `inputJsonSchema(name, kinds)`: the JSON Schema an MCP tool shows, with `ops` replaced by the real list of edits (`listOps()`) and `course` by the course's schema (`courseJsonSchema(kinds)`), so an AI sees `lesson.rename` and its arguments rather than "anything".
 
