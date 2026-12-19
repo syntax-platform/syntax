@@ -47,9 +47,11 @@
   gap: 7px;
 }
 
-/* A new tab slides in 18 px from the side of the tab it replaces. */
+/* A new tab slides in 18 px from the side of the tab it replaces (the first tab arrives with the page). */
 .sx-pt-panel {
   min-width: 0;
+}
+.sx-pt-panel[data-from] {
   animation: sx-pt-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sx-pt-panel[data-from='left'] {
@@ -304,7 +306,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-pt-panel {
+  .sx-pt-panel[data-from] {
     animation: none;
   }
   .sx-pt-bar::after {
