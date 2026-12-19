@@ -262,3 +262,23 @@ describe('Library: extension slots', () => {
     expect(crashLogged).toBe(true)
   })
 })
+
+describe('Library tool row', () => {
+  it('Official Only keeps the lessons Syntax made, marks each with its check, and lets go on a second press', () => {
+    const { onNavigate } = renderLibrary()
+    const official = screen.getByTestId('library-official-only')
+    expect(official.getAttribute('aria-pressed')).toBe('false')
+    const cards = () => screen.getAllByTestId('library-course-card')
+    const before = cards().length
+    expect(before).toBeGreaterThan(0)
+    for (const card of cards()) expect(within(card).getByRole('img', { name: 'Official' })).toBeTruthy()
+    fireEvent.click(official)
+    expect(screen.getByTestId('library-official-only').getAttribute('aria-pressed')).toBe('true')
+    expect(cards().length).toBe(before)
+    fireEvent.click(screen.getByTestId('library-official-only'))
+    expect(screen.getByTestId('library-official-only').getAttribute('aria-pressed')).toBe('false')
+    // Browse All sits in the same row and opens Community.
+    fireEvent.click(screen.getByTestId('library-browse-all'))
+    expect(onNavigate).toHaveBeenCalledWith('/settings/community')
+  })
+})
