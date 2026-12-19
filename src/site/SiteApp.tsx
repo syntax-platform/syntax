@@ -4,6 +4,7 @@ import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocat
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
 import { useAuthActions } from './core/auth/clerkAuth'
+import { useShownPicture } from './profile/profilePicture'
 import {
   isDemoActive,
   isDemoAvailable,
@@ -743,6 +744,8 @@ function SiteAppInner({
     return { lessons: onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0), courses: onCourses.length }
   }, [siteCourses])
 
+  const shown = useShownPicture(account)
+  const photoUrl = shown.kind === 'photo' ? shown.url : null
   const siteMenu = useMemo(
     () => ({
       colorMode,
@@ -757,13 +760,13 @@ function SiteAppInner({
         line: accountMode === 'demo'
           ? `Demo Account · ${learned.lessons} Finished`
           : `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
-        avatarUrl: account?.avatarUrl ?? null,
+        avatarUrl: photoUrl,
         semaShape: prefs.semaShape,
         semaExpression: prefs.semaExpression,
       } : null,
       leave: accountMode !== 'signed-out' ? { demo: accountMode === 'demo', onSelect: handleSignOut } : null,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, prefs.semaShape, prefs.semaExpression, patchPrefs, channel, account, accountMode, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, prefs.semaShape, prefs.semaExpression, patchPrefs, channel, account, accountMode, photoUrl, learned.lessons, handleSignOut],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {

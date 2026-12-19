@@ -36,7 +36,7 @@ export function HomeMore({ courses, onOpen, onNavigate }: {
           </button>
         )}
       </div>
-      <ul className="sx-home-more-row" role="list">
+      <ul className="sx-home-more-row" role="list" data-empty={shown.length === 0 || undefined}>
         {shown.map(course => (
           <li key={course.id}>
             <LessonTile

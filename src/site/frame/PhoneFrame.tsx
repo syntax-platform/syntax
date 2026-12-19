@@ -13,6 +13,7 @@ import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
 import { profileTabOf, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
+import { useShownPicture } from '../profile/profilePicture'
 import { PhoneSettingsButton } from './PhoneSettingsButton'
 import { useNameOnScreen } from './useNameOnScreen'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
@@ -49,7 +50,6 @@ export interface PhoneTopBarProps {
 export interface PhoneBottomBarProps {
   route: RouteState
   lesson: LessonTab | null
-  settingsOrigin: SettingsOrigin
   hidden: boolean
   onNavigate: (path: string) => void
   onTabScrollTop: () => void
@@ -121,7 +121,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
           <ProfileFace
             account={account}
             isDemo={isDemo}
-            showSema={menu.showSema}
             shape={semaShape}
             expression={semaExpression}
             reducedMotion={reducedMotion}
@@ -135,7 +134,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     <PhoneProfileButton
       account={account}
       isDemo={isDemo}
-      showSema={true}
       shape={semaShape}
       expression={semaExpression}
       reducedMotion={reducedMotion}
@@ -257,7 +255,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
 function PhoneProfileButton({
   account,
   isDemo,
-  showSema,
   shape,
   expression,
   reducedMotion,
@@ -266,7 +263,6 @@ function PhoneProfileButton({
 }: {
   account: SiteAccount | null
   isDemo: boolean
-  showSema: boolean
   shape: SemaShapeName
   expression: SemaExpressionName
   reducedMotion: boolean
@@ -290,7 +286,6 @@ function PhoneProfileButton({
       <ProfileFace
         account={account}
         isDemo={isDemo}
-        showSema={showSema}
         shape={shape}
         expression={expression}
         reducedMotion={reducedMotion}
@@ -299,24 +294,22 @@ function PhoneProfileButton({
   )
 }
 
-/** What the phone's profile button shows: your picture, your Sema, your initial, or a sign-in mark. */
+/** What the phone's profile button shows: the picture you chose (your Sema or your photo), or a sign-in mark. */
 function ProfileFace({
   account,
   isDemo,
-  showSema,
   shape,
   expression,
   reducedMotion,
 }: {
   account: SiteAccount | null
   isDemo: boolean
-  showSema: boolean
   shape: SemaShapeName
   expression: SemaExpressionName
   reducedMotion: boolean
 }) {
   const signedOut = !account && !isDemo
-  const initial = account?.displayName?.trim().charAt(0).toUpperCase() || null
+  const picture = useShownPicture(account)
   return (
     <>
     {signedOut ? (
@@ -324,14 +317,10 @@ function ProfileFace({
         <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
         <span className="sx-profile-sign-in-dot" aria-hidden="true" />
       </>
-    ) : account?.avatarUrl ? (
-      <img src={account.avatarUrl} alt="" className="sx-profile-avatar" />
-    ) : showSema ? (
-      <ProfileButtonSema reducedMotion={reducedMotion} shape={shape} expression={expression} />
-    ) : initial ? (
-      <span className="sx-profile-initial" aria-hidden="true">{initial}</span>
+    ) : picture.kind === 'photo' ? (
+      <img src={picture.url} alt="" className="sx-profile-avatar" />
     ) : (
-      <User size={18} strokeWidth={1.85} aria-hidden="true" />
+      <ProfileButtonSema reducedMotion={reducedMotion} shape={shape} expression={expression} />
     )}
     </>
   )
@@ -345,7 +334,6 @@ function ProfileFace({
 export const PhoneBottomBar = memo(function PhoneBottomBar({
   route,
   lesson,
-  settingsOrigin,
   hidden,
   onNavigate,
   onTabScrollTop,
@@ -357,11 +345,12 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   const go = onTabGo ?? localIntent.go
   const tabs = useMainTabs(route)
   const inSettingsArea = route.area === 'settings'
-  const routeKey: MainTabKey | null = route.isNotHere
+  // Settings is not a tab's page, so no tab is lit there, as on Profile, Create and What's New.
+  const routeKey: MainTabKey | null = route.isNotHere || inSettingsArea
     ? null
     : lesson
       ? lesson.parent
-      : tabOfPath(inSettingsArea ? settingsOrigin.path : route.cleanPath)
+      : tabOfPath(route.cleanPath)
   const activeKey: MainTabKey | null = subSiteOf(route) ? null : pendingPath ? tabOfPath(pendingPath) : routeKey
 
   return (
@@ -390,8 +379,8 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                   value={tab.key}
                   href={`#${tab.path}`}
                   data-nav-tab={tab.key}
-                  // Lit for a lesson or Settings opened from it, but then it is not the page you are on.
-                  aria-current={active && !inSettingsArea && !lesson ? 'page' : undefined}
+                  // Lit for a lesson opened from it, but then it is not the page you are on.
+                  aria-current={active && !lesson ? 'page' : undefined}
                   className="sx-phone-tab"
                   onPick={() => go(tab.path, onTabScrollTop)}
                 >

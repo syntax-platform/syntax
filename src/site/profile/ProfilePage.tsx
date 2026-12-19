@@ -46,6 +46,7 @@ import {
 } from './ProfileOrbit'
 import { EditProfile } from './EditProfile'
 import { useProfileCard } from './profileCard'
+import { shownPicture } from './profilePicture'
 import { ProfileHead } from './ProfileHead'
 import { leaveDemo, useAccountState } from '../account/accountState'
 import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
@@ -93,6 +94,7 @@ function ProfileAccountPage({
   // The Clerk account, or the demo's made-up learner (account/accountState.ts).
   const { account, mode: accountMode } = useAccountState()
   const isDemo = accountMode === 'demo'
+  const picture = shownPicture(account, card.picture)
   const auth = useAuthActions()
   const cloudSync = useCloudSync()
   const [deleteProgressCourseId, setDeleteProgressCourseId] = useState<string | null>(null)
@@ -429,9 +431,9 @@ function ProfileAccountPage({
         if (event.pointerType === 'mouse') setSemaHovered(false)
       }}
     >
-      {account?.avatarUrl ? (
+      {picture.kind === 'photo' ? (
         <img
-          src={account.avatarUrl}
+          src={picture.url}
           alt={displayName}
           className="sx-profile-avatar-img"
           data-testid="profile-avatar-image"
@@ -874,8 +876,8 @@ function ProfileAccountPage({
         onClose={() => onNavigate('/profile')}
         name={displayName}
         picture={
-          account?.avatarUrl ? (
-            <img src={account.avatarUrl} alt="" className="sx-aw-img" />
+          picture.kind === 'photo' ? (
+            <img src={picture.url} alt="" className="sx-aw-img" />
           ) : (
             <Sema variant="face" state="idle" shape={prefs.semaShape} tail={prefs.semaTail} expression={prefs.semaExpression} size={88} ariaLabel="Your Sema" />
           )
@@ -911,6 +913,9 @@ function ProfileAccountPage({
       <EditProfile
         open={editing}
         onClose={() => setEditing(false)}
+        photoUrl={account?.avatarUrl ?? null}
+        semaShape={prefs.semaShape}
+        semaExpression={prefs.semaExpression}
         onNotice={onNotice}
         onEditAccount={account && auth.isClerkActive && !isDemo ? () => {
           setEditing(false)

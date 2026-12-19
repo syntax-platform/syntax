@@ -719,10 +719,9 @@
     grid-template-columns: repeat(var(--sx-tab-count, 2), minmax(0, 1fr));
     border-radius: var(--sx-radius-lg);
     border: 1px solid var(--sx-float-border);
-    /* No backdrop blur: the bar is 92% opaque, so the blur was barely
-       visible, yet the phone had to re-blur the page under it on every
-       scrolled frame. */
-    background-color: var(--sx-float-bg);
+    /* Solid: at 92% the page's words showed through the tab names. No
+       backdrop blur either (N41): the phone would re-blur on every frame. */
+    background-color: var(--sx-bg);
     box-shadow: var(--sx-shadow-float);
     pointer-events: auto;
   }

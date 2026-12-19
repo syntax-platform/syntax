@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { saveProfileCard } from '../profile/profileCard'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import type { ClerkProviderProps } from '@clerk/react'
@@ -235,7 +236,6 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       update: updateMock,
     }
     clerkMock.isSignedIn = true
-
     const loc = memoryLocation({ path: '/profile', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
@@ -245,6 +245,11 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
+    })
+    // Sema is the default picture; the photo shows once chosen in Edit Profile.
+    expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
+    act(() => {
+      saveProfileCard({ bio: '', banner: 'blue', picture: 'photo' })
     })
 
     // Profile avatar shows the Clerk image.

@@ -1,18 +1,30 @@
 import { useEffect, useId, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, User } from 'lucide-react'
+import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
+import { Sema } from '../sema/Sema'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import { BANNER_COLOURS, BIO_LIMIT, saveProfileCard, useProfileCard, type ProfileCard } from './profileCard'
 
-/** Edit Profile: a line about yourself and the colour of your banner. The name and the picture belong to the account. */
+/**
+ * Edit Profile: your picture (your Sema or your account's photo), a line about yourself and the colour of your
+ * banner. The name and the photo itself belong to the account.
+ */
 export function EditProfile({
   open,
   onClose,
+  photoUrl,
+  semaShape,
+  semaExpression,
   onEditAccount,
   onNotice,
 }: {
   open: boolean
   onClose: () => void
+  /** The photo on the account, if it has one. */
+  photoUrl: string | null
+  semaShape: SemaShapeName
+  semaExpression: SemaExpressionName
   /** Opens the account's own page for the name and the picture. Left out where there is no account to change. */
   onEditAccount?: () => void
   onNotice?: (message: string) => void
@@ -56,6 +68,39 @@ export function EditProfile({
       }
     >
       <div className="sx-edit-profile">
+        <fieldset className="sx-edit-profile-field">
+          <legend className="sx-edit-profile-label">Picture</legend>
+          <div className="sx-edit-profile-pictures">
+            <label className="sx-edit-profile-picture" data-testid="edit-profile-picture-sema">
+              <input
+                type="radio"
+                name="picture"
+                checked={draft.picture === 'sema'}
+                onChange={() => setDraft({ ...draft, picture: 'sema' })}
+              />
+              <span className="sx-edit-profile-picture-face" aria-hidden="true">
+                <Sema variant="face" size={48} edge="smooth" shape={semaShape} expression={semaExpression} interactive={false} followCursor={false} decorative animationPaused />
+              </span>
+              Sema
+            </label>
+            <label className="sx-edit-profile-picture" data-testid="edit-profile-picture-photo" data-disabled={!photoUrl || undefined}>
+              <input
+                type="radio"
+                name="picture"
+                disabled={!photoUrl}
+                checked={draft.picture === 'photo' && Boolean(photoUrl)}
+                onChange={() => setDraft({ ...draft, picture: 'photo' })}
+              />
+              <span className="sx-edit-profile-picture-face" aria-hidden="true">
+                {photoUrl ? <img src={photoUrl} alt="" /> : <User size={22} strokeWidth={1.85} />}
+              </span>
+              <span>
+                Your Photo
+                {!photoUrl && <small>Sign In First</small>}
+              </span>
+            </label>
+          </div>
+        </fieldset>
         <div className="sx-edit-profile-field">
           <span className="sx-edit-profile-label">
             <label htmlFor={bioId}>About You</label>
@@ -90,7 +135,7 @@ export function EditProfile({
         </fieldset>
         {onEditAccount && (
           <p className="sx-edit-profile-note">
-            Your name and picture come from your account.{' '}
+            Your name and photo come from your account.{' '}
             <button type="button" onClick={onEditAccount}>Change Them</button>
           </p>
         )}
