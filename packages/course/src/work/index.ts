@@ -43,7 +43,7 @@ export interface WorkedCourse {
 /** Work out every keypad and tiles page of a course document, read as plain data. */
 export function workCourse(input: unknown): WorkedCourse {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    return { course: input, worked: 0, problems: [{ at: '(the course)', code: 'shape-invalid-type', fix: 'Supply a course object.', message: 'A course is one JSON object. Start from `syntax-course new`.' }] }
+    return { course: input, worked: 0, problems: [{ at: '(the course)', code: 'shape-invalid-type', fix: 'Send a course object with an id, a name and lessons, each lesson with pages.', message: 'A course is one JSON object.' }] }
   }
   const course = structuredClone(input) as { lessons?: unknown }
   const problems: Problem[] = []

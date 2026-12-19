@@ -35,6 +35,7 @@ it('shows an AI the real edits and the real course schema', () => {
 
 it('answers every action in the shape the list says', async () => {
   answers('list_kinds', (await t.call('GET', '/api/reference')).body)
+  answers('read_kind', (await t.call('GET', '/api/reference/plot')).body)
   answers('check_course', (await t.call('POST', '/api/check-course', undefined, { course: sampleCourse() })).body)
   const made = await t.call('POST', '/api/courses', ann, { course: sampleCourse() })
   assert.equal(made.status, 201)
@@ -75,4 +76,16 @@ it('gives every refusal a code from the one list', async () => {
   }
   const bad = await t.call('POST', url + '/undo', ann, { version: 'last' })
   assert.match(bad.body.error, /^version: /)
+})
+
+it('makes a course that leaves out schemaVersion and kind, and answers changes without the whole course', async () => {
+  const { schemaVersion: _v, kind: _k, ...loose } = sampleCourse()
+  const checked = await t.call('POST', '/api/check-course', undefined, { course: loose })
+  assert.equal(checked.body.ok, true)
+  assert.equal(checked.body.notes.length, 2)
+  const made = await t.call('POST', '/api/courses', ann, { course: { ...loose, id: 'loose-course' } })
+  assert.equal(made.status, 201, made.body.error)
+  assert.deepEqual(Object.keys(made.body).sort(), ['id', 'version'])
+  const edit = await t.call('POST', `/api/courses/${made.body.id}/ops`, ann, { ops: [setText('steeper', 'compare', 'Now')] })
+  assert.deepEqual(Object.keys(edit.body).sort(), ['change', 'version'])
 })

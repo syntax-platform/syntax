@@ -1,0 +1,71 @@
+# The data layer, second pass
+
+Decision N116, after N101's first pass ([arch/PLAN.md](../arch/PLAN.md)). The owner: "massively improve, fix like a lot of dead code we shouldn't have supported, getting this ready because it's almost time for the MCP", and earlier "why do we need to have old code in the codebase at all", with T3 Code as the reference for a simple code base. A leaf part: nothing is built on it that is not changed with it, so the blueprint comes with its code.
+
+## What was looked at
+
+Every kind of saved information, traced from the screen to where it is kept, on `feat/core-app` at 7b9eea29.
+
+| Fact | Home today | Ways in | What is wrong |
+|---|---|---|---|
+| A course | `syntax.site.extensions.v1`, one record per course or tool, its document in `doc` | `installSiteExtension` | The record also keeps the name, subject, author and line under the name beside the document. Only the name is needed (a tab on the previous build drops a record without one); the others are read only for records from before documents were stored |
+| Which lessons are finished | `syntax.site.progress.v1` (`completedLessonIds`) | `markCourseLessonFinished` | Kept beside the diary below. These are two facts, not one: which lessons are done, and on which days lessons were finished. The diary is cut short to fit the account's 8 KB, so it cannot be the only home of "done". Kept, with this reason written down |
+| The day each lesson was finished | `syntax.lesson-activity.v1` | `recordLessonFinish`, only from `markCourseLessonFinished` | Its reader also took a bare list, a shape no build ever wrote: it was `{ version: 1, records }` from the first commit. A second reader (`readLessonActivity` with `throwOnStorageError`) parsed the same key by hand |
+| When a course was last opened, and its lesson | twice: `syntax.site.progress.v1` and `syntax.home.recency.v1`'s `lastOpenedByCourse` | `recordCourseProgressOpened` wrote both | Every reader took the larger of the two. Both were written in the same call, so they never said different things on this device except in browsers that last ran an older build |
+| The day of the first lesson | `syntax.home.recency.v1`'s `firstLessonDay` | the same call | One home; stays |
+| The lesson just finished, for Home's roll | `syntax.home.recency.v1`'s `lastFinished` | `recordRecentFinishTransition`, which nothing has called since 2026-12-07 | Home's roll from a finished lesson to the next never plays. Left for the owner: wiring it is a change a person sees |
+| Your place inside a lesson | `syntax.lesson.loop.v1` | `deviceProgress` | One home. Its reader of the save shape before 2026-12-12 stays (builds on the live site wrote it) |
+| Profile, settings, Create drafts, accolades seen | one key each, in `saved.ts` | one module each | One home each, already. Not changed |
+| The account's copy | Clerk's `syntaxCloudV1` | `clerkSync.ts` | One home; its shape is the original's and stays |
+
+## Old shapes: which stay and how it was decided
+
+A reader of an older saved shape stays if a build that real people opened ever wrote that shape: the live sites (the original until 2026-12-12, then `main` with the rebuild), a pull request preview, or the owner's link. They all share the browser's storage for their address, so any of them may have left it. Checked with `git log -S` on every branch that was served. A shape no served build wrote goes.
+
+Stays, each with its test:
+
+- A course record with no document (`docFromLegacy`): written by the rebuild before 2026-12-12, and `main` served it.
+- A lesson place in the save shape before 2026-12-12 (`upgradePlace`): the same.
+- `syntax.home.recency.v1` holding `lastOpenedByCourse`: written until this change. Read once and moved into progress (below).
+- The account cache in the original's shape (`{ state: { account } }`): the original wrote `syntax.account.v3` on the live site.
+- Course files in schema 1 with a lesson `body`, and graph pages: course files a person may still hold.
+
+Goes:
+
+- The diary as a bare list: never written by any build.
+- `readLessonActivity`'s second way of reading the diary.
+
+## The course server, ready for the MCP
+
+A pretend AI was walked through today's actions against a real local server over HTTP, as an MCP client would: connect through OAuth, learn the kinds, find a course, make one, read it, add a page of every kind from each kind's own example, make the mistakes a small AI makes, undo and redo, send two edits at once, and try to read and change another person's course. The script and both runs are in the planning folder (`rebuild-2026-12-19/data-second-pass/`).
+
+What was awkward, and the change:
+
+1. **The first thing an AI reads was 82 KB.** `list_kinds` answered every kind's full schema, then the whole course schema (the same schemas again), then a written guide (the same again in prose), then the edits with their full schemas. It now answers each kind and each edit in a line (2.9 KB), and the new `read_kind` gives one kind whole: its input schema, its answer, an example the checker passes, and advice (0.6 to 7 KB). This is the same idea as `read_outline` and `read_lesson`. The whole course schema stays where an AI meets it, in `create_course`'s input schema (`inputJsonSchema`).
+2. **Every change answered with the whole course.** `edit_course`, `undo` and `redo` answered the course after the change, 4 to 5 KB for a ten-page course and about ten times that for one of Syntax's own. Now they answer `{ version, change }`, 200 to 1,900 bytes. `create_course` answers `{ id, version }`. The website used only the version. With the course gone from the answers, the copy of the whole course the change log kept for every change sent with a `requestId` (so a retry could answer the same course) is not needed: the column goes, with a migration.
+3. **"The course changed" pointed at an address, not an action.** It now says: read it again with `read_outline`, then send your edits with this `baseVersion`.
+4. **A small AI's first course was refused for two fields that have only one possible value** (`schemaVersion: 1`, `kind: "course"`). The course core's `upgradeCourse` now reads a course that leaves them out as meaning them, and says so in the check's notes. `create_course` now reads a course exactly as `check_course` does (upgraded, worked out, checked): before, a course that passed `check_course` could be refused by `create_course`.
+5. **A refusal for no course named a command line tool** ("Start from `syntax-course new`"). It now says what to send.
+
+Checked and found right: a stranger's AI reading or changing a course is told there is no such course (nothing leaks); an AI may undo only its own connection's changes; two edits from the same version give one success and one `stale_version`; an unknown edit lists the edits there are; a wrong answer id says which ids there are.
+
+## Files
+
+- `packages/course/src/actions.ts`: `list_kinds` short, `read_kind` new, `Changed` without the course, `create_course` without it.
+- `packages/course/src/upgrade.ts`: `schemaVersion` and `kind` filled when left out, with a note each.
+- `packages/course/src/work/index.ts`: the no-course refusal says what to send.
+- `server/src/courses.ts`: `prepareCourse` (one reading for check and create), `kindList`, `kindOf`; `commit` and `createCourse` answer without the course; no `resultDocument`.
+- `server/src/door.ts`, `server/src/app.ts`: `read_kind`, one line each.
+- `server/src/db/schema.ts`, `server/drizzle/0005_drop_result_document.sql`: the column goes.
+
+## Tested by
+
+- `server/test/reference.test.ts`: the list is every kind and edit, under 6,000 characters; each kind read whole has its schema and an example that passes the page check; an unknown kind lists the kinds.
+- `server/test/door.test.ts`: every action answers in its listed shape, `read_kind` too; a course without `schemaVersion` and `kind` is checked and made, with two notes; change answers hold only `version` and `change`.
+- `server/test/http.test.ts`, `server/test/runs.test.ts`: the change tests now read the course back to see the change.
+
+## Other ways it could have been written
+
+- **Keep `list_kinds` whole and let the MCP trim it.** The MCP would then carry a second idea of what an AI should read first; the action is what the MCP lists, so it should already be right.
+- **A `detail` flag on `list_kinds` instead of `read_kind`.** One action with two answer shapes; the outline and lesson pair already set the pattern of a short read and a whole read.
+- **Answer changes with the parts they touched.** More precise, but each edit would need its own rule for what it touched; the AI can read the lesson it changed.

@@ -54,23 +54,24 @@ The website's approval screen is not part of this PR (the website is being reorg
 
 The actions an AI and the website use (list, read, outline, lesson, kinds, check, create, edit, undo, redo, undo a run) are written once in `packages/course/src/actions.ts` and run through one door, `src/door.ts`, which checks the input and the caller's role before the work in `src/courses.ts`. The MCP's tools will be the same actions. Every refusal is `{ code, error }`, with `problems` when the course core found some; `code` is one of `not_signed_in`, `not_allowed`, `not_found`, `bad_input`, `conflict`, `stale_version`, `id_taken`, `refused`, `too_many`, `server_error`.
 
-To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId` in the JSON body. Use 1 to 64 letters, digits, underscores or hyphens. Use a fresh id for each new action, even after another edit. A retry returns the first successful answer including the course as it was then. A rejected write leaves its id free. Create ids are unique per owner. Edits, undo and redo share ids per course. A different caller or connection gets 409 if it uses an id already taken.
+To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId` in the JSON body. Use 1 to 64 letters, digits, underscores or hyphens. Use a fresh id for each new action, even after another edit. A retry returns the first successful answer. A rejected write leaves its id free. Create ids are unique per owner. Edits, undo and redo share ids per course. A different caller or connection gets 409 if it uses an id already taken.
 
 | Route | Role | Does |
 |---|---|---|
-| `GET /api/reference` | none | The ops; each page kind with its usual task, input schema, answer shape, example and advice; the whole `courseSchema`; a written `guide`; and a `version` hash. |
+| `GET /api/reference` | none | Each page kind and each edit in a line (`list_kinds`), and a `version` hash. |
+| `GET /api/reference/:kind` | none | One kind whole (`read_kind`): its input schema, answer shape, an example that passes the checker, and advice. |
 | `POST /api/check-page` | none | `{ kind, input }`: a dry run of one page through the checker. |
 | `POST /api/check-course` | none | `{ course }`: upgraded, worked out and checked as a save would be, writing nothing. Returns `{ ok, problems, warnings, notes }`. |
 | `GET /api/published/:id` | none | The newest listed course, with the original version and course fields. |
 | `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
 | `GET /api/maker` and `PUT /api/maker` | signed-in person | Read or set your own `displayName`. It starts as null. Choose a name of 1 to 80 characters before publishing. |
 | `GET /api/courses` | signed in | My courses, owned and shared. |
-| `POST /api/courses` | signed in | `{ course }` checked and saved as version 1. A short id the owner already has is refused with 409 and a free one to use (`slopes-2`). On creation and edits the server works out keypad and tiles answers. Send the question without `worked`. |
+| `POST /api/courses` | signed in | `{ course }` read and checked as `check-course` does and saved as version 1; answers `{ id, version }`. `schemaVersion` and `kind` may be left out. A short id the owner already has is refused with 409 and a free one to use (`slopes-2`). On creation and edits the server works out keypad and tiles answers. Send the question without `worked`. |
 | `GET /api/courses/:id` | viewer | `{ version, course, role, linkAccess, listed, publishedVersion }` |
 | `GET /api/courses/:id/outline` | viewer | The course's fields, each lesson and page by id, kind and task line, and the checker's warnings by lesson and page id. No page inputs. |
 | `GET /api/courses/:id/lessons/:lessonId` | viewer | One lesson whole. An unknown lesson answers 404 with the lesson ids. |
 | `GET /api/courses/:id/changes?after=N` | viewer | Changes after version N, oldest first. |
-| `POST /api/courses/:id/ops` | editor | `{ ops, baseVersion?, summary? }`. 409 when stale, 422 with the core's fix when refused. The summary (one line) is kept on the change. |
+| `POST /api/courses/:id/ops` | editor | `{ ops, baseVersion?, summary? }`. Answers `{ version, change }`, as undo and redo do. 409 when stale, 422 with the core's fix when refused. The summary (one line) is kept on the change. |
 | `POST /api/courses/:id/ops` summary | | An optional `summary` (one line) is kept on the change. |
 | `POST /api/courses/:id/undo` | editor | `{ version? }`: applies the stored inverse as a new change; without a version, my latest edit from this sign-in or this exact connection. A connection can only select its own changes. Undoing an undo is a redo. Refused with a plain reason when it no longer applies. |
 | `POST /api/courses/:id/redo` | editor | Redoes my latest undo from this sign-in or connection, if I made no edit since. |

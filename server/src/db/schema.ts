@@ -61,7 +61,6 @@ export const courseChanges = pgTable(
     connectionId: text('connection_id'),
     runId: text('run_id'),
     requestId: text('request_id'),
-    resultDocument: jsonb('result_document').$type<CourseDoc>(),
     undoneVersions: integer('undone_versions').array(),
     /** One line saying what the change does, from its sender. */
     summary: text('summary'),

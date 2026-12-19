@@ -1,0 +1,1 @@
+ALTER TABLE "course_changes" DROP COLUMN "result_document";

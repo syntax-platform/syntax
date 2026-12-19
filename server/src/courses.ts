@@ -8,8 +8,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
-import { and, asc, desc, eq, getTableColumns, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, courseJsonSchema, kindReference, listOps, publicCheck, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
+import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
+import { applyOps, checkCourse, courseJsonSchema, listOps, publicCheck, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
 import { ROLES, type ErrorCode, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
@@ -77,8 +77,7 @@ function serialize<T>(courseId: string, work: () => Promise<T>): Promise<T> {
 }
 
 // History and undo need the operations, never a copy of every resulting course.
-const { resultDocument: _result, ...history } = getTableColumns(courseChanges)
-type Row = Omit<typeof courseChanges.$inferSelect, 'resultDocument'>
+type Row = typeof courseChanges.$inferSelect
 const changeOf = (row: Row): Change => ({
   version: row.version,
   kind: row.kind as Change['kind'],
@@ -165,13 +164,13 @@ function lostRace(error: unknown) {
 }
 
 async function firstCreation(db: Db, actor: Actor, requestId: string) {
-  const [first] = await db.select({ id: courses.id, ops: courseChanges.ops, connectionId: courseChanges.connectionId })
+  const [first] = await db.select({ id: courses.id, connectionId: courseChanges.connectionId })
     .from(courses)
     .innerJoin(courseChanges, and(eq(courseChanges.courseId, courses.id), eq(courseChanges.version, 1)))
     .where(and(eq(courses.ownerId, actor.id), eq(courses.requestId, requestId)))
   if (!first) return
   if (first.connectionId !== (actor.connectionId ?? null)) return taken()
-  return { ok: true as const, id: first.id, version: 1, course: first.ops[0]!.args.course as CourseDoc }
+  return { ok: true as const, id: first.id, version: 1 }
 }
 
 // A short id names a course in links and to an AI, so one owner never holds two with the same one.
@@ -194,17 +193,14 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
   return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
 }
 
-/** Make a course from `input`, checked by the core. Version 1 of its log is one `course.create`. */
-export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown): Promise<Done<{ id: string; version: number; course: CourseDoc }>> {
+/** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
+export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
   if (requestId) {
     const previous = await firstCreation(db, actor, requestId)
     if (previous) return previous
   }
-  const worked = workCourse(input)
-  const checked = worked.problems.length
-    ? { ok: false as const, problems: worked.problems }
-    : checkCourse(worked.course, kinds)
+  const checked = prepareCourse(input)
   if (!checked.ok) {
     const first = checked.problems[0]!
     log('warn', 'course.create_refused', { at: first.at, problem: first.message })
@@ -229,7 +225,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   if (refused === null && requestId) return (await firstCreation(db, actor, requestId)) ?? taken()
   if (refused) return refused
   log('info', 'course.created', { courseId: id, slug: course.id, lessons: course.lessons.length, actor })
-  return { ok: true, id, version: 1, course }
+  return { ok: true, id, version: 1 }
 }
 
 interface Plan {
@@ -267,15 +263,15 @@ async function commit(
   actor: Actor,
   requestId: unknown,
   plan: (current: { version: number; course: CourseDoc }) => Promise<Plan | Fail>,
-): Promise<Done<{ version: number; course: CourseDoc; change: Change }>> {
+): Promise<Done<{ version: number; change: Change }>> {
   if (!validRequest(requestId)) return badRequest()
   const previous = async () => {
     if (!requestId) return
     const [row] = await db.select().from(courseChanges)
       .where(and(eq(courseChanges.courseId, courseId), eq(courseChanges.requestId, requestId)))
     if (!row) return
-    if (!mine(row, actor) || !row.resultDocument) return taken()
-    return { ok: true as const, version: row.version, course: row.resultDocument, change: changeOf(row) }
+    if (!mine(row, actor)) return taken()
+    return { ok: true as const, version: row.version, change: changeOf(row) }
   }
   return serialize(courseId, async () => {
     const row = await readCourse(db, courseId)
@@ -302,7 +298,7 @@ async function commit(
       const [inserted] = await tx
         .insert(courseChanges)
         .values({
-          requestId, resultDocument: requestId ? result.course : null,
+          requestId,
           courseId, version, kind: planned.kind, undoes: planned.undoes ?? null, actorKind: actor.kind, actorId: actor.id, connectionId: actor.connectionId,
           undoneVersions: planned.undoneVersions, runId: actor.runId ?? null, summary: planned.summary ?? null, ops: planned.ops, inverseOps: [result.undo], createdAt: now,
         })
@@ -320,7 +316,7 @@ async function commit(
     log('info', 'course.changed', { courseId, version, kind: planned.kind, ops: planned.ops.length, actor })
     if (planned.kind === 'remove') events.emit('access', courseId)
     else events.emit('change', courseId, change)
-    return { ok: true, version, course: result.course, change }
+    return { ok: true, version, change }
   })
 }
 
@@ -339,7 +335,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     }
     if (baseVersion !== undefined && baseVersion !== current.version) {
       log('warn', 'course.stale_base', { courseId, baseVersion, version: current.version })
-      return fail(409, `The course is at version ${current.version}, not ${baseVersion}. Read GET /api/courses/${courseId}/changes?after=${baseVersion} and send the ops again.`, 'stale_version')
+      return fail(409, `The course changed since you read it: it is at version ${current.version}, not ${baseVersion}. Read it again with read_outline, then send your edits with baseVersion ${current.version}.`, 'stale_version')
     }
     // Work only new edits. The inverse and replay operations in the log already have answers.
     const prepared = workEdits(current.course, ops)
@@ -352,7 +348,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
 }
 
 async function allChanges(db: Db, courseId: string): Promise<Row[]> {
-  return db.select(history).from(courseChanges).where(eq(courseChanges.courseId, courseId)).orderBy(asc(courseChanges.version))
+  return db.select().from(courseChanges).where(eq(courseChanges.courseId, courseId)).orderBy(asc(courseChanges.version))
 }
 
 /** Which versions are undone now: an undo row whose own undo has not been redone. */
@@ -435,7 +431,7 @@ const redoOf = (undo: Row): Plan => ({
 
 export async function changesAfter(db: Db, courseId: string, after: number): Promise<Change[]> {
   const rows = await db
-    .select(history)
+    .select()
     .from(courseChanges)
     .where(and(eq(courseChanges.courseId, courseId), gt(courseChanges.version, after)))
     .orderBy(asc(courseChanges.version))
@@ -603,40 +599,50 @@ export function lessonOf(course: CourseDoc, version: number, lessonId: string): 
   return { ok: true, version, lesson }
 }
 
-/** The whole course as a save would see it: upgraded, worked out and checked. Writes nothing. */
-export function checkWholeCourse(input: unknown) {
+/** A course as a save reads it: upgraded, worked out, then checked by the core. */
+function prepareCourse(input: unknown) {
   const upgraded = upgradeCourse(input)
   const worked = workCourse(upgraded.input)
-  if (worked.problems.length) return { ok: false as const, problems: worked.problems, warnings: [], notes: upgraded.notes }
-  const checked = checkCourse(worked.course, kinds)
-  if (!checked.ok) log('info', 'course.check_found_problems', { problems: checked.problems.length, first: checked.problems[0]?.at })
-  return { ok: checked.ok, problems: checked.problems, warnings: checked.warnings, notes: upgraded.notes }
+  const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
+  return { ...checked, notes: upgraded.notes }
 }
 
-/** What a course may be made of: the ops, each kind with its usual task, input and answer shape,
- *  the whole course schema and a written guide. `version` changes whenever any of it does. */
-export function reference() {
-  if (referenceCache) return referenceCache
-  const courseSchema = courseJsonSchema(kinds)
-  const defs = (courseSchema.$defs ?? {}) as Record<string, { 'x-answer'?: unknown }>
-  const body = {
-    ops: listOps(),
-    kinds: kinds.list().map(k => ({
-      kind: k.kind,
-      purpose: k.purpose,
-      task: k.task,
-      input: z.toJSONSchema(k.input as z.ZodType, { unrepresentable: 'any' }),
-      ...(defs[`kind:${k.kind}`]?.['x-answer'] ? { answer: defs[`kind:${k.kind}`]!['x-answer'] } : {}),
-      example: k.example,
-      advice: k.advice,
-    })),
-    courseSchema,
-    guide: kindReference(kinds),
-  }
-  const version = createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 12)
-  return (referenceCache = { version, ...body })
+/** The whole course as a save would see it. Writes nothing. */
+export function checkWholeCourse(input: unknown) {
+  const checked = prepareCourse(input)
+  if (!checked.ok) log('info', 'course.check_found_problems', { problems: checked.problems.length, first: checked.problems[0]?.at })
+  return { ok: checked.ok, problems: checked.ok ? [] : checked.problems, warnings: checked.warnings, notes: checked.notes }
 }
-let referenceCache: ({ version: string } & Record<string, unknown>) | undefined
+
+// What a course may be made of. A short list first, so a small AI reads it whole; each kind in full on asking.
+// `version` changes whenever any kind or edit does.
+const answers = (courseJsonSchema(kinds).$defs ?? {}) as Record<string, { 'x-answer'?: unknown }>
+const kindDetails = new Map(kinds.list().map(k => {
+  const answer = answers[`kind:${k.kind}`]?.['x-answer']
+  return [k.kind, {
+    kind: k.kind, purpose: k.purpose, task: k.task,
+    input: z.toJSONSchema(k.input as z.ZodType, { unrepresentable: 'any' }),
+    ...(answer ? { answer } : {}),
+    example: k.example, advice: k.advice,
+  }]
+}))
+const referenceVersion = createHash('sha256').update(JSON.stringify([listOps(), [...kindDetails.values()]])).digest('hex').slice(0, 12)
+
+/** Every kind and every edit, a line each. */
+export function kindList() {
+  return {
+    version: referenceVersion,
+    kinds: [...kindDetails.values()].map(({ kind, purpose, task }) => ({ kind, purpose, task })),
+    ops: listOps().map(({ op, purpose }) => ({ op, purpose })),
+  }
+}
+
+/** One kind whole: its input schema, answer shape, an example that passes the checker, and advice. */
+export function kindOf(name: string): Done<{ version: string }> {
+  const kind = kindDetails.get(name)
+  if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${[...kindDetails.keys()].join(', ')}.`)
+  return { ok: true, version: referenceVersion, ...kind }
+}
 
 const wrongRun = () => fail(403, 'This job belongs to someone else. Start a new job.')
 
