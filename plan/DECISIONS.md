@@ -944,6 +944,8 @@ Rejected: editing `main` to add the forms (forbidden until `next` replaces it); 
 
 ## N44. Agentation keeps feedback per page; SP2 is not merged (2026-12-08)
 
+Agentation itself was removed on 2026-12-19 (N115). What this says about SP2's other changes still stands.
+
 Returning to Home from Profile on desktop stalled about 200 ms at 4x CPU slowdown on the Dev channel. SP2 (PR #163) found that the Dev and Beta feedback overlay, Agentation, rebuilds its whole toolbar on every hash change when `useHashLocation` is on, and removed the option. That option "separates feedback and sessions by pathname + hash". Syntax routes by hash, so without it every page's notes share one list and attach to the wrong page. Functionality ranks above speed, so the option stays. Agentation never runs on Stable.
 
 With the option kept, SP2's other changes (a cache of tab pill positions, a memoized Profile hero, a hoisted constant) measured no gain on Dev or Stable, six runs each: Stable `next` 85 to 104 ms, Stable SP2 89 to 119 ms. They are not merged (about 400 changed lines with no measured gain). The remaining Stable cost is Sema resuming and drawing on Home; SP3 takes that on.
@@ -1718,3 +1720,30 @@ Rejected: moving every older-shape reader into one file (lines move, no idea goe
 The owner asked for Sema to feel right to touch and drag: cute, never cursed, never jittery. Filmed frame by frame, seven causes were found and fixed ([design/sema-touch.md](design/sema-touch.md) has each one): the body's sub-pixel float flipped single pixels at rest; the look was aimed 25 times a second, so the eyes surged; a press showed nothing; the face changed mood with distance and time while dragged, ending angry; a pull smeared the mouth; every Sema blocked a phone's scrolling; and a finger was stared at after it lifted. Now a press squishes at once, a drag is one delighted mood, a release bounces back happy, the eyes are aimed every frame as bloub aims them, and a swipe that starts on Sema scrolls the page unless the finger rested or moved sideways first. The face is still the engine's turning face (N118); nothing here draws the face differently.
 
 Rejected: keeping the drag moods and only slowing their changes (the owner asked for cute, and angry at being held is not); blocking scroll on interactive Semas only (Home, Profile and Settings all put an interactive Sema in a scrolling page); a long press to grab (it makes every drag wait half a second); removing the gaze cells' return lock (it is what stops eye flicker on small heads, and a steady sweep showed no harm from it).
+
+## N120. Agentation is removed (owner, 2026-12-19)
+
+The owner: "remove agentation completely, that's my decision, it's messing up the bottom tab nav". The feedback toolbar stood beside the phone's tabs on Dev, Beta and local builds, so the bar kept a fixed 56px gap for it, whether or not it was there, and Home and every page kept spare room for it on a desk. The package, its overlay, the gap and the spare room are gone, so those builds are laid out exactly as the public site is, and the tabs take the full width to the page's gutters. Ends N44.
+
+What Dev still needs has its own way in. The States panel opens from a States row in the menu, beside Logs, and with Ctrl and the full stop where there is no menu (sign-in, onboarding, a lesson). Report a Problem and Logs were in the menu already.
+
+Rejected: keeping it on a desk only (the owner said completely); another floating button for States (nothing floats over a page).
+
+## N121. The phone's tabs answer the finger, and keep their look (owner, 2026-12-19)
+
+The owner turned down a smaller raised bar ("doesn't use up the full space, the old one looks better"), then: "the tab nav is already good, just massively improve the micro stuff, make the tab switch much better, more dynamic and less buggy". So nothing about how the bar looks at rest has changed. Filmed frame by frame, the old switch had four faults: the pill stood still until the new page was built, the page sliding in made the whole screen wider so the bar stretched and snapped back, an empty page flashed between two tabs, and the tab's picture jumped. Now the pill sets off as the finger lands and can be dragged along the bar, stretches on its way, the pictures melt, and the page slides in already half seen ([blueprints/tabs.md](blueprints/tabs.md)). The page's fade and slide stay, as N45 asks: the slide is longer, 28px.
+
+Extensions have a place beside the tabs (`frame.phone-nav.end@1`), and the tabs make room for it by themselves. The lesson's keypad shared the class `sx-slot` with every place an extension can add to, and its box leaked onto them once a lesson had been opened; the keypad's is now `sx-keypad-slot`.
+
+The owner named Atsumaru as a reference and asked that its code be looked at. It was studied running and read: a bar across nearly the whole width, equal shares, the tab you are on told by a solid, brighter picture, and tabs that come and go with who is signed in. Nothing of it is copied. Its bar does not animate a switch; that part is Syntax's own.
+
+Rejected: a small centred capsule; showing both pages at once for a cross-fade (two full pages of live pictures drawn together on an old phone); see-through blur (N41).
+
+## N117. A page that fits stays still, and Home gives way before it scrolls (owner, 2026-12-19)
+
+The owner: "on library there's no lessons yet, but for some reason I can scroll the page, and home page is supposed to fit on the screen". In iPhone Safari on the iPhone XR simulator, with real touches, Home for a new account and the empty Library were measured: neither can scroll (0 px), but a finger dragging up pulled the whole screen 110 px, the top bar and the tabs with it, and let it spring back. That is Safari's pull at the end of a page, and it happens even on a page with nothing to scroll. Now a page that fits is marked (`data-fits`, `useStillPage.ts`) and the pull is off there only (`overscroll-behavior-y: none`); under the same drag nothing moves. A long page keeps its scroll, Safari's bars still tuck away, and pulling down from its top still reloads it. All three were checked in the simulator.
+
+Home cut words on an iPhone XR (the big card's "Lesson 3 of 4" and its steps, and a small card's second line), and between 640 and 959px wide its Your Lessons row was squashed until the plus ran into the words above it. The owner: "resize to a point until it just scrolls to prevent clipping". So Home now gives way down to the least its cards can stand in, the pictures first, and below that it scrolls. This refines N87 ("it's not supposed to scroll"): it still does not scroll on an XR with Safari's bars showing, nor on any desk `scripts/check-home-fits.mjs` opens. The check now looks inside every card for anything cut and also opens low windows, where scrolling is allowed and cutting is not ([blueprints/home-board.md](blueprints/home-board.md)). The desk's own measure, `--u`, from 960px, is unchanged, apart from the small pictures giving way to 48px (they cut their names by 3px with the bottom row pulled to its least).
+
+Rejected: shrinking the words or clamping names to fewer lines (words are what a card is for); turning the pull off on every page (it would take pull to refresh away from long pages); stopping touches with script (it would fight Safari and the sheets' swipe down).
+

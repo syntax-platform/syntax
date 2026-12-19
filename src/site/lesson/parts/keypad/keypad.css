@@ -9,34 +9,34 @@
 .sx-answer-side .katex { font-size: 1.1em; }
 
 /* The slot. Room for the verdict mark is kept at its right end from the start. */
-.sx-slot { position: relative; flex: 1 1 auto; min-width: 0; max-width: 360px; height: 72px; display: flex; align-items: center; padding: 0 40px 0 14px; border: 2px solid var(--edge); border-radius: 14px; background: var(--tile); cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
-.sx-slot-scroll { display: flex; align-items: center; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.sx-slot-scroll::-webkit-scrollbar { display: none; }
-.sx-slot-maths { flex: none; margin: 0 auto; padding: 0 2px; transform-origin: center; white-space: nowrap; }
-.sx-slot-maths .katex { font-size: 1.3em; }
+.sx-keypad-slot { position: relative; flex: 1 1 auto; min-width: 0; max-width: 360px; height: 72px; display: flex; align-items: center; padding: 0 40px 0 14px; border: 2px solid var(--edge); border-radius: 14px; background: var(--tile); cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
+.sx-keypad-slot-scroll { display: flex; align-items: center; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.sx-keypad-slot-scroll::-webkit-scrollbar { display: none; }
+.sx-keypad-slot-maths { flex: none; margin: 0 auto; padding: 0 2px; transform-origin: center; white-space: nowrap; }
+.sx-keypad-slot-maths .katex { font-size: 1.3em; }
 /* At work, the slot that has the keyboard shows the focus ring. */
-.sx-keypad[data-mark="none"] .sx-slot:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sx-keypad[data-mark="none"] .sx-keypad-slot:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 /* The cursor: a bar of no width, so the maths never shifts round it. It blinks only while the slot has the keyboard. */
-.sx-slot .sx-caret { display: inline-block; position: relative; width: 0; }
-.sx-slot .sx-caret::after { content: ""; position: absolute; left: -1px; top: -.05em; bottom: -.12em; width: 2px; border-radius: 1px; background: var(--accent); }
-.sx-slot:focus .sx-caret::after { animation: sx-blink 1.06s steps(1) infinite; }
+.sx-keypad-slot .sx-caret { display: inline-block; position: relative; width: 0; }
+.sx-keypad-slot .sx-caret::after { content: ""; position: absolute; left: -1px; top: -.05em; bottom: -.12em; width: 2px; border-radius: 1px; background: var(--accent); }
+.sx-keypad-slot:focus .sx-caret::after { animation: sx-blink 1.06s steps(1) infinite; }
 @keyframes sx-blink { 50% { opacity: 0; } }
 
 /* An empty place in a fraction, power or root: a dashed box, like a space in "Build an answer from tiles". */
-.sx-slot .sx-hole { display: inline-block; min-width: .62em; border: 1.5px dashed var(--edge); border-radius: 3px; background: var(--step-1); }
-.sx-slot[data-unfilled] .sx-slot-maths { margin-left: 0; }
+.sx-keypad-slot .sx-hole { display: inline-block; min-width: .62em; border: 1.5px dashed var(--edge); border-radius: 3px; background: var(--step-1); }
+.sx-keypad-slot[data-unfilled] .sx-keypad-slot-maths { margin-left: 0; }
 
 /* Judged. The whole slot is marked; the mark sits inside it, in the room kept for it. */
-.sx-slot-mark { position: absolute; top: calc(50% - 11px); right: 10px; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; animation: sx-arrive 200ms ease-out both; }
-.sx-keypad[data-mark="wrong"] .sx-slot { border-color: var(--wrong); background: var(--wrong-wash); }
-.sx-keypad[data-mark="wrong"] .sx-slot-mark { background: var(--wrong); color: var(--on-wrong); }
-.sx-keypad[data-mark="tried"] .sx-slot { border-color: var(--wrong); border-style: dashed; }
-.sx-keypad[data-mark="right"] .sx-slot { border-color: var(--good); background: var(--good-wash); }
-.sx-keypad[data-mark="right"] .sx-slot-mark { background: var(--good); color: var(--on-good); }
-.sx-keypad[data-mark="answer"] .sx-slot { border-color: var(--ink); background: var(--step-1); }
-.sx-keypad[data-mark="answer"] .sx-slot-mark { background: var(--ink); color: var(--on-ink); }
-.sx-keypad[data-mark="right"] .sx-slot, .sx-keypad[data-mark="wrong"] .sx-slot, .sx-keypad[data-mark="answer"] .sx-slot { cursor: default; }
+.sx-keypad-slot-mark { position: absolute; top: calc(50% - 11px); right: 10px; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; animation: sx-arrive 200ms ease-out both; }
+.sx-keypad[data-mark="wrong"] .sx-keypad-slot { border-color: var(--wrong); background: var(--wrong-wash); }
+.sx-keypad[data-mark="wrong"] .sx-keypad-slot-mark { background: var(--wrong); color: var(--on-wrong); }
+.sx-keypad[data-mark="tried"] .sx-keypad-slot { border-color: var(--wrong); border-style: dashed; }
+.sx-keypad[data-mark="right"] .sx-keypad-slot { border-color: var(--good); background: var(--good-wash); }
+.sx-keypad[data-mark="right"] .sx-keypad-slot-mark { background: var(--good); color: var(--on-good); }
+.sx-keypad[data-mark="answer"] .sx-keypad-slot { border-color: var(--ink); background: var(--step-1); }
+.sx-keypad[data-mark="answer"] .sx-keypad-slot-mark { background: var(--ink); color: var(--on-ink); }
+.sx-keypad[data-mark="right"] .sx-keypad-slot, .sx-keypad[data-mark="wrong"] .sx-keypad-slot, .sx-keypad[data-mark="answer"] .sx-keypad-slot { cursor: default; }
 
 /* The keypad: a grid of keys, as wide as it needs and no wider. */
 /* The digits take the first three columns; an empty column of no width after them doubles the gap, so
@@ -64,5 +64,5 @@
   .sx-pad { gap: 6px; }
   .sx-pad-key { height: 48px; border-radius: 10px; }
   .sx-answer-line { gap: 8px; font-size: 18px; }
-  .sx-slot { height: 68px; padding-left: 12px; }
+  .sx-keypad-slot { height: 68px; padding-left: 12px; }
 }

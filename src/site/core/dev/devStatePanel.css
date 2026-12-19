@@ -1,13 +1,13 @@
-/* States panel. It opens from the States button inside the Agentation toolbar, sits just
-   above that toolbar, and is gone when closed. Dev builds, previews and local dev only. */
+/* States panel. It opens from the menu, stands in the bottom right corner (over the tabs on a phone), and is gone
+   when closed. Dev builds, previews and local dev only. */
 
 .sx-dev-states-panel {
   position: fixed;
   right: 20px;
-  bottom: 84px;
+  bottom: 20px;
   z-index: 100003;
   width: min(340px, calc(100vw - 24px));
-  max-height: min(calc(100vh - 96px), 600px);
+  max-height: min(calc(100dvh - 96px), 600px);
   display: flex;
   flex-direction: column;
   border: 2px solid var(--sx-tab-line);
@@ -20,10 +20,6 @@
   /* An open sheet turns off pointer input on the page body; this panel keeps it. */
   pointer-events: auto;
   animation: sx-dev-states-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-agentation-toolbar {
-  pointer-events: auto;
 }
 
 @keyframes sx-dev-states-in {
@@ -355,10 +351,10 @@ agentation-toolbar {
   }
 }
 
-/* On a phone the button sits under a sheet (300), never over its key, and still over the phone bar (220). It is set
-   here, on the toolbar's own element, because that is what is ordered against the page; nothing inside it is. */
-@media (max-width: 768px) {
-  agentation-toolbar {
-    z-index: 290 !important;
+@media (max-width: 639px) {
+  .sx-dev-states-panel {
+    right: 12px;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    max-height: min(calc(100dvh - 180px), 600px);
   }
 }
