@@ -1,5 +1,4 @@
 import { ArrowUpDown } from 'lucide-react'
-import { CapsuleControl } from '../components/capsule/CapsuleControl'
 import { FilterMenu } from '../ui/menu/FilterMenu'
 import { SearchBox } from '../ui/searchBox'
 import type { ChoiceGroup } from './choices'
@@ -9,9 +8,7 @@ const ANY = 'any'
 export interface LibraryToolbarProps {
   query: string
   onQuery: (query: string) => void
-  /** How far along: the row of choices that is always in view, with how many each one leaves. */
-  progress: ChoiceGroup
-  /** Subject, where it came from and bundles, whichever of them there are, in one menu. */
+  /** How far along, subject, where it came from and bundles, whichever of them there are, in one menu. */
   narrowings: readonly ChoiceGroup[]
   onClearNarrowings: () => void
   /** Null when the list keeps an order of its own, as a bundle does. */
@@ -19,22 +16,14 @@ export interface LibraryToolbarProps {
 }
 
 /** Everything that decides which covers show, each one press away and each at work the moment it is pressed. */
-export function LibraryToolbar({ query, onQuery, progress, narrowings, onClearNarrowings, sort }: LibraryToolbarProps) {
+export function LibraryToolbar({ query, onQuery, narrowings, onClearNarrowings, sort }: LibraryToolbarProps) {
   const sortLabel = sort?.options.find(option => option.id === sort.value)?.label ?? ''
   const chosen = narrowings.flatMap(group => group.items.find(item => item.key === group.active)?.label ?? [])
-  const resting = narrowings[0]?.key === 'subject' ? 'All Subjects' : 'Everything'
+  const resting = 'Everything'
   const label = chosen.length > 0 ? chosen.join(', ') : resting
 
   return (
     <div className="sx-library-bar">
-      <CapsuleControl
-        className="sx-library-progress"
-        choices={progress.items.map(item => ({ value: item.key, label: item.label, count: item.count }))}
-        value={progress.active ?? 'all'}
-        onChange={progress.onPick}
-        ariaLabel="Show"
-        testId="library-progress"
-      />
       <div className="sx-library-tools">
         <SearchBox className="sx-library-search" value={query} onChange={onQuery} label="Search Lessons" testId="library-search-input" />
         {narrowings.length > 0 && (
@@ -52,7 +41,7 @@ export function LibraryToolbar({ query, onQuery, progress, narrowings, onClearNa
               label: group.heading,
               value: group.active ?? ANY,
               options: [
-                { value: ANY, label: group.key === 'subject' ? 'All Subjects' : 'Any' },
+                { value: ANY, label: group.key === 'subject' ? 'All Subjects' : group.key === 'progress' ? 'Any Progress' : 'Any' },
                 ...group.items.map(item => ({ value: item.key, label: item.label, count: item.count })),
               ],
               onSelect: (next: string) => {

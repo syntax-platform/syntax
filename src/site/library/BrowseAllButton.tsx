@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { CourseCover } from '../components/CourseCover'
 import { Key } from '../ui/key'
+import { LessonPicture } from '../pixelCards/LessonTile'
 import { readCommunityLessons, type CommunityLesson } from '../community/community'
 
-/** Where more lessons are: three real covers from Community, held like cards, that fan out under the pointer. */
+/** Where more lessons are: three real cards from Community that fan out under the pointer. */
 export function BrowseAllButton({ inLibrary, onPress }: { inLibrary: ReadonlySet<string>; onPress: () => void }) {
   const peek = useMemo(() => {
     let all: CommunityLesson[] = []
@@ -22,7 +22,7 @@ export function BrowseAllButton({ inLibrary, onPress }: { inLibrary: ReadonlySet
         <span className="sx-browse-all-fan" aria-hidden="true">
           {peek.map(({ course }) => (
             <span key={course.id} className="sx-browse-all-card">
-              <CourseCover course={course} showBadgeSlot={false} showProgressLine={false} />
+              <LessonPicture lesson={course} />
             </span>
           ))}
         </span>

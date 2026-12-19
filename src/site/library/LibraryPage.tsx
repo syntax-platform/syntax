@@ -113,9 +113,8 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           <LibraryToolbar
             query={query}
             onQuery={changeQuery}
-            progress={yours.progress}
             narrowings={yours.narrowings}
-            onClearNarrowings={() => choose({ ...NO_FILTERS, progress: filters.progress })}
+            onClearNarrowings={() => choose(NO_FILTERS)}
             sort={yours.bundle ? null : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
           />
         </Part>

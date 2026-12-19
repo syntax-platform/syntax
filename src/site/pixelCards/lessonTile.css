@@ -1,0 +1,283 @@
+/* A lesson as a raised key in its own colour (LessonTile.tsx), on Home's Next Up pattern: its pixel picture in a
+   window, its name in white on the darker floor under it. The whole key is what you press. The key itself (its side,
+   the press, the light) is PressFace's; here are its colour, its shape, what is inside, and how that answers the
+   pointer. Only transform and opacity move. */
+
+.sx-lesson-tile {
+  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --ground-floor: color-mix(in oklab, var(--ground) 76%, #000);
+  --press-face: var(--ground-floor);
+  --press-side: color-mix(in oklab, var(--course-l) 46%, #000);
+  --press-lit: 0.5;
+  --press-name-rest: rgb(255 255 255 / 0.96);
+  --press-text-left: 14px;
+  --tile-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Every tile in a row is as tall as the tallest. The side is 6 pixels deep, drawn below the box. */
+  height: calc(100% - 6px);
+  margin-bottom: 6px;
+  border-radius: 20px;
+  color: #fff;
+}
+
+:root[data-theme='dark'] .sx-lesson-tile {
+  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 32%, #0a0c11);
+  --press-side: color-mix(in oklab, var(--course-l) 24%, #040508);
+}
+
+.sx-lesson-tile > .sx-press-face {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+
+/* The window: the lesson's own small room, a little inside the key's edge. */
+.sx-lesson-tile-window {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 15px;
+  background-color: var(--ground);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.sx-lesson-tile-scene {
+  position: absolute;
+  inset: 0;
+  transition: transform 560ms var(--tile-ease);
+}
+
+/* The floor: how far along, the name, and one quiet line. */
+.sx-lesson-tile-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 8px 6px;
+}
+
+.sx-lesson-tile-steps {
+  display: block;
+  margin: 0 0 6px;
+}
+
+.sx-lesson-tile .sx-lesson-steps {
+  height: 6px;
+}
+
+.sx-lesson-tile-name {
+  display: block;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* A long name takes a second line, and so does its glinting copy. */
+.sx-lesson-tile-name :is(.sx-press-name-words, .sx-press-name-copy) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The quiet line, and what comes next in the same place, at the bottom so it lines up across a row. */
+.sx-lesson-tile-foot {
+  display: grid;
+  margin-top: auto;
+  overflow: hidden;
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.sx-lesson-tile-line,
+.sx-lesson-tile-next {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    transform 360ms var(--tile-ease),
+    opacity 240ms var(--tile-ease);
+}
+
+.sx-lesson-tile-line {
+  color: rgb(255 255 255 / 0.78);
+}
+
+.sx-lesson-tile-next {
+  color: #fff;
+  opacity: 0;
+  transform: translateY(110%);
+}
+
+/* Under the pointer, or reached with the keyboard: the picture comes forward and plays, and the floor's line rolls
+   over to what comes next. The key lifts and the name glints by themselves (PressFace). */
+@media (hover: hover) {
+  .sx-lesson-tile:not([data-muted]):hover .sx-lesson-tile-scene {
+    transform: scale(1.08) translateY(-2%);
+  }
+
+  .sx-lesson-tile:not([data-muted]):hover .sx-lesson-tile-next {
+    opacity: 1;
+    transform: none;
+  }
+
+  .sx-lesson-tile:not([data-muted]):hover .sx-lesson-tile-line:has(+ .sx-lesson-tile-next) {
+    opacity: 0;
+    transform: translateY(-110%);
+  }
+}
+
+.sx-lesson-tile:focus-visible .sx-lesson-tile-next {
+  opacity: 1;
+  transform: none;
+}
+
+.sx-lesson-tile:focus-visible .sx-lesson-tile-line:has(+ .sx-lesson-tile-next) {
+  opacity: 0;
+  transform: translateY(-110%);
+}
+
+/* Marks on the picture: a tick when it is done, a word such as Added, an extension's badge. */
+.sx-lesson-tile-done,
+.sx-lesson-tile-corner {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.sx-lesson-tile-done {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  background-color: #fff;
+  color: var(--ground);
+  box-shadow: 0 2px 6px rgb(8 12 24 / 0.3);
+}
+
+.sx-lesson-tile-corner {
+  padding: 3px 9px;
+  border-radius: var(--sx-radius-pill);
+  background-color: rgb(255 255 255 / 0.95);
+  color: #11141c;
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgb(8 12 24 / 0.22);
+}
+
+.sx-lesson-tile-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 50px);
+}
+
+.sx-lesson-tile-badge:empty {
+  display: none;
+}
+
+.sx-lesson-tile[data-muted] .sx-lesson-tile-window {
+  filter: saturate(0.2);
+  opacity: 0.6;
+}
+
+/* Large: the lessons you were just doing. The same key, bigger, so they are the first thing you see. */
+.sx-lesson-tile[data-large] {
+  --press-text-left: 16px;
+  border-radius: 24px;
+}
+
+.sx-lesson-tile[data-large] > .sx-press-face {
+  padding: 7px;
+}
+
+/* A wider window, so a big key is not a tall one. The picture fills it from the middle. */
+.sx-lesson-tile[data-large] .sx-lesson-tile-window {
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+}
+
+.sx-lesson-tile-scene > .sx-pixels {
+  object-fit: cover;
+}
+
+.sx-lesson-tile[data-large] .sx-lesson-tile-words {
+  padding: 12px 9px 8px;
+}
+
+.sx-lesson-tile[data-large] .sx-lesson-tile-name {
+  font-size: 1.125rem;
+  letter-spacing: -0.016em;
+}
+
+.sx-lesson-tile[data-large] .sx-lesson-tile-foot {
+  font-size: var(--sx-text-body);
+}
+
+.sx-lesson-tile[data-large] .sx-lesson-steps {
+  height: 7px;
+}
+
+/* A lesson that just arrived drops into its place with a little give. */
+.sx-lesson-tile[data-just-added] {
+  animation: sx-lesson-tile-lands 560ms var(--sx-ease-out) both;
+}
+
+@keyframes sx-lesson-tile-lands {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.06);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(3px) scale(0.99);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* The picture alone ---------------------------------------------------------------------------------- */
+
+.sx-lesson-picture {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16%/21%;
+  background-color: color-mix(in oklab, var(--course-l) 60%, #000);
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--course-l) 46%, #000);
+}
+
+.sx-lesson-picture[data-size='large'] {
+  border-radius: 18px;
+  box-shadow: 0 5px 0 color-mix(in oklab, var(--course-l) 46%, #000);
+}
+
+.sx-lesson-picture > .sx-pixels {
+  position: absolute;
+  inset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-lesson-tile[data-just-added] {
+    animation: none;
+  }
+
+  .sx-lesson-tile-scene,
+  .sx-lesson-tile-line,
+  .sx-lesson-tile-next {
+    transition: none;
+  }
+}

@@ -1,12 +1,8 @@
 /* The Library. The page's shape, its covers and its side column are the shared ones (ui/page). */
 
-/* How far along on the left; finding and ordering on the right. With no room for both they stand in two rows. */
+/* One row: the search on the left, then what narrows and orders the list at the right end. */
 .sx-library-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3) var(--sx-space-4);
   min-width: 0;
 }
 
@@ -16,15 +12,15 @@
 
 .sx-library-tools {
   display: flex;
-  flex: 1 1 480px;
+  flex: 1;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--sx-space-2);
   min-width: 0;
 }
 
 .sx-library-search {
-  flex: 0 1 260px;
+  flex: 0 1 360px;
+  margin-inline-end: auto;
 }
 
 /* A filter or a sort beside a search: the same capsule, outlined, so it reads as something to press. */
@@ -92,16 +88,10 @@
 .sx-browse-all-card {
   position: absolute;
   top: 0;
-  left: 7px;
-  width: 36px;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1.5px var(--sx-bg);
+  left: 14px;
+  width: 22px;
   transform-origin: 50% 120%;
   transition: transform var(--sx-dur-base) var(--sx-ease-out);
-}
-
-.sx-browse-all-card .sx-lib-cover {
-  border-radius: 6px;
 }
 
 .sx-browse-all-card:nth-child(1) {
@@ -158,99 +148,113 @@
   display: none;
 }
 
-/* A cover and its menu. */
+/* Everything, in sections: Continue large, then the rest. */
+.sx-library-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-8);
+}
+
+/* Every section of Yours sits on the same columns, edge to edge, so a row of lessons lines up with the rows above
+   and below it. The lessons you are doing are two columns wide: the same key, bigger, and first. */
+.sx-library-grid {
+  --library-columns: 6;
+  grid-template-columns: repeat(var(--library-columns), minmax(0, 1fr));
+}
+
+.sx-library-continue > * {
+  grid-column: span 2;
+}
+
+@media (max-width: 1099px) {
+  .sx-library-grid {
+    --library-columns: 4;
+  }
+}
+
+/* A phone: two columns, and the lessons you are doing in a row you swipe along, the next one peeking in. */
+@media (max-width: 639px) {
+  .sx-library-grid {
+    --library-columns: 2;
+  }
+
+  .sx-library-continue {
+    grid-auto-columns: 84%;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    overflow-x: auto;
+    margin: -4px calc(-1 * var(--sx-gutter));
+    padding: 4px var(--sx-gutter);
+    scroll-padding-inline: var(--sx-gutter);
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .sx-library-continue::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sx-library-continue > * {
+    grid-column: auto;
+    scroll-snap-align: start;
+  }
+
+  .sx-library-continue > :only-child {
+    width: calc(100vw - 2 * var(--sx-gutter));
+  }
+}
+
+/* A lesson and its menu, at the end of its quiet line on the floor. */
 .sx-library-item {
   position: relative;
   min-width: 0;
 }
 
-.sx-library-item .sx-card-title {
-  padding-right: 32px;
+.sx-library-item .sx-lesson-tile-line {
+  padding-right: 30px;
 }
 
-/* A margin in percent is a share of the width, and a cover is 4 wide by 3 tall, so this lands just under it. */
 .sx-library-item-more {
   position: absolute;
-  top: 0;
-  right: 0;
-  margin-top: calc(75% + 2px);
+  right: 8px;
+  bottom: 12px;
 }
 
 .sx-library-dots {
   position: relative;
   display: grid;
   width: 32px;
-  height: 32px;
+  height: 28px;
   place-items: center;
   border: 0;
   border-radius: var(--sx-radius-sm);
   background: none;
-  color: var(--sx-ink-subtle);
+  color: rgb(255 255 255 / 0.8);
   cursor: pointer;
 }
 
 /* The 44 box to press. */
 .sx-library-dots::after {
   position: absolute;
-  inset: -2px -4px -10px -8px;
+  inset: -8px -6px;
   content: '';
 }
 
 .sx-library-dots[aria-expanded='true'] {
-  background-color: var(--sx-tint-2);
-  color: var(--sx-ink);
+  background-color: rgb(255 255 255 / 0.18);
+  color: #fff;
 }
 
 @media (hover: hover) {
   .sx-library-dots:hover {
-    color: var(--sx-ink);
+    color: #fff;
   }
 }
 
 .sx-library-dots:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: -2px;
-}
-
-/* A bundle is a small pile: the edges of two more covers stand behind the first. */
-.sx-library-bundle {
-  position: relative;
-}
-
-.sx-library-bundle::before,
-.sx-library-bundle::after {
-  position: absolute;
-  z-index: -1;
-  height: 24px;
-  border-radius: var(--sx-radius-md) var(--sx-radius-md) 0 0;
-  content: '';
-}
-
-.sx-library-bundle::before {
-  inset: -5px 10px auto;
-  background-color: var(--sx-tint-3);
-}
-
-.sx-library-bundle::after {
-  z-index: -2;
-  inset: -10px 20px auto;
-  background-color: var(--sx-tint-2);
-}
-
-.sx-library-made-by {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.sx-library-made-by > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sx-library-made-by > svg {
-  flex: none;
-  color: var(--sx-accent);
 }
 
 .sx-library-maker,
@@ -285,34 +289,8 @@
     gap: var(--sx-space-4);
   }
 
-  /* Search first on a phone, then how far along, sliding sideways when it must. */
-  .sx-library-bar {
-    flex-direction: column-reverse;
-    flex-wrap: nowrap;
-    align-items: stretch;
-  }
-
-  .sx-library-tools {
-    flex: none;
-  }
-
   .sx-library-search {
     flex: 1;
-  }
-
-  .sx-library-progress .sx-capsule-scroll {
-    flex: 1;
-  }
-
-  .sx-library-progress .sx-capsule-track {
-    min-inline-size: max(100%, max-content);
-  }
-
-  .sx-library-progress .sx-capsule-item {
-    flex: 1 0 auto;
-    block-size: 40px;
-    padding-inline: 12px;
-    font-size: var(--sx-text-meta);
   }
 
   /* Only the icon on a phone, so the search keeps room for its words; its name is read out and in its sheet. */

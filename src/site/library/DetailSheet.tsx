@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { BadgeCheck } from 'lucide-react'
-import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
+import type { CourseCoverCourse } from '../components/CourseCover'
+import { LessonPicture } from '../pixelCards/LessonTile'
 import { RowList } from '../ui/page'
 import { Sheet } from '../ui/sheet'
 import './detailSheet.css'
@@ -28,7 +29,7 @@ export function DetailSheet({ open, onClose, name, cover, maker, official, about
     <Sheet open={open} onClose={onClose} title={name} description={about} testId={testId}>
       <div className="sx-detail-head">
         <div className="sx-detail-cover">
-          <CourseCover course={cover} showBadgeSlot={false} showProgressLine={false} />
+          <LessonPicture lesson={cover} size="large" />
         </div>
         <div className="sx-detail-words">
           <p className="sx-detail-maker">

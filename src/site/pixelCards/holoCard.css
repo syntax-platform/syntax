@@ -1,15 +1,4 @@
 .hc-shell {
-  --rx: 0deg;
-  --ry: 0deg;
-  --spin: 0deg;
-  --flip: 0deg;
-  --flip-lift: 0;
-  --sx: 0%;
-  --sy: 0%;
-  --gx: 0%;
-  --gy: 0%;
-  --o: 0;
-
   position: relative;
   width: 100%;
   aspect-ratio: 5 / 7;
@@ -45,26 +34,10 @@
   height: 100%;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transform:
-    translateZ(calc(var(--flip-lift, 0) * 18px))
-    scale(calc(1 + var(--flip-lift, 0) * 0.048))
-    rotateX(var(--rx))
-    rotateY(calc(var(--spin) + var(--flip) + var(--ry)));
   will-change: transform;
 }
 
-.hc-shell.is-locked-rattle .hc-rotator {
-  animation: hc-card-rattle 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
-}
 
-@keyframes hc-card-rattle {
-  0% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
-  18% { transform: translate3d(-3.5px, 1px, 0) rotateZ(-1.4deg) scale(0.985); }
-  38% { transform: translate3d(3.5px, 1px, 0) rotateZ(1.3deg) scale(0.988); }
-  58% { transform: translate3d(-2px, 0, 0) rotateZ(-0.8deg) scale(0.994); }
-  78% { transform: translate3d(1.5px, 0, 0) rotateZ(0.4deg) scale(0.998); }
-  100% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
-}
 
 /* Keep overflow off .hc-face so preserve-3d and backface-visibility stay rock-solid in Chromium and Firefox */
 .hc-face {
@@ -860,12 +833,7 @@
     transparent 76%
   );
   mix-blend-mode: color-dodge;
-  opacity: calc(0.16 + var(--o) * 0.42);
-  transform: translate3d(var(--sx), var(--sy), 0);
-}
-
-.hc-sheen-layer.is-window {
-  opacity: calc(0.12 + var(--o) * 0.32);
+  opacity: 0.16;
 }
 
 .hc-lamp-layer {
@@ -877,8 +845,7 @@
     transparent 72%
   );
   mix-blend-mode: overlay;
-  opacity: calc(var(--o) * 0.8);
-  transform: translate3d(var(--gx), var(--gy), 0);
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -889,11 +856,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hc-edge-beam,
-  .hc-sheen-layer,
-  .hc-shell.is-locked-rattle .hc-rotator,
-  .hc-padlock-wrap.is-rattling .hc-lock-ripple,
-  .hc-padlock-wrap.is-rattling .hc-padlock-shackle,
-  .hc-padlock-wrap.is-rattling .hc-padlock-body {
+  .hc-sheen-layer {
     animation: none;
   }
 }
@@ -901,190 +864,4 @@
 @keyframes hc-satin-drift {
   0% { transform: translate3d(-22%, -10%, 0); }
   100% { transform: translate3d(22%, 10%, 0); }
-}
-
-/* ================= LOCKED CARD ================= */
-.hc-shell.is-locked .hc-front {
-  padding: 6px;
-  background-color: #e4e7ee;
-  box-shadow: 0 4px 0 #cfd4df;
-}
-
-:root[data-theme='dark'] .hc-shell.is-locked .hc-front {
-  background-color: #1c2028;
-  box-shadow: 0 4px 0 #0e1015;
-}
-
-.hc-shell.is-compact.is-locked .hc-front {
-  padding: 4px;
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.16);
-}
-
-.hc-locked-body {
-  width: 100%;
-  height: 100%;
-  border-radius: 11px;
-  padding: 3.6cqw 4.2cqw 3.2cqw;
-  background-color: #eef0f5;
-  display: flex;
-  flex-direction: column;
-  gap: 2.4cqw;
-}
-
-:root[data-theme='dark'] .hc-locked-body {
-  background-color: #161920;
-}
-
-.hc-shell.is-compact .hc-locked-body {
-  border-radius: 8px;
-}
-
-.hc-locked-head {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.hc-locked-title {
-  font-size: 5.3cqw;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  color: #6b7282;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-:root[data-theme='dark'] .hc-locked-title {
-  color: #8b93a6;
-}
-
-.hc-locked-window {
-  position: relative;
-  flex: 0 0 auto;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 3.6cqw;
-  background-color: #e2e5ec;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2.2cqw;
-  color: rgba(84, 92, 108, 0.56);
-  overflow: hidden;
-  transition: background-color 220ms ease, color 220ms ease;
-}
-
-.hc-locked-window.is-revealed {
-  color: #3b4456;
-}
-
-:root[data-theme='dark'] .hc-locked-window {
-  background-color: #101319;
-  color: rgba(154, 164, 184, 0.46);
-}
-
-:root[data-theme='dark'] .hc-locked-window.is-revealed {
-  color: #cdd6e8;
-}
-
-.hc-padlock-wrap {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.hc-lock-ripple {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  opacity: 0;
-  transform: scale(0.5);
-  pointer-events: none;
-}
-
-.hc-padlock-wrap.is-rattling .hc-lock-ripple {
-  animation: hc-lock-ring 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes hc-lock-ring {
-  0% { opacity: 0.55; transform: scale(0.55); }
-  100% { opacity: 0; transform: scale(1.65); }
-}
-
-.hc-padlock-shackle {
-  transform-origin: 14px 12px;
-}
-
-.hc-padlock-body {
-  transform-origin: 14px 18px;
-}
-
-.hc-padlock-wrap.is-rattling .hc-padlock-shackle {
-  animation: hc-shackle-tug 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
-}
-
-.hc-padlock-wrap.is-rattling .hc-padlock-body {
-  animation: hc-body-tug 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
-}
-
-@keyframes hc-shackle-tug {
-  0% { transform: translateY(0) rotate(0deg); }
-  20% { transform: translateY(-2.2px) rotate(-8deg); }
-  42% { transform: translateY(-1.8px) rotate(9deg); }
-  65% { transform: translateY(-0.8px) rotate(-5deg); }
-  85% { transform: translateY(0) rotate(2deg); }
-  100% { transform: translateY(0) rotate(0deg); }
-}
-
-@keyframes hc-body-tug {
-  0% { transform: rotate(0deg) scale(1); }
-  22% { transform: rotate(-6deg) scale(1.04); }
-  46% { transform: rotate(6deg) scale(1.02); }
-  70% { transform: rotate(-3deg) scale(1); }
-  100% { transform: rotate(0deg) scale(1); }
-}
-
-.hc-locked-whisper {
-  font-size: 3.3cqw;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 220ms ease, transform 220ms var(--sx-ease-out);
-  pointer-events: none;
-}
-
-.hc-locked-whisper.is-shown {
-  opacity: 0.85;
-  transform: translateY(0);
-}
-
-.hc-locked-foot {
-  margin-top: auto;
-  padding-top: 1.8cqw;
-  border-top: 1px solid rgba(17, 19, 24, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 3.5cqw;
-  font-weight: 600;
-  color: #8b93a4;
-}
-
-:root[data-theme='dark'] .hc-locked-foot {
-  border-top-color: rgba(255, 255, 255, 0.08);
-}
-
-.hc-locked-caption {
-  transition: color 200ms ease;
-}
-
-.hc-locked-caption.is-active {
-  color: var(--sx-ink);
 }

@@ -76,7 +76,8 @@ function Place({ card, index, editing, held, onHide, children }: {
     <motion.div
       ref={drop.setNodeRef}
       // The glide to a new place is a layout animation: a transform, so nothing is laid out again while it runs.
-      layout={still ? false : 'position'}
+      // Only while editing: Home waits hidden behind other pages, and a card measured there would glide in from nowhere.
+      layout={editing && !still ? 'position' : false}
       transition={{ type: 'spring', stiffness: 520, damping: 42 }}
       className="sx-home-place"
       data-card={card}
