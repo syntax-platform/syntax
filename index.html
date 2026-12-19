@@ -43,21 +43,14 @@
         color: var(--boot-ink);
         font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       }
-      /* Above the page while it is built, then faded away (src/site/core/boot.ts). */
+      /* React replaces it with the page in one frame; the page then settles in (core/arrival.ts). */
       .sx-boot {
-        position: fixed;
-        inset: 0;
-        z-index: 2147483000;
+        height: 100dvh;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         background: var(--boot-bg);
         color: var(--boot-ink);
-        transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
-      }
-      .sx-boot.is-leaving {
-        opacity: 0;
-        pointer-events: none;
       }
       .sx-boot i,
       .sx-boot b {
@@ -82,10 +75,31 @@
       }
       .sx-boot-mark {
         margin-right: auto;
-        font-size: 23px;
+        padding-left: 2px;
+        font-size: 22px;
         font-weight: 700;
         letter-spacing: -0.045em;
         line-height: 1;
+      }
+      /* The second word of the mark (core/channel.ts), so the bar beside it does not move. */
+      .sx-boot-channel {
+        display: none;
+      }
+      html[data-boot-channel] .sx-boot .sx-boot-channel {
+        display: inline;
+        margin-left: 5px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        background: linear-gradient(90deg, #ff3b5c 0%, #ff8c00 18%, #facc15 36%, #22c55e 54%, #3b82f6 72%, #a855f7 88%, #ff3b5c 100%) 0% 50% / 240% 240%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      html[data-boot-channel='beta'] .sx-boot-channel::after {
+        content: 'Beta';
+      }
+      html[data-boot-channel='dev'] .sx-boot-channel::after {
+        content: 'Dev';
       }
       .sx-boot-nav {
         display: none;
@@ -93,7 +107,7 @@
       .sx-boot-acts {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 16px;
       }
       .sx-boot-o {
         width: 40px;
@@ -102,6 +116,31 @@
         border-radius: 9999px;
         border: 1px solid var(--boot-line);
         background: var(--boot-tint);
+      }
+      /* The bar's own buttons, as the real bar draws them. */
+      .sx-boot .sx-boot-btn {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+        background: rgba(206, 216, 231, 0.22);
+        box-shadow: inset 0 0 0 1px var(--boot-line);
+        color: var(--boot-ink);
+      }
+      .sx-boot-btn.is-me {
+        width: 44px;
+        height: 44px;
+        margin-left: -2px;
+      }
+      .sx-boot .sx-boot-btn.is-create {
+        display: none;
+      }
+      /* The Library has its own search, so its bar has none. */
+      html[data-boot-route='library'] .sx-boot .sx-boot-btn.is-search {
+        display: none;
       }
       .sx-boot-o.is-wide {
         display: none;
@@ -352,49 +391,6 @@
         display: none;
       }
 
-      .sx-boot-dock {
-        position: fixed;
-        left: 16px;
-        right: 16px;
-        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        height: 64px;
-        padding: 4px;
-        box-sizing: border-box;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        border-radius: 22px;
-        border: 1px solid var(--boot-line);
-        background: var(--boot-float);
-      }
-      .sx-boot-tab {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        border-radius: 18px;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--boot-muted);
-      }
-      .sx-boot-tab::before {
-        content: '';
-        width: 18px;
-        height: 18px;
-        border-radius: 6px;
-        background: var(--boot-tint);
-      }
-      html[data-boot-route='home'] .sx-boot-tab[data-tab='home'],
-      html[data-boot-route='library'] .sx-boot-tab[data-tab='library'] {
-        background: var(--boot-tint);
-        color: var(--boot-ink);
-        font-weight: 600;
-      }
-      html[data-boot-route='home'] .sx-boot-tab[data-tab='home']::before,
-      html[data-boot-route='library'] .sx-boot-tab[data-tab='library']::before {
-        background: var(--boot-edge);
-      }
-
       /* Welcome (onboarding) in its final layout. */
       html[data-boot-route='welcome'] .sx-boot-welcome {
         width: 100%;
@@ -403,10 +399,6 @@
         display: flex;
         flex-direction: column;
         gap: 16px;
-      }
-      html[data-boot-route='welcome'] .sx-boot-dock,
-      html[data-boot-route='page'] .sx-boot-dock {
-        display: none;
       }
       .sx-boot-onb-top {
         height: 44px;
@@ -438,9 +430,15 @@
           padding: 0 24px;
           gap: 24px;
         }
+        /* As wide as the real mark, so the switch beside it lands where the real one is. */
         .sx-boot-mark {
+          flex: none;
+          width: 91px;
           margin-right: 0;
           font-size: 28px;
+        }
+        html[data-boot-channel] .sx-boot-mark {
+          width: 149px;
         }
         .sx-boot-nav {
           margin-right: auto;
@@ -450,6 +448,7 @@
           box-sizing: border-box;
           height: 44px;
           width: 164px;
+          margin-left: 0;
           border-radius: 9999px;
           border: 1px solid var(--boot-line);
           background: var(--boot-tint);
@@ -467,18 +466,27 @@
         html[data-theme='dark'][data-boot-route='library'] .sx-boot-nav i:last-child {
           background: #2a2d34;
         }
-        .sx-boot-o.is-wide {
+        .sx-boot-acts {
+          gap: 14px;
+        }
+        /* On a desk, search and Create stand without a ring; Library has its own search. */
+        .sx-boot-btn.is-search {
+          background: none;
+          box-shadow: none;
+          margin-right: -2px;
+        }
+        .sx-boot .sx-boot-btn.is-create {
           display: block;
           width: 84px;
+          border-radius: 9999px;
         }
-        html[data-boot-route='library'] .sx-boot-o.is-search {
-          display: none;
+        .sx-boot-btn.is-me {
+          width: 40px;
+          height: 40px;
+          margin-left: 0;
         }
         .sx-boot-main {
           padding: 32px 24px 0;
-        }
-        .sx-boot-dock {
-          display: none;
         }
         .sx-boot-title .sx-boot-o {
           width: 156px;
@@ -619,9 +627,7 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .sx-boot,
         .sx-boot-main > * {
-          transition: none;
           animation: none;
         }
         .sx-boot-main::after {
@@ -667,20 +673,34 @@
             if (!hadCourse && onb !== 'done' && onb !== 'skipped') bootRoute = 'welcome'
           }
           document.documentElement.dataset.bootRoute = bootRoute
+          // The mark's second word, by the rule in src/site/core/channel.ts.
+          var host = location.hostname.toLowerCase()
+          var where = location.pathname.toLowerCase()
+          var channel =
+            /^(localhost|127\.0\.0\.1|::1|\[::1\])$|\.local$|^10\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.168\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
+            host.indexOf('dev.') === 0 || host.indexOf('-dev.') >= 0 || /^\/(syntax-)?dev(\/|$)/.test(where)
+              ? 'dev'
+              : host.indexOf('beta.') === 0 || host.indexOf('-beta.') >= 0 || /^\/(syntax-)?beta(\/|$)/.test(where)
+                ? 'beta'
+                : ''
+          if (channel) document.documentElement.dataset.bootChannel = channel
+          // The first page settles in as it replaces this screen (src/site/core/arrival.ts).
+          document.documentElement.dataset.arriving = 'start'
         } catch (e) {}
       })()
     </script>
   </head>
   <body>
-    <div id="boot" class="sx-boot" data-testid="boot-shell" role="status" aria-busy="true" aria-label="Loading Syntax">
+    <div id="root">
+      <div class="sx-boot" data-testid="boot-shell" role="status" aria-busy="true" aria-label="Loading Syntax">
       <header class="sx-boot-bar" aria-hidden="true">
-        <span class="sx-boot-mark">Syntax</span>
+        <span class="sx-boot-mark">Syntax<b class="sx-boot-channel"></b></span>
         <span class="sx-boot-nav"><i></i><i></i></span>
         <span class="sx-boot-acts">
-          <i class="sx-boot-o is-search"></i>
-          <i class="sx-boot-o is-wide"></i>
-          <i class="sx-boot-o"></i>
-          <i class="sx-boot-o"></i>
+          <i class="sx-boot-btn is-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5" /><path d="m20.5 20.5-4-4" /></svg></i>
+          <i class="sx-boot-btn is-create"></i>
+          <i class="sx-boot-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16" /></svg></i>
+          <i class="sx-boot-btn is-me"></i>
         </span>
       </header>
       <main class="sx-boot-main" aria-hidden="true">
@@ -728,12 +748,8 @@
           <span class="sx-boot-onb-layout"><i class="b sx-boot-onb-rail"></i><i class="sx-boot-isl sx-boot-onb-card"></i></span>
         </div>
       </main>
-      <nav class="sx-boot-dock" aria-hidden="true">
-        <span class="sx-boot-tab" data-tab="home">Home</span>
-        <span class="sx-boot-tab" data-tab="library">Library</span>
-      </nav>
+      </div>
     </div>
-    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
