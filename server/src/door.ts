@@ -41,7 +41,8 @@ const WORK: Record<ActionName, Work> = {
     const row = await live(db, courseId)
     return row ? settle(courses.lessonOf(row.document, row.version, lessonId)) : removed()
   },
-  list_kinds: () => answer(courses.reference()),
+  list_kinds: () => answer(courses.kindList()),
+  read_kind: (_db, _actor, { kind }) => settle(courses.kindOf(kind)),
   check_course: (_db, _actor, { course }) => answer(courses.checkWholeCourse(course)),
   create_course: async (db, actor, { course, requestId }) => settle(await courses.createCourse(db, actor, course, requestId)),
   edit_course: async (db, actor, { courseId, ops, baseVersion, summary, requestId }) =>

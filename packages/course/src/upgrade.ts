@@ -1,4 +1,4 @@
-import type { PageDoc } from './doc.js'
+import { SCHEMA_VERSION, type PageDoc } from './doc.js'
 
 export const DESIGNED_GRAPHS = {
   'cm-1': 'Distance over time: drag a point along the line',
@@ -29,6 +29,15 @@ export function upgradeCourse(input: unknown): Upgraded {
   const notes: string[] = []
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { input, notes }
   const course = { ...(input as Record<string, unknown>) }
+  // Each has one possible value, so a course that leaves them out means them.
+  if (course.schemaVersion === undefined) {
+    course.schemaVersion = SCHEMA_VERSION
+    notes.push(`schemaVersion was left out and read as ${SCHEMA_VERSION}.`)
+  }
+  if (course.kind === undefined) {
+    course.kind = 'course'
+    notes.push('kind was left out and read as "course".')
+  }
   if (Array.isArray(course.lessons)) {
     course.lessons = course.lessons.map((lesson, index) => {
       if (!lesson || typeof lesson !== 'object') return lesson

@@ -2,6 +2,7 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { getSiteCourses, installSiteExtension, readInstalledExtensions, resetSiteExtensionsForTest, SITE_EXTENSIONS_STORAGE_KEY } from './index'
+import { installOfficialCourseById } from './installCourse'
 
 const doc: CourseDoc = {
   schemaVersion: SCHEMA_VERSION,
@@ -47,6 +48,14 @@ describe('one course shape', () => {
     expect(course.lessons.map(lesson => lesson.id)).toEqual(['high-and-low', 'springs'])
     expect(course.lessons[0]!.pages).toEqual([{ id: 'p1', kind: 'text', input: { body: 'Twice a day.' } }])
     expect(course.doc).toEqual(doc)
+  })
+
+  it("adds Syntax's own course as one record however it is added: it reads the current file", () => {
+    expect(installOfficialCourseById('sample-unit-circle')).toBe(true)
+    expect(installOfficialCourseById('sample-boolean-circuits')).toBe(true)
+    for (const record of readInstalledExtensions()) expect(record).toMatchObject({ isSample: true, source: 'sample' })
+    const courses = getSiteCourses({ samples: false }).courses
+    expect(courses.map(course => course.isSample)).toEqual([true, true])
   })
 
   it('a course saved before documents were stored still opens, with its lesson ids', () => {

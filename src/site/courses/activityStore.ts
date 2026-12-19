@@ -13,9 +13,9 @@ export interface RecentFinishTransition {
   at: number
 }
 
+/** When a course was last opened is kept with its progress (deviceStore.ts), not here. */
 export interface HomeRecencyState {
   firstLessonDay: string | null
-  lastOpenedByCourse: Record<string, { at: number; lessonId?: string }>
   lastFinished: RecentFinishTransition | null
 }
 
@@ -103,24 +103,21 @@ export function filterActivityRecordsUpToToday(
   return unique.filter(rec => rec.localDay <= todayKey)
 }
 
+/** The saved diary, `{ version: 1, records }`, the only shape any build wrote. Throws when it is not JSON. */
+function parseActivity(): LessonFinishRecord[] {
+  const raw = localStorage.getItem(LESSON_ACTIVITY_STORAGE_KEY)
+  if (!raw) return []
+  const records = (JSON.parse(raw) as { records?: unknown } | null)?.records
+  return Array.isArray(records) ? deduplicateRecords(records.filter(isValidRecord)) : []
+}
+
 export function readLocalLessonActivityRecords(): LessonFinishRecord[] {
   try {
-    const raw = localStorage.getItem(LESSON_ACTIVITY_STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as unknown
-    if (Array.isArray(parsed)) {
-      return deduplicateRecords(parsed.filter(isValidRecord))
-    }
-    if (parsed && typeof parsed === 'object' && 'records' in parsed) {
-      const candidate = (parsed as { records?: unknown }).records
-      if (Array.isArray(candidate)) {
-        return deduplicateRecords(candidate.filter(isValidRecord))
-      }
-    }
+    return parseActivity()
   } catch {
     // Corrupted or unavailable storage falls back cleanly to empty.
+    return []
   }
-  return []
 }
 
 function writeLocalLessonActivityRecords(records: LessonFinishRecord[]): boolean {
@@ -210,25 +207,7 @@ export async function readLessonActivity(
     throw new DOMException('Aborted', 'AbortError')
   }
 
-  if (options?.throwOnStorageError) {
-    const raw = localStorage.getItem(LESSON_ACTIVITY_STORAGE_KEY)
-    if (!raw) {
-      return { records: [] }
-    }
-    const parsed = JSON.parse(raw) as unknown
-    if (Array.isArray(parsed)) {
-      return { records: deduplicateRecords(parsed.filter(isValidRecord)) }
-    }
-    if (parsed && typeof parsed === 'object' && 'records' in parsed) {
-      const candidate = (parsed as { records?: unknown }).records
-      return {
-        records: Array.isArray(candidate) ? deduplicateRecords(candidate.filter(isValidRecord)) : [],
-      }
-    }
-    return { records: [] }
-  }
-
-  return { records: readLocalLessonActivityRecords() }
+  return { records: options?.throwOnStorageError ? parseActivity() : readLocalLessonActivityRecords() }
 }
 
 export function countRecordsByLocalDay(
@@ -243,11 +222,7 @@ export function countRecordsByLocalDay(
 }
 
 export function readHomeRecency(): HomeRecencyState {
-  const fallback: HomeRecencyState = {
-    firstLessonDay: null,
-    lastOpenedByCourse: Object.create(null),
-    lastFinished: null,
-  }
+  const fallback: HomeRecencyState = { firstLessonDay: null, lastFinished: null }
   try {
     const raw = localStorage.getItem(HOME_RECENCY_STORAGE_KEY)
     if (!raw) return fallback
@@ -257,21 +232,6 @@ export function readHomeRecency(): HomeRecencyState {
       typeof parsed.firstLessonDay === 'string' && DAY_KEY_RE.test(parsed.firstLessonDay)
         ? parsed.firstLessonDay
         : null
-    const lastOpenedByCourse: HomeRecencyState['lastOpenedByCourse'] = Object.create(null)
-    if (
-      parsed.lastOpenedByCourse &&
-      typeof parsed.lastOpenedByCourse === 'object' &&
-      !Array.isArray(parsed.lastOpenedByCourse)
-    ) {
-      for (const [key, val] of Object.entries(parsed.lastOpenedByCourse)) {
-        if (val && typeof val === 'object' && typeof val.at === 'number') {
-          lastOpenedByCourse[key] = {
-            at: val.at,
-            ...(typeof val.lessonId === 'string' ? { lessonId: val.lessonId } : {}),
-          }
-        }
-      }
-    }
     const lf = parsed.lastFinished
     const lastFinished =
       lf &&
@@ -283,7 +243,7 @@ export function readHomeRecency(): HomeRecencyState {
       typeof lf.at === 'number'
         ? lf
         : null
-    return { firstLessonDay, lastOpenedByCourse, lastFinished }
+    return { firstLessonDay, lastFinished }
   } catch {
     return fallback
   }
@@ -300,39 +260,17 @@ function writeHomeRecency(next: HomeRecencyState): void {
   }
 }
 
-export function recordCourseOpened(courseId: string, lessonId?: string): void {
-  const trimmed = courseId.trim()
-  if (!trimmed) return
+/** Keeps the day a course was first opened on this device. */
+export function recordFirstLessonDay(): void {
   const prev = readHomeRecency()
-  const today = toLocalDayKey()
-  const next: HomeRecencyState = {
-    firstLessonDay: prev.firstLessonDay ?? today,
-    lastOpenedByCourse: {
-      ...prev.lastOpenedByCourse,
-      [trimmed]: {
-        at: Date.now(),
-        ...(lessonId ? { lessonId } : {}),
-      },
-    },
-    lastFinished: prev.lastFinished,
-  }
-  writeHomeRecency(next)
+  if (prev.firstLessonDay) return
+  writeHomeRecency({ ...prev, firstLessonDay: toLocalDayKey() })
 }
 
 export function recordRecentFinishTransition(info: RecentFinishTransition): void {
   const prev = readHomeRecency()
   const today = toLocalDayKey()
-  writeHomeRecency({
-    firstLessonDay: prev.firstLessonDay ?? today,
-    lastOpenedByCourse: {
-      ...prev.lastOpenedByCourse,
-      [info.courseId]: {
-        at: info.at,
-        lessonId: info.lessonId,
-      },
-    },
-    lastFinished: info,
-  })
+  writeHomeRecency({ firstLessonDay: prev.firstLessonDay ?? today, lastFinished: info })
 }
 
 export function consumeRecentFinishTransition(courseId: string): RecentFinishTransition | null {

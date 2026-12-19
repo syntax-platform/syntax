@@ -66,7 +66,7 @@ What this says plainly: the time to the first screen moved by 0 to 4%, which is 
 
 ## Found and left
 
-- **Syntax's own course files are 46 KB of the first download**, and each is checked by the course core on start. A build step could ship each course's outline first and its pages with the lesson; it would change how the website reads courses (N101), so it needs its own blueprint.
+- **Syntax's own course files are 46 KB of the first download**, and each is checked by the course core on start. A build step could ship each course's outline first and its pages with the lesson; it changes how the website reads courses, so it is its own change. Its design is in [data-second-pass.md](data-second-pass.md), "Found and left" (N116).
 - **The sheet and notice libraries** (vaul, Radix Dialog, Sonner, about 20 KB) load with the first screen though no pop-up is open. Loading them on first open would touch every pop-up and the swipe-down rule (N93) for 4% of the first download.
 - **Clerk** stays loaded up front (N41, item 3).
 - **The Sema face in the phone bar** redraws every frame, 60 or 120 times a second. Capping it would change how it moves.

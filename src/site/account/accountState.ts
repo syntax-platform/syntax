@@ -100,8 +100,6 @@ export type SignInAvailability = 'ready' | 'loading' | 'not-configured' | 'unava
 
 /** The demo flag and the copy of the device's own saved progress. */
 export const DEMO_FLAG_KEY = 'syntax.demo.active.v1'
-/** Set when the person leaves the demo themselves, so Dev stops opening in it. */
-export const DEMO_LEFT_KEY = 'syntax.demo.left.v1'
 export const DEMO_BACKUP_KEY = 'syntax.demo.device-backup.v1'
 export const DEMO_CHANGED_EVENT = 'syntax:demo-changed'
 
@@ -178,15 +176,6 @@ export function isDemoActive(): boolean {
   return demoActive
 }
 
-/** Whether the person left the demo themselves on this device. */
-export function demoWasLeft(): boolean {
-  try {
-    return localStorage.getItem(DEMO_LEFT_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
 function demoKeys(): Set<string> {
   return new Set(storedKeysOf('learning'))
 }
@@ -227,7 +216,6 @@ export function startDemo(source: 'welcome' | 'profile' | 'sign-in-window' | 'li
     localStorage.setItem(DEMO_BACKUP_KEY, JSON.stringify({ version: 1, savedAt: Date.now(), keys: copy }))
     backedUp = true
     for (const key of Object.keys(copy)) localStorage.removeItem(key)
-    localStorage.removeItem(DEMO_LEFT_KEY)
     localStorage.setItem(DEMO_FLAG_KEY, '1')
     const keptKeys = DEMO_DEVICE_KEYS.filter(key => copy[key] !== null).length
     demoActive = true
@@ -279,7 +267,6 @@ export function leaveDemo(reason: 'menu' | 'sign-in' | 'clerk-user' | 'not-dev' 
       for (const key of allowed) if (key.startsWith('syntax-flow-added:')) localStorage.removeItem(key)
     }
     restoreKeys(keys)
-    if (reason === 'menu') localStorage.setItem(DEMO_LEFT_KEY, '1')
     localStorage.removeItem(DEMO_FLAG_KEY)
     localStorage.removeItem(DEMO_BACKUP_KEY)
     logInfo('account', 'account.demo_left', 'Your saved work is back.', { reason })
