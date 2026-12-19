@@ -120,3 +120,37 @@
     animation: none;
   }
 }
+
+/* Sign-in on a desk: the form on the left, the wall on a quiet panel on the right. */
+.sx-wel-side {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .sx-wel:has(.sx-wel-side) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .sx-wel:has(.sx-wel-side) .sx-wel-column {
+    padding: clamp(24px, 9dvh, 96px) var(--sx-gutter) var(--sx-space-8);
+  }
+
+  .sx-wel-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--sx-space-6);
+    min-height: 100dvh;
+    padding: var(--sx-space-12) 6vw;
+    background: var(--sx-tint-1);
+  }
+
+  .sx-wel-side p {
+    max-width: 30rem;
+    margin: 0;
+    color: var(--sx-ink-muted);
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+}

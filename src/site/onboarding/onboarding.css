@@ -475,17 +475,7 @@
 
 .sx-onb-wall {
   grid-area: wall;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sx-space-3);
   align-self: center;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-onb-wall .sx-lib-cover {
-  border-radius: var(--sx-radius-md);
 }
 
 @media (max-width: 719px) {

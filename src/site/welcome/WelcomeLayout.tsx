@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { Sema, type SemaExpressionName, type SemaLookPoint } from '../sema/Sema'
 import { loadSitePrefs } from '../settings/settingsModel'
+import { LessonWall } from './LessonWall'
 import './welcome.css'
 
-/** The one calm column every sign-in state is drawn in, so nothing moves when the state changes. */
+/** The one calm column every sign-in state is drawn in, so nothing moves when the state changes. On a desk the wall of lessons stands beside it. */
 export function WelcomeLayout({
   channelLabel,
   expression = 'happy',
@@ -36,6 +37,10 @@ export function WelcomeLayout({
         </div>
         {children}
       </div>
+      <aside className="sx-wel-side" aria-label="What Syntax Is">
+        <LessonWall />
+        <p>Lessons you do, not lessons you read. You see an idea, touch it, get it wrong, and find out exactly why.</p>
+      </aside>
     </main>
   )
 }
