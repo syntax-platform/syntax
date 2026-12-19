@@ -598,15 +598,15 @@ function ProfileAccountPage({
       aria-labelledby="profile-finished-heading"
       data-testid="profile-finished"
     >
-      <IslandHeader title="Courses You Finished" titleId="profile-finished-heading" />
+      <IslandHeader title="Lessons You Finished" titleId="profile-finished-heading" />
       {finishedCourses.length > 0 ? (
-        <Lane ariaLabel="Courses You Finished" size="compact" testId="profile-finished-lane">
+        <Lane ariaLabel="Lessons You Finished" size="compact" testId="profile-finished-lane">
           {finishedCourses.map(course => (
             <div key={course.id} className="sx-profile-lane-item">
               <CourseCard
                 course={siteCourseToLibraryCourse(course)}
                 href={`#/course/${encodeURIComponent(course.id)}`}
-                meta={`${course.lessons.length} ${course.lessons.length === 1 ? 'lesson' : 'lessons'}`}
+                meta={`${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}`}
                 showBadgeSlot={false}
                 showProgressLine={false}
                 onClick={event => {

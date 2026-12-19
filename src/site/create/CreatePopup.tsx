@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronRight } from 'lucide-react'
 import { useAi } from '../ai/aiStore'
 import { ConnectionsSection } from '../ai/ConnectionsSection'
 import { logInfo } from '../core/log'
+import { TextInput } from '../ui/action'
 import { Key } from '../ui/key'
 import { CONNECT_LEAD, CONNECT_TITLE, ConnectPanel } from './connect/ConnectPanel'
 import type { CreatePage } from './createSheetState'
@@ -22,11 +23,22 @@ export const CREATE_PAGES: Record<CreatePage, { title: string; line: string; ord
 
 /**
  * Create's pop-up, one page at a time.
- * 1. Make Your Own Lesson: a picture of a lesson being made that plays once and rests, one line, and Next.
+ * 1. Make Your Own Lesson: a picture of a lesson being made that plays once and rests, one line, what it is about, and Next.
  * 2. How to Connect Your AI: the approved Connect panel, exactly as it was before this pop-up had pages.
  * 3. Connected AI: the AIs that can work in your courses. The activity button opens the pop-up here.
  */
-export function CreatePopup({ page, onPage, topic }: { page: CreatePage; onPage: (next: CreatePage) => void; topic: string }) {
+export function CreatePopup({
+  page,
+  onPage,
+  topic,
+  onTopic,
+}: {
+  page: CreatePage
+  onPage: (next: CreatePage) => void
+  /** What the lesson is about: brought by the door that opened Create, or typed on the first page. */
+  topic: string
+  onTopic: (next: string) => void
+}) {
   const reduced = usePrefersReducedMotion()
   const { connections } = useAi()
   const hasAi = connections.status === 'ready' && connections.list.length > 0
@@ -40,28 +52,38 @@ export function CreatePopup({ page, onPage, topic }: { page: CreatePage; onPage:
         exit: { opacity: 0, x: -shift },
         transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const },
       }
-  const wanted = topic.trim()
-
   return (
     <div className="sx-make" data-testid="create-popup" data-page={CREATE_PAGES[page].order + 1}>
       <AnimatePresence mode="wait" initial={false}>
         {page === 'make' && (
-          <m.div key="make" className="sx-make-page" data-testid="create-page-make" {...slide}>
+          <m.form
+            key="make"
+            className="sx-make-page"
+            data-testid="create-page-make"
+            {...slide}
+            onSubmit={event => {
+              event.preventDefault()
+              logInfo('create', 'create.popup_next', 'Moved to How to Connect Your AI.', { words: topic.trim().length })
+              onPage('connect')
+            }}
+          >
             <MakingPicture />
             <p className="sx-make-line">{MAKE_LINE}</p>
-            {wanted && <p className="sx-make-topic">Your lesson: {wanted}</p>}
-            <Key
-              width="full"
-              data-testid="create-next"
-              onClick={() => {
-                logInfo('create', 'create.popup_next', 'Moved to How to Connect Your AI.')
-                onPage('connect')
-              }}
-            >
+            {/* What it is about goes on into the words the AI is given on the next page (mockup choice, 2026-12-19). */}
+            <label className="sx-make-ask">
+              <span>What Is It About?</span>
+              <TextInput
+                value={topic}
+                placeholder="For example, fractions on a number line"
+                data-testid="create-topic"
+                onChange={event => onTopic(event.target.value)}
+              />
+            </label>
+            <Key type="submit" width="full" data-testid="create-next">
               Next
               <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
             </Key>
-          </m.div>
+          </m.form>
         )}
         {page === 'connect' && (
           <m.div key="connect" className="sx-make-page" data-testid="create-page-connect" {...slide}>

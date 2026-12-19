@@ -11,9 +11,12 @@ import './createPopup.css'
  */
 export function CreateSheet({ request }: { request: CreateSheetRequest | null }) {
   const [page, setPage] = useState<CreatePage>('make')
-  // Each opening starts on the page it asked for.
+  const [topic, setTopic] = useState('')
+  // Each opening starts on the page it asked for, with the words its door brought.
   useEffect(() => {
-    if (request) setPage(request.start)
+    if (!request) return
+    setPage(request.start)
+    setTopic(request.topic)
   }, [request])
 
   return (
@@ -24,7 +27,7 @@ export function CreateSheet({ request }: { request: CreateSheetRequest | null })
       description={CREATE_PAGES[page].line}
       testId="create-sheet"
     >
-      {request && <CreatePopup page={page} onPage={setPage} topic={request.topic} />}
+      {request && <CreatePopup page={page} onPage={setPage} topic={topic} onTopic={setTopic} />}
     </Sheet>
   )
 }
