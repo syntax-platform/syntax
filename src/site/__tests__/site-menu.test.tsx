@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { SiteMenu } from '../frame/SiteMenu'
 
-const PERSON = { name: 'Ada', line: '3 Lessons Finished', avatarUrl: null, semaShape: 'jenson', semaExpression: 'neutral' } as const
+const PERSON = { name: 'Ada', line: '3 Lessons Finished', avatarUrl: null } as const
 
 function setup(overrides: Partial<Parameters<typeof SiteMenu>[0]> = {}) {
   const props = {

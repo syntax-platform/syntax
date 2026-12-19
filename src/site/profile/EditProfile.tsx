@@ -1,6 +1,5 @@
 import { useEffect, useId, useState } from 'react'
 import { Check, User } from 'lucide-react'
-import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { Sema } from '../sema/Sema'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
@@ -14,8 +13,6 @@ export function EditProfile({
   open,
   onClose,
   photoUrl,
-  semaShape,
-  semaExpression,
   onEditAccount,
   onNotice,
 }: {
@@ -23,8 +20,6 @@ export function EditProfile({
   onClose: () => void
   /** The photo on the account, if it has one. */
   photoUrl: string | null
-  semaShape: SemaShapeName
-  semaExpression: SemaExpressionName
   /** Opens the account's own page for the name and the picture. Left out where there is no account to change. */
   onEditAccount?: () => void
   onNotice?: (message: string) => void
@@ -79,7 +74,7 @@ export function EditProfile({
                 onChange={() => setDraft({ ...draft, picture: 'sema' })}
               />
               <span className="sx-edit-profile-picture-face" aria-hidden="true">
-                <Sema variant="face" size={48} edge="smooth" shape={semaShape} expression={semaExpression} interactive={false} followCursor={false} decorative animationPaused />
+                <Sema variant="face" size={48} edge="smooth" interactive={false} followCursor={false} decorative animationPaused />
               </span>
               Sema
             </label>

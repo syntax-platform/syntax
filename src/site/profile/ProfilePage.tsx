@@ -447,9 +447,7 @@ function ProfileAccountPage({
           <Sema
             variant="face"
             state="idle"
-            shape={prefs.semaShape}
-            tail={prefs.semaTail}
-            expression={semaHovered ? 'happy' : prefs.semaExpression}
+            expression={semaHovered ? 'happy' : undefined}
             size={pictureSize - 8}
             interactive={true}
             followCursor={true}
@@ -879,7 +877,7 @@ function ProfileAccountPage({
           picture.kind === 'photo' ? (
             <img src={picture.url} alt="" className="sx-aw-img" />
           ) : (
-            <Sema variant="face" state="idle" shape={prefs.semaShape} tail={prefs.semaTail} expression={prefs.semaExpression} size={88} ariaLabel="Your Sema" />
+            <Sema variant="face" state="idle" size={88} ariaLabel="Your Sema" />
           )
         }
         details={isDemo ? 'Demo Account. Nothing you do here is kept.' : account?.email ?? account?.handle ?? 'Signed in'}
@@ -914,8 +912,6 @@ function ProfileAccountPage({
         open={editing}
         onClose={() => setEditing(false)}
         photoUrl={account?.avatarUrl ?? null}
-        semaShape={prefs.semaShape}
-        semaExpression={prefs.semaExpression}
         onNotice={onNotice}
         onEditAccount={account && auth.isClerkActive && !isDemo ? () => {
           setEditing(false)

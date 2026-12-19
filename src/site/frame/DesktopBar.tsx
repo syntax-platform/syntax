@@ -22,9 +22,7 @@ import { usePageVisible } from './pageVisibility'
 import { useInView } from '../home/HomeSema'
 import { Sema } from '../sema/Sema'
 import { useGlance } from '../sema/useGlance'
-import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
-import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -53,19 +51,15 @@ export const PROFILE_BUTTON_SEMA_SIZE = 42
  * The whole pixel Sema inside the round profile button, glancing around, paused when off screen or hidden.
  * Size 42 puts the head 3 px inside the 40 px button on every side at 1x, 2x and 3x (an even size keeps it on
  * whole pixels), and edge="smooth" gives the pixel art a clean anti-aliased silhouette instead of a stair-step one.
- * It wears the head shape and expression chosen in Settings (the face variant draws no tail). While the profile
- * dropdown is open, the profile Sema engine's cue takes over its look, expression and blink.
+ * It is the learner's Sema (semaLook.tsx; the face variant draws no tail). While the profile dropdown is open, the
+ * profile Sema engine's cue takes over its look, expression and blink.
  */
 export function ProfileButtonSema({
   reducedMotion,
-  shape,
-  expression,
   cue,
   blinkKey = 0,
 }: {
   reducedMotion: boolean
-  shape: SemaShapeName
-  expression: SemaExpressionName
   cue?: SemaCue
   blinkKey?: number
 }) {
@@ -80,8 +74,7 @@ export function ProfileButtonSema({
       <Sema
         variant="face"
         state={cue?.state ?? 'idle'}
-        shape={shape}
-        expression={cue?.expression ?? expression}
+        expression={cue?.expression}
         blinkKey={blinkKey}
         size={PROFILE_BUTTON_SEMA_SIZE}
         edge="smooth"
@@ -170,17 +163,7 @@ export const DesktopBar = memo(function DesktopBar({
 
   const profileLabel = isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'
 
-  function renderProfileContent({
-    cue,
-    blinkKey,
-    shape = DEFAULT_SEMA_SHAPE,
-    expression = DEFAULT_SEMA_EXPRESSION,
-  }: {
-    cue?: SemaCue
-    blinkKey?: number
-    shape?: SemaShapeName
-    expression?: SemaExpressionName
-  }) {
+  function renderProfileContent({ cue, blinkKey }: { cue?: SemaCue; blinkKey?: number }) {
     if (!account && !isDemo) {
       // Signed out (owner, 2026-12-09): the plain grey person outline,
       // with a small dot at the top right that means "sign in here".
@@ -193,13 +176,7 @@ export const DesktopBar = memo(function DesktopBar({
     }
     if (picture.kind === 'photo') return <img src={picture.url} alt="" className="sx-profile-avatar" />
     return (
-      <ProfileButtonSema
-        reducedMotion={reducedMotion}
-        shape={shape}
-        expression={expression}
-        cue={cue}
-        blinkKey={blinkKey}
-      />
+      <ProfileButtonSema reducedMotion={reducedMotion} cue={cue} blinkKey={blinkKey} />
     )
   }
 
@@ -294,7 +271,7 @@ export const DesktopBar = memo(function DesktopBar({
                 reducedMotion={reducedMotion}
                 ariaLabel={profileLabel}
                 renderButtonContent={(cue, blinkKey) =>
-                  renderProfileContent({ cue, blinkKey, shape: profileMenu.semaShape, expression: profileMenu.semaExpression })
+                  renderProfileContent({ cue, blinkKey })
                 }
               />
             ) : (

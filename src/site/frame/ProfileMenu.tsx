@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { DoorOpen, LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
 import { Sema } from '../sema/Sema'
+import { useSemaLook } from '../sema/semaLook'
 import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
 import { useProfileSema } from '../sema/pixel/useProfileSema'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
@@ -18,9 +18,6 @@ import { logInfo } from '../core/log'
 export interface ProfileMenuModel {
   /** Finished lessons and courses on, counted from the account's own data as Profile counts them. */
   stats?: { lessons: number; courses: number } | null
-  semaShape: SemaShapeName
-  semaTail: SemaTailName
-  semaExpression: SemaExpressionName
   /** Sign out, or leave the demo when in the demo (the app's existing paths). */
   onSignOut?: () => void
 }
@@ -57,9 +54,6 @@ export function ProfileMenu({
   reducedMotion,
   ariaLabel,
   stats,
-  semaShape,
-  semaTail,
-  semaExpression,
   onSignOut,
   renderButtonContent,
 }: ProfileMenuProps) {
@@ -68,7 +62,7 @@ export function ProfileMenu({
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLAnchorElement>(null)
   const menuId = useId()
-  const sema = useProfileSema(semaExpression)
+  const sema = useProfileSema(useSemaLook().expression)
   const { react } = sema
 
   const close = useCallback(
@@ -168,8 +162,6 @@ export function ProfileMenu({
             <Sema
               variant="full"
               size={HEADER_SEMA_SIZE[form]}
-              shape={semaShape}
-              tail={semaTail}
               expression={headerCue.expression}
               state={headerCue.state}
               lookAt={lookAtForGaze(headerCue.gaze)}
