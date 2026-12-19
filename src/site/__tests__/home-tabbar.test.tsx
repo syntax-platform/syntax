@@ -7,11 +7,10 @@ import { resetAccountStateForTest } from '../account/accountState'
 import { readInstalledExtensions } from '../courses'
 import { DUE_ROWS, planHome } from '../home/homePlan'
 import { resetStudentStoreForTest } from '../student/studentStore'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { daysLeftWords, daysUntilDue, dueSoonList, pickNextUp, type HomeAssignment } from '../home/homeSchool'
 import type { HomeCourseItem } from '../home/homeData'
 import { DEMO_CLASSES } from '../student/demoData'
-import { OPEN_LESSON_STORAGE_KEY } from '../frame/openLesson'
 import { turnSchoolOn } from './schoolOn'
 
 /*
@@ -214,7 +213,7 @@ describe('Home and the tab bar in the app', () => {
     expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
 
-  it('the lesson bubble stays after leaving the lesson, survives a reload, and × closes it', () => {
+  it('the lesson tab is there while you are in the lesson, lights the school it is from, and goes when you leave', () => {
     turnSchoolOn()
     resetStudentStoreForTest({
       onboardingDone: true,
@@ -224,25 +223,23 @@ describe('Home and the tab bar in the app', () => {
     })
     const loc = memoryLocation({ path: '/school/study-academy', record: true })
     const first = render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />))
+    const nav = () => within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
+    const phone = () => within(screen.getByTestId('phone-bottom-bar')).getByRole('navigation', { name: 'Main' })
+    const lessonTab = () => nav().querySelector('[data-tab="course"]')
     act(() => loc.navigate('/course/sample-modular-clocks'))
-    const bar = () => screen.getByTestId('desktop-bar')
-    const nav = () => within(bar()).getByRole('navigation', { name: 'Main' })
-    // It grows out of the school tab, which stays lit.
-    expect(nav().querySelector('.sx-tab-item-course')).toBeTruthy()
-    act(() => loc.navigate('/'))
-    expect(nav().querySelector('.sx-tab-item-course')).toBeTruthy()
+    expect(lessonTab()?.getAttribute('aria-current')).toBe('page')
     expect(nav().querySelector('[data-nav-tab="school:study-academy"]')?.getAttribute('data-parent')).toBe('true')
-    expect(JSON.parse(localStorage.getItem(OPEN_LESSON_STORAGE_KEY) ?? 'null')?.parent).toBe('school:study-academy')
+    expect(phone().querySelector('[data-active]')?.getAttribute('data-nav-tab')).toBe('school:study-academy')
 
-    // A fresh load keeps it.
+    // A fresh load on the course has it too.
     first.unmount()
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />))
-    expect(nav().querySelector('.sx-tab-item-course')).toBeTruthy()
+    expect(lessonTab()).toBeTruthy()
 
-    // × closes it and Home stays.
-    fireEvent.click(within(nav()).getByTestId('course-tab-close'))
-    expect(screen.getByTestId('page-home')).toBeTruthy()
-    expect(localStorage.getItem(OPEN_LESSON_STORAGE_KEY)).toBeNull()
+    act(() => loc.navigate('/'))
+    expect(lessonTab()).toBeNull()
+    expect(nav().querySelector('[data-parent]')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Close / })).toBeNull()
   })
 
   it('the phone bar holds the same tabs as the desktop bar, and no Profile', () => {

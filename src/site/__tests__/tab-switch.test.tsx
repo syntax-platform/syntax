@@ -38,19 +38,17 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle pre-mount', () => {
-  it('moves the Dock pill by tab index on the compositor and updates active state immediately', () => {
+describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount', () => {
+  it('moves the Dock pill to the pressed tab immediately', () => {
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     const dock = screen.getByTestId('phone-bottom-bar')
-    const pill = within(dock).getByTestId('phone-active-pill')
-    expect(pill.getAttribute('data-pill-index')).toBe('0')
-    expect(pill.style.getPropertyValue('--sx-pill-index')).toBe('0')
+    const pillTab = () => within(dock).getByTestId('phone-active-pill').closest('[data-tab]')!.getAttribute('data-tab')
+    expect(pillTab()).toBe('home')
 
     fireEvent.click(within(dock).getByRole('link', { name: 'Library' }))
-    expect(pill.getAttribute('data-pill-index')).toBe('1')
-    expect(pill.style.getPropertyValue('--sx-pill-index')).toBe('1')
+    expect(pillTab()).toBe('library')
     expect(within(dock).getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
 
     // Profile is in the phone top bar now (AGREED.md R2), so the Dock holds Home and Library only.

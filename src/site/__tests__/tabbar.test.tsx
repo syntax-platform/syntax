@@ -5,7 +5,7 @@ import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { resetAccountStateForTest } from '../account/accountState'
 import { resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../student/studentStore'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { turnSchoolOn } from './schoolOn'
 
 function wrap(node: React.ReactNode) {
@@ -78,18 +78,15 @@ describe('The tab bar On My Own and With My School', () => {
     expect(within(nav).getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('keeps a lesson opened from the Library in the bar until it is closed', () => {
+  it('shows the course you are in at the end of the bar, and takes it away when another tab is pressed', () => {
     resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
     const { nav } = open('/library', true)
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(nav.querySelector('.sx-tab-item-course')).toBeTruthy()
+    expect(nav.querySelector('[data-tab="course"]')?.getAttribute('aria-current')).toBe('page')
     expect(within(nav).getByRole('link', { name: 'Library' }).getAttribute('data-parent')).toBe('true')
 
     fireEvent.click(within(nav).getByRole('link', { name: 'Home' }))
-    expect(nav.querySelector('.sx-tab-item-course')).toBeTruthy()
-
-    fireEvent.click(within(nav).getByTestId('course-tab-close'))
-    expect(nav.querySelector('.sx-tab-item-course')?.getAttribute('data-leaving')).toBe('true')
+    expect(names(nav)).toEqual(['Home', 'Library'])
     expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page')
   })
 })
