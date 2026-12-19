@@ -172,7 +172,7 @@ function eyeSize(shape: number[]) {
  * nest outward from the widest, so no frame can make an S, a Z or a loose pixel.
  */
 export function eyeSprite(w: number, h: number, tilt = 0): { cells: [number, number][] } {
-  const big = Math.min(w, h) >= 7, side = big ? 2 : w >= 3 && h >= 4 ? 1 : 0
+  const big = Math.min(w, h) >= 7, side = big ? 2 : w >= 4 && h >= 4 ? 1 : 0
   const trim = (x: number) => { const d = Math.min(x, w - 1 - x); return d === 0 ? side : big && d === 1 ? 1 : 0 }
   // A low, wide eye is half shut: its lid is a straight line over a round bottom.
   const halfShut = w >= 4 && (h === 3 || h === 4)
@@ -187,12 +187,37 @@ export function eyeSprite(w: number, h: number, tilt = 0): { cells: [number, num
 }
 
 /**
+ * Colours finished eyes: dark all over, a soft iris low inside, and one shine upper left, toward the light. Iris and shine
+ * go only where dark surrounds them, so an eye always keeps its whole outline, and an eye two pixels wide, under
+ * five tall or no taller than it is wide (half shut, or scowling) is solid dark. Shines come as a pair: an upright eye with no room for one leaves the other without it too. There is never a second
+ * shine lower down: it made each eye read white, black, white (owner, N112).
+ */
+export function paintEyes(art: Art, eyes: readonly (readonly [number, number])[][], skin: Skin) {
+  const shines: { x: number; y: number; size: number }[] = []
+  let paired = true
+  for (const cells of eyes) {
+    const taken = new Set(cells.map(([x, y]) => `${x},${y}`)), inside = (x: number, y: number) => taken.has(`${x},${y}`)
+    const interior = (x: number, y: number) => inside(x, y) && inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1)
+    const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]), top = Math.min(...ys), low = Math.max(...ys)
+    const tall = low - top + 1, wide = Math.max(...xs) - Math.min(...xs) + 1
+    const glow = wide >= 4 && tall >= 6 ? (tall >= 10 ? 2 : 1) : -1
+    for (const [x, y] of cells) art.set(x, y, y >= low - glow && interior(x, y) ? skin.iris : skin.eye)
+    const size = tall >= 7 && wide >= 5 ? 2 : 1
+    const spot = tall >= 5 && tall > wide && [...cells].sort((p, q) => p[1] - q[1] || p[0] - q[0])
+      .find(([x, y]) => interior(x, y) && interior(x + size - 1, y) && interior(x, y + size - 1) && interior(x + size - 1, y + size - 1))
+    if (spot) shines.push({ x: spot[0], y: spot[1], size })
+    else if (tall > wide) paired = false
+  }
+  if (paired) for (const { x, y, size } of shines) for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) art.set(x + i, y + j, skin.glint)
+}
+
+/**
  * A closed eye's lash, about 2*half pixels across, symmetric on the grid: arched up into a soft cap when happy, bowed
  * down into a resting curve otherwise. One pixel thick (two on a wide lash), and each column one run, so it never kinks.
  */
 export function lashCells(cx: number, cy: number, half: number, happy: boolean): [number, number][] {
   const n = Math.max(3, Math.round(half * 2)), x0 = Math.round(cx - n / 2), y0 = Math.round(cy), mid = (n - 1) / 2
-  const depth = n >= 8 || (happy && n >= 5) ? 2 : 1, thick = n >= 5 ? 2 : 1, out: [number, number][] = []
+  const depth = n >= 8 || (happy && n >= 6) ? 2 : 1, thick = n >= 5 ? 2 : 1, out: [number, number][] = []
   for (let i = 0; i < n; i++) {
     const d = mid ? Math.abs(i - mid) / mid : 0
     const drop = Math.round(depth * d * d * 1.3 - .15)
@@ -249,7 +274,7 @@ export function openMouth(w: number, h: number, smiling: boolean): [number, numb
   if (!smiling) return eyeSprite(w, h).cells
   const out: [number, number][] = []
   for (let x = 0; x < w; x++) {
-    const d = Math.min(x, w - 1 - x), up = d === 0 ? Math.floor(h / 2) : d === 1 && h >= 4 ? 1 : 0
+    const d = Math.min(x, w - 1 - x), up = d === 0 ? Math.floor(h / 2) : d === 1 && w >= 6 && h >= 4 ? 1 : 0
     for (let y = 0; y < h - up; y++) out.push([x, y])
   }
   return out
@@ -795,7 +820,7 @@ export class LitRenderer {
     toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean, skin: Skin, lid: number, matchEyes = false, shrink = 1): number {
     const happy = rig.arch > .4
     const headArtDiameter = 200 / unit
-    const protectEdge = headArtDiameter >= 18
+    const protectEdge = headArtDiameter >= 12
     // Keep eyes crisp and un-sheared during elastic stretch: position follows the stretched body via toArt(),
     // while eye shape takes only gentle axis-aligned poke and damped stretch scaling.
     const stretchExcess = Math.max(0, s.stretch - 1)
@@ -808,12 +833,12 @@ export class LitRenderer {
     this.openEyes = true
     const target = art, drawn: Art[] = []
     // The head turning makes the far eye narrower on the sphere. On a pixel grid that turns two matching eyes into two
-    // different shapes, which reads as a squint or a broken eye, not as a turn. So the eyes share one perspective: each
+    // different shapes, which reads as a squint or a broken eye, not as a turn. So both eyes take the nearer eye's width and height: each
     // keeps the shape its expression gives it, and the turn shows in where they sit (plan/design/sema.md, "Eyes").
     const shown = eyes.filter((_, i) => s.eyes[i]?.shown)
     const middle = (eye: RenderedEye) => { const n = numbers(eye.matrix); return toArt(n[4]!, n[5]!).x }
     const spans = shown.map(eye => { const [a, b, c, g] = numbers(eye.matrix); return [Math.hypot(a!, b!), Math.hypot(c!, g!)] })
-    const shared = spans.length ? [spans.reduce((t, v) => t + v[0]!, 0) / spans.length, spans.reduce((t, v) => t + v[1]!, 0) / spans.length] : [1, 1]
+    const shared = spans.length ? [Math.max(...spans.map(v => v[0]!)), Math.max(...spans.map(v => v[1]!))] : [1, 1]
     /** How far apart the two eyes' middles are, in art pixels. */
     const apart = shown.length === 2 ? Math.abs(middle(shown[0]!) - middle(shown[1]!)) : Infinity
     for (const [index, eye] of eyes.entries()) {
@@ -875,43 +900,17 @@ export class LitRenderer {
         else if (w === 2 && h === 2) { cells = sprite.cells.map(([x, y]) => [x0 + x, y0 + y] as [number, number]).filter(([x, y]) => onBody(x, y)); break }
       }
       if (!cells.length) continue
-      const key = (x: number, y: number) => y * art.w + x
-      const taken = new Set(cells.map(([x, y]) => key(x, y)))
-      const inside = (x: number, y: number) => taken.has(key(x, y))
-      const interior = (x: number, y: number) => inside(x, y) && inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1)
-      const top = Math.min(...cells.map(p => p[1])), low = Math.max(...cells.map(p => p[1]))
-      const left = Math.min(...cells.map(p => p[0])), right = Math.max(...cells.map(p => p[0]))
-      const tall = low - top + 1, wide = right - left + 1
-      if (low > maxEyeLow) maxEyeLow = low
-      for (const [x, y] of cells) art.set(x, y, skin.eye)
-      if (tall >= 6 && wide >= 4) {
-        const glow = tall >= 10 ? 2 : 1
-        for (const [x, y] of cells) if (y >= low - glow && y < low && interior(x, y)) art.set(x, y, skin.iris)
+      for (const [x, y] of cells) {
+        art.set(x, y, skin.eye)
+        if (y > maxEyeLow) maxEyeLow = y
       }
-      // A half shut or scowling eye has no shine: the dark lid is the expression.
-      if (tall < (wide < 3 ? 3 : 5) || wide < 2 || Math.abs(tilt) > .55) continue
-      // The main glint faces the key light, so it stays upper left whichever way Sema looks. It sits inside the
-      // eye's dark edge whenever the eye has an inside, so the eye always keeps its outline.
-      const gw = wide >= 5 ? 2 : 1, gh = tall >= 6 && wide >= 4 ? 2 : 1
-      let glint: [number, number] | null = null
-      for (let y = top; y <= low && !glint; y++) for (let x = left; x <= right && !glint; x++) {
-        let ok = true
-        for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) ok &&= interior(x + i, y + j)
-        if (ok) glint = [x, y]
-      }
-      // A narrow eye has no inside: its shine is its top corner on the light's side, so it reads as a shiny bead. A shine
-      // halfway down its side would read as the white of an eye looking away.
-      if (!glint && wide < 3) {
-        const row = cells.filter(p => p[1] === top).map(p => p[0])
-        if (row.length) glint = [Math.min(...row), top]
-      }
-      if (glint) for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) art.set(glint[0] + i, glint[1] + j, skin.glint)
     }
     art = target
-    const sheets = drawn.map(sheet => sheet.cells.flatMap((c, i) => c ? [[i % art.w, Math.floor(i / art.w), c] as const] : []))
+    const sheets = drawn.map(sheet => sheet.cells.flatMap((c, i) => c ? [[i % art.w, Math.floor(i / art.w)] as [number, number]] : []))
       .filter(cells => cells.length)
-    // Two eyes always keep a clear pixel between them: the side of each that faces the other gives way a column at a time.
-    const shapeOf = (cells: readonly (readonly [number, number, string])[]) => {
+    // Two eyes always keep a clear pixel between them: the one with more face beside it steps aside, and only when neither
+    // can does the side of one that faces the other give way, a column at a time.
+    const shapeOf = (cells: readonly (readonly [number, number])[]) => {
       const x0 = Math.min(...cells.map(c => c[0])), y0 = Math.min(...cells.map(c => c[1]))
       return cells.map(c => `${c[0] - x0},${c[1] - y0}`).sort().join(' ')
     }
@@ -926,21 +925,20 @@ export class LitRenderer {
         return sheets[r]!.some(([x, y]) => set.has(y * art.w + x) || set.has(y * art.w + x - 1) || set.has((y - 1) * art.w + x) || set.has((y + 1) * art.w + x))
       }
       const span = (k: number) => { const xs = sheets[k]!.map(c => c[0]); return Math.max(...xs) - Math.min(...xs) + 1 }
+      const aside = (k: number) => {
+        const d = k === l ? -1 : 1
+        if (!sheets[k]!.every(([x, y]) => onBody(x + d, y) && onBody(x + d * 2, y))) return false
+        sheets[k] = sheets[k]!.map(([x, y]) => [x + d, y])
+        return true
+      }
+      const inner = [...sheets[l]!, ...sheets[r]!].reduce((t, c) => t + c[0] + .5 - ax, 0) > 0 ? l : r
       for (let guard = 0; guard < 6 && touching(); guard++) {
+        if (aside(inner) || aside(inner === l ? r : l)) continue
         const k = span(l) >= span(r) ? l : r
         if (span(k) <= 1) break
         const edge = k === l ? Math.max(...sheets[k]!.map(c => c[0])) : Math.min(...sheets[k]!.map(c => c[0]))
         sheets[k] = sheets[k]!.filter(c => c[0] !== edge)
         gaveWay = true
-      }
-    }
-    // Whatever gave way, an eye's edge is its dark colour: a highlight or iris never sits on the outline.
-    for (const cells of sheets) {
-      const xs = cells.map(c => c[0]), set = new Set(cells.map(c => c[1] * art.w + c[0]))
-      if (Math.max(...xs) - Math.min(...xs) < 2) continue
-      for (const c of cells) {
-        const [x, y] = c
-        if (!set.has(y * art.w + x - 1) || !set.has(y * art.w + x + 1) || !set.has((y - 1) * art.w + x) || !set.has((y + 1) * art.w + x)) (c as [number, number, string])[2] = skin.eye
       }
     }
     if ((matchEyes || (twins && gaveWay)) && sheets.length > 1) {
@@ -950,8 +948,6 @@ export class LitRenderer {
         return [Math.min(...xs) + Math.max(...xs), Math.min(...ys) + Math.max(...ys)] as const
       }
       const model = sheets.reduce((a, b) => b.length < a.length ? b : a), [mx, my] = centre(model)
-      maxEyeLow = -Infinity
-      this.eyeCells = []
       const offsets = sheets.map(cells => { const [sx, sy] = centre(cells); return [Math.round((sx - mx) / 2), Math.round((sy - my) / 2)] as [number, number] })
       // The shared shape can be wider than the eye it replaces: the pair moves apart until a clear pixel is between them.
       if (offsets.length === 2) {
@@ -962,17 +958,10 @@ export class LitRenderer {
         }
         for (let k = 0; k < 4 && near(); k++) offsets[k % 2 ? l : r]![0] += k % 2 ? -1 : 1
       }
-      for (const [dx, dy] of offsets) {
-        this.eyeCells.push(model.map(([x, y]) => [x + dx, y + dy]))
-        for (const [x, y, c] of model) {
-          art.set(x + dx, y + dy, c)
-          maxEyeLow = Math.max(maxEyeLow, y + dy)
-        }
-      }
-    } else {
-      this.eyeCells = sheets.map(cells => cells.map(([x, y]) => [x, y] as [number, number]))
-      for (const cells of sheets) for (const [x, y, c] of cells) art.set(x, y, c)
-    }
+      this.eyeCells = offsets.map(([dx, dy]) => model.map(([x, y]) => [x + dx, y + dy] as [number, number]))
+      maxEyeLow = Math.max(...this.eyeCells.flat().map(c => c[1]))
+    } else this.eyeCells = sheets
+    paintEyes(art, this.eyeCells, skin)
     return maxEyeLow
   }
 
@@ -1011,7 +1000,9 @@ export class LitRenderer {
     // The mouth sits close under the eyes, in the row after their last one; under shut eyes it leaves a row,
     // so a lash and a smile never run together.
     const minMouthY = Number.isFinite(eyeLow) ? eyeLow + (headArtDiameter >= 20 && this.openEyes ? 1 : 2) : -Infinity
-    const safeMouthCell = (x: number, y: number) => onBody(x, y) && (headArtDiameter < 14 || onBody(x, y + 1))
+    const eyeSet = new Set(this.eyeCells.flat().map(([x, y]) => y * art.w + x))
+    const nearEye = (x: number, y: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => eyeSet.has((y + j!) * art.w + x + i!))
+    const safeMouthCell = (x: number, y: number) => !nearEye(x, y) && onBody(x, y) && (headArtDiameter < 14 || onBody(x, y + 1))
     const gap = Math.hypot(lower[N / 2]!.x - upper[N / 2]!.x, lower[N / 2]!.y - upper[N / 2]!.y)
     if (gap < 2.2) {
       const pts = mid.filter(p => p.z > .08)
