@@ -78,7 +78,8 @@ export function arrangeYours(input: {
   const filters: LibraryFilters = {
     progress: states.includes(chosen.progress) ? chosen.progress : 'all',
     subject: chosen.subject && subjects.includes(chosen.subject) ? chosen.subject : null,
-    origin: origins.length > 1 && origins.some(([origin]) => origin === chosen.origin) ? chosen.origin : null,
+    // Kept while such lessons exist, even when they are all there is: Official Only is a switch, and a switch stays where it was put.
+    origin: origins.some(([origin]) => origin === chosen.origin) ? chosen.origin : null,
     bundle: bundles.some(bundle => bundle.id === chosen.bundle) ? chosen.bundle : null,
   }
   const bundle = bundles.find(item => item.id === filters.bundle) ?? null

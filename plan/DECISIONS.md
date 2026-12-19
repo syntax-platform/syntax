@@ -1663,3 +1663,17 @@ Rejected: the photo by default (every signed-in person would look different from
 The owner asked for a site several times faster with "no compromises on visuals". The plan and each kept change are in [blueprints/performance.md](blueprints/performance.md): N41 stays the rule, nothing the person sees changes at rest, and a page's code arrives when it is likely to be needed. First kept: Create's large file loads when its pop-up opens, Home's places use the lazily loaded motion engine, no pixel picture paints faster than the one being looked at, and Profile's orbit stops off screen.
 
 Rejected: cutting animations or picture detail to save time (the owner ruled out any loss in how it looks).
+
+## N113. The Library's one tool row, Official Only, and raised keys in every empty state (owner, 2026-12-19)
+
+N112 is kept for the Sema agent.
+
+The owner: "Make like a little check mark button on library that only shows official. Make the official ones have the check mark like it's supposed to. Why is browse all kind of looks weird on library? ... Make it on the same line as the filter stuff. ... the empty or like error states ... aren't using the 3D buttons", and of the bar's search on the Library, "undo that ... why is it disappearing?"
+
+1. The Library's search, filter, sort, Official Only and Browse All are one row. On a phone the four are round buttons. With no lessons the row is gone, so the empty state's Browse All is the only one.
+2. Official Only is the "From Syntax" filter as a switch. It stays on while such lessons exist, even when they are all there is.
+3. Every lesson Syntax made carries the check after its name, on Home, the Library, Community and Profile, from one `OfficialMark` (`src/site/components/OfficialMark.tsx`).
+4. `StateBlock` draws raised keys only: the way forward in ink, a second one quiet. Its actions no longer name a look.
+5. The bar's search stays on the Library (it was faded away there since the page has its own field).
+
+Rejected: Official as a fourth group inside the filter menu only (the owner asked for one press); Browse All kept in the page's head (the owner found it out of place).
