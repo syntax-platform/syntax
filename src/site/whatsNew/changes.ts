@@ -20,6 +20,36 @@ export interface Change {
 
 export const CHANGES: readonly Change[] = [
   {
+    id: '2026-12-19-lesson-buttons',
+    date: '2026-12-19',
+    parts: [
+      {
+        title: 'Library',
+        points: [
+          { lead: 'Lesson buttons.', text: 'Every lesson is a pixel button you press, with the ones you are doing first and largest.', to: '/library' },
+        ],
+      },
+      {
+        title: 'Community',
+        points: [
+          { lead: 'Every lesson once.', text: 'Switch between All, To Add and Added to see what you have already.' },
+        ],
+      },
+      {
+        title: 'Profile',
+        points: [{ lead: 'One row.', text: 'Overview, Statistics, Edit Profile and Account sit together and stay in view.', to: '/profile' }],
+      },
+      {
+        title: 'Everywhere',
+        points: [
+          { lead: 'Smoother starts.', text: 'Pages wait in their own shape and settle into place instead of snapping in.' },
+          { lead: 'Menus.', text: 'They open from their button, and are easier to use on a phone.' },
+          { lead: 'This page.', text: 'Every update, newest first.', to: '/whats-new' },
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-19-own-pages',
     date: '2026-12-19',
     parts: [

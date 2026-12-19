@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, House, LayoutDashboard, LibraryBig, Plus, Settings, Sparkles, Terminal, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, House, LayoutDashboard, LibraryBig, Newspaper, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
@@ -10,7 +10,6 @@ import { openCreate } from '../create/createSheetState'
 import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { Sema } from '../sema/Sema'
 import { setHomeEditing } from '../home/homeEditing'
-import { openWhatsNew } from '../whatsNew/whatsNewState'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 
 /**
@@ -286,14 +285,7 @@ export function SiteMenu({
               {place.label}
             </MenuItem>
           ))}
-          <MenuItem
-            icon={<Sparkles {...ICON} />}
-            testId="site-menu-whats-new"
-            onSelect={() => {
-              close(false)
-              openWhatsNew('menu')
-            }}
-          >
+          <MenuItem icon={<Newspaper {...ICON} />} testId="site-menu-whats-new" onSelect={() => go('/whats-new')}>
             What's New
           </MenuItem>
         </div>
@@ -302,7 +294,8 @@ export function SiteMenu({
 
         <MenuGroupLabel>Manage</MenuGroupLabel>
         <div className="sx-site-menu-pairs is-manage">
-          {MANAGE.map(place => (
+          {/* On a desk Settings is in the profile button's menu; on a phone that button opens Profile, so it is here. */}
+          {MANAGE.filter(place => placement === 'phone' || place.path !== '/settings').map(place => (
             <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
               {place.label}
             </MenuItem>
