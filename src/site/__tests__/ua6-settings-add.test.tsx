@@ -56,11 +56,10 @@ describe('UA6: Add audit fixes (Settings ones moved to settings-area)', () => {
     const searchRow = screen.getByTestId('add-search-row')
     const searchInput = searchRow.querySelector('input[type="search"]') as HTMLInputElement
     expect(searchInput).toBeTruthy()
-    expect(searchInput.placeholder).toBe('Search courses and tools')
+    expect(searchInput.placeholder).toBe('Search Tools')
 
-    // C56: Tools filter is reachable and shows tool items
-    const kindFilter = screen.getByTestId('add-kind-filter')
-    fireEvent.click(within(kindFilter).getByText('Tools'))
+    // C56: Add lists the tools (lessons are on Community, N91)
+    expect(screen.queryByTestId('add-kind-filter')).toBeNull()
     const toolRows = within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
     expect(toolRows.length).toBe(2)
     expect(screen.getByTestId('add-row-sample-formula-playbook')).toBeTruthy()
@@ -79,7 +78,7 @@ describe('UA6: Add audit fixes (Settings ones moved to settings-area)', () => {
     const clearBtn = within(noMatch).getByRole('button', { name: 'Clear Search' })
     fireEvent.click(clearBtn)
     expect(searchInput.value).toBe('')
-    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(2)
   })
 
   it('C55: removes the hidden file input from keyboard Tab order while keeping Choose a file wired', () => {

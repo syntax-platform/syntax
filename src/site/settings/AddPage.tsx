@@ -147,9 +147,10 @@ export function AddPage({
     [installedCourses, extensions],
   )
 
+  // Lessons are found and added on Community (N91); Add lists tools, and takes a lesson or a tool from a file or a link.
   const allEntries = useMemo(() => {
     if (entriesOverride) return entriesOverride
-    return initialCatalogRef.current ?? []
+    return (initialCatalogRef.current ?? []).filter(entry => entry.kind === 'tool')
   }, [entriesOverride, samplesEnabled])
 
   const hasCourses = useMemo(() => allEntries.some(e => e.kind === 'course'), [allEntries])
@@ -294,7 +295,7 @@ export function AddPage({
   const hideCount = effectiveOffline || isFailed || (!isLoading && allEntries.length === 0)
 
   const countText = isLoading
-    ? 'Loading courses and tools'
+    ? 'Loading Tools'
     : hideCount
       ? ''
       : formatAddCount(filteredEntries.length, allEntries.length, isNarrowed, hasCourses, hasTools)
@@ -349,6 +350,20 @@ export function AddPage({
         </div>
       </header>
 
+      <p className="sx-add-community-line" data-testid="add-community-line">
+        Looking for lessons?{' '}
+        <a
+          href="#/settings/community"
+          data-testid="add-browse-community"
+          onClick={event => {
+            event.preventDefault()
+            onNavigate('/settings/community')
+          }}
+        >
+          Browse Community
+        </a>
+      </p>
+
       {showKindFilter && (
         <div className="sx-add-filter-row">
           <CapsuleControl
@@ -376,7 +391,7 @@ export function AddPage({
       ) : isLoading ? (
         <ul
           className="sx-add-grid"
-          aria-label="Loading courses and tools"
+          aria-label="Loading Tools"
           data-testid="add-state-loading"
         >
           {Array.from({ length: 5 }, (_, idx) => (

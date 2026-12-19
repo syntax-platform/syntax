@@ -99,7 +99,7 @@ export function SearchField({
     mode === 'library'
       ? 'Search your Library'
       : mode === 'add'
-        ? 'Search courses and tools'
+        ? 'Search Tools'
         : 'Search'
 
   const isInPlaceMode = mode === 'library' || mode === 'add'

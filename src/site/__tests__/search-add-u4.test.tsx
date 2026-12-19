@@ -208,11 +208,11 @@ describe('U4 phone search icon expansion and Add page search', () => {
     const input = phoneBar.querySelector('input[type="search"]') as HTMLInputElement
     expect(input).toBeTruthy()
 
-    fireEvent.change(input, { target: { value: 'charts' } })
+    fireEvent.change(input, { target: { value: 'pen' } })
     expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(1)
 
     fireEvent.change(input, { target: { value: '' } })
-    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(2)
   })
 })
 

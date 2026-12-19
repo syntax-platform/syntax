@@ -1475,6 +1475,12 @@ The goal for the core app asked to "refine the code base for real": delete dead 
 1. `src/site/v3/` is `src/site/student/`: the learner's store, the school demo, the crest and avatar, the pixel cards and the glyphs (`V3Icons.tsx` is `Glyphs.tsx`). `installCourse.ts` moved to `src/site/courses/`, beside the rest of what puts a course on the device. `src/site/settings/v3/` is `src/site/settings/tabs/`, with `SettingsV3` now `SettingsPage`. The `v3-*.test.tsx` files are named for what they test. Saved keys with `v3` in them are kept as they are, so nothing saved is lost.
 2. Deleted, because nothing in the product used them: the Library strip (`LibraryStrip.tsx`, replaced by the Filter button), `CourseTile.tsx` and its stylesheet, `CreateDoor.tsx`, `ModePreview.tsx` and its stylesheet, the pixel card catalogue, and the short names (`shortNames.ts`, rejected by the owner: "don't call it TSA"). The tests that only exercised them went with them.
 3. Kept on purpose, though only tests reach them today: the drawing layer and the connect button in `src/site/canvas/` and the worked keypad, which belong to the lesson and are proved against the original there, not here.
-4. Two ways to add a lesson remain, with a reason: Community (browse and add, N89) and Courses' Add screen, which also imports a file and adds tools. Home and the Library lead to Community; Add a Course in the menu leads to Add. Joining them is the next step once importing a file has a place in Community.
+4. (Replaced by N92.) Two ways to add a lesson remained, with a reason: Community (browse and add, N89) and Courses' Add screen, which also imports a file and adds tools. Home and the Library lead to Community; Add a Course in the menu leads to Add. Joining them is the next step once importing a file has a place in Community.
 
 Rejected: renaming saved keys (it would lose saved progress); deleting the canvas (lesson work, out of this goal's reach).
+
+## N92. One way to add a lesson: Community (2026-12-19)
+
+Replaces item 4 of N91, which left two ways. Community is where lessons are found and added, from everywhere: Home, the Library, Courses' Browse Community, and Add's own line, "Looking for lessons? Browse Community". The Add screen lists tools only, and keeps adding a lesson or a tool from a file or a link, which Community has no place for. The menu row and the Courses button say what Add is: Add Tools or Files.
+
+Rejected: moving tools and files into Community (Community is lessons people share; a tool is a change to Syntax, and a file is the learner's own).
