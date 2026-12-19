@@ -1,6 +1,6 @@
-# Sema: Whose It Is, How It Is Lit, and Its Eyes
+# Sema: Whose It Is, How It Is Lit, and Its Face
 
-Written 2026-12-19. Decision N112. Sema is drawn by the pixel renderer in `src/site/sema/pixel/`, which reads the motion engine in `src/site/sema/bloub/` and draws each frame as pixel art in three layers: the ground shadow, the comma tail and the head. This note says which Sema each place shows, and what changed in how Sema is lit, how its eyes are drawn and how it moves, and why.
+Written 2026-12-19, rewritten the same day for the remade face. Decision N112. Sema is drawn by the pixel renderer in `src/site/sema/pixel/`, which reads the motion engine in `src/site/sema/bloub/` and draws each frame as pixel art in three layers: the ground shadow, the comma tail and the head. This note says which Sema each place shows, and what changed in how Sema is lit, how its eyes are drawn and how it moves, and why.
 
 The owner: "sema looks weird when i click on profiles its eyes look weird", "if it's a shared library, then how is on the home page it isn't using what I have configured in settings", and "Sema doesn't look as good as Koji ... or Duolingo ... it just doesn't look as 3D or good".
 
@@ -30,36 +30,47 @@ From public sources only (the report is `research/sema-mascot-study.md` in the p
 
 The product study on the machine the owner calls Iris was not seen. Three agents were sent to run it and watch its mascot; each failed before starting because that machine had no model capacity at the time. So no code of the study was read, and nothing here comes from watching it. When it can be run, the comparison is still owed.
 
-## 3. Light
+## 3. Trials, and the one chosen
 
-Sema keeps its six blue tones, its shine, its rim light and its pixel outline. The owner has said twice that smoother shading is worse (N28), so no tone is added and nothing is blended.
+Four directions were drawn side by side on every head shape and size: big dark eyes on a toy ball, white eyes with pupils, a face that covers most of the body, and flat colour with no volume. The first was chosen. It keeps Sema's own dark shining eyes, and it is the only one that still read at 42 px. White eyes looked like every other mascot, the large face hid the body, and flat colour lost the solid ball the owner tuned.
 
-- **The big form first.** Each pixel's light now leans halfway from the head's own surface toward the ball it is drawn on (`FORM` in `renderer.ts`). A round head is unchanged. A star, a cloud or a hexagon now shades as one solid body with points, instead of separate facets each catching the light.
-- **One shine.** The shine is placed by the ball's direction, so every head shape has one shine at the upper left, where a star used to have a bright streak on each point.
-- **Edge light as a line, never dots.** The rim light from behind and the light thrown back from the ground (`edgeLight` in `shade.ts`) are drawn only as a seam one pixel inside the edge, and only where it runs on for at least two pixels (`seams` in `art.ts`). Before, they fell on the outline's stair steps as loose cyan dots, and the ground light was a purple band two or three pixels wide on the lower right.
+## 4. Light
 
-## 4. Eyes
+Sema keeps its six blue tones and its pixel outline. The owner has said twice that smoother shading is worse (N28), so no tone is added and nothing is blended.
 
-What looked wrong on Profile: Profile's Sema follows the pointer, so its head turns up to 30 degrees. The engine draws each eye on a sphere, so the far eye gets narrower. Drawn smooth that reads as a turn; on a pixel grid it made two different shapes, one tall and one squashed, so Sema looked like it was squinting with one eye. The same happened in the round button, the menus and every full Sema that glances around.
+- **The big form first.** Each pixel's light leans halfway from the head's own surface toward the ball it is drawn on (`FORM` in `renderer.ts`), so a star or a cloud shades as one solid body.
+- **One shine** on the body, at the upper left, placed by the ball's direction.
+- **No rim light.** The pale edge light and its loose dots are gone. The only edge light left is the ground's light on the shaded lower edge, drawn as an unbroken seam one pixel inside the edge (`edgeLight` in `shade.ts`, `seams` in `art.ts`).
+- **The mouth always reads.** Round the mouth the body is lifted to its base tone, so a mouth on a star's or a triangle's shaded side never sinks into the dark.
+- **No bumps.** A head caught between two sizes no longer keeps a two pixel bump on a long side (`shaveBumps` in `art.ts`). A real point, a drop's tip or a star's arm, stays.
 
-- **The two eyes share one perspective, the nearer eye's.** Each eye still has the shape its expression gives it (a raised eye for curious, a half-shut one for suspicious), and the turn shows in where the eyes sit. Two open eyes are now always a pair.
-- **One shine in each eye, with dark all round it.** A large eye used to have a second white dot near its foot, so it read white, black, white, which the owner called horrifying. The second dot is gone.
-- **No shine where there is no room.** An eye two pixels wide or under five tall is solid dark, and then the other eye has none either. A first try put the shine on a narrow eye's corner; it looked like a bite out of the eye.
-- **Eyes that crowd step apart.** They used to have a column cut off, which left the shine hanging on the outside edge. A column is now cut only when neither eye has face left beside it. The colours go on last, on the finished shape (`paintEyes` in `renderer.ts`), so no cut can expose them.
-- **Three pixel wide eyes have square corners.** Rounded, they ended in a single pixel at the top and bottom, like a keyhole.
-- **No blush under 20 art pixels across.** On a small face a cheek was one or two pink pixels, often on one side only, and read as a mark.
+## 5. One drawing at every size
 
-## 5. Motion
+A head is about 24 art pixels across at every size, made of whole screen pixels (`chooseArtPixelSize` in `PixelSema.tsx`). A 42 px Sema in the top bar is the same drawing as the 168 px one in Settings, with the same shining eyes. This replaces the older rule that a small Sema used chunky pixels at least two screen pixels wide, which the owner preferred in #178: the owner should know that rule is gone, and why (the chunky small Sema had eyes two pixels wide, with no room for a shine, which the owner called empty and soulless).
 
-- **Breathing.** A whole Sema at rest rises by one of its own pixels and settles every 3.6 seconds, the classic idle of pixel art: less is rounded away by the grid, more stops being calm, and the tail follows a beat later on its spring. Only the place moves, never the drawing, so the face cannot flicker with it. A face in its round frame keeps still.
-- Everything else is as it was: blinks every 1.9 to 4.6 seconds with an occasional double blink, the slow drift of the gaze, the glances, the squash and spring on a poke, the reactions.
-- **Reduced motion and sound off.** Sema never breathes when the person asks for less motion, on every screen, because Sema checks that itself: not every place pauses Sema (the welcome screen, onboarding, Profile and the lesson's end keep it blinking). Sema makes no sound.
+## 6. The face
 
-## 6. What it costs
+The face is one stencil (`plan/blueprints/sema-face.md`). The motion engine gives plain controls; `composeFace` lays out the eyes, mouth and cheeks once in whole pixels, with the gaps part of the sum so no two parts can touch; `seatFace` puts the whole stencil on the head, where it looks or at the nearest spot where all of it fits, or a size smaller, and never cuts it. A test lays out tens of thousands of faces on every head and fails if any part touches another or the edge.
 
-Nothing measurable. The light is worked out once per pixel as before, with one more direction; the seams are one pass over the head's small grid; the face is still drawn once per face state and then stamped. Only `transform` moves, as N41 asks.
+- **Eyes.** Big, round, dark, a fixed gap apart, with one white shine toward the light and a violet iris at the foot. One shine at most, always inside the dark, in both eyes or neither (the owner: white, black, white in one eye is "horrifying"). An open eye is never an empty dark bar.
+- **Moods act with the lids, not new eyes.** Every mood keeps the same round shining eye; a sloped or lowered lid does the acting, and its lash line reaches one pixel past the eye, in toward the nose for anger, out for the others. Both eyes shut together. Sleepy droops both lids with a small soft smile; unimpressed has level half lids and a flat line, so the two read apart.
+- **Mouth** centred under the eyes, close under them, never under one eye only.
+- **Cheeks** hang under the eyes' outer corners: a whole matching pair, or none.
+- **A blink never moves the face, and a glance never shrinks it.** The size and place are chosen for every position of both lids and with room to look a pixel each way.
 
-## 7. Not done, and why
+## 7. Motion
 
-- **The neutral face's resting look** points up and to the right (the engine's measured rest pose). On a star it sits near the right point. It is the owner's tuned rest pose, so it is left as it is and raised with them.
-- **Reactions to the learner** (three sizes of "well done", a patient look after a wrong answer) belong to the lesson player, not the drawing, and are not part of this change.
+- **Breathing.** A whole Sema at rest rises by one of its own pixels and settles every 3.6 seconds. Only the place moves, never the drawing. A face in its round frame keeps still.
+- Blinks every 1.9 to 4.6 seconds with an occasional double blink, the slow drift of the gaze, glances, the squash and spring on a poke, and the reactions are as they were. A mood change now passes through the lids, as a real face does.
+- **Sema appears already wearing its mood**, so a paused Sema (reduced motion) never shows a half formed first frame.
+- **Reduced motion and sound off.** Sema never breathes when the person asks for less motion, on every screen. Sema makes no sound.
+
+## 8. What it costs
+
+Measured in Chrome, average time to draw one frame, before and now: 42 px face 0.16 and 0.24 ms, 88 px 0.48 and 0.48 ms, 136 px face 0.74 and 0.36 ms, 168 px 0.48 and 0.49 ms, a 24 px whole Sema 0.15 and 0.59 ms. Small Semas cost more because they now have as many art pixels as large ones; every size stays well under a millisecond. A face is laid out once per face state and then stamped. Only `transform` moves, as N41 asks.
+
+## 9. Not done, and why
+
+- **The neutral resting look** still points up and to the right (the engine's measured rest pose); the face now sits inside the head on every shape.
+- **Reactions to the learner** belong to the lesson player, not the drawing.
+- **The product study** was still not watched.

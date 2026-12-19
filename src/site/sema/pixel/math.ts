@@ -26,22 +26,6 @@ export class Spring {
   }
 }
 
-/** bloub's own rotation order: yaw, pitch, roll. */
-export function headBasis(yaw: number, pitch: number, roll: number) {
-  const spin = (u: V3, v: V3, a: number): [V3, V3] => {
-    const c = Math.cos(a), s = Math.sin(a)
-    return [
-      [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s],
-      [v[0] * c - u[0] * s, v[1] * c - u[1] * s, v[2] * c - u[2] * s],
-    ]
-  }
-  let f: V3 = [0, 0, 1], right: V3 = [1, 0, 0], down: V3 = [0, 1, 0]
-  ;[f, right] = spin(f, right, yaw * RAD)
-  ;[down, f] = spin(down, f, pitch * RAD)
-  ;[right, down] = spin(right, down, roll * RAD)
-  return { f, right, down }
-}
-
 /** 2x2 matrix plus the depth scale that keeps the volume constant. */
 export interface Deform { a: number; b: number; c: number; d: number; z: number }
 
