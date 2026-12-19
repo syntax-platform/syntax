@@ -1,5 +1,18 @@
 # Profile audit follow-up
 
+## The head and Edit Profile (DECISIONS N96)
+
+This part replaces what the older notes below say about the hero and the order of the page.
+
+| File | Why |
+|---|---|
+| `src/site/profile/ProfileHead.tsx`, `Sun.tsx` | The banner with the orbit round a small sun, the picture over its lower edge, and room for the name, badges and keys. The orbit stops when the head is off screen. |
+| `src/site/profile/EditProfile.tsx` | The sheet: About You (160 letters) and eight banner colours, the covers' own. It stays open and says so when the browser will not keep a change. |
+| `src/site/profile/profileCard.ts` | Reads, checks and keeps `syntax.profile.v1`. Each field that cannot be read falls back by itself. Cleared with the account. |
+| `src/site/profile/ProfilePage.tsx` | Overview: figures, Your Progress beside This Week, lessons finished. Statistics: activity, charts, by course, saved. |
+
+`profile-v2.test.tsx` covers the head on every tab, the figures, Edit Profile and the phone's size of orbit.
+
 ## Saved Work
 
 Below 360 px, put the account status above the action so the entire button stays inside its border. Check both themes at 320, 390 and desktop widths.
