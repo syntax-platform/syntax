@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Blocks, LogOut, Plus, Settings, Terminal } from 'lucide-react'
+import { Blocks, LogOut, Plus, Settings, Sparkles, Terminal } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
@@ -7,6 +7,7 @@ import { IconButton } from '../ui/action'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { CreateMenuKey } from '../create/CreateMenuKey'
 import { openCreate } from '../create/createSheetState'
+import { openWhatsNew } from '../whatsNew/whatsNewState'
 
 /**
  * The site menu that sits beside the profile button. It holds the few things a
@@ -248,6 +249,16 @@ export function SiteMenu({
             {link.label}
           </MenuItem>
         ))}
+        <MenuItem
+          icon={<Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
+          testId="site-menu-whats-new"
+          onSelect={() => {
+            close(false)
+            openWhatsNew('menu')
+          }}
+        >
+          What's New
+        </MenuItem>
 
         {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && <MenuItem icon={<Terminal size={16} />} onSelect={() => { close(false); window.dispatchEvent(new Event('syntax-report')) }}>Report a Problem</MenuItem>}
         {showLogs && (
