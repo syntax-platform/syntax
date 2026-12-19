@@ -426,12 +426,16 @@ export class LitRenderer {
       },
       pokeY: r.pokeY, stretch: r.stretch, angle: r.angle, dragging: r.dragging,
     }, r.clock)
-    const amount = clamp((state.stretch - 1) / .24)
+    const amount = clamp((state.stretch - 1) / .16)
     const talk = this.quant.talk(r.speak > 0 ? (.5 + .5 * Math.sin(r.clock * 15) * Math.sin(r.clock * 6.3 + 1)) * r.speak * .3 : 0)
-    const key = state.dragging && amount > .12 ? (amount > .72 ? 'strain' : amount > .4 ? 'scared' : 'gasp') : r.reacting ? r.expr : e.face ?? r.expr
+    // A drag keeps the mood's own mouth. It used to switch between three mouths as the stretch crossed its steps, so the
+    // mouth changed shape again and again while Sema was carried (N119).
+    const key = r.reacting ? r.expr : e.face ?? r.expr
     state.key = key
     this.faceState = state
-    this.face.step(key, r.dt, { x: Math.cos(state.angle), y: Math.sin(state.angle), amount }, state.pokeY, talk,
+    // The pull bends the lips only a little: at full strength it pulled the mouth half again as wide, which read as a
+    // smeared face rather than a stretched body (owner, N118 and N119).
+    this.face.step(key, r.dt, { x: Math.cos(state.angle), y: Math.sin(state.angle), amount: amount * .35 }, state.pokeY, talk,
       Math.max(0, ...state.eyes.map(eye => eye.hh / 100)))
     if (!e.faceOnly) {
       this.tail.push({ ...r.tail })
@@ -601,7 +605,10 @@ export class LitRenderer {
     if (f.dotsBehind) dots()
 
     // Body: bloub's live outline, inflated into a volume so every pixel has a surface direction.
-    const basis = headBasis(f.pose3d.yaw, f.pose3d.pitch, f.pose3d.roll)
+    // Cheeks sit on the face, so they turn with the face's gaze, never with the idle drift the face leaves out: drawn from
+    // the live head they slid under still eyes and flipped single pixels at rest (N119).
+    const look = this.faceState?.gaze ?? f.pose3d
+    const basis = headBasis(look.yaw, look.pitch, look.roll)
     const STEPS = 128, radii = new Float32Array(STEPS)
     let mean = 0, least = Infinity
     if (pts.length > 2) {
