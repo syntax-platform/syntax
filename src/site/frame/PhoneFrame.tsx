@@ -13,6 +13,7 @@ import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
 import { profileTabOf, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
+import { PhoneSettingsButton } from './PhoneSettingsButton'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
@@ -105,6 +106,41 @@ export const PhoneTopBar = memo(function PhoneTopBar({
         ? 'add'
         : 'global'
 
+  // One button, your picture: it opens the menu, which is also your profile menu (DECISIONS N104).
+  const profileButton = menu ? (
+    <SiteMenu
+      {...menu}
+      onNavigate={onNavigate}
+      path={route.cleanPath}
+      placement="phone"
+      face={{
+        content: (
+          <ProfileFace
+            account={account}
+            isDemo={isDemo}
+            showSema={menu.showSema}
+            shape={semaShape}
+            expression={semaExpression}
+            reducedMotion={reducedMotion}
+          />
+        ),
+        label: isDemo ? 'Menu and profile, demo account' : account ? 'Menu and profile' : 'Menu, sign in',
+        active: profileTabOf(route.cleanPath) !== null,
+      }}
+    />
+  ) : (
+    <PhoneProfileButton
+      account={account}
+      isDemo={isDemo}
+      showSema={true}
+      shape={semaShape}
+      expression={semaExpression}
+      reducedMotion={reducedMotion}
+      active={profileTabOf(route.cleanPath) !== null}
+      onNavigate={onNavigate}
+    />
+  )
+
   if (subSite) {
     return <SubSitePhoneBar site={subSite} route={route} onNavigate={onNavigate} menu={menu} />
   }
@@ -143,40 +179,8 @@ export const PhoneTopBar = memo(function PhoneTopBar({
               />
             </div>
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-            {/* One button, your picture: it opens the menu, which is also your profile menu (DECISIONS N104). */}
-            {menu ? (
-              <SiteMenu
-                {...menu}
-                onNavigate={onNavigate}
-                path={route.cleanPath}
-                placement="phone"
-                face={{
-                  content: (
-                    <ProfileFace
-                      account={account}
-                      isDemo={isDemo}
-                      showSema={menu.showSema}
-                      shape={semaShape}
-                      expression={semaExpression}
-                      reducedMotion={reducedMotion}
-                    />
-                  ),
-                  label: isDemo ? 'Menu and profile, demo account' : account ? 'Menu and profile' : 'Menu, sign in',
-                  active: profileTabOf(route.cleanPath) !== null,
-                }}
-              />
-            ) : (
-              <PhoneProfileButton
-                account={account}
-                isDemo={isDemo}
-                showSema={true}
-                shape={semaShape}
-                expression={semaExpression}
-                reducedMotion={reducedMotion}
-                active={profileTabOf(route.cleanPath) !== null}
-                onNavigate={onNavigate}
-              />
-            )}
+            <PhoneSettingsButton open={false} onPress={() => onNavigate('/settings')} />
+            {profileButton}
           </>
         ) : (
           <>
@@ -210,6 +214,14 @@ export const PhoneTopBar = memo(function PhoneTopBar({
               </div>
             ) : (
               <span className="sx-phone-top-title">{route.screenTitle}</span>
+            )}
+
+            {/* In Settings its gear stays where it was, now on its plate: pressing it again goes back. */}
+            {route.cleanPath.startsWith('/settings') && (
+              <>
+                <PhoneSettingsButton open onPress={() => onNavigate(backTarget.path)} />
+                {profileButton}
+              </>
             )}
 
             {route.area === 'course' && (
