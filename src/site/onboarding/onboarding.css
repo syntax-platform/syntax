@@ -444,3 +444,60 @@
     opacity: 0;
   }
 }
+
+/* The welcome (mockup choice, 2026-12-19): the words on the left, a wall of Syntax's own lessons on
+   the right; on a phone the wall comes first, above the words. */
+.sx-onb-body:has(.sx-onb-wall) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-areas: '. wall' 'head wall' 'lead wall' '. wall';
+  column-gap: var(--sx-space-12);
+  row-gap: var(--sx-space-4);
+  align-content: center;
+  min-height: calc(100dvh - 160px);
+}
+
+.sx-onb-body:has(.sx-onb-wall) .sx-onb-head {
+  grid-area: head;
+  align-self: end;
+}
+
+.sx-onb-body:has(.sx-onb-wall) .sx-onb-lead {
+  grid-area: lead;
+  align-self: start;
+}
+
+.sx-onb-body:has(.sx-onb-wall) .sx-onb-title {
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  line-height: 1.1;
+}
+
+.sx-onb-wall {
+  grid-area: wall;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sx-space-3);
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-onb-wall .sx-lib-cover {
+  border-radius: var(--sx-radius-md);
+}
+
+@media (max-width: 719px) {
+  .sx-onb-body:has(.sx-onb-wall) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas: 'wall' 'head' 'lead';
+    align-content: start;
+    min-height: 0;
+  }
+
+  .sx-onb-wall {
+    gap: var(--sx-space-2);
+  }
+}
