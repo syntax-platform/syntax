@@ -34,7 +34,7 @@ A raised key means "press this, it is the main thing here", so a screen has one.
 - The full name is always the tab's label for a screen reader and its tooltip.
 - `shortNames.ts` works the letters out from the name, so nobody types them.
 
-Installed is part of the Library. `/installed` and `/others` open `/library`, and a saved lesson bubble that belonged to Installed belongs to the Library.
+Installed is part of the Library. `/installed` and `/others` open `/library`.
 
 ## Rejected
 
@@ -44,4 +44,4 @@ Installed is part of the Library. `/installed` and `/others` open `/library`, an
 
 ## Proof
 
-`v3-tabbar.test.tsx` (the tabs in both modes, the class name, the old address, the lesson bubble), `v3-home-tabbar.test.tsx` (the phone bar), `shortNames.test.ts`. Screens at 1440x900 and 390x844, light and dark, with no sideways scroll on any of them.
+`v3-tabbar.test.tsx` (the tabs in both modes, the class name, the old address, the lesson tab), `v3-home-tabbar.test.tsx` (the phone bar), `shortNames.test.ts`. Screens at 1440x900 and 390x844, light and dark, with no sideways scroll on any of them.
