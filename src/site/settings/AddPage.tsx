@@ -14,6 +14,7 @@ import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
+import { Key } from '../ui/key'
 import { usePhone } from '../ui/useMedia'
 import { markHasHadCourse } from '../welcome/hadCourse'
 import {
@@ -309,24 +310,26 @@ export function AddPage({
           </CountMark>
         )}
         <div className="sx-set-title-actions">
-          <button
-            type="button"
-            className="sx-set-quiet-choice sx-pressable"
+          <Key
+            size="small"
+            width="words"
+            tone="quiet"
             data-testid="add-from-file-trigger"
             onClick={() => setImportMode('file')}
           >
             <FileUp size={15} strokeWidth={2} aria-hidden="true" />
             <span>From a File</span>
-          </button>
-          <button
-            type="button"
-            className="sx-set-quiet-choice sx-pressable"
+          </Key>
+          <Key
+            size="small"
+            width="words"
+            tone="quiet"
             data-testid="add-from-link-trigger"
             onClick={() => setImportMode('link')}
           >
             <Link2 size={15} strokeWidth={2} aria-hidden="true" />
             <span>From a Link</span>
-          </button>
+          </Key>
         </div>
       </header>
 

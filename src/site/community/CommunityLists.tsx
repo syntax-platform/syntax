@@ -14,13 +14,6 @@ import { useCommunity } from './communityHost'
 /** The ways Community draws what it holds. Everything here is a real link to that thing's own page. */
 
 
-/** A name that may wrap, with the mark kept beside its last word. */
-function MarkedName({ name, official }: { name: string; official: boolean }) {
-  if (!official) return name
-  const last = name.lastIndexOf(' ') + 1
-  return <>{name.slice(0, last)}<span className="sx-community-last-word">{name.slice(last)}<OfficialMark /></span></>
-}
-
 export const lessonFacts = ({ course }: CommunityLesson) => [course.subject, countOf(course.totalLessons, 'Lesson')].filter(Boolean).join(' · ')
 
 /** Lessons to look through, as cards. */
@@ -35,7 +28,7 @@ export function LessonTiles({ lessons }: { lessons: readonly CommunityLesson[] }
           <LessonTile
             key={course.id}
             lesson={course}
-            line={[`by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
+            line={[course.author !== 'Syntax' && `by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
             corner={inLibrary.has(course.id) && <Added />}
             official={course.author === 'Syntax'}
             href={`#${path}`}
@@ -117,10 +110,11 @@ export function FeaturedCards({ lessons }: { lessons: readonly CommunityLesson[]
               </span>
               <span className="sx-community-feature-words">
                 <span className="sx-community-feature-name">
-                  <MarkedName name={item.course.name} official={item.course.author === 'Syntax'} />
+                  {item.course.name}
                 </span>
                 <span className="sx-community-feature-line">{item.site.quietLine}</span>
                 <span className="sx-community-feature-facts">
+                  {item.course.author === 'Syntax' && <OfficialMark />}
                   {lessonFacts(item)}
                   {inLibrary.has(item.course.id) && <Added />}
                 </span>
@@ -162,8 +156,8 @@ export function BundleGrid({ bundles, row = false }: { bundles: readonly Bundle[
             >
               <BundleFan bundle={item} />
               <span className="sx-community-bundle-words">
-                <span className="sx-community-bundle-name"><MarkedName name={item.name} official={item.standing === 'official'} /></span>
-                <span className="sx-community-bundle-facts">by {bundleMaker(item)} · {countOf(item.courseIds.length, 'Lesson')}</span>
+                <span className="sx-community-bundle-name">{item.name}</span>
+                <span className="sx-community-bundle-facts">{bundleMaker(item) === 'Syntax' && <OfficialMark />}by {bundleMaker(item)} · {countOf(item.courseIds.length, 'Lesson')}</span>
               </span>
             </a>
           </li>
@@ -200,7 +194,8 @@ export function MakerCards({ makers }: { makers: readonly Maker[] }) {
               <MakerPicture maker={maker} size={48} />
               <span className="sx-community-maker-words">
                 <span className="sx-community-maker-name">
-                  <MarkedName name={maker.name} official={maker.name === 'Syntax'} />
+                  {maker.name}
+                  {maker.name === 'Syntax' && <OfficialMark />}
                 </span>
                 <span className="sx-community-maker-facts">{makerFacts(maker)}</span>
               </span>

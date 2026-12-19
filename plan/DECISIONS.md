@@ -1689,3 +1689,9 @@ The owner: Sema's eyes "look weird" on Profile, Home "isn't using what I have co
 Kept from N28 and N36, item 9: the six tones, true pixel art, nothing smoothed. The product study could not be watched (its machine had no model capacity during this work), so nothing comes from it; that comparison is still owed.
 
 Rejected: a learner-chosen skin colour (Settings never offered one, and it is a new choice, not a fix); a Sema that always looks straight ahead (it loses the life of the glances); more tones for softer shading (the owner rejected it twice, N28); eyes forced identical (suspicious and curious need two different eyes); the 3D Sema of `feat/sema-3d` everywhere (a large download on every page for a look the owner has not chosen).
+
+## N114. The official check sits on the quiet line, and small layout repairs (owner's bug sweep, 2026-12-19)
+
+Extends N113. The check stood after a lesson's name and took the name's room, so names were cut on Home, Profile and Community. It now leads the quiet line under the name, everywhere a lesson or a bundle is drawn, and a lesson with the check no longer also says "by Syntax". Only what Syntax made has it: a bundle by anybody else never does. In Settings, Open Community moved from a row of its own into the search's row. On a phone a raised key among round buttons is round. Add Tools or Files has one way back on a phone, the bar's arrow, and it leads to Your Courses. The line "Auto follows your device" is gone.
+
+Rejected: a smaller check after the name (it still pushes a long name to a third line); dropping the check on small tiles (the owner asked for it on the official ones).

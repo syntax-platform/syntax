@@ -87,7 +87,9 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   const subSite = subSiteOf(route)
   const isAdd = route.cleanPath === '/add'
 
-  const backTarget = isSettingsArea
+  const backTarget = isAdd
+    ? { path: '/settings/courses', label: 'Your Courses' }
+    : isSettingsArea
     ? settingsOrigin
     : route.area === 'course'
       ? {

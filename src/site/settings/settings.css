@@ -65,39 +65,6 @@
   align-self: center;
 }
 
-.sx-set-quiet-choice {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sx-space-2);
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-control-border);
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-set-quiet-choice:not(:disabled):hover {
-    background-color: var(--sx-tint-1);
-    border-color: var(--sx-control-border);
-  }
-}
-
-.sx-set-quiet-choice:disabled {
-  color: var(--sx-ink-subtle);
-  border-color: var(--sx-border);
-  background-color: var(--sx-tint-1);
-  opacity: 0.65;
-  cursor: default;
-}
-
 /* Add page search row: 24px below the bar (main has 32px desk / 24px phone) */
 .sx-add-search-row {
   margin-top: -8px;
@@ -912,10 +879,8 @@
     margin-top: var(--sx-space-2);
   }
 
-  .sx-set-quiet-choice {
-    height: 44px;
+  .sx-set-title-actions > .sx-key {
     flex: 1 1 0;
-    justify-content: center;
   }
 
   .sx-set-row {

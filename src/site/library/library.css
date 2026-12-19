@@ -300,4 +300,10 @@
     padding: 0;
     justify-content: center;
   }
+
+  /* Round, like the three buttons beside it. */
+  .sx-library-tools .sx-browse-all,
+  .sx-library-tools .sx-browse-all .sx-key-face {
+    border-radius: var(--sx-radius-pill);
+  }
 }

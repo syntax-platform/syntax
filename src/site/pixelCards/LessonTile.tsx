@@ -60,7 +60,7 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
   progress?: boolean
   /** Larger, for the lessons you were just doing. */
   large?: boolean
-  /** Syntax made it: the check after its name. */
+  /** Syntax made it: the check before its quiet line, so the name keeps the whole width. */
   official?: boolean
   /** A word or a mark in the picture's corner, where a finished lesson has its tick. */
   corner?: ReactNode
@@ -103,11 +103,9 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
         {progress && done > 0 && !finished && (
           <span className="sx-lesson-tile-steps" data-testid="course-progress-plate"><LessonSteps total={total} done={done} /></span>
         )}
-        <span className="sx-lesson-tile-title">
-          <span className="sx-lesson-tile-name"><PressName>{lesson.name}</PressName></span>
-          {official && <OfficialMark size={15} />}
-        </span>
+        <span className="sx-lesson-tile-name"><PressName>{lesson.name}</PressName></span>
         <span className="sx-lesson-tile-foot">
+          {official && <OfficialMark size={15} />}
           <span className="sx-lesson-tile-line">{line}</span>
           {next && !muted && (
             <span className="sx-lesson-tile-next" aria-hidden="true">

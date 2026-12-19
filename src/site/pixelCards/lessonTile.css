@@ -68,20 +68,6 @@
   height: 6px;
 }
 
-/* The name, and the check after it when Syntax made it, kept on the name's first line. */
-.sx-lesson-tile-title {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
-}
-
-/* On the key's own colour the check takes the name's colour, so it reads on every hue. */
-.sx-lesson-tile-title > .sx-official-mark {
-  margin-top: 0.1em;
-  color: inherit;
-}
-
 .sx-lesson-tile-name {
   display: block;
   min-width: 0;
@@ -103,6 +89,8 @@
 /* The quiet line, and what comes next in the same place, at the bottom so it lines up across a row. */
 .sx-lesson-tile-foot {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   margin-top: auto;
   overflow: hidden;
   font-size: var(--sx-text-meta);
@@ -110,9 +98,15 @@
   line-height: 1.4;
 }
 
+/* On the key's own colour the check is white, so it reads on every hue. */
+.sx-lesson-tile-foot > .sx-official-check {
+  margin-right: 5px;
+  color: #fff;
+}
+
 .sx-lesson-tile-line,
 .sx-lesson-tile-next {
-  grid-area: 1 / 1;
+  grid-area: 1 / 2;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

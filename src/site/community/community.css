@@ -115,10 +115,6 @@
 }
 
 .sx-community-facts,
-.sx-community-last-word {
-  white-space: nowrap;
-}
-
 .sx-community-added {
   display: inline-flex;
   align-items: center;
@@ -219,9 +215,9 @@
   font-size: var(--sx-text-meta);
 }
 
-.sx-community-feature-name .sx-official-mark {
-  margin-left: 6px;
-  vertical-align: -2px;
+.sx-community-feature-facts > .sx-official-check {
+  align-self: center;
+  margin-right: -4px;
 }
 
 /* A bundle is a hand of cards: its first three, fanned out of a pocket in its own colour. ------------ */
@@ -322,14 +318,14 @@
   line-height: 1.25;
 }
 
-.sx-community-bundle-name .sx-official-mark {
-  margin-left: 5px;
-  vertical-align: -2px;
-}
-
 .sx-community-bundle-facts {
   color: var(--sx-ink-muted);
   font-size: var(--sx-text-meta);
+}
+
+.sx-community-bundle-facts > .sx-official-check {
+  margin-right: 5px;
+  vertical-align: -3px;
 }
 
 /* Makers --------------------------------------------------------------------------------------------- */
@@ -473,7 +469,7 @@
   text-wrap: balance;
 }
 
-.sx-community-item-words h1 .sx-official-mark {
+.sx-community-item-words h1 .sx-official-check {
   width: 22px;
   height: 22px;
   margin-left: 8px;
