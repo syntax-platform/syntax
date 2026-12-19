@@ -54,8 +54,10 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     )
 
     expect(screen.getByTestId('home-lead').closest('.sx-island')).toBeNull()
-    const raised = container.querySelectorAll('.sx-press, .sx-key, .sx-key-choice')
-    expect([...raised]).toEqual([screen.getByTestId('home-lead')])
+    // Raised: the lead, and your other lessons as the Library's keys (owner, 2026-12-19). Nothing else.
+    const raised = [...container.querySelectorAll('.sx-press, .sx-key, .sx-key-choice')]
+    expect(raised[0]).toBe(screen.getByTestId('home-lead'))
+    expect(raised.slice(1).every(key => key.classList.contains('sx-lesson-tile'))).toBe(true)
   })
 
   it('C62: Home tiles do not apply mount stagger classes and LessonSteps animates only when requested', () => {

@@ -14,7 +14,7 @@ import {
 } from './lessonParts'
 import './lessonBoard.css'
 
-export function LessonBoard({ reading, courseId, courseName, hrefOf, onOpen, onCard, primary }: LessonsProps) {
+export function LessonBoard({ reading, course, hrefOf, onOpen, onCard, primary }: LessonsProps) {
   return (
     <section
       className="sx-cp-board"
@@ -43,7 +43,7 @@ export function LessonBoard({ reading, courseId, courseName, hrefOf, onOpen, onC
       ))}
       <CardStop reading={reading} onCard={onCard} className="sx-cp-tile">
         <span data-face>
-          <CourseCardFace courseId={courseId} courseName={courseName} earned={reading.standing === 'finished'} />
+          <CourseCardFace course={course} earned={reading.standing === 'finished'} />
         </span>
         <span className="sx-cp-tile-words">
           <span className="sx-cp-tile-eyebrow">At the End</span>

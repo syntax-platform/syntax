@@ -86,7 +86,8 @@ describe('Show Sema setting', () => {
       render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
       expect(document.querySelector('[data-sema-renderer="pixel"]')).toBeNull()
-      expect(document.querySelectorAll('canvas').length).toBe(0)
+      // Lessons have their own pixel pictures; no other picture may be drawn.
+      expect(document.querySelectorAll('canvas:not(.sx-pixels)').length).toBe(0)
       expect(screen.queryByTestId('home-sema')).toBeNull()
       expect(screen.queryByTestId('welcome-sema')).toBeNull()
       expect(screen.queryByTestId('remake-sema')).toBeNull()

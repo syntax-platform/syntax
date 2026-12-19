@@ -262,7 +262,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     // One row of five other lessons, and See All for the rest; no room left for Add a Lesson.
     expect(screen.queryByTestId('home-yours')).toBeNull()
-    expect(screen.getByTestId('home-more').querySelectorAll('.sx-home-more-row .sx-card')).toHaveLength(5)
+    expect(screen.getByTestId('home-more').querySelectorAll('.sx-home-more-row .sx-lesson-tile')).toHaveLength(5)
     expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 
@@ -390,7 +390,7 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByText("This Lesson Didn't Load")).toBeTruthy()
     expect(screen.getByText('Your progress in it is safe.')).toBeTruthy()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Try Again')
-    expect(within(screen.getByTestId('home-lead')).getByTestId('plain-letter-cover').textContent).toBe('B')
+    expect(screen.getByTestId('home-lead').querySelector('canvas.sx-home-lead-object')).toBeTruthy()
     const lead = screen.getByRole('button', { name: /^Try again/ })
     expect(lead.getAttribute('tabindex')).toBe('0')
     fireEvent.keyDown(lead, { key: 'Enter' })
@@ -507,7 +507,7 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByTestId('home-lead-verb').getAttribute('data-unavailable')).toBe('true')
   })
 
-  it('preserves lesson position on very long course names and uses plain letter cover without artwork', () => {
+  it('preserves lesson position on very long course names and still draws its pixel picture', () => {
     render(
       <HomePage
         firstName="Alexandria-Bartholomew"
@@ -535,7 +535,7 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     expect(screen.getByTestId('home-lead-pos').textContent).toBe('Lesson 5 of 16')
-    expect(within(screen.getByTestId('home-lead')).getByTestId('plain-letter-cover').textContent).toBe('R')
+    expect(screen.getByTestId('home-lead').querySelector('canvas.sx-home-lead-object')).toBeTruthy()
   })
 })
 

@@ -50,7 +50,7 @@ describe('Home, the core app (School put away)', () => {
     const board = document.querySelector('.sx-home-board')!
     expect([...board.querySelectorAll('.sx-home-place')].map(place => place.getAttribute('data-card'))).toEqual(['welcome', 'progress', 'lead', 'lessons'])
     const more = screen.getByTestId('home-more')
-    const covers = more.querySelectorAll('.sx-home-more-row .sx-card')
+    const covers = more.querySelectorAll('.sx-home-more-row .sx-lesson-tile')
     // At most five, and never the one the lead already shows.
     expect(covers).toHaveLength(5)
     expect([...covers].some(cover => cover.textContent?.includes(screen.getByTestId('home-lead-meta').textContent ?? '?'))).toBe(false)

@@ -1,8 +1,8 @@
 import { useId, useRef, useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
-import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
+import type { CourseCoverCourse } from '../components/CourseCover'
+import { LessonPicture } from '../pixelCards/LessonTile'
 import { MenuItem, MenuPanel } from '../ui/menu'
-import { CoursePicture, hasCoursePicture } from './pictures'
 import { factsLine, progressLine, type CourseReading } from './courseReading'
 import { PrimaryKey, type PrimaryAction } from './lessonParts'
 
@@ -14,7 +14,6 @@ import { PrimaryKey, type PrimaryAction } from './lessonParts'
 export type AboutLook = 'panel' | 'head' | 'short-head'
 
 export interface CourseAboutProps {
-  courseId: string
   name: string
   description: string
   cover: CourseCoverCourse
@@ -47,7 +46,6 @@ export function primaryWord(reading: CourseReading): string | null {
 
 /** The panel: the course's picture, its name, what it is, how far you are, and one button. */
 export function CourseAbout({
-  courseId,
   name,
   description,
   cover,
@@ -69,15 +67,7 @@ export function CourseAbout({
   return (
     <section className={`sx-cp-about is-${look}`} aria-labelledby="course-title" data-testid="course-about" data-look={look}>
       <div className="sx-cp-cover">
-        {hasCoursePicture(courseId) ? (
-          <div className="sx-cp-cover-render" aria-hidden="true">
-            <CoursePicture courseId={courseId} />
-          </div>
-        ) : (
-          <div className="sx-cp-cover-art" aria-hidden="true">
-            <CourseCover course={cover} size="lead" showBadgeSlot={false} showProgressLine={false} />
-          </div>
-        )}
+        <LessonPicture lesson={cover} size="large" className="sx-cp-picture" />
         {/* The menu hangs from the dots, so both sit in one small box of their own. */}
         <div className="sx-cp-more-spot">
           <button

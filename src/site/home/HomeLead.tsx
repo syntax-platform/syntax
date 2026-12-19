@@ -1,7 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { consumeRecentFinishTransition, type RecentFinishTransition } from '../courses'
-import { CourseCover } from '../components/CourseCover'
-import { CourseObject, hasCourseObject } from '../course/pictures'
+import { LessonObject } from '../pixelCards/LessonTile'
 import { PressFace, PressName } from '../ui/key'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
 import { isCourseInProgress } from './homeData'
@@ -66,13 +65,7 @@ export function HomeLead({ lead, eyebrow, onOpen, onRetry }: {
       }}
     >
       <CourseGround courseId={course.id} />
-      {hasCourseObject(course.id) ? (
-        <CourseObject courseId={course.id} className="sx-home-lead-object" />
-      ) : (
-        <span className="sx-home-lead-cover">
-          <CourseCover course={course} isOffline={unavailable} size="lead" showBadgeSlot={false} showProgressLine={false} />
-        </span>
-      )}
+      <LessonObject lesson={course} className="sx-home-lead-object" />
 
       <span className="sx-home-lead-words">
         <span className="sx-home-lead-top">

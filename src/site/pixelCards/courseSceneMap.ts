@@ -14,6 +14,11 @@ const LESSON_SCENES: Readonly<Record<string, SceneId>> = {
   'sample-springs-and-pendulums': 'springs-and-pendulums',
 }
 
+/** Whether this lesson has a picture drawn for it, not one borrowed from its kind. */
+export function hasOwnScene(id: string): boolean {
+  return id in LESSON_SCENES
+}
+
 /** The scene that shows the same thing as a kind of cover. A kind not here has no honest match. */
 const ART_SCENES: Partial<Record<CourseArtKind, SceneId>> = {
   slope: 'lines-and-slope',

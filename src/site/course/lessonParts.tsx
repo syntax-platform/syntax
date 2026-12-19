@@ -4,7 +4,10 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Check, Lock } from 'lucide-react'
 import { Key } from '../ui/key'
-import { CoursePicture, hasCoursePicture } from './pictures'
+import { useShownTheme } from '../core/theme/colorMode'
+import type { CourseCoverCourse } from '../components/CourseCover'
+import { sceneForLesson } from '../pixelCards/courseSceneMap'
+import { PixelSceneCanvas } from '../pixelCards/PixelSceneCanvas'
 import { lessonLine, type CourseReading, type LessonReading } from './courseReading'
 import './lessonParts.css'
 
@@ -20,8 +23,8 @@ export interface PrimaryAction {
 
 /** Everything a layout is given. The same for all four. */
 export interface LessonsProps {
-  courseId: string
-  courseName: string
+  /** Whose lessons: its name, and its colour and picture for the card at the end. */
+  course: CardCourse
   reading: CourseReading
   /** Null when this layout's place for the button is empty (no lessons, turned off). */
   primary: PrimaryAction | null
@@ -155,8 +158,11 @@ export function cardLine(reading: CourseReading): string {
   return n === 1 ? 'Finish the lesson to earn it' : `Finish all ${n} lessons to earn it`
 }
 
-/** The course card's face: its striped back with a lock until earned, then the course's object. */
-export function CourseCardFace({ courseId, courseName, earned }: { courseId: string; courseName: string; earned: boolean }) {
+type CardCourse = Pick<CourseCoverCourse, 'id' | 'name' | 'hue' | 'art'>
+
+/** The course card's face: its striped back with a lock until earned, then the course's pixel picture, tall. */
+export function CourseCardFace({ course, earned }: { course: CardCourse; earned: boolean }) {
+  const dark = useShownTheme() === 'dark'
   if (!earned) {
     return (
       <span className="sx-cp-card is-locked" aria-hidden="true">
@@ -168,11 +174,7 @@ export function CourseCardFace({ courseId, courseName, earned }: { courseId: str
   }
   return (
     <span className="sx-cp-card is-earned" aria-hidden="true">
-      {hasCoursePicture(courseId) ? (
-        <CoursePicture courseId={courseId} />
-      ) : (
-        <span className="sx-cp-card-letter">{courseName.trim().charAt(0).toUpperCase()}</span>
-      )}
+      <PixelSceneCanvas scene={sceneForLesson(course.id, course.art)} hue={course.hue} dark={dark} portrait still />
     </span>
   )
 }

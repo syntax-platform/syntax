@@ -236,8 +236,7 @@
   background: var(--course-tint);
   border: 2px solid var(--course);
 }
-.sx-cp-dock-picture .sx-cp-num,
-.sx-cp-dock-picture .sx-cp-card-letter {
+.sx-cp-dock-picture .sx-cp-num {
   font-size: 22px;
 }
 .sx-cp-dock-picture .sx-cp-card {

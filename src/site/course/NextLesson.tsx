@@ -7,13 +7,13 @@ import {
 import './nextLesson.css'
 
 export function NextLesson(props: LessonsProps) {
-  const { courseId, courseName, reading, primary, hrefOf, onOpen, onCard } = props
+  const { course, reading, primary, hrefOf, onOpen, onCard } = props
   const { lessons, standing } = reading
   const earned = standing === 'finished'
   const start = standing === 'not-started' || standing === 'not-added'
   const next = lessons.find(lesson => lesson.id === reading.next?.lessonId)
     ?? lessons.find(lesson => lesson.standing === 'current')
-  const card = <CourseCardFace courseId={courseId} courseName={courseName} earned={earned} />
+  const card = <CourseCardFace course={course} earned={earned} />
 
   return (
     <section aria-label="Lessons" data-testid="course-journey" data-layout="next" onKeyDown={moveBetweenStops}>
@@ -23,7 +23,7 @@ export function NextLesson(props: LessonsProps) {
           <small>
             {next ? `${start ? 'Start Here' : 'Up Next'} · Lesson ${next.number} of ${lessons.length}` : 'Course Finished'}
           </small>
-          <h2>{next ? next.name : `You Earned the ${courseName} Card`}</h2>
+          <h2>{next ? next.name : `You Earned the ${course.name} Card`}</h2>
           {next?.page && <PagesBar lesson={next} />}
           <p>{next ? lessonLine(next) : progressLine(reading)}</p>
           {primary && <PrimaryKey primary={primary} />}

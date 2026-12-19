@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
 import { schoolIsOn } from '../core/schoolSwitch'
-import { CourseObject } from '../course/pictures'
+import { LessonObject } from '../pixelCards/LessonTile'
 import type { DemoSchool } from '../student/demoData'
 import { SchoolCrest } from '../student/SchoolCrest'
+
+/** The dice: lessons of every kind, before you have any of your own. */
+const PICK_PICTURE = { id: 'sample-counting-arrangements', hue: 'rose', art: 'dice' } as const
 
 /**
  * A new account with nothing: one choice with two ways in. The way you chose when you joined comes first and is
@@ -38,7 +41,7 @@ export function HomeStart({
     <Way
       key="pick"
       first={mode === 'solo'}
-      picture={<CourseObject courseId="sample-counting-arrangements" className="sx-home-way-object" />}
+      picture={<LessonObject lesson={PICK_PICTURE} className="sx-home-way-object" />}
       title="Pick Some Lessons"
       about="Learn anything you like, at your own speed."
       testId="home-first-step-add"
