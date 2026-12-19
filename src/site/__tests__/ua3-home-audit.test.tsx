@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { HomePage } from '../home/HomePage'
-import { LessonSteps } from '../home/HomeDecor'
+import { LessonSteps } from '../ui/card'
 import { CourseCover } from '../components/CourseCover'
 import {
   FIXED_PREVIEW_TODAY,

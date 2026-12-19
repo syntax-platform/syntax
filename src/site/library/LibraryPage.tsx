@@ -5,7 +5,7 @@ import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
 import { logDebug, logInfo, logWarn } from '../core/log'
 import { Part, Slot } from '../slots/Part'
-import { CourseCard } from '../ui/card'
+import { CourseTile, PlusTile } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import {
   readLastKnownCourseCount,
@@ -17,8 +17,8 @@ import {
   buildLibraryUrl,
   filterAndOrderCourses,
   formatCardAriaLabel,
-  formatLessonProgressLine,
   formatLibraryCount,
+  formatTileLine,
   getAvailableSubjects,
   getCourseState,
   getVisibleStripStates,
@@ -97,20 +97,7 @@ const LibraryCardItem = memo(function LibraryCardItem({
   onOpen,
   registerCardRef,
 }: LibraryCardItemProps) {
-  const state = getCourseState(course)
   const unavailable = isOffline && Boolean(course.needsConnection)
-  const metaText = unavailable
-    ? 'Needs a connection'
-    : course.disabled
-      ? 'Turned off'
-      : course.loadFailed
-        ? "Didn't load"
-        : state === 'in-progress'
-          ? formatLessonProgressLine(course.completedLessons, course.totalLessons)
-          : ''
-
-  const ariaLabel = formatCardAriaLabel(course, isOffline)
-  const href = `#/course/${encodeURIComponent(course.id)}`
   const setCardRef = useCallback(
     (el: HTMLElement | null) => {
       registerCardRef(course.id, el)
@@ -120,29 +107,17 @@ const LibraryCardItem = memo(function LibraryCardItem({
 
   return (
     <li className="sx-lib-grid-item">
-      <CourseCard
+      <CourseTile
         ref={setCardRef}
         course={course}
-        href={unavailable ? undefined : href}
-        ariaLabel={ariaLabel}
-        data-course-id={course.id}
-        tabIndex={unavailable ? -1 : undefined}
-        disabled={unavailable}
+        href={unavailable ? undefined : `#/course/${encodeURIComponent(course.id)}`}
+        onOpen={() => onOpen(course)}
+        line={formatTileLine(course, isOffline)}
+        ariaLabel={formatCardAriaLabel(course, isOffline)}
+        testId="library-course-card"
         isOffline={isOffline}
         justAdded={justAdded}
         showBadgeSlot={true}
-        meta={metaText || '\u00A0'}
-        className="sx-lib-card"
-        testId="library-course-card"
-        onClick={event => {
-          if (unavailable) {
-            event.preventDefault()
-            return
-          }
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          event.preventDefault()
-          onOpen(course)
-        }}
       />
     </li>
   )
@@ -607,25 +582,16 @@ export function LibraryPage({
               ))}
               {searchValue.trim().length === 0 && (
                 <li className="sx-lib-grid-item">
-                  <a
+                  <PlusTile
+                    name="Make Your Own Course"
+                    line="With the AI you already use"
                     href="#/create"
-                    className="sx-lib-make-tile sx-pressable"
-                    data-testid="library-make-course"
-                    onClick={event => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                      event.preventDefault()
+                    onOpen={() => {
                       logInfo('library', 'library.make_course', 'Opened Create from the end of the Library.', {})
                       openCreate('library-end')
                     }}
-                  >
-                    <span className="sx-lib-make-tile-cover" aria-hidden="true">
-                      <span className="sx-lib-make-tile-plus">
-                        <Plus size={24} strokeWidth={2.5} />
-                      </span>
-                    </span>
-                    <span className="sx-lib-make-tile-name">Make Your Own Course</span>
-                    <span className="sx-lib-make-tile-meta">With the AI you already use</span>
-                  </a>
+                    testId="library-make-course"
+                  />
                 </li>
               )}
             </ul>

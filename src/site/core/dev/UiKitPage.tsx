@@ -6,7 +6,7 @@ import type { CourseCoverCourse } from '../../components/CourseCover'
 import { COURSE_HUE_LINE_COLORS } from '../../components/courseColors'
 import type { ColorModePreference } from '../theme/colorMode'
 import { Button, IconButton, Switch, TextInput } from '../../ui/action'
-import { CourseCard } from '../../ui/card'
+import { CourseCard, CourseTile, PlusTile } from '../../ui/card'
 import { CountMark } from '../../ui/countMark'
 import { PressFace, PressName } from '../../ui/key'
 import { ConfirmDialog } from '../../ui/dialog'
@@ -466,6 +466,33 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             </span>
           </PressFace>
         </div>
+      </Island>
+
+      <h2 className="sx-uikit-section-label">Course tile (ui/card, CourseTile)</h2>
+      <Island data-testid="uikit-tile-section">
+        <IslandHeader
+          title="A course as a tile"
+          subtitle="Under way, not started, finished, one that needs a connection, and the plus tile that ends a row. Home and the Library both draw these."
+        />
+        <ul className="sx-uikit-tile-row" role="list">
+          {[DEMO_COURSES[0]!, DEMO_COURSES[2]!, DEMO_COURSES[3]!].map(course => (
+            <li key={course.id}>
+              <CourseTile
+                course={course}
+                href="#/dev/ui"
+                onOpen={() => {}}
+                line={course.completedLessons >= course.totalLessons ? 'Finished' : course.completedLessons > 0 ? `${course.completedLessons} of ${course.totalLessons} lessons` : `${course.totalLessons} lessons`}
+                ariaLabel={course.name}
+              />
+            </li>
+          ))}
+          <li>
+            <CourseTile course={DEMO_COURSES[4]!} onOpen={() => {}} line="Needs a connection" ariaLabel={`${DEMO_COURSES[4]!.name}. Needs a connection.`} />
+          </li>
+          <li>
+            <PlusTile name="Make Your Own Course" line="With the AI you already use" href="#/dev/ui" onOpen={() => {}} />
+          </li>
+        </ul>
       </Island>
 
       <h2 className="sx-uikit-section-label">State block and loading (ui/state)</h2>

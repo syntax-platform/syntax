@@ -117,7 +117,7 @@ describe('Library even card grid from 1 to 400 courses', () => {
       for (const card of cards.slice(0, 6)) {
         expect(card.tagName).toBe('A')
         expect(card.querySelector('button')).toBeNull()
-        expect(card.querySelector('.sx-lib-cover')).toBeTruthy()
+        expect(card.querySelector('.sx-course-tile-art')).toBeTruthy()
       }
 
       // Controls appear only at 5 or more courses
@@ -133,6 +133,17 @@ describe('Library even card grid from 1 to 400 courses', () => {
       expect(countEl.textContent).toBe(String(count))
       expect(countEl.getAttribute('aria-label')).toBe(expectedCount)
     }
+  })
+
+  it('ends the grid with the tile that makes a course, except during a search', () => {
+    const courses = buildLibraryCoursesFromSamples(3)
+    renderLibrary({ coursesOverride: courses })
+    const grid = screen.getByTestId('library-grid')
+    expect(grid.lastElementChild?.querySelector('[data-testid="library-make-course"]')).toBeTruthy()
+
+    cleanup()
+    renderLibrary({ coursesOverride: courses, searchValue: courses[0]!.name })
+    expect(screen.queryByTestId('library-make-course')).toBeNull()
   })
 })
 
@@ -733,13 +744,11 @@ describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
   })
 
   it('C53: LibraryLoadingSkeleton reserves control band for unknown/full library and keeps compact layout for under-five', () => {
-    // Unknown count (no localStorage) reserves the full control band + 2-line caption skeleton
+    // Unknown count (no localStorage) reserves the full control band, and each loading tile has the tile's shape
     renderLibrary({ coursesOverride: [], statusOverride: 'loading' })
     expect(screen.getByTestId('library-loading-controls')).toBeTruthy()
     const firstSkel = screen.getAllByTestId('library-skeleton-card')[0]!
-    expect(firstSkel.querySelector('.sx-lib-skel-cover.sx-loading-block')).toBeTruthy()
-    expect(firstSkel.querySelector('.sx-lib-skel-title.sx-loading-block')).toBeTruthy()
-    expect(firstSkel.querySelector('.sx-lib-skel-meta.sx-loading-block')).toBeTruthy()
+    expect(firstSkel.querySelector('.sx-lib-skel-tile.sx-loading-block')).toBeTruthy()
 
     // Known under-five library keeps the compact layout without control skeleton
     cleanup()
