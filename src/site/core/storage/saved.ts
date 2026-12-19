@@ -52,7 +52,6 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.device.owner.v1', group: 'device' },
   { key: 'syntax.auth.signed-out.v1', group: 'device' },
   { key: 'syntax.demo.active.v1', group: 'device' },
-  { key: 'syntax.demo.left.v1', group: 'device' },
   { key: 'syntax.demo.device-backup.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },

@@ -28,7 +28,6 @@ export * from './finishedLessons'
 export { coverOfDoc, docFromLegacy, lessonsOfDoc, siteCourseFromDoc } from './fromDoc'
 export {
   FIXED_PREVIEW_TODAY,
-  SAMPLE_ACTIVITY_COURSE_IDS,
   buildSampleActivityRecords,
   buildSampleSiteCourses,
   getSampleAvailableCourses,
