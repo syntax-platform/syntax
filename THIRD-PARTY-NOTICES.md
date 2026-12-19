@@ -1,0 +1,49 @@
+# Third-Party Notices
+
+Syntax's website adapts code from T3 Code, which is under the MIT License. Its notice is kept here as that licence asks.
+
+## T3 Code
+
+Source: https://github.com/pingdotgg/t3code, commit `f15c6d2654f8bcc8def977ddcbdc0d434e7245b9`.
+
+What was adapted, and into which Syntax file:
+
+| T3 Code file | Syntax file | What was kept |
+|---|---|---|
+| `apps/marketing/src/layouts/Layout.astro` | `website/src/layouts/Layout.astro` | The page frame: the bar that gains a line on scroll, the container, the rise-in on load, the footer's shape |
+| `apps/marketing/src/pages/[...locale]/index.astro` | `website/src/pages/index.astro` | The home page's shape: a centred hero with marks floating around the title, a large framed picture of the app, alternating sections, a terminal beside a short list, a closing call |
+| `apps/marketing/src/pages/404.astro` | `website/src/pages/404.astro` | The layout of the page |
+| `apps/marketing/src/lib/homeMotion.ts` | `website/src/lib/homeMotion.ts` | Moving the floating marks and the caret only while they are on screen |
+| `apps/marketing/scripts/copy-docs.mjs` | `website/scripts/copy-docs.mjs` | Copying the built docs beside the website |
+| `apps/docs/blume.config.ts` | `website/docs/blume.config.ts` | Building the docs sidebar from a list in the docs' front page |
+| `apps/docs/theme.css` | `website/docs/theme.css` | The docs frame, sidebar and type scale |
+
+Nothing else was taken: no name, logo, picture, icon, font, testimonial or wording. The words, colours, type, pictures and links on the website are Syntax's own.
+
+```
+MIT License
+
+Copyright (c) 2026 T3 Tools Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Tools the website is built with
+
+Astro (MIT) builds the website and blume (MIT, copyright Hayden Bleasel) builds the docs. They are used as installed packages and are not copied into this repository.

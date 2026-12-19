@@ -1,0 +1,24 @@
+---
+title: Syntax Docs
+description: How to learn with Syntax, make a course, and run Syntax yourself.
+---
+
+Syntax is a free place to learn by doing. Every page of a lesson is a question you answer, and a wrong answer tells you exactly why.
+
+These pages are for three kinds of reader. A **learner** takes courses. An **author**, a person or an AI, makes them. A **builder** changes Syntax itself.
+
+## Pages
+
+### Guides
+
+- [Learning With Syntax](./guides/learning.md): lessons, answers, the keyboard and your progress.
+- [Making a Course](./guides/making-a-course.md): one course file, checked before anyone sees it.
+
+### How It Works
+
+- [How Syntax Is Built](./how-it-works/overview.md): the parts of the code and the rules between them.
+
+### Running Syntax
+
+- [Working on Syntax](./running/development.md): run it, test it and build it on your own computer.
+- [Addresses](./running/addresses.md): where the website and the app live, and moving to a domain without losing anyone's progress.

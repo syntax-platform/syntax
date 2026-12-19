@@ -1747,3 +1747,90 @@ Home cut words on an iPhone XR (the big card's "Lesson 3 of 4" and its steps, an
 
 Rejected: shrinking the words or clamping names to fewer lines (words are what a card is for); turning the pull off on every page (it would take pull to refresh away from long pages); stopping touches with script (it would fight Safari and the sheets' swipe down).
 
+The decisions that still bind, each in a few lines, with its number. A new decision goes at the bottom with the date, what was decided, why, and what was rejected. When one replaces another, both say so.
+
+The full text of every decision up to N115, with the owner's words, the reasons and what was rejected, is in the git history of this file and in the planning folder (`../syntax-next-planning/plan-archive-2026-12-19/DECISIONS.md`). A number missing below was replaced or finished; the list at the end says by what.
+
+## How we work
+
+- **N1. `next` is a rebuild** that began at the tag `baseline-original`. `main` and the live sites are left alone until `next` replaces them.
+- **N2. The four earlier extension systems are evidence only**, never a starting point.
+- **N3, N22. Understand, design, prove, build**, inside each piece of work, with a throwaway trial early (`trial/` branches never enter `next`). The owner sees a real thing early and often, and what runs is judged before what is written. Councils have a size and a stop: about twenty seats for what is costly to undo, five otherwise, two rounds at most, a finding is serious only if it shows its case. PROCESS.md has the method.
+- **N4. The plan lives in `plan/`.** Private material, raw owner messages and working notes live in the planning folder beside the checkout.
+- **N5. Private material never enters a repository.** The owner's captures guide layout, hierarchy, spacing and states only.
+- **N6, N35, N36 item 8, N38.** The owner sets how many agents run at once (STATE.md gives today's). One model plans and writes kept code; a faster one does research, ideas and testing, and a second agent checks its reports.
+- **N9. The repository's public face** (READMEs, issue pages, agent instructions) uses a slot only when the core work is waiting.
+- **N16, N19, N23, N24, N25. Every ready pull request into `next` is reviewed** by the review service on the owner's always-on machine, against `REVIEW.md` read from `next`. Only pull requests from this repository, posting as a read-only account, at most two reviews per pull request, a probe of the sealed reviewer before each review, and no stored token. No bought stars. `plan/blueprints/review-service.md` has the design.
+- **N17. VISION.md is the shared picture** and wins over a single remark. The owner's words are read for what they were after.
+- **N18, N20. Every line is planned, reviewed and proved.** Every part of all code (product, scripts, services, workflows) has a blueprint. A part others build on has it merged first; a leaf part has it in the same pull request.
+- **N21. One instruction file for agents**, `AGENTS.md`, loaded by `CLAUDE.md`. Skills point at PROCESS.md and REVIEW.md and never restate them.
+- **N26. A look counts only if it could see.** A judgement of how something looks names its pictures and comes from a tool that proved in the same call that it saw them (PROCESS.md section 7).
+- **N30. The orchestrator writes no tooling** and does no analysis an agent can be briefed to do. Research the next step depends on always has an agent.
+- **N36 item 18. Agents write for the owner** in plain words: what a person would see, no inside names.
+- **N76. Before any merge:** checks green on the exact commit; every screen it touches looked at in Chromium and Firefox, light and dark, desk and phone; every button pressed; a second agent's review. Lessons further along a course stay locked until the one before is finished.
+- **N72 item 3. A change that takes away a screen the owner approved** is never merged on a helper's word.
+
+## What ships
+
+- **N10. Only our own work or openly licensed work ships**, with its notice kept (THIRD-PARTY-NOTICES.md). The original's fonts, catalogue, captured lesson text, sounds and animations do not carry forward.
+- **N11, N32, N36 item 12, N83. The product study** is a private comparative study of one leading learning product. Its findings, in our own words, may shape Syntax. A piece of its own rebuilt code may be a first draft only after its origin check, with the study's commit, its code origin list entry and the checking agent's thread in the blueprint. The other company's code, stylesheets, text, pictures, sounds, fonts and name never come in. Agents designing Syntax may open the study and look at it running, never read its code.
+- **N31, N36 item 4.** The product study is the bar for the lesson page, its components and a course's own page. The website's own screens are judged against the rules of the look.
+- **N12, N13, N36 item 5. Nothing the owner tuned may get worse**, proved against the original side by side. The code is written fresh. The lesson page is the exception: it is rebuilt to a higher bar, keeping only the graph with its slider.
+- **N39, N42.** The original's app and its leftover documents are not on `next`; they stay on `main` and at `baseline-original`.
+- **N43.** Issue forms live in the organisation's `.github` repository; security problems go through private vulnerability reporting.
+- **N115. The website, docs and addresses.** The landing page and changelog are a small Astro app in `website/` and the docs are blume from `docs/`, both adapted from T3 Code's MIT website code. The changelog is the app's What's New list. One setting, `ADDRESS` in `address.ts`, decides every address: a path keeps the app in `<path>app/`, a bare domain puts it on `app.<domain>`. When a domain comes, the old address keeps serving and hands saved progress over (docs/running/addresses.md). Rejected: a landing page inside the React app; setting the custom domain on this repository's Pages.
+
+## Speed and motion
+
+- **N41. Smooth before fast.** Animate only `transform` and `opacity`; nothing loops off screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops; a change to a page shows a scroll trace at 4x CPU slowdown.
+- **N45. Speed never removes motion the owner can see.** A speed change that stops, shortens or removes visible motion needs the owner's yes first.
+- **N44.** Agentation keeps feedback per page.
+- **N103. A wait looks like the page that is coming**, appears only after 120ms, and the page settles in.
+- **N109. Faster loading with nothing looking different** (`plan/blueprints/performance.md`).
+
+## The course system
+
+- **N55. The lesson is the graph that was designed**, with its slider. Replaces N49 to N54.
+- **N56.** The course page and the lesson screen follow the original's, driven by course data, under Syntax's names; the original's content does not come back.
+- **N57, N60, N101. One course core** (`packages/course`): the course document, one store, named checked edits and a registry of views. Every change to a course, from any door, is one of those edits. The server's actions are written once (`packages/course/src/actions.ts`), run through one door (`server/src/door.ts`), and the app calls them with one client (`src/site/core/server.ts`). The MCP's tools are those actions. Progress lives in its own store, never in the course document.
+- **N58. A course file ends in `.syntax`**; `.syntaxcourse` and `.json` still open.
+- **N61, N62.** Course work only: a feature stays if it can serve authors or learners once reshaped, the rest is cut. The course core lives in this repository.
+- **N64. The server** is one small Node service in `server/`: Hono, Postgres through drizzle, PGlite in tests, Syntax's Clerk only. Learners download none of the editor's code. Doop's code is never copied, only its ideas (`plan/research/editor/doop-server.md`).
+- **N67. One lesson loop.** Every kind of page plugs into the same loop: one thing to do, Check, the answer with the reason, Continue, and a missed page comes back near the end. A kind supplies only how it is drawn and how it is judged.
+- **N70.** The site reads a course only as the course core's document. An edited lesson keeps the place of every page that did not change.
+- **N71, N73, N78 item 3.** A course's lessons have four layouts; only the Map is switched on today (`COURSE_LAYOUT_CHOICE_OPEN`), and a learner's saved choice is kept. A column of stops swaying side to side is rejected. Lesson pictures are placeholders for pixel art. The course page shows no Sema.
+- **N74. Create shows how to connect an AI** and writes no message to paste. The connect link is `VITE_SYNTAX_CONNECT_URL`; with none set, the step says it is not switched on.
+- **N81. Only a person publishes.** The server refuses publishing from every AI and command line token. Learners only get numbered releases.
+- **N82. A preview link on every pull request**, from GitHub Pages at `pr-<number>/` (`plan/blueprints/pr-preview.md`).
+
+## The website's screens
+
+- **N46, N47, N48. Signing in.** Sign In lives on Profile, prominent, and in the Sign In window (Sign In and Sign Up tabs with Clerk's form inside, and Demo on the Dev site). Signed out, the profile button is a grey outline with an accent dot.
+- **N68. A tab is where you are.** The address alone decides which tab is lit.
+- **N75. Nothing in the top bar jumps.** The Create button never changes size; search rests as a round button.
+- **N77 item 2. Words on colour read easily**: small text at least 4.5 to 1.
+- **N78, N88, N95. Home is the Board**, the same for a new account, kept in shape at every window height, and the learner can move, resize and put away its cards (`syntax.home.layout.v1`). Nothing is ever left blank.
+- **N79. Every icon button is one round piece of glass** (`IconButton`), and a press moves nothing.
+- **N80. The Profile planets only turn.** Nothing on the orbit is grabbed; pointing at a planet greys out nothing.
+- **N85. A lesson draws with the site's own colours**, read from the site's tokens.
+- **N86. One page shape:** every screen uses `Page` from `src/site/ui/page` (`plan/blueprints/page-layout.md`). One raised key per screen.
+- **N87, N108. School and classes are put away.** One switch, `schoolIsOn()` (`VITE_SYNTAX_SCHOOL=1`); saved schools and classes are never rewritten. The code is in `src/site/deprecated/`. Onboarding is three screens.
+- **N89, N92, N94, N99, N102. Community** is a website of its own (`community.html`) that adds lessons to Syntax through an arrival screen (`#/get/lesson/<id>`), and a tab of Settings inside Syntax. It is the one way to add a lesson. Every lesson shows once, marked Added when it is in the Library.
+- **N90, N97. What's New** opens once on Home after each update, one update at a time; its list is `src/site/whatsNew/changes.ts`.
+- **N91. Folders are named for what they hold**, and code nothing uses is deleted.
+- **N93. Every pop-up closes with a swipe down on a phone**: use `Sheet`, `MenuPanel`, `Dialog` or `ConfirmDialog`. `popups-swipe.test.ts` fails otherwise.
+- **N96. Profile** has a head on every tab (banner with the orbit, picture, name, badges), Edit Profile kept on the device (`syntax.profile.v1`), and no figure said twice.
+- **N98. One tab library** (`src/site/ui/tabs`, `plan/blueprints/tabs.md`); the lesson's tab leaves by itself.
+- **N100, N113, N114. A lesson is a raised button** with its pixel picture. The Library stands in sections (Continue, Not Started, Finished) with one tool row and Official Only. The official check leads the quiet line under a name.
+- **N104, N105, N107. On a phone** your picture opens the one menu, which starts with a large card for you; Create is a row; Settings is its own gear in the bar.
+- **N106. A course has one picture**, its pixel picture, everywhere.
+- **N110. One on/off control**, the shared `Switch`, on in ink.
+- **N111. Your picture is your choice, Sema by default**, decided in `src/site/profile/profilePicture.ts`.
+
+## Sema
+
+- **N28, N36 item 9, N112. Sema** is kept and polished, as true pixel art, cute and reading as a semicolon. One source for the learner's look (`semaLook.tsx`); the eyes stay a pair; lit as one solid body. Each new version is compared blind with the one it replaces. `plan/design/sema.md` has the account.
+
+## Replaced or finished
+
+N7, N8: by N18 and N22. N14, N15: by N17 and N36. N27, N34: by N28 and N36. N29, N49 to N54: by N55 and N67. N33, N37: by N35, N36 and N38. N40: the extension system's design waits in the archive until that work starts. N59, N63, N65, N66: by N62 and N67 (the old Canvas left the repository; making a course is part of the website). N69: work records of one day. N72 items 1 and 2, N77 item 1: by N78. N84 was never used.
