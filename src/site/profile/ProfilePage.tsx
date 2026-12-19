@@ -33,7 +33,7 @@ import {
   ActivityProvider,
   ActivitySessionsPart,
 } from '../ui/activity/ActivityTimeline'
-import { CourseCard } from '../ui/card'
+import { LessonTile } from '../pixelCards/LessonTile'
 import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader } from '../ui/island'
 import { Key } from '../ui/key/Key'
@@ -576,12 +576,11 @@ function ProfileAccountPage({
         <Lane ariaLabel="Lessons You Finished" size="compact" testId="profile-finished-lane">
           {finishedCourses.map(course => (
             <div key={course.id} className="sx-profile-lane-item">
-              <CourseCard
-                course={siteCourseToLibraryCourse(course)}
+              <LessonTile
+                lesson={siteCourseToLibraryCourse(course)}
                 href={`#/course/${encodeURIComponent(course.id)}`}
-                meta={`${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}`}
-                showBadgeSlot={false}
-                showProgressLine={false}
+                line={`${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}`}
+                progress
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                   event.preventDefault()

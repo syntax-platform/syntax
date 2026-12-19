@@ -227,7 +227,7 @@ export function PixelSema({
       ? Math.round(stageHeight * ((VB * 2) / vbHeight))
       : clampedSize
   const faceInnerSize = Math.max(16, clampedSize - 4)
-  const scale = isFace ? (faceInnerSize * 0.43) / R : stageHeight / vbHeight
+  const scale = isFace ? (faceInnerSize * 0.38) / R : stageHeight / vbHeight
   const ox = isFace ? clampedSize * 0.5 : VB * scale
   const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
   const artPx = chooseArtPixelSize(stageHeight)
