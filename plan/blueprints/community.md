@@ -53,3 +53,17 @@ Where a learner finds lessons and bundles to add (DECISIONS N89). It is one brow
 ## From the product study
 
 Nothing. The layout follows the public Modrinth and Atsumaru browse pages only in idea: search first, chips or menus for filters, then results.
+
+## Against the references (read, not copied)
+
+Measured from the live pages in the earlier study (planning folder, `rebuild-2026-12-18/1-home.md` and `2-library.md`), each requirement of the goal's step C and where Syntax stands:
+
+| What the goal asks | Atsumaru or Modrinth | Syntax |
+|---|---|---|
+| Search as you type | Modrinth's search field narrows the list on each key | The bar's search, Escape clears, a screen reader hears the count |
+| Filter chips, not a side list | Modrinth filters in a side column; Atsumaru tags as pills | Subject chips with counts, Made By as a menu (the goal forbids the side list) |
+| Sort | Modrinth's sort menu (Relevance, Downloads, Updated) | Name, Most Lessons, Fewest Lessons, kept on the device |
+| Featured and new | Atsumaru's home shelves open on picked and recently added titles | Featured (two wide cards) and New (rows with the day each arrived), only while browsing |
+| Detail view with one Add | Modrinth's project page has one Install key | The lesson sheet has one Add key, then Start once added (tested in `community-states.test.tsx`) |
+| Every state | Both show loading, empty and failed states | Failed (Try Again, logged), empty, nothing matches (Show Everything), offline note; no loading state, because the lessons come with Syntax and are read at once |
+| A proper phone layout | Atsumaru's shelves slide sideways; Modrinth's filters move into a sheet | Chips slide sideways in one row, menus become 44px icons, the Settings line is left out |

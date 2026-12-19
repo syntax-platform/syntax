@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ArrowUpDown, Search, UserRound, X } from 'lucide-react'
 import { useSiteCourses, type SiteCourse } from '../courses'
-import { logDebug, logInfo } from '../core/log'
+import { logDebug, logInfo, logWarn } from '../core/log'
 import { TextInput } from '../ui/action'
 import { FilterMenu } from '../ui/menu/FilterMenu'
 import { StateBlock } from '../ui/state'
@@ -40,7 +40,17 @@ export function CommunityBrowser({
   const [choice, setChoice] = useState<CommunityChoice>({ subject: null, maker: null })
   const [order, setOrder] = useState<CommunityOrder>(readCommunityOrder)
 
-  const lessons = useMemo(readCommunityLessons, [])
+  // The lessons come with Syntax today, so they never load slowly; reading them can still fail.
+  const [attempt, setAttempt] = useState(0)
+  const read = useMemo(() => {
+    try {
+      return { lessons: readCommunityLessons(), failed: false }
+    } catch (error) {
+      logWarn('community', 'community.read_failed', 'Community could not be read.', { error: String(error), attempt })
+      return { lessons: [], failed: true }
+    }
+  }, [attempt])
+  const lessons = read.lessons
   const siteById = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
   const inLibrary = useMemo(() => new Set(siteById.keys()), [siteById])
   const choose = (patch: Partial<CommunityChoice>) => {
@@ -160,7 +170,23 @@ export function CommunityBrowser({
         {narrowed ? `${found} ${found === 1 ? 'Result' : 'Results'}` : ''}
       </p>
 
-      {nothing ? (
+      {read.failed ? (
+        <StateBlock
+          art="failed"
+          title="Community Could Not Be Shown"
+          description="Your own lessons are safe. Try again, and if it still fails, reload the page."
+          primaryAction={{ label: 'Try Again', onClick: () => setAttempt(n => n + 1), variant: 'outline', testId: 'community-try-again' }}
+          role="alert"
+          testId="community-failed"
+        />
+      ) : lessons.length === 0 ? (
+        <StateBlock
+          art="empty"
+          title="Nothing on Community Yet"
+          description="Lessons people share will appear here. You can still make your own with Create."
+          testId="community-empty"
+        />
+      ) : nothing ? (
         <StateBlock
           art="search"
           title={truncateSearchQuote(query) ? `Nothing Matches "${truncateSearchQuote(query)}"` : 'Nothing Matches These Filters'}

@@ -225,18 +225,19 @@
 /* --- The main action: the raised pill ---------------------------------------- */
 
 .sx-ck-primary {
-  min-height: 48px;
+  /* Drawn as Syntax's raised key (ui/key): the same face, side, ink and press, so the sign-in form
+     speaks the site's one language. Only transform moves (N41). */
+  min-height: 52px;
+  margin-bottom: 4px;
   border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-accent);
-  box-shadow: var(--sx-shadow-pill);
-  color: var(--sx-accent-ink);
+  border-radius: 24px;
+  background: var(--sx-key-face);
+  box-shadow: 0 4px 0 var(--sx-key-side);
+  color: var(--sx-key-ink);
   font-size: var(--sx-text-body);
-  font-weight: 500;
+  font-weight: 600;
   text-transform: none;
-  transition:
-    background-color var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
 .sx-ck-primary::before,
@@ -246,18 +247,18 @@
 
 @media (hover: hover) {
   .sx-ck-primary:hover:not(:disabled) {
-    background: var(--sx-accent-hover);
-    box-shadow: var(--sx-shadow-pill);
+    background: var(--sx-key-face-hover);
+    box-shadow: 0 4px 0 var(--sx-key-side);
   }
 }
 
-.sx-ck-primary:focus,
-.sx-ck-primary:active {
-  box-shadow: var(--sx-shadow-pill);
+.sx-ck-primary:focus {
+  box-shadow: 0 4px 0 var(--sx-key-side);
 }
 
 .sx-ck-primary:active:not(:disabled) {
-  transform: scale(0.98);
+  box-shadow: 0 0 0 var(--sx-key-side);
+  transform: translateY(4px);
 }
 
 .sx-ck-primary:focus-visible {
