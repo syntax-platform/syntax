@@ -28,13 +28,14 @@ async function flushFrame() {
 }
 
 describe('Site menu', () => {
-  it('has you and then Create first on a phone, which closes the menu and opens Create, and no Create at a desk', async () => {
+  it('has you first on a phone and Create as the first thing to manage, which closes the menu and opens Create, and no Create at a desk', async () => {
     const { view } = setup({ placement: 'phone', person: PERSON })
     const trigger = screen.getByTestId('site-menu-trigger')
     fireEvent.click(trigger)
     await flushFrame()
-    const create = screen.getByRole('menuitem', { name: 'Create a course with your AI' })
-    expect(screen.getAllByRole('menuitem').slice(0, 2)).toEqual([screen.getByTestId('site-menu-person'), create])
+    const create = screen.getByRole('menuitem', { name: 'Create' })
+    expect(screen.getAllByRole('menuitem')[0]).toBe(screen.getByTestId('site-menu-person'))
+    expect(create.parentElement?.firstElementChild).toBe(create)
     const opened = renderHook(() => useCreateSheet())
     fireEvent.click(create)
     expect(opened.result.current?.from).toBe('menu')

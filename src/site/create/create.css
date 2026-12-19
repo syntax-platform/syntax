@@ -1066,38 +1066,6 @@
   }
 }
 
-/* Create in the phone's menu: the one raised key above the flat rows (CreateMenuKey.tsx). */
-.sx-create-menu-key {
-  margin-bottom: 4px;
-}
-
-.sx-create-menu-key.sx-create-menu-key > .sx-key-face {
-  justify-content: space-between;
-  padding: 0 10px 0 12px;
-}
-
-.sx-create-menu-word {
-  font-family: 'Bricolage Grotesque Variable', var(--sx-font-sans);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.sx-create-menu-ais {
-  display: flex;
-}
-
-.sx-create-menu-ais > img {
-  width: 24px;
-  height: 24px;
-  padding: 3px;
-  box-sizing: border-box;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1.5px var(--key-face);
-}
-
 .sx-create-menu-ais > img + img {
   margin-left: -6px;
 }

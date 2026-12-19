@@ -18,8 +18,8 @@ const TEASE_HOLD_MS = 2_200
  * keyboard, a rainbow streak glints across and the three AIs it works with are there behind it; they stay while the
  * pointer does. Pointed away, the streak comes back from the right and "Create" is there behind it (openSweep.ts).
  * Once a visit it does that by itself, with a soft rainbow ring. A tap on a tablet, where nothing can hover, plays the
- * streak and the ring, and then the pop-up rises. On a phone the way in is the menu's first key instead
- * (CreateMenuKey).
+ * streak and the ring, and then the pop-up rises. On a phone the way in is the Create row of the menu instead
+ * (SiteMenu.tsx).
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
