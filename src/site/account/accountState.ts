@@ -11,6 +11,7 @@ import { getChannel, type SyntaxChannel } from '../core/channel'
 import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT } from '../courses/activityStore'
 import { SITE_COURSES_EVENT } from '../courses/deviceStore'
 import { logInfo, logWarn } from '../core/log'
+import { groupOf, keysOf, storedKeysOf } from '../core/storage/saved'
 
 /*
  * ONE ACCOUNT STATE, THREE VALUES (owner, 2026-12-08 ~21:40, items 1, 2 and 8).
@@ -106,24 +107,11 @@ export const DEMO_CHANGED_EVENT = 'syntax:demo-changed'
 
 /**
  * The device's saved progress: what the demo copies aside on start and puts
- * back on leave. Preferences (color mode, sound, Sema) are the person's own
- * and carry through the demo unchanged.
+ * back on leave, the learning keys of the one list (core/storage/saved.ts).
+ * Preferences (color mode, sound, Sema) are the person's own and carry
+ * through the demo unchanged.
  */
-export const DEMO_DEVICE_KEYS = [
-  'syntax.lesson.loop.v1',
-  'syntax.site.library-left.v1',
-  'syntax.create.drafts.v1',
-  'syntax.site.extensions.v1',
-  'syntax.site.progress.v1',
-  'syntax.lesson.loop.v1',
-  'syntax.lesson-activity.v1',
-  'syntax.home.recency.v1',
-  'syntax.library.order.v1',
-  'syntax.library.last-count.v1',
-  'syntax.search.recent.v1',
-  'syntax.profile.v1',
-  'syntax.site.had-course.v1',
-] as const
+export const DEMO_DEVICE_KEYS: readonly string[] = keysOf('learning')
 
 /** The demo's made-up learner. */
 export const DEMO_ACCOUNT: SiteAccount = {
@@ -200,12 +188,7 @@ export function demoWasLeft(): boolean {
 }
 
 function demoKeys(): Set<string> {
-  const keys = new Set<string>(DEMO_DEVICE_KEYS)
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i)
-    if (key?.startsWith('syntax-flow-added:')) keys.add(key)
-  }
-  return keys
+  return new Set(storedKeysOf('learning'))
 }
 
 function restoreKeys(copy: Record<string, string | null>) {
@@ -288,8 +271,7 @@ export function leaveDemo(reason: 'menu' | 'sign-in' | 'clerk-user' | 'not-dev' 
     if (!keys || typeof keys !== 'object' || Array.isArray(keys)) throw new SyntaxError()
     const allowed = demoKeys()
     for (const [key, value] of Object.entries(keys)) {
-      if ((!allowed.has(key) && !key.startsWith('syntax-flow-added:')) ||
-        (value !== null && typeof value !== 'string')) throw Error('Invalid demo copy')
+      if (groupOf(key) !== 'learning' || (value !== null && typeof value !== 'string')) throw Error('Invalid demo copy')
     }
     copy = keys
     // Older copies predate draft isolation. Leave those originals in place.

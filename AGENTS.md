@@ -124,6 +124,15 @@ The most common failure on this project is a change that is right where its auth
 - When a decision changes, rewrite the text that is now wrong. Do not add a second account beside the first. The exception is `plan/DECISIONS.md`, where the old decision stays and both point at each other.
 - Plain English. No em dashes, anywhere: code comments, messages a person sees, documents, commit messages.
 
+## Where data lives
+
+One rule for each kind of saved information (decision N101, [plan/arch/PLAN.md](plan/arch/PLAN.md)):
+
+- **A course** is one course document from the course core (`packages/course`). Only the core's checked edits change it. Syntax's own courses are files in `courses/`.
+- **What the course server can do** is written once, in `packages/course/src/actions.ts`: each action's name, what it takes, what it answers, who may call it. The server runs every action through `server/src/door.ts`; the website calls them with `callAction` from `src/site/core/server.ts`; the MCP's tools are the same actions. A new thing an AI or the website asks the server for is a new action there, never a route or a client call of its own.
+- **Every key saved in the browser** is named in `src/site/core/storage/saved.ts` with its group. A new key goes there first (a test fails otherwise). Never take a learning key out of it.
+- **Saved progress is never lost.** Code that reads saved data keeps reading every older shape that a learner's browser may still hold. Nothing else old is kept: the server's API has no outside users yet, so it changes in place, with the website in the same commit.
+
 ## Where things are
 
 | Path | What it is |
@@ -131,6 +140,8 @@ The most common failure on this project is a change that is right where its auth
 | `plan/` | The plan. Blueprints go in `plan/blueprints/`. |
 | `.claude/skills/` | Skills for the rebuild: `write-a-blueprint`, `review-a-change`, `council`. |
 | `REVIEW.md` | What a reviewer checks on every pull request. |
+| `packages/course/` | The course core: the course document, the checker, the checked edits, the page kinds, and the server's actions (`src/actions.ts`). |
+| `server/` | The course server: `src/door.ts` runs the actions, `src/courses.ts` does their work. |
 | `.review-service/` | The service that reviews each ready pull request into `next` from this repository, on the review machine. Whatever is on `next` in this folder runs on the owner's machine from its next run: read `HOW-IT-RUNS.md` there before changing it. |
 | `CLAUDE.md` | One line that makes Claude Code load this file. |
 | `src/site/` | The rebuild: the website's screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared parts (`ui/`, every one shown at `#/dev/ui`), Sema (`sema/`, every size at `#/dev/sema`), accounts (`clerkAuth.tsx`, `clerkSync.ts`), courses (`courses/`) and the places extensions plug into (`slots/`). |
@@ -141,6 +152,7 @@ The most common failure on this project is a change that is right where its auth
 | Area | Read first |
 |---|---|
 | Any design choice | [plan/VISION.md](plan/VISION.md) |
+| Saved data, the course server, the MCP | "Where data lives" above, then [plan/arch/PLAN.md](plan/arch/PLAN.md) |
 | What is happening now, and what is next | [plan/STATE.md](plan/STATE.md) |
 | How a piece of work must be done | [plan/PROCESS.md](plan/PROCESS.md) |
 | Why something is the way it is | [plan/DECISIONS.md](plan/DECISIONS.md) |

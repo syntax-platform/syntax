@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { getSessionStatus, getSiteAccount, subscribeAccount } from '../account'
 import { getAccountMode } from '../account/accountState'
 import { logWarn } from '../core/log'
-import { courseServerUrl } from '../courses/serverCourses'
+import { serverUrl } from '../core/server'
 import { readDemoChoice, subscribeDemoChoice } from './demo/demoChoice'
 import { createServerSource } from './serverSource'
 import type { Activity, AiConnection, AiJob, AiSource, ProblemKind, Result, UndoOutcome } from './types'
@@ -39,7 +39,7 @@ const problem = (why: ProblemKind, say: string): Connections => ({ status: 'prob
 function wanted(): string {
   const demo = readDemoChoice()
   if (demo) return `demo:${demo}`
-  if (!courseServerUrl()) return 'not-set-up'
+  if (!serverUrl()) return 'not-set-up'
   if (getAccountMode() !== 'signed-in') return 'signed-out'
   // While sign-in is still answering there is no token to ask with.
   return getSessionStatus() === 'ready' ? `person:${getSiteAccount()?.uid ?? ''}` : 'waiting'

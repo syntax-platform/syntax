@@ -1576,6 +1576,22 @@ The owner: the cards "are for the accolades", lessons are "3D ... buttons with p
 Rejected: collector cards in the Library; a Continue pill inside the key; the object on a wall with no window; rows of different sizes that do not line up.
 
 
+## N101. One data layer, ready for the MCP (owner, 2026-12-19)
+
+The owner: "re-architecture the code base, make it a lot better. Because we are almost ready for the MCP ... make the overall architecture of the code base much simpler", "using T3 code as the ultimate reference". The map of today's saved data is [arch/MAP.md](arch/MAP.md), the plan [arch/PLAN.md](arch/PLAN.md), the council [arch/COUNCIL.md](arch/COUNCIL.md).
+
+1. The course server's actions are written once as data (`packages/course/src/actions.ts`, imported as `@syntax-platform/course/actions`): name, one line, the least role, the input schema, the answer shape, the error codes. `edit_course` takes the real list of edits from `listOps()`. The MCP's tools will be these actions.
+2. The server runs every one of them through one door (`server/src/door.ts`), which checks the input and the caller's role and answers with a code from one short list beside today's sentence. The HTTP routes for them are one line each.
+3. The website has one client for the course server (`src/site/core/server.ts`), typed by the same actions.
+4. Every key Syntax saves in the browser is named once in `src/site/core/storage/saved.ts` with its group (learning, settings, screen, device). The demo and Delete Everything are worked out from it. A test fails on a key that is not in it. A learning key is never taken out of it.
+5. Syntax's starter course is a course file like the others.
+
+Why: the MCP needs a list of tools with schemas and clear errors, and today that list exists nowhere; the server's checks are split between routes and functions; two website clients describe the server's answers by hand; three lists of saved keys disagree and the demo leaves some of the person's data unprotected. This is T3 Code's idea of one package of contracts and one service per action that every transport calls, in Syntax's own code.
+
+Rejected: a new contracts package (its own build and CI for one file); checking input inside each of the server's functions (no list for the MCP); generating every route from actions (the website-only routes gain nothing); storing a course only as its document (breaks a tab on the previous build, COUNCIL seat 7); a local database such as IndexedDB with Dexie (every key would move, with a one-way migration, for room not yet needed); moving progress from Clerk to the course server now (needs the server hosted first; next after hosting); folding the two copies of "last opened" and "finished" now (changes Home and Profile while their screens are being remade).
+
+The council was five seats written by the lead, not five independent critics, because the owner limited the team to one Claude and Gemini Neon had no quota that day. An independent council on the revised plan is owed ([arch/BOARD.md](arch/BOARD.md)).
+
 ## N102. Community shows every lesson once, and Profile's switch sits in its head (owner, 2026-12-19)
 
 N101 is kept for the data layer's plan, which another agent is writing.

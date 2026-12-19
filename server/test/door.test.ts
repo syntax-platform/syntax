@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { after, before, it } from 'node:test'
+import { ACTIONS, ERROR_CODES, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
+import { kinds } from '../src/courses.ts'
+import { sampleCourse, setText, setup } from './helpers.ts'
+
+let t: Awaited<ReturnType<typeof setup>>
+before(async () => {
+  t = await setup()
+})
+after(() => t.close())
+
+const ann = 'user_door_ann'
+const bob = 'user_door_bob'
+
+function answers(name: ActionName, body: unknown) {
+  const parsed = ACTIONS[name].answer.safeParse(body)
+  assert.ok(parsed.success, `${name}: ${parsed.success ? '' : JSON.stringify(parsed.error.issues[0])}`)
+}
+
+it('names each action once, in snake_case, with every word of its path in its input', () => {
+  for (const [name, action] of Object.entries(ACTIONS)) {
+    assert.match(name, /^[a-z]+(_[a-z]+)*$/)
+    for (const [, word] of action.path.matchAll(/:(\w+)/g)) assert.ok(word! in action.input.shape, `${name} takes ${word}`)
+  }
+})
+
+it('shows an AI the real edits and the real course schema', () => {
+  const edit = inputJsonSchema('edit_course', kinds) as { properties: { ops: { items: { anyOf: { properties: { op: { const: string } } }[] } } }; required: string[] }
+  assert.ok(edit.properties.ops.items.anyOf.some(item => item.properties.op.const === 'lesson.rename'))
+  assert.ok(edit.required.includes('ops') && edit.required.includes('courseId'))
+  const create = inputJsonSchema('create_course', kinds) as { properties: { course: { $defs?: Record<string, unknown> } } }
+  assert.ok(create.properties.course.$defs?.['kind:choose-one'])
+})
+
+it('answers every action in the shape the list says', async () => {
+  answers('list_kinds', (await t.call('GET', '/api/reference')).body)
+  answers('check_course', (await t.call('POST', '/api/check-course', undefined, { course: sampleCourse() })).body)
+  const made = await t.call('POST', '/api/courses', ann, { course: sampleCourse() })
+  assert.equal(made.status, 201)
+  answers('create_course', made.body)
+  const url = `/api/courses/${made.body.id}`
+  answers('list_courses', (await t.call('GET', '/api/courses', ann)).body)
+  answers('read_course', (await t.call('GET', url, ann)).body)
+  answers('read_outline', (await t.call('GET', url + '/outline', ann)).body)
+  answers('read_lesson', (await t.call('GET', url + '/lessons/steeper', ann)).body)
+  answers('edit_course', (await t.call('POST', url + '/ops', ann, { ops: [setText('steeper', 'compare', 'Now')] })).body)
+  answers('undo', (await t.call('POST', url + '/undo', ann)).body)
+  answers('redo', (await t.call('POST', url + '/redo', ann)).body)
+  const ai = await t.connect(ann)
+  const run = { 'x-syntax-run': 'door-run' }
+  assert.equal((await t.call('POST', url + '/ops', ai.tokens.access_token, { ops: [setText('steeper', 'compare', 'By AI')] }, run)).status, 200)
+  answers('undo_run', (await t.call('POST', '/api/runs/door-run/undo', ann)).body)
+})
+
+it('gives every refusal a code from the one list', async () => {
+  const made = await t.call('POST', '/api/courses', ann, { course: sampleCourse('door-codes') })
+  const url = `/api/courses/${made.body.id}`
+  assert.equal((await t.call('PUT', url + '/link', ann, { access: 'viewer' })).status, 200)
+  const cases: [() => Promise<{ status: number; body: any }>, string][] = [
+    [() => t.call('POST', url + '/ops', ann, { ops: [], requestId: 'a b' }), 'bad_input'],
+    [() => t.call('GET', url), 'not_signed_in'],
+    [() => t.call('POST', url + '/ops', bob, { ops: [setText('steeper', 'compare', 'x')] }), 'not_allowed'],
+    [() => t.call('GET', url + '/lessons/nowhere', ann), 'not_found'],
+    [() => t.call('POST', url + '/ops', ann, { baseVersion: 9, ops: [setText('steeper', 'compare', 'x')] }), 'stale_version'],
+    [() => t.call('POST', '/api/courses', ann, { course: sampleCourse('door-codes') }), 'id_taken'],
+    [() => t.call('POST', url + '/ops', ann, { ops: [setText('nowhere', 'compare', 'x')] }), 'refused'],
+    [() => t.call('POST', url + '/redo', ann), 'conflict'],
+  ]
+  for (const [send, code] of cases) {
+    const { body } = await send()
+    assert.equal(body.code, code, body.error)
+    assert.ok(ERROR_CODES.includes(body.code))
+    assert.equal(typeof body.error, 'string')
+  }
+  const bad = await t.call('POST', url + '/undo', ann, { version: 'last' })
+  assert.match(bad.body.error, /^version: /)
+})

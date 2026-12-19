@@ -6,7 +6,8 @@ import { syncCoursesWithServer } from '../courses/serverCourses'
 import { buildJobs, RECENT_MS, type CourseLog } from './jobs'
 import { openLiveRoom, type LiveRoom } from './liveRoom'
 import type { Activity, AiConnection, AiJob, AiSource, PersonHere, Result, UndoOutcome } from './types'
-import { callServer, type RoomMessage, type WireChange, type WireCourse, type WireOutline, type WirePerson, type WireRun } from './wire'
+import { callAction, callServer } from '../core/server'
+import type { RoomMessage, WireChange, WireCourse, WirePerson, WireRun } from './wire'
 
 /** How often to look for new work: quickly while an AI works, slowly otherwise. */
 const BUSY_LOOK_MS = 15_000
@@ -37,7 +38,7 @@ export function createServerSource(): AiSource {
 
   async function look() {
     window.clearTimeout(timer)
-    const listed = await callServer<{ courses: WireCourse[] }>('GET', '/api/courses')
+    const listed = await callAction('list_courses', {})
     if (!tell) return
     if (listed.ok) {
       const recent = listed.value.courses.filter(course => Date.now() - course.updatedAt < RECENT_MS).slice(0, MOST_COURSES)
@@ -68,7 +69,7 @@ export function createServerSource(): AiSource {
     const [runs, changes, outline] = await Promise.all([
       callServer<{ runs: WireRun[] }>('GET', `/api/courses/${id}/runs`),
       callServer<{ changes: WireChange[] }>('GET', `/api/courses/${id}/changes?after=${after}`),
-      callServer<WireOutline>('GET', `/api/courses/${id}/outline`),
+      callAction('read_outline', { courseId: course.id }),
     ])
     if (!runs.ok || !changes.ok) {
       logWarn('ai', 'ai.read_failed', 'The work on this course could not be read.', { courseId: course.id })
@@ -140,7 +141,7 @@ export function createServerSource(): AiSource {
       return answer.ok ? { ok: true, value: null } : answer
     },
     async undo(job): Promise<Result<UndoOutcome>> {
-      const answer = await callServer<{ undone: { id: string }[]; kept: { name: string; reason: string }[] }>('POST', `/api/runs/${encodeURIComponent(job.id)}/undo`)
+      const answer = await callAction('undo_run', { runId: job.id })
       if (!answer.ok) return answer
       const { undone: back, kept } = answer.value
       if (!kept.length) undone.add(job.id)

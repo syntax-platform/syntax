@@ -10,6 +10,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, getTableColumns, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { applyOps, checkCourse, courseJsonSchema, kindReference, listOps, publicCheck, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
+import { ROLES, type ErrorCode, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
@@ -20,8 +21,7 @@ import { log } from './log.ts'
 
 export const kinds = courseKinds()
 
-export const ROLES = ['viewer', 'commenter', 'editor', 'owner'] as const
-export type Role = (typeof ROLES)[number]
+export { ROLES, type Role } from '@syntax-platform/course/actions'
 export const LINK_ACCESS = ['none', 'viewer', 'commenter', 'editor'] as const
 export type LinkAccess = (typeof LINK_ACCESS)[number]
 export const atLeast = (role: Role | null, need: Role) => role !== null && ROLES.indexOf(role) >= ROLES.indexOf(need)
@@ -48,13 +48,15 @@ export interface Change {
 export type Fail = {
   ok: false
   status: 400 | 403 | 404 | 409 | 422 | 429
+  /** Left out, it follows from the status (codeOf). */
+  code?: ErrorCode
   error: string
   problems?: Problem[]
   resetAt?: number
   next?: string
 }
 export type Done<T> = ({ ok: true } & T) | Fail
-const fail = (status: Fail['status'], error: string): Fail => ({ ok: false, status, error })
+const fail = (status: Fail['status'], error: string, code?: ErrorCode): Fail => ({ ok: false, status, error, ...(code ? { code } : {}) })
 
 /** Changes and access updates, sent after they commit. The live rooms listen here. */
 export const events = new EventEmitter<{
@@ -189,7 +191,7 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
   while (taken.has(free)) free = `${shortId}-${++n}`
   if (free.length > 64) free = `${shortId.slice(0, 64 - String(n).length - 1)}-${n}`
   log('warn', 'course.short_id_taken', { ownerId, shortId, free })
-  return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`)
+  return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
 }
 
 /** Make a course from `input`, checked by the core. Version 1 of its log is one `course.create`. */
@@ -337,7 +339,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     }
     if (baseVersion !== undefined && baseVersion !== current.version) {
       log('warn', 'course.stale_base', { courseId, baseVersion, version: current.version })
-      return fail(409, `The course is at version ${current.version}, not ${baseVersion}. Read GET /api/courses/${courseId}/changes?after=${baseVersion} and send the ops again.`)
+      return fail(409, `The course is at version ${current.version}, not ${baseVersion}. Read GET /api/courses/${courseId}/changes?after=${baseVersion} and send the ops again.`, 'stale_version')
     }
     // Work only new edits. The inverse and replay operations in the log already have answers.
     const prepared = workEdits(current.course, ops)
