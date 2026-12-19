@@ -1,8 +1,17 @@
 /* ==========================================================================
    Shared Menu Shell (src/site/ui/menu/)
-   C25 (viewport-bounded height + 44px phone rows), C63 (160ms 4px entrance),
-   C67 (14px radius, 1px border, 6px inset, 10px row corners).
+   C25 (viewport-bounded height + 44px phone rows), C67 (1px border, 6px inset, 10px row corners).
+   On a desk the panel grows out of its button with a slight spring, and its rows follow a beat
+   later. On a phone it is a sheet: icons in tinted tiles, rows that press in under the thumb.
    ========================================================================== */
+
+:root {
+  --sx-menu-shadow: 0 16px 40px rgba(17, 19, 24, 0.12), 0 3px 8px rgba(17, 19, 24, 0.06);
+}
+
+:root[data-theme='dark'] {
+  --sx-menu-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3);
+}
 
 .sx-menu-panel {
   position: absolute;
@@ -14,31 +23,47 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
-  border-radius: var(--sx-radius-md);
+  border-radius: 18px;
   border: 1px solid var(--sx-float-border);
   background-color: var(--sx-bg);
   color: var(--sx-ink);
-  box-shadow: var(--sx-shadow-float);
+  box-shadow: var(--sx-menu-shadow);
   display: flex;
   flex-direction: column;
   gap: 2px;
   outline: none;
-  --sx-overlay-y: -4px;
-  --sx-overlay-scale: 1;
-  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
+  transform-origin: top right;
+  --sx-overlay-y: -6px;
+  --sx-overlay-scale: 0.94;
+  animation: sx-overlay-in 240ms cubic-bezier(0.2, 0.9, 0.25, 1.06) both;
+}
+
+/* The rows arrive a beat after the panel, so it reads as opening rather than appearing. */
+.sx-menu-panel > * {
+  animation: sx-menu-rows 260ms var(--sx-ease-out) 50ms backwards;
 }
 
 .sx-menu-panel[data-state='closed'] {
   pointer-events: none;
-  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
+  --sx-overlay-y: -4px;
+  --sx-overlay-scale: 0.97;
+  animation: sx-overlay-out 130ms var(--sx-ease-in) both;
 }
 
 .sx-menu-panel.is-align-start {
   left: 0;
+  transform-origin: top left;
 }
 
 .sx-menu-panel.is-align-end {
   right: 0;
+}
+
+@keyframes sx-menu-rows {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
 }
 
 .sx-menu-group-label {
@@ -59,7 +84,7 @@
   min-height: 40px;
   padding: 8px 10px;
   border: 0;
-  border-radius: var(--sx-radius-sm);
+  border-radius: 12px;
   background: transparent;
   color: var(--sx-ink);
   font-family: inherit;
@@ -80,13 +105,38 @@
 
 .sx-menu-sheet .sx-menu-item {
   min-height: 52px;
-  padding-inline: 12px;
+  padding: 6px 12px;
   gap: 14px;
   font-size: 1rem;
+  border-radius: 14px;
+  transition: transform 140ms var(--sx-ease-out);
 }
 
-.sx-menu-sheet .sx-menu-item-icon,
+/* The row gives under the thumb. */
+.sx-menu-sheet .sx-menu-item:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Each sign sits on its own tinted tile, so a long list scans like a phone's own settings. */
+.sx-menu-sheet .sx-menu-item[role='menuitem'] .sx-menu-item-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.sx-menu-sheet .sx-menu-item[role='menuitem'][data-tone='danger'] .sx-menu-item-icon {
+  color: var(--sx-danger-ink);
+}
+
 .sx-menu-sheet .sx-menu-item-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.sx-menu-sheet .sx-menu-item[role='menuitemradio'] .sx-menu-item-icon,
+.sx-menu-sheet .sx-menu-item[role='menuitemcheckbox'] .sx-menu-item-icon {
   width: 20px;
   height: 20px;
 }
@@ -155,8 +205,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-menu-panel {
+  .sx-menu-panel,
+  .sx-menu-panel > * {
     animation: none !important;
+  }
+
+  .sx-menu-sheet .sx-menu-item {
+    transition: none;
   }
 }
 

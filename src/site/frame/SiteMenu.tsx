@@ -280,7 +280,7 @@ export function SiteMenu({
           />
         )}
         <MenuGroupLabel>Go To</MenuGroupLabel>
-        <div className="sx-site-menu-pairs">
+        <div className="sx-site-menu-pairs is-places">
           {PLACES.map(place => (
             <MenuItem key={place.path} icon={<place.icon {...ICON} />} hint={place.path.startsWith('/') ? undefined : <ArrowUpRight {...ICON} />} onSelect={() => go(place.path)}>
               {place.label}
@@ -301,7 +301,7 @@ export function SiteMenu({
         <MenuSeparator />
 
         <MenuGroupLabel>Manage</MenuGroupLabel>
-        <div className="sx-site-menu-pairs">
+        <div className="sx-site-menu-pairs is-manage">
           {MANAGE.map(place => (
             <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
               {place.label}
