@@ -20,7 +20,7 @@ type Vec3 = [number, number, number]
 /** Demi-ecart des yeux sur la sphere, en degres (separation totale ~31deg). */
 export const EYE_SPLIT = 22
 /** Taille de l'oeil au repos, en unites de rayon de boule. */
-export const EYE_W = 0.4
+export const EYE_W = 0.42
 export const EYE_H = 0.6
 
 /** Orientation de tete au repos, ajustee sur les frames de reference. */

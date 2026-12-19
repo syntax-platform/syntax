@@ -100,7 +100,7 @@ export const EXPRESSIONS: BotExpression[] = [
     id: 'colere',
     gaze: { yaw: 4, pitch: -4, roll: 0 },
     split: 21,
-    eyes: pair(0.42, 0.5, 38)
+    eyes: pair(0.44, 0.44, 38)
   },
   {
     // l'inverse : les hauts divergent, et le regard tombe
