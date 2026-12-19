@@ -1,6 +1,50 @@
 /* Profile's tabs and Overview (plan/design/profile.md section 3). Thick tabs (Island) and the
    outlined capsule are the site's own; only transform and opacity move. */
 
+.sx-profile-page {
+  --pt-top: var(--sx-bar-height);
+}
+
+/* One row: the switch on the left, Edit Profile and Account on the right. It stays under the site bar; once held
+   there, a hairline under it fades in. */
+.sx-pt-edge {
+  display: block;
+  height: 0;
+  margin-bottom: -20px;
+}
+.sx-pt-bar {
+  position: sticky;
+  top: var(--pt-top);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  margin-block: -8px;
+  padding-block: 8px;
+  background: var(--sx-bg);
+}
+.sx-pt-bar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--sx-border);
+  opacity: 0;
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+.sx-pt-bar[data-stuck]::after {
+  opacity: 1;
+}
+.sx-pt-keys {
+  display: flex;
+  flex: none;
+  gap: var(--sx-space-2);
+}
+.sx-pt-keys .sx-key-face {
+  gap: 7px;
+}
+
 /* A new tab slides in 18 px from the side of the tab it replaces. */
 .sx-pt-panel {
   min-width: 0;
@@ -217,9 +261,23 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  /* The switch shares the width of the screen equally. */
+  .sx-profile-page {
+    --pt-top: var(--sx-phone-bar-height);
+  }
+  /* The switch takes the room the two keys leave; the keys show only their signs, 44 square. */
   .sx-pt-switch {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
+  }
+  .sx-pt-key-word {
+    display: none;
+  }
+  .sx-pt-keys .sx-key {
+    width: 44px;
+  }
+  .sx-pt-keys .sx-key-face {
+    padding: 0;
+    justify-content: center;
   }
   .sx-pt-switch .sx-capsule-scroll {
     flex: 1;
@@ -246,5 +304,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-pt-panel {
     animation: none;
+  }
+  .sx-pt-bar::after {
+    transition: none;
   }
 }

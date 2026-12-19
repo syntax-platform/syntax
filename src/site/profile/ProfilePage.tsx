@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Download, Trash2 } from 'lucide-react'
+import { Download, PenLine, Trash2, UserRound } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { profileTabOf } from '../frame/routeState'
 import { useAuthActions } from '../core/auth/clerkAuth'
@@ -48,7 +48,7 @@ import { EditProfile } from './EditProfile'
 import { useProfileCard } from './profileCard'
 import { ProfileHead } from './ProfileHead'
 import { leaveDemo, useAccountState } from '../account/accountState'
-import { ProfilePanel, ProfileSwitch, useProfileTab } from './ProfileTabs'
+import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
 import { ProfileClasses } from './ProfileClasses'
 import { AccountWindow } from './AccountWindow'
 import { AccoladesSheet } from '../school/AccoladesSheet'
@@ -503,17 +503,6 @@ function ProfileAccountPage({
           ))}
         </ul>
       </div>
-      <div className="sx-profile-keys">
-        <div className="sx-profile-key-row">
-          <Key size="small" width="words" tone="quiet" data-testid="profile-edit" onClick={() => setEditing(true)}>
-            Edit Profile
-          </Key>
-          <Key size="small" width="words" tone="quiet" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
-            Account
-          </Key>
-        </div>
-        <ProfileSwitch tab={profileTab.tab} onPick={profileTab.pick} />
-      </div>
       {card.bio ? (
         <p className="sx-profile-bio" data-testid="profile-bio">{card.bio}</p>
       ) : studiedCategories.length === 0 && (
@@ -842,6 +831,22 @@ function ProfileAccountPage({
         fixtureRecords={activityRecords}
       >
         {head}
+        <ProfileBar
+          tab={profileTab.tab}
+          onPick={profileTab.pick}
+          keys={
+            <>
+              <Key size="small" width="words" tone="quiet" aria-label="Edit Profile" data-testid="profile-edit" onClick={() => setEditing(true)}>
+                <PenLine size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span className="sx-pt-key-word">Edit Profile</span>
+              </Key>
+              <Key size="small" width="words" tone="quiet" aria-label="Account" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
+                <UserRound size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span className="sx-pt-key-word">Account</span>
+              </Key>
+            </>
+          }
+        />
         <ProfilePanel tab={profileTab.tab} from={profileTab.from}>
           {profileTab.tab === 'classes' ? (
               <ProfileClasses onNavigate={onNavigate} showSema={prefs.showSema} />

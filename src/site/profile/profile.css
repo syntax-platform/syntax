@@ -49,7 +49,7 @@
 
 .sx-profile-who {
   display: grid;
-  grid-template-columns: var(--picture) minmax(0, 1fr) auto;
+  grid-template-columns: var(--picture) minmax(0, 1fr);
   gap: 0 20px;
   align-items: start;
   padding-inline: 24px;
@@ -78,19 +78,7 @@
   gap: 4px 14px;
 }
 
-/* Edit Profile and Account, and under them the switch between Overview and Statistics, all at the right end. */
-.sx-profile-keys {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-  padding-top: 16px;
-}
 
-.sx-profile-key-row {
-  display: flex;
-  gap: var(--sx-space-2);
-}
 
 .sx-profile-badges {
   display: flex;
@@ -183,14 +171,7 @@ button.sx-profile-badge:focus-visible {
     padding-top: 10px;
   }
 
-  .sx-profile-keys {
-    grid-column: 1 / -1;
-    align-items: stretch;
-  }
 
-  .sx-profile-key-row > * {
-    flex: 1;
-  }
 
   /* 44 tall to the thumb, 32 to the eye. */
   button.sx-profile-badge::before {

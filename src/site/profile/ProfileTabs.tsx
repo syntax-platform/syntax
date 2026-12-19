@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { CapsuleControl } from '../ui/tabs'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
@@ -31,18 +31,45 @@ export function useProfileTab(onNavigate: (path: string) => void) {
   }
 }
 
-/** The switch between Overview and Statistics. It sits in Profile's head, under Edit Profile and Account. */
-export function ProfileSwitch({ tab, onPick }: { tab: ProfileTab; onPick: (next: ProfileTab) => void }) {
+/**
+ * One row under Profile's head: the switch between Overview and Statistics on the left, the learner's own keys
+ * (Edit Profile, Account) on the right. It stays under the site bar while the page scrolls; once held there, a line
+ * under it says so. A marker just above it tells when, so nothing is measured while scrolling.
+ */
+export function ProfileBar({ tab, onPick, keys }: { tab: ProfileTab; onPick: (next: ProfileTab) => void; keys: ReactNode }) {
+  const edge = useRef<HTMLSpanElement>(null)
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    const marker = edge.current
+    if (!marker || typeof IntersectionObserver === 'undefined') return
+    const bar = parseFloat(getComputedStyle(marker).getPropertyValue('--pt-top')) || 0
+    const watch = new IntersectionObserver(
+      ([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < bar + 1),
+      { rootMargin: `-${bar + 1}px 0px 0px 0px` },
+    )
+    watch.observe(marker)
+    return () => watch.disconnect()
+  }, [])
+
   return (
-    <CapsuleControl
-      className="sx-pt-switch"
-      size="small"
-      choices={switchTabs().map(value => ({ value, label: LABEL[value] }))}
-      value={tab === 'account' ? 'overview' : tab}
-      onChange={onPick}
-      ariaLabel="Profile"
-      testId="profile-tabs"
-    />
+    <>
+      <span ref={edge} className="sx-pt-edge" aria-hidden="true" />
+      <div className="sx-pt-bar" data-stuck={stuck || undefined}>
+        <CapsuleControl
+          className="sx-pt-switch"
+          choices={switchTabs().map(value => ({ value, label: LABEL[value] }))}
+          value={tab === 'account' ? 'overview' : tab}
+          onChange={next => {
+            onPick(next)
+            // With the row held under the bar, the new tab starts at its own top. Otherwise nothing moves.
+            if (stuck) edge.current?.scrollIntoView()
+          }}
+          ariaLabel="Profile"
+          testId="profile-tabs"
+        />
+        <div className="sx-pt-keys">{keys}</div>
+      </div>
+    </>
   )
 }
 
