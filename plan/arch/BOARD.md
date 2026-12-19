@@ -31,7 +31,7 @@ One data layer. Every piece of saved information has one home and one typed way 
 | 6. Agent files, hosting research | this commit | [HOSTING.md](HOSTING.md): Railway plus Neon, about $5 a month now (the owner ruled out Fly.io) |
 | 7. Second pass (N116): small answers for an AI, `read_kind` | a02487f4 | Nothing on screen |
 | 8. One home for "last opened", one diary reader | 49e7af72 | Nothing on screen. "Finished" stays in two places on purpose: which lessons, and which days ([data-second-pass.md](../blueprints/data-second-pass.md)) |
-| 9. Course files read only by the course core; unused code gone | 7f799996 | A file in the original's extension format is refused with what to fix, instead of becoming a course of empty lessons |
+| 9. Course files read only by the course core; unused code gone | 7f799996 | A file in the original's extension format is refused like any other wrong file, instead of becoming a course of empty lessons |
 | 10. Syntax's own course is one record | 622bdc7a | Added from Community, onboarding or Home, Syntax's course now gets fixes and shows as Syntax's in Accolades, as it already did when added from its own page |
 
 ## Waiting
