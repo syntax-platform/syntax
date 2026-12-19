@@ -165,7 +165,7 @@ export function CommunityBrowser({ view }: { view: CommunityPlace }) {
           art="search"
           title={truncateSearchQuote(query) ? `Nothing Matches "${truncateSearchQuote(query)}"` : 'Nothing Matches These Filters'}
           description="Try fewer words, or show everything again."
-          primaryAction={{ label: 'Show Everything', onClick: showEverything, variant: 'outline', testId: 'community-clear' }}
+          primaryAction={{ label: 'Show Everything', onClick: showEverything, testId: 'community-clear' }}
           testId="community-nothing"
         />
       ) : (

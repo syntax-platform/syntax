@@ -6,7 +6,6 @@ import { Part, Slot } from '../slots/Part'
 import { Page } from '../ui/page'
 import { useStudentState } from '../student/studentStore'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
-import { BrowseAllButton } from './BrowseAllButton'
 import { readCommunityLessons } from '../community/community'
 import { LessonSheet } from './LessonSheet'
 import { canReadSavedLessons } from './libraryData'
@@ -98,11 +97,6 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
       title="Library"
       className="sx-library"
       testId="page-library"
-      actions={
-        <Part id="library.add-button@1" model={{ onNavigate }}>
-          <BrowseAllButton onPress={browseAll} />
-        </Part>
-      }
     >
       {/* With no lessons there is nothing to search, filter or sort. */}
       {lessons.length > 0 && (
@@ -116,6 +110,9 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
             narrowings={yours.narrowings}
             onClearNarrowings={() => choose(NO_FILTERS)}
             sort={yours.bundle ? null : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
+            officialOnly={yours.filters.origin === 'syntax'}
+            onOfficialOnly={() => choose({ origin: yours.filters.origin === 'syntax' ? null : 'syntax' })}
+            onNavigate={onNavigate}
           />
         </Part>
       )}

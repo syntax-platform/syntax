@@ -96,7 +96,6 @@ export function CourseRemakePage({
           primaryAction={{
             label: 'Back to Course',
             onClick: () => onNavigate(coursePath),
-            variant: 'primary',
             testId: 'lesson-not-found-back',
           }}
           role="status"
@@ -115,7 +114,6 @@ export function CourseRemakePage({
           primaryAction={{
             label: 'Back to Course',
             onClick: () => onNavigate(coursePath),
-            variant: 'primary',
             testId: 'lesson-locked-back',
           }}
           role="status"

@@ -24,12 +24,10 @@ export function NotHerePage({
         primaryAction={{
           label: 'Go Home',
           onClick: () => onNavigate('/'),
-          variant: 'primary',
         }}
         secondaryAction={{
           label: 'Open Your Library',
           onClick: () => onNavigate('/library'),
-          variant: 'outline',
         }}
         role="status"
         testId="page-not-here"

@@ -161,10 +161,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
               onNavigate={onNavigate}
               compact={true}
             />
-            <div
-              className="sx-phone-search-slot"
-              data-search-away={route.cleanPath === '/library' || undefined}
-            >
+            <div className="sx-phone-search-slot">
               <SearchField
                 inputRef={searchRef}
                 value={searchValue}

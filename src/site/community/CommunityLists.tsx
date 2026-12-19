@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { BadgeCheck, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { OfficialMark } from '../components/OfficialMark'
 import { LessonPicture, LessonTile } from '../pixelCards/LessonTile'
 import { HUE_BASE_HEX } from '../pixelCards/palette'
 import { Sema } from '../sema/Sema'
@@ -11,15 +12,12 @@ import { useCommunity } from './communityHost'
 
 /** The ways Community draws what it holds. Everything here is a real link to that thing's own page. */
 
-export function Official() {
-  return <BadgeCheck className="sx-community-official" size={16} strokeWidth={2.2} role="img" aria-label="Official" />
-}
 
 /** A name that may wrap, with the mark kept beside its last word. */
 function MarkedName({ name, official }: { name: string; official: boolean }) {
   if (!official) return name
   const last = name.lastIndexOf(' ') + 1
-  return <>{name.slice(0, last)}<span className="sx-community-last-word">{name.slice(last)}<Official /></span></>
+  return <>{name.slice(0, last)}<span className="sx-community-last-word">{name.slice(last)}<OfficialMark /></span></>
 }
 
 export const lessonFacts = ({ course }: CommunityLesson) => [course.subject, countOf(course.totalLessons, 'Lesson')].filter(Boolean).join(' · ')
@@ -38,6 +36,7 @@ export function LessonTiles({ lessons }: { lessons: readonly CommunityLesson[] }
             lesson={course}
             line={[`by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
             corner={inLibrary.has(course.id) && <Added />}
+            official={course.author === 'Syntax'}
             href={`#${path}`}
             testId={`community-lesson-${course.id}`}
             onClick={event => pressLink(event, () => go(path))}
@@ -69,7 +68,7 @@ export function LessonRows({ lessons }: { lessons: readonly CommunityLesson[] })
               <>
                 <span className="sx-community-name">{course.name}</span>
                 <span className="sx-community-by">by {course.author}</span>
-                {course.author === 'Syntax' && <Official />}
+                {course.author === 'Syntax' && <OfficialMark />}
               </>
             }
             meta={site.quietLine}

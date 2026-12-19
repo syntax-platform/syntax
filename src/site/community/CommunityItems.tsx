@@ -7,7 +7,8 @@ import { Key } from '../ui/key'
 import { pressLink, Row, RowList, Section } from '../ui/page'
 import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
 import { ARRIVED_ON, bundleMaker, countOf, dayOf, readMakers, type CommunityLesson } from './community'
-import { Added, BundleFan, BundleGrid, LessonTiles, LessonRows, makerFacts, MakerPicture, Official, SideCard } from './CommunityLists'
+import { OfficialMark } from '../components/OfficialMark'
+import { Added, BundleFan, BundleGrid, LessonTiles, LessonRows, makerFacts, MakerPicture, SideCard } from './CommunityLists'
 import { useCommunity } from './communityHost'
 import { CommunityMissing } from './CommunityStates'
 import { ItemPage } from './ItemPage'
@@ -47,7 +48,7 @@ export function CommunityLessonPage({ id }: { id: string }) {
       trail={{ label: 'Lessons', path: paths.place('lessons') }}
       picture={<LessonPicture lesson={item.course} size="large" />}
       name={site.name}
-      badge={site.author === 'Syntax' && <Official />}
+      badge={site.author === 'Syntax' && <OfficialMark />}
       maker={maker}
       about={site.quietLine}
       facts={[site.subject, countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
@@ -146,7 +147,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
       trail={{ label: 'Bundles', path: paths.place('bundles') }}
       picture={<BundleFan bundle={bundle} />}
       name={bundle.name}
-      badge={bundle.standing === 'official' && <Official />}
+      badge={bundle.standing === 'official' && <OfficialMark />}
       maker={{ name: maker, path: paths.maker(maker) }}
       about={bundle.description}
       facts={[countOf(total, 'Lesson'), ...(bundle.standing === 'ai' ? ['Made With AI'] : [])]}
@@ -203,7 +204,7 @@ export function CommunityMakerPage({ id }: { id: string }) {
       round
       picture={<MakerPicture maker={maker} size={112} />}
       name={maker.name}
-      badge={maker.name === 'Syntax' && <Official />}
+      badge={maker.name === 'Syntax' && <OfficialMark />}
       about={maker.name === 'Syntax' ? 'The lessons that come with Syntax, made by the people who build it.' : 'Shares lessons on Community.'}
       facts={[makerFacts(maker)]}
       action={owned > 0 && <Added />}

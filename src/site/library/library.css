@@ -23,6 +23,51 @@
   margin-inline-end: auto;
 }
 
+/* Official Only: a pill like the filter beside it, filled in ink while only Syntax's lessons show. */
+.sx-library-official {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding-inline: 14px 16px;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out), color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-library-official > svg {
+  color: var(--sx-accent);
+  transition: color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-library-official[aria-pressed='true'] {
+  border-color: var(--sx-ink);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-library-official[aria-pressed='true'] > svg {
+  color: var(--sx-bg);
+}
+
+.sx-library-official:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .sx-library-official[aria-pressed='false']:hover {
+    background: var(--sx-tint-1);
+  }
+}
+
 /* New covers arrive together, quickly, so a press on a filter is seen to have worked. */
 .sx-library-shown {
   display: flex;
@@ -230,5 +275,27 @@
 
   .sx-library-search {
     flex: 1;
+  }
+
+  /* Icons only on a phone, so the search keeps room for its words. Their names are read out. */
+  .sx-library-official {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .sx-library-official-words,
+  .sx-library-tools .sx-browse-all-words,
+  .sx-library-tools .sx-browse-all-go {
+    display: none;
+  }
+
+  .sx-library-tools .sx-browse-all {
+    width: 44px;
+  }
+
+  .sx-library-tools .sx-browse-all .sx-key-face {
+    padding: 0;
+    justify-content: center;
   }
 }

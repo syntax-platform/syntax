@@ -1487,7 +1487,7 @@ button.sx-site-menu-switch-row .sx-switch::before {
   }
 }
 
-/* On the Library and Others the bar's search fades out fast, and back in on leaving. */
+/* Where the page has its own search (Community in Settings), the bar's search fades out, and back in on leaving. */
 .sx-search-field-shell {
   transition: opacity 140ms var(--sx-ease-out), visibility 0s linear 0s;
 }
@@ -1661,4 +1661,24 @@ button.sx-site-menu-switch-row .sx-switch::before {
 
 .sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-label {
   flex: 0 1 auto;
+}
+
+/* Whatever arrives in the phone's top bar on a new page (a back button, a name, the search) fades in instead
+   of appearing at once. What stays from page to page is left alone. */
+@media (max-width: 639px) {
+  .sx-phone-top-bar > * {
+    animation: sx-phone-bar-item-in 180ms var(--sx-ease-out);
+  }
+}
+
+@keyframes sx-phone-bar-item-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-phone-top-bar > * {
+    animation: none;
+  }
 }

@@ -29,7 +29,7 @@ export function Stream({ cls, coursesById, highlightLatest, onNavigate, onOpenCl
           compact
           title="No Posts Yet"
           description="What your teacher writes shows up here."
-          primaryAction={{ label: 'Open Classwork', variant: 'outline', onClick: onOpenClasswork }}
+          primaryAction={{ label: 'Open Classwork', onClick: onOpenClasswork }}
           testId="class-stream-empty"
         />
       </div>

@@ -71,6 +71,7 @@ export function LibraryItem({
         muted={course.disabled || (isOffline && course.needsConnection)}
         justAdded={justAdded}
         progress
+        official={origin === 'syntax'}
         testId="library-course-card"
         onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

@@ -246,7 +246,7 @@ export const DesktopBar = memo(function DesktopBar({
           className="sx-desk-bar-right"
           ref={rightRef}
           // The Library and Community have their own search, so the bar's search steps aside there.
-          data-search-away={route.cleanPath === '/library' || route.settingsTab === 'community' || undefined}
+          data-search-away={route.settingsTab === 'community' || undefined}
         >
           <SearchField
             inputRef={searchRef}
