@@ -395,7 +395,7 @@ export function SiteMenu({
         </div>
 
         {placement === 'phone' && leave && (
-          <>
+          <div className="sx-site-menu-leave">
             <MenuSeparator />
             <MenuItem
               icon={leave.demo ? <DoorOpen {...ICON} /> : <LogOut {...ICON} />}
@@ -407,7 +407,7 @@ export function SiteMenu({
             >
               {leave.demo ? 'Leave the Demo' : 'Sign Out'}
             </MenuItem>
-          </>
+          </div>
         )}
 
         {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
