@@ -1696,11 +1696,8 @@ Extends N113. The check stood after a lesson's name and took the name's room, so
 
 Rejected: a smaller check after the name (it still pushes a long name to a third line); dropping the check on small tiles (the owner asked for it on the official ones).
 
-## N118. Sema's face is one layout at every size (owner, 2026-12-19)
+## N118. Sema's face goes back to the engine's turning face (owner, 2026-12-19)
 
-Extends N112. The owner found Sema's small eyes empty: a small Sema had so few pixels that each eye was a dark bar. Sema's face is now one fixed layout of eyes, mouth and cheeks in whole pixels, placed whole on the head and never cut, about 24 art pixels across at every size. Moods keep the same round shining eye and act with the lids. At most one shine per eye, inside the dark, in both eyes or neither. Cheeks are a whole pair or none, and the body around a mouth is kept at its mid tone so the mouth reads on every head. [design/sema.md](design/sema.md) and [blueprints/sema-face.md](blueprints/sema-face.md) have the detail.
+A remade face (one fixed layout of eyes, mouth and cheeks stamped on the head, at about 24 art pixels at every size) was merged and shown to the owner, who judged it worse: "terrible buggy and cursed it got worse doesnt follow cursor on profile streching mouth looks werid", and asked that the work follow the original bloub library Sema is built on. Side by side on Profile the cause was plain: the stamped face no longer turned with the head toward the pointer, because the remake had deleted the engine's eye fitting and its 3D face. Sema's code is back to N112 with the one shine fix. Any change to Sema's face from here keeps the bloub way: eyes and mouth are shapes on the head's sphere, placed by the engine's gaze each frame, never a stamp.
 
-This replaces the chunky small Sema the owner preferred earlier, which had no room for a shine. A small Sema costs a little more to draw (0.59 ms a frame at 24 px, against 0.15 ms), still well under a millisecond; accepted, as the eyes are what the owner asked for.
-
-Rejected: placing each part by the 3D gaze and patching afterwards (each patch failed on some head); a hand-drawn face for each mood and size (hundreds of drawings, and nothing moves between them).
-
+Rejected: keeping the stamp and moving it with the gaze (that is a second face model beside the engine's).

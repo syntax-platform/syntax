@@ -65,9 +65,7 @@ export function cleanup(t: Int16Array, w: number, h: number, minNeighbors = 4, t
     let n = 0
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && full(x + i, y + j)) n++
     const needed = y > tipAfterY ? minNeighbors : 4
-    // A lone pixel hanging under the tail's tip is a burr, not a tip.
-    const burr = y > tipAfterY && !full(x - 1, y) && !full(x + 1, y) && !full(x, y + 1)
-    if (n < needed || burr) drop.push(y * w + x)
+    if (n < needed) drop.push(y * w + x)
   }
   for (const i of drop) t[i] = -1
   const src = t.slice()
@@ -79,25 +77,6 @@ export function cleanup(t: Int16Array, w: number, h: number, minNeighbors = 4, t
     const votes = (n: number) => near.filter(m => m === n).length
     t[i] = [...near].sort((a, b) => votes(b) - votes(a))[0]!
   }
-}
-
-/**
- * Shaves a bump off each side of a shape. A head caught between two sizes can keep two or three pixels outside a
- * long straight side; a real point (a drop's tip, a star's arm) has a short line behind it and stays.
- */
-export function shaveBumps(t: Int16Array, w: number, h: number) {
-  const shave = (lines: number, length: number, at: (line: number, k: number) => number) => {
-    const count = (line: number) => { let n = 0; for (let k = 0; k < length; k++) if (t[at(line, k)]! >= 0) n++; return n }
-    for (const step of [1, -1]) {
-      let line = step > 0 ? 0 : lines - 1
-      while (line >= 0 && line < lines && !count(line)) line += step
-      if (line + step < 0 || line + step >= lines) continue
-      const end = count(line)
-      if (end && end <= 3 && count(line + step) >= end + 4) for (let k = 0; k < length; k++) t[at(line, k)] = -1
-    }
-  }
-  shave(w, h, (x, y) => y * w + x)
-  shave(h, w, (y, x) => y * w + x)
 }
 
 /**

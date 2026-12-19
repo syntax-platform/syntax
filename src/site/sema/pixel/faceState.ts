@@ -2,7 +2,7 @@
  * Sema's face contract (E1, 2026-12-09). Read this before touching anything that moves Sema's eyes or mouth.
  *
  * 1. Every eye and mouth pixel is a pure function of one small discrete FaceState: the expression and state shown,
- *    a gaze cell, a lid position, a stretch cell (with its pull direction cell), a poke cell, the mouth springs as
+ *    a gaze cell, a blink phase, a stretch cell (with its pull direction cell), a poke cell, the mouth springs as
  *    cells, and the drawing size. The renderer keys a cache on that state: the same state always gives the same
  *    pixels, and the face cannot change at all unless the state does.
  * 2. This module is the ONE place a continuous value becomes a cell. Nothing else hands the face drawing a
@@ -69,11 +69,14 @@ export interface RigSprings {
   skew: { x: number; goal: number }
   arch: { x: number; goal: number }
   lids: { x: number; goal: number }
+  drop: { x: number; goal: number }
+  dragX: { x: number; goal: number }
+  dragY: { x: number; goal: number }
 }
 export type RigName = keyof RigSprings
 /** Cell size of each spring. The cells sit on the spring's target, so a settled face is exactly the target face. */
 const RIG_STEP: Record<RigName, number> = {
-  width: 0.02, curve: 0.015, open: 0.025, skew: 0.01, arch: 0.1, lids: 0.1,
+  width: 0.02, curve: 0.015, open: 0.025, skew: 0.01, arch: 0.1, lids: 0.1, drop: 0.02, dragX: 0.01, dragY: 0.01,
 }
 const RIG_NAMES = Object.keys(RIG_STEP) as RigName[]
 
@@ -87,9 +90,11 @@ export interface FaceInputs {
   gaze: HeadGaze
   /** Blink lid, 1 open, 0 shut. */
   lid: number
-  /** Each eye's size and tilt (they change only while an expression morphs), and how far its own lid is open. */
-  eyes: readonly { w: number; h: number; tilt?: number; open: number }[]
-  split: number
+  /**
+   * The eyes for a gaze cell and blink phase: capsule half sizes in bloub units (they change only while an expression
+   * morphs), whether each eye is shown, and the capsule's outline (a settled expression always draws the same one).
+   */
+  eyes: (gaze: HeadGaze, lid: number) => { hw: number; hh: number; shown: boolean; shape: string }[]
   pokeY: number
   stretch: number
   angle: number
@@ -102,9 +107,9 @@ export interface FaceState {
   stateId: string
   morph: number
   gaze: HeadGaze
-  /** Each eye in shares of the head's radius, its tilt in degrees, and how far its lid is open with the blink in it. */
-  eyes: { w: number; h: number; tilt: number; open: number }[]
-  split: number
+  blink: 0 | 1 | 2
+  lid: number
+  eyes: { hw: number; hh: number; shown: boolean }[]
   pokeX: number
   pokeY: number
   stretch: number
@@ -113,11 +118,11 @@ export interface FaceState {
   talk: number
 }
 
-/** A blink runs through this many lid positions each way, so the lid is seen to fall. */
-const LID_STEP = 1 / 4
-/** Cell sizes of an eye while its expression morphs: about half an art pixel, and a few degrees. */
-const EYE_STEP = { w: .04, h: .04, tilt: 4 } as const
-type EyePart = keyof typeof EYE_STEP
+export const BLINK_LIDS = [1, 0.5, 0] as const
+
+export function blinkPhase(lid: number): 0 | 1 | 2 {
+  return lid >= 0.7 ? 0 : lid <= 0.3 ? 2 : 1
+}
 
 /** Turns the live face inputs into the discrete FaceState. The only place that quantizes the face. */
 export class FaceQuantizer {
@@ -129,11 +134,10 @@ export class FaceQuantizer {
   private angleCell = new GridCell(Math.PI / 16)
   private talkCell = new GridCell(0.05)
   private morph = 0
-  private eyeCells = [0, 1].map(() => ({ w: new GridCell(EYE_STEP.w), h: new GridCell(EYE_STEP.h), tilt: new GridCell(EYE_STEP.tilt) }))
-  private lidCells = [0, 1].map(() => new GridCell(LID_STEP, .1))
-  private splitCell = new GridCell(1)
-  private lastEyes: FaceInputs['eyes'] = []
+  private eyeCells = [0, 1].map(() => ({ hw: new GridCell(1), hh: new GridCell(1) }))
+  private eyeShapes: string[] = []
   private meanCell = new GridCell(4)
+  private leastCell = new GridCell(4)
   private centreX = new GridCell(0.25)
   private centreY = new GridCell(0.25)
   private rigCells = Object.fromEntries(RIG_NAMES.map(n => [n, new GridCell(RIG_STEP[n])])) as Record<RigName, GridCell>
@@ -148,9 +152,7 @@ export class FaceQuantizer {
     // A state's morph only runs forward, so its cell (quarters) only steps forward.
     if (inp.stateId !== this.lastStateId) { this.morph = 0; this.lastStateId = inp.stateId }
     this.morph = Math.max(this.morph, Math.min(4, Math.floor(inp.morph * 4 + 1e-9)))
-    // A settled expression hands over the same eyes every frame, so they are already discrete: only a morph needs cells.
-    const settled = inp.eyes === this.lastEyes
-    this.lastEyes = inp.eyes
+    const blink = blinkPhase(inp.lid)
     const stretchIdx = this.stretchCell.next(inp.stretch - 1)
     const stretch = 1 + stretchIdx * 0.02
     const pokeY = 1 + this.poke.next(inp.pokeY - 1) * 0.04
@@ -164,15 +166,16 @@ export class FaceQuantizer {
       stateId: inp.stateId,
       morph: this.morph / 4,
       gaze,
-      eyes: inp.eyes.map((eye, i) => {
-        const cell = (part: EyePart) => {
-          const c = this.eyeCells[i]![part], v = eye[part] ?? 0
-          if (settled) { c.reset(); return v }
-          return c.next(v) * EYE_STEP[part]
-        }
-        return { w: cell('w'), h: cell('h'), tilt: cell('tilt'), open: this.lidCells[i]!.next(Math.min(inp.lid, eye.open)) * LID_STEP }
+      blink,
+      lid: BLINK_LIDS[blink],
+      // A settled expression draws one fixed capsule, so its exact size is already discrete; only while the expression
+      // morphs (the capsule changes frame to frame) does the size go through cells.
+      eyes: inp.eyes(gaze, BLINK_LIDS[blink]).map((e, i) => {
+        const cells = this.eyeCells[i]!, settled = this.eyeShapes[i] === e.shape
+        this.eyeShapes[i] = e.shape
+        if (settled) { cells.hw.reset(); cells.hh.reset() }
+        return { hw: settled ? e.hw : cells.hw.next(e.hw), hh: settled ? e.hh : cells.hh.next(e.hh), shown: e.shown }
       }),
-      split: settled ? inp.split : this.splitCell.next(inp.split),
       pokeX: 1 / Math.sqrt(pokeY),
       pokeY,
       stretch,
@@ -182,9 +185,9 @@ export class FaceQuantizer {
     }
   }
 
-  /** The head's mean radius as a cell (it changes with the head shape, never with breathing). */
-  mean(mean: number): number {
-    return this.meanCell.next(mean) * 4
+  /** The head silhouette's mean and least radius as cells (they change with the head shape, never with breathing). */
+  shape(mean: number, least: number): { mean: number; least: number } {
+    return { mean: this.meanCell.next(mean) * 4, least: Number.isFinite(least) ? this.leastCell.next(least) * 4 : mean }
   }
 
   /** Where the body's centre sits from the head's rest centre, in art pixels, as quarter-pixel cells. */
@@ -207,8 +210,8 @@ export class FaceQuantizer {
 export function faceKey(s: FaceState, rig: Record<RigName, number>, extra: string): string {
   const n = (v: number) => (Math.round(v * 1000) / 1000).toString()
   return [
-    s.key, s.stateId, n(s.morph), `g${n(s.gaze.yaw)},${n(s.gaze.pitch)},${n(s.gaze.roll)}`, 
-    s.eyes.map(e => `${n(e.w)}x${n(e.h)}/${n(e.tilt)}/${n(e.open)}`).join('&'), `w${n(s.split)}`,
+    s.key, s.stateId, n(s.morph), `g${n(s.gaze.yaw)},${n(s.gaze.pitch)},${n(s.gaze.roll)}`, `b${s.blink}`,
+    s.eyes.map(e => `${e.shown ? '' : 'x'}${n(e.hw)}x${n(e.hh)}`).join('/'),
     `p${n(s.pokeY)}`, `s${n(s.stretch)}@${n(s.angle)}`, s.dragging ? 'd' : '', `t${n(s.talk)}`,
     RIG_NAMES.map(k => n(rig[k])).join(','), extra,
   ].join('|')

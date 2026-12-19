@@ -267,7 +267,7 @@ export const STATES: StateDef[] = [
     pose: () =>
       base({
         gaze: { yaw: -5.37, pitch: 4.55, roll: 6.7 },
-        split: 22,
+        split: 16.25,
         // L'oeil ferme n'est pas l'oeil ouvert ecrase : c'est un tiret
         // horizontal PLUS LARGE que l'oeil ouvert (0.447 contre 0.236).
         eyes: [
@@ -287,8 +287,8 @@ export const STATES: StateDef[] = [
     pose: () =>
       base({
         gaze: { yaw: 6.92, pitch: -21.96, roll: 11.6 },
-        split: 23,
-        eyes: pair(0.44, 0.7)
+        split: 18.43,
+        eyes: pair(0.356, 0.875)
       })
   },
 
@@ -344,8 +344,8 @@ export const STATES: StateDef[] = [
       return base({
         // le regard part a l'oppose de la pastille
         gaze: { yaw: -21.94, pitch: -5.82, roll: -12.2 },
-        split: 23,
-        eyes: pair(0.46, 0.6),
+        split: 18.89,
+        eyes: pair(0.505, 0.498),
         notif: {
           x: Math.cos(a) * NOTIF_DIST,
           y: Math.sin(a) * NOTIF_DIST,
@@ -427,8 +427,8 @@ export const STATES: StateDef[] = [
         sil: silhouette('egg'),
         gaze: { yaw: 19.97, pitch: 26.01, roll: -17.1 },
         // les yeux se resserrent comme le corps
-        split: 20,
-        eyes: pair(0.34, 0.54)
+        split: 11.07,
+        eyes: pair(0.164, 0.385)
       })
   },
 
@@ -443,8 +443,8 @@ export const STATES: StateDef[] = [
       base({
         sil: silhouette('hexagon'),
         gaze: { yaw: 23.11, pitch: 24.42, roll: -13.3 },
-        split: 21,
-        eyes: pair(0.34, 0.54)
+        split: 13.37,
+        eyes: pair(0.177, 0.411)
       })
   },
 
@@ -461,8 +461,8 @@ export const STATES: StateDef[] = [
       return base({
         sil: spinningTriangle(0),
         gaze: { yaw: 12, pitch: -8, roll: -6 },
-        split: 21,
-        eyes: pair(0.34, 0.5),
+        split: 15,
+        eyes: pair(0.18, 0.34),
         // le bouquet balaie de la droite vers la gauche par-dessus le triangle
         arcs: SWOOSH.map((s, i) => ({
           id: `sw${i}`,
@@ -508,7 +508,7 @@ export const STATES: StateDef[] = [
           pitch: -4 + back * 32,
           roll: -13
         },
-        eyes: pair(0.34, 0.48 + back * 0.08),
+        eyes: pair(0.18, 0.34 + back * 0.07),
         // les anneaux entrent un par un sur 0.8 s
         arcs: RINGS.map((s, i) => ({
           id: `rg${i}`,

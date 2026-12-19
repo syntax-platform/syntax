@@ -73,12 +73,12 @@ export interface PixelSemaProps {
 }
 
 const R = RAYON_BOULE // 100
-/** How far a face reaches from its middle, as a share of its round frame: the widest point sits at 84% across. */
-export const FACE_FILL = 0.42
+/** How far a face reaches from its middle, as a share of its round frame: the widest point sits at 72% across. */
+const FACE_FILL = 0.36
 const VB = DEMI_VIEWBOX // 158
-/** One breath at rest, in seconds. The head floats up in whole art pixels and settles again: one pixel on one breath,
- * two on the next where Sema is big enough, so the float never reads as a loop. Only the place moves, never the drawing,
- * so the face cannot flicker with it. */
+/** One breath at rest, in seconds. The head rises by exactly one art pixel for half of it and settles for the other
+ * half, at every size: less is rounded away by the grid, more stops being calm. Only the place moves, never the
+ * drawing, so the face cannot flicker with it. */
 const BREATH_SEC = 3.6
 const TAIL_VB_TOP = -130
 const TAIL_VB_HEIGHT = 456
@@ -135,16 +135,15 @@ function detectDark(): boolean {
   return document.documentElement.getAttribute('data-theme') === 'dark'
 }
 
-/** How many art pixels wide Sema's head is, at every size. One count means one drawing: a tiny Sema is the same character. */
-const HEAD_ART = 24
-
 /**
- * The size of one art pixel, in CSS pixels, for a head this wide. It is always a whole number of the screen's own pixels,
- * so the art stays crisp; where that would leave the head too coarse for its face, the head gets finer pixels instead.
+ * CSS pixels per art pixel, from the stage height: the #103 sizes the owner
+ * prefers (chunky pixels on small Sema, 2 px minimum).
  */
-export function chooseArtPixelSize(headPx: number, dpr = 1): number {
-  const screen = headPx * dpr, px = Math.max(1, Math.round(screen / HEAD_ART))
-  return (px > 1 && screen / px < HEAD_ART * .84 ? px - 1 : px) / dpr
+export function chooseArtPixelSize(heightPx: number): number {
+  if (heightPx >= 260) return 5
+  if (heightPx >= 190) return 4
+  if (heightPx >= 135) return 3
+  return 2
 }
 
 /**
@@ -242,7 +241,7 @@ export function PixelSema({
   const scale = isFace ? (faceInnerSize * FACE_FILL) / (R * widest) : stageHeight / vbHeight
   const ox = isFace ? clampedSize * 0.5 : VB * scale
   const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
-  const artPx = chooseArtPixelSize(2 * R * scale, typeof window === 'undefined' ? 1 : Math.max(1, window.devicePixelRatio || 1))
+  const artPx = chooseArtPixelSize(stageHeight)
 
   const geomRef = useRef({ stageWidth, stageHeight, scale, ox, oy, artPx, left: 0, top: 0 })
   geomRef.current.stageWidth = stageWidth
@@ -515,8 +514,8 @@ export function PixelSema({
           lookPitch = clamp((-p.dy / 44) * 16, -18, 18)
           lookMix = 0.95
         } else if (lookAtRef.current) {
-          lookYaw = clamp(lookAtRef.current.x * 26, -26, 26)
-          lookPitch = clamp(-lookAtRef.current.y * 20, -18, 18)
+          lookYaw = clamp(lookAtRef.current.x * 34, -36, 36)
+          lookPitch = clamp(-lookAtRef.current.y * 28, -30, 30)
           lookMix = 0.92
         } else if (beh.nodPitchAmp) {
           lookYaw = 4
@@ -526,8 +525,8 @@ export function PixelSema({
           const { cx, cy } = centerCacheRef.current
           const nx = clamp((p.cursorX - cx) / 260, -1, 1)
           const ny = clamp((p.cursorY - cy) / 260, -1, 1)
-          lookYaw = nx * 22
-          lookPitch = -ny * 16
+          lookYaw = nx * 30
+          lookPitch = -ny * 24
           lookMix = 0.88
         } else if (isFaceLook) {
           lookYaw = 0
@@ -561,9 +560,7 @@ export function PixelSema({
       // its spring. Calm enough to sit beside a lesson; a face in its round frame keeps still, and nothing breathes when the
       // person asks for less motion (plan/design/sema.md, "Motion").
       if (breatheRef.current && variantRef.current === 'full' && !beh.bobAmp && !p.dragging) {
-        const breath = clock / BREATH_SEC, up = Math.sin(breath * Math.PI * 2), px = geomRef.current.artPx / geomRef.current.scale
-        const deep = Math.floor(breath) % 2 === 1 && R / px >= 10
-        extraY -= px * (up > (deep ? .6 : 1) ? 2 : up > 0 ? 1 : 0)
+        if (Math.sin(clock * Math.PI * 2 / BREATH_SEC) > 0) extraY -= geomRef.current.artPx / geomRef.current.scale
       }
       if (beh.bobAmp && beh.bobFreq) {
         extraY += Math.sin(clock * Math.PI * 2 * beh.bobFreq) * beh.bobAmp
