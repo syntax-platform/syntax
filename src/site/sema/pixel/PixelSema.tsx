@@ -75,6 +75,10 @@ const R = RAYON_BOULE // 100
 /** How far a face reaches from its middle, as a share of its round frame: the widest point sits at 72% across. */
 const FACE_FILL = 0.36
 const VB = DEMI_VIEWBOX // 158
+/** One breath at rest, in seconds, and how far it lifts the head (head units: the head's radius is 100). Only the place
+ * moves, never the drawing, so the face cannot flicker with it. */
+const BREATH_SEC = 3.6
+const BREATH_RISE = 3
 const TAIL_VB_TOP = -130
 const TAIL_VB_HEIGHT = 456
 
@@ -549,6 +553,11 @@ export function PixelSema({
 
       let extraY = 0
       let extraScaleY = 1
+      // Breathing: a whole Sema at rest rises a little and settles every few seconds, the tail following a beat later on
+      // its spring. Calm enough to sit beside a lesson; a face in its round frame keeps still (plan/design/sema.md, "Motion").
+      if (variantRef.current === 'full' && !beh.bobAmp && !p.dragging) {
+        extraY -= (Math.sin(clock * Math.PI * 2 / BREATH_SEC) * .5 + .5) * BREATH_RISE
+      }
       if (beh.bobAmp && beh.bobFreq) {
         extraY += Math.sin(clock * Math.PI * 2 * beh.bobFreq) * beh.bobAmp
       }
