@@ -1443,9 +1443,13 @@ The owner, on the one-column Home of N87's first day: "I like the old homepage b
 4. Edit Home (beside See All) lets the learner pick a card up and drop it on another to swap them, put Welcome or Your Progress away, and Reset. The layout is kept on the device (`syntax.home.layout.v1`); a layout that cannot be read starts from the default. The two small cards always share the column and the two wide ones always have a wide place, so all 16 layouts look right; until later the same day any card could take any place, and 20 of those 24 layouts cut a card's words off. Dragging is dnd-kit (`@dnd-kit/core` and `@dnd-kit/utilities`): it works by mouse, touch and keyboard and tells a screen reader what moved. A helper's research and a check of npm chose it over Atlassian's pragmatic drag and drop (keyboard and announcements left to us), framer-motion's Reorder (one list, no keyboard) and react-grid-layout and gridstack (resizing systems, more than needed).
 5. Community is not a view of the Library. The Library is your lessons, with Browse All; Community lives in Settings, with Open Full Window for the community website. N89 says how.
 
+(N95 adds resizing, at the owner's word, and moves Edit Home to the greeting.)
+
 Rejected: the one-column Home of 2026-12-19 morning (the owner preferred the Board); free placement and resizing of cards (more to get wrong, and four cards need only swaps); a wobble while editing (the owner asked for simpler).
 
 ## N89. Community is a tab of Settings, with a full window of its own (owner, 2026-12-19)
+
+(N94 replaces the full window of item 3 and the sheets of item 2 with a community site that has pages of its own.)
 
 The owner: "I don't even think we should put community page in the library ... It should be browse all, then it opens it in settings, and then you can, like, a full window, like, opens up the actual true website. And there's one embedded in settings." Earlier the same day they asked that Community keep its filters rather than lose them.
 
@@ -1458,6 +1462,8 @@ The owner: "I don't even think we should put community page in the library ... I
 Rejected: Community kept as a second view of the Library (the owner asked for it out); Community as a top tab (the owner kept two tabs, N87); an embedded frame of an outside website (there is none yet, and a frame of our own pages gains nothing).
 
 ## N90. What's New opens once after each update (2026-12-19)
+
+(N97 gives it its present look.)
 
 The owner asked for "many Atsumaru features like the changelog pop-up" (GOAL-core-app.md, step D).
 
@@ -1484,3 +1490,55 @@ Rejected: renaming saved keys (it would lose saved progress); deleting the canva
 Replaces item 4 of N91, which left two ways. Community is where lessons are found and added, from everywhere: Home, the Library, Courses' Browse Community, and Add's own line, "Looking for lessons? Browse Community". The Add screen lists tools only, and keeps adding a lesson or a tool from a file or a link, which Community has no place for. The menu row and the Courses button say what Add is: Add Tools or Files.
 
 Rejected: moving tools and files into Community (Community is lessons people share; a tool is a change to Syntax, and a file is the learner's own).
+
+## N93. Every pop-up closes with a swipe down on a phone (owner, 2026-12-19)
+
+The owner: "make sure you add somewhere like agents.md or skill that all pop ups should be swipe downs on mobile".
+
+1. On a phone every pop-up is the shared sheet: windows, menus, filter and sort lists, confirm boxes, What's New, Create. `Sheet`, `MenuPanel`, `Dialog` and `ConfirmDialog` in `src/site/ui/` already do it.
+2. The rule is in `AGENTS.md` (Check every side), `REVIEW.md` and `src/site/ui/README.md`, and `popups-swipe.test.ts` fails when a file draws a pop-up of its own.
+
+Rejected: a rule in words alone (it was forgotten three times before this).
+
+## N94. Community is a site of its own inside Syntax, and every item has a page (owner, 2026-12-19)
+
+The owner: "there should be a dedicated community page ... not just like a full screen version. It's a sublink", and, on what opens when an item is pressed, "look at Modrinth". This replaces the full window and the sheets of N89.
+
+1. `#/community` keeps Syntax's bar, with the name Syntax Community, a way back to where the learner was, and four places: Discover, Lessons, Bundles, Makers. Each has an address (`communityPath.ts`).
+2. A lesson, a bundle and a maker each have a page: picture, name, maker, one main key (Add, then Start), Copy Link, what is inside, what a learner does in it, and more like it. An address for something that is not there says so, with the way back.
+3. Settings keeps its Community tab, which is the same browser; Open Community goes to the site, and pressing an item there opens its page.
+4. The code is in `src/site/community/`, out of the Library's folder.
+
+Rejected: keeping the sheets beside the pages (two ways to see one thing); a new browser tab (it lost the way back, and a phone has no second window).
+
+## N95. Home's cards can be resized, and Edit Home is on the greeting (owner, 2026-12-19)
+
+The owner: "I should be able to resize it and it adjusts everything on the board to accommodate. And if I do move it, it shouldn't be blank spaces", "there must be a better spot for the edit button", and, on the phone's edit pill, that it looks weird.
+
+1. The Board has three lines between its cards: the column's width, the bottom row's height, and the split of the two small cards. In Edit Home each can be pulled by mouse, finger or the arrow keys; Enter or a double press puts it back. Sizes are shares of the Board, kept with the layout, so they hold in any window.
+2. Nothing is ever left blank: a line takes from one card what it gives the other, and a card put away gives its whole room to its neighbour. Each line stops where a card would be too small for its words (`LINE_LIMITS`, and the least sizes in `home.css`). The greeting and Sema grow with their card.
+3. A dragged card is lifted off the Board and the others move out of the way while it is still held. Escape puts everything back.
+4. Edit Home is a quiet pencil on the greeting, and a row in the menu. On a phone, while editing, the tab bar's place holds Reset, what to do, and Done. Phones have no lines: their cards are all as wide as the screen.
+5. One exception to N41 (animate only `transform` and `opacity`): pulling a line changes the layout while it is pulled. It follows the hand and is not an animation.
+6. `scripts/check-home-fits.mjs` opens every arrangement and every line at both its ends: 1176 views, no scrolling, no blank space, no words cut or covered.
+
+Rejected: free placement and free sizes on a fine grid (gaps and overlaps become possible, which is what the owner asked never to see); corner handles on each card (four cards, twelve handles, and each would have to move its neighbours anyway).
+
+## N96. Profile has a head, figures and a way to make it yours (owner, 2026-12-19)
+
+The owner asked for "the same profile system" as Atsumaru's, and that the tabs of Profile and Settings be centred.
+
+1. The head is on every tab: a banner with the orbit in it, the picture over its edge, the name, badges (Accolades, the subjects studied), and the keys Edit Profile and Account.
+2. Edit Profile holds a line about yourself and the banner's colour, kept on the device (`syntax.profile.v1`). The name and picture stay the account's.
+3. Overview has six figures, then Your Progress beside This Week, then the lessons finished. Statistics has the activity and its charts. No figure is said twice.
+4. The tabs of Profile and Settings are centred, always. Settings says "Settings" at the top, on a desk and on a phone.
+5. The idea of a banner, badges and figures is common to profile pages. The code, pictures and words are ours.
+
+Rejected: followers, comments and public profiles (there is no one to follow until accounts are public, and an empty count is worse than none).
+
+## N97. The menu, What's New, the Library's filters and Create's first page (owner, 2026-12-19)
+
+1. The menu is in three named groups, two rows side by side (Go To, Manage, then Appearance, Sounds and Sema). On a phone it opens on the learner's own card. The colour choice that follows the device is called Auto, as in Settings.
+2. What's New is one update at a time: its date, then short groups of points, each with a bold lead that links to the thing. See All Updates shows the older ones. This replaces the thin line and the Latest badge.
+3. The Library's progress choices (All, In Progress, Not Started, Finished) are always in view with their counts; subject and source are in one menu, and sort in another, each named for what it is set to. An empty Library shows no controls.
+4. Create's first page no longer has a field. It reverses the mockup choice of the same day: the owner had asked for the pop-up as it was.

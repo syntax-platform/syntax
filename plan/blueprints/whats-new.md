@@ -6,7 +6,7 @@ Syntax's changelog in a sheet (DECISIONS N90): opens once after an update, and f
 
 ## What the person sees
 
-A sheet titled What's New. Each entry has its date ("19 December 2026"), a title and two or three points, down a thin line; the newest has an accent line and a Latest badge. On a phone it is a bottom sheet that closes with a swipe down; on a desk a centred dialog. Escape and the close button close it everywhere. Reduced motion is the shared sheet's.
+A sheet titled What's New (DECISIONS N97). The newest update alone: its date ("19 December 2026"), then short groups ("Home", "Profile"), each a few points with a bold lead and one plain sentence. A lead that has a place to go is a link, which closes the sheet. At the foot, always in view: See All Updates, which shows the older ones and scrolls to them, and Close. On a phone it is a bottom sheet that closes with a swipe down; on a desk a centred dialog 560 wide. Reduced motion is the shared sheet's.
 
 ## Files
 

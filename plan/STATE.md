@@ -6,14 +6,14 @@ Last updated 2026-12-19. This file says where things stand now. The history is i
 
 The owner put School and classes away and asked for the core app to be refined until it is excellent: Home, the Library, Community, Profile, Settings, the Create pop-up, sign-in and onboarding. The work is on `feat/core-app` (made from `feat/v3-layout`), served on the owner's home network on port 5192.
 
-- **School is off by one switch.** `src/site/core/schoolSwitch.ts`; start the dev server or build with `VITE_SYNTAX_SCHOOL=1` to bring it back. The code is in `src/site/school/` and `src/site/v3/`, its tests turn the switch on for themselves (`src/site/__tests__/schoolOn.ts`), and saved schools and classes are never rewritten.
+- **School is off by one switch.** `src/site/core/schoolSwitch.ts`; start the dev server or build with `VITE_SYNTAX_SCHOOL=1` to bring it back. The code is in `src/site/school/` and `src/site/student/`, its tests turn the switch on for themselves (`src/site/__tests__/schoolOn.ts`), and saved schools and classes are never rewritten.
 - **Onboarding** is three screens: welcome, a few lessons, the end.
-- **Home is the Board again** (N88): Welcome, Your Progress, the lead, and Your Lessons along the bottom, fitted to the window by one unit, with Edit Home to swap or put away cards. `scripts/check-home-fits.mjs` proves it never scrolls.
-- **Community is a tab of Settings** (N89), with Open Full Window at `#/community`, opening on Featured and New. The Library shows only your lessons, with Browse All. Lessons are added only through Community; Add keeps tools and files (N92).
-- **Create's first page** asks what the lesson is about and carries it to the AI page (chosen from three mockups).
-- **Profile** shows lessons, courses and days in a row in one quiet line under the name; **Settings** General stands in two columns on a wide desk; **sign-in's** Continue is drawn as Syntax's raised key (each chosen from three mockups, reasons in the planning folder).
+- **Home is the Board again** (N88), fitted to the window, and can be arranged: drag a card to move it, pull the line between two cards to resize them, put a small one away (N95). `scripts/check-home-fits.mjs` proves it never scrolls, leaves no blank space and cuts no words, in 1176 views.
+- **Community is a site inside Syntax** (N94), at `#/community`, with Discover, Lessons, Bundles and Makers and a page for each item. Its tab in Settings (N89) shows the same browser. The Library shows only your lessons. Lessons are added only through Community; Add keeps tools and files (N92).
+- **Profile** has a banner with the orbit, badges, six figures and Edit Profile (N96). Its tabs and Settings' are centred. **Settings** says its name at the top, and General stands in two columns on a wide desk.
+- **The menu, What's New, the Library's filters and Create's first page** were redone at the owner's word (N97).
 - **What's New** (N90) opens once on Home after an update, and from the menu.
-- **Phones:** every sheet is the shared sheet and closes with a swipe down (checked by touch for Accolades, What's New, Create and the Library's filters). Tap targets are 44px, nothing runs off the side at 360 wide, and the dev feedback button sits beside the phone bar instead of over it. The Home no-scroll script now checks 360x740 too.
+- **Phones:** every pop-up is the shared sheet and closes with a swipe down, menus and confirm boxes too (N93, kept by `popups-swipe.test.ts`). Tap targets are 44px, nothing runs off the side at 360 wide, and the dev feedback button sits beside the phone bar instead of over it. The Home no-scroll script now checks 360x740 too.
 - **Onboarding and sign-in** show a wall of Syntax's own lessons beside their words (chosen from three mockups; the reason is in the planning folder, `rebuild-2026-12-18/mockup-choices.md`).
 - **The code base** (N91): `v3/` is `student/`, `settings/v3/` is `settings/tabs/`, and code nothing used is gone.
 - **Next:** the owner's look at the core app on port 5192.
