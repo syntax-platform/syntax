@@ -1,0 +1,38 @@
+# Loading: how a wait looks
+
+The owner asked for loading that is "massively, truly, hugely" better and "super smooth". This blueprint covers the start-up screen and every wait inside the website. The lesson's own wait (`pages/CourseLoading.tsx`, Sema and Skip Animation) is not changed.
+
+## What a person sees
+
+- **Starting Syntax.** Before any script runs, the bar and the shape of the page that is coming: Home's Board (greeting, Your Progress, the lesson to continue, Your Lessons), the Library (title, Browse All, search and the two menus, a row of large lesson buttons, a row of small ones), or Profile (cover, picture, the switch with Edit Profile and Account, the six numbers, two boxes). A newcomer sees the Welcome's shape, any other page the bar alone. Each shape is drawn at the real page's sizes, so the page arrives where its shape was.
+- **When the page is ready,** the shape fades away above it in 220ms. Nothing jumps.
+- **A page that loads its own file** (Profile, Settings, the rest) waits in its shape too: Profile in Profile's, Library in the Library's, any other a title and rows.
+- **A smaller wait** (Home's lead, search results, the AI connections) is one block in the size of what is coming.
+- **Every wait** shows nothing for its first 120ms, so a quick one never flickers; then it fades up 6px into place, and one soft light sweeps across it every 1.6 seconds.
+
+## The parts
+
+| Part | Where | Does |
+|---|---|---|
+| The start-up screen | `index.html` | Its own small stylesheet and markup, chosen by `data-boot-route` from the address before the first paint. Fixed above `#root`. |
+| `leaveBoot()` | `src/site/core/boot.ts` | After the first commit, waits one frame, fades the start-up screen, removes it by a timer (a background tab never runs the transition). Once only; reduced motion removes it at once. |
+| `LoadingBlock` | `src/site/ui/loading/` | One block with its own sweep, paused off screen. |
+| `PageSkeleton` | `src/site/ui/loading/` | A whole page's shape (`library`, `profile`, `page`), one sweep across all of it. |
+| `lazyPage(name, load, wait)` | `src/site/lazyPage.ts` | `wait` is a shape, or for the lesson its own component told whether the page is pending. Default `page`. |
+
+## Rules
+
+- Only `transform` and `opacity` move (N41). The sweep is one layer per shape, not one per block. A block off screen stops.
+- Reduced motion: the shape stays, nothing moves, the start-up screen goes at once.
+- Light and dark from the same tokens as the page (`--sx-tint-1`, the tile lip `--sx-skel-edge`, the sweep `--sx-shine`).
+- The start-up screen cannot read the site's stylesheet, so its sizes are written twice: once in `index.html`, once in the pages. When Home, the Library or Profile changes its layout, change its shape in `index.html` and in `loading.css` in the same pull request.
+
+## Rejected
+
+- A spinner or a logo: it says "wait" but not what is coming, and the page then jumps.
+- The old opacity pulse on every block: every block blinking at once reads as a flicker, and the shapes no longer matched the pages.
+- Removing the start-up screen when the transition ends: a tab in the background never ends it, so the screen would stay.
+
+## Checked by
+
+`ui-kit.test.tsx` (LoadingBlock roles), `course-loading.test.tsx` (the lesson's own wait), screenshots of each shape beside its page at 1440x900 and 390x844, light and dark, and a timing probe of the hand-off.

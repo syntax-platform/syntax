@@ -8,6 +8,7 @@ import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 import { logWarn } from './site/core/log'
+import { leaveBoot } from './site/core/boot'
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
@@ -45,6 +46,8 @@ const loadMotionFeatures = () =>
     )
 
 function SyntaxRoot() {
+  // The first commit has the real page: the start-up screen can go.
+  React.useEffect(leaveBoot, [])
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
@@ -62,10 +65,13 @@ function SyntaxRoot() {
 // slices and yields to the browser between them, instead of one long task
 // that blocks input while Home is built. The boot screen in index.html stays
 // up until the finished tree commits in one piece, so nothing half-built is
-// ever shown.
+// ever shown; then it fades away above it (core/boot.ts).
 const root = createRoot(document.getElementById('root')!)
 if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.hash === '#/dev/reports') {
-  void import('./site/core/dev/reports/Reports').then(({ Reports }) => root.render(<Reports />))
+  void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
+    root.render(<Reports />)
+    leaveBoot()
+  })
 } else {
   if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev') void import('./site/core/dev/reports/record').then(m => m.record())
   startTransition(() => {

@@ -10,8 +10,8 @@ Where a learner finds lessons and bundles to add (DECISIONS N89, N94, N99). Comm
 - **An item's page.** The picture, the name, its maker, what it is about, its facts, one main key (Add, then Start, Continue or Open Again) and Copy Link. Under it what is inside; beside it what a learner does there, the bundles it is in, and more like it. A maker's page lists their lessons and bundles. Nothing at an address: "not here", with See Community.
 - **The bar** (left out when there is nothing to look through: failed or empty). A search field that filters as you type (Escape clears it), Made By ("Anyone", or one maker) and Sort (Name, Newest First, Most Lessons, Fewest Lessons). Sort is kept on the device; the rest lasts as long as the page.
 - **The chips.** Everything, then each subject, each with how many things it holds. One chip is on at a time, drawn in ink. On a phone they slide sideways in one row and are 44px tall.
-- **Featured and New.** While nothing is searched or chosen, the page opens on Featured (two wide cards: cover, name, what it is about, its facts) and New (lesson buttons with the day each arrived). Both are chosen by hand in `communityShelves.ts`; an id there that no longer exists is left out.
-- **The lists.** Bundles as covers, then Lessons to Add and In Your Library as lesson buttons ([lesson-tile.md](lesson-tile.md)): the picture, the name, "by" its maker and its subject, and Added on the picture when it is in the Library. New shows the day each arrived in place of the maker. A lesson or a bundle opens its page.
+- **Featured.** While nothing is searched or chosen, Discover opens on Featured (two wide cards: cover, name, what it is about, its facts), chosen by hand in `communityShelves.ts`; an id there that no longer exists is left out. The day each lesson arrived is kept there too, for Newest First and the item's page.
+- **The lists.** Bundles as covers (on a phone, on Discover, a row you swipe along), then All Lessons: every lesson once, as lesson buttons ([lesson-tile.md](lesson-tile.md)): the picture, the name, "by" its maker and its subject, and Added on the picture when it is in the Library. Inside Syntax, All Lessons has a switch, All, To Add and Added, each with its count, so what you have is one press away (the website cannot see the Library, so it has none). Makers are their own place, not on Discover. A lesson or a bundle opens its page.
 - **Nothing matches.** One message, "Nothing Matches ...", and Show Everything, which clears the search and the filters.
 - **Offline.** The lessons come with Syntax, so they can still be added, and the note under the lists says so.
 - **In Settings.** A line saying what Community is and Open Community, above the browser.
@@ -30,7 +30,7 @@ All in `src/site/community/` but the last two.
 | `CommunityLists.tsx` | Featured cards, lesson rows, bundles, makers and the marks on them. |
 | `ItemPage.tsx`, `CommunityItems.tsx` | The shape every item's page shares, and the lesson, bundle and maker that fill it. |
 | `useLibraryHost.ts` | The host inside Syntax: reads Community once, adds lessons and bundles to the Library, starts a lesson. The website's host is `src/communitySite/useWebsiteHost.ts`. |
-| `community.ts`, `communityShelves.ts`, `bundles.ts` | What is there, how it is arranged, what is Featured and New, and the bundles. |
+| `community.ts`, `communityShelves.ts`, `bundles.ts` | What is there, how it is arranged, what is Featured and when each arrived, and the bundles. |
 | `settings/tabs/CommunitySection.tsx` | The tab in Settings. |
 | `frame/routeState.ts`, `SiteApp.tsx` | `/settings/community/...` opens the tab; an old `/community...` address goes there too. |
 

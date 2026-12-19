@@ -5,7 +5,8 @@
   --pt-top: var(--sx-bar-height);
 }
 
-/* The tabs stay under the site bar. Once held there, a hairline under them fades in. */
+/* One row: the switch on the left, Edit Profile and Account on the right. It stays under the site bar; once held
+   there, a hairline under it fades in. */
 .sx-pt-edge {
   display: block;
   height: 0;
@@ -16,8 +17,9 @@
   top: var(--pt-top);
   z-index: 4;
   display: flex;
-  /* Centred, as on Settings (owner, twice). */
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
   margin-block: -8px;
   padding-block: 8px;
   background: var(--sx-bg);
@@ -33,6 +35,14 @@
 }
 .sx-pt-bar[data-stuck]::after {
   opacity: 1;
+}
+.sx-pt-keys {
+  display: flex;
+  flex: none;
+  gap: var(--sx-space-2);
+}
+.sx-pt-keys .sx-key-face {
+  gap: 7px;
 }
 
 /* A new tab slides in 18 px from the side of the tab it replaces. */
@@ -241,9 +251,6 @@
 }
 
 @media (max-width: 639px) {
-  .sx-profile-page {
-    --pt-top: var(--sx-phone-bar-height);
-  }
   .sx-pt-stack,
   .sx-pt-overview,
   .sx-pt-account {
@@ -254,21 +261,32 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  /* The tabs share the width of the screen equally. */
-  .sx-pt-bar .sx-capsule {
-    width: 100%;
+  .sx-profile-page {
+    --pt-top: var(--sx-phone-bar-height);
   }
-  .sx-pt-bar .sx-capsule-scroll {
+  /* The switch takes the room the two keys leave; the keys show only their signs, 44 square. */
+  .sx-pt-switch {
+    flex: 1;
+    min-width: 0;
+  }
+  .sx-pt-key-word {
+    display: none;
+  }
+  .sx-pt-keys .sx-key {
+    width: 44px;
+  }
+  .sx-pt-keys .sx-key-face {
+    padding: 0;
+    justify-content: center;
+  }
+  .sx-pt-switch .sx-capsule-scroll {
     flex: 1;
   }
-  .sx-pt-bar .sx-capsule-track {
+  .sx-pt-switch .sx-capsule-track {
     min-inline-size: 100%;
   }
-  .sx-pt-bar .sx-capsule-item {
+  .sx-pt-switch .sx-capsule-item {
     flex: 1 1 auto;
-    padding: 0 8px;
-    block-size: 40px;
-    font-size: var(--sx-text-meta);
   }
   .sx-pt-panel .sx-island-header {
     min-height: 0;

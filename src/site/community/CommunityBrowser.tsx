@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { CapsuleControl } from '../ui/tabs'
 import { ArrowUpDown, UserRound } from 'lucide-react'
 import { logDebug } from '../core/log'
 import { truncateSearchQuote } from '../library/libraryModel'
@@ -24,6 +25,9 @@ import './community.css'
 
 const EVERYONE = 'everyone'
 
+/** Which lessons to show where the Library can be seen: all of them, only those to add, or only those added. */
+type Have = 'all' | 'to-add' | 'added'
+
 const SEARCH_WORDS: Record<CommunityPlace, string> = {
   discover: 'Search Community',
   lessons: 'Search Lessons',
@@ -33,10 +37,12 @@ const SEARCH_WORDS: Record<CommunityPlace, string> = {
 
 /**
  * Community's lists: search as you type, a row of subjects, who made it, and an order. Discover opens on what is
- * featured and new; Lessons, Bundles and Makers are each a full list.
+ * featured and the bundles, then every lesson once, each saying whether it is in your Library. Lessons, Bundles and
+ * Makers are each a full list.
  */
 export function CommunityBrowser({ view }: { view: CommunityPlace }) {
-  const { lessons, failed, inLibrary } = useCommunity()
+  const { lessons, failed, inLibrary, start } = useCommunity()
+  const [have, setHave] = useState<Have>('all')
   const isOffline = useOffline()
   const [query, setQuery] = useState('')
   const [choice, setChoice] = useState<CommunityChoice>({ subject: null, maker: null })
@@ -57,7 +63,7 @@ export function CommunityBrowser({ view }: { view: CommunityPlace }) {
   const shows = {
     lessons: view === 'discover' || view === 'lessons',
     bundles: view === 'discover' || view === 'bundles',
-    makers: view === 'makers' || (view === 'discover' && !narrowed),
+    makers: view === 'makers',
   }
   const words = query.trim().toLowerCase()
   const shownMakers = makers.filter(maker => maker.name.toLowerCase().includes(words))
@@ -169,29 +175,47 @@ export function CommunityBrowser({ view }: { view: CommunityPlace }) {
               <FeaturedCards lessons={arranged.featured} />
             </Section>
           )}
-          {view === 'discover' && arranged.newest.length > 0 && (
-            <Section title="New" testId="library-community-new">
-              <LessonTiles lessons={arranged.newest.map(item => item.lesson)} showArrived />
-            </Section>
-          )}
           {shows.bundles && arranged.bundles.length > 0 && (
             <Section title="Bundles" hideTitle={view === 'bundles'} testId="library-community-bundles">
-              <BundleGrid bundles={arranged.bundles} />
+              <BundleGrid bundles={arranged.bundles} row={view === 'discover'} />
             </Section>
           )}
           {shows.makers && shownMakers.length > 0 && (
-            <Section title="Makers" hideTitle={view === 'makers'} testId="community-makers">
+            <Section title="Makers" hideTitle testId="community-makers">
               <MakerCards makers={shownMakers} />
             </Section>
           )}
-          {shows.lessons && arranged.newToYou.length > 0 && (
-            <Section title="Lessons to Add" testId="library-community-lessons">
-              <LessonTiles lessons={arranged.newToYou} />
-            </Section>
-          )}
-          {shows.lessons && arranged.alreadyHere.length > 0 && (
-            <Section title="In Your Library" testId="library-community-added">
-              <LessonTiles lessons={arranged.alreadyHere} />
+          {shows.lessons && arranged.shown.length > 0 && (
+            <Section
+              title="All Lessons"
+              hideTitle={view === 'lessons' && !start}
+              testId="library-community-lessons"
+              control={
+                // Only where the Library can be seen; the website cannot see it.
+                start && (
+                  <CapsuleControl
+                    size="small"
+                    className="sx-community-have"
+                    ariaLabel="Show"
+                    testId="community-have"
+                    value={have}
+                    onChange={setHave}
+                    choices={[
+                      { value: 'all', label: 'All', count: arranged.shown.length },
+                      { value: 'to-add', label: 'To Add', count: arranged.newToYou.length },
+                      { value: 'added', label: 'Added', count: arranged.alreadyHere.length },
+                    ]}
+                  />
+                )
+              }
+            >
+              {(have === 'added' ? arranged.alreadyHere : have === 'to-add' ? arranged.newToYou : arranged.shown).length > 0 ? (
+                <LessonTiles lessons={have === 'added' ? arranged.alreadyHere : have === 'to-add' ? arranged.newToYou : arranged.shown} />
+              ) : (
+                <p className="sx-community-none" data-testid="community-have-none">
+                  {have === 'added' ? 'None of these are in your Library yet.' : 'You have added every one of these.'}
+                </p>
+              )}
             </Section>
           )}
           <p className="sx-library-note" data-testid="library-community-note">

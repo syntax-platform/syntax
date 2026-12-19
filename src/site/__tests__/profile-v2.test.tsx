@@ -68,8 +68,10 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     expect(banner.getAttribute('data-banner')).toBe('blue')
     expect(page.querySelector('.sx-notched-island')).toBeNull()
     expect(head.textContent).not.toContain('Sign Out')
-    expect(head.contains(screen.getByTestId('profile-edit'))).toBe(true)
-    expect(head.contains(screen.getByTestId('profile-open-account'))).toBe(true)
+    // Edit Profile and Account share one row with the tabs, under the head (N102).
+    const bar = screen.getByTestId('profile-tabs').closest('.sx-pt-bar')!
+    expect(bar.contains(screen.getByTestId('profile-edit'))).toBe(true)
+    expect(bar.contains(screen.getByTestId('profile-open-account'))).toBe(true)
     expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('420')
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()

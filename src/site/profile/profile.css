@@ -49,7 +49,7 @@
 
 .sx-profile-who {
   display: grid;
-  grid-template-columns: var(--picture) minmax(0, 1fr) auto;
+  grid-template-columns: var(--picture) minmax(0, 1fr);
   gap: 0 20px;
   align-items: start;
   padding-inline: 24px;
@@ -78,11 +78,7 @@
   gap: 4px 14px;
 }
 
-.sx-profile-keys {
-  display: flex;
-  gap: var(--sx-space-2);
-  padding-top: 16px;
-}
+
 
 .sx-profile-badges {
   display: flex;
@@ -175,13 +171,7 @@ button.sx-profile-badge:focus-visible {
     padding-top: 10px;
   }
 
-  .sx-profile-keys {
-    grid-column: 1 / -1;
-  }
 
-  .sx-profile-keys > * {
-    flex: 1;
-  }
 
   /* 44 tall to the thumb, 32 to the eye. */
   button.sx-profile-badge::before {

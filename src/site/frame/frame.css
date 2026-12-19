@@ -873,14 +873,6 @@
   animation: sx-page-fade-in var(--sx-dur-page) var(--sx-ease-out) backwards;
 }
 
-/* Reserved lazy route loading region (C52) */
-.sx-page-loading {
-  min-height: 48vh;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-6);
-}
-
 /* Shared page title row */
 .sx-page-header {
   display: flex;
