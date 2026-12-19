@@ -192,12 +192,17 @@
   .sx-home-lead-object.sx-pixels {
     position: relative;
     inset: auto;
+    flex: 1 1 120px;
     width: 100%;
     height: 120px;
+    min-height: 120px;
     margin: 12px 0 4px;
   }
 
+  /* The floor sits on the card's bottom edge; any height the card is given beyond its words goes to the picture. */
   .sx-home-lead-words {
+    flex: none;
+    margin-top: auto;
     width: 100%;
     padding: 12px 18px 16px;
     background: var(--ground-floor);
