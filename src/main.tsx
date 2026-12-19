@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
 import './site/core/theme/tokens.css'
-import { SiteApp } from './site/SiteApp'
+import { SiteApp, startPageFile } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
@@ -66,6 +66,9 @@ function SyntaxRoot() {
 // that blocks input while Home is built. The boot screen in index.html stays
 // up until the finished tree commits in one piece, so nothing half-built is
 // ever shown; the page then settles in (core/arrival.ts).
+/** The longest the start-up screen waits for the start page's own file before the site starts without it. */
+const START_PAGE_WAIT_MS = 2500
+
 const root = createRoot(document.getElementById('root')!)
 if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.hash === '#/dev/reports') {
   void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
@@ -74,11 +77,21 @@ if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.hash === '#/dev/re
   })
 } else {
   if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev') void import('./site/core/dev/reports/record').then(m => m.record())
-  startTransition(() => {
-    root.render(
-      <React.StrictMode>
-        <SyntaxRoot />
-      </React.StrictMode>,
-    )
-  })
+  const start = () =>
+    startTransition(() => {
+      root.render(
+        <React.StrictMode>
+          <SyntaxRoot />
+        </React.StrictMode>,
+      )
+    })
+  // A visit that starts on a page with a file of its own (Profile, Settings, a lesson) fetches that file now. When the
+  // start-up screen already stands for the page, it waits for the file, at most START_PAGE_WAIT_MS, so the page takes
+  // its place in one step (plan/blueprints/performance.md).
+  const startPage = startPageFile(location.hash)
+  if (startPage?.hold) {
+    void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)
+  } else {
+    start()
+  }
 }

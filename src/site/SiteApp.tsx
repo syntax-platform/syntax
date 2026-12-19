@@ -123,6 +123,20 @@ function pagesToPreload() {
     : [ProfilePage, CourseRemakePage, SettingsPage, AddPage]
 }
 
+/**
+ * The page a visit starts on, when it lives in a file of its own. main.tsx starts that file at once, beside the
+ * site's own, instead of after the whole site has started. `hold` says the start-up screen may stay up until the file
+ * is in, so the page replaces it directly rather than through a second outline; the lesson keeps its own wait.
+ * plan/blueprints/performance.md
+ */
+export function startPageFile(hash: string): { load: Promise<void>; hold: boolean } | null {
+  const path = hash.replace(/^#/, '').split('?')[0] || '/'
+  if (path === '/profile') return { load: ProfilePage.preload(), hold: true }
+  if (path === '/add' || path === '/settings' || path.startsWith('/settings/')) return { load: SettingsPage.preload(), hold: true }
+  if (path.startsWith('/course/')) return { load: CourseRemakePage.preload(), hold: false }
+  return null
+}
+
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
 const MemoProfilePage = memo(ProfilePage)
