@@ -22,9 +22,8 @@ import type { ProfileMenuModel } from './ProfileMenu'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { useTabIntent } from './tabIntent'
-import { useOpenLesson, useOpenLessonSync } from './openLesson'
+import { useLessonTab } from './lessonTab'
 import { useAccountMode } from '../account/accountState'
-import '../components/capsule/capsule.css'
 import './frame.css'
 
 interface SitePageErrorBoundaryProps {
@@ -183,8 +182,7 @@ export function SiteFrame({
   const [phoneFocusSignal, setPhoneFocusSignal] = useState(0)
 
   const hideFrame = route.area === 'lesson' || isFullscreenLesson
-  useOpenLessonSync(route, courseOrigin)
-  const openLesson = useOpenLesson()
+  const lesson = useLessonTab(route, courseOrigin)
   const isDemo = useAccountMode() === 'demo'
 
   // Online / offline status strip with structured logging
@@ -289,6 +287,7 @@ export function SiteFrame({
     <PhoneBottomBar
       key="phone-bottom-bar"
       route={route}
+      lesson={lesson}
       settingsOrigin={settingsOrigin}
       hidden={keyboardOpen || hideFrame}
       onNavigate={onNavigate}
@@ -327,7 +326,6 @@ export function SiteFrame({
     <>
     <div
       className="sx-site-root"
-      data-lesson-bubble={openLesson ? 'true' : undefined}
       data-testid="site-frame"
       data-dev-tools={shouldLoadAgentation(channel) ? 'true' : undefined}
     >
@@ -347,7 +345,7 @@ export function SiteFrame({
 
       <DesktopBar
         route={route}
-        courseOrigin={courseOrigin}
+        lesson={lesson}
         searchRef={deskSearchRef}
         searchValue={searchValue}
         onSearchChange={onSearchChange}

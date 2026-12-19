@@ -67,36 +67,22 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('F4 item 1: Desktop tab nav sliding pill stays inside the active tab after leaving a course', () => {
-  it('uses the measured capsule pill and snaps cleanly onto Library when the course tab unmounts', () => {
+describe('F4 item 1: the pill is inside the active tab, also after leaving a course', () => {
+  it('moves from Library to the course and back, and the course tab goes by itself', () => {
     const loc = memoryLocation({ path: '/library', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    const nav = within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
+    const pillTab = () => within(nav).getByTestId('active-tab-pill').closest('[data-tab]')!.getAttribute('data-tab')
+    expect(pillTab()).toBe('library')
 
-    const deskBar = screen.getByTestId('desktop-bar')
-    const nav = within(deskBar).getByRole('navigation', { name: 'Main' })
-    const pillBefore = within(nav).getByTestId('active-tab-pill')
-    expect(pillBefore.getAttribute('data-place')).toBe('measured')
-
-    // Open a course from Library -> transient course tab mounts
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
     expect(screen.getByTestId('page-course')).toBeTruthy()
-    expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
+    expect(pillTab()).toBe('course')
 
-    // Return to Library via the nav tab: the lesson bubble stays (AGREED.md R10) and the pill moves onto Library
-    const libraryTab = nav.querySelector<HTMLElement>('[data-nav-tab="library"]')!
-    fireEvent.click(libraryTab)
+    act(() => loc.navigate('/library'))
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
-    expect(libraryTab.getAttribute('data-active')).toBe('true')
-
-    const pillAfter = within(nav).getByTestId('active-tab-pill')
-    expect(pillAfter.getAttribute('data-place')).toBe('measured')
-    expect(pillAfter.style.transform).toBe('translateX(0px)')
-
-    // Its × closes it; the pill stays on Library
-    fireEvent.click(within(nav).getByTestId('course-tab-close'))
-    expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(libraryTab.getAttribute('data-active')).toBe('true')
+    expect(nav.querySelector('[data-tab="course"]')).toBeNull()
+    expect(pillTab()).toBe('library')
   })
 })
 

@@ -7,14 +7,15 @@ import type { SyntaxChannel } from '../core/channel'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
-import { profileTabOf, type CourseOrigin, type RouteState } from './routeState'
+import { profileTabOf, type RouteState } from './routeState'
+import type { LessonTab } from './lessonTab'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateOpenButton } from '../create/CreateOpenButton'
 import { SUB_SITE_NAMES, SubSiteDeskNav, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
-import { DesktopMainNav, isHiddenDesktopBar } from './DesktopMainNav'
+import { DesktopMainNav } from './DesktopMainNav'
 import { usePhone } from '../ui/useMedia'
 import { usePageVisible } from './pageVisibility'
 import { useInView } from '../home/HomeSema'
@@ -26,7 +27,7 @@ import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/setting
 
 export interface DesktopBarProps {
   route: RouteState
-  courseOrigin?: CourseOrigin
+  lesson?: LessonTab | null
   searchRef: RefObject<HTMLInputElement | null>
   searchValue: string
   onSearchChange: (next: string) => void
@@ -125,7 +126,7 @@ function useSearchCovers(inner: RefObject<HTMLElement | null>, left: RefObject<H
 
 export const DesktopBar = memo(function DesktopBar({
   route,
-  courseOrigin,
+  lesson = null,
   searchRef,
   searchValue,
   onSearchChange,
@@ -240,6 +241,7 @@ export const DesktopBar = memo(function DesktopBar({
                 <DesktopMainNav
                   key="desk-main-nav"
                   route={route}
+                  lesson={lesson}
                   pendingPath={pendingPath}
                   onTabClick={handleTabClick}
                   reducedMotion={reducedMotion}
