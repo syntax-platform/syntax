@@ -266,6 +266,18 @@
     font-size: 16px;
   }
 
+  /* Only the icon on a phone, so the search keeps room for its words; the button's name says Filter. */
+  .sx-library-filter > span:not(.sx-library-filter-count) {
+    display: none;
+  }
+
+  .sx-library-filter {
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
   /* Only the arrows on a phone: the sort's name is in its menu and its label. */
   .sx-library-sort .sx-filter-trigger-label,
   .sx-library-sort .sx-filter-chev {

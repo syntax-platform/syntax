@@ -115,7 +115,7 @@ const ROW = `${CONTAINER} > [class*="controlsContent___"]`
 const TOOLBAR_STYLE = `
 @media (max-width: 768px) {
   :host([${LIFT_ATTR}]) [data-agentation-toolbar]:not([style*="top"]) {
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 :host([${STATES_ON_ATTR}]) [data-agentation-toolbar] {
@@ -235,7 +235,7 @@ function ensureArrows(shadow: ShadowRoot, container: HTMLElement, row: HTMLEleme
 }
 
 /**
- * Keeps the toolbar's look in step with the page: lifted above the phone bottom bar, wide
+ * Keeps the toolbar's look in step with the page: beside the phone bottom bar, in the room it leaves, wide
  * enough for States, and scrolling sideways with arrows when the screen is too narrow.
  */
 export function fitToolbar(shadow: ShadowRoot, options: { lift: boolean; states: boolean }): void {
