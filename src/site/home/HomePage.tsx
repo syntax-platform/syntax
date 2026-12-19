@@ -17,7 +17,7 @@ import { HomeInvite } from './HomeInvite'
 import { HomeMore } from './HomeMore'
 import { HomeSwitch } from './HomeSwitch'
 import { HomeStart } from './HomeStart'
-import { LessonPicker } from './LessonPicker'
+import { LessonPicker, PickLessons } from './LessonPicker'
 import { isCourseInProgress } from './homeData'
 import { useHome, type HomeStateFixture } from './useHome'
 import { useOpenLesson } from './useOpenLesson'
@@ -69,6 +69,12 @@ export function HomePage({
     [home.installed, signedIn, firstName, home.offline, status, onNavigate],
   )
 
+  const addLessons = (ids: string[]) => {
+    const missed = ids.filter(id => !installOfficialCourseById(id))
+    logInfo('home', 'home.lessons_picked', `Added ${ids.length - missed.length} lessons from Home.`, { courseIds: ids })
+    if (missed.length > 0) logWarn('home', 'home.lessons_not_added', 'Some lessons could not be added.', { courseIds: missed })
+  }
+
   const known = signedIn && firstName
   const greeting = plan.firstVisit
     ? known ? `Welcome, ${firstName}` : 'Welcome to Syntax'
@@ -92,6 +98,9 @@ export function HomePage({
           testId="home-state-load-error"
         />
       )
+    }
+    if (status === 'empty' && !schoolIsOn()) {
+      return <PickLessons lessons={home.lessonsToAdd} onAdd={addLessons} onBrowseAll={() => onNavigate('/library')} />
     }
     if (status === 'empty') {
       return (
@@ -122,8 +131,11 @@ export function HomePage({
   return (
     <div data-testid="page-home" data-account={accountMode ?? (signedIn ? 'signed-in' : 'signed-out')} data-state={status}>
       <Page
-        className="sx-home"
-        width={status === 'empty' ? 'read' : 'full'}
+        // Home is one screen: with lessons it fills the window and never scrolls (DECISIONS N87).
+        className={
+          status === 'ready' && plan.lead ? 'sx-home is-fit' : status === 'empty' && !schoolIsOn() ? 'sx-home is-fit is-pick' : 'sx-home'
+        }
+        width={status === 'empty' && schoolIsOn() ? 'read' : 'full'}
         title={
           <Part id="home.welcome@1" model={model}>
             <span className="sx-home-greeting" data-testid="home-greeting">
@@ -132,7 +144,14 @@ export function HomePage({
             </span>
           </Part>
         }
-        lead={home.note ?? (plan.firstVisit && school ? school.name : undefined)}
+        lead={
+          home.note ??
+          (status === 'empty' && !schoolIsOn()
+            ? 'Pick a few lessons to start. They wait for you here.'
+            : plan.firstVisit && school
+              ? school.name
+              : undefined)
+        }
         actions={
           going && plan.courses.length > 0 ? (
             <HomeSwitch
@@ -198,10 +217,8 @@ export function HomePage({
           onNavigate('/add')
         }}
         onAdd={ids => {
-          const missed = ids.filter(id => !installOfficialCourseById(id))
           setSheet(null)
-          logInfo('home', 'home.lessons_picked', `Added ${ids.length - missed.length} lessons from Home.`, { courseIds: ids })
-          if (missed.length > 0) logWarn('home', 'home.lessons_not_added', 'Some lessons could not be added.', { courseIds: missed })
+          addLessons(ids)
         }}
       />
     </div>

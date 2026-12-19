@@ -410,9 +410,16 @@
 
 /* Your other lessons, one row under the lead -------------------------------- */
 
+.sx-home-more {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .sx-home-more-head {
   display: flex;
-  align-items: baseline;
+  flex: none;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: var(--sx-space-3);
 }
@@ -437,15 +444,20 @@
 
 .sx-home-more-row {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sx-space-4);
+  min-height: 0;
 }
 
 .sx-home-more-item {
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--sx-space-2);
+  min-height: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--sx-radius-md);
   background: none;
   color: var(--sx-ink);
   font: inherit;
@@ -453,29 +465,181 @@
   cursor: pointer;
 }
 
+/* The cover takes the height the window leaves it, never more. */
+.sx-home-more-item .sx-lib-cover {
+  height: 100%;
+  min-height: 72px;
+  aspect-ratio: auto;
+}
+
+@media (hover: hover) {
+  .sx-home-more-item:hover .sx-lib-cover {
+    transform: translateY(-2px);
+  }
+}
+
 .sx-home-more-item:focus-visible,
 .sx-home-more-all:focus-visible {
   outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .sx-home-more-name {
+  overflow: hidden;
   font-size: 15px;
   font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-/* On a phone the row slides sideways instead of shrinking the covers. */
+/* Home is one screen and never scrolls (DECISIONS N87). The lead takes a little more than half of what the window
+   leaves under the greeting, your other lessons the rest. */
+.sx-site-main.sx-site-main-home {
+  --home-top: var(--sx-space-8);
+  --home-bottom: var(--sx-space-8);
+  padding-bottom: var(--home-bottom);
+}
+
+.sx-site-root[data-dev-tools='true'] .sx-site-main.sx-site-main-home {
+  /* The feedback button floats at the bottom right; the covers end above it. */
+  --home-bottom: 72px;
+}
+
+.sx-page.sx-home.is-fit {
+  height: calc(100dvh - var(--sx-bar-height) - var(--home-top, 32px) - var(--home-bottom, 32px));
+  min-height: 420px;
+  grid-template-rows: auto minmax(0, 1.5fr) minmax(0, 1fr);
+  row-gap: var(--sx-space-6);
+}
+
+.sx-page.sx-home.is-fit .sx-home-first {
+  min-height: 0;
+}
+
+.sx-page.sx-home.is-fit .sx-home-lead {
+  flex: 1;
+  min-height: 0;
+}
+
+.sx-page.sx-home.is-fit .sx-home-rest {
+  min-height: 0;
+}
+
+.sx-page.sx-home.is-fit .sx-home-more {
+  flex: 1;
+}
+
+/* A new account picks its first lessons right on Home: six covers in two rows, sized to the window. */
+.sx-page.sx-home.is-pick {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.sx-home.is-pick .sx-home-pick-host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sx-home.is-pick .sx-home-pick {
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-space-4) var(--sx-space-6);
+  min-height: 0;
+}
+
+.sx-home.is-pick .sx-home-pick > .sx-card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.sx-home.is-pick .sx-home-pick .sx-lib-cover {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.sx-home.is-pick .sx-home-pick-foot {
+  flex: none;
+  margin-top: var(--sx-space-4);
+}
+
 @media (max-width: 639px) {
+  .sx-home.is-pick .sx-home-pick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sx-space-3);
+  }
+
+  /* Four on a phone, so they stay big enough to see; Browse All Lessons has the rest. */
+  .sx-home.is-pick .sx-home-pick > .sx-card:nth-child(n + 5) {
+    display: none;
+  }
+
+  .sx-home.is-pick .sx-home-pick .sx-card-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-site-main.sx-site-main-home,
+  .sx-site-root[data-dev-tools='true'] .sx-site-main.sx-site-main-home {
+    --home-top: var(--sx-space-6);
+    --home-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sx-page.sx-home.is-fit {
+    height: calc(100dvh - var(--sx-phone-bar-height) - var(--home-top) - var(--home-bottom));
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .sx-page.sx-home.is-pick {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sx-page.sx-home .sx-page-name {
+    font-size: 22px;
+    white-space: nowrap;
+  }
+
+  .sx-home-greeting {
+    gap: var(--sx-space-2);
+  }
+
+  /* On a phone the course picker shows its picture only, so the greeting keeps one line. */
+  .sx-home-switch {
+    padding-right: 4px;
+  }
+
+  .sx-home-switch > svg {
+    display: none;
+  }
+
+  /* On a phone the row slides sideways, and the next cover peeks in to say so. */
   .sx-home-more-row {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: 42%;
+    grid-auto-columns: 44%;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+    margin-inline: calc(var(--sx-gutter) * -1);
+    padding-inline: var(--sx-gutter);
+    scroll-padding-inline: var(--sx-gutter);
+  }
+
+  .sx-home-more-row::-webkit-scrollbar {
+    display: none;
   }
 
   .sx-home-more-item {
     scroll-snap-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-home-more-item .sx-lib-cover {
+    transition: none;
   }
 }
