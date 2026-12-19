@@ -56,6 +56,12 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
     () => arrangeYours({ lessons, filters, query, order, now: Date.now(), onChoose: choose }),
     [lessons, filters, query, order, choose],
   )
+  // The covers fade in when a filter changes them. The first ones arrive with the page instead: a fade kept for them
+  // would play again as the page's arrival ends (plan/blueprints/performance.md).
+  const shownKey = JSON.stringify(yours.filters)
+  const [firstShownKey] = useState(shownKey)
+  const [filtered, setFiltered] = useState(false)
+  if (!filtered && shownKey !== firstShownKey) setFiltered(true)
   const browseAll = () => onNavigate('/settings/community')
   const clearFilters = () => choose(NO_FILTERS)
   const clearAll = () => {
@@ -140,7 +146,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           id="library.grid@1"
           model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
         >
-          <div key={JSON.stringify(yours.filters)} className="sx-library-shown">
+          <div key={shownKey} className="sx-library-shown" data-filtered={filtered || undefined}>
             <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
           </div>
         </Part>
