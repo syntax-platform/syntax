@@ -117,6 +117,10 @@ const TOOLBAR_STYLE = `
   :host([${LIFT_ATTR}]) [data-agentation-toolbar]:not([style*="top"]) {
     bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
   }
+  /* Under a phone sheet (300), never over its key; still over the phone bar (220). */
+  :host([${LIFT_ATTR}]) [data-agentation-toolbar] {
+    z-index: 290 !important;
+  }
 }
 :host([${STATES_ON_ATTR}]) [data-agentation-toolbar] {
   width: min(calc(337px + var(--sx-extra, 0px)), calc(100vw - 40px)) !important;
