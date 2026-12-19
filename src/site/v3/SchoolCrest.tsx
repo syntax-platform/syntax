@@ -4,7 +4,7 @@ import type { DemoSchool } from './demoData'
 
 /**
  * Shared school shield crest with monogram.
- * Study Academy wears a crisp deep-cobalt shield with an SA monogram and inner ridge;
+ * The Study Academy wears a crisp deep-cobalt shield with an SA monogram and inner ridge;
  * other schools wear the same clean shield silhouette in their own colour.
  * Scales cleanly from 15px in the tab bar up to 96px in onboarding.
  */

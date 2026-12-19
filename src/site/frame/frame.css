@@ -218,20 +218,13 @@
 }
 
 .sx-desk-bar-left > *,
-.sx-desk-nav-stage > .sx-capsule,
-.sx-desk-settings-group > * {
+.sx-desk-nav-stage > .sx-capsule {
   flex-shrink: 0;
 }
 
-/* Short of room, the settings tabs give it up first (they scroll), and only then the mark: a flex item gives up room
-   in proportion to its weight, so the tabs' weight is far larger. */
+/* Short of room, the mark gives it up. */
 .sx-desk-bar-left > .sx-mark {
   flex-shrink: 1;
-}
-
-.sx-desk-nav-stage:has(> .sx-desk-settings-group) {
-  flex-shrink: 1000;
-  min-width: 0;
 }
 
 .sx-desk-nav-stage {
@@ -259,16 +252,6 @@
 
 /* Narrower windows say things shorter. Only the window's width decides, never
    what is in the bar, so opening or leaving a course changes nothing else. */
-@media (max-width: 1080px) {
-  .sx-back-bubble-label {
-    display: none;
-  }
-
-  .sx-back-bubble.sx-back-bubble {
-    padding-inline: var(--sx-space-3);
-  }
-}
-
 @media (max-width: 830px) {
   .sx-desk-bar :is(.sx-desk-bar-inner, .sx-desk-bar-left) {
     gap: var(--sx-space-3);
@@ -301,17 +284,6 @@
   }
 }
 
-.sx-desk-settings-group > .sx-settings-tabs {
-  flex-shrink: 1;
-}
-
-.sx-desk-settings-group {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  min-width: 0;
-}
-
 .sx-desk-bar-right {
   display: flex;
   align-items: center;
@@ -335,69 +307,6 @@
   gap: 10px;
 }
 
-.sx-tab-school-icon {
-  display: inline-flex;
-  align-items: center;
-  margin-right: 6px;
-}
-
-/* Glides in 1:1 GPU lockstep with the main capsule's expanding/retracting pop-out tab. */
-.sx-installed-follower {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  transition: transform var(--tab-move);
-  will-change: transform;
-}
-
-/* When Installed is active alone (no attached lesson bubble), render as one clean raised pill
-   instead of a small pill trapped inside a second border ring. When a lesson opens from
-   Installed, the outer tray opens smoothly behind it. */
-.sx-installed-capsule[data-solo-active='true'] .sx-main-capsule-edge,
-.sx-installed-capsule[data-solo-active='true'] .sx-main-capsule-cap {
-  background-color: var(--sx-pill-bg);
-  border-color: var(--sx-control-border-hover, var(--sx-border));
-}
-
-.sx-installed-capsule[data-solo-active='true'] {
-  box-shadow: var(--sx-shadow-pill);
-}
-
-.sx-installed-capsule[data-solo-active='true'] .sx-capsule-pill {
-  opacity: 0;
-}
-
-.sx-installed-capsule[data-has-tray='true'] .sx-installed-tab[data-behind='true'] {
-  color: var(--sx-ink-muted);
-  opacity: 0.74;
-  padding-right: 12px;
-}
-
-.sx-installed-capsule[data-has-tray='true'] .sx-installed-tab[data-behind='true']::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 9px;
-  bottom: 9px;
-  width: 1px;
-  background: var(--sx-border);
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-@media (hover: hover) {
-  .sx-installed-capsule:not([data-solo-active='true']):not([data-has-tray='true']):hover .sx-main-capsule-edge,
-  .sx-installed-capsule:not([data-solo-active='true']):not([data-has-tray='true']):hover .sx-main-capsule-cap {
-    background-color: var(--sx-tint-2, var(--sx-tint-1));
-    border-color: var(--sx-control-border-hover, var(--sx-border));
-  }
-
-  .sx-installed-capsule[data-has-tray='true'] .sx-installed-tab[data-behind='true']:hover {
-    color: var(--sx-ink);
-    opacity: 1;
-  }
-}
-
 .sx-main-pill-fade {
   animation: sx-pill-in 150ms var(--sx-ease-out) backwards;
 }
@@ -412,7 +321,7 @@
 }
 
 .sx-capsule.sx-main-capsule {
-  /* The outline, the pill, the words, and the Installed follower move on one clock so they never part. */
+  /* The outline, the pill and the words move on one clock so they never part. */
   padding: 4px;
   border: 0;
   background: transparent;
@@ -484,7 +393,7 @@
 }
 
 .sx-tab-course-link[aria-current='page'] {
-  /* Colour only: a heavier word would change the bubble's width, and the Installed pill beside it would jump. */
+  /* Colour only: a heavier word would change the bubble's width, and the capsule would jump. */
   color: var(--sx-ink);
 }
 
@@ -564,7 +473,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-desk-nav-stage,
-  .sx-installed-follower,
   .sx-main-capsule-edge,
   .sx-main-capsule-cap,
   .sx-main-capsule .sx-capsule-pill,
@@ -585,38 +493,6 @@
 }
 
 
-/* Settings back button. Owner, 2026-12-09: the thick squircle looked worse;
-   it wears the same flat look as the bar's capsule. */
-.sx-back-bubble.sx-back-bubble {
-  max-width: 18ch;
-  height: 40px;
-  padding-inline: var(--sx-space-3) var(--sx-space-4);
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-tint-1);
-  box-shadow: none;
-  transform: none;
-}
-
-@media (hover: hover) {
-  .sx-back-bubble.sx-back-bubble:hover {
-    background-color: var(--sx-tint-2, var(--sx-tint-1));
-    border-color: var(--sx-control-border-hover, var(--sx-border));
-  }
-}
-
-.sx-back-bubble.sx-back-bubble::before,
-.sx-back-bubble.sx-back-bubble::after {
-  display: none;
-}
-
-.sx-back-bubble-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The menu and the signed-out link share one outline. */
 .sx-profile-control {
   position: relative;
   display: flex;
@@ -1034,20 +910,6 @@
     white-space: nowrap;
   }
 
-  .sx-phone-settings-dock {
-    display: flex;
-    justify-content: center;
-    padding: 0 var(--sx-gutter);
-  }
-
-  .sx-phone-settings-dock .sx-settings-tabs {
-    width: min(100%, 420px);
-  }
-
-  .sx-phone-settings-dock .sx-capsule-item {
-    flex: 1 0 auto;
-  }
-
   .sx-phone-bottom-dock {
     display: block;
     position: fixed;
@@ -1087,7 +949,7 @@
     min-width: 0;
     padding: 4px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--sx-tab-count, 2), minmax(0, 1fr));
     border-radius: var(--sx-radius-lg);
     border: 1px solid var(--sx-float-border);
     /* No backdrop blur: the bar is 92% opaque, so the blur was barely
@@ -1096,42 +958,6 @@
     background-color: var(--sx-float-bg);
     box-shadow: var(--sx-shadow-float);
     pointer-events: auto;
-  }
-
-  .sx-phone-others-bubble {
-    /* Above the bottom fade, like the tab bar beside it. */
-    position: relative;
-    z-index: 1;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 54px;
-    padding: 0 14px;
-    border-radius: var(--sx-radius-lg);
-    border: 2px solid var(--sx-tile-line);
-    background-color: var(--sx-tile-face);
-    color: var(--sx-ink);
-    font-size: var(--sx-text-meta);
-    font-weight: 650;
-    text-decoration: none;
-    box-shadow: 0 3px 0 var(--sx-tile-side), var(--sx-shadow-float);
-    pointer-events: auto;
-    transition:
-      transform 140ms var(--sx-ease-out),
-      background-color 140ms ease,
-      color 140ms ease;
-  }
-
-  .sx-phone-others-bubble[data-active='true'] {
-    background-color: var(--sx-key-face);
-    border-color: var(--sx-key-face);
-    color: var(--sx-key-ink);
-    box-shadow: 0 3px 0 var(--sx-key-side);
-  }
-
-  .sx-phone-others-bubble:active {
-    transform: translateY(3px);
   }
 
   .sx-phone-tab {
@@ -1158,7 +984,7 @@
     top: 4px;
     bottom: 4px;
     left: 4px;
-    width: calc((100% - 8px) / 3);
+    width: calc((100% - 8px) / var(--sx-tab-count, 2));
     border-radius: calc(var(--sx-radius-lg) - 4px);
     background-color: var(--sx-tint-1);
     box-shadow: var(--sx-shadow-pill);
@@ -1207,9 +1033,12 @@
     line-height: 1.15;
     max-width: 100%;
     text-align: center;
-    white-space: nowrap;
+    /* A school's whole name may take two lines; nothing is cut short. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
 
   /* "Its word is stronger" (map 5), but not bold: semibold is for titles (rule 5). */
@@ -1261,28 +1090,6 @@
 @media (min-width: 769px) {
   .sx-site-root[data-dev-tools='true'] .sx-site-main:not(.sx-site-main-course):not(.sx-site-main-lesson) {
     padding-bottom: var(--sx-main-bottom, 88px);
-  }
-}
-
-/* Installed split-pane view: lock the outer frame to one viewport height on desktop
-   so the page itself never scrolls and the left/right columns scroll independently. */
-@media (min-width: 768px) {
-  .sx-site-main:has(.sx-keepalive-pane:not([hidden]) .sx-v3-lib.is-split),
-  .sx-site-root[data-dev-tools='true'] .sx-site-main:has(.sx-keepalive-pane:not([hidden]) .sx-v3-lib.is-split) {
-    display: flex;
-    flex-direction: column;
-    height: calc(100dvh - var(--sx-bar-height));
-    padding-top: var(--sx-space-5);
-    padding-bottom: 0;
-    overflow: hidden;
-  }
-
-  .sx-keepalive-pane:not([hidden]):has(.sx-v3-lib.is-split) {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
   }
 }
 
@@ -1697,22 +1504,6 @@
 }
 
 @media (max-width: 639px) {
-  /* The bar never scrolls: as many equal tabs as it holds, Installed apart after an 8 px gap. */
-  .sx-phone-bottom-bar {
-    grid-template-columns: repeat(var(--sx-tab-count, 3), minmax(0, 1fr));
-  }
-
-  .sx-phone-tab-pill {
-    width: calc((100% - 8px) / var(--sx-tab-count, 3));
-  }
-
-  /* A school's name is never cut. */
-  .sx-phone-tab-label[data-full] {
-    overflow: visible;
-    text-overflow: clip;
-    max-width: none;
-  }
-
   .sx-phone-bottom-row {
     position: relative;
   }

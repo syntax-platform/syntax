@@ -1,0 +1,222 @@
+import { useId, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
+import './page.css'
+
+/*
+ * The one shape every screen of the website has (plan/blueprints/page-layout.md): a title, a wide main
+ * column, and beside it one quiet side column that helps you find things. Each screen fills the shape in;
+ * none of them sets its own widths.
+ */
+
+export interface PageProps {
+  /** The page's name, its one h1. */
+  title: ReactNode
+  /** One short line under the title. */
+  lead?: ReactNode
+  /** The page's one or two actions, at the right end of the title's row. */
+  actions?: ReactNode
+  /** The side column. It stays in view while the main column scrolls. */
+  side?: ReactNode
+  /** What the side column is, for a screen reader: "Filters", "Your Classes". */
+  sideLabel?: string
+  sideAt?: 'left' | 'right'
+  /** Where the side column goes when there is no room beside the main one. */
+  sideWhenNarrow?: 'above' | 'below' | 'hidden'
+  /** 'read' is one calm column for text and forms. */
+  width?: 'full' | 'read'
+  className?: string
+  testId?: string
+  children: ReactNode
+}
+
+export function Page({
+  title,
+  lead,
+  actions,
+  side,
+  sideLabel,
+  sideAt = 'left',
+  sideWhenNarrow = 'below',
+  width = 'full',
+  className,
+  testId,
+  children,
+}: PageProps) {
+  return (
+    <div
+      className={className ? `sx-page ${className}` : 'sx-page'}
+      data-width={width}
+      data-side={side ? sideAt : undefined}
+      data-side-narrow={side ? sideWhenNarrow : undefined}
+      data-testid={testId}
+    >
+      <header className="sx-page-head">
+        <div className="sx-page-head-words">
+          <h1 className="sx-page-name">{title}</h1>
+          {lead && <p className="sx-page-lead">{lead}</p>}
+        </div>
+        {actions && <div className="sx-page-actions">{actions}</div>}
+      </header>
+      {side && (
+        <aside className="sx-page-side" aria-label={sideLabel}>
+          {side}
+        </aside>
+      )}
+      <div className="sx-page-main">{children}</div>
+    </div>
+  )
+}
+
+/** A plain press is ours; one with a modifier key is the browser's, such as open in a new tab. */
+function press(event: MouseEvent, onPress: (() => void) | undefined) {
+  if (!onPress || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  onPress()
+}
+
+export interface SectionProps {
+  title: string
+  /** Makes the heading a link to the full list, with a chevron after it. */
+  href?: string
+  onOpen?: () => void
+  /** One small control at the right end of the heading's row, such as a sort menu. */
+  control?: ReactNode
+  /** 'small' is for the side column. */
+  size?: 'normal' | 'small'
+  className?: string
+  testId?: string
+  children: ReactNode
+}
+
+/** A heading and what belongs under it. */
+export function Section({ title, href, onOpen, control, size = 'normal', className, testId, children }: SectionProps) {
+  const id = useId()
+  return (
+    <section
+      className={className ? `sx-section ${className}` : 'sx-section'}
+      data-size={size}
+      aria-labelledby={id}
+      data-testid={testId}
+    >
+      <div className="sx-section-head">
+        <h2 className="sx-section-title" id={id}>
+          {href ? (
+            <a href={href} className="sx-section-link" onClick={event => press(event, onOpen)}>
+              {title}
+              <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+            </a>
+          ) : (
+            title
+          )}
+        </h2>
+        {control}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** Covers in even columns: as many as fit, never fewer than two. Its children are `CourseCard`s. */
+export function CoverGrid({ className, ...rest }: ComponentPropsWithoutRef<'div'>) {
+  return <div className={className ? `sx-cover-grid ${className}` : 'sx-cover-grid'} {...rest} />
+}
+
+/** Flat rows with a hairline between them. Its children are `Row`s. */
+export function RowList({ className, ...rest }: ComponentPropsWithoutRef<'ul'>) {
+  return <ul className={className ? `sx-rows ${className}` : 'sx-rows'} {...rest} />
+}
+
+export interface RowProps {
+  /** A picture, crest or icon, at most 48 pixels. */
+  icon?: ReactNode
+  title: ReactNode
+  /** One quiet line under the title. */
+  meta?: ReactNode
+  /** What sits at the right end: a date, a count, a switch or a small button. */
+  end?: ReactNode
+  /** With an address or an action, the title's whole row is pressable. */
+  href?: string
+  onPress?: () => void
+  current?: boolean
+  testId?: string
+}
+
+export function Row({ icon, title, meta, end, href, onPress, current, testId }: RowProps) {
+  const words = (
+    <>
+      <span className="sx-row-title">{title}</span>
+      {meta && <span className="sx-row-meta">{meta}</span>}
+    </>
+  )
+  return (
+    <li className="sx-row" data-pressable={href || onPress ? 'true' : undefined} data-current={current || undefined} data-testid={testId}>
+      {icon && <span className="sx-row-icon">{icon}</span>}
+      {href ? (
+        <a className="sx-row-words" href={href} aria-current={current ? 'page' : undefined} onClick={event => press(event, onPress)}>
+          {words}
+        </a>
+      ) : onPress ? (
+        <button type="button" className="sx-row-words" aria-current={current ? 'true' : undefined} onClick={onPress}>
+          {words}
+        </button>
+      ) : (
+        <span className="sx-row-words">{words}</span>
+      )}
+      {end && <span className="sx-row-end">{end}</span>}
+    </li>
+  )
+}
+
+export interface SideItem {
+  key: string
+  label: string
+  icon?: ReactNode
+  /** A small number at the right end. */
+  count?: number
+  /** With an address the item is a link to a page; without one it is a choice on this page. */
+  href?: string
+}
+
+export interface SideNavProps {
+  label: string
+  /** Shown above the items when the side column holds more than one group. */
+  heading?: string
+  items: readonly SideItem[]
+  active: string | null
+  onPick: (key: string) => void
+  testId?: string
+}
+
+/** Places or choices down the side column. With no room for a column they become one row you can swipe. */
+export function SideNav({ label, heading, items, active, onPick, testId }: SideNavProps) {
+  return (
+    <nav className="sx-side-nav" aria-label={label} data-testid={testId}>
+      {heading && <p className="sx-side-heading">{heading}</p>}
+      <ul className="sx-side-items">
+        {items.map(item => {
+          const on = item.key === active
+          const inside = (
+            <>
+              {item.icon && <span className="sx-side-icon" aria-hidden="true">{item.icon}</span>}
+              <span className="sx-side-label">{item.label}</span>
+              {item.count !== undefined && <span className="sx-side-count">{item.count}</span>}
+            </>
+          )
+          return (
+            <li key={item.key}>
+              {item.href ? (
+                <a className="sx-side-item" href={item.href} aria-current={on ? 'page' : undefined} onClick={event => press(event, () => onPick(item.key))}>
+                  {inside}
+                </a>
+              ) : (
+                <button type="button" className="sx-side-item" aria-pressed={on} onClick={() => onPick(item.key)}>
+                  {inside}
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}

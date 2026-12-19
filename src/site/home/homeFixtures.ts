@@ -8,15 +8,12 @@ import {
 import { coverOfDoc } from '../courses/fromDoc'
 import { realCourses } from '../courses/realCourses'
 import { buildTryNextCandidates, readInstalledHomeCourses, type HomeCourseItem } from './homeData'
-import type { HomeStateFixture } from './HomePage'
+import type { HomeStateFixture } from './useHome'
 
-export { FIXED_PREVIEW_TODAY, buildSampleActivityRecords }
+export { FIXED_PREVIEW_TODAY }
 
 export const SAMPLE_ACTIVITY_RECORDS: LessonFinishRecord[] =
   buildSampleActivityRecords(FIXED_PREVIEW_TODAY)
-
-/** The day after FIXED_PREVIEW_TODAY, for the "today not yet" days tile. */
-export const STREAK_NOT_YET_TODAY = '2026-12-08'
 
 /** A Home card for one of Syntax's own courses, at a made up place in it. */
 function homeItem(
@@ -70,8 +67,6 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
         tryNext: SAMPLE_TRY_NEXT_COURSES,
         todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: SAMPLE_ACTIVITY_RECORDS,
-        activityState: 'ready',
       }
     case 'demo-library': {
       const library = readInstalledHomeCourses(getSampleLibraryCourses())
@@ -82,52 +77,8 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         courses: library,
         tryNext: buildTryNextCandidates(installedIds, getSampleAvailableCourses()),
         todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: SAMPLE_ACTIVITY_RECORDS,
-        activityState: 'ready',
       }
     }
-    case 'streak-not-yet': {
-      // The day after the sample records' last day: a run is going (yesterday
-      // and before) and today is not counted yet.
-      const library = readInstalledHomeCourses(getSampleLibraryCourses())
-      const installedIds = new Set(library.map(c => c.id))
-      return {
-        firstName: 'Ada',
-        signedIn: true,
-        courses: library,
-        tryNext: buildTryNextCandidates(installedIds, getSampleAvailableCourses()),
-        todayKey: STREAK_NOT_YET_TODAY,
-        activityRecords: SAMPLE_ACTIVITY_RECORDS,
-        activityState: 'ready',
-      }
-    }
-    case 'stats-empty':
-      return {
-        firstName: 'Ada',
-        signedIn: true,
-        courses: SAMPLE_COURSES_THREE_IN_PROGRESS.map(c => ({
-          ...c,
-          completedLessons: 0,
-          hasOpenedLesson: c.id === SAMPLE_COURSES_THREE_IN_PROGRESS[0]!.id,
-          nextLessonNumber: 1,
-        })),
-        tryNext: SAMPLE_TRY_NEXT_COURSES,
-        todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: [],
-        activityState: 'empty',
-        statsState: 'empty',
-      }
-    case 'stats-error':
-      return {
-        firstName: 'Ada',
-        signedIn: true,
-        courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-        tryNext: SAMPLE_TRY_NEXT_COURSES,
-        todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: SAMPLE_ACTIVITY_RECORDS,
-        activityState: 'ready',
-        statsState: 'error',
-      }
     case 'single-course':
       return {
         firstName: 'Ada',
@@ -135,8 +86,6 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         courses: SAMPLE_COURSES_THREE_IN_PROGRESS.slice(0, 1),
         tryNext: SAMPLE_TRY_NEXT_COURSES,
         todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: SAMPLE_ACTIVITY_RECORDS,
-        activityState: 'ready',
       }
     case 'two-courses':
       return {
@@ -145,31 +94,6 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         courses: SAMPLE_COURSES_THREE_IN_PROGRESS.slice(0, 2),
         tryNext: [],
         todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: SAMPLE_ACTIVITY_RECORDS,
-        activityState: 'ready',
-      }
-    case 'activity-empty':
-      return {
-        firstName: 'Ada',
-        signedIn: true,
-        courses: SAMPLE_COURSES_THREE_IN_PROGRESS.slice(0, 1).map(c => ({
-          ...homeItem(c.id, 0, { lastOpenedAt: c.lastOpenedAt, installedAt: c.installedAt, inLibrary: true }),
-          hasOpenedLesson: true,
-        })),
-        tryNext: SAMPLE_TRY_NEXT_COURSES,
-        todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: [],
-        activityState: 'empty',
-      }
-    case 'activity-error':
-      return {
-        firstName: 'Ada',
-        signedIn: true,
-        courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-        tryNext: SAMPLE_TRY_NEXT_COURSES,
-        todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: [],
-        activityState: 'error',
       }
     case 'nothing-to-continue':
       return {
@@ -181,8 +105,6 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         })),
         tryNext: SAMPLE_TRY_NEXT_COURSES,
         todayKey: FIXED_PREVIEW_TODAY,
-        activityRecords: SAMPLE_ACTIVITY_RECORDS,
-        activityState: 'ready',
       }
     case 'loading':
       return {

@@ -28,7 +28,8 @@ p.sx-page-prompt { display: block; }
 .sx-page-choose { display: flex; flex-direction: column; gap: 28px; }
 .sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .sx-page-choices[data-pair] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sx-page-choices:not([data-pair]) .sx-page-choice { padding-inline: 18px; text-align: left; }
+.sx-page-choices:not([data-pair]) .sx-page-choice { display: flex; align-items: center; gap: 14px; padding-inline: 18px; text-align: left; }
+.sx-page-choice-words { flex: 1; min-width: 0; }
 .sx-page-figure { width: 100%; max-width: 440px; margin-inline: auto; }
 .sx-page-picture { display: block; width: 100%; height: auto; border-radius: 14px; }
 

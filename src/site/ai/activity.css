@@ -1,0 +1,226 @@
+/* The activity button, and the list of jobs it opens (a panel on a desk, a sheet on a phone). */
+.sx-ai-activity {
+  position: relative;
+  display: flex;
+}
+
+.sx-ai-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: var(--sx-z-popover);
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  max-height: min(620px, calc(100dvh - 96px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sx-space-4) var(--sx-space-4) var(--sx-space-2);
+  border: 1px solid var(--sx-float-border);
+  border-radius: var(--sx-radius-lg);
+  background: var(--sx-bg);
+  box-shadow: var(--sx-shadow-float);
+  color: var(--sx-ink);
+  outline: none;
+  --sx-overlay-y: -4px;
+  --sx-overlay-scale: 1;
+  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
+}
+
+.sx-ai-panel[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
+}
+
+.sx-ai-panel-title {
+  margin: 0 0 var(--sx-space-2);
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+}
+
+.sx-ai-jobs,
+.sx-ai-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-ai-job + .sx-ai-job {
+  box-shadow: inset 0 1px 0 var(--sx-border);
+}
+
+.sx-ai-job-head,
+.sx-ai-step,
+.sx-ai-manage,
+.sx-ai-text-btn {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sx-ai-job-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--sx-space-2) 0;
+}
+
+.sx-ai-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-ai-title {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-ai-meta {
+  overflow: hidden;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-ai-chevron {
+  flex: none;
+  color: var(--sx-ink-subtle);
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-ai-job-head[aria-expanded='true'] .sx-ai-chevron {
+  transform: rotate(180deg);
+}
+
+/* Everything in a job lines up under the AI's name. */
+.sx-ai-job-body {
+  padding: 0 0 var(--sx-space-3) 48px;
+}
+
+.sx-ai-now {
+  margin: 0 0 var(--sx-space-1);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-accent);
+}
+
+.sx-ai-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 0;
+}
+
+.sx-ai-step::before,
+.sx-ai-manage::before {
+  position: absolute;
+  inset: 0 calc(var(--sx-space-2) * -1);
+  border-radius: var(--sx-radius-sm);
+  content: '';
+}
+
+@media (hover: hover) {
+  :is(.sx-ai-step, .sx-ai-manage):hover::before {
+    background: color-mix(in srgb, var(--sx-ink) 5%, transparent);
+  }
+
+  .sx-ai-text-btn:hover {
+    color: var(--sx-ink);
+  }
+}
+
+.sx-ai-step-words {
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.sx-ai-job-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-4);
+  margin-top: var(--sx-space-1);
+}
+
+.sx-ai-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-ai-note,
+.sx-ai-empty {
+  margin: 0;
+  padding: var(--sx-space-2) 0 var(--sx-space-4);
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-ai-note {
+  padding-bottom: var(--sx-space-2);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-ai-manage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  box-shadow: inset 0 1px 0 var(--sx-border);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+:is(.sx-ai-job-head, .sx-ai-step, .sx-ai-manage, .sx-ai-text-btn):focus-visible {
+  border-radius: var(--sx-radius-sm);
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .sx-ai-step {
+    min-height: 52px;
+    justify-content: center;
+  }
+
+  .sx-ai-text-btn {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-ai-chevron {
+    transition: none;
+  }
+}
+
+/* On a phone the button sits at the right, before the profile button where there is one. */
+.sx-phone-top-bar > .sx-ai-activity {
+  margin-left: auto;
+}
+
+.sx-phone-top-bar > .sx-profile-btn {
+  order: 1;
+}

@@ -1,0 +1,110 @@
+/* Add a Class and Edit a Class. */
+
+.sx-class-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+}
+
+.sx-class-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-2);
+}
+
+.sx-class-label {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+}
+
+.sx-class-code:not(:placeholder-shown) {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sx-class-help {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-class-help:empty {
+  display: none;
+}
+
+.sx-class-from {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-class-back {
+  align-self: flex-start;
+}
+
+.sx-class-welcome {
+  display: grid;
+  place-items: center;
+  padding-block: var(--sx-space-4);
+}
+
+.sx-pick-row .sx-row-words:disabled {
+  cursor: default;
+}
+
+.sx-pick-mark {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid var(--sx-control-border);
+  border-radius: 8px;
+  color: var(--sx-bg);
+  pointer-events: none;
+}
+
+.sx-pick-mark[data-kind='radio'] {
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-pick-mark[data-on] {
+  border-color: var(--sx-ink);
+  background-color: var(--sx-ink);
+}
+
+.sx-pick-row:not([data-pressable]) .sx-pick-mark {
+  opacity: 0.4;
+}
+
+.sx-class-grades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sx-space-2);
+}
+
+.sx-class-grade-pick {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-class-grade-pick[aria-checked='true'] {
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-class-grade-pick:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}

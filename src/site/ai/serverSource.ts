@@ -1,0 +1,185 @@
+// The real feed: connections and jobs from Syntax's course server, and its live rooms.
+import { getSiteAccount } from '../account'
+import { logInfo, logWarn } from '../core/log'
+import { readInstalledExtensions, removeSiteExtension } from '../courses/deviceStore'
+import { syncCoursesWithServer } from '../courses/serverCourses'
+import { buildJobs, RECENT_MS, type CourseLog } from './jobs'
+import { openLiveRoom, type LiveRoom } from './liveRoom'
+import type { Activity, AiConnection, AiJob, AiSource, PersonHere, Result, UndoOutcome } from './types'
+import { callServer, type RoomMessage, type WireChange, type WireCourse, type WireOutline, type WirePerson, type WireRun } from './wire'
+
+/** How often to look for new work: quickly while an AI works, slowly otherwise. */
+const BUSY_LOOK_MS = 15_000
+const QUIET_LOOK_MS = 90_000
+/** The newest courses an AI touched today. More would only be a longer list nobody reads. */
+const MOST_COURSES = 8
+const MOST_ROOMS = 3
+/** Enough of a course's history to cover a long job. */
+const HISTORY = 120
+
+export function createServerSource(): AiSource {
+  const logs = new Map<string, CourseLog>()
+  const rooms = new Map<string, LiveRoom>()
+  const people = new Map<string, Map<string, PersonHere>>()
+  const down = new Set<string>()
+  const undone = new Set<string>()
+  let connected = 0
+  let tell: ((activity: Activity) => void) | null = null
+  let timer = 0
+
+  const jobsNow = () => buildJobs([...logs.values()], getSiteAccount()?.uid ?? null, undone, Date.now())
+
+  function publish() {
+    const here: Activity['people'] = {}
+    for (const [id, list] of people) here[id] = [...list.values()]
+    tell?.({ jobs: jobsNow(), people: here, live: down.size === 0 })
+  }
+
+  async function look() {
+    window.clearTimeout(timer)
+    const listed = await callServer<{ courses: WireCourse[] }>('GET', '/api/courses')
+    if (!tell) return
+    if (listed.ok) {
+      const recent = listed.value.courses.filter(course => Date.now() - course.updatedAt < RECENT_MS).slice(0, MOST_COURSES)
+      const working = new Set(jobsNow().filter(job => job.state === 'working').flatMap(job => job.steps.map(step => step.place.courseId)))
+      await Promise.all(recent.filter(course => working.has(course.id) || logs.get(course.id)?.version !== course.version).map(read))
+      for (const id of logs.keys()) if (!listed.value.courses.some(course => course.id === id)) logs.delete(id)
+      if (!tell) return
+      setRooms()
+      publish()
+    } else if (listed.why === 'failed') {
+      logWarn('ai', 'ai.look_failed', listed.say, {})
+    }
+    const jobs = jobsNow()
+    window.clearTimeout(timer)
+    // Someone with no AI is asked about once, not all day. Coming back to the tab looks again.
+    if (!connected && !jobs.length) return
+    timer = window.setTimeout(lookIfSeen, jobs.some(job => job.state === 'working') ? BUSY_LOOK_MS : QUIET_LOOK_MS)
+  }
+
+  /** A tab nobody is looking at asks nothing. It looks again as soon as it is seen. */
+  function lookIfSeen() {
+    if (document.visibilityState === 'visible') void look()
+  }
+
+  async function read(course: WireCourse) {
+    const id = encodeURIComponent(course.id)
+    const after = Math.max(0, course.version - HISTORY)
+    const [runs, changes, outline] = await Promise.all([
+      callServer<{ runs: WireRun[] }>('GET', `/api/courses/${id}/runs`),
+      callServer<{ changes: WireChange[] }>('GET', `/api/courses/${id}/changes?after=${after}`),
+      callServer<WireOutline>('GET', `/api/courses/${id}/outline`),
+    ])
+    if (!runs.ok || !changes.ok) {
+      logWarn('ai', 'ai.read_failed', 'The work on this course could not be read.', { courseId: course.id })
+      return
+    }
+    logs.set(course.id, {
+      id: course.id, name: course.name, version: course.version,
+      outline: outline.ok ? outline.value : null, runs: runs.value.runs, changes: changes.value.changes,
+    })
+  }
+
+  /** Rooms stay open for the newest courses an AI is working on. */
+  function setRooms() {
+    const working = jobsNow().filter(job => job.state === 'working').map(job => job.steps[0]!.place.courseId)
+    const wanted = new Set(working.slice(0, MOST_ROOMS))
+    for (const [id, room] of rooms) {
+      if (wanted.has(id)) continue
+      room.close()
+      rooms.delete(id)
+      people.delete(id)
+      down.delete(id)
+    }
+    for (const id of wanted) {
+      if (rooms.has(id)) continue
+      rooms.set(id, openLiveRoom(id, {
+        message: message => hear(id, message),
+        live: live => {
+          if (live) down.delete(id)
+          else down.add(id)
+          publish()
+        },
+      }))
+    }
+  }
+
+  function hear(courseId: string, message: RoomMessage) {
+    if (message.type === 'ready') {
+      people.set(courseId, new Map(message.people.filter(isOther).map(person => [person.clientId, { clientId: person.clientId }])))
+      publish()
+    } else if (message.type === 'people') {
+      const here = people.get(courseId)
+      if (message.joined && isOther(message.joined)) here?.set(message.joined.clientId, { clientId: message.joined.clientId })
+      if (message.left) here?.delete(message.left)
+      if (!message.moved) publish()
+    } else if (message.type === 'change') {
+      // The names and page numbers move with the change, so the course is read again, once per burst.
+      if (message.actor.kind !== 'person') bringHome()
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => void look(), 250)
+    }
+  }
+
+  let home = 0
+  /** Brings the AI's edits onto this device, so opening the page shows them. */
+  function bringHome() {
+    window.clearTimeout(home)
+    home = window.setTimeout(() => void syncCoursesWithServer(), 600)
+  }
+
+  return {
+    async connections(): Promise<Result<AiConnection[]>> {
+      const answer = await callServer<{ connections: AiConnection[] }>('GET', '/api/connections')
+      if (!answer.ok) return answer
+      connected = answer.value.connections.length
+      return { ok: true, value: answer.value.connections }
+    },
+    async disconnect(id) {
+      const answer = await callServer<{ ok: true }>('DELETE', `/api/connections/${encodeURIComponent(id)}`)
+      return answer.ok ? { ok: true, value: null } : answer
+    },
+    async undo(job): Promise<Result<UndoOutcome>> {
+      const answer = await callServer<{ undone: { id: string }[]; kept: { name: string; reason: string }[] }>('POST', `/api/runs/${encodeURIComponent(job.id)}/undo`)
+      if (!answer.ok) return answer
+      const { undone: back, kept } = answer.value
+      if (!kept.length) undone.add(job.id)
+      takeAwayMadeCourses(job, back.map(course => course.id))
+      logInfo('ai', 'ai.job_undone', 'Undid an AI job.', { runId: job.id, undone: back.length, kept: kept.length })
+      await syncCoursesWithServer()
+      void look()
+      return { ok: true, value: { undone: back.length, kept: kept.map(course => `${course.name}: ${course.reason}`) } }
+    },
+    watch(onChange) {
+      tell = onChange
+      void look()
+      const seen = () => document.visibilityState === 'visible' && void look()
+      document.addEventListener('visibilitychange', seen)
+      window.addEventListener('online', lookIfSeen)
+      return () => {
+        tell = null
+        window.clearTimeout(timer)
+        window.clearTimeout(home)
+        document.removeEventListener('visibilitychange', seen)
+        window.removeEventListener('online', lookIfSeen)
+        for (const room of rooms.values()) room.close()
+        rooms.clear()
+      }
+    },
+  }
+}
+
+/** This person's other tabs are still this person. */
+function isOther(person: WirePerson): boolean {
+  return person.userId !== getSiteAccount()?.uid
+}
+
+/** Undoing the job that made a course removes it from the account, so its copy here goes too. Progress stays. */
+function takeAwayMadeCourses(job: AiJob, back: readonly string[]) {
+  const made = new Set(job.steps.filter(step => step.madeCourse).map(step => step.place.courseId))
+  for (const serverId of back) {
+    if (!made.has(serverId)) continue
+    const copy = readInstalledExtensions().find(record => record.serverId === serverId)
+    if (copy) removeSiteExtension(copy.id)
+  }
+}

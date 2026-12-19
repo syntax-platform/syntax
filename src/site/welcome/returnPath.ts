@@ -9,26 +9,53 @@ const RETURN_KEY = 'syntax.welcome.return.v1'
 /** Older than this, a kept address is stale (an abandoned sign-up last week). */
 const RETURN_MAX_AGE_MS = 6 * 60 * 60 * 1000
 
+export type WelcomeForm = 'sign-in' | 'sign-up'
+
 /**
- * The first part of every address Clerk's sign-in and sign-up forms use for their own steps.
- * Everything else under the hash is one of Syntax's own addresses. `create/` is left out on
- * purpose: Syntax's Create lives there, and the forms are mounted so they never use it.
+ * The first part of every address Clerk's forms use for their own steps, and the form each step
+ * belongs to ('both' when the two share it). Everything else under the hash is one of Syntax's own
+ * addresses. `create/` is left out on purpose: Syntax's Create lives there, and the forms are
+ * mounted so they never use it.
  */
-const CLERK_STEPS = new Set([
-  'factor-one',
-  'factor-two',
-  'reset-password',
-  'reset-password-success',
-  'sso-callback',
-  'verify',
-  'verify-email-address',
-  'verify-phone-number',
-  'continue',
-  'choose-strategy',
-  'protect-check',
-  'tasks',
-  'choose-organization',
-])
+const CLERK_STEPS: Readonly<Record<string, WelcomeForm | 'both'>> = {
+  'factor-one': 'sign-in',
+  'factor-two': 'sign-in',
+  'client-trust': 'sign-in',
+  'reset-password': 'sign-in',
+  'reset-password-success': 'sign-in',
+  choose: 'sign-in',
+  'verify-email-address': 'sign-up',
+  'verify-phone-number': 'sign-up',
+  continue: 'sign-up',
+  'sso-callback': 'both',
+  verify: 'both',
+  'choose-strategy': 'both',
+  'protect-check': 'both',
+  tasks: 'both',
+  'choose-organization': 'both',
+}
+
+function clerkStep(route: string): WelcomeForm | 'both' | undefined {
+  const first = route.replace(/^\/+/, '').split(/[/?]/)[0] ?? ''
+  return Object.hasOwn(CLERK_STEPS, first) ? CLERK_STEPS[first] : undefined
+}
+
+/** The form that has this step, or null when both have it or it is not a step. */
+export function formOfStep(route: string): WelcomeForm | null {
+  const form = clerkStep(route)
+  return form === 'both' ? null : (form ?? null)
+}
+
+/**
+ * The addresses Clerk is given for "the sign-in page" and "the sign-up page" (clerkAuth.tsx). Both
+ * are this one screen, so they name a form and may carry a step of it: #/sign-up/continue.
+ */
+export function readFormAddress(hash: string): { form: WelcomeForm; hash: string } | null {
+  const match = /^#\/(sign-in|sign-up)(?=[/?]|$)(.*)$/.exec(hash)
+  if (!match) return null
+  const rest = (match[2] ?? '').replace(/^\/+/, '').replace(/^#\/?/, '')
+  return { form: match[1] as WelcomeForm, hash: `#/${rest}` }
+}
 
 /** The route under the hash, with no leading "#": "/course/a" for "#/course/a?x=1". */
 export function routeOfHash(hash: string): string {
@@ -37,14 +64,13 @@ export function routeOfHash(hash: string): string {
 }
 
 export function isClerkStep(route: string): boolean {
-  const first = route.replace(/^\/+/, '').split(/[/?]/)[0] ?? ''
-  return CLERK_STEPS.has(first)
+  return clerkStep(route) !== undefined
 }
 
 /** Whether this route is worth coming back to after signing up (not Home, not the welcome itself). */
 export function isKeepableRoute(route: string): boolean {
   const path = route.split('?')[0] ?? '/'
-  if (path === '/' || path === '' || path.startsWith('/welcome')) return false
+  if (path === '/' || path === '' || path.startsWith('/welcome') || /^\/sign-(in|up)$/.test(path)) return false
   return !isClerkStep(route)
 }
 

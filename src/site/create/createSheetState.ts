@@ -8,7 +8,11 @@ export interface CreateSheetRequest {
   topic: string
   /** Which door opened it, for the logs. */
   from: string
+  /** The page it opens on: Make Your Own Lesson, How to Connect Your AI, or Connected AI. */
+  start: CreatePage
 }
+
+export type CreatePage = 'make' | 'connect' | 'connected'
 
 let current: CreateSheetRequest | null = null
 const listeners = new Set<() => void>()
@@ -17,9 +21,9 @@ function emit() {
   for (const listener of listeners) listener()
 }
 
-export function openCreate(from: string, topic = ''): void {
-  current = { topic: topic.trim(), from }
-  logInfo('create', 'create.opened', 'Opened Create.', { from, words: current.topic.length })
+export function openCreate(from: string, topic = '', start: CreatePage = 'make'): void {
+  current = { topic: topic.trim(), from, start }
+  logInfo('create', 'create.opened', 'Opened Create.', { from, start, words: current.topic.length })
   emit()
 }
 

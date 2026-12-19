@@ -44,10 +44,10 @@ function renderSettings(initial: SitePrefs = DEFAULT_SITE_PREFS) {
   return { onPatchPrefs }
 }
 
-function openLayoutSheet() {
+function openLayoutMenu() {
   fireEvent.click(screen.getByTestId('settings-course-layout'))
-  const group = screen.getByRole('radiogroup', { name: 'Course Layout' })
-  return within(group).getAllByRole('radio')
+  const group = screen.getByRole('group', { name: 'Course Layout' })
+  return within(group).getAllByRole('menuitemradio')
 }
 
 describe('Course Layout setting', () => {
@@ -57,32 +57,27 @@ describe('Course Layout setting', () => {
     clearLogEntries()
   })
 
-  it('shows the four layouts in its sheet with Map chosen and tabbable', () => {
+  it('shows the four layouts in its menu with Map chosen', () => {
     renderSettings()
-    expect(screen.getByTestId('settings-course-layout-value').textContent).toBe('Map')
-    const radios = openLayoutSheet()
+    expect(screen.getByTestId('settings-course-layout').textContent).toBe('Map')
+    const radios = openLayoutMenu()
     expect(radios.map(radio => radio.textContent)).toEqual(['Map', 'Board', 'Shelf', 'Next Lesson'])
     expect(radios.map(radio => radio.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
-    expect(radios.map(radio => radio.tabIndex)).toEqual([0, -1, -1, -1])
   })
 
-  it('saves Board, closes the sheet and shows it on the row', () => {
+  it('saves Board, closes the menu and shows it on the row', () => {
     const { onPatchPrefs } = renderSettings()
-    fireEvent.click(openLayoutSheet()[1]!)
+    fireEvent.click(openLayoutMenu()[1]!)
     expect(onPatchPrefs).toHaveBeenCalledWith({ courseLayout: 'board' })
-    expect(screen.queryByTestId('settings-sheet-layout')).toBeNull()
-    expect(screen.getByTestId('settings-course-layout-value').textContent).toBe('Board')
+    expect(screen.getByTestId('settings-course-layout').getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByTestId('settings-course-layout').textContent).toBe('Board')
     expect(getLogEntries()).toContainEqual(expect.objectContaining({ area: 'settings', event: 'settings.changed' }))
   })
 
-  it('arrow keys move between layouts, wrapping at the ends, without choosing', () => {
+  it('arrow keys move between layouts without choosing', () => {
     const { onPatchPrefs } = renderSettings()
-    const [map, board, , next] = openLayoutSheet()
+    const [map, board] = openLayoutMenu()
     map!.focus()
-    fireEvent.keyDown(map!, { key: 'ArrowLeft' })
-    expect(document.activeElement).toBe(next)
-    fireEvent.keyDown(next!, { key: 'ArrowRight' })
-    expect(document.activeElement).toBe(map)
     fireEvent.keyDown(map!, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(board)
     expect(onPatchPrefs).not.toHaveBeenCalled()

@@ -1,2264 +1,481 @@
-/* ==========================================================================
-   Home Screen Styles (U3: Rebuilt to HOME-SPEC.md)
-   12-column Board (5+3+4 Row 1) of Thick tabs (Island), 24px desk / 16px phone
-   gaps, shared page entrance choreography, interactive Streak tile,
-   Lead course with Sema beside cover + outline/underline hover, level Lanes
-   with zero rotation and unclipped mandatory snap on phones.
-   ========================================================================== */
+/* Home: the greeting, the order of things, the course picker, Due Soon, the school card and the two ways
+   in for a new account.
+   The page's shape is ui/page; the lead tile is homeLead.css. */
 
-/* --------------------------------------------------------------------------
-   The fit (plan/design/screens/home-fit.md). Home is one screen at a desk: everything
-   on the Board is measured in --u, which is 1px when the window has room and
-   shrinks with the window's height down to --u-least. Below that, Home scrolls.
-   Words shrink with it, but each size has its own least.
-   -------------------------------------------------------------------------- */
-.sx-site-main-home {
-  --u: 1px;
-}
-
-.sx-home {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-}
-
-.sx-home-loading {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-}
-
-.sx-home-loading-reveal {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-}
-
-/* --------------------------------------------------------------------------
-   Board layout uses the shell's common page entrance (no staggered mount
-   choreography on tiles; motion fires only on learner state changes).
-   -------------------------------------------------------------------------- */
-
-/* --------------------------------------------------------------------------
-   Welcome Tile (Section 3.2)
-   -------------------------------------------------------------------------- */
-.sx-home-welcome-tab {
+.sx-home-greeting {
   display: flex;
   align-items: center;
-}
-
-/* Owner, 2026-12-13: the welcome is the right size from the start, and still. */
-.sx-home-welcome-identity {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 14px;
+  gap: var(--sx-space-3);
   min-width: 0;
-}
-
-.sx-home-welcome-sema-wrap {
-  width: 72px;
-  height: 104px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 .sx-home-sema {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  flex: none;
   line-height: 0;
   user-select: none;
 }
 
-.sx-home-welcome-titles {
+/* Home places its parts on the page's own grid. On a phone: the lead, then Due Soon or the school card, then
+   anything extensions add. On a desk the side stands beside the lead. */
+.sx-page.sx-home {
+  grid-template-areas: 'head' 'first' 'rest';
+  row-gap: var(--sx-space-8);
+}
+
+.sx-page.sx-home > .sx-page-main {
+  display: contents;
+}
+
+.sx-page.sx-home[data-side] {
+  grid-template-areas: 'head' 'first' 'side' 'rest';
+}
+
+.sx-home-first,
+.sx-home-rest {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   min-width: 0;
 }
 
-.sx-home-welcome-title {
-  margin: 0;
-  font-size: var(--sx-text-display);
-  line-height: var(--sx-leading-tight);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  color: var(--sx-ink);
-  overflow-wrap: break-word;
+.sx-home-first {
+  grid-area: first;
+  gap: var(--sx-space-6);
 }
 
-.sx-home-welcome-sub {
-  margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
+.sx-home-rest {
+  grid-area: rest;
+  gap: 40px;
 }
 
-/* The week: seven round marks; finished days in a row join into one run. */
-
-/* The run: a band behind the marks from one finished day to the next. */
-
-/* Today, not yet counted: an open dashed ring waiting to be filled. */
-
-/* The flame is the tile's mark: the accent while a run is going. */
-
-/* What was finished on a day: a small card over the tile, its arrow on the day. */
-
-/* Nothing counted ever: "Start today" and the next lesson in place of the count. */
-
-/* Today already counted: the run fills in day by day, then today pops and
-   the flame flickers. Played once, when the tile is first seen. */
-
-/* Each band grows once its marks are full, so its flat end never shows. */
-
-/* The ring stays hidden until it pulses (no fill outside its run). */
-
-/* --------------------------------------------------------------------------
-   A course's ground (Home's lead and its course list): the course colour as a
-   wall lit behind the object, its pattern faint there, and a floor below.
-   -------------------------------------------------------------------------- */
-.sx-home-island-lead,
-.sx-home-up-art,
-.sx-home-pick-art {
-  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
-  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
-  --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
+.sx-home-rest:empty {
+  display: none;
 }
 
-:root[data-theme='dark'] :is(.sx-home-island-lead, .sx-home-up-art, .sx-home-pick-art) {
-  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
-  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
-  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
+@media (min-width: 960px) {
+  .sx-page.sx-home[data-side='right'] {
+    grid-template-areas: 'head head' 'first side' 'rest side';
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .sx-page.sx-home > .sx-page-side {
+    grid-row: 2 / 4;
+    align-self: start;
+  }
 }
 
-.sx-course-ground {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to top, var(--ground-floor) 0 var(--floor, 30%), transparent calc(var(--floor, 30%) + 0.3%)),
-    radial-gradient(var(--glow, 90% 90% at 50% 20%), var(--ground-lit), var(--ground));
+@media (max-width: 639px) {
+  .sx-page.sx-home {
+    row-gap: var(--sx-space-6);
+  }
 }
 
-.sx-course-ground::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 var(--floor, 30%);
-  background: var(--pattern, none) center / cover;
-  opacity: 0.13;
-}
+/* The course picker ------------------------------------------------------- */
 
-/* --------------------------------------------------------------------------
-   The lead: the lesson to do next, the whole card one press. No button: the
-   card is the way in, and its progress is what stands out (owner, 2026-12-13).
-   -------------------------------------------------------------------------- */
-.sx-home-island-lead {
+.sx-home-switch-host {
   position: relative;
-  display: grid;
-  min-height: 340px;
-  padding: 0;
+  display: inline-flex;
+}
+
+.sx-home-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  min-height: 44px;
+  padding: 4px 10px 4px 4px;
   border: 0;
-  border-radius: 30px;
-  background: none;
-  color: #fff;
-}
-
-/* The lead and the course tiles are raised keys (ui/key, PressFace). Here is only their colour, size and insides. */
-.sx-home-lead {
-  --floor: 30%;
-  --press-text-left: calc(var(--u) * 34);
-  /* Its words stand on the wall, the lightest part of a card, so the light on it is softer. */
-  --press-lit: 0.4;
-  --press-name-rest: rgb(255 255 255 / 0.93);
-  --glow: 62% 74% at 70% 42%;
-  --press-face: var(--ground);
-  --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
-  min-width: 0;
-  border-radius: inherit;
-}
-
-:root[data-theme='dark'] .sx-home-lead {
-  --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
-}
-
-.sx-home-lead > .sx-press-face {
-  display: flex;
-  padding: calc(var(--u) * 32) calc(var(--u) * 34) calc(var(--u) * 34);
-}
-
-.sx-home-lead:focus-visible {
-  outline-width: 3px;
-  outline-offset: 3px;
-}
-
-.sx-home-lead .sx-course-ground::before {
-  opacity: 0.2;
-  -webkit-mask: linear-gradient(90deg, transparent 50%, #000 80%);
-  mask: linear-gradient(90deg, transparent 50%, #000 80%);
-}
-
-.sx-home-lead[aria-disabled='true'] {
-  cursor: default;
-}
-
-.sx-home-lead[aria-disabled='true'] :is(.sx-home-lead-object, .sx-home-lead-cover-col) {
-  opacity: 0.5;
-}
-
-.sx-home-lead-object {
-  position: absolute;
-  right: 3%;
-  bottom: 16%;
-  width: 56%;
-  height: 74%;
-  object-fit: contain;
-  object-position: 50% 100%;
-  user-select: none;
-}
-
-.sx-home-lead-cover-col {
-  position: absolute;
-  right: 34px;
-  top: 50%;
-  width: min(44%, 300px);
-  transform: translateY(-50%);
-}
-
-.sx-home-lead-body {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--u) * 12);
-  width: min(46%, 380px);
-  min-width: 0;
-}
-
-.sx-lead-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  max-width: 100%;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-snug);
-  font-weight: 500;
-}
-
-.sx-lead-meta > i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.sx-lead-filled-word {
-  display: inline-flex;
-  align-items: center;
-  font-weight: 700;
-}
-
-.sx-lead-meta-course {
-  min-width: 0;
-}
-
-.sx-lead-spinner {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid rgb(255 255 255 / 0.32);
-  border-top-color: #fff;
-  animation: sx-spin 650ms linear infinite;
-}
-
-@keyframes sx-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.sx-lead-title-stage {
-  position: relative;
-  display: block;
-  width: 100%;
-}
-
-/* On hover the title is underlined and the key's glint crosses its letters (PressName). It has no glow of its own. */
-.sx-lead-lesson-title {
-  position: relative;
-  margin: 0;
-  font-size: calc(var(--sx-text-display) * 1.25);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-  overflow-wrap: break-word;
-}
-
-.sx-lead-lesson-title.is-rolling-in {
-  animation: sx-lead-roll-in var(--sx-dur-slow) var(--sx-ease-out) both;
-}
-
-.sx-lead-lesson-title-prev {
-  position: absolute;
-  inset: 0 0 auto;
-  pointer-events: none;
-  animation: sx-lead-roll-out var(--sx-dur-slow) var(--sx-ease-out) both;
-}
-
-@keyframes sx-lead-roll-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes sx-lead-roll-out {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-18px);
-  }
-}
-
-/* The progress: what the lead says most after the lesson's name. */
-.sx-lead-progress {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  margin-top: auto;
-}
-
-.sx-lead-progress .sx-lesson-steps {
-  --step-ink: #fff;
-  --step-rest: rgb(255 255 255 / 0.28);
-  width: min(100%, 320px);
-  height: calc(var(--u) * 12);
-  gap: 5px;
-}
-
-.sx-lead-meta-pos {
-  font-size: var(--sx-text-item);
-  line-height: var(--sx-leading-snug);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* A course's lessons as a row of steps. */
-.sx-lesson-steps {
-  display: flex;
-  gap: 4px;
-  width: min(100%, 320px);
-  height: 8px;
-}
-
-.sx-lesson-step {
-  flex: 1 1 0;
-  border-radius: 99px;
-  background-color: var(--step-rest, color-mix(in srgb, var(--step-ink) 18%, transparent));
-  transform-origin: left center;
-}
-
-.sx-lesson-step.is-done {
-  background-color: var(--step-ink);
-}
-
-.sx-lesson-step.is-done.is-animating {
-  animation: sx-step-in var(--sx-dur-slow) var(--sx-ease-out) calc(var(--i, 0) * var(--sx-stagger)) backwards;
-}
-
-.sx-lesson-step.is-next {
-  background-image: linear-gradient(90deg, var(--step-ink) 0 50%, transparent 50% 100%);
-}
-
-.sx-lesson-steps.is-bar {
-  display: block;
-  overflow: hidden;
-  border-radius: 99px;
-  background-color: var(--step-rest, color-mix(in srgb, var(--step-ink) 18%, transparent));
-}
-
-.sx-lesson-step-fill {
-  display: block;
-  height: 100%;
-  background-color: var(--step-ink);
-  transform-origin: left center;
-}
-
-@keyframes sx-step-in {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   State Block (Empty / All finished / Load error)
-   -------------------------------------------------------------------------- */
-.sx-home-state-block {
-  min-height: 248px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-}
-
-.sx-home-state-heading {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  letter-spacing: -0.015em;
-  color: var(--sx-ink);
-  max-width: 38ch;
-}
-
-.sx-home-state-copy {
-  margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
-  max-width: 40ch;
-}
-
-.sx-home-state-actions {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.sx-home-state-actions .sx-site-btn-primary {
-  border-radius: var(--sx-radius-md);
-}
-
-.sx-home-quiet-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: var(--sx-radius-md);
-  border: 0;
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .sx-home-quiet-btn:hover {
-    background-color: var(--sx-tint-1);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Lanes: Also in progress, Not started, Try next (Section 3.6, B15 & B34)
-   Zero rotation, zero hover zoom.
-   -------------------------------------------------------------------------- */
-.sx-home-row-section {
-  display: flex;
-  flex-direction: column;
-}
-
-.sx-home-row-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: calc(var(--u) * 40);
-  margin-bottom: calc(var(--u) * 16);
-}
-
-.sx-home-row-heading-wrap {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.sx-home-row-heading {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  line-height: var(--sx-leading-snug);
-  letter-spacing: -0.02em;
-  color: var(--sx-ink);
-}
-
-.sx-home-row-count {
-  margin-left: 8px;
-}
-
-.sx-home-see-all {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 10px;
-  margin-right: -10px;
-  border-radius: var(--sx-radius-sm);
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  font-weight: 500;
-  color: var(--sx-ink-muted);
-  text-decoration: none;
-  transition:
-    color var(--sx-dur-fast) var(--sx-ease-out),
-    background-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-@media (hover: hover) {
-  .sx-home-see-all:hover {
-    color: var(--sx-ink);
-    background-color: var(--sx-tint-1);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1.5px;
-  }
-}
-
-.sx-home-up-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 16px;
-}
-
-/* One course: a tile in its own colour, its object on the wall and its name and
-   progress in white on the floor (the Board mockup's tiles, owner 2026-12-13). */
-.sx-home-up {
-  --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
-  height: calc(var(--u) * 208);
-  border-radius: 22px;
-  color: #fff;
-}
-
-:root[data-theme='dark'] .sx-home-up {
-  --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
-}
-
-.sx-home-up[aria-disabled='true'] {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.sx-home-up-art {
-  /* Room for a name of two lines, however low the tile is; the picture takes what is left. */
-  --floor: max(49%, 5.1rem);
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  background: var(--ground);
-}
-
-.sx-home-up-art .sx-lib-cover {
-  width: 100%;
-  height: 100%;
-}
-
-.sx-home-up-object {
-  position: absolute;
-  inset: 6% 8% auto;
-  width: 84%;
-  height: calc(92% - var(--floor));
-  object-fit: contain;
-  object-position: 50% 100%;
-  user-select: none;
-}
-
-.sx-home-up-words {
-  --press-text-left: calc(var(--u) * 16);
-  position: absolute;
-  z-index: 2;
-  inset: auto calc(var(--u) * 16) calc(var(--u) * 15);
-  display: grid;
-  gap: calc(var(--u) * 4);
-  min-width: 0;
-}
-
-.sx-course-card-name {
-  margin: 0;
-  font-size: var(--sx-text-item);
-  line-height: var(--sx-leading-snug);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sx-course-card-meta {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* On a tile a long name takes a second line instead of being cut off, and so does its glinting copy. */
-.sx-home-up .sx-course-card-name {
-  line-height: 1.45;
-}
-
-.sx-home-up :is(.sx-course-card-name, .sx-press-name-copy) {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.sx-home-up .sx-course-card-meta {
-  color: rgb(255 255 255 / 0.9);
-}
-
-.sx-home-up .sx-lesson-steps {
-  --step-ink: #fff;
-  --step-rest: rgb(255 255 255 / 0.3);
-  width: 100%;
-  height: max(5px, calc(var(--u) * 6));
-  margin-top: calc(var(--u) * 4);
-}
-
-/* Add a Course: a quiet tile in the page's own colours, its side the page's line. */
-.sx-home-up-add,
-:root[data-theme='dark'] .sx-home-up-add {
-  --press-face: var(--sx-tint-1);
-  --press-side: var(--sx-tab-line);
-  --press-shade: 0.4;
-  --press-lit: 0.5;
-  --press-name-rest: var(--sx-ink);
-  --press-name-glint: color-mix(in oklab, var(--sx-ink) 62%, var(--sx-bg));
-  color: var(--sx-ink);
-}
-
-.sx-home-up-add > .sx-press-face {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: calc(var(--u) * 12);
-  border: 2px solid var(--sx-tab-line);
-}
-
-.sx-home-up-add .sx-home-up-art {
-  position: relative;
-  inset: auto;
-  display: grid;
-  place-items: center;
-  width: max(36px, calc(var(--u) * 48));
-  height: max(36px, calc(var(--u) * 48));
-  border-radius: 16px;
-  background: var(--sx-bg);
-  border: 2px solid var(--sx-tab-line);
-  color: var(--sx-ink-muted);
-}
-
-.sx-home-up-add .sx-home-up-words {
-  /* The name is centred, so it starts half the face less half itself from the left (PressName). */
-  --press-text-left: calc(50cqw - 50%);
-  position: relative;
-  inset: auto;
-  justify-items: center;
-  text-align: center;
-  padding: 0 12px;
-}
-
-.sx-home-up-add .sx-course-card-meta {
-  color: var(--sx-ink-muted);
-  white-space: normal;
-}
-
-/* A tile still loading: its place and its side, nothing to press. */
-.sx-home-up-waiting {
-  position: relative;
-  overflow: hidden;
+  border-radius: var(--sx-radius-pill);
   background: var(--sx-tint-1);
-}
-
-/* --------------------------------------------------------------------------
-   Loading Skeletons (calm static placeholders, exact item rectangles)
-   -------------------------------------------------------------------------- */
-.sx-home-skeleton-sema,
-.sx-home-skeleton-bar,
-.sx-home-skeleton-cover,
-.sx-home-skeleton-pill,
-.sx-home-skeleton-heading,
-.sx-home-skeleton-card-cover,
-.sx-home-skeleton-card-line {
-  background-color: var(--sx-tint-2);
-}
-
-.sx-home-skeleton-sema {
-  width: 88px;
-  height: 126px;
-  border-radius: 16px;
-  flex-shrink: 0;
-}
-
-.sx-home-skeleton-bar {
-  border-radius: 6px;
-}
-
-.sx-home-skeleton-welcome-title {
-  width: min(180px, 85%);
-  height: 26px;
-}
-
-.sx-home-skeleton-welcome-sub {
-  width: min(140px, 65%);
-  height: 14px;
-  margin-top: 10px;
-}
-
-.sx-home-skeleton-lead {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-}
-
-.sx-home-skeleton-cover {
-  flex: 0 0 256px;
-  width: 256px;
-  height: 192px;
-  border-radius: 14px;
-}
-
-.sx-home-skeleton-lead-body {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.sx-home-skeleton-title {
-  height: 30px;
-  width: min(260px, 82%);
-}
-
-.sx-home-skeleton-meta {
-  height: 16px;
-  width: min(180px, 58%);
-}
-
-.sx-home-skeleton-steps {
-  height: 8px;
-  width: min(300px, 90%);
-  border-radius: 4px;
-}
-
-.sx-home-skeleton-pill {
-  height: 44px;
-  width: 144px;
-  margin-top: 4px;
-  border-radius: var(--sx-radius-md);
-}
-
-.sx-home-skeleton-heading {
-  height: 24px;
-  width: 164px;
-  margin-bottom: 16px;
-  border-radius: 6px;
-}
-
-.sx-home-skeleton-card-cover {
-  flex: none;
-  width: 112px;
-  height: 80px;
-  border-radius: 18px;
-}
-
-.sx-home-skeleton-card-line {
-  height: 14px;
-  width: 78%;
-  margin-top: 8px;
-  border-radius: 6px;
-}
-
-.sx-home-skeleton-card-line-short {
-  height: 12px;
-  width: 52%;
-  margin-top: 6px;
-}
-
-/* Extension slots on Home */
-.sx-home-islands {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: inherit;
-  width: 100%;
-}
-
-.sx-home-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-}
-
-/* --------------------------------------------------------------------------
-   Your Progress: the Profile's ring and its subjects (HomeProgress.tsx).
-   -------------------------------------------------------------------------- */
-.sx-hp {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.sx-hp-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sx-hp-heading {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  line-height: var(--sx-leading-snug);
-  letter-spacing: -0.02em;
-}
-
-.sx-hp-sub {
-  margin: 2px 0 0;
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
-}
-
-.sx-hp-profile {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: none;
-  height: 34px;
-  padding: 0 8px 0 14px;
-  border: 1.5px solid var(--sx-border);
-  border-radius: 99px;
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
   color: var(--sx-ink);
-  text-decoration: none;
-  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
 }
 
-@media (hover: hover) {
-  .sx-hp-profile:hover {
-    background-color: var(--sx-tint-1);
-  }
-}
-
-.sx-hp-profile:active {
+.sx-home-switch:active {
   transform: scale(0.96);
 }
 
-.sx-hp-profile:focus-visible {
+@media (hover: hover) {
+  .sx-home-switch:hover {
+    background: var(--sx-tint-2);
+  }
+}
+
+.sx-home-switch:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
 }
 
-.sx-hp-body {
-  flex: 1;
+.sx-home-switch-cover {
+  display: block;
+  width: 36px;
+}
+
+.sx-home-switch-cover > .sx-lib-cover {
+  border-radius: 50%;
+}
+
+.sx-home-switch-item {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.sx-hp-body > * {
-  width: 100%;
+.sx-home-switch-name {
+  font-weight: 600;
 }
 
-/* --------------------------------------------------------------------------
-   The Board (1024px and wider): welcome and progress on the left, the lead
-   beside them, the course list across the bottom.
-   -------------------------------------------------------------------------- */
-@media (min-width: 1024px) {
-  .sx-site-main-home {
-    --home-top: clamp(12px, 2.6dvh, 32px);
-    --sx-main-bottom: clamp(16px, 3dvh, 48px);
-    --u-least: 0.04rem;
-    /* 792 is the Board's whole height at full size. In rem, so larger words in the browser make a larger Board. */
-    --u: clamp(var(--u-least), calc((100dvh - var(--sx-bar-height) - var(--home-top) - var(--sx-main-bottom)) / 792), 0.0625rem);
-    padding-top: var(--home-top);
-    padding-bottom: var(--sx-main-bottom);
-  }
-
-  .sx-home[data-layout] .sx-home-island-lead {
-    min-height: calc(var(--u) * 441);
-  }
-
-  .sx-home[data-layout] {
-    --sx-text-display: max(1.25rem, calc(var(--u) * 28));
-    --sx-text-title: max(1.0625rem, calc(var(--u) * 22));
-    --sx-text-item: max(0.875rem, calc(var(--u) * 16));
-    --sx-text-body: max(0.8125rem, calc(var(--u) * 15));
-    --sx-text-meta: max(0.75rem, calc(var(--u) * 13));
-    display: grid;
-    /* The pieces keep their shape: a low window makes the whole Board narrower, not each piece wider. */
-    width: min(100%, calc(var(--u) * 1320));
-    margin-inline: auto;
-    grid-template-columns: max(18rem, calc(var(--u) * 360)) minmax(0, 1fr);
-    grid-template-areas:
-      'w l'
-      'p l'
-      'n n';
-    gap: calc(var(--u) * 24);
-    align-items: stretch;
-  }
-
-  .sx-home[data-layout] .sx-island:not(.sx-home-island-lead) {
-    padding: calc(var(--u) * 24);
-  }
-
-  .sx-home[data-layout] .sx-home-welcome-sema-wrap {
-    width: max(56px, calc(var(--u) * 72));
-    height: calc(var(--u) * 104);
-  }
-
-  .sx-home[data-layout] .sx-home-welcome-identity {
-    gap: calc(var(--u) * 14);
-  }
-
-  .sx-home[data-layout] .sx-hp-sub {
-    white-space: nowrap;
-  }
-
-  .sx-home[data-layout] .sx-hp-profile {
-    height: max(28px, calc(var(--u) * 34));
-    padding-left: calc(var(--u) * 14);
-  }
-
-  .sx-home[data-layout] .sx-hp {
-    gap: calc(var(--u) * 16);
-  }
-
-  .sx-home[data-account='signed-out'][data-layout] {
-    grid-template-areas:
-      'w l'
-      'n n';
-  }
-
-  .sx-home[data-layout] .sx-home-loading-reveal,
-  .sx-home[data-layout] .sx-home-loading {
-    display: contents;
-  }
-
-  .sx-home[data-layout] .sx-home-welcome-tab {
-    grid-area: w;
-  }
-
-  .sx-home[data-layout] .sx-home-island-lead,
-  .sx-home[data-layout] .sx-home-state-block {
-    grid-area: l;
-  }
-
-  .sx-home[data-layout] .sx-stats-island {
-    grid-area: p;
-  }
-
-  .sx-home[data-layout] [data-testid='home-next-up'],
-  .sx-home[data-layout] [data-testid='home-try-next'],
-  .sx-home[data-layout] [data-testid='home-starter-row'],
-  .sx-home[data-layout] .sx-home-skeleton-lane-primary {
-    grid-area: n;
-  }
-
-  .sx-home[data-layout] .sx-slot {
-    grid-column: 1 / -1;
-  }
-
-  .sx-home[data-layout] .sx-slot:empty {
-    display: none;
-  }
-
-  /* The course list as one row of five tiles. */
-  .sx-home-up-list {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: calc(var(--u) * 20);
-  }
-
-  .sx-home-skeleton-lane-primary .sx-home-up {
-    flex-direction: column;
-  }
-
-  .sx-home-skeleton-lane-primary .sx-home-skeleton-card-cover {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 3;
-  }
-
-  .sx-home[data-layout] .sx-donut-wrap {
-    gap: max(8px, calc(var(--u) * 16));
-  }
-
-  .sx-home[data-layout] .sx-donut-stage {
-    width: max(100px, calc(var(--u) * 144));
-    height: max(100px, calc(var(--u) * 144));
-    flex-basis: max(100px, calc(var(--u) * 144));
-  }
-
-  /* One line a subject, so all six a person can have stand beside the ring. The card already says what is counted. */
-  .sx-home[data-layout] .sx-donut-legend {
-    gap: 0;
-    container-type: normal;
-  }
-
-  .sx-home[data-layout] .sx-donut-legend-row {
-    width: calc(100% + 12px);
-    gap: 6px;
-    min-height: max(21px, calc(var(--u) * 24));
-    padding-block: 0;
-  }
-
-  .sx-home[data-layout] .sx-donut-unit {
-    display: none;
-  }
+.sx-home-switch-meta {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
 }
 
-/* A low window: the ring keeps the size its longest name needs, so the cards on the left give up some of their edge. */
-@media (min-width: 1024px) and (max-height: 849px) {
-  .sx-home[data-layout] .sx-island:is(.sx-home-welcome-tab, .sx-hp) {
-    padding-block: calc(var(--u) * 14);
-  }
-
-  .sx-home[data-layout] .sx-hp {
-    gap: calc(var(--u) * 8);
-  }
-}
-
-/* A very low window: the line under Your Progress gives its room to the ring, which says the same. */
-@media (min-width: 1024px) and (max-height: 699px) {
-  .sx-home[data-layout] .sx-hp-sub {
-    display: none;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Phone (under 640px): the lead first, its object above its words.
-   -------------------------------------------------------------------------- */
-@media (max-width: 639px) {
-  .sx-home,
-  .sx-home-loading,
-  .sx-home-loading-reveal {
-    gap: 16px;
-  }
-
-  .sx-home-loading-reveal,
-  .sx-home-loading {
-    display: contents;
-  }
-
-  .sx-home-welcome-tab {
-    order: 1;
-  }
-
-  .sx-home-island-lead,
-  .sx-home-state-block {
-    order: 2;
-  }
-
-  .sx-home-row-section[data-testid='home-next-up'],
-  .sx-home-row-section[data-testid='home-try-next'],
-  .sx-home-row-section[data-testid='home-starter-row'],
-  .sx-home-skeleton-lane-primary {
-    order: 5;
-  }
-
-  .sx-stats-island {
-    order: 6;
-  }
-
-  .sx-home-islands,
-  .sx-home-slot {
-    order: 7;
-  }
-
-  .sx-home-welcome-sema-wrap,
-  .sx-home-skeleton-sema {
-    width: 56px;
-    height: 80px;
-  }
-
-  .sx-home-island-lead {
-    min-height: 0;
-    border-radius: 26px;
-  }
-
-  .sx-home-lead {
-    --floor: 0%;
-  }
-
-  .sx-home-lead > .sx-press-face {
-    flex-direction: column;
-    padding: 0;
-  }
-
-  .sx-home-lead .sx-course-ground::before {
-    -webkit-mask: none;
-    mask: none;
-  }
-
-  .sx-home-lead-object {
-    position: relative;
-    inset: auto;
-    display: block;
-    width: 88%;
-    height: 180px;
-    margin: 22px auto 14px;
-  }
-
-  .sx-home-lead-cover-col {
-    position: relative;
-    top: auto;
-    right: auto;
-    width: 70%;
-    margin: 22px auto 14px;
-    transform: none;
-  }
-
-  .sx-home-lead-body {
-    width: 100%;
-    gap: 10px;
-    padding: 18px 20px 22px;
-    background: var(--ground-floor);
-  }
-
-  .sx-lead-lesson-title {
-    font-size: var(--sx-text-display);
-  }
-
-  .sx-lead-progress {
-    margin-top: 6px;
-  }
-
-  .sx-lead-progress .sx-lesson-steps {
-    width: 100%;
-  }
-
-  /* On a phone the tiles swipe sideways in one row, as in the mockup (owner, 2026-12-13). */
-  .sx-home-up-list {
-    display: flex;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding: 16px;
-    scrollbar-width: none;
-    margin: 0 -16px;
-    padding: 0 16px 10px;
-    gap: 12px;
-  }
-
-  .sx-home-up-list::-webkit-scrollbar {
-    display: none;
-  }
-
-  .sx-home-up-list > li {
-    flex: none;
-    width: 168px;
-    scroll-snap-align: start;
-  }
-
-  .sx-home-see-all {
-    min-height: 44px;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Reduced motion: no animations, no press transforms
-   -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .sx-lead-lesson-title.is-rolling-in,
-  .sx-lead-lesson-title-prev,
-  .sx-lesson-step.is-done.is-animating {
-    animation: none;
-  }
-
-  .sx-hp-profile {
+  .sx-home-switch {
     transition: none;
   }
 }
 
-/* --------------------------------------------------------------------------
-   Offscreen work on first load (phone): the course list and the progress
-   tile are skipped while far below the screen, and drawn as they near it.
-   -------------------------------------------------------------------------- */
-@media (max-width: 639px) {
-  .sx-home .sx-home-row-section {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 420px;
-  }
+/* The school card, On My Own ----------------------------------------------- */
 
-  .sx-home .sx-stats-island {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 260px;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   v3 Home: properly sized pixel Sema, balanced empty/first-visit layout
-   (zero scale hacks, zero negative-margin clipping, zero wasted void).
-   -------------------------------------------------------------------------- */
-.sx-home .sx-home-welcome-sema-wrap,
-.sx-home[data-layout] .sx-home-welcome-sema-wrap {
-  width: 78px;
-  height: 102px;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transform-origin: 50% 100%;
-  animation: sx-home-sema-hop 520ms cubic-bezier(0.22, 1.28, 0.36, 1) 80ms both;
-}
-
-@media (max-width: 639px), (min-width: 1024px) and (max-height: 849px) {
-  .sx-home .sx-home-welcome-sema-wrap,
-  .sx-home[data-layout] .sx-home-welcome-sema-wrap {
-    width: 60px;
-    height: 78px;
-  }
-}
-
-@keyframes sx-home-sema-hop {
-  0% { transform: translateY(10px); opacity: 0; }
-  55% { transform: translateY(-6px); opacity: 1; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-home .sx-home-welcome-sema-wrap,
-  .sx-home[data-layout] .sx-home-welcome-sema-wrap {
-    animation: none;
-  }
-}
-
-.sx-lead-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 16%, transparent);
-  font-size: var(--sx-text-meta);
-  font-weight: 650;
-  letter-spacing: 0.02em;
-}
-
-/* Balanced empty / first-visit Home: fills the full grid cleanly with a starter row below instead of empty void. */
-@media (min-width: 1024px) {
-  .sx-home[data-layout='state'] {
-    grid-template-areas:
-      'w l'
-      'p l'
-      'n n';
-    align-items: stretch;
-  }
-
-  .sx-home[data-layout='state'][data-account='signed-out'] {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'w'
-      'l'
-      'n';
-    max-width: 960px;
-  }
-}
-
-.sx-home-first-steps {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  text-align: left;
-  gap: 22px;
-  min-height: 0;
-  padding: calc(var(--u) * 28) calc(var(--u) * 32) !important;
-}
-
-.sx-home-empty-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.sx-home-first-steps .sx-home-state-heading {
-  font-size: clamp(24px, 2.4vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-}
-
-.sx-home-first-steps .sx-home-state-copy {
-  font-size: 15px;
-  color: var(--sx-ink-muted);
-  max-width: 44ch;
-}
-
-.sx-home-first-step-keys {
+.sx-home-invite {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  width: 100%;
-}
-
-.sx-home-start-tile {
-  width: 100%;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  text-align: left !important;
-  padding: 18px 20px !important;
-  gap: 14px !important;
-  border-radius: 18px !important;
-  --choice-depth: 5px;
-}
-
-.sx-home-start-tile.is-primary {
-  --choice-face: var(--sx-pick-tint);
-  --choice-hover: var(--sx-pick-tint);
-  --choice-line: var(--sx-accent);
-  --choice-side: var(--sx-pick-side);
-}
-
-.sx-home-start-ico {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  flex: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sx-space-3) var(--sx-space-4);
+  align-items: start;
+  padding: var(--sx-space-6);
+  border-radius: var(--sx-radius-lg);
   background: var(--sx-tint-1);
-  color: var(--sx-ink);
-  border: 1.5px solid var(--sx-border);
 }
 
-.sx-home-start-tile.is-primary .sx-home-start-ico {
-  background: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  border-color: transparent;
-}
-
-.sx-home-start-copy {
-  flex: 1;
-  min-width: 0;
+.sx-home-invite-words {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
-.sx-home-start-title {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--sx-ink);
-}
-
-.sx-home-start-sub {
-  font-size: 13px;
-  line-height: 1.35;
-  font-weight: 450;
-  color: var(--sx-ink-muted);
-}
-
-.sx-home-start-arrow {
-  color: var(--sx-ink-muted);
-  flex: none;
-}
-
-.sx-home-start-tile.is-primary .sx-home-start-arrow {
+.sx-home-invite-tag {
+  margin: 0;
   color: var(--sx-accent);
-}
-
-@media (max-width: 639px) {
-  .sx-home-first-steps {
-    padding: 20px !important;
-  }
-
-  .sx-home-first-step-keys {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ==========================================================================
-   v3 Home (AGREED.md section 2): Next Up with due work first, Due Soon beside it,
-   Your Classes on day one and Your Progress per class after, a new account tile.
-   ========================================================================== */
-
-/* The lead's class line: teacher face, class and teacher, and the due chip. */
-.sx-lead-class {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  font-size: var(--sx-text-body);
-  font-weight: 550;
-  line-height: 1.3;
-}
-
-.sx-lead-face {
-  flex: none;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85);
-}
-
-.sx-lead-due {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #ffd76a;
-  color: #4a3300;
   font-size: var(--sx-text-meta);
   font-weight: 700;
-  white-space: nowrap;
 }
 
-/* Tiles of rows: Due Soon, Your Classes, Your Progress. */
-.sx-hc {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.sx-hc-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 32px;
-}
-
-.sx-hc-heading {
+.sx-home-invite-title {
   margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--sx-ink);
-}
-
-.sx-hc-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-hc-row.sx-key-choice {
-  --choice-depth: 3px;
-  display: flex;
-  justify-content: flex-start;
-  width: 100%;
-  min-height: max(48px, calc(var(--u, 1px) * 56));
-  margin: 0 0 3px;
-  padding: 6px 14px 6px 0;
-  gap: 12px;
-  border-radius: 14px;
-  overflow: hidden;
-  text-align: left;
-}
-
-.sx-hc-bar {
-  flex: none;
-  align-self: stretch;
-  width: 6px;
-  margin: -6px 0;
-  background: var(--course-l, var(--sx-accent));
-}
-
-:root[data-theme='dark'] .sx-hc-bar {
-  background: var(--course-d, var(--sx-accent));
-}
-
-.sx-hc-face {
-  flex: none;
-  border-radius: 50%;
-}
-
-.sx-hc-words {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.sx-hc-name {
-  margin: 0;
-  overflow: hidden;
   font-size: var(--sx-text-item);
   font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--sx-ink);
+  line-height: var(--sx-leading-snug);
 }
 
-.sx-hc-sub {
-  font-size: var(--sx-text-meta);
-  font-weight: 450;
-  line-height: 1.3;
-  color: var(--sx-ink-muted);
-}
-
-.sx-hc-days {
-  flex: none;
-  font-size: var(--sx-text-body);
-  font-weight: 650;
-  color: var(--sx-ink);
-  white-space: nowrap;
-}
-
-.sx-hc-days[data-soon] {
-  color: var(--sx-again-line);
-}
-
-.sx-hc-arrow {
-  flex: none;
-  color: var(--sx-ink-muted);
-}
-
-.sx-hc-nothing {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.sx-home-invite-line {
   margin: 0;
-  font-size: var(--sx-text-body);
   color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
 }
 
-.sx-hc-percent {
-  display: inline-flex;
-  flex: none;
+.sx-home-invite-actions {
+  display: flex;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 8px;
+  gap: var(--sx-space-4);
+}
+
+.sx-home-invite-go,
+.sx-home-invite-hide {
+  min-height: 44px;
+  border: 0;
+  font: inherit;
   font-size: var(--sx-text-body);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--sx-ink);
-}
-
-.sx-hc-ring {
-  position: relative;
-  display: inline-grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-}
-
-.sx-hc-ring svg {
-  grid-area: 1 / 1;
-}
-
-.sx-hc-ring-rest,
-.sx-hc-ring-done {
-  fill: none;
-  stroke-width: 4;
-}
-
-.sx-hc-ring-rest {
-  stroke: var(--sx-tint-2, var(--sx-border));
-}
-
-.sx-hc-ring-done {
-  stroke: var(--course-l, var(--sx-accent));
-  stroke-linecap: round;
-}
-
-:root[data-theme='dark'] .sx-hc-ring-done {
-  stroke: var(--course-d, var(--sx-accent));
-}
-
-.sx-hc-ring-star {
-  grid-area: 1 / 1;
-  color: var(--course-l, var(--sx-accent));
-}
-
-/* The All sheet: every class with its lessons as dots. */
-.sx-hc-all {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding-bottom: 8px;
-}
-
-.sx-hc-all-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 36px;
-}
-
-.sx-hc-all-head .sx-hc-bar {
-  height: 24px;
-  margin: 0;
-  border-radius: 3px;
-}
-
-.sx-hc-all-head .sx-hc-name {
-  flex: 1;
-}
-
-.sx-hc-all-lessons {
-  display: flex;
-  flex-direction: column;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-hc-all-lesson {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 8px 0 18px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--sx-ink);
-  font: inherit;
-  text-align: left;
   cursor: pointer;
+}
+
+.sx-home-invite-go {
+  flex: 1;
+  padding: 0 var(--sx-space-4);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  transition: transform 120ms ease-out;
+}
+
+.sx-home-invite-go:active {
+  transform: scale(0.97);
+}
+
+.sx-home-invite-hide {
+  padding: 0 var(--sx-space-2);
+  background: none;
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-invite-go:focus-visible,
+.sx-home-invite-hide:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
-  .sx-hc-all-lesson:hover {
-    background: var(--sx-tint-1);
+  .sx-home-invite-hide:hover {
+    color: var(--sx-ink);
   }
 }
 
-.sx-hc-all-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-}
-
-.sx-hc-dots {
-  display: inline-flex;
-  gap: 4px;
-}
-
-.sx-hc-dots > i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--sx-tint-2, var(--sx-border));
-}
-
-.sx-hc-dots > i[data-done] {
-  background: var(--course-l, var(--sx-accent));
-}
-
-:root[data-theme='dark'] .sx-hc-dots > i[data-done] {
-  background: var(--course-d, var(--sx-accent));
-}
-
-.sx-hc-all-check {
-  flex: none;
-  color: var(--sx-right-fill);
-}
-
-/* The day one greeting line: crest and school name. */
-.sx-home-school-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 550;
-  color: var(--sx-ink);
-}
-
-/* The Board with a school (desk): Welcome and Due Soon beside Next Up; Your Progress beside Try Next. */
-@media (min-width: 1024px) {
-  .sx-home[data-layout][data-school] {
-    grid-template-areas:
-      'w l'
-      'd l'
-      'p l';
-    grid-template-rows: auto auto 1fr;
+@media (min-width: 640px) and (max-width: 959px) {
+  .sx-home-invite {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
   }
 
-  .sx-home[data-layout][data-school][data-try] {
-    grid-template-areas:
-      'w l'
-      'd l'
-      'p n';
-    grid-template-rows: auto 1fr auto;
-  }
-
-  .sx-home[data-layout] .sx-hc-due {
-    grid-area: d;
-  }
-
-  .sx-home[data-layout] .sx-hc-classes {
-    grid-area: p;
-  }
-
-  /* On My Own with nothing finished yet: no empty ring, the lead takes its place. */
-  .sx-home[data-layout]:not([data-school]):not([data-progress]) {
-    grid-template-areas:
-      'w l'
-      'n n';
-    grid-template-rows: 1fr auto;
-  }
-
-  .sx-home[data-layout]:not([data-school]):not([data-progress]) .sx-home-welcome-tab {
-    align-self: start;
-  }
-
-  .sx-home[data-layout][data-school][data-try] .sx-home-up-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  /* Fewer than four to try: the tiles share the row rather than leave most of it empty. */
-  .sx-home[data-layout][data-school][data-try] .sx-home-up-list:is([data-count='1'], [data-count='2'], [data-count='3']) {
-    grid-template-columns: repeat(var(--try-count), minmax(0, 1fr));
-  }
-
-  .sx-home-up-list[data-count='1'] { --try-count: 1; }
-  .sx-home-up-list[data-count='2'] { --try-count: 2; }
-  .sx-home-up-list[data-count='3'] { --try-count: 3; }
-
-  .sx-home[data-layout][data-school] .sx-home-island-lead {
-    min-height: calc(var(--u) * 400);
-  }
-
-  /* Next Up the whole height (day one, or nothing left to try): the picture fills the room under the words
-     instead of sitting small in a corner of an empty wall. */
-  .sx-home[data-layout][data-school]:not([data-try]) .sx-home-lead {
-    --floor: 24%;
-    --glow: 80% 60% at 50% 58%;
-  }
-
-  .sx-home[data-layout][data-school]:not([data-try]) .sx-home-lead .sx-course-ground::before {
-    -webkit-mask: linear-gradient(180deg, transparent 22%, #000 55%);
-    mask: linear-gradient(180deg, transparent 22%, #000 55%);
-  }
-
-  .sx-home[data-layout][data-school]:not([data-try]) .sx-home-lead-object {
-    top: 30%;
-    right: 6%;
-    bottom: auto;
-    width: 88%;
-    /* A picture does not stretch between top and bottom, so its height is set: it stands just above the lesson count. */
-    height: calc(70% - var(--u) * 116);
-  }
-
-  .sx-home[data-layout][data-school]:not([data-try]) .sx-home-lead-body {
-    width: min(100%, 520px);
+  .sx-home-invite-actions {
+    grid-column: auto;
   }
 }
 
-@media (max-width: 639px) {
-  .sx-hc-due {
-    order: 3;
-  }
+/* Due Soon ----------------------------------------------------------------- */
 
-  .sx-hc-classes {
-    order: 6;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   A new account (designer-o.md 3.2): Sema says hello, the two ways in as big
-   pictures, Join Your School the bigger and marked, then four lessons to try.
-   It fills the first screen on a desk; on a phone the same parts stack.
-   -------------------------------------------------------------------------- */
-.sx-home[data-first-step] {
-  display: flex !important;
-  flex-direction: column;
-  gap: clamp(16px, 3dvh, 28px);
-}
-
-.sx-home-new {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(12px, 2.4dvh, 24px);
-}
-
-.sx-home-new-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sx-home-new-sema {
-  display: flex;
-  flex: none;
-  width: clamp(88px, 13dvh, 128px);
-  height: clamp(88px, 13dvh, 136px);
-  align-items: center;
-  justify-content: center;
-  animation: sx-home-sema-hop 520ms cubic-bezier(0.22, 1.28, 0.36, 1) 80ms both;
-}
-
-.sx-home-new-sema > * {
-  transform: scale(1.55);
-}
-
-@media (min-width: 1024px) and (max-height: 849px) {
-  .sx-home-new-sema > * {
-    transform: scale(1.3);
-  }
-}
-
-.sx-home-new-title {
-  margin: 0;
-  font-size: clamp(32px, 4.4dvh, 44px);
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  color: var(--sx-ink);
-}
-
-.sx-home-new-keys {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 20px;
-}
-
-.sx-home-new-key.sx-key-choice {
-  --choice-depth: 6px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  padding: 10px;
-  gap: 0;
-  border-radius: 24px;
-  text-align: left;
-  animation: sx-home-new-in 420ms var(--sx-ease-out) both;
-}
-
-.sx-home-new-key + .sx-home-new-key {
-  animation-delay: 70ms;
-}
-
-.sx-home-new-key.is-recommended {
-  --choice-face: var(--sx-pick-tint);
-  --choice-hover: var(--sx-pick-tint);
-  --choice-line: var(--sx-accent);
-  --choice-side: var(--sx-pick-side);
-}
-
-/* translate, not transform, so the key's own press still moves it. */
-@keyframes sx-home-new-in {
-  from { opacity: 0; translate: 0 12px; }
-  to { opacity: 1; translate: 0 0; }
-}
-
-/* The picture: a sunk panel the key's press carries with it. */
-.sx-home-new-art {
-  position: relative;
-  display: grid;
-  height: clamp(150px, 25dvh, 280px);
-  place-items: center;
-  overflow: hidden;
-  border-radius: 16px;
-  background: var(--sx-bg);
-  isolation: isolate;
-}
-
-.sx-home-new-key.is-recommended .sx-home-new-art {
-  background: color-mix(in oklab, var(--sx-accent) 16%, var(--sx-bg));
-}
-
-.sx-home-new-label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 10px 2px;
-}
-
-.sx-home-new-key-title {
-  font-size: clamp(19px, 2.4dvh, 22px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--sx-ink);
-}
-
-.sx-home-new-pill {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.sx-home-new-ico {
-  display: inline-flex;
-  color: var(--sx-ink-muted);
-}
-
-/* The school picture: the crest above three classes, each with its teacher and its lessons as dots. */
-.sx-home-new-scene {
-  position: relative;
-  width: min(100%, 460px);
-  height: 100%;
-}
-
-.sx-home-new-crest {
-  position: absolute;
-  z-index: 2;
-  top: 9%;
-  left: 50%;
-  display: grid;
-  padding: 6px;
-  border-radius: 20px;
-  background: var(--sx-tile-face);
-  box-shadow: 0 4px 0 var(--sx-tile-side);
-  transform: translateX(-50%);
-}
-
-.sx-home-new-class {
-  position: absolute;
-  bottom: 12%;
-  left: 50%;
+.sx-home-due-cover {
   display: block;
-  width: 38%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border: 2px solid color-mix(in oklab, var(--course-l) 70%, #000);
-  border-radius: 16px;
-  background: var(--course-l);
-  box-shadow: 0 5px 0 color-mix(in oklab, var(--course-l) 60%, #000);
-  color: #fff;
-  transform: translateX(-50%) translateX(var(--x)) translateY(var(--y)) rotate(var(--r));
-  transition: transform 260ms var(--sx-ease-out);
+  width: 48px;
 }
 
-:root[data-theme='dark'] .sx-home-new-class {
-  background: var(--course-d);
-  border-color: color-mix(in oklab, var(--course-d) 70%, #000);
-  box-shadow: 0 5px 0 color-mix(in oklab, var(--course-d) 55%, #000);
+.sx-home-due-cover > .sx-lib-cover {
+  border-radius: 8px;
 }
 
-.sx-home-new-class[data-slot='0'] { --x: -62%; --y: 4%; --r: -8deg; }
-.sx-home-new-class[data-slot='1'] { --x: 0%; --y: -6%; --r: 0deg; z-index: 1; }
-.sx-home-new-class[data-slot='2'] { --x: 62%; --y: 4%; --r: 8deg; }
-
-.sx-home-new-key:hover .sx-home-new-class[data-slot='0'] { --x: -70%; --r: -11deg; }
-.sx-home-new-key:hover .sx-home-new-class[data-slot='2'] { --x: 70%; --r: 11deg; }
-
-.sx-home-new-class-pattern {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.sx-home-due-when[data-soon] {
+  color: var(--sx-ink);
+  font-weight: 600;
 }
 
-.sx-home-new-class-face {
-  position: absolute;
-  top: 12%;
-  left: 10%;
-  width: 34% !important;
-  height: auto !important;
-  aspect-ratio: 1;
-  border: 2px solid #fff;
-  border-radius: 50%;
-}
+/* A new account's two ways in ---------------------------------------------- */
 
-.sx-home-new-class-dots {
-  position: absolute;
-  bottom: 14%;
-  left: 10%;
-  display: flex;
-  gap: 5px;
-}
-
-.sx-home-new-class-dots > span {
-  width: 11px;
-  height: 11px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-}
-
-.sx-home-new-class-dots > span[data-done] {
-  background: #fff;
-}
-
-/* The lessons picture: three lessons fanned like cards in a hand. */
-.sx-home-new-stack {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.sx-home-new-stack > .sx-home-new-ico {
-  position: absolute;
-  inset: 0;
+.sx-home-start {
   display: grid;
-  place-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-space-4);
 }
 
-.sx-home-new-card.sx-home-up-art {
-  --floor: 26%;
-  position: absolute;
-  top: auto;
-  right: auto;
-  bottom: 12%;
-  left: 50%;
-  width: 52%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  border: 2px solid var(--sx-tile-line);
-  border-radius: 16px;
-  box-shadow: 0 5px 0 var(--sx-tile-side);
-  transform: translateX(-50%) translateX(var(--x)) translateY(var(--y)) rotate(var(--r));
-  transition: transform 260ms var(--sx-ease-out);
-}
-
-.sx-home-new-card .sx-home-up-object {
-  inset: 8% 8% auto;
-  height: calc(90% - var(--floor));
-}
-
-.sx-home-new-card[data-slot='0'] { --x: 0%; --y: -4%; --r: 0deg; z-index: 2; }
-.sx-home-new-card[data-slot='1'] { --x: -34%; --y: 2%; --r: -9deg; z-index: 1; }
-.sx-home-new-card[data-slot='2'] { --x: 34%; --y: 2%; --r: 9deg; }
-
-.sx-home-new-key:hover .sx-home-new-card[data-slot='1'] { --x: -40%; --r: -12deg; }
-.sx-home-new-key:hover .sx-home-new-card[data-slot='2'] { --x: 40%; --r: 12deg; }
-
-/* The lessons to try reach the bottom of a desk screen and no further. */
-@media (min-width: 1024px) {
-  .sx-home[data-first-step] .sx-home-row-section[data-testid='home-new-try'] {
-    animation: sx-home-new-in 420ms var(--sx-ease-out) 140ms both;
-  }
-
-  .sx-home[data-first-step] .sx-home-up-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .sx-home[data-first-step] .sx-home-up {
-    height: clamp(120px, 17dvh, 176px);
-  }
-}
-
-@media (max-width: 639px) {
-  .sx-home-new-head {
-    gap: 4px;
-  }
-
-  .sx-home-new-sema {
-    width: 84px;
-    height: 92px;
-  }
-
-  .sx-home-new-sema > * {
-    transform: scale(1.3);
-  }
-
-  .sx-home-new-title {
-    font-size: 30px;
-  }
-
-  .sx-home-new-keys {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-
-  .sx-home-new-art {
-    height: 176px;
-  }
-
-  .sx-home-new-label {
-    min-height: 48px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-home-new-sema,
-  .sx-home-new-key.sx-key-choice,
-  .sx-home[data-first-step] .sx-home-row-section[data-testid='home-new-try'] {
-    animation: none;
-  }
-
-  .sx-home-new-class,
-  .sx-home-new-card.sx-home-up-art {
-    transition: none;
-  }
-}
-
-/* Pick Some Lessons */
-.sx-home-pick-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin: 0;
-  padding: 4px 0 0;
-  list-style: none;
-}
-
-.sx-home-pick {
-  position: relative;
+.sx-home-way {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  padding: 0;
-  overflow: hidden;
-  border: 2px solid var(--sx-tile-line);
-  border-radius: 18px;
-  background: var(--sx-tile-face);
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sx-space-1);
+  padding: var(--sx-space-8) var(--sx-space-6);
+  border: 2px solid transparent;
+  border-radius: var(--sx-radius-lg);
+  background: var(--sx-tint-1);
   color: var(--sx-ink);
   font: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--sx-tile-side);
-  transition: transform 160ms var(--sx-ease-out), box-shadow 160ms var(--sx-ease-out), border-color 140ms ease;
 }
 
-.sx-home-pick:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--sx-tile-side);
+.sx-home-way.sx-key-choice {
+  gap: var(--sx-space-1);
+  padding: var(--sx-space-8) var(--sx-space-6);
+  border-radius: var(--sx-radius-lg);
 }
 
-.sx-home-pick[aria-pressed='true'] {
-  border-color: var(--sx-accent);
-  box-shadow: 0 4px 0 var(--sx-pick-side);
+@media (hover: hover) {
+  .sx-home-way:not(.sx-key-choice):hover {
+    background: var(--sx-tint-2);
+  }
 }
 
-.sx-home-pick-art {
-  position: relative;
-  display: block;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
+.sx-home-way:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
 }
 
-.sx-home-pick-name {
-  padding: 10px 40px 12px 12px;
-  font-size: 15px;
+.sx-home-way-picture {
+  display: grid;
+  height: 120px;
+  margin-bottom: var(--sx-space-4);
+  place-items: center;
+}
+
+.sx-home-way-object {
+  width: auto;
+  max-width: 100%;
+  height: 120px;
+  object-fit: contain;
+}
+
+.sx-home-way-title {
+  font-size: var(--sx-text-title);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--sx-leading-snug);
+  letter-spacing: -0.015em;
 }
 
-.sx-home-pick-tick {
+.sx-home-way-about {
+  font-size: var(--sx-text-body);
+  font-weight: 400;
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+  text-wrap: balance;
+}
+
+@media (max-width: 639px) {
+  .sx-home-start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-home-way,
+  .sx-home-way.sx-key-choice {
+    padding: var(--sx-space-6) var(--sx-space-4);
+  }
+
+  .sx-home-way-picture,
+  .sx-home-way-object {
+    height: 96px;
+  }
+
+  .sx-home-way-picture {
+    margin-bottom: var(--sx-space-2);
+  }
+}
+
+/* Pick Some Lessons -------------------------------------------------------- */
+
+.sx-home-pick {
+  padding: 4px;
+}
+
+.sx-home-pick > .sx-card {
+  position: relative;
+}
+
+.sx-home-pick > .sx-card[aria-pressed='true'] .sx-lib-cover {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-home-pick > .sx-card[aria-pressed='true']::after {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  top: 8px;
+  right: 8px;
   display: grid;
   width: 24px;
   height: 24px;
-  place-items: center;
-  border: 2px solid var(--sx-tile-line);
   border-radius: 50%;
-  background: var(--sx-tile-face);
-  color: var(--sx-accent-ink);
-}
-
-.sx-home-pick[aria-pressed='true'] .sx-home-pick-tick {
-  border-color: var(--sx-accent);
   background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  content: '✓';
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  place-items: center;
 }
 
 .sx-home-pick-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 20px;
+  gap: var(--sx-space-4);
+  margin-top: var(--sx-space-6);
 }
 
+.sx-home-pick-all {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sx-home-pick-all:focus-visible {
+  border-radius: var(--sx-radius-sm);
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .sx-home-pick-all:hover {
+    color: var(--sx-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Your other lessons, one row under the lead -------------------------------- */
+
+.sx-home-more-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--sx-space-3);
+}
+
+.sx-home-more-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--sx-ink);
+}
+
+.sx-home-more-all {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-home-more-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sx-space-4);
+}
+
+.sx-home-more-item {
+  display: grid;
+  gap: var(--sx-space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sx-home-more-item:focus-visible,
+.sx-home-more-all:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-home-more-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* On a phone the row slides sideways instead of shrinking the covers. */
 @media (max-width: 639px) {
-  .sx-home-pick-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-}
-
-
-/* Fit one desk screen: rows and tiles take their size from --u like the rest of the Board. */
-@media (min-width: 1024px) {
-  .sx-home[data-layout] .sx-hc {
-    gap: calc(var(--u) * 10);
+  .sx-home-more-row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 42%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
   }
 
-  .sx-home[data-layout] .sx-hc-list {
-    gap: calc(var(--u) * 6);
+  .sx-home-more-item {
+    scroll-snap-align: start;
   }
-
-  .sx-home[data-layout] .sx-hc-row.sx-key-choice {
-    min-height: max(34px, calc(var(--u) * 44));
-    padding-block: calc(var(--u) * 3);
-  }
-
-  .sx-home[data-layout] .sx-hc-face {
-    width: max(22px, calc(var(--u) * 28));
-    height: max(22px, calc(var(--u) * 28));
-  }
-
-  .sx-home[data-layout] .sx-hc-head {
-    min-height: calc(var(--u) * 28);
-  }
-
-  .sx-home[data-layout] .sx-hc-ring,
-  .sx-home[data-layout] .sx-hc-ring svg {
-    width: max(24px, calc(var(--u) * 32));
-    height: max(24px, calc(var(--u) * 32));
-  }
-
-  /* See All and All keep their 40px target, but the heading sets the head's height. */
-  .sx-home[data-layout] .sx-hc-head .sx-home-see-all {
-    margin-block: -8px;
-  }
-}
-
-/* A desk window below full size: a class's teacher sits beside its name, one line a row. */
-@media (min-width: 1024px) and (max-height: 899px) {
-  .sx-home[data-layout] .sx-hc-classes .sx-hc-words {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  /* The class's name wins the room; the teacher gives way first. */
-  .sx-home[data-layout] .sx-hc-classes .sx-hc-name {
-    flex: none;
-    max-width: 100%;
-  }
-
-  .sx-home[data-layout] .sx-hc-classes .sx-hc-sub {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-}
-
-/* Join Your School keeps its accent outline under the pointer. */
-.sx-home-new-key.sx-key-choice.is-recommended:hover {
-  --choice-line: var(--sx-accent);
 }

@@ -120,7 +120,9 @@ describe('Real build without samples shows each screen empty state', () => {
     const libLoc = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="stable" routerHook={libLoc.hook} />)
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(screen.getByText('Nothing Installed Yet')).toBeTruthy()
+    // The designed empty state, with its one way forward (its words belong to the Library).
+    expect(screen.getByTestId('library-empty')).toBeTruthy()
+    expect(screen.getByTestId('library-browse-community')).toBeTruthy()
     expect(screen.queryByTestId('library-course-card')).toBeNull()
     cleanup()
 

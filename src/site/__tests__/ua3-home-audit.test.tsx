@@ -37,8 +37,8 @@ afterEach(() => {
 })
 
 describe('UA3 Home board, Lead, and Lane audit fixes', () => {
-  it('C6: Lead Island is the single inset/outline owner (not is-flush)', () => {
-    render(
+  it('C6: the lead is the one raised thing on Home, and it is not inside a box', () => {
+    const { container } = render(
       <HomePage
         firstName="Ada"
         signedIn={true}
@@ -53,11 +53,9 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
       />,
     )
 
-    const island = screen.getByTestId('home-continue-island')
-    expect(island.classList.contains('sx-island')).toBe(true)
-    expect(island.classList.contains('is-flush')).toBe(false)
-    expect(island.classList.contains('is-interactive')).toBe(false)
-    expect(screen.getByTestId('home-lead')).toBeTruthy()
+    expect(container.querySelector('.sx-island')).toBeNull()
+    const raised = container.querySelectorAll('.sx-press, .sx-key, .sx-key-choice')
+    expect([...raised]).toEqual([screen.getByTestId('home-lead')])
   })
 
   it('C62: Home tiles do not apply mount stagger classes and LessonSteps animates only when requested', () => {
@@ -80,7 +78,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(animated.querySelectorAll('.sx-lesson-step.is-next').length).toBe(1)
   })
 
-  it('C17/C72 (v3): Next Up is the one lead, Try Next lists only courses not started, with no Add tile', () => {
+  it('C17/C72 (v3): Next Up is the one lead, and Home has no shelves', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -91,10 +89,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     )
 
     expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-next-up'))).toBe(true)
-    const row = screen.queryByTestId('home-try-next')
-    for (const name of row ? [...row.querySelectorAll('.sx-course-card-meta')].map(el => el.textContent) : []) {
-      expect(name).not.toMatch(/^Lesson \d+ of/)
-    }
+    expect(screen.queryAllByTestId(/^course-card-/)).toHaveLength(0)
     expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 

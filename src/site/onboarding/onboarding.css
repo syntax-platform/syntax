@@ -1,0 +1,446 @@
+/* Setting up an account (V3Onboarding.tsx, Frame.tsx, Choice.tsx, steps/): a separate full-screen
+   experience. Phone first: one column, the key fixed at the bottom within reach of a thumb.
+   Our own numbers; the shape follows the study in plan 4-signin ("What makes them work"). */
+
+.sx-onb {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+/* --- Header: Back, the progress line, one quiet word --- */
+
+.sx-onb-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(44px, auto);
+  align-items: center;
+  gap: var(--sx-space-4);
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: max(var(--sx-space-3), env(safe-area-inset-top)) var(--sx-space-4) var(--sx-space-3);
+  background: var(--sx-bg);
+}
+
+.sx-onb-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--sx-radius-pill);
+  background: none;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+
+.sx-onb-back:focus-visible,
+.sx-onb-quiet:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  button.sx-onb-back:hover {
+    background: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-onb-progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2, var(--sx-tint-1));
+}
+
+.sx-onb-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sx-accent);
+  transform-origin: left center;
+  transition: transform 240ms var(--sx-ease-out);
+}
+
+.sx-onb-corner {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sx-onb-quiet {
+  min-height: 44px;
+  padding: 0 var(--sx-space-2);
+  border-radius: var(--sx-radius-sm);
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-onb-quiet:hover {
+    color: var(--sx-ink);
+  }
+}
+
+/* --- One screen --- */
+
+.sx-onb-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.sx-onb-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  /* Room for the fixed key, so the last choice is never under it. */
+  padding: var(--sx-space-6) var(--sx-space-4) 140px;
+  /* backwards, never both: a transform left on this would move the fixed key with it. */
+  animation: sx-onb-enter 280ms var(--sx-ease-out) backwards;
+}
+
+.sx-onb-body.is-wide {
+  max-width: 1040px;
+}
+
+.sx-onb[data-direction='back'] .sx-onb-body {
+  animation-name: sx-onb-enter-back;
+}
+
+@keyframes sx-onb-enter {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes sx-onb-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+/* Sema with the line beside it; the line pops out of Sema with a small overshoot. */
+.sx-onb-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-4);
+}
+
+.sx-onb-sema {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+}
+
+.sx-onb-title {
+  margin: 0;
+  font-size: var(--sx-text-display);
+  font-weight: 650;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  transform-origin: left center;
+  animation: sx-onb-say 460ms cubic-bezier(0.34, 1.5, 0.64, 1) 80ms backwards;
+}
+
+.sx-onb-title:focus {
+  outline: none;
+}
+
+@keyframes sx-onb-say {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+.sx-onb-lead,
+.sx-onb-note {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+.sx-onb-context {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-weight: 500;
+}
+
+.sx-onb-section {
+  margin: var(--sx-space-2) 0 calc(-1 * var(--sx-space-3));
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+}
+
+.sx-onb-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sx-space-4);
+  padding-block: var(--sx-space-4);
+}
+
+.sx-onb-quote {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-style: italic;
+  text-align: center;
+}
+
+.sx-onb-lesson {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-1);
+  padding: var(--sx-space-4);
+  border: 2px solid var(--sx-border-strong);
+  border-radius: var(--sx-radius-lg);
+}
+
+.sx-onb-lesson-name {
+  font-size: var(--sx-text-item);
+  font-weight: 650;
+}
+
+.sx-onb-lesson-trust {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-onb-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  min-height: 52px;
+  padding-inline: var(--sx-space-4);
+  border: 2px solid var(--sx-border-strong);
+  border-radius: var(--sx-radius-md);
+  color: var(--sx-ink-muted);
+}
+
+.sx-onb-search:focus-within {
+  border-color: var(--sx-accent);
+}
+
+.sx-onb-search input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-item);
+  outline: none;
+}
+
+/* --- The key, in one place on every screen --- */
+
+.sx-onb-footer {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sx-space-2);
+  padding: var(--sx-space-4) var(--sx-space-4) max(var(--sx-space-6), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+}
+
+.sx-onb-hint {
+  min-height: 20px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-onb-hint p {
+  margin: 0;
+}
+
+/* --- Choices: flat, the chosen one grows to full size and takes the accent --- */
+
+.sx-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+}
+
+.sx-choices[data-look='tiles'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sx-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  min-height: 64px;
+  padding: var(--sx-space-3) var(--sx-space-4);
+  border: 2px solid var(--sx-border-strong);
+  border-radius: var(--sx-radius-lg);
+  cursor: pointer;
+  transform: scale(0.98);
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-choices[data-look='tiles'] .sx-choice {
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 132px;
+  padding: var(--sx-space-4);
+}
+
+.sx-choice:has(.sx-choice-input:checked) {
+  border-color: var(--sx-accent);
+  background: color-mix(in srgb, var(--sx-accent) 8%, transparent);
+  transform: scale(1);
+}
+
+.sx-choice:active {
+  transform: scale(0.96);
+}
+
+.sx-choice:has(.sx-choice-input:focus-visible) {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .sx-choice:hover {
+    border-color: var(--sx-control-border-hover, var(--sx-ink-muted));
+  }
+
+  .sx-choice:has(.sx-choice-input:checked):hover {
+    border-color: var(--sx-accent);
+  }
+}
+
+/* The real input stays for keyboards and screen readers; the whole answer is what is seen. */
+.sx-choice-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sx-choice-media {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.sx-choice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-choice-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sx-space-2);
+  font-size: var(--sx-text-item);
+  font-weight: 650;
+}
+
+.sx-choice-tag {
+  padding: 2px var(--sx-space-2);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+}
+
+.sx-choice-detail {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+}
+
+.sx-choice-mark {
+  position: absolute;
+  top: var(--sx-space-3);
+  right: var(--sx-space-3);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 160ms linear,
+    transform 320ms cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+
+.sx-choices[data-look='rows'] .sx-choice-mark {
+  position: static;
+}
+
+.sx-choice-mark.is-box {
+  border-radius: 7px;
+}
+
+.sx-choice:has(.sx-choice-input:checked) .sx-choice-mark {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (min-width: 720px) {
+  .sx-onb-body {
+    padding-top: var(--sx-space-12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-onb-body,
+  .sx-onb[data-direction='back'] .sx-onb-body {
+    animation: sx-onb-fade 120ms linear backwards;
+  }
+
+  .sx-onb-title {
+    animation: none;
+  }
+
+  .sx-choice,
+  .sx-choice-mark,
+  .sx-onb-progress-fill {
+    transition: none;
+  }
+}
+
+@keyframes sx-onb-fade {
+  from {
+    opacity: 0;
+  }
+}

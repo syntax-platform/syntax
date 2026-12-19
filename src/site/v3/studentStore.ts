@@ -109,7 +109,7 @@ export function useStudentState(): StudentState {
 
 export function setStudentMode(mode: StudentMode): void {
   update(prev => {
-    // Switching to With My School when no school is joined yet brings in Study Academy with default classes
+    // Switching to With My School when no school is joined yet brings in The Study Academy with default classes
     // so the mode switcher in Settings immediately shows a real school tab with pockets.
     if (mode === 'school' && prev.joinedSchoolIds.length === 0) {
       return {

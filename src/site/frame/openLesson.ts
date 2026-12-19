@@ -11,8 +11,8 @@ import type { CourseOrigin, RouteState } from './routeState'
  * tab it belongs to, until you press its × or finish it. Leaving it for Home or another tab keeps it.
  */
 
-/** Where the bubble grows from: the Installed pill, a school tab, or the Library tab (On My Own). */
-export type OpenLessonParent = 'installed' | 'library' | `school:${string}`
+/** The tab the bubble belongs to: a school's, or the Library's. */
+export type OpenLessonParent = 'library' | `school:${string}`
 
 export interface OpenLesson {
   courseId: string
@@ -29,9 +29,11 @@ function read(): OpenLesson | null {
   try {
     const raw = localStorage.getItem(OPEN_LESSON_STORAGE_KEY)
     if (!raw) return null
-    const v = JSON.parse(raw) as Partial<OpenLesson>
+    const v = JSON.parse(raw) as Partial<Omit<OpenLesson, 'parent'>> & { parent?: string }
     if (typeof v.courseId !== 'string' || typeof v.name !== 'string' || typeof v.parent !== 'string') return null
-    return { courseId: v.courseId, name: v.name, hue: v.hue, parent: v.parent as OpenLessonParent, closePath: typeof v.closePath === 'string' ? v.closePath : '/' }
+    // Saved before Installed became part of the Library.
+    const parent = v.parent === 'installed' ? 'library' : v.parent
+    return { courseId: v.courseId, name: v.name, hue: v.hue, parent: parent as OpenLessonParent, closePath: typeof v.closePath === 'string' ? v.closePath : '/' }
   } catch {
     return null
   }
@@ -100,7 +102,7 @@ function schoolOfCourse(student: StudentState, courseId: string): string | null 
   return null
 }
 
-/** The tab a lesson belongs to (designer-o.md 7.2): where it was opened, or its class, or Installed. */
+/** The tab a lesson belongs to (designer-o.md 7.2): where it was opened, or its class, or the Library. */
 export function parentOfLesson(student: StudentState, courseId: string, origin: CourseOrigin | undefined): { parent: OpenLessonParent; closePath: string } {
   const schools = getJoinedSchools(student)
   if (student.mode !== 'school' || schools.length === 0) {
@@ -108,7 +110,7 @@ export function parentOfLesson(student: StudentState, courseId: string, origin: 
     return { parent: 'library', closePath: from.startsWith('/course/') ? '/library' : from }
   }
   const from = origin?.path ?? '/'
-  if (from.startsWith('/installed') || from.startsWith('/others')) return { parent: 'installed', closePath: from }
+  if (from.startsWith('/library')) return { parent: 'library', closePath: from }
   const schoolMatch = /^\/school\/([^/?]+)/.exec(from)
   if (schoolMatch) {
     const id = decodeURIComponent(schoolMatch[1]!)
@@ -116,7 +118,7 @@ export function parentOfLesson(student: StudentState, courseId: string, origin: 
   }
   const school = schoolOfCourse(student, courseId)
   if (school) return { parent: `school:${school}`, closePath: from.startsWith('/course/') ? '/' : from }
-  return { parent: 'installed', closePath: from.startsWith('/course/') ? '/installed' : from }
+  return { parent: 'library', closePath: from.startsWith('/course/') ? '/library' : from }
 }
 
 /**
@@ -156,14 +158,11 @@ export function useOpenLessonSync(route: RouteState, origin: CourseOrigin | unde
       closeOpenLesson('finished')
       return
     }
-    // A bubble whose tab is gone moves to the tab that now holds the lesson.
-    if (student.mode !== 'school' && open.parent !== 'library') {
+    // A bubble whose school has left the bar moves to the Library.
+    if (!open.parent.startsWith('school:')) return
+    const id = open.parent.slice('school:'.length)
+    if (student.mode !== 'school' || !getJoinedSchools(student).some(school => school.id === id)) {
       setOpenLesson({ ...open, parent: 'library', closePath: '/library' })
-    } else if (student.mode === 'school' && open.parent === 'library') {
-      setOpenLesson({ ...open, ...parentOfLesson(student, open.courseId, undefined) })
-    } else if (open.parent.startsWith('school:') && student.mode === 'school') {
-      const id = open.parent.slice('school:'.length)
-      if (!getJoinedSchools(student).some(s => s.id === id)) setOpenLesson({ ...open, parent: 'installed' })
     }
   }, [onLesson, allKnown, student])
 }

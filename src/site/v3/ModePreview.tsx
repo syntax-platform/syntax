@@ -5,7 +5,7 @@ import './modePreview.css'
 /**
  * Tactile mini-diorama art for With My School and On My Own modes
  * (AGREED.md R1, designer-n.md 2.1C).
- * - School: Study Academy cobalt shield + miniature coloured class tiles (Math & Science)
+ * - School: The Study Academy cobalt shield + miniature coloured class tiles (Math & Science)
  *   with teacher portraits and Due Friday tag. Never says "Others" or "Foundations of Math".
  * - Solo: Three crisp 3D lesson objects (Unit Circle, Orbit, Die) on a calm shelf.
  */
@@ -20,7 +20,7 @@ export function ModePreview({ mode, compact = false }: { mode: StudentMode; comp
         <div className="sx-mp-diorama-school">
           <div className="sx-mp-crest-stand">
             <SchoolCrest school={{ mark: 'SA', colour: 'blue' }} size={compact ? 30 : 38} />
-            <span className="sx-mp-school-pill">Study Academy</span>
+            <span className="sx-mp-school-pill">The Study Academy</span>
           </div>
 
           <div className="sx-mp-tile-fan">

@@ -2,8 +2,7 @@ import type { DemoClass } from '../v3/demoData'
 import { isCourseFinished, isCourseInProgress, type HomeCourseItem } from './homeData'
 
 /*
- * Home's school half (AGREED.md section 2, designer-o.md 3.3 and 3.4): the work your classes set,
- * when it is due, and how far along each class is.
+ * Home's school half: the work your classes set, when it is due, and which lesson to do now.
  */
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
@@ -41,6 +40,13 @@ export function daysLeftWords(days: number): string {
   if (days <= 0) return 'Today'
   if (days === 1) return 'Tomorrow'
   return `${days} Days`
+}
+
+/** When class work is due, in words for the lead: "Due Today", "Due Friday", or nothing without a date. */
+export function dueWords(assignment: Pick<HomeAssignment, 'dueDays' | 'dueLabel'>): string | null {
+  if (assignment.dueDays === 0) return 'Due Today'
+  if (assignment.dueDays === 1) return 'Due Tomorrow'
+  return assignment.dueLabel
 }
 
 export interface HomeAssignment {
@@ -103,7 +109,7 @@ export interface NextUpPick {
 export const DUE_FIRST_DAYS = 3
 
 /**
- * The one thing to do now (designer-o.md 3.4):
+ * The one thing to do now:
  * 1. work due in the next three days, soonest first;
  * 2. the lesson you last opened and did not finish;
  * 3. the newest work your classes set that you have not started;
@@ -152,26 +158,6 @@ export function dueSoonList(assignments: readonly HomeAssignment[], leadCourseId
     out.push(a)
   }
   return out
-}
-
-export interface ClassProgress {
-  cls: DemoClass
-  done: number
-  total: number
-  /** Whole percent, 0 to 100. */
-  percent: number
-  courses: HomeCourseItem[]
-}
-
-/** How far along each class is, counted in finished lessons. */
-export function classProgress(classes: readonly DemoClass[], assignments: readonly HomeAssignment[]): ClassProgress[] {
-  return classes.map(cls => {
-    const courses: HomeCourseItem[] = []
-    for (const a of assignments) if (a.cls.id === cls.id && !courses.some(c => c.id === a.course.id)) courses.push(a.course)
-    const total = courses.reduce((n, c) => n + c.totalLessons, 0)
-    const done = courses.reduce((n, c) => n + Math.min(c.completedLessons, c.totalLessons), 0)
-    return { cls, done, total, percent: total > 0 ? Math.round((done / total) * 100) : 0, courses }
-  })
 }
 
 /** Day one: nothing finished and nothing opened yet in any class or installed lesson. */

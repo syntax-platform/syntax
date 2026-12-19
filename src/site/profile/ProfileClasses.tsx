@@ -7,9 +7,10 @@ import { getDemoTeacher } from '../v3/demoData'
 import { getJoinedSchools, getOrderedSchoolClasses, useStudentState } from '../v3/studentStore'
 import { AddClassSheet } from '../school/AddClassSheet'
 import { logInfo } from '../core/log'
+import { LearningMode } from './LearningMode'
 
 /**
- * Profile's Classes tab (EXPERIENCE.md section 7b): your schools, each with its classes as 3D
+ * Profile's School tab (EXPERIENCE.md section 7b): how you learn, then your schools, each with its classes as 3D
  * buttons that open the class. Nobody without a school sees an empty list: one way to join.
  */
 export function ProfileClasses({ onNavigate, showSema }: { onNavigate: (path: string) => void; showSema: boolean }) {
@@ -19,6 +20,10 @@ export function ProfileClasses({ onNavigate, showSema }: { onNavigate: (path: st
 
   return (
     <div className="sx-pt-stack" data-testid="profile-classes">
+      <Island as="section" aria-labelledby="profile-learning-mode" data-testid="profile-learning-mode">
+        <IslandHeader title="How You Learn" titleId="profile-learning-mode" />
+        <LearningMode />
+      </Island>
       {schools.length === 0 ? (
         <Island as="section" className="sx-pc-empty" aria-labelledby="profile-classes-empty">
           <IslandHeader title="No School Yet" titleId="profile-classes-empty" />

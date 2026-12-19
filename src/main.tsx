@@ -7,6 +7,7 @@ import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
+import { logWarn } from './site/core/log'
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
@@ -29,7 +30,19 @@ function warmPrimaryFont(attempt = 0): void {
 }
 warmPrimaryFont()
 
-const loadMotionFeatures = () => import('./site/core/motionFeatures').then(mod => mod.default)
+// Retried once, then logged: an uncaught failure here left every animated element at its start.
+const loadMotionFeatures = () =>
+  import('./site/core/motionFeatures')
+    .catch(() => import('./site/core/motionFeatures'))
+    .then(
+      mod => mod.default,
+      (error: unknown) => {
+        logWarn('app', 'app.motion_load_failed', 'Animations could not load; Syntax works without them.', {
+          reason: error instanceof Error ? error.message : String(error),
+        })
+        return new Promise<never>(() => {})
+      },
+    )
 
 function SyntaxRoot() {
   return (

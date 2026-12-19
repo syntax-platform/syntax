@@ -79,8 +79,9 @@ describe('School addresses and saved schools after a rename', () => {
     resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
     const old = memoryLocation({ path: '/school/example-academy', record: true })
     render(<SiteApp channelOverride="dev" routerHook={old.hook} />)
-    await waitFor(() => expect(old.history?.at(-1)).toBe('/school/study-academy'))
-    expect((await screen.findByTestId('page-school')).getAttribute('data-school-id')).toBe('study-academy')
+    // The old name opens the school under its new one, which goes straight into a class.
+    await waitFor(() => expect(old.history?.at(-1)).toBe('/school/study-academy/class/ea-math-10'))
+    expect(await screen.findByTestId('page-class')).toBeTruthy()
     cleanup()
 
     const unknown = memoryLocation({ path: '/school/no-such-school', record: true })

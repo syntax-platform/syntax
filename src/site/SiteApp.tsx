@@ -67,7 +67,7 @@ import {
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
-import { V3Onboarding, parseOnboardingStepParam, type OnboardingEntry } from './onboarding/V3Onboarding'
+import { OnboardingFlow, parseOnboardingStepParam, type OnboardingEntry } from './onboarding/OnboardingFlow'
 import {
   clearFriendAfterLessonPending,
   parseOnboardingEntry,
@@ -453,12 +453,12 @@ function SiteAppInner({
     return parsedRoute
   }, [parsedRoute, matchedRouteCourse, matchedRouteLesson])
 
-  // Old #/others links redirect cleanly to #/installed.
+  // Installed and Others were places of their own once. Their old links open the Library.
   useEffect(() => {
     const rawPath = (location.split('?')[0] ?? '').replace(/\/$/, '')
-    if (rawPath === '/others') {
+    if (rawPath === '/installed' || rawPath === '/others') {
       const q = searchString ? `?${searchString.replace(/^\?/, '')}` : ''
-      setLocation(`/installed${q}`, { replace: true })
+      setLocation(`/library${q}`, { replace: true })
     }
   }, [location, searchString, setLocation])
 
@@ -560,9 +560,9 @@ function SiteAppInner({
         screenTitle: route.screenTitle,
       })
       const keepLibrarySearch =
-        ((prev === '/library' || prev === '/installed') && route.cleanPath.startsWith('/course/')) ||
+        (prev === '/library' && route.cleanPath.startsWith('/course/')) ||
         (prev.startsWith('/course/') && route.cleanPath.startsWith('/course/')) ||
-        (prev.startsWith('/course/') && (route.cleanPath === '/library' || route.cleanPath === '/installed'))
+        (prev.startsWith('/course/') && route.cleanPath === '/library')
       if (!keepLibrarySearch) {
         setSearchValue('')
       }
@@ -792,7 +792,7 @@ function SiteAppInner({
   const activeKeepAliveTab: PhoneTab | null =
     route.cleanPath === '/'
       ? 'home'
-      : route.cleanPath === '/library' || route.cleanPath === '/installed'
+      : route.cleanPath === '/library'
         ? 'library'
         : profileTabOf(route.cleanPath)
           ? 'profile'
@@ -969,20 +969,15 @@ function SiteAppInner({
   const currentFullRoute = searchString ? `${route.cleanPath}?${searchString}` : route.cleanPath
 
   if (onboardingEntry) {
+    // Setting up an account is its own full-screen experience: no site bar, no tabs, nothing over it.
     return (
       <SemaLookProvider tail={prefs.semaTail}>
-        <V3Onboarding
+        <OnboardingFlow
           // A new address or step starts cleanly on the requested onboarding screen.
           key={`${route.cleanPath}?${onboardingStepParam ?? ''}`}
           entry={onboardingEntry}
           showSema={prefs.showSema}
           onFinished={target => navigate(target)}
-        />
-        <AgentationHost
-          channel={channel}
-          currentRoute={currentFullRoute}
-          fullscreen={true}
-          onNavigate={navigate}
         />
       </SemaLookProvider>
     )
@@ -1101,9 +1096,9 @@ function SiteAppInner({
                 )}
               </Route>
 
-              <Route path={/^\/(settings(\/(classes|courses|extensions))?|add)$/}>
+              <Route path={/^\/(settings(\/(classes|courses|ai|extensions))?|add)$/}>
                 <SettingsV3
-                  section={route.settingsTab === 'classes' || route.settingsTab === 'courses' ? route.settingsTab : 'general'}
+                  section={route.settingsTab === 'classes' || route.settingsTab === 'courses' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
                   colorMode={colorMode}
                   onChangeColorMode={setColorMode}
                   soundOn={soundOn}

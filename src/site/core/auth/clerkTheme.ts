@@ -34,7 +34,8 @@ export const clerkAppearance: Appearance = {
     colorMuted: 'var(--sx-tint-1)',
     colorMutedForeground: 'var(--sx-ink-muted)',
     colorNeutral: 'var(--sx-ink)',
-    colorBorder: 'var(--sx-border)',
+    // The stronger line: the code boxes and fields must read as boxes in dark too.
+    colorBorder: 'var(--sx-border-strong)',
     colorDanger: 'var(--sx-danger-ink)',
     colorRing: 'var(--sx-accent)',
     colorModalBackdrop: 'var(--sx-backdrop)',
@@ -82,7 +83,6 @@ export const clerkAppearance: Appearance = {
     formButtonPrimary: 'sx-ck-primary',
     formButtonReset: 'sx-ck-quiet',
     formResendCodeLink: 'sx-ck-link',
-    otpCodeFieldInput: 'sx-ck-code',
     otpCodeFieldErrorText: 'sx-ck-error',
     alternativeMethodsBlockButton: 'sx-ck-capsule',
     backLink: 'sx-ck-link',
@@ -121,9 +121,8 @@ export const clerkAppearance: Appearance = {
 }
 
 /**
- * The sign-in and sign-up forms on the welcome's form page: flat (the page is
- * the card), and without Clerk's "Don't have an account?" line, whose link
- * would leave the site: the welcome's own Sign Up / Sign In capsule does that.
+ * The forms on the sign-in screen: flat (the page is the card), and without Clerk's own line for
+ * going to the other form. The screen's line does that, and works when Clerk's form has not loaded.
  */
 export function clerkEmbedAppearance({ autoFocus }: { autoFocus: boolean }): Appearance {
   return {
@@ -136,6 +135,9 @@ export function clerkEmbedAppearance({ autoFocus }: { autoFocus: boolean }): App
     },
   }
 }
+
+/** The first step's heading of each form; the same words stand there while the form loads. */
+export const FORM_TITLES = { 'sign-in': 'Welcome Back', 'sign-up': 'Create Your Account' } as const
 
 export const clerkLocalization: Localization = {
   dividerText: 'or',
@@ -152,8 +154,8 @@ export const clerkLocalization: Localization = {
   backButton: 'Back',
   signIn: {
     start: {
-      title: 'Welcome Back',
-      subtitle: 'Sign in to keep your progress on every device.',
+      title: FORM_TITLES['sign-in'],
+      subtitle: 'Sign in to pick up where you left off.',
     },
     password: {
       title: 'Enter Your Password',
@@ -171,7 +173,7 @@ export const clerkLocalization: Localization = {
   },
   signUp: {
     start: {
-      title: 'Create Your Account',
+      title: FORM_TITLES['sign-up'],
       subtitle: 'Free. Your progress here comes with you.',
     },
     emailCode: {
@@ -184,6 +186,6 @@ export const clerkLocalization: Localization = {
   },
   unstable__errors: {
     form_code_incorrect: 'That code did not match. Try again or request a new code.',
-    form_identifier_not_found: "We couldn't find that account. Check the spelling, or choose Sign Up above.",
+    form_identifier_not_found: "We couldn't find that account. Check the spelling, or create an account below.",
   },
 }

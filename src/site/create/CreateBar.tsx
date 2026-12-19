@@ -6,6 +6,7 @@ import { Button, IconButton } from '../ui/action'
 import type { RouteState } from '../frame/routeState'
 import type { SiteMenuModel } from '../frame/SiteMenu'
 import { SiteMenu } from '../frame/SiteMenu'
+import { AiActivityButton } from '../ai/AiActivityButton'
 import { AI_CHOICES } from './ai'
 import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
@@ -145,6 +146,7 @@ export function CreatePhoneBar({
           Syntax <span className="sx-create-trail sx-mark-rainbow">Create</span>
         </span>
         {menu && <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />}
+        <AiActivityButton onNavigate={onNavigate} placement="phone" />
       </header>
     </div>
   )

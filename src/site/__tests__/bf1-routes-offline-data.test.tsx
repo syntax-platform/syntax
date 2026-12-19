@@ -360,30 +360,32 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(readRecentSearches()).toEqual([])
   })
 
-  it('B31 (v3): the Library subject lives in the address, so coming back to it restores the shelf', () => {
+  it('B31: a subject chosen on the Library is kept for the visit, across other pages and a reload', () => {
     const loc = memoryLocation({ path: '/library', searchPath: 'subject=Science', record: true })
-    render(
-      <SiteApp
-        channelOverride="dev"
-        routerHook={loc.hook}
-        samplesOverride={true}
-        preloadLibraryOnIdle={false}
-      />,
+    const app = () => (
+      <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />
     )
+    const first = render(app())
+    const filterOn = () => screen.getByTestId('library-filter-open').getAttribute('aria-label')
 
-    expect(screen.getByTestId('sidebar-subject-science').getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByTestId('installed-group-header').textContent).toContain('Science')
+    expect(filterOn()).toBe('Filter, 1 on')
     const narrowed = screen.getAllByTestId('library-course-card').length
+    expect(narrowed).toBeGreaterThan(0)
 
     act(() => loc.navigate('/course/sample-boolean-circuits'))
     expect(screen.getByTestId('page-course')).toBeTruthy()
-    act(() => loc.navigate('/library?subject=Science'))
+    act(() => loc.navigate('/library'))
+    expect(filterOn()).toBe('Filter, 1 on')
+    expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
 
-    expect(screen.getByTestId('installed-group-header').textContent).toContain('Science')
+    // A reload in the same tab keeps it too.
+    first.unmount()
+    render(app())
+    expect(filterOn()).toBe('Filter, 1 on')
     expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 
-  it('B32: #/add deep link opens Courses with Add, Settings sections in the Dock, and the Back to Home header', async () => {
+  it('B32: #/add deep link opens Courses with Add, Courses marked in the section list, and the Back to Home header', async () => {
     expect(DEFAULT_SETTINGS_ORIGIN.phoneTab).toBe('profile')
 
     const loc = memoryLocation({ path: '/add' })
@@ -403,11 +405,14 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const phoneTop = screen.getByTestId('phone-top-bar')
     expect(within(phoneTop).getByRole('button', { name: /back to home/i, hidden: true })).toBeTruthy()
 
-    // Settings swaps the phone tab bar for its own sections, Courses marked (EXPERIENCE.md 9.1).
+    // Add opens inside Settings' Courses: the page's own section list marks Courses, and the phone
+    // keeps its tab bar (the settings dock was removed when Settings became one page).
+    const sections = within(screen.getByTestId('settings-sections'))
+    expect(sections.getByRole('button', { name: 'Courses', hidden: true }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('settings-add-course-panel').contains(screen.getByTestId('page-add'))).toBe(true)
     const dock = screen.getByTestId('phone-bottom-bar')
-    expect(within(dock).getByTestId('phone-settings-dock')).toBeTruthy()
-    expect(dock.querySelector('[data-nav-tab="courses"]')?.getAttribute('aria-current')).toBe('page')
-    expect(dock.querySelector('[data-nav-tab="home"]')).toBeNull()
+    expect(within(dock).queryByTestId('phone-settings-dock')).toBeNull()
+    expect(dock.querySelector('[data-nav-tab="home"]')).toBeTruthy()
   })
 
   it('B37: Home errorPreview=1 recovers and shows Home after clicking Try again', async () => {

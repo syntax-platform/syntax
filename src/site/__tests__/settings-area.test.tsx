@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   installSiteExtension,
@@ -54,83 +54,105 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// Settings (EXPERIENCE.md section 9): rows that open sheets, in three sections.
+// Settings: a list of sections down the side, and in each one flat rows with their control at the end.
 function openSettings(path = '/settings') {
   const loc = memoryLocation({ path, record: true })
   render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
   return loc
 }
 
-function choose(row: string, choice: string) {
-  fireEvent.click(screen.getByTestId(row))
-  fireEvent.click(screen.getByTestId(choice))
+/** Picks a word in a segmented choice (Colours, The Syntax Logo Opens). */
+function pick(control: string, word: string) {
+  fireEvent.click(within(screen.getByTestId(control)).getByRole('button', { name: new RegExp(`^${word}`) }))
 }
 
+/** Picks a choice in a row's menu (Sema's shape, tail and expression). */
+function choose(menu: string, value: string) {
+  fireEvent.click(screen.getByTestId(menu))
+  fireEvent.click(screen.getByTestId(`${menu}-${value}`))
+}
+
+const pressed = (control: string) =>
+  within(screen.getByTestId(control)).getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
+
 describe('Settings, General (/settings)', () => {
+  it('has the centred switch, like Profile, with each tab at its own address and no AI', () => {
+    const loc = openSettings()
+    const nav = within(screen.getByTestId('settings-sections'))
+    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Classes', 'Courses'])
+    expect(nav.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(nav.getByRole('button', { name: 'Courses' }))
+    expect(loc.history?.at(-1)).toBe('/settings/courses')
+    // AI lives in Create now: its old address lands there.
+    act(() => loc.navigate('/settings/ai'))
+    expect(loc.history?.at(-1)).toBe('/create')
+  })
+
   it('tells the person when a change or a reset could not be saved', async () => {
     openSettings()
+    pick('settings-color-mode', 'Dark')
     const write = Storage.prototype.setItem
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
       if (['syntax.color-mode.v1', SOUND_STORAGE_KEY, 'syntax.site.prefs.v1'].includes(key)) throw new Error('Full')
       write.call(this, key, value)
     })
-    choose('settings-color-mode', 'settings-color-choice-dark')
+    pick('settings-color-mode', 'Light')
     expect((await screen.findByTestId('site-notice')).textContent).toContain('try again')
     fireEvent.click(screen.getByTestId('settings-reset-all'))
     fireEvent.click(screen.getByTestId('settings-reset-dialog-confirm'))
     expect((await screen.findByTestId('site-notice')).textContent).toContain('try again')
   })
 
-  it('saves every choice at once from the row that opens in place, and keeps it after a reload', () => {
+  it('saves every change at once from the row, and keeps it after a reload', () => {
     openSettings()
     expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('general')
 
-    choose('settings-color-mode', 'settings-color-choice-dark')
+    pick('settings-color-mode', 'Dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(screen.queryByTestId('settings-sheet-color')).toBeNull()
-    expect(screen.getByTestId('settings-color-mode-value').textContent).toBe('Dark')
+    expect(pressed('settings-color-mode')).toBe('Dark')
 
-    choose('settings-sound', 'settings-sound-choice-off')
+    fireEvent.click(screen.getByTestId('settings-sound'))
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
-    fireEvent.click(screen.getByTestId('settings-sema-shape-cloud'))
-    fireEvent.click(screen.getByTestId('settings-sema-tail-palatino'))
-    fireEvent.click(screen.getByTestId('settings-sema-expression-happy'))
-    expect(screen.getByTestId('settings-sema-shape-cloud').getAttribute('aria-checked')).toBe('true')
-
-    choose('settings-logo-target', 'settings-logo-choice-library')
+    choose('settings-sema-shape', 'cloud')
+    choose('settings-sema-tail', 'palatino')
+    choose('settings-sema-expression', 'happy')
+    pick('settings-logo-target', 'Library')
 
     cleanup()
     openSettings()
-    expect(screen.getByTestId('settings-color-mode-value').textContent).toBe('Dark')
-    expect(screen.getByTestId('settings-sound-value').textContent).toBe('Off')
-    expect(screen.getByTestId('settings-logo-target-value').textContent).toBe('Library')
-    expect(screen.getByTestId('settings-sema-shape-cloud').getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByTestId('settings-sema-tail-palatino').getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByTestId('settings-sema-expression-happy').getAttribute('aria-checked')).toBe('true')
+    expect(pressed('settings-color-mode')).toBe('Dark')
+    expect(screen.getByTestId('settings-sound').getAttribute('aria-checked')).toBe('false')
+    expect(pressed('settings-logo-target')).toBe('Library')
+    expect(screen.getByTestId('settings-sema-shape').textContent).toBe('Cloud')
+    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-shape="cloud"]')).toBeTruthy()
+    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-tail="palatino"]')).toBeTruthy()
+    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-expression="happy"]')).toBeTruthy()
   })
 
-  it('changes mode with the arrows on the wide tile', () => {
-    openSettings()
-    const before = screen.getByTestId('settings-mode-name').textContent
-    fireEvent.click(screen.getByTestId('settings-mode-next'))
-    const after = screen.getByTestId('settings-mode-name').textContent
-    expect(after).not.toBe(before)
-    fireEvent.click(screen.getByTestId('settings-mode-prev'))
-    expect(screen.getByTestId('settings-mode-name').textContent).toBe(before)
+  it('shows how you learn and leads to School on Profile, where it is chosen', () => {
+    const loc = openSettings()
+    const row = screen.getByTestId('settings-mode')
+    expect(row.textContent).toContain(getStudentState().mode === 'school' ? 'With My School' : 'On My Own')
+    fireEvent.click(within(row).getByRole('link'))
+    expect(loc.history?.at(-1)).toBe('/profile/classes')
+    const modes = screen.getByTestId('learning-mode')
+    expect(within(modes).getAllByRole('radio')).toHaveLength(2)
+    expect(modes.textContent).toContain('Recommended')
+    const other = getStudentState().mode === 'school' ? 'solo' : 'school'
+    fireEvent.click(screen.getByTestId(`learning-mode-${other}`))
+    expect(getStudentState().mode).toBe(other)
   })
 
   it('keeps Reset last, asks first, and restores the defaults on confirm', () => {
     openSettings()
-    const list = screen.getByTestId('settings-general')
-    const rows = list.querySelectorAll('.sx-s3-row')
-    expect(rows[rows.length - 1]!.getAttribute('data-testid')).toBe('settings-reset-all')
-    expect(screen.getByTestId('settings-reset-all-value').textContent).toBe('Already the Defaults')
+    const rows = screen.getByTestId('page-settings').querySelectorAll('.sx-row')
+    expect(rows[rows.length - 1]!.getAttribute('data-testid')).toBe('settings-reset-row')
     expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(true)
 
-    choose('settings-color-mode', 'settings-color-choice-dark')
-    choose('settings-sound', 'settings-sound-choice-off')
-    expect(screen.queryByTestId('settings-reset-all-value')).toBeNull()
+    pick('settings-color-mode', 'Dark')
+    fireEvent.click(screen.getByTestId('settings-sound'))
+    expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(false)
 
     fireEvent.click(screen.getByTestId('settings-reset-all'))
     expect(within(screen.getByTestId('settings-reset-dialog')).getByText('Reset All Settings?')).toBeTruthy()
@@ -140,14 +162,14 @@ describe('Settings, General (/settings)', () => {
     fireEvent.click(screen.getByTestId('settings-reset-all'))
     fireEvent.click(screen.getByTestId('settings-reset-dialog-confirm'))
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('true')
-    expect(screen.getByTestId('settings-color-mode-value').textContent).toBe('Match Device')
+    expect(pressed('settings-color-mode')).toBe('Auto')
   })
 })
 
 describe('Settings, Classes (/settings/classes)', () => {
   afterEach(() => resetStudentStoreForTest())
 
-  it('opens a class in place to change its teacher and grade, and asks in place before leaving', () => {
+  it('changes a class from its menu, and asks before leaving', () => {
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
@@ -158,22 +180,28 @@ describe('Settings, Classes (/settings/classes)', () => {
     openSettings('/settings/classes')
     expect(screen.getByTestId('settings-school-study-academy')).toBeTruthy()
 
-    fireEvent.click(screen.getByTestId('settings-class-ea-math-10'))
-    expect(screen.getByTestId('settings-class-ea-math-10').getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(screen.getByTestId('settings-class-teacher-teacher-b'))
-    expect(getStudentState().classOverrides['ea-math-10']?.teacherId).toBe('teacher-b')
-    expect(screen.getByTestId('settings-class-ea-math-10').textContent).toContain('Teacher B')
+    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
+    fireEvent.click(screen.getByTestId('settings-class-pin'))
+    expect(getStudentState().pinnedClassIds).toContain('ea-math-10')
+    expect(screen.getByTestId('settings-class-ea-math-10').textContent).toContain('Pinned')
 
+    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
+    fireEvent.click(screen.getByTestId('settings-class-edit'))
+    expect(screen.getByTestId('edit-class-sheet')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+
+    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
     fireEvent.click(screen.getByTestId('settings-class-leave'))
     fireEvent.click(screen.getByTestId('settings-leave-dialog-cancel'))
     expect(getStudentState().joinedClassIds).toContain('ea-math-10')
+    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
     fireEvent.click(screen.getByTestId('settings-class-leave'))
     fireEvent.click(screen.getByTestId('settings-leave-dialog-confirm'))
     expect(getStudentState().joinedClassIds).not.toContain('ea-math-10')
     expect(screen.queryByTestId('settings-class-ea-math-10')).toBeNull()
   })
 
-  it('joins a class by class code with teacher preview and confirmation, and opens Add a Class sheet', () => {
+  it('opens the Add a Class sheet, which joins by class code', () => {
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
@@ -182,34 +210,25 @@ describe('Settings, Classes (/settings/classes)', () => {
       joinedClassIds: ['ea-math-10'],
     })
     openSettings('/settings/classes')
-
-    // Quick join by class code on Settings > Classes
-    fireEvent.change(screen.getByTestId('settings-quick-code-input'), { target: { value: 'LAB-204' } })
-    expect(screen.getByTestId('settings-quick-code-preview').textContent).toContain('Evening Problem Lab')
-    expect(screen.getByTestId('settings-quick-code-preview').textContent).toContain('Teacher C')
-    fireEvent.click(screen.getByTestId('settings-quick-code-join'))
-    expect(getStudentState().joinedClassIds).toContain('et-stem-prep')
-
-    // Add a Class sheet: join another class via Class Code with confirmation view
     fireEvent.click(screen.getByTestId('settings-add-class'))
     expect(screen.getByTestId('add-class-sheet')).toBeTruthy()
     fireEvent.change(screen.getByTestId('add-class-code-input'), { target: { value: 'WAVE-10B' } })
     expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Science')
-    expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Teacher B')
     fireEvent.click(screen.getByTestId('add-class-code-join'))
-    expect(screen.getByTestId('add-class-confirmed').textContent).toContain('Science')
     expect(getStudentState().joinedClassIds).toContain('ea-science-10')
   })
 })
 
 describe('Settings, Courses (/settings/courses)', () => {
-  it('shows one next step when nothing is added, and Add a Course opens in place', () => {
+  it('shows one next step when nothing is added, and Add Lessons opens in place', () => {
     const loc = openSettings('/settings/courses')
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
     fireEvent.click(screen.getByTestId('settings-add-course'))
     expect(loc.history?.at(-1)).toBe('/add')
     expect(screen.getByTestId('settings-add-course-panel')).toBeTruthy()
     expect(screen.getByTestId('page-add')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('settings-add-close'))
+    expect(loc.history?.at(-1)).toBe('/settings/courses')
   })
 
   it('gets the starter courses in one press when there are none, and lists them like the Library', () => {
@@ -259,7 +278,6 @@ describe('Settings, Courses (/settings/courses)', () => {
     openSettings('/settings/courses')
     expect(screen.getByTestId('page-extensions')).toBeTruthy()
 
-    fireEvent.click(screen.getByTestId('extension-open-sketch-pad'))
     const toggle = screen.getByTestId('extension-toggle-sketch-pad')
     expect(toggle.getAttribute('role')).toBe('switch')
     expect(toggle.getAttribute('aria-checked')).toBe('true')
@@ -271,19 +289,19 @@ describe('Settings, Courses (/settings/courses)', () => {
     expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(true)
     expect(screen.queryByTestId('extension-off-label-sketch-pad')).toBeNull()
 
-    expect(screen.getByTestId('extension-open-curves-local-value').textContent).toBe('Needs Repair')
-    fireEvent.click(screen.getByTestId('extension-open-curves-local'))
-    expect(screen.queryByTestId('extension-open-sketch-pad-panel')).toBeNull()
-    expect(within(screen.getByTestId('extension-open-curves-local-panel')).getByText('Stopped working on this device.')).toBeTruthy()
+    expect(screen.getByTestId('extension-broken-curves-local').textContent).toBe('Stopped working on this device.')
     fireEvent.click(screen.getByTestId('extension-repair-curves-local'))
-    expect(screen.getByTestId('extension-open-curves-local-value').textContent).toBe('On')
+    expect(screen.queryByTestId('extension-broken-curves-local')).toBeNull()
+    expect(screen.getByTestId('extension-toggle-curves-local').getAttribute('aria-checked')).toBe('true')
 
+    fireEvent.click(screen.getByTestId('extension-open-curves-local'))
     fireEvent.click(screen.getByTestId('extension-remove-curves-local'))
     const dialog = screen.getByTestId('extensions-remove-dialog')
     expect(within(dialog).getByText('Remove Curves Local?')).toBeTruthy()
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-cancel'))
     expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(true)
 
+    fireEvent.click(screen.getByTestId('extension-open-curves-local'))
     fireEvent.click(screen.getByTestId('extension-remove-curves-local'))
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
     expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(false)
@@ -305,19 +323,18 @@ describe('Settings, Courses (/settings/courses)', () => {
     const second = before[1]!
     const third = before[2]!
 
-    // Keyboard Move Down inside the expanded row menu
+    // Move Down in the row's menu, for the keyboard and touch
     fireEvent.click(screen.getByTestId(`extension-open-${first}`))
     fireEvent.click(screen.getByTestId(`installed-move-down-${first}`))
     expect(rowIds().slice(0, 2)).toEqual([second, first])
 
-    // Drag to reorder using the row drag handle
-    const dragRow = screen.getByTestId(`extension-row-${third}`)
+    // Drag a row by its handle onto another
+    const handle = screen.getByTestId(`installed-drag-${third}`)
     const targetRow = screen.getByTestId(`extension-row-${second}`)
-    expect(screen.getByTestId(`installed-drag-${third}`)).toBeTruthy()
-    fireEvent.dragStart(dragRow)
+    fireEvent.dragStart(handle)
     fireEvent.dragOver(targetRow)
     fireEvent.drop(targetRow)
-    fireEvent.dragEnd(dragRow)
+    fireEvent.dragEnd(handle)
     expect(rowIds()[0]).toBe(third)
 
     // Order survives reload

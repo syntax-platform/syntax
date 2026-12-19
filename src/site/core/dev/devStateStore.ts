@@ -170,7 +170,7 @@ export const DEV_PRESETS: readonly DevPreset[] = [
     group: 'onboarding-steps',
     label: '6. Your Grade',
     shortLabel: 'Grade',
-    description: 'Pick your grade at Study Academy.',
+    description: 'Pick your grade at The Study Academy.',
   },
   {
     id: 'onboarding-step-classes',
@@ -207,7 +207,7 @@ export const DEV_PRESETS: readonly DevPreset[] = [
     group: 'app',
     label: 'Home Day One (Joined a School)',
     shortLabel: 'Day One',
-    description: 'Home right after joining Study Academy: Your Classes, nothing started yet.',
+    description: 'Home right after joining The Study Academy: Your Classes, nothing started yet.',
   },
   {
     id: 'home-with-lessons',
@@ -221,7 +221,7 @@ export const DEV_PRESETS: readonly DevPreset[] = [
     group: 'app',
     label: 'With My School',
     shortLabel: 'With My School',
-    description: 'Study Academy tab with Google Classroom class tiles.',
+    description: 'The Study Academy tab with Google Classroom class tiles.',
   },
   {
     id: 'installed-lessons',
@@ -272,7 +272,7 @@ export const DEV_PRESETS: readonly DevPreset[] = [
     group: 'settings',
     label: 'Settings: Classes',
     shortLabel: 'Settings Classes',
-    description: 'Manage Study Academy classes and add new ones.',
+    description: 'Manage The Study Academy classes and add new ones.',
   },
   {
     id: 'settings-courses',
@@ -669,13 +669,13 @@ function prepPreset(presetId: string): string | null {
       setDevEmptyCoursesFlag(false)
       clearLeftLibraryForDemo()
       setStudentStateDirect(SCHOOL_DEMO_STUDENT)
-      target = '/installed'
+      target = '/library'
       break
     case 'installed-empty':
       setDevEmptyCoursesFlag(true)
       clearAllDeviceCoursesAndProgress()
       setStudentStateDirect(SCHOOL_DEMO_STUDENT)
-      target = '/installed'
+      target = '/library'
       break
     case 'home-with-lessons':
       setDevEmptyCoursesFlag(false)

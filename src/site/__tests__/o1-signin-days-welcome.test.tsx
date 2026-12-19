@@ -29,7 +29,6 @@ function renderDesk() {
   return render(
     <DesktopBar
       route={homeRoute}
-      settingsOrigin={{ path: '/', label: 'Home', phoneTab: 'home' }}
       searchRef={{ current: null }}
       searchValue=""
       onSearchChange={vi.fn()}

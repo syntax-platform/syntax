@@ -197,7 +197,7 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 })
 
 describe('F2 donut states: empty, loading, and failed', () => {
-  it('shows no ring at all while nothing is finished (no empty rings, designer-o.md 3.2)', () => {
+  it('Home shows no ring: progress is on the lead, and the ring on Profile', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -213,13 +213,11 @@ describe('F2 donut states: empty, loading, and failed', () => {
           })),
           tryNext: SAMPLE_TRY_NEXT_COURSES,
           todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: [],
-          activityState: 'empty',
         }}
       />,
     )
 
-    expect(screen.queryByTestId('home-stats-island')).toBeNull()
+    expect(screen.queryByTestId('progress-donut')).toBeNull()
     expect(screen.queryByTestId('donut-empty')).toBeNull()
     expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
@@ -240,84 +238,51 @@ describe('F2 donut states: empty, loading, and failed', () => {
   })
 })
 
-describe('F2 dashboard islands and responsive phone stacking', () => {
-  it('renders Home sections inside island cards in blueprint order while keeping F1 features', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: SAMPLE_ACTIVITY_RECORDS,
-          activityState: 'ready',
-        }}
-      />,
-    )
+describe('Home is the one page shape', () => {
+  const fixture = {
+    firstName: 'Ada',
+    signedIn: true,
+    courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
+    tryNext: SAMPLE_TRY_NEXT_COURSES,
+    todayKey: FIXED_PREVIEW_TODAY,
+  }
 
-    const page = screen.getByTestId('page-home')
-    const orderedTestIds = [
-      'home-greeting',
-      'home-continue-island',
-      'home-stats-island',
-    ]
-    const elements = orderedTestIds.map(id => screen.getByTestId(id))
+  it('greets, then leads with one lesson, then the school card, in that order', () => {
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} fixture={fixture} />)
 
-    // Confirm DOM order matches blueprint order
-    for (let i = 1; i < elements.length; i += 1) {
-      const relation = elements[i - 1]!.compareDocumentPosition(elements[i]!)
+    expect(screen.getByTestId('home-school-invite')).toBeTruthy()
+    const order = ['home-greeting', 'home-lead'].map(id => screen.getByTestId(id))
+    for (let i = 1; i < order.length; i += 1) {
+      const relation = order[i - 1]!.compareDocumentPosition(order[i]!)
       expect(Boolean(relation & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
     }
-
-    // Confirm island class is applied to dashboard cards and F1 elements are kept
-    for (const el of elements.slice(1)) {
-      expect(el.className).toContain('sx-island')
-    }
-    // v3: Next Up is the lead itself (EXPERIENCE.md section 7).
-    expect(screen.getByTestId('home-continue-island').contains(screen.getByTestId('home-next-up'))).toBe(true)
-    expect(page.querySelector('.sx-home-welcome-tab')).toBeTruthy()
+    const page = screen.getByTestId('page-home')
+    expect(page.querySelectorAll('h1')).toHaveLength(1)
+    expect(page.querySelector('.sx-page')).toBeTruthy()
+    expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-next-up'))).toBe(true)
     expect(page.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-    expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('home-lesson-steps')).toHaveLength(1)
   })
 
-  it('stacks the islands and internal stats grid to one column at phone width', async () => {
-    mockMatchMedia({ phone: true })
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: SAMPLE_ACTIVITY_RECORDS,
-          activityState: 'ready',
-        }}
-      />,
-    )
+  it('leaves Sema out when Sema is off', () => {
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} fixture={fixture} showSema={false} />)
+    expect(screen.queryByTestId('home-sema')).toBeNull()
+    expect(screen.getByTestId('home-greeting').textContent).toBe('Welcome Back, Ada')
+  })
 
-    expect(screen.getByTestId('home-stats-island-grid')).toBeTruthy()
-    expect(screen.getByTestId('progress-donut')).toBeTruthy()
-
-    // Verify stylesheet responsive rules explicitly stack the 2-column stats grid and resize the donut on phones
-    const donutCss = await readSiteCss('../components/progressDonut.css')
-    const islandCss = await readSiteCss('../ui/island/island.css')
-    const homeCss = await readSiteCss('../home/home.css')
-    expect(donutCss).not.toMatch(/\.sx-island\s*\{/)
-    expect(islandCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-island\s*\{[\s\S]*?padding:\s*18px/)
+  it('on a phone the lead stacks, Due Soon or the school card follows it', async () => {
+    const [homeCss, leadCss, donutCss] = await Promise.all([
+      readSiteCss('../home/home.css'),
+      readSiteCss('../home/homeLead.css'),
+      readSiteCss('../components/progressDonut.css'),
+    ])
+    expect(leadCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-lead > \.sx-press-face \{[\s\S]*?flex-direction: column/)
+    expect(homeCss).toMatch(/grid-template-areas: 'head' 'first' 'side' 'rest'/)
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*152px;[\s\S]*?height:\s*152px/)
-    expect(homeCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-home-lead\s*\{[\s\S]*?flex-direction:\s*column/)
   })
 })
 
-describe('F2 single data source: Home and Profile totals agree', () => {
+describe('F2 single data source: the ring and the numbers on Profile agree', () => {
   function readDisplayedStats(container: HTMLElement) {
     const keys = ['lessonsFinished', 'totalLessons', 'coursesFinished', 'daysActive', 'bestStreak'] as const
     const values: Record<string, string> = {}
@@ -335,34 +300,25 @@ describe('F2 single data source: Home and Profile totals agree', () => {
 
   // Profile's ring is on Overview and its numbers are on Statistics.
   function readProfileStats(container: HTMLElement) {
-    const { slices } = readDisplayedStats(container)
+    const { slices, ring } = readDisplayedStats(container)
     fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Statistics' }))
-    return { values: readDisplayedStats(container).values, slices }
+    return { values: readDisplayedStats(container).values, slices, ring }
   }
 
-  it('shows identical totals and donut breakdown on Home and Profile with 40 sample courses', () => {
-    const homeLoc = memoryLocation({ path: '/' })
-    const homeRender = render(
-      <SiteApp channelOverride="dev" routerHook={homeLoc.hook} samplesOverride={true} />,
-    )
-    const homeStats = readDisplayedStats(homeRender.container)
-    homeRender.unmount()
-
+  it('shows the same total in the ring and the numbers with sample courses', () => {
     const profileLoc = memoryLocation({ path: '/profile' })
     const profileRender = render(
       <SiteApp channelOverride="dev" routerHook={profileLoc.hook} samplesOverride={true} />,
     )
     const profileStats = readProfileStats(profileRender.container)
 
-    // Home shows the ring alone, by subject; its total is the number Profile counts.
-    expect(homeStats.ring).toBe(profileStats.values.lessonsFinished)
-    expect(homeStats.slices.reduce((sum, slice) => sum + Number.parseInt(slice.lessons, 10), 0)).toBe(Number(homeStats.ring))
-    expect(homeStats.values.totalLessons).toBe('')
-    expect(Number(homeStats.ring)).toBeGreaterThan(0)
-    expect(homeStats.slices.length).toBeGreaterThan(0)
+    const listed = profileStats.slices.reduce((sum, slice) => sum + Number.parseInt(slice.lessons, 10), 0)
+    expect(String(listed)).toBe(profileStats.values.lessonsFinished)
+    expect(listed).toBeGreaterThan(0)
+    expect(profileStats.slices.length).toBeGreaterThan(0)
   })
 
-  it('shows identical totals and donut breakdown on Home and Profile with real device-stored courses', () => {
+  it('shows the same total in the ring and the numbers with courses stored on the device', () => {
     installSiteExtension({
       id: 'device-geometry',
       kind: 'course',
@@ -400,15 +356,8 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     markCourseLessonFinished('device-geometry', 'g-3', 4, '2026-12-06')
     markCourseLessonFinished('device-waves', 'w-1', 2, '2026-12-06')
     markCourseLessonFinished('device-waves', 'w-2', 2, '2026-12-06')
-    // Your progress is an account tile (owner, 2026-12-08): sign in first.
+    // Your progress belongs to an account (owner, 2026-12-08): sign in first.
     syncClerkUser({ uid: 'u-f2', displayName: 'Ada', provider: 'clerk' })
-
-    const homeLoc = memoryLocation({ path: '/' })
-    const homeRender = render(
-      <SiteApp channelOverride="stable" routerHook={homeLoc.hook} samplesOverride={false} />,
-    )
-    const homeStats = readDisplayedStats(homeRender.container)
-    homeRender.unmount()
 
     const profileLoc = memoryLocation({ path: '/profile' })
     const profileRender = render(
@@ -416,11 +365,7 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     )
     const profileStats = readProfileStats(profileRender.container)
 
-    expect(homeStats.ring).toBe('5')
-    expect(homeStats.slices).toEqual([
-      { label: 'Math', lessons: '3 lessons' },
-      { label: 'Physics', lessons: '2 lessons' },
-    ])
+    expect(profileStats.slices.reduce((sum, slice) => sum + Number.parseInt(slice.lessons, 10), 0)).toBe(5)
     // Wave Motion is finished; the lessons were on 5 and 6 December.
     expect(profileStats.values).toMatchObject({
       lessonsFinished: '5',
@@ -435,15 +380,15 @@ describe('F2 single data source: Home and Profile totals agree', () => {
   })
 })
 
-describe('F3 owner fixes: calm Welcome island and restored course card selection effect', () => {
-  it('omits Open Library and Quick Search buttons from the Welcome back island', () => {
+describe('F3 owner fixes: calm greeting and restored course card selection effect', () => {
+  it('omits Open Library and Quick Search buttons from the greeting, which is words and not a box', () => {
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
-    const welcomeIsland = screen.getByTestId('home-greeting')
-    expect(welcomeIsland.className).toContain('sx-island')
-    expect(welcomeIsland.className).toContain('sx-home-welcome-tab')
-    expect(welcomeIsland.querySelector('button')).toBeNull()
+    const greeting = screen.getByTestId('home-greeting')
+    expect(greeting.closest('h1')).toBeTruthy()
+    expect(greeting.closest('.sx-island')).toBeNull()
+    expect(greeting.querySelector('button')).toBeNull()
     expect(screen.queryByRole('button', { name: /open library/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /quick search/i })).toBeNull()
     // The counts live on Profile; the greeting only greets.
@@ -451,10 +396,10 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
   })
 
   it('restores the hover cover selection outline alongside the title underline and focus ring', async () => {
-    const [coverCss, cardCss, homeCss, pressCss, welcomeCss] = await Promise.all([
+    const [coverCss, cardCss, leadCss, pressCss, welcomeCss] = await Promise.all([
       readSiteCss('../components/courseCover.css'),
       readSiteCss('../ui/card/card.css'),
-      readSiteCss('../home/home.css'),
+      readSiteCss('../home/homeLead.css'),
       readSiteCss('../ui/key/pressFace.css'),
       readSiteCss('../welcome/welcome.css'),
     ])
@@ -462,15 +407,15 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     // Base cover outline geometry
     expect(coverCss).toMatch(/\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid transparent;[\s\S]*?outline-offset:\s*3px;/)
 
-    // Library (via shared ui/card): focus-visible selection ring + hover cover outline + hover title underline
+    // Library and Home's shelves (via shared ui/card): focus-visible selection ring + hover cover outline + hover title underline
     expect(cardCss).toMatch(/\.sx-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-control-border\);/)
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
-    // Home's course list is raised keys: a focus ring, and on hover the key goes in under the pointer (owner,
+    // Home's lead is a raised key: a focus ring, and on hover the key goes in under the pointer (owner,
     // 2026-12-13: no light behind the picture) and its name is underlined
     expect(pressCss).toMatch(/\.sx-press:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(homeCss).not.toMatch(/\.sx-course-ground::after/)
+    expect(leadCss).not.toMatch(/\.sx-course-ground::after/)
     expect(pressCss).toMatch(/\.sx-press:not\(\[aria-disabled='true'\]\):hover \.sx-press-name-words\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
 
     // The old Welcome page with course cards is gone in v3 (sign-in is full screen); its sheet has no course cards.
@@ -482,58 +427,38 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     const firstCard = screen.getAllByTestId('library-course-card')[0]!
     firstCard.focus()
     expect(document.activeElement).toBe(firstCard)
-    // v3: a Library course is a 3D button with its pixel picture and its name (principle 4).
-    expect(firstCard.tagName).toBe('BUTTON')
-    expect(firstCard.querySelector('.sx-course-tile-thumb')).toBeTruthy()
-    expect(firstCard.querySelector('.sx-course-tile-name')).toBeTruthy()
+    // A Library course is pressable and shows its picture and its name.
+    expect(['A', 'BUTTON']).toContain(firstCard.tagName)
+    expect(firstCard.querySelector('.sx-lib-cover, .sx-course-tile-thumb')).toBeTruthy()
+    expect(firstCard.textContent?.trim()).toBeTruthy()
   })
 })
 
-describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/B25/B34/B35)', () => {
-  it('renders no Sema on the Lead tile (it lives in the profile button) and CountMark on Lanes', () => {
+describe('Home keeps what the owner tuned', () => {
+  it('holds no Sema on the lead and no counts beside headings', () => {
     render(
       <HomePage
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: SAMPLE_ACTIVITY_RECORDS,
-          activityState: 'ready',
-        }}
+        fixture={{ signedIn: true, courses: SAMPLE_COURSES_THREE_IN_PROGRESS, tryNext: SAMPLE_TRY_NEXT_COURSES }}
       />,
     )
-
-    const lead = screen.getByTestId('home-lead')
-    expect(lead.querySelector('[data-testid="home-lead-sema"]')).toBeNull()
-    // v3 principle 5: no counts beside titles.
-    expect(screen.getByTestId('home-continue-island').querySelector('.sx-count-mark')).toBeNull()
-    expect(document.querySelector('.sx-home-row-section .sx-count-mark')).toBeNull()
+    expect(screen.getByTestId('home-lead').querySelector('[data-sema-renderer]')).toBeNull()
+    expect(screen.getByTestId('page-home').querySelector('.sx-count-mark')).toBeNull()
   })
 
-  it('enforces the Board grid, zero cover rotation/zoom (B34), lead hover light+underline (B35), one-column phone list, and 360px legend fit (B25)', async () => {
-    const [homeCss, donutCss] = await Promise.all([
+  it('keeps pictures still and level (B34), no glow on the lead title (B35), and the ring small at 360px (B25)', async () => {
+    const [homeCss, leadCss, donutCss] = await Promise.all([
       readSiteCss('../home/home.css'),
+      readSiteCss('../home/homeLead.css'),
       readSiteCss('../components/progressDonut.css'),
     ])
-
-    // The Board (owner, 2026-12-13): welcome and progress beside the lead, the course list below
-    expect(homeCss).toMatch(/grid-template-areas:\s*'w l'\s*'p l'\s*'n n';/)
-    // B34: no covers set at alternating angles, and a picture never moves apart from its tile on hover
-    expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)/)
-    expect(homeCss).not.toMatch(/:hover \.sx-home-(?:lead|up)-object/)
-    // The fit: the whole Board is measured in one length that follows the window's height, down to a least
-    expect(homeCss).toMatch(/--u: clamp\(var\(--u-least\), calc\(\(100dvh /)
-    // B35: the lead's title is a PressName, underlined on hover, and has no glow of its own (owner, 2026-12-13)
-    expect(homeCss).not.toMatch(/\.sx-lead-title-stage::before/)
-    expect(homeCss).not.toMatch(/text-shadow/)
-    // On a phone the course tiles swipe sideways in one row (owner, 2026-12-13)
-    expect(homeCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-up-list\s*\{[\s\S]*?overflow-x:\s*auto;[\s\S]*?scroll-snap-type:\s*x mandatory;/)
-    // B25: Narrow phone (360px) shrinks donut stage to 128px so legend labels fit untruncated
+    for (const css of [homeCss, leadCss]) {
+      expect(css).not.toMatch(/rotate\(/)
+      expect(css).not.toMatch(/:hover \.sx-home-lead-object/)
+      expect(css).not.toMatch(/text-shadow/)
+    }
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*379px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*128px;[\s\S]*?height:\s*128px;/)
   })
 })

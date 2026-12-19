@@ -4,6 +4,8 @@ import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { resetAccountStateForTest } from '../account/accountState'
+import { readInstalledExtensions } from '../courses'
+import { DUE_ROWS, planHome } from '../home/homePlan'
 import { resetStudentStoreForTest } from '../v3/studentStore'
 import { SiteApp } from '../SiteApp'
 import { daysLeftWords, daysUntilDue, dueSoonList, pickNextUp, type HomeAssignment } from '../home/homeSchool'
@@ -101,6 +103,52 @@ describe('Home school data: due dates and the one thing to do now', () => {
   })
 })
 
+describe('What Home shows', () => {
+  const going = (id: string, at: number) => course(id, { hasOpenedLesson: true, completedLessons: 1, lastOpenedAt: at })
+  const plan = (over: Partial<Parameters<typeof planHome>[0]>) =>
+    planHome({ installed: [], assignments: [], offline: false, ...over })
+  const ids = (p: ReturnType<typeof planHome>) => p.courses.map(c => c.id)
+
+  it('leads with class work due now, lists the rest as due, and lists every course for the picker', () => {
+    const lead = course('lead')
+    const due = going('due', 90)
+    const later = course('later')
+    const p = plan({
+      installed: [going('old', 10), going('new', 20), course('mine'), due],
+      assignments: [assignment(lead, 0, 0), assignment(due, 5, 1), assignment(later, null, 2)],
+    })
+    expect(p.lead?.course.id).toBe('lead')
+    expect(p.due.map(row => row.course.id)).toEqual(['due'])
+    // The lesson you were in first, then class work, then your own from the newest.
+    expect(ids(p)).toEqual(['due', 'new', 'old', 'lead', 'later', 'mine'])
+  })
+
+  it('leads with the course picked in the course picker', () => {
+    const p = plan({ installed: [going('was-in', 10), course('other')], chosenId: 'other' })
+    expect(p.lead?.course.id).toBe('other')
+    expect(plan({ installed: [going('was-in', 10)], chosenId: 'gone' }).lead?.course.id).toBe('was-in')
+  })
+
+  it('on your own leads with the lesson you were in, and has nothing due', () => {
+    const p = plan({ installed: [course('fresh', { installedAt: 99 }), going('was-in', 10)] })
+    expect(p.lead?.course.id).toBe('was-in')
+    expect(p.due).toEqual([])
+    expect(ids(p)).toEqual(['was-in', 'fresh'])
+  })
+
+  it('says what it cannot open offline, and finds one it can', () => {
+    const far = going('far', 90)
+    const p = plan({ installed: [{ ...far, needsConnection: true }, going('near', 10)], offline: true })
+    expect(p.lead).toMatchObject({ course: { id: 'near' }, unavailable: false })
+    expect(plan({ installed: [{ ...far, needsConnection: true }], offline: true }).lead?.unavailable).toBe(true)
+  })
+
+  it('tells nothing yet from everything finished', () => {
+    expect(plan({}).state).toBe('empty')
+    expect(plan({ installed: [course('done', { completedLessons: 4 })] }).state).toBe('finished')
+  })
+})
+
 describe('Home and the tab bar in the app', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -117,7 +165,7 @@ describe('Home and the tab bar in the app', () => {
     resetAccountStoreForTest()
   })
 
-  it('day one after joining a school: Your Classes rows instead of rings, the school under the greeting, Next Up is class work', () => {
+  it('day one after joining a school: the school under the greeting, Next Up is class work, what is due beside it', () => {
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
@@ -129,37 +177,33 @@ describe('Home and the tab bar in the app', () => {
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} preloadLibraryOnIdle={false} />))
 
     const home = screen.getByTestId('page-home')
-    expect(home.getAttribute('data-day-one')).toBe('true')
-    expect(within(home).getByTestId('home-greeting').textContent).toContain('Welcome, Sam')
-    // The crest draws its letters but is hidden from screen readers; the line reads as the school's name.
-    expect(within(home).getByTestId('home-school-line').textContent).toContain('Study Academy')
-    const classes = within(home).getByTestId('home-your-classes')
-    expect(within(classes).getByTestId('home-class-row-ea-math-10').textContent).toContain('Teacher A')
-    expect(classes.textContent).not.toContain('%')
-    expect(within(home).queryByTestId('home-class-progress')).toBeNull()
-    expect(within(home).queryByTestId('home-stats-island')).toBeNull()
-    expect(within(home).queryByTestId('home-try-next')).toBeNull()
-    // Next Up names its class and teacher; Due Soon sits beside it.
-    expect(within(home).getByTestId('home-lead-class').textContent).toMatch(/(Math · Teacher A|Science · Teacher B)/)
-    expect(within(home).getByTestId('home-due-soon')).toBeTruthy()
+    expect(within(home).getByTestId('home-greeting').textContent).toBe('Welcome, Sam')
+    expect(within(home).getByText('The Study Academy')).toBeTruthy()
+    expect(home.textContent).not.toContain('%')
+    // Next Up names its class; what else is due stands in the side column as flat rows.
+    expect(within(home).getByTestId('home-lead-class').textContent).toMatch(/in (Math|Science)$/)
+    const side = within(home).getByRole('complementary', { name: 'Due Soon' })
+    const rows = within(side).getAllByTestId(/^home-due-row-/)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.length).toBeLessThanOrEqual(DUE_ROWS)
+    expect(side.querySelector('.sx-key-choice, .sx-island')).toBeNull()
 
-    // A Your Classes row opens its class.
-    fireEvent.click(within(classes).getByTestId('home-class-row-ea-math-10'))
-    expect(loc.history?.at(-1)).toBe('/school/study-academy/class/ea-math-10')
+    // A row opens its lesson, and the lesson is now on this device.
+    const id = rows[0]!.getAttribute('data-testid')!.replace('home-due-row-', '')
+    fireEvent.click(within(rows[0]!).getByRole('link'))
+    expect(loc.history?.at(-1)).toMatch(new RegExp(`^/course/${id}/lesson/`))
+    expect(readInstalledExtensions().some(record => record.id === id)).toBe(true)
   })
 
-  it('a new account with nothing shows the two ways in and four lessons to try, and Pick Some Lessons adds lessons to Home', () => {
+  it('a new account with nothing shows two ways in and nothing else, and Pick Some Lessons adds lessons to Home', () => {
     resetStudentStoreForTest({ onboardingDone: true, mode: 'solo' })
     const loc = memoryLocation({ path: '/' })
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} preloadLibraryOnIdle={false} />))
 
     expect(screen.getByTestId('home-first-step')).toBeTruthy()
     expect(screen.queryByTestId('home-lead')).toBeNull()
-    expect(within(screen.getByTestId('home-first-step-join')).getByText('Recommended')).toBeTruthy()
-    const tryRow = screen.getByTestId('home-new-try')
-    expect(within(tryRow).getByText('Try a Lesson')).toBeTruthy()
-    expect(tryRow.querySelectorAll('[data-testid^="course-card-"]').length).toBeGreaterThan(0)
-    expect(tryRow.querySelectorAll('[data-testid^="course-card-"]').length).toBeLessThanOrEqual(4)
+    expect(within(screen.getByTestId('page-home')).getAllByRole('button')).toHaveLength(2)
+    expect(screen.queryAllByTestId(/^course-card-/)).toHaveLength(0)
     fireEvent.click(screen.getByTestId('home-first-step-add'))
     const picker = screen.getByTestId('home-lesson-picker')
     const add = within(picker).getByTestId('home-pick-add')
@@ -170,7 +214,6 @@ describe('Home and the tab bar in the app', () => {
     expect(add.textContent).toBe('Add 1 Lesson')
     fireEvent.click(add)
     expect(screen.queryByTestId('home-first-step')).toBeNull()
-    expect(screen.queryByTestId('home-new-try')).toBeNull()
     expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
 
@@ -204,7 +247,7 @@ describe('Home and the tab bar in the app', () => {
     expect(localStorage.getItem(OPEN_LESSON_STORAGE_KEY)).toBeNull()
   })
 
-  it('the phone bar holds Home and the full school name, Installed apart, and no Profile', () => {
+  it('the phone bar holds the same tabs as the desktop bar, and no Profile', () => {
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
@@ -215,10 +258,10 @@ describe('Home and the tab bar in the app', () => {
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />))
     const dock = screen.getByTestId('phone-bottom-bar')
     const nav = within(dock).getByRole('navigation', { name: 'Main' })
-    expect(within(nav).getAllByRole('link')).toHaveLength(2)
+    expect(within(nav).getAllByRole('link')).toHaveLength(3)
     expect(within(nav).getByRole('link', { name: 'Home' })).toBeTruthy()
-    expect(within(nav).getByRole('link', { name: 'Study Academy' })).toBeTruthy()
-    expect(within(dock).getByTestId('phone-installed-bubble').textContent).toBe('Installed')
+    expect(within(nav).getByRole('link', { name: 'The Study Academy' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Library' })).toBeTruthy()
     expect(within(dock).queryByText('Profile')).toBeNull()
     expect(screen.getByTestId('phone-profile-button')).toBeTruthy()
   })

@@ -6,10 +6,12 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MutableRefObject,
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
+import { m } from 'framer-motion'
+import './unitCircle.css'
 import { Check, RotateCw } from 'lucide-react'
 import { playSound } from '../core/sound'
 import { useColorMode } from '../core/theme/colorMode'
@@ -32,6 +34,8 @@ export interface OnboardingUnitCircleProps {
   onBeatStatusChange?: (status: { beat0Hit: boolean; beat1Solved: boolean }) => void
   onSemaReact?: (mood: 'happy' | 'curious' | 'excited') => void
   onPointerAngleChange?: (point: { x: number; y: number } | null) => void
+  /** Given, the screen's own key checks beat two, and the circle draws no Check key of its own. */
+  checkRef?: MutableRefObject<(() => void) | null>
 }
 
 // 520x520 SVG coordinate space matching LessonGraph 1:1 visual scale on desktop (R = 208 -> 80% of frame)
@@ -190,6 +194,7 @@ export function OnboardingUnitCircle({
   onBeatStatusChange,
   onSemaReact,
   onPointerAngleChange,
+  checkRef,
 }: OnboardingUnitCircleProps) {
   const { resolved } = useColorMode()
   const dark = resolved === 'dark'
@@ -406,6 +411,7 @@ export function OnboardingUnitCircle({
       setBeat1Note(`Here sine is ${shownSin}. Look where the dashed line meets the circle.`)
     }
   }, [angle, onSemaReact])
+  if (checkRef) checkRef.current = checkBeat1
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (beat === 2) return
@@ -515,14 +521,13 @@ export function OnboardingUnitCircle({
       data-beat={beat}
       data-no-swipe="true"
     >
-      <AnimatePresence mode="wait" initial={false}>
+      <>
         {beat < 2 ? (
           <m.div
             key="unit-circle-interactive"
             className="sx-uc-layout"
-            initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
             transition={{ duration: reduced ? 0.08 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             {/* Left / Center Stage: Big LessonGraph-native Unit Circle */}
@@ -939,7 +944,7 @@ export function OnboardingUnitCircle({
 
                 {beat === 1 && (
                   <div className="sx-uc-check-area">
-                    {beat1Verdict !== 'right' && (
+                    {beat1Verdict !== 'right' && !checkRef && (
                       <Key
                         size="small"
                         width="words"
@@ -968,9 +973,8 @@ export function OnboardingUnitCircle({
             key="unit-circle-card"
             className="sx-uc-card-layout"
             data-testid="onboarding-unit-circle-card"
-            initial={reduced ? false : { opacity: 0, scale: 0.9, y: 12 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
             transition={{ duration: reduced ? 0.08 : 0.34, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="sx-uc-card-reveal">
@@ -1008,7 +1012,7 @@ export function OnboardingUnitCircle({
             {headerSlot && <div className="sx-uc-card-header-slot">{headerSlot}</div>}
           </m.div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   )
 }

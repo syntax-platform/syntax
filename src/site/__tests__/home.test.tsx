@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   LESSON_ACTIVITY_STORAGE_KEY,
@@ -102,10 +102,10 @@ describe('Home lead and course navigation', () => {
     fireEvent.click(lead)
     expect(onNavigate).toHaveBeenCalledWith('/course/sample-boolean-circuits/lesson/is-one-enough')
 
-    const secondCard = screen.getByTestId('course-card-sample-patterns-in-sound')
-    expect(secondCard.getAttribute('aria-label')).toBe('Patterns in Sound. Not started.')
-    fireEvent.click(secondCard)
-    expect(onNavigate).toHaveBeenCalledWith('/course/sample-patterns-in-sound')
+    // The course picker at the top right puts another course on Home.
+    fireEvent.click(screen.getByTestId('home-course-switch'))
+    fireEvent.click(screen.getByTestId('home-course-sample-patterns-in-sound'))
+    expect(screen.getByTestId('home-lead-meta').textContent).toBe('Patterns in Sound')
   })
 
   it('opens the real lesson route inside SiteApp when pressing the lead', () => {
@@ -166,8 +166,11 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByTestId('home-lead-pos').textContent).toMatch(/^Lesson \d+ of \d+$/)
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(screen.queryByTestId('home-also-in-progress')).toBeNull()
-    // v3: Try Next is never filled with courses you do not have (EXPERIENCE.md section 7).
-    expect(screen.queryByTestId('home-try-next')).toBeNull()
+    // On your own, School is mentioned once as the recommended way, and Not Now hides it for good.
+    expect(screen.getByTestId('home-school-invite').textContent).toContain('Recommended')
+    fireEvent.click(screen.getByTestId('home-school-invite-hide'))
+    expect(screen.queryByTestId('home-school-invite')).toBeNull()
+    expect(localStorage.getItem('syntax.home.school-invite-hidden.v1')).toBe('1')
   })
 
   it('renders signed in on a fresh device with Start and does not repeat the lead in Not started', () => {
@@ -221,7 +224,7 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByTestId('home-next-up')).toBeTruthy()
   })
 
-  it('caps each row to 5 cards and shows See all when more courses exist', () => {
+  it('keeps each shelf to one row of 6, yours before ones to add, each heading a way to the Library', () => {
     const inProgress = Array.from({ length: 8 }, (_, idx) =>
       makeCourse({
         id: `ip-${idx}`,
@@ -258,16 +261,15 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    // One row, Try Next: installed courses not started yet, capped at five, and the way to all of them.
-    const row = screen.getByTestId('home-try-next')
-    const names = [...row.querySelectorAll('.sx-course-card-name')].map(el => el.textContent)
-    expect(names).toHaveLength(5)
-    expect(names.every(name => name?.startsWith('Waiting'))).toBe(true)
-    expect(screen.getByTestId('home-try-next-see-all').getAttribute('aria-label')).toBe('See all your lessons')
+    // Home shows no shelves; every course you have is one press away in the course picker.
+    expect(screen.queryByTestId('home-yours')).toBeNull()
+    fireEvent.click(screen.getByTestId('home-course-switch'))
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(inProgress.length + notStarted.length)
+    expect(screen.getByTestId('home-course-find-more')).toBeTruthy()
     expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 
-  it('renders every course finished with one way to add another, and no offered courses', () => {
+  it('renders every course finished with a way to add another and lessons to try', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -286,7 +288,8 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByText("You've Finished Every Lesson You Have")).toBeTruthy()
     expect(screen.getByText('Revisit any finished lesson anytime, or add a new one.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add a Lesson' })).toBeTruthy()
-    expect(screen.queryByTestId('home-try-next')).toBeNull()
+    expect(screen.queryByTestId('home-lead')).toBeNull()
+    expect(screen.getByTestId('home-course-switch')).toBeTruthy()
   })
 
   it('renders empty Library state', () => {
@@ -305,18 +308,16 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    // A new account with nothing (designer-o.md 3.2): one tile, Join Your School (Recommended) and Pick Some Lessons.
-    // No Next Up, no empty ring, no sample shelf.
+    // A new account with nothing: one choice with two ways in, the one for this mode first and raised.
+    // No Next Up and no shelf beside it.
     expect(screen.queryByTestId('home-lead')).toBeNull()
-    expect(screen.queryByTestId('home-next-up')).toBeNull()
-    expect(screen.getByTestId('home-first-step')).toBeTruthy()
-    expect(screen.getByTestId('home-first-step-add').textContent).toContain('Pick Some Lessons')
-    expect(screen.getByTestId('home-first-step-join').textContent).toContain('Join Your School')
-    expect(screen.getByTestId('home-first-step-join').textContent).toContain('Recommended')
+    const ways = within(screen.getByTestId('home-first-step')).getAllByRole('button')
+    expect(ways.map(way => way.getAttribute('data-testid'))).toEqual(['home-first-step-add', 'home-first-step-join'])
+    expect(ways[0]!.textContent).toContain('Pick Some Lessons')
+    expect(ways[1]!.textContent).toContain('Join Your School')
+    expect(ways.map(way => way.classList.contains('sx-key-choice'))).toEqual([true, false])
     expect(screen.getByTestId('home-greeting').textContent).toBe('Welcome, Ada')
     expect(screen.queryByTestId('home-try-next')).toBeNull()
-    expect(screen.queryByTestId('home-stats-island')).toBeNull()
-    expect(screen.queryByTestId('home-starter-row')).toBeNull()
   })
 
   it('renders loading shapes with spoken status and transitions to failure after 8 seconds', () => {
@@ -339,7 +340,7 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     expect(screen.getByTestId('home-loading')).toBeTruthy()
-    expect(screen.getByText('Loading your next lesson')).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Loading your next lesson' })).toBeTruthy()
     expect(screen.queryByTestId('home-days')).toBeNull()
 
     act(() => {
@@ -351,11 +352,15 @@ describe('Home Section 7 states render exact required words', () => {
       screen.getByText('Nothing is lost. They are still saved on this device.'),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open Your Library' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open Your Library' })).toBeTruthy()
     expect(warnSpy).toHaveBeenCalled()
+
+    // Try Again really tries again.
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+    expect(screen.getByTestId('home-loading')).toBeTruthy()
   })
 
-  it('renders lead course load error while keeping other rows intact', () => {
+  it('renders lead course load error while keeping the shelves, and Enter tries again', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -388,12 +393,16 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByText("This Lesson Didn't Load")).toBeTruthy()
     expect(screen.getByText('Your progress in it is safe.')).toBeTruthy()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Try Again')
-    expect(screen.getByTestId('plain-letter-cover').textContent).toBe('B')
-    expect(screen.getByTestId('course-card-healthy-second')).toBeTruthy()
+    expect(within(screen.getByTestId('home-lead')).getByTestId('plain-letter-cover').textContent).toBe('B')
+    const lead = screen.getByRole('button', { name: /^Try again/ })
+    expect(lead.getAttribute('tabindex')).toBe('0')
+    fireEvent.keyDown(lead, { key: 'Enter' })
+    expect(screen.queryByText("This Lesson Didn't Load")).toBeNull()
   })
 
   it('shows a notice when opening a lesson fails', async () => {
     vi.useFakeTimers()
+    const onNavigate = vi.fn()
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     render(
@@ -402,7 +411,7 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        onNavigate={vi.fn()}
+        onNavigate={onNavigate}
         fixture={{
           firstName: 'Ada',
           signedIn: true,
@@ -416,7 +425,6 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     fireEvent.click(screen.getByTestId('home-lead'))
-    expect(screen.getByTestId('home-lead-spinner')).toBeTruthy()
 
     await act(async () => {
       vi.advanceTimersByTime(60)
@@ -429,6 +437,7 @@ describe('Home Section 7 states render exact required words', () => {
     expect(notice.textContent).toContain("Is One Wire Enough? didn't open")
     expect(notice.textContent).toContain('Try Again')
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
+    expect(onNavigate).not.toHaveBeenCalled()
     expect(errSpy).toHaveBeenCalled()
   })
 
@@ -468,11 +477,6 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     expect(screen.getByTestId('home-lead-title').textContent).toBe('Turning points')
-    const cloudCard = screen.getByTestId('course-card-cloud-only')
-    expect(cloudCard.getAttribute('aria-disabled')).toBe('true')
-    expect(cloudCard.textContent).toContain('Needs a connection')
-    // The waiting course stays in Try Next, quietly unavailable; nothing is offered from outside.
-    expect(screen.getByTestId('home-try-next').contains(cloudCard)).toBe(true)
 
     rerender(
       <HomePage
@@ -534,12 +538,12 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     expect(screen.getByTestId('home-lead-pos').textContent).toBe('Lesson 5 of 16')
-    expect(screen.getByTestId('plain-letter-cover').textContent).toBe('R')
+    expect(within(screen.getByTestId('home-lead')).getByTestId('plain-letter-cover').textContent).toBe('R')
   })
 })
 
-describe('Home tiles: days in a row and lesson path', () => {
-  it('shows the days tile and the lead lesson path; the activity calendar lives on Profile', () => {
+describe('Home shows each thing once', () => {
+  it('shows the lesson path on the lead; days, the ring and the calendar live on Profile', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -551,7 +555,6 @@ describe('Home tiles: days in a row and lesson path', () => {
           courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
           tryNext: SAMPLE_TRY_NEXT_COURSES,
           todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: [],
         }}
       />,
     )
@@ -560,7 +563,10 @@ describe('Home tiles: days in a row and lesson path', () => {
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.getByTestId('home-lead').querySelector('[data-testid="home-lesson-steps"]')).toBeTruthy()
     expect(screen.queryByTestId('activity-timeline')).toBeNull()
-    expect(screen.getByTestId('page-home').getAttribute('data-layout')).toBe('full')
+    expect(screen.queryByTestId('progress-donut')).toBeNull()
+    expect(screen.getByTestId('page-home').getAttribute('data-state')).toBe('ready')
+    // On your own the side holds only the school card.
+    expect(screen.getByTestId('home-school-invite')).toBeTruthy()
   })
 })
 

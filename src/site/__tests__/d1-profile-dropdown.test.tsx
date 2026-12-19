@@ -135,7 +135,6 @@ function profileModel(over: Partial<ProfileMenuModel> = {}): ProfileMenuModel {
 function barProps(over: Partial<DesktopBarProps> = {}): DesktopBarProps {
   return {
     route: parseSiteRoute('/'),
-    settingsOrigin: DEFAULT_SETTINGS_ORIGIN,
     searchRef: createRef<HTMLInputElement>() as RefObject<HTMLInputElement | null>,
     searchValue: '',
     onSearchChange: vi.fn(),

@@ -1,9 +1,9 @@
 import { getDemoClass, getDemoSchool } from '../v3/demoData'
 
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
-export type MainTab = 'home' | 'library' | 'installed' | `school:${string}`
+export type MainTab = 'home' | 'library' | `school:${string}`
 export type PhoneTab = 'home' | 'library' | 'profile'
-export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses'
+export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses' | 'ai'
 
 /** Profile's tabs, each at its own address: `/profile` is Overview, the others are `/profile/<tab>`. */
 /** 'account' is not a tab any more: its address opens Overview with the account window (EXPERIENCE.md 7b). */
@@ -135,32 +135,14 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/library') {
+  // Installed and Others were tabs of their own once; their addresses open the Library.
+  if (cleanPath === '/library' || cleanPath === '/installed' || cleanPath === '/others') {
     return {
-      cleanPath,
+      cleanPath: '/library',
       area: 'main',
       pageKey: 'library',
       screenTitle: 'Library',
       mainTab: 'library',
-      phoneTab: 'library',
-      settingsTab: null,
-      courseId: null,
-      courseName: null,
-      lessonId: null,
-      schoolId: null,
-      classId: null,
-      isNotHere: false,
-      showSearchInPhoneTop: true,
-    }
-  }
-
-  if (cleanPath === '/installed' || cleanPath === '/others') {
-    return {
-      cleanPath: '/installed',
-      area: 'main',
-      pageKey: 'installed',
-      screenTitle: 'Installed',
-      mainTab: 'installed',
       phoneTab: 'library',
       settingsTab: null,
       courseId: null,
@@ -243,8 +225,9 @@ export function parseSiteRoute(
   const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
     '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
     '/settings/classes': { tab: 'classes', pageKey: 'settings-classes', title: 'Classes' },
-    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Installed' },
-    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Installed' },
+    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Courses' },
+    '/settings/ai': { tab: 'ai', pageKey: 'settings-ai', title: 'AI' },
+    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Courses' },
     '/add': { tab: 'courses', pageKey: 'add', title: 'Add Lessons' },
   }
   const section = settingsSections[cleanPath]
@@ -446,8 +429,6 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
     }
   } else if (route.cleanPath === '/library') {
     next = { path: '/library', label: 'Library', phoneTab: 'library' }
-  } else if (route.cleanPath === '/installed' || route.cleanPath === '/others') {
-    next = { path: '/installed', label: 'Installed', phoneTab: 'library' }
   } else if (route.schoolId) {
     next = { path: route.cleanPath, label: route.screenTitle, phoneTab: 'library' }
   } else if (profileTabOf(route.cleanPath)) {
@@ -478,14 +459,12 @@ export function nextCourseOrigin(
   let next: CourseOrigin
   if (route.cleanPath === '/library') {
     next = { path: fullPath, label: 'Library', fromHistory: true }
-  } else if (route.cleanPath === '/installed' || route.cleanPath === '/others') {
-    next = { path: fullPath, label: 'Installed', fromHistory: true }
   } else if (route.schoolId) {
     next = { path: fullPath, label: route.screenTitle, fromHistory: true }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
-    next = { path: fullPath, label: 'Installed', fromHistory: true }
+    next = { path: fullPath, label: 'Courses', fromHistory: true }
   } else if (route.cleanPath === '/settings/classes') {
     next = { path: fullPath, label: 'Classes', fromHistory: true }
   } else if (route.cleanPath === '/settings') {

@@ -229,7 +229,7 @@ describe('Pages in each state', () => {
     expect(screen.queryByTestId('desktop-bar')).toBeNull()
   })
 
-  it('signed in with one lesson finished: Home shows Welcome Back, lead, and Your Progress', () => {
+  it('signed in with one lesson finished: Home shows Welcome Back and the lead', () => {
     addLocalCourse(1)
     syncClerkUser({ uid: 'u1', displayName: 'Ada Lovelace', firstName: 'Ada', provider: 'clerk' })
     const loc = memoryLocation({ path: '/' })
@@ -238,7 +238,6 @@ describe('Pages in each state', () => {
     expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome Back, Ada')
     expect(screen.getByTestId('home-lead')).toBeTruthy()
     expect(screen.queryByTestId('home-days')).toBeNull()
-    expect(screen.getByTestId('home-stats-island')).toBeTruthy()
   })
 
   it('signed out on Profile still shows the full-screen sign-in gate (no signed-out Profile page)', () => {

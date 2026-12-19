@@ -9,6 +9,7 @@ import {
   resolveSharedCourseCoverStyle,
   type ThemeColorPair,
 } from './courseColors'
+import { CourseObject, hasCourseObject } from '../course/pictures'
 import './courseCover.css'
 
 export type { CourseArtKind, CourseCoverHue, ThemeColorPair }
@@ -579,13 +580,19 @@ export function CourseCover({
       data-has-progress={shouldShowProgress || undefined}
       data-testid={size === 'lead' ? 'lead-cover' : undefined}
     >
-      <svg
-        className={`sx-lib-cover-art${mutedArt ? ' is-muted' : ''}`}
-        viewBox="0 0 240 180"
-        aria-hidden="true"
-      >
-        {renderArtwork(artKind, firstLetter)}
-      </svg>
+      {hasCourseObject(course.id) && !course.loadFailed ? (
+        <span className={`sx-lib-cover-object${mutedArt ? ' is-muted' : ''}`}>
+          <CourseObject courseId={course.id} />
+        </span>
+      ) : (
+        <svg
+          className={`sx-lib-cover-art${mutedArt ? ' is-muted' : ''}`}
+          viewBox="0 0 240 180"
+          aria-hidden="true"
+        >
+          {renderArtwork(artKind, firstLetter)}
+        </svg>
+      )}
 
       {showBadgeSlot && (
         <div className="sx-lib-card-badge-anchor">
