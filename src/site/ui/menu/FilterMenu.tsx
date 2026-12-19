@@ -191,7 +191,7 @@ export function FilterMenu({
         {groups.map((group, groupIndex) => (
           <Fragment key={group.label}>
             {groupIndex > 0 && <MenuSeparator />}
-            <MenuGroupLabel>{group.label}</MenuGroupLabel>
+            <MenuGroupLabel sameAsTitle={groups.length === 1 && group.label === ariaLabel}>{group.label}</MenuGroupLabel>
             <div
               role="group"
               aria-label={group.label}

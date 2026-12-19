@@ -121,6 +121,11 @@
   padding-inline: 12px;
 }
 
+/* The sheet's title already says it. */
+.sx-menu-sheet .sx-menu-group-label.is-same-as-title {
+  display: none;
+}
+
 /* The row under the pointer turns a soft grey at once: no fade, no movement, no colour. */
 @media (hover: hover) {
   .sx-menu-item:not(:disabled):hover {
