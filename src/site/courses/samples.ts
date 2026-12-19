@@ -69,11 +69,6 @@ export function getSampleAvailableCourses(): SiteCourse[] {
   return getSampleCourses().filter(course => !DEMO_LIBRARY[course.id])
 }
 
-/** Courses the demo activity log has finishes in. */
-export const SAMPLE_ACTIVITY_COURSE_IDS: readonly string[] = Object.entries(DEMO_LIBRARY)
-  .filter(([id, place]) => realCourses().has(id) && place.finished !== 0)
-  .map(([id]) => id)
-
 /**
  * The demo's activity log, built from the demo Library's own progress, so it holds exactly one
  * finish per finished lesson and agrees with every count on Home, the Library and Profile.

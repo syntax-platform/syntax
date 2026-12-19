@@ -122,7 +122,7 @@ describe('request ids', () => {
     })
     const [first, second] = await Promise.all([move(), move()])
     assert.equal(first.body.version, 2)
-    assert.equal(first.body.course.lessons[0].pages[0].id, 'second')
+    assert.equal((await t.call('GET', url, 'user_ann')).body.course.lessons[0].pages[0].id, 'second')
     assert.deepEqual(second.body, first.body)
     const edit = await t.call('POST', url + '/ops', 'user_ann', { ops: [setText('steeper', 'compare', 'Later')] })
     assert.equal(edit.body.version, 3)
@@ -202,7 +202,7 @@ describe('changes', () => {
     assert.ok(refused.body.problems[0].fix)
     const undo = await t.call('POST', url + '/undo', 'user_ann', {})
     assert.equal(undo.body.version, 3)
-    assert.deepEqual(undo.body.course.lessons, sampleCourse().lessons)
+    assert.deepEqual((await t.call('GET', url, 'user_ann')).body.course.lessons, sampleCourse().lessons)
   })
 
   it('works the first page of a new lesson and follows its kind through changes in the same batch', async () => {
@@ -218,7 +218,8 @@ describe('changes', () => {
     const edit = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops })
     assert.equal(edit.status, 200, edit.body.error)
     assert.deepEqual(edit.body.change.ops[1].args.input.worked.shown, ['5'])
-    assert.deepEqual(edit.body.course.lessons[1].pages[0].input.worked.shown, ['6'])
+    const read = await t.call('GET', `/api/courses/${id}`, 'user_ann')
+    assert.deepEqual(read.body.course.lessons[1].pages[0].input.worked.shown, ['6'])
   })
 
   it('works new courses and nested edits and ignores invented or stale answers', async () => {
@@ -229,7 +230,8 @@ describe('changes', () => {
     const create = await t.call('POST', '/api/courses', 'user_ann', { course })
     assert.equal(create.status, 201, create.body.error)
     const url = `/api/courses/${create.body.id}/ops`
-    const original = create.body.course.lessons[0].pages[0].input.worked
+    const pageNow = async () => (await t.call('GET', `/api/courses/${create.body.id}`, 'user_ann')).body.course.lessons[0].pages[0].input.worked
+    const original = await pageNow()
     assert.ok(original.right.length)
     const set = (line: string, worked: unknown) => ({
       op: 'page.set', args: { lessonId: lesson.id, pageId: page.id, input: { ...input, line, worked } },
@@ -239,14 +241,14 @@ describe('changes', () => {
     })
     assert.equal(edit.status, 200, edit.body.error)
     assert.deepEqual(edit.body.change.ops[0].args.calls[0].args.input.worked, original)
-    assert.notDeepEqual(edit.body.course.lessons[0].pages[0].input.worked.right, original.right)
+    assert.notDeepEqual((await pageNow()).right, original.right)
     const bad = await t.call('POST', url, 'user_ann', { ops: [set('? = 5', original)] })
     assert.equal(bad.status, 422)
     assert.match(bad.body.error, /numbers.*pick.*no answer/)
     assert.equal(bad.body.problems[0].code, 'tiles-no-answer')
     const replace = await t.call('POST', url, 'user_ann', { ops: [{ op: 'course.replace', args: { course } }] })
     assert.equal(replace.status, 200, replace.body.error)
-    assert.deepEqual(replace.body.course.lessons[0].pages[0].input.worked, original)
+    assert.deepEqual(await pageNow(), original)
   })
 
   it('leaves an unknown page kind for the course checker', async () => {
@@ -263,7 +265,8 @@ describe('changes', () => {
     assert.equal(first.body.version, 2)
     const stale = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { baseVersion: 1, ops: [setText('rise-over-run', 'intro', 'v3')] })
     assert.equal(stale.status, 409)
-    assert.match(stale.body.error, /changes\?after=1/)
+    assert.equal(stale.body.code, 'stale_version')
+    assert.match(stale.body.error, /read_outline.*baseVersion 2/)
     const broken = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [null] })
     assert.equal(broken.status, 422)
     assert.match(broken.body.error, /Each operation needs/)
@@ -282,16 +285,17 @@ describe('changes', () => {
     const undo = await t.call('POST', `/api/courses/${id}/undo`, 'user_ann', {})
     assert.equal(undo.status, 200)
     assert.deepEqual([undo.body.change.kind, undo.body.change.undoes], ['undo', 2])
-    assert.equal(undo.body.course.lessons[0].pages[0].input.body, 'A slope is rise over run.')
-    assert.equal(undo.body.course.lessons[1].pages[0].input.body, 'Bob wrote this')
+    const now = async () => (await t.call('GET', `/api/courses/${id}`, 'user_ann')).body.course.lessons
+    assert.equal((await now())[0].pages[0].input.body, 'A slope is rise over run.')
+    assert.equal((await now())[1].pages[0].input.body, 'Bob wrote this')
     assert.equal((await t.call('POST', `/api/courses/${id}/undo`, 'user_ann', { version: 2 })).status, 409)
-    const redo = await t.call('POST', `/api/courses/${id}/redo`, 'user_ann')
-    assert.equal(redo.body.course.lessons[0].pages[0].input.body, 'Ann wrote this')
+    assert.equal((await t.call('POST', `/api/courses/${id}/redo`, 'user_ann')).status, 200)
+    assert.equal((await now())[0].pages[0].input.body, 'Ann wrote this')
     assert.equal((await t.call('POST', `/api/courses/${id}/redo`, 'user_ann')).status, 409)
     const again = await t.call('POST', `/api/courses/${id}/undo`, 'user_ann', {})
     const back = await t.call('POST', `/api/courses/${id}/undo`, 'user_ann', { version: again.body.version })
     assert.deepEqual([back.body.change.kind, back.body.change.undoes], ['redo', again.body.version])
-    assert.equal(back.body.course.lessons[0].pages[0].input.body, 'Ann wrote this')
+    assert.equal((await now())[0].pages[0].input.body, 'Ann wrote this')
 
     await t.call('POST', `/api/courses/${id}/ops`, 'user_bob', { ops: [{ op: 'lesson.remove', args: { lessonId: 'rise-over-run' } }] })
     const refused = await t.call('POST', `/api/courses/${id}/undo`, 'user_ann', {})
@@ -386,7 +390,7 @@ describe('changes', () => {
   it('serves the reference and checks one page without writing', async () => {
     const reference = await t.call('GET', '/api/reference')
     assert.ok(reference.body.ops.some((o: { op: string }) => o.op === 'page.set'))
-    assert.ok(reference.body.kinds.some((k: { kind: string; input: unknown }) => k.kind === 'text' && k.input))
+    assert.ok((await t.call('GET', '/api/reference/text')).body.input)
     assert.deepEqual((await t.call('POST', '/api/check-page', undefined, { kind: 'text', input: { body: 'Hi' } })).body, { ok: true, problems: [] })
     const bad = await t.call('POST', '/api/check-page', undefined, { kind: 'text', input: {} })
     assert.equal(bad.body.ok, false)

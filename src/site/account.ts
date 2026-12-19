@@ -155,10 +155,6 @@ export function useAccount(): SiteAccount | null {
   return useSyncExternalStore(subscribeAccount, () => state.account, () => null)
 }
 
-export function useSessionStatus(): SessionStatus {
-  return useSyncExternalStore(subscribeAccount, () => state.sessionStatus, () => 'signed-out')
-}
-
 export function resetAccountStoreForTest(): void {
   clerkActive = null
   writeCachedAccount(null)

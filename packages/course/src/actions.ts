@@ -41,7 +41,7 @@ const Change = z.object({
   ops: z.array(z.custom<OpCall>()),
   createdAt: z.number(),
 })
-const Changed = z.object({ version: Version, course: Course, change: Change })
+const Changed = z.object({ version: Version, change: Change })
 const Checked = z.object({ ok: z.boolean(), problems: z.array(ProblemShape), warnings: z.array(ProblemShape), notes: z.array(z.string()) })
 
 /** Who may call an action: anyone, anyone signed in, or someone with at least this role on the course. */
@@ -93,10 +93,23 @@ export const ACTIONS = {
     answer: z.object({ version: Version, lesson: z.custom<LessonDoc>() }),
   },
   list_kinds: {
-    does: 'List the page kinds a course can use, each with its input, answer and an example, the edits there are, and a written guide.',
+    does: 'List the page kinds a course can use and the edits there are, a line each. read_kind gives one kind whole.',
     method: 'GET', path: '/api/reference', gate: 'anyone',
     input: z.object({}),
-    answer: z.object({ version: z.string(), ops: z.array(z.unknown()), kinds: z.array(z.object({ kind: z.string() })), guide: z.string() }),
+    answer: z.object({
+      version: z.string(),
+      kinds: z.array(z.object({ kind: z.string(), purpose: z.string(), task: z.string() })),
+      ops: z.array(z.object({ op: z.string(), purpose: z.string() })),
+    }),
+  },
+  read_kind: {
+    does: "Read one page kind whole: its input's schema, its answer, an example that passes the checker, and advice.",
+    method: 'GET', path: '/api/reference/:kind', gate: 'anyone',
+    input: z.object({ kind: z.string().min(1).describe('A kind from list_kinds, like "choose-one".') }),
+    answer: z.object({
+      version: z.string(), kind: z.string(), purpose: z.string(), task: z.string(),
+      input: z.unknown(), answer: z.unknown().optional(), example: z.unknown(), advice: z.unknown(),
+    }),
   },
   check_course: {
     does: 'Check a whole course as saving it would, without saving. Every problem says where it is and what to write.',
@@ -105,10 +118,10 @@ export const ACTIONS = {
     answer: Checked,
   },
   create_course: {
-    does: 'Make a new course from a whole course document. It is checked first and refused with every problem.',
+    does: 'Make a new course from a whole course document. It is checked first and refused with every problem. Read it back with read_outline.',
     method: 'POST', path: '/api/courses', gate: 'signed-in',
     input: z.object({ course: z.unknown().optional(), requestId: RequestId }),
-    answer: z.object({ id: z.string(), version: Version, course: Course }),
+    answer: z.object({ id: z.string(), version: Version }),
   },
   edit_course: {
     does: 'Change a course with checked edits, all or none. Each is refused with what to write instead if it would add a problem.',

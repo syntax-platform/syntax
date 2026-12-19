@@ -6,6 +6,8 @@ Last updated 2026-12-19. This file says where things stand now. The history is i
 
 On `arch/data-layer`, for the orchestrator to merge. Every key saved in the browser is named once (`src/site/core/storage/saved.ts`); the course server's actions are written once (`packages/course/src/actions.ts`) and run through one door (`server/src/door.ts`) with a code on every refusal; the website has one client for the server (`src/site/core/server.ts`); the starter course is a course file. The board is [arch/BOARD.md](arch/BOARD.md), the hosting advice [arch/HOSTING.md](arch/HOSTING.md) (Railway and Neon; the owner ruled out Fly.io). Next: an independent council once Gemini Neon has quota, then hosting, then progress on the server.
 
+The second pass (N116, branch `t3/f13af93d`) removed saved shapes no build wrote, gave "last opened" one home, made Syntax's own course one record, and cut what an AI reads first from 82 KB to 3 KB. The MCP's one-page plan is [arch/MCP.md](arch/MCP.md); its first job is a tool list of 77 KB that should be about 5 KB.
+
 ## Alongside (2026-12-19): loading and smoothness (N109)
 
 Merged into `feat/core-app`. A visit downloads 0.8 MB in its first 15 seconds instead of 2.6 MB, pages arrive once and in one step, and an unchanged type check takes about a second. The time to the first screen is about the same as before; the next step for it is shipping course outlines first ([blueprints/performance.md](blueprints/performance.md), "Found and left").
