@@ -330,6 +330,7 @@
 .sx-menu-panel.sx-profile-panel {
   width: 300px;
   max-width: min(300px, calc(100vw - 32px));
+  padding: 8px;
 }
 
 /* Who you are. It is not a row: it does not light up and cannot be chosen.
@@ -339,11 +340,11 @@
 .sx-profile-menu-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  margin-bottom: 4px;
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-sm);
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+  background-color: var(--sx-tint-1);
 }
 
 .sx-profile-menu-head[data-form='compact'] {
@@ -1184,18 +1185,18 @@
   margin-inline: 12px;
 }
 
-/* What is yours to manage: one list, each sign on a small tinted plate. */
+/* What is yours to manage, and the profile menu's rows: one list, each sign on a small tinted plate. */
 .sx-site-dropdown .sx-site-menu-pairs.is-manage {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.sx-menu-panel.sx-site-dropdown .sx-site-menu-pairs.is-manage .sx-menu-item {
+:is(.sx-menu-panel.sx-site-dropdown .sx-site-menu-pairs.is-manage, .sx-menu-panel.sx-profile-panel) .sx-menu-item {
   min-height: 42px;
   padding: 5px 8px;
   gap: 12px;
 }
 
-.sx-menu-panel.sx-site-dropdown .sx-site-menu-pairs.is-manage .sx-menu-item-icon {
+:is(.sx-menu-panel.sx-site-dropdown .sx-site-menu-pairs.is-manage, .sx-menu-panel.sx-profile-panel) .sx-menu-item-icon {
   width: 30px;
   height: 30px;
   border-radius: 9px;
