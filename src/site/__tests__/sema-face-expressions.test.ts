@@ -2,7 +2,7 @@
 // (owner, 2026-12-08: "an eye turns into something like a small S, without an outline, broken. Mouth issues too").
 import { describe, expect, it } from 'vitest'
 import { SEMA_EXPRESSIONS } from '../sema/bloub'
-import { eyeSprite, lashCells, mouthBlock, mouthLine } from '../sema/pixel/renderer'
+import { eyeSprite, lashCells, mouthLine, openMouth } from '../sema/pixel/renderer'
 import { faceFaults, faceShapeFault, runScene, SITE_SIZES, keep } from './sema-face-check'
 
 const ids = SEMA_EXPRESSIONS.map(e => e.id)
@@ -30,8 +30,10 @@ describe('the checker', () => {
     }
     const smile = Array.from({ length: 9 }, (_, i) => ({ x: 4 + i, y: 8 + .08 * (i - 4) ** 2 + .1 * i }))
     expect(faceShapeFault(mouthLine(smile), grid(mouthLine(smile)), '#000', 'mouth')).toBeNull()
-    const open = mouthBlock(smile, smile.map(p => ({ x: p.x, y: p.y + 2.6 - .1 * Math.abs(p.x - 8) })))
-    expect(faceShapeFault(open, grid(open), '#000', 'mouth')).toBeNull()
+    for (let w = 3; w <= 12; w++) for (let h = 3; h <= 9; h++) for (const smiling of [true, false]) {
+      const open = openMouth(w, h, smiling).map(([x, y]) => [x + 2, y + 2] as [number, number])
+      expect(faceShapeFault(open, grid(open), '#000', 'mouth'), `open mouth ${w}x${h} ${smiling}`).toBeNull()
+    }
   })
 })
 

@@ -73,12 +73,12 @@ export interface PixelSemaProps {
 }
 
 const R = RAYON_BOULE // 100
-/** How far a face reaches from its middle, as a share of its round frame: the widest point sits at 72% across. */
-const FACE_FILL = 0.36
+/** How far a face reaches from its middle, as a share of its round frame: the widest point sits at 84% across. */
+export const FACE_FILL = 0.42
 const VB = DEMI_VIEWBOX // 158
-/** One breath at rest, in seconds. The head rises by exactly one art pixel for half of it and settles for the other
- * half, at every size: less is rounded away by the grid, more stops being calm. Only the place moves, never the
- * drawing, so the face cannot flicker with it. */
+/** One breath at rest, in seconds. The head floats up in whole art pixels and settles again: one pixel on one breath,
+ * two on the next where Sema is big enough, so the float never reads as a loop. Only the place moves, never the drawing,
+ * so the face cannot flicker with it. */
 const BREATH_SEC = 3.6
 const TAIL_VB_TOP = -130
 const TAIL_VB_HEIGHT = 456
@@ -514,8 +514,8 @@ export function PixelSema({
           lookPitch = clamp((-p.dy / 44) * 16, -18, 18)
           lookMix = 0.95
         } else if (lookAtRef.current) {
-          lookYaw = clamp(lookAtRef.current.x * 34, -36, 36)
-          lookPitch = clamp(-lookAtRef.current.y * 28, -30, 30)
+          lookYaw = clamp(lookAtRef.current.x * 26, -26, 26)
+          lookPitch = clamp(-lookAtRef.current.y * 20, -18, 18)
           lookMix = 0.92
         } else if (beh.nodPitchAmp) {
           lookYaw = 4
@@ -525,8 +525,8 @@ export function PixelSema({
           const { cx, cy } = centerCacheRef.current
           const nx = clamp((p.cursorX - cx) / 260, -1, 1)
           const ny = clamp((p.cursorY - cy) / 260, -1, 1)
-          lookYaw = nx * 30
-          lookPitch = -ny * 24
+          lookYaw = nx * 22
+          lookPitch = -ny * 16
           lookMix = 0.88
         } else if (isFaceLook) {
           lookYaw = 0
@@ -560,7 +560,9 @@ export function PixelSema({
       // its spring. Calm enough to sit beside a lesson; a face in its round frame keeps still, and nothing breathes when the
       // person asks for less motion (plan/design/sema.md, "Motion").
       if (breatheRef.current && variantRef.current === 'full' && !beh.bobAmp && !p.dragging) {
-        if (Math.sin(clock * Math.PI * 2 / BREATH_SEC) > 0) extraY -= geomRef.current.artPx / geomRef.current.scale
+        const breath = clock / BREATH_SEC, up = Math.sin(breath * Math.PI * 2), px = geomRef.current.artPx / geomRef.current.scale
+        const deep = Math.floor(breath) % 2 === 1 && R / px >= 10
+        extraY -= px * (up > (deep ? .6 : 1) ? 2 : up > 0 ? 1 : 0)
       }
       if (beh.bobAmp && beh.bobFreq) {
         extraY += Math.sin(clock * Math.PI * 2 * beh.bobFreq) * beh.bobAmp
