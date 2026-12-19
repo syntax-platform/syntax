@@ -94,7 +94,7 @@ Resources: `syntax://course/{id}` (document, subscribable), `syntax://course/{id
 
 Source of truth: `course_changes`, extended with `run_id`, `summary` (from `apply_ops.summary`), `undo_of` (version) and actor `{ name, kind: 'person'|'ai', client: 'claude'|'chatgpt'|'gemini'|'other', via: 'mcp'|'webmcp'|'cli' }`, plus a small `course_runs (id, course_id, actor, status_text, started_at, ended_at, summary)` table. The panel is a view of these two; it holds no state of its own.
 
-- **Opens from** the AI button (three marks, existing `src/site/canvas/ConnectAiButton.tsx`). With no AI ever connected it shows the connect steps per AI (the N60 "interface only" window).
+- **Opens from** the AI button (three marks, existing `src/site/deprecated/canvas/ConnectAiButton.tsx`). With no AI ever connected it shows the connect steps per AI (the N60 "interface only" window).
 - **Layout:** a right side panel (desk, 360px) or a Sheet (phone). Header: "AI steps", a CountMark of running runs, close. No text field anywhere.
 - **A run:** AI mark + name + via ("Claude, over MCP"), status sentence in body ink, time ("2 min ago", live "now" dot while open). Below, its steps.
 - **A step** (one change version): verb line made from the ops ("Added page 3 to Lesson 2", "Renamed lesson to Vectors", "Changed the question on page 4"), meta line with time and version. Several ops in one change collapse to the summary with a disclosure for each op. Pressing a step selects that page in the editor and scrolls the stage to it (Doop's `frameIds` idea).

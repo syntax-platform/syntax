@@ -1,5 +1,5 @@
-import { finishedLessonCount, getNextLessonForCourse, type SiteCourse } from '../courses'
-import { duePriorityRank, isDueSoon, type DemoClass } from '../student/demoData'
+import { finishedLessonCount, getNextLessonForCourse, type SiteCourse } from '../../courses'
+import { duePriorityRank, isDueSoon, type DemoClass } from '../../student/demoData'
 
 /*
  * What a class has set and how far along it is, worked out once for the stream, Classwork, Due Soon and the

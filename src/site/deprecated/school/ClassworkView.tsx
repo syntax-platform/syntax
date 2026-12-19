@@ -1,5 +1,5 @@
-import { RowList, Section } from '../ui/page'
-import { StateBlock } from '../ui/state'
+import { RowList, Section } from '../../ui/page'
+import { StateBlock } from '../../ui/state'
 import { sortWork, type Classwork, type WorkItem, type WorkOrder } from './classWork'
 import { Folder } from './Folder'
 import { LessonRow } from './LessonRow'

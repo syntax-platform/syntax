@@ -1,9 +1,9 @@
 import { Check } from 'lucide-react'
-import { CourseCover } from '../components/CourseCover'
-import type { SiteCourse } from '../courses'
-import type { CourseCoverHue } from '../library/libraryModel'
-import { Key } from '../ui/key'
-import { Row } from '../ui/page'
+import { CourseCover } from '../../components/CourseCover'
+import type { SiteCourse } from '../../courses'
+import type { CourseCoverHue } from '../../library/libraryModel'
+import { Key } from '../../ui/key'
+import { Row } from '../../ui/page'
 import { workPath, workState, type WorkState } from './classWork'
 
 const STATE_WORDS: Record<WorkState, string> = { start: 'Start', continue: 'Continue', done: 'Done' }

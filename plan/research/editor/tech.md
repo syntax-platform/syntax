@@ -8,7 +8,7 @@ Updated the same day for the owner ruling: **the editor lives inside the Syntax 
 
 - Versions and licences: `npm view <package> version license` on 2026-12-11 (results in the tables).
 - Bundle sizes: minified plus gzip figures as published by each project or measured by bundlephobia and pkg-size style tools in 2025 and 2026. They are rounded and marked "about"; section 5 says how to replace them with our own CI numbers.
-- The repository: `package.json`, `canvas/package.json`, `plan/design/monorepo.md`, `src/site/clerkSync.ts`, `src/site/cloudSchema.ts`, `src/site/SiteApp.tsx`, `src/site/canvas/canvasLink.ts`, `canvas/server/courses.ts`, `.github/workflows/release.yml`.
+- The repository: `package.json`, `canvas/package.json`, `plan/design/monorepo.md`, `src/site/clerkSync.ts`, `src/site/cloudSchema.ts`, `src/site/SiteApp.tsx`, `src/site/deprecated/canvas/canvasLink.ts`, `canvas/server/courses.ts`, `.github/workflows/release.yml`.
 - Licences quoted below must be re-read from the source on the day a dependency is added; licence terms change (tldraw changed twice in two years).
 
 ## 0. What Syntax has today (the starting point)
@@ -135,7 +135,7 @@ Endpoints, all under one origin such as `api.syntax...`:
 - `POST /mcp` (streamable HTTP MCP; tools call the same op path, so AI edits appear live),
 - `POST /courses/:id/publish`.
 
-The site's `VITE_SYNTAX_CANVAS_URL` (`src/site/canvas/canvasLink.ts`) becomes a `VITE_SYNTAX_API_URL`. CORS allows the Pages origins only; Clerk tokens carry identity.
+The site's `VITE_SYNTAX_CANVAS_URL` (`src/site/deprecated/canvas/canvasLink.ts`) becomes a `VITE_SYNTAX_API_URL`. CORS allows the Pages origins only; Clerk tokens carry identity.
 
 ## Open questions for the owner
 

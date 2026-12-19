@@ -3,11 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
-import { markCourseLessonFinished, resetSiteExtensionsForTest } from '../courses'
-import { getStudentState, resetStudentStoreForTest, togglePinClass } from '../student/studentStore'
-import { SchoolPage } from '../school/SchoolPage'
-import { ClassPage } from '../school/ClassPage'
-import { AddClassSheet } from '../school/AddClassSheet'
+import { markCourseLessonFinished, resetSiteExtensionsForTest } from '../../courses'
+import { getStudentState, resetStudentStoreForTest, togglePinClass } from '../../student/studentStore'
+import { SchoolPage } from './SchoolPage'
+import { ClassPage } from './ClassPage'
+import { AddClassSheet } from './AddClassSheet'
 
 function wrap(node: React.ReactNode) {
   return (

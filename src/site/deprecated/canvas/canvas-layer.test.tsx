@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CanvasLayer, CANVAS_READY_TIMEOUT_MS } from '../canvas/CanvasLayer'
-import { readCanvasMessage } from '../canvas/canvasLink'
-import { closeCanvas, openCanvas } from '../canvas/canvasState'
-import { getSiteCourses, resetSiteExtensionsForTest } from '../courses'
+import { CanvasLayer, CANVAS_READY_TIMEOUT_MS } from './CanvasLayer'
+import { readCanvasMessage } from './canvasLink'
+import { closeCanvas, openCanvas } from './canvasState'
+import { getSiteCourses, resetSiteExtensionsForTest } from '../../courses'
 
 const CANVAS = 'http://canvas.test'
 

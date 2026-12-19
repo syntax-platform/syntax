@@ -5,7 +5,7 @@ import { Key } from '../ui/key'
 import { TeacherAvatar } from '../student/TeacherAvatar'
 import { getDemoTeacher } from '../student/demoData'
 import { getJoinedSchools, getOrderedSchoolClasses, useStudentState } from '../student/studentStore'
-import { AddClassSheet } from '../school/AddClassSheet'
+import { AddClassSheet } from '../deprecated/school/AddClassSheet'
 import { logInfo } from '../core/log'
 import { LearningMode } from './LearningMode'
 

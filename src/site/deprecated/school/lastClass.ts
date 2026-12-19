@@ -1,4 +1,4 @@
-import { logWarn } from '../core/log'
+import { logWarn } from '../../core/log'
 
 /** The class you were last in at each school, so the school's tab opens straight into it. */
 const LAST_CLASS_KEY = 'syntax.school.last-class.v1'

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { Link2, LogOut, MoreHorizontal, Pencil, Pin } from 'lucide-react'
-import { copyText } from '../core/copyText'
-import { MenuItem, MenuPanel } from '../ui/menu'
-import type { DemoClass } from '../student/demoData'
-import { leaveClass, togglePinClass, useStudentState } from '../student/studentStore'
+import { copyText } from '../../core/copyText'
+import { MenuItem, MenuPanel } from '../../ui/menu'
+import type { DemoClass } from '../../student/demoData'
+import { leaveClass, togglePinClass, useStudentState } from '../../student/studentStore'
 import { classLink } from './classFacts'
 import { EditClassSheet } from './EditClassSheet'
 

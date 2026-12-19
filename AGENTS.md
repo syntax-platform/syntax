@@ -144,7 +144,7 @@ One rule for each kind of saved information (decision N101, [plan/arch/PLAN.md](
 | `server/` | The course server: `src/door.ts` runs the actions, `src/courses.ts` does their work. |
 | `.review-service/` | The service that reviews each ready pull request into `next` from this repository, on the review machine. Whatever is on `next` in this folder runs on the owner's machine from its next run: read `HOW-IT-RUNS.md` there before changing it. |
 | `CLAUDE.md` | One line that makes Claude Code load this file. |
-| `src/site/` | The rebuild: the website's screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared parts (`ui/`, every one shown at `#/dev/ui`), Sema (`sema/`, every size at `#/dev/sema`), accounts (`clerkAuth.tsx`, `clerkSync.ts`), courses (`courses/`) and the places extensions plug into (`slots/`). |
+| `src/site/` | The rebuild: the website's screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared parts (`ui/`, every one shown at `#/dev/ui`), Sema (`sema/`, every size at `#/dev/sema`), accounts (`clerkAuth.tsx`, `clerkSync.ts`), courses (`courses/`), Accolades (`accolades/`) and the places extensions plug into (`slots/`). Code put away for later, School and the drawing space, is in `deprecated/` (its README says the rules). |
 | `src/site/ui/README.md` | The list of shared parts and how to use them. Use a shared part before writing a new one. |
 
 ### What to read before working in an area

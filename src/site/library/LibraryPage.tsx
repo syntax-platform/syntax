@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
-import { AccoladesSheet } from '../school/AccoladesSheet'
+import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
 import { Page } from '../ui/page'
 import { useStudentState } from '../student/studentStore'
