@@ -58,14 +58,11 @@ describe('Restored PixelSema minimum size and face avatar', () => {
     engine.setExpression(resolveExpression('neutral'), 0)
     engine.setShape(resolveShapeRadii('jenson'), 0)
     engine.setLook({ yaw: 0, pitch: 0, mix: 1, spin: 0, wander: 0, levelRoll: 1 }, 0)
-    const frame = engine.sample(1.0)
-    expect(frame.eyes).toHaveLength(2)
-    const nums = (m: string) => (m.match(/-?\d*\.?\d+/g) ?? []).map(Number)
-    const left = nums(frame.eyes[0]!.matrix)
-    const right = nums(frame.eyes[1]!.matrix)
-    // Both eyes sit symmetrically around x = 0 and level in y.
-    expect(Math.abs(left[4]! + right[4]!)).toBeLessThan(1.5)
-    expect(Math.abs(left[5]! - right[5]!)).toBeLessThan(1.5)
+    const { face } = engine.sample(1.0)
+    // Both eyes are there, and the gaze they follow looks straight out, level.
+    expect(face.eyes).toHaveLength(2)
+    expect(face.alpha).toBe(1)
+    for (const turn of [face.gaze.yaw, face.gaze.pitch, face.gaze.roll]) expect(Math.abs(turn)).toBeLessThan(.5)
   })
 })
 

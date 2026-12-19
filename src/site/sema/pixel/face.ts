@@ -29,13 +29,9 @@ export class FaceRig {
   blush = new Spring(.75, 60, 14)
   arch = new Spring(0, 220, 24)
   lids = new Spring(0, 160, 24)
-  /** Where the mouth sits below the eye line. Big eyes push it down. */
-  drop = new Spring(.375, 200, 24)
-  dragX = new Spring(0, 150, 12)
-  dragY = new Spring(0, 150, 12)
   private met = false
 
-  step(key: string, dt: number, pull: { x: number; y: number; amount: number }, squash: number, talk: number, eyeHeight: number) {
+  step(key: string, dt: number, pull: { x: number; y: number; amount: number }, squash: number, talk: number) {
     const t = MOUTHS[key] ?? MOUTHS.neutral!
     const p = pull.amount, across = Math.abs(pull.x)
     // A pull drags the lips wide along its axis, or long across it, on top of the body's own stretch.
@@ -44,14 +40,11 @@ export class FaceRig {
     this.open.step(Math.max(t.open, talk) + p * (.05 + .13 * (1 - across)), dt)
     this.curve.step(t.curve * (1 - p * .35), dt)
     this.skew.step(t.skew + pull.x * pull.y * p * .16, dt)
-    this.dragX.step(pull.x * p * .05, dt)
-    this.dragY.step(pull.y * p * .035, dt)
     this.blush.step(BLUSH[key] ?? 0, dt)
     this.lids.step(LIDS[key] ?? 0, dt)
-    this.drop.step(Math.max(.375, eyeHeight + .13), dt)
     this.arch.step(ARCH[key] ?? 0, dt)
     // Sema appears already wearing its expression: a still Sema draws its first frame and no other.
-    if (!this.met) for (const s of [this.width, this.open, this.curve, this.skew, this.blush, this.lids, this.drop, this.arch]) { s.x = s.goal; s.v = 0 }
+    if (!this.met) for (const s of [this.width, this.open, this.curve, this.skew, this.blush, this.lids, this.arch]) { s.x = s.goal; s.v = 0 }
     this.met = true
   }
 }

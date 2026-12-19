@@ -2,7 +2,7 @@
 import { EXPRESSIONS, EXPRESSION_BY_ID, type BotExpression, type ExpressionId } from './expressions'
 import { SHAPES, SHAPE_BY_ID, COLORS, COLOR_BY_ID, mixHex, type BotShape, type ShapeId, type ColorId } from './skins'
 import { STATES, STATE_BY_ID, POSES, type StateId } from './states'
-import { BotEngine, type BotFrame, type Look, type RenderedEye } from './engine'
+import { BotEngine, type BotFrame, type Look } from './engine'
 import { NOTIF_BLUE } from './decor'
 import { DEMI_VIEWBOX, RAYON, RAYON as RAYON_BOULE } from './repere'
 import { closedPath, toPoints } from './shape'
@@ -45,7 +45,7 @@ export {
   resolveTailProfile,
 }
 
-export type { BotExpression, ExpressionId, BotShape, ShapeId, ColorId, StateId, BotFrame, Look, RenderedEye, SemaTailName, TailProfile }
+export type { BotExpression, ExpressionId, BotShape, ShapeId, ColorId, StateId, BotFrame, Look, SemaTailName, TailProfile }
 
 export type SemaExpressionName =
   | 'neutral'
