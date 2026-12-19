@@ -100,7 +100,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
       testId="page-library"
       actions={
         <Part id="library.add-button@1" model={{ onNavigate }}>
-          <BrowseAllButton inLibrary={inLibrary} onPress={browseAll} />
+          <BrowseAllButton onPress={browseAll} />
         </Part>
       }
     >

@@ -12,6 +12,7 @@ How a lesson looks wherever a learner picks one: the Library, Community and the 
 - **Large.** The lessons you are doing are the same key, two columns wide, with a wider window (16 by 10) and bigger words.
 - **The Library.** Looking at everything in the usual order, it stands in sections: Continue (the large keys), Not Started, Finished. Every section sits on the same columns, edge to edge (six on a wide desk, four on a narrow one, two on a phone), so a row lines up with the rows above and below it. On a phone Continue is a row you swipe along, the next lesson peeking in. Searching, filtering or another order shows one flat grid.
 - **The Library's bar.** One row: the search, then Filter (Progress, Subject, From, Bundles, whichever there are) and Sort at the right end. The progress row of buttons is gone: the sections already say it.
+- **Browse All**, the Library's one key at the top: a compass, its name and an arrow. Under the pointer the compass turns and the arrow steps on. It opens Community in Settings.
 - **The picture alone** (`LessonPicture`), for item pages and the arrival screen: the window and its picture with a short side under it.
 
 ## Files

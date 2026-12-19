@@ -73,52 +73,29 @@
   }
 }
 
-/* Browse All: three covers held like cards. They fan out under the pointer. */
+/* Browse All: a compass, its name and a way-on arrow. Under the pointer the compass turns and the arrow steps on. */
 .sx-browse-all .sx-key-face {
-  gap: 10px;
-  padding-inline: 12px 10px;
+  gap: 8px;
+  padding-inline: 14px 10px;
 }
 
-.sx-browse-all-fan {
-  position: relative;
-  width: 50px;
-  height: 27px;
-}
-
-.sx-browse-all-card {
-  position: absolute;
-  top: 0;
-  left: 14px;
-  width: 22px;
-  transform-origin: 50% 120%;
+.sx-browse-all-sign,
+.sx-browse-all-go {
   transition: transform var(--sx-dur-base) var(--sx-ease-out);
 }
 
-.sx-browse-all-card:nth-child(1) {
-  transform: translateX(-7px) rotate(-9deg);
-}
-
-.sx-browse-all-card:nth-child(2) {
-  transform: translateX(7px) rotate(9deg);
+.sx-browse-all-sign {
+  color: var(--sx-accent);
 }
 
 .sx-browse-all-go {
-  margin-left: -4px;
+  margin-left: -2px;
   color: var(--sx-ink-subtle);
-  transition: transform var(--sx-dur-base) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
-  .sx-browse-all:hover .sx-browse-all-card:nth-child(1) {
-    transform: translate(-11px, -1px) rotate(-17deg);
-  }
-
-  .sx-browse-all:hover .sx-browse-all-card:nth-child(2) {
-    transform: translate(11px, -1px) rotate(17deg);
-  }
-
-  .sx-browse-all:hover .sx-browse-all-card:nth-child(3) {
-    transform: translateY(-3px);
+  .sx-browse-all:hover .sx-browse-all-sign {
+    transform: rotate(45deg);
   }
 
   .sx-browse-all:hover .sx-browse-all-go {
@@ -127,7 +104,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-browse-all-card,
+  .sx-browse-all-sign,
   .sx-browse-all-go {
     transition: none;
   }
