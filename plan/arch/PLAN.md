@@ -37,17 +37,16 @@ Each step is one commit on `arch/data-layer` with its blueprint in `plan/bluepri
 
 `src/site/core/storage/saved.ts` names every key Syntax saves in the browser once, each with its group:
 
-- **learning**: what the learner did and owns (courses, progress, lesson places, the diary, Library order and choices, Create drafts, AI marks). The demo puts these aside and back. Delete Everything removes them. A backup carries them.
-- **settings**: the person's preferences (theme, sound, Sema). Carried through the demo. Delete Everything puts them back to the defaults.
-- **account**: sign-in caches. Never touched by the demo.
-- **screen**: small memories of a screen (which tab, what was searched). Cleared by Delete Everything, untouched by the demo.
-- **dev**: the Dev site's own switches.
+- **learning**: what the learner did and owns (courses, progress, lesson places, the diary, Library order and choices, Create drafts, AI marks). The demo puts these aside and back. Delete Everything removes them.
+- **settings**: the person's preferences (theme, sound, Sema, the Home arrangement). Carried through the demo.
+- **screen**: a screen's memory of this person (the welcome they saw). Delete Everything removes it.
+- **device**: belongs to this device or this build (sign-in caches, Dev switches, extension safety). Nothing removes it.
 
-The list holds single keys and families of keys by their start (`syntax-flow-added:`, `syntax.problem.v1.`), and a key's `.unreadable` copies belong with it. The demo's list, Delete Everything's list and the tests' reset are worked out from this one list instead of being written by hand. A test reads every `'syntax.` text in `src/` and fails if it matches neither a key nor a family, so a new key cannot be forgotten.
+The list holds single keys and families of keys by their start (`syntax-flow-added:`, `syntax.problem.v1.`), and a key's `.unreadable` copies belong with it. The demo's list and Delete Everything's list (which also runs when a different person signs in on this device) are worked out from this one list instead of being written by hand. A test reads every `'syntax.` text in `src/` and fails if it matches neither a key nor a family, so a new key cannot be forgotten.
 
 One rule protects people in the demo: a learning key is never taken out of the list, because leaving the demo refuses a copy that names a key it does not know, and the person would be stuck. A test holds every key the demo has ever put aside.
 
-Fixes on the way: the demo no longer names one key twice, and it now puts aside the Library's dragged order, Community's sort and the AI lesson marks, which it used to leave behind on the person's device.
+Fixes on the way: the demo no longer names one key twice, and it now puts aside the Library's dragged order, Community's sort and the AI lesson marks, which it used to leave behind on the person's device. Delete Everything, which also runs when a different person signs in on this device, now removes the previous person's Create drafts, dragged order, removed-course list and AI lesson marks, which it used to leave for the next person.
 
 ### 2. The course server's actions as data (`course-actions`)
 
