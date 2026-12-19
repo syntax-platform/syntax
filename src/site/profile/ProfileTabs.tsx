@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
-import { CapsuleControl } from '../components/capsule/CapsuleControl'
+import { CapsuleControl } from '../ui/tabs'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
 import { schoolIsOn } from '../core/schoolSwitch'
 import './profileTabs.css'
@@ -12,69 +12,47 @@ function switchTabs(): ProfileTab[] {
 }
 
 /**
- * Profile's tabs (plan/design/profile.md section 3). Each tab is its own address, so a link opens it,
- * a reload keeps it and the browser's Back steps through them. Profile stays mounted while another
- * page shows, and keeps its tab until the address is a Profile one again. The tabs stay under the
- * site bar while the page scrolls.
+ * Profile's tab (plan/design/profile.md section 3), and the one before it so the new one slides in from its side.
+ * Each tab is its own address, so a link opens it, a reload keeps it and the browser's Back steps through them.
+ * Profile stays mounted while another page shows, and keeps its tab until the address is a Profile one again.
  */
-export function ProfileTabs({
-  onNavigate,
-  children,
-}: {
-  onNavigate: (path: string) => void
-  children: (tab: ProfileTab) => ReactNode
-}) {
+export function useProfileTab(onNavigate: (path: string) => void) {
   const [location] = useLocation()
   const asked = profileTabOf(location)
-  // The tab shown, and the one before it, so the new one slides in from its side.
   const [shown, setShown] = useState<{ tab: ProfileTab; from: ProfileTab }>(() => ({ tab: asked ?? 'overview', from: asked ?? 'overview' }))
   if (asked && asked !== shown.tab) setShown({ tab: asked, from: shown.tab })
   const tab = asked ?? shown.tab
-
-  // Once the tabs are held under the bar, a line under them says so. A marker just above them tells
-  // when, so nothing is measured while scrolling.
-  const edge = useRef<HTMLSpanElement>(null)
-  const [stuck, setStuck] = useState(false)
-  useEffect(() => {
-    const marker = edge.current
-    if (!marker || typeof IntersectionObserver === 'undefined') return
-    const bar = parseFloat(getComputedStyle(marker).getPropertyValue('--pt-top')) || 0
-    const watch = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < bar + 1),
-      { rootMargin: `-${bar + 1}px 0px 0px 0px` },
-    )
-    watch.observe(marker)
-    return () => watch.disconnect()
-  }, [])
-
-  const pick = (next: ProfileTab) => {
-    if (next === tab) return
-    onNavigate(profilePath(next))
-    // With the tabs held under the bar, the new tab starts at its own top. Otherwise nothing moves.
-    if (stuck) edge.current?.scrollIntoView()
+  return {
+    tab,
+    from: shown.from,
+    pick: (next: ProfileTab) => {
+      if (next !== tab) onNavigate(profilePath(next))
+    },
   }
+}
 
-  const order = (t: ProfileTab) => PROFILE_TABS.indexOf(t)
+/** The switch between Overview and Statistics. It sits in Profile's head, under Edit Profile and Account. */
+export function ProfileSwitch({ tab, onPick }: { tab: ProfileTab; onPick: (next: ProfileTab) => void }) {
   return (
-    <>
-      <span ref={edge} className="sx-pt-edge" aria-hidden="true" />
-      <div className="sx-pt-bar" data-stuck={stuck || undefined}>
-        <CapsuleControl
-          choices={switchTabs().map(value => ({ value, label: LABEL[value] }))}
-          value={tab === 'account' ? 'overview' : tab}
-          onChange={pick}
-          ariaLabel="Profile"
-          testId="profile-tabs"
-        />
-      </div>
-      <div
-        key={tab === 'account' ? 'overview' : tab}
-        className="sx-pt-panel"
-        data-from={order(tab) >= order(shown.from) ? 'right' : 'left'}
-        data-testid={`profile-tab-${tab === 'account' ? 'overview' : tab}`}
-      >
-        {children(tab)}
-      </div>
-    </>
+    <CapsuleControl
+      className="sx-pt-switch"
+      size="small"
+      choices={switchTabs().map(value => ({ value, label: LABEL[value] }))}
+      value={tab === 'account' ? 'overview' : tab}
+      onChange={onPick}
+      ariaLabel="Profile"
+      testId="profile-tabs"
+    />
+  )
+}
+
+/** The tab's page. A new one slides in 18 px from the side of the tab it replaces. */
+export function ProfilePanel({ tab, from, children }: { tab: ProfileTab; from: ProfileTab; children: ReactNode }) {
+  const order = (t: ProfileTab) => PROFILE_TABS.indexOf(t)
+  const shown = tab === 'account' ? 'overview' : tab
+  return (
+    <div key={shown} className="sx-pt-panel" data-from={order(tab) >= order(from) ? 'right' : 'left'} data-testid={`profile-tab-${shown}`}>
+      {children}
+    </div>
   )
 }

@@ -1,40 +1,6 @@
 /* Profile's tabs and Overview (plan/design/profile.md section 3). Thick tabs (Island) and the
    outlined capsule are the site's own; only transform and opacity move. */
 
-.sx-profile-page {
-  --pt-top: var(--sx-bar-height);
-}
-
-/* The tabs stay under the site bar. Once held there, a hairline under them fades in. */
-.sx-pt-edge {
-  display: block;
-  height: 0;
-  margin-bottom: -20px;
-}
-.sx-pt-bar {
-  position: sticky;
-  top: var(--pt-top);
-  z-index: 4;
-  display: flex;
-  /* Centred, as on Settings (owner, twice). */
-  justify-content: center;
-  margin-block: -8px;
-  padding-block: 8px;
-  background: var(--sx-bg);
-}
-.sx-pt-bar::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 1px;
-  background: var(--sx-border);
-  opacity: 0;
-  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
-}
-.sx-pt-bar[data-stuck]::after {
-  opacity: 1;
-}
-
 /* A new tab slides in 18 px from the side of the tab it replaces. */
 .sx-pt-panel {
   min-width: 0;
@@ -241,9 +207,6 @@
 }
 
 @media (max-width: 639px) {
-  .sx-profile-page {
-    --pt-top: var(--sx-phone-bar-height);
-  }
   .sx-pt-stack,
   .sx-pt-overview,
   .sx-pt-account {
@@ -254,21 +217,18 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  /* The tabs share the width of the screen equally. */
-  .sx-pt-bar .sx-capsule {
+  /* The switch shares the width of the screen equally. */
+  .sx-pt-switch {
     width: 100%;
   }
-  .sx-pt-bar .sx-capsule-scroll {
+  .sx-pt-switch .sx-capsule-scroll {
     flex: 1;
   }
-  .sx-pt-bar .sx-capsule-track {
+  .sx-pt-switch .sx-capsule-track {
     min-inline-size: 100%;
   }
-  .sx-pt-bar .sx-capsule-item {
+  .sx-pt-switch .sx-capsule-item {
     flex: 1 1 auto;
-    padding: 0 8px;
-    block-size: 40px;
-    font-size: var(--sx-text-meta);
   }
   .sx-pt-panel .sx-island-header {
     min-height: 0;
@@ -286,8 +246,5 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-pt-panel {
     animation: none;
-  }
-  .sx-pt-bar::after {
-    transition: none;
   }
 }
