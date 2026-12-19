@@ -1223,11 +1223,94 @@
   }
 }
 
+/* On a phone the menu is a stack of soft cards on the sheet's own edges: you, the four places, what is yours to
+   manage, your settings, and leaving. No lines between them: the gaps say where one group ends. */
+.sx-menu-sheet.sx-site-dropdown {
+  gap: 10px;
+  margin-inline: 0;
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-menu-separator {
+  display: none;
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places {
+  margin-inline: 0;
+  padding-bottom: 0;
+}
+
+.sx-menu-sheet .sx-site-menu-pairs.is-manage,
+.sx-menu-sheet .sx-site-menu-prefs,
+.sx-menu-sheet .sx-site-menu-leave {
+  padding: 4px;
+  border-radius: 20px;
+  background-color: var(--sx-tint-1);
+}
+
+.sx-menu-sheet .sx-site-menu-pairs.is-manage {
+  gap: 0;
+}
+
+/* A row in a card: its sign on a plate of the sheet's colour, and a hairline under it that starts where the words do. */
+.sx-menu-sheet :is(.sx-site-menu-pairs.is-manage, .sx-site-menu-leave) .sx-menu-item {
+  position: relative;
+  min-height: 50px;
+  padding: 6px 10px;
+  border-radius: 16px;
+}
+
+.sx-menu-sheet :is(.sx-site-menu-pairs.is-manage, .sx-site-menu-leave) .sx-menu-item[role='menuitem'] .sx-menu-item-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: var(--sx-bg);
+  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.06);
+}
+
+.sx-menu-sheet .sx-site-menu-pairs.is-manage > .sx-menu-item + .sx-menu-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 14px;
+  left: 58px;
+  height: 1px;
+  background-color: var(--sx-border);
+}
+
+.sx-menu-sheet .sx-site-menu-pairs.is-manage .sx-menu-item:active {
+  background-color: var(--sx-tint-2);
+}
+
+/* Settings in a card: each name on the left, its switch on the right, one height and one edge. */
+.sx-menu-sheet .sx-site-menu-prefs {
+  gap: 0;
+  padding: 6px 6px 6px 16px;
+}
+
+.sx-menu-sheet .sx-site-menu-switch-row {
+  min-height: 48px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.sx-menu-sheet .sx-site-menu-switch-row + .sx-site-menu-switch-row {
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-menu-sheet .sx-site-menu-prefs .sx-capsule {
+  background-color: var(--sx-bg);
+}
+
+/* Leaving is its own card at the end, quiet, in the words' colour. */
+.sx-menu-sheet .sx-site-menu-leave .sx-menu-item {
+  color: var(--sx-ink-muted);
+}
+
 /* On a phone the menu is your profile menu too: you are its first and largest card, and it opens Profile. */
 .sx-menu-sheet .sx-site-menu-person {
   width: auto;
   min-height: 0;
-  margin: 0 12px 10px;
+  margin: 0;
   padding: 14px 14px 14px 16px;
   gap: 14px;
   border-radius: 20px;
@@ -1445,4 +1528,10 @@
   .sx-phone-bottom-dock[data-hidden] {
     transform: none;
   }
+}
+
+.sx-menu-sheet .sx-site-menu-foot {
+  margin: 0 16px;
+  padding-top: 0;
+  border-top: 0;
 }
