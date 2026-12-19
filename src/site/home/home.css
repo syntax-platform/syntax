@@ -1,13 +1,6 @@
-/* Home: the greeting, the order of things, the course picker, Due Soon, the school card and the two ways
-   in for a new account.
-   The page's shape is ui/page; the lead tile is homeLead.css. */
-
-.sx-home-greeting {
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-3);
-  min-width: 0;
-}
+/* Home is the Board (owner, 2026-12-13, brought back 2026-12-19): the welcome and Your Progress on the left,
+   the lead beside them, your lessons across the bottom. One screen that never scrolls (DECISIONS N87).
+   The lead tile is homeLead.css. */
 
 .sx-home-sema {
   display: inline-flex;
@@ -16,58 +9,368 @@
   user-select: none;
 }
 
-/* Home places its parts on the page's own grid. On a phone: the lead, then Due Soon or the school card, then
-   anything extensions add. On a desk the side stands beside the lead. */
-.sx-page.sx-home {
-  grid-template-areas: 'head' 'first' 'rest';
-  row-gap: var(--sx-space-8);
+.sx-site-main.sx-site-main-home {
+  --home-top: var(--sx-space-6);
+  --home-bottom: var(--sx-space-6);
+  padding-top: var(--home-top);
+  padding-bottom: var(--home-bottom);
 }
 
-.sx-page.sx-home > .sx-page-main {
-  display: contents;
+.sx-site-root[data-dev-tools='true'] .sx-site-main.sx-site-main-home {
+  /* The feedback button floats at the bottom right; the Board ends above it. */
+  --home-bottom: 72px;
 }
 
-.sx-page.sx-home[data-side] {
-  grid-template-areas: 'head' 'first' 'side' 'rest';
-}
-
-.sx-home-first,
-.sx-home-rest {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.sx-home-first {
-  grid-area: first;
+.sx-home-board {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 0.9fr);
+  grid-template-areas: 'w l' 'p l' 'n n';
   gap: var(--sx-space-6);
+  height: calc(100dvh - var(--sx-bar-height) - var(--home-top) - var(--home-bottom));
+  min-height: 480px;
 }
 
-.sx-home-rest {
-  grid-area: rest;
-  gap: 40px;
+/* Loading, failed, or a first step with School on: the welcome, then the one thing to see. */
+.sx-home-board.is-alone {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  grid-template-areas: 'w' 'l';
+  height: auto;
+  min-height: 0;
 }
 
-.sx-home-rest:empty {
+.sx-home-board > .sx-slot {
+  grid-column: 1 / -1;
+}
+
+.sx-home-board > .sx-slot:empty {
   display: none;
 }
 
-@media (min-width: 960px) {
-  .sx-page.sx-home[data-side='right'] {
-    grid-template-areas: 'head head' 'first side' 'rest side';
-    grid-template-rows: auto auto 1fr;
-  }
+.sx-home-board.is-alone > .sx-home-welcome {
+  grid-area: w;
+}
 
-  .sx-page.sx-home > .sx-page-side {
-    grid-row: 2 / 4;
-    align-self: start;
+.sx-home-board.is-alone > .sx-home-first {
+  grid-area: l;
+}
+
+/* One place on the Board (HomeBoard.tsx). The card in it fills it; which place is set by the layout. */
+.sx-home-place {
+  position: relative;
+  display: flex;
+  grid-area: var(--place);
+  min-width: 0;
+  min-height: 0;
+}
+
+.sx-home-place-inside {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sx-home-place-inside > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The card in a place: still, unless it is being carried. */
+.sx-home-place-card {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--sx-radius-tab);
+}
+
+/* Edit mode: every card has the accent around it and a handle in its middle. */
+.sx-home-board[data-editing] .sx-home-place-card {
+  cursor: grab;
+  touch-action: none;
+}
+
+.sx-home-board[data-editing] .sx-home-place-card::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--sx-accent);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+}
+
+.sx-home-board[data-editing] .sx-home-place-card:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: 4px;
+}
+
+/* Where it will land: the card under it lights up. */
+.sx-home-place[data-target] .sx-home-place-card::after {
+  border-width: 3px;
+  background: color-mix(in oklab, var(--sx-accent) 18%, transparent);
+}
+
+/* The carried card rises above the rest and leaves its place empty behind it. */
+.sx-home-place-card[data-carried] {
+  z-index: 5;
+  cursor: grabbing;
+}
+
+.sx-home-place-card[data-carried] .sx-home-place-inside {
+  border-radius: var(--sx-radius-tab);
+  box-shadow: 0 28px 64px rgb(0 0 0 / 0.32);
+  transform: scale(1.02);
+}
+
+.sx-home-place-grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sx-home-place-card[data-carried] .sx-home-place-grip {
+  opacity: 0;
+}
+
+/* The mark is small to see and a full finger's size to press. */
+.sx-home-place-hide {
+  position: absolute;
+  top: -18px;
+  right: -18px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-ink);
+  cursor: pointer;
+}
+
+.sx-home-place-hide > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--sx-bg);
+  border-radius: 50%;
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-home-place-hide:active > span {
+  transform: scale(0.9);
+}
+
+.sx-home-place-hide:focus-visible {
+  outline: none;
+}
+
+.sx-home-place-hide:focus-visible > span {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-home-place-hide > span {
+    transition: none;
   }
 }
 
-@media (max-width: 639px) {
-  .sx-page.sx-home {
-    row-gap: var(--sx-space-6);
+.sx-home-edit-bar {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(var(--sx-space-6) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-2) var(--sx-space-3);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--sx-gutter));
+  padding: var(--sx-space-2) var(--sx-space-2) var(--sx-space-2) var(--sx-space-6);
+  border: 1.5px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-bg);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.22);
+  transform: translateX(-50%);
+}
+
+.sx-home-edit-hint {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+}
+
+.sx-home-more-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+}
+
+.sx-home-more-tools .sx-home-more-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-home-welcome {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-4);
+  min-width: 0;
+}
+
+.sx-home-welcome-words {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sx-home-welcome-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--sx-ink);
+  overflow-wrap: break-word;
+}
+
+.sx-home-welcome-sub {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-side,
+.sx-home-progress {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sx-home-first {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  min-width: 0;
+  min-height: 0;
+}
+
+.sx-home-board:not(.is-alone) .sx-home-lead {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Your Progress: the Profile's ring of lessons finished by subject (HomeProgress.tsx). */
+.sx-home-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+}
+
+.sx-home-progress-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+}
+
+.sx-home-progress-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: var(--sx-leading-snug);
+  letter-spacing: -0.02em;
+}
+
+.sx-home-progress-sub {
+  margin: 2px 0 0;
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-progress-profile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 8px 0 14px;
+  border: 1.5px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-home-progress-profile:hover {
+    background-color: var(--sx-tint-1);
   }
+}
+
+.sx-home-progress-profile:active {
+  transform: scale(0.96);
+}
+
+.sx-home-progress-profile:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-home-progress-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+}
+
+.sx-home-progress-body > * {
+  width: 100%;
+}
+
+/* One line a subject, so every subject stands beside the ring; the card already says what is counted. */
+.sx-home-progress .sx-donut-legend {
+  gap: 0;
+  container-type: normal;
+}
+
+.sx-home-progress .sx-donut-legend-row {
+  gap: 6px;
+  min-height: 26px;
+  padding-block: 0;
+}
+
+.sx-home-progress .sx-donut-unit {
+  display: none;
+}
+
+.sx-home-progress .sx-donut-stage {
+  width: clamp(96px, 16dvh, 144px);
+  height: clamp(96px, 16dvh, 144px);
+  flex-basis: clamp(96px, 16dvh, 144px);
 }
 
 /* The school card, On My Own ----------------------------------------------- */
@@ -341,7 +644,7 @@
   }
 }
 
-/* Your other lessons, one row under the lead -------------------------------- */
+/* Your lessons, across the bottom, as the Library shows them (HomeMore.tsx). */
 
 .sx-home-more {
   display: flex;
@@ -361,6 +664,7 @@
   margin: 0;
   font-size: 20px;
   font-weight: 650;
+  letter-spacing: -0.02em;
   color: var(--sx-ink);
 }
 
@@ -375,120 +679,249 @@
   cursor: pointer;
 }
 
-.sx-home-more-row {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sx-space-4);
-  min-height: 0;
-}
-
-.sx-home-more-item {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: var(--sx-space-2);
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: none;
-  color: var(--sx-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-/* The cover takes the height the window leaves it, never more. */
-.sx-home-more-item .sx-lib-cover {
-  height: 100%;
-  min-height: 72px;
-  aspect-ratio: auto;
-}
-
 @media (hover: hover) {
-  .sx-home-more-item:hover .sx-lib-cover {
-    transform: translateY(-2px);
+  .sx-home-more-all:hover {
+    color: var(--sx-ink);
   }
 }
 
-.sx-home-more-item:focus-visible,
 .sx-home-more-all:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 3px;
 }
 
-.sx-home-more-name {
+.sx-home-more-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sx-space-4);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-home-more-row > li {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A cover takes the height the window leaves it, never more, and its caption keeps its own. */
+.sx-home-more-row .sx-card {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.sx-home-more-row .sx-card-title {
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* Home is one screen and never scrolls (DECISIONS N87). The lead takes a little more than half of what the window
-   leaves under the greeting, your other lessons the rest. */
-.sx-site-main.sx-site-main-home {
-  --home-top: var(--sx-space-8);
-  --home-bottom: var(--sx-space-8);
-  padding-bottom: var(--home-bottom);
+.sx-home-more-row .sx-lib-cover {
+  height: 100%;
+  min-height: 64px;
+  aspect-ratio: auto;
 }
 
-.sx-site-root[data-dev-tools='true'] .sx-site-main.sx-site-main-home {
-  /* The feedback button floats at the bottom right; the covers end above it. */
-  --home-bottom: 72px;
-}
-
-.sx-page.sx-home.is-fit {
-  height: calc(100dvh - var(--sx-bar-height) - var(--home-top, 32px) - var(--home-bottom, 32px));
-  min-height: 420px;
-  grid-template-rows: auto minmax(0, 1.5fr) minmax(0, 1fr);
-  row-gap: var(--sx-space-6);
-}
-
-.sx-page.sx-home.is-fit .sx-home-first {
-  min-height: 0;
-}
-
-.sx-page.sx-home.is-fit .sx-home-lead {
+.sx-home-more-add {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-3);
   min-height: 0;
+  border: 2px dashed var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
-.sx-page.sx-home.is-fit .sx-home-rest {
-  min-height: 0;
+@media (hover: hover) {
+  .sx-home-more-add:hover {
+    color: var(--sx-ink);
+    background: var(--sx-tint-1);
+  }
 }
 
-.sx-page.sx-home.is-fit .sx-home-more {
+.sx-home-more-add:active {
+  transform: scale(0.97);
+}
+
+.sx-home-more-add:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+.sx-home-more-add-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--sx-tint-1);
+}
+
+.sx-home-more-empty {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-4);
+  border: 2px dashed var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  text-align: center;
 }
 
+.sx-home-more-empty p {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+/* On a desk the Board keeps its shape whatever the window's height, as the old Board did (owner, 2026-12-13
+   and 2026-12-19: never squashed). One unit, --u, is the window's height over the Board's full height of 792;
+   every size on the Board is a number of units, so a low window makes the whole Board smaller, not each part
+   flatter. In rem, so larger words in the browser make a larger Board. */
+@media (min-width: 960px) {
+  .sx-site-main.sx-site-main-home {
+    --u: clamp(0.04rem, calc((100dvh - var(--sx-bar-height) - var(--home-top) - var(--home-bottom)) / 792), 0.0625rem);
+  }
+
+  .sx-home-board:not(.is-alone) {
+    width: min(100%, calc(var(--u) * 1320));
+    height: calc(var(--u) * 792);
+    min-height: 0;
+    margin-inline: auto;
+    grid-template-columns: max(18rem, calc(var(--u) * 360)) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) calc(var(--u) * 360);
+    gap: calc(var(--u) * 24);
+  }
+
+  .sx-home-board:not(.is-alone) .sx-island {
+    padding: calc(var(--u) * 24);
+  }
+
+  .sx-home-board:not(.is-alone) .sx-home-welcome-title {
+    font-size: max(1.25rem, calc(var(--u) * 28));
+  }
+
+  .sx-home-board:not(.is-alone) :is(.sx-home-progress-title, .sx-home-more-title) {
+    font-size: max(1.0625rem, calc(var(--u) * 22));
+  }
+
+  .sx-home-board:not(.is-alone) .sx-home-progress .sx-donut-stage {
+    width: max(80px, calc(var(--u) * 136));
+    height: max(80px, calc(var(--u) * 136));
+    flex-basis: max(80px, calc(var(--u) * 136));
+  }
+
+  .sx-home-board:not(.is-alone) .sx-home-more-row {
+    gap: calc(var(--u) * 20);
+  }
+}
+
+/* A low window: Your Progress gives its line to the ring, which says the same. */
+@media (min-width: 960px) and (max-height: 760px) {
+  .sx-home-progress-sub {
+    display: none;
+  }
+}
+
+/* A tablet: the same Board, the left column narrower. */
+@media (max-width: 959px) {
+  .sx-home-board {
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  }
+
+  .sx-home-more-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .sx-home-more-row > li:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+/* A phone: the welcome, the lead, then your lessons sliding sideways. Your Progress is on Profile. */
 @media (max-width: 639px) {
   .sx-site-main.sx-site-main-home,
   .sx-site-root[data-dev-tools='true'] .sx-site-main.sx-site-main-home {
-    --home-top: var(--sx-space-6);
+    --home-top: var(--sx-space-4);
     --home-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   }
 
-  .sx-page.sx-home.is-fit {
+  .sx-home-board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-areas: 'w' 'l' 'n';
+    gap: var(--sx-space-4);
     height: calc(100dvh - var(--sx-phone-bar-height) - var(--home-top) - var(--home-bottom));
     min-height: 0;
-    grid-template-rows: auto minmax(0, 1.25fr) minmax(0, 1fr);
   }
 
-  .sx-page.sx-home .sx-page-name {
+  /* The cards stand one under another in the layout's order; Your Progress is on Profile. */
+  .sx-home-board:not(.is-alone) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sx-home-place {
+    order: var(--order);
+  }
+
+  .sx-home-place[data-card='progress'] {
+    display: none;
+  }
+
+  .sx-home-place[data-card='lead'] {
+    flex: 1.3 1 0;
+  }
+
+  .sx-home-place[data-card='lessons'] {
+    flex: 1 1 0;
+  }
+
+  .sx-home-edit-bar {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    padding-left: var(--sx-space-4);
+  }
+
+  .sx-home-edit-hint {
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  .sx-home-welcome.sx-island {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .sx-home-welcome-title {
     font-size: 22px;
-    white-space: nowrap;
   }
 
-  .sx-home-greeting {
-    gap: var(--sx-space-2);
+  .sx-home-more.sx-island {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
 
-  /* On a phone the row slides sideways, and the next cover peeks in to say so. */
   .sx-home-more-row {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: 44%;
+    grid-auto-columns: 42%;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -501,13 +934,18 @@
     display: none;
   }
 
-  .sx-home-more-item {
+  .sx-home-more-row > li {
     scroll-snap-align: start;
+  }
+
+  .sx-home-more-row > li:nth-child(n + 5) {
+    display: flex;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-home-more-item .sx-lib-cover {
+  .sx-home-progress-profile,
+  .sx-home-more-add {
     transition: none;
   }
 }

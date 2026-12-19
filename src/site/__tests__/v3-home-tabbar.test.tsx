@@ -176,13 +176,13 @@ describe('Home and the tab bar in the app', () => {
     expect(within(home).getByTestId('home-greeting').textContent).toBe('Welcome, Sam')
     expect(within(home).getByText('The Study Academy')).toBeTruthy()
     expect(home.textContent).not.toContain('%')
-    // Next Up names its class; what else is due stands in the side column as flat rows.
+    // The lead names its class; what else is due is a card on the Board, in Your Progress's place, as flat rows.
     expect(within(home).getByTestId('home-lead-class').textContent).toMatch(/in (Math|Science)$/)
-    const side = within(home).getByRole('complementary', { name: 'Due Soon' })
+    const side = within(home).getByRole('region', { name: 'Due Soon' })
     const rows = within(side).getAllByTestId(/^home-due-row-/)
     expect(rows.length).toBeGreaterThan(0)
     expect(rows.length).toBeLessThanOrEqual(DUE_ROWS)
-    expect(side.querySelector('.sx-key-choice, .sx-island')).toBeNull()
+    expect(side.querySelector('.sx-key-choice')).toBeNull()
 
     // A row opens its lesson, and the lesson is now on this device.
     const id = rows[0]!.getAttribute('data-testid')!.replace('home-due-row-', '')

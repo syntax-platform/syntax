@@ -198,7 +198,7 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 })
 
 describe('F2 donut states: empty, loading, and failed', () => {
-  it('Home shows no ring: progress is on the lead, and the ring on Profile', () => {
+  it('Home shows the ring of Your Progress beside the lead, on the Board (owner, 2026-12-19)', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -218,8 +218,7 @@ describe('F2 donut states: empty, loading, and failed', () => {
       />,
     )
 
-    expect(screen.queryByTestId('progress-donut')).toBeNull()
-    expect(screen.queryByTestId('donut-empty')).toBeNull()
+    expect(screen.getByTestId('home-progress').textContent).toContain('Your Progress')
     expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
 
@@ -260,8 +259,8 @@ describe('Home is the one page shape', () => {
     }
     const page = screen.getByTestId('page-home')
     expect(page.querySelectorAll('h1')).toHaveLength(1)
-    expect(page.querySelector('.sx-page')).toBeTruthy()
-    expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-next-up'))).toBe(true)
+    expect(page.querySelector('.sx-home-board')).toBeTruthy()
+    expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-lead-verb'))).toBe(true)
     expect(page.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
     expect(screen.getAllByTestId('home-lesson-steps')).toHaveLength(1)
   })
@@ -272,14 +271,14 @@ describe('Home is the one page shape', () => {
     expect(screen.getByTestId('home-greeting').textContent).toBe('Welcome Back, Ada')
   })
 
-  it('on a phone the lead stacks, Due Soon or the school card follows it', async () => {
+  it('on a phone the cards stand one under another in the layout\'s order, the lead stacked', async () => {
     const [homeCss, leadCss, donutCss] = await Promise.all([
       readSiteCss('../home/home.css'),
       readSiteCss('../home/homeLead.css'),
       readSiteCss('../components/progressDonut.css'),
     ])
     expect(leadCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-lead > \.sx-press-face \{[\s\S]*?flex-direction: column/)
-    expect(homeCss).toMatch(/grid-template-areas: 'head' 'first' 'side' 'rest'/)
+    expect(homeCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-place \{[\s\S]*?order: var\(--order\)/)
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*152px;[\s\S]*?height:\s*152px/)
   })
 })
@@ -388,9 +387,9 @@ describe('F3 owner fixes: calm greeting and restored course card selection effec
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     const greeting = screen.getByTestId('home-greeting')
-    expect(greeting.closest('h1')).toBeTruthy()
-    expect(greeting.closest('.sx-island')).toBeNull()
-    expect(greeting.querySelector('button')).toBeNull()
+    expect(greeting.tagName).toBe('H1')
+    // On the Board the welcome is a card of its own again (owner, 2026-12-19), with no buttons in it.
+    expect(greeting.closest('.sx-home-welcome')!.querySelector('button')).toBeNull()
     expect(screen.queryByRole('button', { name: /open library/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /quick search/i })).toBeNull()
     // The counts live on Profile; the greeting only greets.
