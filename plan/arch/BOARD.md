@@ -4,7 +4,7 @@ The one place that says what the re-architecture is doing, who does what, and wh
 
 ## What the owner asked
 
-"re-architecture the code base, make it a lot better. Because we are almost ready for the MCP. So think hard, make the code share the courses are ready, make the overall architecture of the code base much simpler", "using T3 code as the ultimate reference". Then: "dont run that many subagents combine so like one claude, two agy". Then, about the server's API: keeping old versions of it is not what they want ("why do we need to have old code in the codebase at alll", then "i was moreso talking about the api is that best pratice"). Answered: no outside app uses the server yet, so the API changes in place with the website in the same commit, and only readers of learners' saved data keep older shapes. They said to leave the deleting of School alone ("no its fne forget about it"). On hosting: "NO FLY.io", so the advice is Railway and Neon.
+"re-architecture the code base, make it a lot better. Because we are almost ready for the MCP. So think hard, make the code share the courses are ready, make the overall architecture of the code base much simpler", "using T3 code as the ultimate reference". Then: "dont run that many subagents combine so like one claude, two agy". Then, about the server's API: keeping old versions of it is not what they want ("why do we need to have old code in the codebase at alll", then "i was moreso talking about the api is that best pratice"). Answered: no outside app uses the server yet, so the API changes in place with the website in the same commit, and only readers of learners' saved data keep older shapes. They said to leave the deleting of School alone ("no its fne forget about it"). On hosting: "NO FLY.io", so the advice was Railway and Neon; then "at most 20 people may use this", so it is Railway alone.
 
 ## The goal in one paragraph
 
@@ -28,14 +28,14 @@ One data layer. Every piece of saved information has one home and one typed way 
 | 2 and 3. The server's actions written once, one door | 9e7c4198 | Nothing on screen. Every refusal from the server has a code an AI can act on |
 | 4. One client for the server on the website | b0d6c976 | Nothing on screen |
 | 5. The starter course is a course file | 2b1a4ae9 | Nothing on screen |
-| 6. Agent files, hosting research | this commit | [HOSTING.md](HOSTING.md): Railway plus Neon, about $5 a month now (the owner ruled out Fly.io) |
+| 6. Agent files, hosting research | this commit | [HOSTING.md](HOSTING.md): Railway alone, about $5 a month for about 20 people (the owner ruled out Fly.io) |
 
 ## Waiting
 
 | Work | Waits on |
 |---|---|
 | An independent council of five on the revised plan | Gemini Neon's quota (the council in COUNCIL.md was written by the lead alone) |
-| Hosting the server (Railway and Neon) | The owner opening the accounts |
+| Hosting the server (Railway) | The owner opening the accounts |
 | Progress on the course server instead of Clerk's 8 KB field | The server being hosted |
 | One "last opened" and one "finished" (MAP.md) | The orchestrator's Home and Profile screens settling |
 | The MCP itself, `/mcp` on the server | The owner's word that the website is right; the MCP planner's plan |
