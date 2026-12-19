@@ -4,50 +4,56 @@ The one place that says what the re-architecture is doing, who does what, and wh
 
 ## What the owner asked
 
-"re-architecture the code base, make it a lot better. Because we are almost ready for the MCP. So think hard, make the code share the courses are ready, make the overall architecture of the code base much simpler", "using T3 code as the ultimate reference". Then: "dont run that many subagents combine so like one claude, two agy".
+"re-architecture the code base, make it a lot better. Because we are almost ready for the MCP. So think hard, make the code share the courses are ready, make the overall architecture of the code base much simpler", "using T3 code as the ultimate reference". Then: "dont run that many subagents combine so like one claude, two agy". Then, about the server's API: keeping old versions of it is not what they want ("why do we need to have old code in the codebase at alll", then "i was moreso talking about the api is that best pratice"). Answered: no outside app uses the server yet, so the API changes in place with the website in the same commit, and only readers of learners' saved data keep older shapes. They said to leave the deleting of School alone ("no its fne forget about it").
 
 ## The goal in one paragraph
 
-One data layer. Every piece of saved information (courses, progress, the Library, Community, the account, settings) has exactly one home and one typed way in. The website and the MCP (the server an AI uses to make and change courses) use the same functions, so an AI can list, read, make and change a course and its pages through one typed interface with clear errors. Saved progress is never lost: not on reload, not on an update, not when an extension is removed.
+One data layer. Every piece of saved information has one home and one typed way in. The website and the MCP (the server an AI uses to make and change courses) use the same actions, so an AI can list, read, make and change a course and its pages through one typed interface with clear errors. Saved progress is never lost: not on reload, not on an update, not when a course or a tool is removed.
 
 ## The team
 
 | Who | Where | Does |
 |---|---|---|
-| Claude (Opus), the lead | this Mac, branch `arch/data-layer` | Maps, plans, runs the council, builds the website's data layer, reads every helper commit line by line before taking it, keeps this board |
-| Neon helper (Gemini Neon, high) | Iris, `~/syntax-arch/neon`, branch `arch/neon`, served on port 5301 | 1. The server: simpler code on its proven libraries, ready for `/mcp`. 2. Hosting research with sources and monthly prices, one recommendation. 3. Later: AGENTS.md and the agent skills made simpler and clearer. 4. Data layer pieces the lead hands over here |
-| Neon MCP planner (Gemini Neon, high) | Iris, started by the orchestrator | Plans the MCP itself. What it needs from the data layer is below |
-| The orchestrator | main checkout | Changes the website's screens; merges this branch when it is done |
+| Claude (Opus), the lead | this Mac, branch `arch/data-layer` | Everything below, because the helper could not start |
+| Neon helper (Gemini Neon, high) | Iris, would be `~/syntax-arch/neon`, port 5301 | **Did not start.** Antigravity refused it on 2026-12-19: "You have reached your Antigravity quota for this period", resetting in about 22 hours. Its three jobs (the server, the hosting research, the agent files) were done by the lead |
+| Neon MCP planner | Iris, started by the orchestrator | Plans the MCP itself. What it needs is below, and it is built |
+| The orchestrator | main checkout | Changes the website's screens; merges this branch |
 
-## Order of work
+## Done
 
-1. Map: `plan/arch/MAP.md`. Lead. In progress.
-2. Plan: `plan/arch/PLAN.md`, a council of five, decision N101. Lead.
-3. Build in small commits, each with its blueprint. Lead and helper.
-4. Check: `npx tsc -b`, `npx vitest run` in three shards, `npm run build`, server `npm run typecheck` and `npm test`.
-
-## Who is on what now
-
-| Work | Who | State |
+| Step | Commit | What a person would notice |
 |---|---|---|
-| MAP.md | Lead | In progress |
-| Server simplification, blueprint first | Neon helper | Starting |
-| Hosting research | Neon helper | Starting |
-| AGENTS.md and skills | Neon helper | Waits for PLAN.md |
+| Map and plan, decision N101 | 4352666e | Nothing; [MAP.md](MAP.md), [PLAN.md](PLAN.md), [COUNCIL.md](COUNCIL.md) |
+| 1. One list of saved keys | 27737ef4 | Signing in as a different person on the same device no longer hands the previous person's Create drafts, course order, removed courses and AI lesson marks to the new person. The demo protects those too |
+| 2 and 3. The server's actions written once, one door | 9e7c4198 | Nothing on screen. Every refusal from the server has a code an AI can act on |
+| 4. One client for the server on the website | b0d6c976 | Nothing on screen |
+| 5. The starter course is a course file | 2b1a4ae9 | Nothing on screen |
+| 6. Agent files, hosting research | this commit | [HOSTING.md](HOSTING.md): Fly.io plus Neon, about $3.70 a month now |
 
-## What the MCP planner needs from the data layer
+## Waiting
 
-- One module the MCP calls, with typed inputs and outputs, one function per tool: list courses, read an outline, read a lesson, list page kinds, check a course, make a course, change a course with checked edits, undo, undo a whole AI run. Today these are the functions in `server/src/courses.ts`; the plan keeps that as the single door.
-- Every error has a code, a plain message and what to write instead (the core's problems already do this).
-- Tool descriptions come from the course core's declarations, never written twice.
+| Work | Waits on |
+|---|---|
+| An independent council of five on the revised plan | Gemini Neon's quota (the council in COUNCIL.md was written by the lead alone) |
+| Hosting the server (Fly.io and Neon) | The owner opening the accounts |
+| Progress on the course server instead of Clerk's 8 KB field | The server being hosted |
+| One "last opened" and one "finished" (MAP.md) | The orchestrator's Home and Profile screens settling |
+| The MCP itself, `/mcp` on the server | The owner's word that the website is right; the MCP planner's plan |
 
-## Open questions
+## What the MCP planner needs, and where it is
 
-- None yet for the owner.
+- **The tools:** `ACTIONS` in `packages/course/src/actions.ts` (`@syntax-platform/course/actions`): `list_courses`, `read_course`, `read_outline`, `read_lesson`, `list_kinds`, `check_course`, `create_course`, `edit_course`, `undo`, `redo`, `undo_run`. Each has `does` (the tool's description), `gate`, `input` and `answer` (zod).
+- **The schemas an AI sees:** `inputJsonSchema(name, kinds)` puts the real list of edits and the real course schema in place of the loose shapes the door checks.
+- **The one call:** `runAction(db, caller, actor, name, input)` in `server/src/door.ts`. An MCP tool is one line: build the actor from the connection (as the `/api/*` middleware in `app.ts` does), call `runAction`, return `answer` or the refusal.
+- **Errors:** every refusal is `{ code, error, problems? }`; `code` is one of `ERROR_CODES`. `stale_version` means read again and resend; `refused` comes with the course core's problems, each with where and what to write.
 
 ## Decisions
 
-- N101 (to be written after the council).
+- N101: one data layer, ready for the MCP ([../DECISIONS.md](../DECISIONS.md)).
+
+## Open questions for the owner
+
+None.
 
 ## Rules every worker follows
 
