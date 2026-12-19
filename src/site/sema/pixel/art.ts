@@ -65,7 +65,9 @@ export function cleanup(t: Int16Array, w: number, h: number, minNeighbors = 4, t
     let n = 0
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && full(x + i, y + j)) n++
     const needed = y > tipAfterY ? minNeighbors : 4
-    if (n < needed) drop.push(y * w + x)
+    // A lone pixel hanging under the tail's tip is a burr, not a tip.
+    const burr = y > tipAfterY && !full(x - 1, y) && !full(x + 1, y) && !full(x, y + 1)
+    if (n < needed || burr) drop.push(y * w + x)
   }
   for (const i of drop) t[i] = -1
   const src = t.slice()

@@ -24,7 +24,7 @@ export const SKINS: Record<string, Skin> = {
     ramp: ['#352a6b', '#4545a0', '#5069ce', '#6593ec', '#8bbcf8', '#bfe3ff'],
     spec: '#ffffff', bounce: '#5069ce', rim: '#8fd0f5',
     blush: '#f7a3c9',
-    eye: '#211a48', iris: '#4a3f96', glint: '#ffffff', mouth: '#211a48', inside: '#3b1746', tongue: '#ff7f9c',
+    eye: '#211a48', iris: '#6d66d8', glint: '#ffffff', mouth: '#211a48', inside: '#3b1746', tongue: '#ff7f9c',
   },
   cream: {
     label: 'Cream',
