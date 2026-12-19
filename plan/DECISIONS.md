@@ -1663,3 +1663,15 @@ Rejected: the photo by default (every signed-in person would look different from
 The owner asked for a site several times faster with "no compromises on visuals". The plan and each kept change are in [blueprints/performance.md](blueprints/performance.md): N41 stays the rule, nothing the person sees changes at rest, and a page's code arrives when it is likely to be needed. First kept: Create's large file loads when its pop-up opens, Home's places use the lazily loaded motion engine, no pixel picture paints faster than the one being looked at, and Profile's orbit stops off screen.
 
 Rejected: cutting animations or picture detail to save time (the owner ruled out any loss in how it looks).
+
+## N112. One look for your Sema everywhere, and a solid Sema whose eyes stay a pair (owner, 2026-12-19)
+
+The owner: Sema's eyes "look weird" on Profile, Home "isn't using what I have configured in settings", and Sema "doesn't look as 3D or good" as the best learning products' characters. [design/sema.md](design/sema.md) has the whole account.
+
+- **One source for the learner's look.** The shape, tail and resting face chosen in Settings ride one context (`src/site/sema/semaLook.tsx`), and `Sema` fills whatever a place does not give. Home and onboarding no longer draw their own round Sema, and the shape and face are no longer handed through the frame, the menus and Profile as props. A maker with no picture shows Syntax's own Sema.
+- **The eyes share one perspective.** A turned head no longer draws its far eye narrower: on a pixel grid that made two different eyes. The expression's own shapes stay.
+- **Lit as one solid body.** The light leans halfway toward a ball's, with one shine; the rim and ground light are unbroken seams inside the edge instead of loose dots and a purple band; a narrow eye's shine is its top corner; tiny faces have no blush; a whole Sema breathes.
+
+Kept from N28 and N36, item 9: the six tones, true pixel art, nothing smoothed. The product study could not be watched (its machine had no model capacity during this work), so nothing comes from it; that comparison is still owed.
+
+Rejected: a learner-chosen skin colour (Settings never offered one, and it is a new choice, not a fix); a Sema that always looks straight ahead (it loses the life of the glances); more tones for softer shading (the owner rejected it twice, N28); eyes forced identical (suspicious and curious need two different eyes); the 3D Sema of `feat/sema-3d` everywhere (a large download on every page for a look the owner has not chosen).
