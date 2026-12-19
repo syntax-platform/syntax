@@ -76,9 +76,9 @@ export function composeFace(p: FacePose, size = 1): Face {
   const mouth = at(inkMouth(lips, smiling && deep >= 5), mouthX, mouthY)
 
   // A cheek hangs under each eye's outer corner and keeps a clear pixel from the mouth. Near the edge of the head the pair
-  // steps in under the eyes, then gets smaller; it is always a matching pair, whole, or not there.
+  // steps in under the eyes, then gets narrower; it is always a matching pair, whole, or not there.
   const cheeks: Face['cheeks'] = []
-  if (p.blush) for (const [cw, ch] of p.across * size >= 20 ? [[3, 2], [2, 2], [2, 1]] as const : [[2, 1]] as const) for (const step of [0, 1, 2, 3, -1]) {
+  if (p.blush) for (const [cw, ch] of [[3, 2], [2, 2]] as const) for (const step of [0, 1, 2, 3, -1]) {
     const l0 = left + 2 - cw + step, r0 = left + run - 2 - step
     if (l0 + cw >= mouthX || r0 <= mouthX + w) continue
     const cheek = (x: number) => Array.from({ length: cw * ch }, (_, i): InkCell => [x + i % cw, foot + Math.floor(i / cw), 'blush'])
@@ -119,6 +119,7 @@ const MOVES: readonly Cell[] = (() => {
   for (let y = -reach; y <= reach; y++) for (let x = -reach; x <= reach; x++) all.push([x, y])
   return all.sort((p, q) => p[0] ** 2 + p[1] ** 2 - q[0] ** 2 - q[1] ** 2)
 })()
+const LIDS = [0, .25, .5, .75, 1]
 const SIZES = [1, .92, .84, .76, .68, .6, .52, .44, .36]
 
 export interface SeatedFace { eyes: InkCell[][]; mouth: InkCell[]; cheeks: InkCell[][]; size: number; depth: number }
@@ -130,11 +131,12 @@ export interface SeatedFace { eyes: InkCell[][]; mouth: InkCell[]; cheeks: InkCe
  * a blink never moves the face and a glance never shrinks it. Null when the head is too small for any face.
  */
 export function seatFace(pose: FacePose, want: { x: number; y: number }, room: Room): SeatedFace | null {
-  const lids = (shut: number): FacePose => ({ ...pose, eyes: pose.eyes.map(eye => ({ ...eye, shut })) })
+  // Each eye's lid can be anywhere from open to shut, on its own: a blink, a wink, a mood that droops one lid.
+  const lids = LIDS.flatMap(a => LIDS.map((b): FacePose => ({ ...pose, eyes: pose.eyes.map((eye, i) => ({ ...eye, shut: i ? b : a })) })))
   let tight: SeatedFace | null = null
   for (const size of SIZES) {
-    // All the pixels the face can use: its eyes open and its eyes shut.
-    const open = composeFace(lids(0), size), shut = composeFace(lids(1), size), must = [...open.eyes.flat(), ...shut.eyes.flat(), ...open.mouth]
+    // All the pixels the face can use, whatever its lids do.
+    const open = composeFace(lids[0]!, size), must = [...open.mouth, ...lids.flatMap(p => composeFace(p, size).eyes.flat())]
     const xs = open.eyes.flat().map(c => c[0]), odd = (Math.max(...xs) - Math.min(...xs)) % 2 === 0
     const x0 = odd ? Math.floor(want.x) : Math.round(want.x), y0 = Math.floor(want.y)
     const fits = (x: number, y: number, depth = 2) => room.holds(must, x0 + x, y0 + y, depth)
