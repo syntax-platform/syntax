@@ -93,7 +93,7 @@ export function SettingsPage(props: SettingsPageProps) {
           testId="settings-sections"
         />
       </div>
-      <div key={tab} className="sx-set-panel" data-testid={`settings-tab-${tab}`}>
+      <div key={tab} className="sx-set-panel" data-tab={tab} data-testid={`settings-tab-${tab}`}>
         {tab === 'general' ? (
           <GeneralSection {...props} />
         ) : tab === 'classes' ? (

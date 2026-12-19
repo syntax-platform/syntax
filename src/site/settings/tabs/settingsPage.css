@@ -254,3 +254,29 @@
     margin-right: -10px;
   }
 }
+
+/* General on a wide desk (mockup choice, 2026-12-19): the short cards on the left, Sema standing tall
+   on the right with its picture on top, so the whole tab is seen at once. The order a keyboard and a
+   screen reader follow is unchanged. */
+@media (min-width: 1200px) {
+  .sx-set-panel[data-tab='general'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: dense;
+    align-items: start;
+    max-width: 1160px;
+  }
+
+  .sx-set-panel[data-tab='general'] > .sx-set-card:not(.sx-set-card-sema) {
+    grid-column: 1;
+  }
+
+  .sx-set-panel[data-tab='general'] > .sx-set-card-sema {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+
+  .sx-set-panel[data-tab='general'] .sx-set-sema {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
