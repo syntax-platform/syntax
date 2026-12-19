@@ -192,9 +192,10 @@ function DeskMenu({
   )
 }
 
-export function MenuGroupLabel({ children }: { children: ReactNode }) {
+/** `sameAsTitle`: the label repeats the panel's name, so a phone's sheet, which shows that name as its title, leaves it out. */
+export function MenuGroupLabel({ children, sameAsTitle = false }: { children: ReactNode; sameAsTitle?: boolean }) {
   return (
-    <div className="sx-menu-group-label" aria-hidden="true">
+    <div className={`sx-menu-group-label${sameAsTitle ? ' is-same-as-title' : ''}`} aria-hidden="true">
       {children}
     </div>
   )

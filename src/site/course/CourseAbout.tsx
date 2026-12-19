@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import { MoreHorizontal, Plus, Trash2 } from 'lucide-react'
 import type { CourseCoverCourse } from '../components/CourseCover'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import { MenuItem, MenuPanel } from '../ui/menu'
@@ -90,23 +90,26 @@ export function CourseAbout({
               if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
             }}
             id={menuId}
-            ariaLabel={`${name} menu`}
+            ariaLabel={`More for ${name}`}
             align="end"
             anchorRef={moreRef}
             testId="course-more-menu"
           >
             {owned ? (
               <MenuItem
+                icon={<Trash2 size={16} strokeWidth={2} />}
+                danger
                 onSelect={() => {
                   setMoreOpen(false)
                   onRemove()
                 }}
                 testId="course-remove-from-library"
               >
-                Remove from Library
+                Remove From Library
               </MenuItem>
             ) : (
               <MenuItem
+                icon={<Plus size={16} strokeWidth={2} />}
                 onSelect={() => {
                   setMoreOpen(false)
                   onAddToLibrary()

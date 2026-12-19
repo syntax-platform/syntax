@@ -14,6 +14,7 @@ import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
 import { profileTabOf, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { PhoneSettingsButton } from './PhoneSettingsButton'
+import { useNameOnScreen } from './useNameOnScreen'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
@@ -78,6 +79,8 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   semaExpression = DEFAULT_SEMA_EXPRESSION,
 }: PhoneTopBarProps) {
   const reducedMotion = useReducedMotion() ?? false
+  // A course page shows its name big in its own panel: the bar's copy waits until that scrolls away.
+  const nameOnScreen = useNameOnScreen(route.area === 'course' ? 'course-title' : null, route.cleanPath)
   const isPrimaryTop =
     !route.isNotHere &&
     (route.cleanPath === '/' ||
@@ -213,7 +216,9 @@ export const PhoneTopBar = memo(function PhoneTopBar({
                 />
               </div>
             ) : (
-              <span className="sx-phone-top-title">{route.screenTitle}</span>
+              <span className="sx-phone-top-title" data-waiting={nameOnScreen || undefined} aria-hidden={nameOnScreen || undefined}>
+                {route.screenTitle}
+              </span>
             )}
 
             {/* In Settings its gear stays where it was, now on its plate: pressing it again goes back. */}

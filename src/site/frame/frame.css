@@ -663,6 +663,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    transition: opacity 160ms var(--sx-ease-out);
+  }
+
+  .sx-phone-top-title[data-waiting] {
+    opacity: 0;
   }
 
   .sx-phone-bottom-dock {
