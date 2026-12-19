@@ -778,23 +778,18 @@ function SiteAppInner({
           ? `Demo Account · ${learned.lessons} Finished`
           : `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
         avatarUrl: photoUrl,
-        semaShape: prefs.semaShape,
-        semaExpression: prefs.semaExpression,
       } : null,
       leave: accountMode !== 'signed-out' ? { demo: accountMode === 'demo', onSelect: handleSignOut } : null,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, prefs.semaShape, prefs.semaExpression, patchPrefs, channel, account, accountMode, photoUrl, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, channel, account, accountMode, photoUrl, learned.lessons, handleSignOut],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {
     return {
       stats: learned,
-      semaShape: prefs.semaShape,
-      semaTail: prefs.semaTail,
-      semaExpression: prefs.semaExpression,
       onSignOut: handleSignOut,
     }
-  }, [learned, prefs.semaShape, prefs.semaTail, prefs.semaExpression, handleSignOut])
+  }, [learned, handleSignOut])
 
   const resetAllSettings = useCallback(() => {
     const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
@@ -1001,7 +996,7 @@ function SiteAppInner({
   if (onboardingEntry) {
     // Setting up an account is its own full-screen experience: no site bar, no tabs, nothing over it.
     return (
-      <SemaLookProvider tail={prefs.semaTail}>
+      <SemaLookProvider shape={prefs.semaShape} tail={prefs.semaTail} expression={prefs.semaExpression}>
         <OnboardingFlow
           // A new address or step starts cleanly on the requested onboarding screen.
           key={`${route.cleanPath}?${onboardingStepParam ?? ''}`}
@@ -1014,7 +1009,7 @@ function SiteAppInner({
   }
 
   return (
-    <SemaLookProvider tail={prefs.semaTail}>
+    <SemaLookProvider shape={prefs.semaShape} tail={prefs.semaTail} expression={prefs.semaExpression}>
     <SiteFrame
       route={route}
       settingsOrigin={settingsOrigin}

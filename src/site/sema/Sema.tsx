@@ -37,11 +37,10 @@ export const SEMA_JENSON_HEAD_PATH = closedPath(
 )
 
 /**
- * Sema companion rendered with the approved lit pixel-art Sema
- * (origin/trial/sema-pixel commit 75abcc9, trial/sema/lit-before/).
- * The legacy smooth SVG Sema renderer is deprecated.
+ * The one Sema every page draws. It wears the learner's look (semaLook.tsx) for whatever shape, tail or expression the
+ * place does not give itself.
  */
 export function Sema(props: SemaProps) {
   const look = useSemaLook()
-  return <PixelSema {...props} tail={props.tail ?? look.tail} />
+  return <PixelSema {...props} shape={props.shape ?? look.shape} tail={props.tail ?? look.tail} expression={props.expression ?? look.expression} />
 }

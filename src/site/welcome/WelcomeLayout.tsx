@@ -24,7 +24,6 @@ export function WelcomeLayout({
             <Sema
               size={72}
               expression={expression}
-              skin="blueberry"
               interactive={true}
               followCursor={false}
               lookAt={lookAt}

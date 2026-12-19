@@ -4,6 +4,7 @@ import { OfficialMark } from '../components/OfficialMark'
 import { LessonPicture, LessonTile } from '../pixelCards/LessonTile'
 import { HUE_BASE_HEX } from '../pixelCards/palette'
 import { Sema } from '../sema/Sema'
+import { SYNTAX_SEMA } from '../sema/semaLook'
 import { TeacherAvatar } from '../student/TeacherAvatar'
 import { CoverGrid, pressLink, Row, RowList } from '../ui/page'
 import type { Bundle } from './bundles'
@@ -178,7 +179,7 @@ export function MakerPicture({ maker, size }: { maker: Maker; size: number }) {
       {maker.avatar ? (
         <TeacherAvatar avatar={maker.avatar} name={maker.name} size={size} />
       ) : (
-        <Sema variant="face" size={Math.round(size * 0.94)} state="idle" interactive={false} followCursor={false} animationPaused decorative />
+        <Sema {...SYNTAX_SEMA} variant="face" size={Math.round(size * 0.94)} state="idle" interactive={false} followCursor={false} animationPaused decorative />
       )}
     </span>
   )

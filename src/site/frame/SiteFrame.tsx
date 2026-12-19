@@ -380,8 +380,6 @@ export function SiteFrame({
         menu={menu}
         account={account}
         isDemo={isDemo}
-        semaShape={profileMenu?.semaShape}
-        semaExpression={profileMenu?.semaExpression}
       />
 
       {isOffline && (

@@ -1,9 +1,9 @@
 import type { BotFrame, RenderedEye } from '../bloub'
-import { Art, cleanup, dissolve, pixelLine } from './art'
+import { Art, cleanup, dissolve, pixelLine, seams } from './art'
 import { FaceRig } from './face'
 import { FaceQuantizer, RETURN_SEC, faceKey, sameApartFromGaze, type FaceState, type RigName } from './faceState'
-import { apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
-import { SKINS, SPEC, tinted, tone, toneColor, type Skin } from './shade'
+import { apply, bendNormal, clamp, deform, dot, headBasis, invert, norm, smooth, type Deform, type V3 } from './math'
+import { SKINS, SPEC, edgeLight, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose } from './tail'
 
 /** What the build's read only hook reports after every tick of the untouched original rig. */
@@ -138,6 +138,9 @@ function smoothEdgeFinish(ctx: CanvasRenderingContext2D, s: number, outline: Pt[
   ctx.stroke()
   ctx.restore()
 }
+
+/** How far the head's light leans from its own outline toward a plain ball: 0 shades every point and notch, 1 a sphere. */
+export const FORM = .5
 
 /** The smooth rim's width in art cells: thinner than the one-cell pixel outline so it reads as a clean edge, not a border. */
 export const SMOOTH_RIM_CELLS = .75
@@ -467,7 +470,7 @@ export class LitRenderer {
     const ay = Math.max(8, Math.ceil(-minAy) + pad)
     const W = Math.max(18, ax + Math.ceil(maxAx) + pad)
     const H = Math.max(18, ay + Math.ceil(maxAy) + pad)
-    const tones = new Int16Array(W * H).fill(-1)
+    const tones = new Int16Array(W * H).fill(-1), lights = new Int16Array(W * H)
     const C = { x: r.f.pose3d.offX * 100, y: r.f.pose3d.offY * 100 }
     // Only the balls whose box holds a point can touch it; tubeAt gets them in their own order, so its sums are the same.
     const balls = this.balls
@@ -492,8 +495,10 @@ export class LitRenderer {
       const facing = n[0] * (tx / far) + n[1] * (ty / far) + n[2] * (tz / far)
       const ao = r.f.bodyAlpha * clamp(facing * 1.15 + .15) * Math.min(1, (112 / far) ** 2)
       tones[y * W + x] = tone(n, ao, hit.s < .45)
+      lights[y * W + x] = edgeLight(n, ao)
     }
     cleanup(tones, W, H, 2, ay + 2)
+    seams(tones, lights, W, H)
     const art = new Art(W, H)
     tones.forEach((t, i) => { if (t >= 0 && dissolve(i % W, Math.floor(i / W), r.tail.alpha)) art.cells[i] = toneColor(skin, t) })
     this.addOutline(art, tones, W, H, skin, r.tail.alpha, e.dark)
@@ -595,14 +600,15 @@ export class LitRenderer {
     }
     const rho = (x: number, y: number) => (x * x + y * y) / (radius(x, y) ** 2 || 1)
     const depth = Math.min(mean, least * 1.25)
-    const tones = new Int16Array(W * H).fill(-1), cheeks = new Uint8Array(W * H)
+    const tones = new Int16Array(W * H).fill(-1), lights = new Int16Array(W * H), cheeks = new Uint8Array(W * H)
     const hasFace = f.eyes.some(eye => eye.alpha > .4)
     // A point at least the head's largest radius from its centre is off the body whatever its direction (rho >= 1), so
     // it is skipped before the direction is worked out; inside, the radius in its direction is worked out once.
     let maxR = 0
     for (let i = 0; i < STEPS; i++) if (radii[i]! > maxR) maxR = radii[i]!
     const maxR2 = maxR ** 2 * 1.000001 + 1e-9
-    const blushOn = this.face.blush.x > .4, blushEdge = this.face.blush.x - .04
+    // Under 20 art pixels across a cheek is one or two pink pixels, which read as a mark, not a blush.
+    const blushOn = this.face.blush.x > .4 && 200 / unit >= 20, blushEdge = this.face.blush.x - .04
     if (f.bodyAlpha > .02 && mean > 1) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ldx = (x + .5 - ax) * unit, ldy = (y + .5 - ay) * unit
       const lpx = cx + inv.a * ldx + inv.c * ldy, lpy = cy + inv.b * ldx + inv.d * ldy
@@ -612,17 +618,24 @@ export class LitRenderer {
       if (q >= 1 || (f.notch && Math.hypot(lpx - f.notch.x, lpy - f.notch.y) < f.notch.r)) continue
       const z = Math.sqrt(1 - q), h = 1.5
       const slopeX = (rho(X + h, Y) - rho(X - h, Y)) / (2 * h), slopeY = (rho(X, Y + h) - rho(X, Y - h)) / (2 * h)
-      const n = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
+      const R = rAt, d: V3 = [X / R, Y / R, z]
+      // The light reads the big form first: the head's own surface leans toward the ball it is drawn on, so a star's
+      // points shade as parts of one solid body instead of separate facets, and the one shine sits where a ball's would
+      // (plan/design/sema.md, "Light").
+      const ball = bendNormal(inv, d), own = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
+      const n = norm([own[0] + (ball[0] - own[0]) * FORM, own[1] + (ball[1] - own[1]) * FORM, own[2] + (ball[2] - own[2]) * FORM])
       const i = y * W + x
-      tones[i] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, mean > 40)
+      const ao = smooth(.72, 1, n[1]) * .25 * r.tail.alpha
+      tones[i] = tone(n, ao, mean > 40, ball)
+      lights[i] = edgeLight(n, ao)
       if (!hasFace || !blushOn) continue
       // Cheeks live on the head's sphere, so they turn, foreshorten and stretch with it.
-      const R = rAt, d: V3 = [X / R, Y / R, z]
       if (dot(d, basis.f) <= 0) continue
       const a = dot(d, basis.right), b = dot(d, basis.down)
       for (const side of [-1, 1]) if (((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < blushEdge) cheeks[i] = 1
     }
     cleanup(tones, W, H)
+    seams(tones, lights, W, H)
     const body = new Uint8Array(W * H)
     tones.forEach((t, i) => {
       if (t < 0 || !dissolve(i % W, Math.floor(i / W), f.bodyAlpha)) return
@@ -775,6 +788,12 @@ export class LitRenderer {
     const seat = (n: number, dim: number) => (dim % 2 ? Math.floor(n) + .5 : Math.round(n))
     let maxEyeLow = -Infinity
     const target = art, drawn: Art[] = []
+    // The head turning makes the far eye narrower on the sphere. On a pixel grid that turns two matching eyes into two
+    // different shapes, which reads as a squint or a broken eye, not as a turn. So the eyes share one perspective: each
+    // keeps the shape its expression gives it, and the turn shows in where they sit (plan/design/sema.md, "Eyes").
+    const shown = eyes.filter((_, i) => s.eyes[i]?.shown)
+    const spans = shown.map(eye => { const [a, b, c, g] = numbers(eye.matrix); return [Math.hypot(a!, b!), Math.hypot(c!, g!)] })
+    const shared = spans.length ? [spans.reduce((t, v) => t + v[0]!, 0) / spans.length, spans.reduce((t, v) => t + v[1]!, 0) / spans.length] : [1, 1]
     for (const [index, eye] of eyes.entries()) {
       const cell = s.eyes[index]
       if (!cell?.shown) continue
@@ -788,7 +807,8 @@ export class LitRenderer {
       // A pixel eye is never rotated: it stands upright on the grid, and a real lean shows as a sloped lid instead,
       // so every frame is one clean block (a rotated pill turns into an S or Z of loose pixels on a small grid).
       const lean = Math.atan2(-C, D), tilt = lean * smooth(.27, .5, Math.abs(lean))
-      const sx = Math.hypot(A, B), sy = Math.hypot(C, D)
+      const sx = shared[0]! * Math.hypot(eyeScaleX * a, eyeScaleY * b) / (Math.hypot(a, b) || 1)
+      const sy = shared[1]! * Math.hypot(eyeScaleX * c, eyeScaleY * g) / (Math.hypot(c, g) || 1)
       // Every input here is a cell centre from the face state, so no rounding below can flip on a creeping value.
       const raw = toArt(ex, ey)
       const rawHalf = fit.hh * sy / unit * open * shrink
@@ -848,9 +868,11 @@ export class LitRenderer {
         for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) ok &&= interior(x + i, y + j)
         if (ok) glint = [x, y]
       }
+      // A narrow eye has no inside: its shine is its top corner on the light's side, so it reads as a shiny bead. A shine
+      // halfway down its side would read as the white of an eye looking away.
       if (!glint && wide < 3) {
-        const row = cells.filter(p => p[1] === top + 1).map(p => p[0])
-        if (row.length) glint = [Math.min(...row), top + 1]
+        const row = cells.filter(p => p[1] === top).map(p => p[0])
+        if (row.length) glint = [Math.min(...row), top]
       }
       if (glint) for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) art.set(glint[0] + i, glint[1] + j, skin.glint)
       const footY = tall >= 6 ? low - 2 : low - 1

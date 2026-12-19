@@ -146,7 +146,7 @@ export function Step({
           <div className="sx-onb-head">
             {showSema && (
               <span className="sx-onb-sema">
-                <Sema variant="full" size={64} state={sema.state} blinkKey={sema.blink} expression={cheer ? 'excited' : 'happy'} shape="classic" skin="blueberry" showTail={true} interactive={false} followCursor={false} decorative={true} />
+                <Sema variant="full" size={64} state={sema.state} blinkKey={sema.blink} expression={cheer ? 'excited' : 'happy'} showTail={true} interactive={false} followCursor={false} decorative={true} />
               </span>
             )}
             {/* The line comes out of Sema, as if said. */}
