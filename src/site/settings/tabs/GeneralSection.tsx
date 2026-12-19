@@ -123,13 +123,13 @@ export function GeneralSection({
       <Section title="More">
         <RowList>
           <Row
-            title="The Syntax Logo Opens"
+            title="Logo Opens"
             end={
               <CapsuleControl
                 choices={LOGO_TARGETS}
                 value={prefs.logoClickTarget}
                 onChange={next => saved(onPatchPrefs({ logoClickTarget: next }), 'where the Syntax logo goes')}
-                ariaLabel="The Syntax Logo Opens"
+                ariaLabel="Logo Opens"
                 size="small"
                 testId="settings-logo-target"
               />

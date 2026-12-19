@@ -62,7 +62,7 @@ function openSettings(path = '/settings') {
   return loc
 }
 
-/** Picks a word in a segmented choice (Colours, The Syntax Logo Opens). */
+/** Picks a word in a segmented choice (Colours, Logo Opens). */
 function pick(control: string, word: string) {
   fireEvent.click(within(screen.getByTestId(control)).getByRole('button', { name: new RegExp(`^${word}`) }))
 }
