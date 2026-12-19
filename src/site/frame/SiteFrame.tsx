@@ -13,6 +13,7 @@ import { logError, logInfo, logWarn } from '../core/log'
 import { ErrorScreen } from '../components/ErrorScreen'
 import type { SiteSearchContext } from '../components/SearchField'
 import { SiteToaster } from '../notice/SiteToaster'
+import { WhatsNew } from '../whatsNew/WhatsNew'
 import { ModStatusBar } from '../slots/Part'
 import { shouldLoadAgentation } from '../core/dev/AgentationHost'
 import { DesktopBar } from './DesktopBar'
@@ -439,6 +440,7 @@ export function SiteFrame({
       </main>
 
       <SiteToaster />
+      <WhatsNew mayOpenNow={route.area === 'main' && route.cleanPath === '/'} />
     </div>
     {phoneBar}
     </>

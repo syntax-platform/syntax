@@ -1456,3 +1456,14 @@ The owner: "I don't even think we should put community page in the library ... I
 5. An old link, `/library?view=community`, opens the Settings tab.
 
 Rejected: Community kept as a second view of the Library (the owner asked for it out); Community as a top tab (the owner kept two tabs, N87); an embedded frame of an outside website (there is none yet, and a frame of our own pages gains nothing).
+
+## N90. What's New opens once after each update (2026-12-19)
+
+The owner asked for "many Atsumaru features like the changelog pop-up" (GOAL-core-app.md, step D).
+
+1. Syntax's changelog is one data file, `src/site/whatsNew/changes.ts`, newest first, each entry a date, a title and a few plain points.
+2. It opens by itself on Home, about a second after Home settles, once for each new top entry, for someone who has used Syntax before. A device that has never had a lesson is marked as having seen it, quietly: a first visit has nothing to compare with. It never opens over a lesson, onboarding or another screen.
+3. The menu has What's New, which opens it at any time. It is the shared sheet: a swipe down on a phone, Escape and the close button everywhere.
+4. A device that cannot save "seen" logs it and may show it again; one that cannot read storage never shows it by itself.
+
+Rejected: a dot or badge on the menu (more to look at, and the owner asked for less clutter); showing it to a brand new learner (it would be their first sight of Syntax).
