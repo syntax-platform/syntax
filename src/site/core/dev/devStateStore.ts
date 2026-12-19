@@ -16,6 +16,7 @@ import {
 import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/clerkSync'
 import type { SyntaxChannel } from '../channel'
 import { logInfo, logWarn } from '../log'
+import { schoolIsOn } from '../schoolSwitch'
 import { rehydrateStudentStore, setStudentStateDirect, type StudentState } from '../../v3/studentStore'
 import { releaseWelcome } from '../../welcome/welcomeStore'
 import {
@@ -75,7 +76,7 @@ export const DEV_STATE_GROUPS: ReadonlyArray<{ id: DevStateGroupId; title: strin
   { id: 'settings', title: 'Settings and Overlays' },
 ]
 
-export const DEV_PRESETS: readonly DevPreset[] = [
+const ALL_PRESETS: readonly DevPreset[] = [
   // Sign In
   {
     id: 'signed-out',
@@ -131,65 +132,51 @@ export const DEV_PRESETS: readonly DevPreset[] = [
 
   // Onboarding Steps directly
   {
-    id: 'onboarding-step-scene-1',
+    id: 'onboarding-step-welcome',
     group: 'onboarding-steps',
-    label: '1. Unit Circle: Drag to 30°',
-    shortLabel: 'Drag to 30°',
-    description: 'Unit circle welcome beat 1 on LessonGraph physics.',
-  },
-  {
-    id: 'onboarding-step-scene-2',
-    group: 'onboarding-steps',
-    label: '2. Unit Circle: Find 150°',
-    shortLabel: 'Find 150°',
-    description: 'Unit circle welcome beat 2 thinking check.',
-  },
-  {
-    id: 'onboarding-step-scene-3',
-    group: 'onboarding-steps',
-    label: '3. Earn the Card',
-    shortLabel: 'Earn Card',
-    description: 'Two-sided Unit Circle collector card flip.',
+    label: 'Welcome to Syntax',
+    shortLabel: 'Welcome',
+    description: 'The first screen after sign-up: Sema, one line, Get Started.',
   },
   {
     id: 'onboarding-step-school-search',
     group: 'onboarding-steps',
-    label: '4. Find Your School',
+    label: 'Find Your School',
     shortLabel: 'Find School',
     description: 'Recommended school search tile and On My Own key.',
   },
   {
     id: 'onboarding-step-circle-join',
     group: 'onboarding-steps',
-    label: '5. Circle Join',
+    label: 'Circle Join',
     shortLabel: 'Circle Join',
     description: 'School crest ring closing around Sema.',
   },
   {
     id: 'onboarding-step-grade',
     group: 'onboarding-steps',
-    label: '6. Your Grade',
+    label: 'Your Grade',
     shortLabel: 'Grade',
     description: 'Pick your grade at The Study Academy.',
   },
   {
     id: 'onboarding-step-classes',
     group: 'onboarding-steps',
-    label: '7. Your Classes',
+    label: 'Your Classes',
     shortLabel: 'Classes',
     description: 'Bright class cards with 56 px teacher faces, nothing preselected.',
   },
   {
     id: 'onboarding-step-starters',
     group: 'onboarding-steps',
-    label: '8. Pick a Few Lessons (On My Own)',
+    label: 'Pick a Few Lessons',
     shortLabel: 'Starters',
     description: 'Three starter lessons (Unit Circle first, none preselected).',
   },
   {
     id: 'onboarding-step-all-set',
     group: 'onboarding-steps',
-    label: '9. Official Ending',
+    label: 'Official Ending',
     shortLabel: 'Ending',
     description: 'Official seal stamp and live tab bar assembly.',
   },
@@ -289,6 +276,23 @@ export const DEV_PRESETS: readonly DevPreset[] = [
     description: 'Collector card carousel open with earned and locked cards.',
   },
 ]
+
+/** States that only exist while School is on; they are left out of the list while it is put away (DECISIONS N87). */
+const SCHOOL_PRESETS = new Set([
+  'onboarding-class-link',
+  'onboarding-school',
+  'onboarding-expired',
+  'onboarding-step-school-search',
+  'onboarding-step-circle-join',
+  'onboarding-step-grade',
+  'onboarding-step-classes',
+  'with-my-school',
+  'class-stream',
+  'class-classwork',
+  'settings-classes',
+])
+
+export const DEV_PRESETS: readonly DevPreset[] = ALL_PRESETS.filter(preset => schoolIsOn() || !SCHOOL_PRESETS.has(preset.id))
 
 const SCHOOL_DEMO_STUDENT: Partial<StudentState> = {
   onboardingDone: true,
@@ -491,7 +495,7 @@ function isValidRequest(value: unknown): value is DevStateRequest {
 
 function requestLabel(req: DevStateRequest): string | null {
   if (req.kind === 'reset') return 'Reset Everything'
-  if (req.kind === 'preset') return DEV_PRESETS.find(p => p.id === req.id)?.label ?? null
+  if (req.kind === 'preset') return ALL_PRESETS.find(p => p.id === req.id)?.label ?? null
   return readCustomStates().find(item => item.id === req.id)?.name ?? null
 }
 
@@ -593,7 +597,7 @@ function clearLeftLibraryForDemo(): void {
 }
 
 function prepPreset(presetId: string): string | null {
-  const preset = DEV_PRESETS.find(p => p.id === presetId)
+  const preset = ALL_PRESETS.find(p => p.id === presetId)
   if (!preset) return null
 
   setDevAccoladesOpenFlag(false)
@@ -634,9 +638,7 @@ function prepPreset(presetId: string): string | null {
       setStudentStateDirect(ONBOARDING_STUDENT)
       target = '/invite/expired'
       break
-    case 'onboarding-step-scene-1':
-    case 'onboarding-step-scene-2':
-    case 'onboarding-step-scene-3':
+    case 'onboarding-step-welcome':
     case 'onboarding-step-school-search':
     case 'onboarding-step-circle-join':
     case 'onboarding-step-grade':

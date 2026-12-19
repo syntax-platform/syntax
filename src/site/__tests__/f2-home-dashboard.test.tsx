@@ -31,6 +31,7 @@ import {
 } from '../home/homeFixtures'
 import { SiteApp } from './site-app-warm'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
+import { turnSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -248,6 +249,7 @@ describe('Home is the one page shape', () => {
   }
 
   it('greets, then leads with one lesson, then the school card, in that order', () => {
+    turnSchoolOn()
     render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} fixture={fixture} />)
 
     expect(screen.getByTestId('home-school-invite')).toBeTruthy()

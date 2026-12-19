@@ -1415,8 +1415,20 @@ The owner found the screens "extremely disappointing": each set its own widths, 
 
 1. Every screen of the website uses `Page` from `src/site/ui/page`: a title, a wide main column and one quiet side column. No screen sets its own widths.
 2. One raised key per screen. Lists, filters, settings and posts are flat.
-3. The desktop and phone bars draw one list of tabs from `frame/mainTabs.ts`: Home, each school by its letters (SA, SA/Math inside a class), Library.
+3. The desktop and phone bars draw one list of tabs from `frame/mainTabs.ts`: Home, each school by its whole name (the owner turned down letters such as "TSA" on 2026-12-18), Library. School is put away for now (N87), so the tabs are Home and Library.
 4. Installed is the Library. Its old addresses open `/library`.
 5. Settings no longer replaces the site's tabs; it has its own section list down the side.
 
 Rejected: a side menu down the whole site (empty with two or three places, and it takes width from lessons); keeping Installed as a second capsule (two names for one page).
+
+## N87. School and classes are put away for now; the core app comes first (owner, 2026-12-19)
+
+The owner: "we're going to gate off the school stuff and classes. We're not going to add it yet because it's not core, and this is too much to get right, and it is causing all these problems." The core app is Home, the Library with its Community, Profile, Settings, Create, sign-in and onboarding, and it is to be refined until it is excellent.
+
+1. One switch, `schoolIsOn()` in `src/site/core/schoolSwitch.ts`, read from `VITE_SYNTAX_SCHOOL`. It is off unless a build or dev server is started with `VITE_SYNTAX_SCHOOL=1`.
+2. With it off, everyone learns On My Own. The student store reads the saved mode as On My Own without rewriting it, so every saved school and class is kept and comes back when the switch is turned on.
+3. With it off, nobody sees: the school tab, the With My School question in onboarding, School and How You Learn on Profile, the How You Learn row and the Classes tab in Settings, the school card and Due Soon on Home, the class page, Stream and Classwork, or the school states in the dev States panel. A school or class address goes Home and says so in the log; a school or class link opens the plain welcome.
+4. Onboarding is three screens: a welcome of its own, a few lessons to start, and the end. The unit circle warm-up is gone (it reverses the owner's approval of it in AGREED R5, at the owner's word "why does the onboarding flow have the graph in it? It's supposed to be short").
+5. The school code stays in `src/site/school/` and `src/site/v3/`, with its tests, which turn the switch on for themselves (`src/site/__tests__/schoolOn.ts`).
+
+This reverses the rule that School comes first and is the recommended way to learn (the round of 2026-12-18 and FEEDBACK2 in the planning folder). Rejected: deleting the school code (the owner wants it back once the core is right, and saved classes must never be lost); hiding School behind a setting a learner can turn on (a half-finished feature offered to learners is what caused the problems).

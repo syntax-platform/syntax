@@ -12,9 +12,9 @@ import { FindSchoolStep } from './steps/FindSchoolStep'
 import { FriendStep } from './steps/FriendStep'
 import { GradeStep } from './steps/GradeStep'
 import { InvitationStep } from './steps/InvitationStep'
-import { ScenesStep } from './steps/ScenesStep'
 import { StartersStep } from './steps/StartersStep'
 import { StartStep } from './steps/StartStep'
+import { WelcomeStep } from './steps/WelcomeStep'
 import { useFlow } from './useFlow'
 import './onboarding.css'
 
@@ -103,11 +103,8 @@ export function OnboardingFlow({
 
 function screenOf(step: StepId, props: StepProps): ReactNode {
   switch (step) {
-    case 'scene-1':
-    case 'scene-2':
-    case 'scene-3':
-      // One key for the three beats, so the circle stays on stage between them.
-      return <ScenesStep key="scenes" beat={(Number(step.slice(-1)) - 1) as 0 | 1 | 2} {...props} />
+    case 'welcome':
+      return <WelcomeStep key={step} {...props} />
     case 'start':
       return <StartStep key={step} {...props} />
     case 'find-school':
@@ -131,9 +128,6 @@ function screenOf(step: StepId, props: StepProps): ReactNode {
 
 /** The one quiet word at the top right, where a screen has a second way out. */
 function cornerOf(step: StepId, { arrival, draft, leave, finish }: StepProps, goTo: (step: StepId, draft: Draft) => void): ReactNode {
-  if (step.startsWith('scene-')) {
-    return <CornerLink testId="onboarding-skip" onClick={() => goTo('start', draft)}>Skip</CornerLink>
-  }
   if (step === 'invitation') {
     const searching = { ...draft, searching: true, schoolId: null, classId: null, grade: null, classIds: [] }
     return <CornerLink testId="onboarding-not-your-school" onClick={() => goTo('find-school', searching)}>Not Your School?</CornerLink>

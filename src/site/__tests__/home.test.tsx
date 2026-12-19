@@ -18,6 +18,7 @@ import {
   SAMPLE_TRY_NEXT_COURSES,
 } from '../home/homeFixtures'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
+import { turnSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -132,6 +133,7 @@ describe('Home lead and course navigation', () => {
 
 describe('Home Section 7 states render exact required words', () => {
   it('renders first lesson started today signed out with its quiet line', () => {
+    turnSchoolOn()
     render(
       <HomePage
         firstName={null}
@@ -293,6 +295,7 @@ describe('Home Section 7 states render exact required words', () => {
   })
 
   it('renders empty Library state', () => {
+    turnSchoolOn()
     render(
       <HomePage
         firstName="Ada"
@@ -543,7 +546,8 @@ describe('Home Section 7 states render exact required words', () => {
 })
 
 describe('Home shows each thing once', () => {
-  it('shows the lesson path on the lead; days, the ring and the calendar live on Profile', () => {
+  it('shows the lead and your other lessons; days, the ring and the calendar live on Profile', () => {
+    turnSchoolOn()
     render(
       <HomePage
         firstName="Ada"

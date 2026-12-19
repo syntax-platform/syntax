@@ -9,6 +9,7 @@ import { getStudentState, resetStudentStoreForTest } from '../v3/studentStore'
 import { OnboardingFlow } from '../onboarding/OnboardingFlow'
 import { describeArrivalStrip } from '../onboarding/arrivalLink'
 import { SPLIT_PAGES, SiteApp } from '../SiteApp'
+import { withSchoolOn } from './schoolOn'
 
 function wrap(node: React.ReactNode) {
   return (
@@ -18,7 +19,65 @@ function wrap(node: React.ReactNode) {
   )
 }
 
-describe('Syntax v3 Onboarding (AGREED.md section 1, R1, R3, R4, R5, R13, R15)', () => {
+function resetAll() {
+  MotionGlobalConfig.skipAnimations = true
+  window.history.replaceState(null, '', '#/')
+  localStorage.clear()
+  sessionStorage.clear()
+  resetStudentStoreForTest()
+  resetSiteExtensionsForTest()
+  resetAccountStoreForTest()
+  resetAccountStateForTest()
+}
+
+describe('Onboarding while School is put away (DECISIONS N87)', () => {
+  beforeEach(resetAll)
+  afterEach(async () => {
+    MotionGlobalConfig.skipAnimations = false
+    await Promise.all(SPLIT_PAGES.map(page => page.preload()))
+    cleanup()
+    localStorage.clear()
+    sessionStorage.clear()
+    resetStudentStoreForTest()
+  })
+
+  it('is three screens: the welcome, a few lessons, then Home, with no graph and no school question', async () => {
+    const onFinished = vi.fn()
+    render(wrap(<OnboardingFlow entry={{ kind: 'general' }} showSema={false} onFinished={onFinished} />))
+    expect(screen.getByTestId('onboarding-welcome').textContent).toContain('Welcome to Syntax')
+    expect(screen.queryByTestId('onboarding-with-school')).toBeNull()
+    expect(document.querySelector('.sx-uc, [data-testid^="onboarding-scene"]')).toBeNull()
+    fireEvent.click(screen.getByTestId('onboarding-welcome-continue'))
+    expect(await screen.findByText('Pick a Few Lessons')).toBeTruthy()
+    fireEvent.click(within(screen.getByTestId('onboarding-starter-sample-unit-circle')).getByRole('checkbox'))
+    fireEvent.click(screen.getByTestId('onboarding-starters-continue'))
+    expect(await screen.findByTestId('onboarding-all-set')).toBeTruthy()
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100')
+    fireEvent.click(screen.getByTestId('onboarding-finish'))
+    expect(onFinished).toHaveBeenCalledWith('/')
+    expect(readInstalledExtensions().map(record => record.id)).toEqual(['sample-unit-circle'])
+    expect(getStudentState().mode).toBe('solo')
+  })
+
+  it('a school or class link opens the plain welcome, on its own screen', () => {
+    syncClerkUser({ uid: 'u-class', displayName: 'Sam', firstName: 'Sam', provider: 'clerk' })
+    const loc = memoryLocation({ path: '/join/study-academy/ea-math-10' })
+    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
+    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('general')
+    expect(screen.getByTestId('onboarding-welcome')).toBeTruthy()
+    expect(screen.queryByTestId('desktop-bar')).toBeNull()
+  })
+
+  it('an expired link offers the Library and nothing about schools', () => {
+    render(wrap(<OnboardingFlow entry={{ kind: 'friend', inviteId: 'nope' }} showSema={false} onFinished={vi.fn()} />))
+    expect(screen.getByText('This Invite Link Expired')).toBeTruthy()
+    expect(screen.queryByText(/school/i)).toBeNull()
+    expect(screen.getByTestId('onboarding-expired-browse').textContent).toBe('Open the Library')
+  })
+})
+
+describe('Onboarding with School on (AGREED.md section 1, R1, R3, R4, R5, R13, R15)', () => {
+  withSchoolOn()
   beforeEach(() => {
     // Steps change inside AnimatePresence mode="wait", so the next step only
     // mounts after the last one's exit animation. Finish animations at once so
@@ -48,14 +107,13 @@ describe('Syntax v3 Onboarding (AGREED.md section 1, R1, R3, R4, R5, R13, R15)',
   const pick = (testId: string) => fireEvent.click(within(screen.getByTestId(testId)).getByRole('radio'))
   const tick = (testId: string) => fireEvent.click(within(screen.getByTestId(testId)).getByRole('checkbox'))
 
-  it('plain visit, school path: warm-up, the first question, school, grade, classes, then the ring closes', async () => {
+  it('plain visit, school path: the welcome, the first question, school, grade, classes, then the ring closes', async () => {
     const onFinished = vi.fn()
     render(wrap(<OnboardingFlow entry={{ kind: 'general' }} showSema={false} onFinished={onFinished} />))
-    expect(screen.getByTestId('onboarding-scene-0')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('onboarding-skip'))
+    fireEvent.click(screen.getByTestId('onboarding-welcome-continue'))
 
     // The first real question: two choices, With My School marked Recommended, nothing chosen.
-    expect(await screen.findByText('Welcome to Syntax')).toBeTruthy()
+    expect(await screen.findByTestId('onboarding-start')).toBeTruthy()
     expect(screen.getByTestId('onboarding-with-school').textContent).toContain('Recommended')
     expect((screen.getAllByRole('radio') as HTMLInputElement[]).map(r => r.checked)).toEqual([false, false])
     fireEvent.click(screen.getByTestId('onboarding-start-continue'))

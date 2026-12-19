@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import type { SitePrefs } from '../settingsModel'
+import { schoolIsOn } from '../../core/schoolSwitch'
 import { ClassesSection } from './ClassesSection'
 import { CoursesSection } from './CoursesSection'
 import { GeneralSection } from './GeneralSection'
@@ -35,12 +36,14 @@ const PATHS: Record<SettingsSection, string> = {
   ai: '/create',
 }
 
-/** The tabs, in Profile's centred switch. AI is not here: it lives in Create. */
-const TABS: readonly { value: Exclude<SettingsSection, 'ai'>; label: string }[] = [
-  { value: 'general', label: 'General' },
-  { value: 'classes', label: 'Classes' },
-  { value: 'courses', label: 'Courses' },
-]
+/** The tabs, in Profile's centred switch. AI is not here: it lives in Create. Classes only while School is on (N87). */
+function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: string }[] {
+  return [
+    { value: 'general', label: 'General' },
+    ...(schoolIsOn() ? [{ value: 'classes' as const, label: 'Classes' }] : []),
+    { value: 'courses', label: 'Courses' },
+  ]
+}
 
 /**
  * Settings in Profile's shape: the centred switch held under the site bar, each tab its own
@@ -69,14 +72,14 @@ export function SettingsV3(props: SettingsV3Props) {
     return () => watch.disconnect()
   }, [])
 
-  const tab = section === 'ai' ? 'general' : section
+  const tab = section === 'ai' || (section === 'classes' && !schoolIsOn()) ? 'general' : section
   return (
     <section className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab}>
       <h1 className="sx-set-title">Settings</h1>
       <span ref={edge} className="sx-set-edge" aria-hidden="true" />
       <div className="sx-set-bar" data-stuck={stuck || undefined}>
         <CapsuleControl
-          choices={TABS}
+          choices={tabsOf()}
           value={tab}
           onChange={next => {
             if (next === tab) return

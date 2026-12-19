@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { schoolIsOn } from '../core/schoolSwitch'
 import { DEMO_CLASSES, getDemoClass, getDemoSchool, RENAMED_SCHOOL_IDS, type DemoClass, type DemoSchool } from './demoData'
 
 export type StudentMode = 'school' | 'solo'
@@ -99,8 +100,16 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
+let gated: { from: StudentState; view: StudentState } | null = null
+
+/**
+ * What the app sees. While School is put away (DECISIONS N87) everyone reads as On My Own; what is saved is never
+ * rewritten, so turning School back on restores the saved mode, schools and classes.
+ */
 export function getStudentState(): StudentState {
-  return state
+  if (schoolIsOn() || state.mode === 'solo') return state
+  if (gated?.from !== state) gated = { from: state, view: { ...state, mode: 'solo' } }
+  return gated.view
 }
 
 export function useStudentState(): StudentState {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { schoolIsOn } from '../core/schoolSwitch'
 import { CourseObject } from '../course/pictures'
 import type { DemoSchool } from '../v3/demoData'
 import { SchoolCrest } from '../v3/SchoolCrest'
@@ -46,7 +47,8 @@ export function HomeStart({
   )
   return (
     <div className="sx-home-start" data-testid="home-first-step">
-      {mode === 'school' ? [join, pick] : [pick, join]}
+      {/* Joining a school waits until School is back (DECISIONS N87). */}
+      {!schoolIsOn() ? pick : mode === 'school' ? [join, pick] : [pick, join]}
     </div>
   )
 }

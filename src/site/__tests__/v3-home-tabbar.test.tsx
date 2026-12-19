@@ -12,6 +12,7 @@ import { daysLeftWords, daysUntilDue, dueSoonList, pickNextUp, type HomeAssignme
 import type { HomeCourseItem } from '../home/homeData'
 import { DEMO_CLASSES } from '../v3/demoData'
 import { OPEN_LESSON_STORAGE_KEY } from '../frame/openLesson'
+import { turnSchoolOn } from './schoolOn'
 
 /*
  * AGREED.md section 2 (Home, R11) and section 6 (tab bar, R2 and R10).
@@ -166,6 +167,7 @@ describe('Home and the tab bar in the app', () => {
   })
 
   it('day one after joining a school: the school under the greeting, Next Up is class work, what is due beside it', () => {
+    turnSchoolOn()
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
@@ -196,6 +198,7 @@ describe('Home and the tab bar in the app', () => {
   })
 
   it('a new account with nothing shows two ways in and nothing else, and Pick Some Lessons adds lessons to Home', () => {
+    turnSchoolOn()
     resetStudentStoreForTest({ onboardingDone: true, mode: 'solo' })
     const loc = memoryLocation({ path: '/' })
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} preloadLibraryOnIdle={false} />))
@@ -218,6 +221,7 @@ describe('Home and the tab bar in the app', () => {
   })
 
   it('the lesson bubble stays after leaving the lesson, survives a reload, and × closes it', () => {
+    turnSchoolOn()
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
@@ -248,6 +252,7 @@ describe('Home and the tab bar in the app', () => {
   })
 
   it('the phone bar holds the same tabs as the desktop bar, and no Profile', () => {
+    turnSchoolOn()
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',

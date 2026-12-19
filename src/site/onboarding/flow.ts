@@ -7,6 +7,7 @@ import {
   type DemoFriendInvite,
   type DemoSchool,
 } from '../v3/demoData'
+import { schoolIsOn } from '../core/schoolSwitch'
 import type { OnboardingEntry, OnboardingStepParam } from './arrivalLink'
 
 /**
@@ -16,9 +17,7 @@ import type { OnboardingEntry, OnboardingStepParam } from './arrivalLink'
  */
 
 export type StepId =
-  | 'scene-1'
-  | 'scene-2'
-  | 'scene-3'
+  | 'welcome'
   | 'start'
   | 'find-school'
   | 'grade'
@@ -82,6 +81,7 @@ export function firstDraft(arrival: Arrival): Draft {
     case 'expired':
       return { ...EMPTY, path: 'school', schoolId: arrival.school?.id ?? null, grade: arrival.school ? onlyGrade(arrival.school) : null }
     case 'general':
+      if (!schoolIsOn()) return { ...EMPTY, path: 'solo' }
       return { ...EMPTY, path: arrival.schoolOnly ? 'school' : null }
     case 'friend':
       return { ...EMPTY, path: 'solo' }
@@ -98,10 +98,8 @@ export function previewStart(param: OnboardingStepParam | null): { step: StepId;
   const school = DEMO_SCHOOLS[0]!
   const inSchool = { path: 'school', schoolId: school.id } as const
   switch (param) {
-    case 'scene-1':
-    case 'scene-2':
-    case 'scene-3':
-      return { step: param }
+    case 'welcome':
+      return { step: 'welcome' }
     case 'mode':
       return { step: 'start' }
     case 'find-school':
@@ -137,7 +135,9 @@ export function stepsOf(arrival: Arrival, draft: Draft): readonly StepId[] {
   switch (arrival.kind) {
     case 'general':
       if (arrival.schoolOnly) return schoolSteps(draft, false)
-      return ['scene-1', 'scene-2', 'scene-3', 'start', ...(draft.path === 'solo' ? (['starters', 'all-set'] as const) : schoolSteps(draft, false))]
+      // While School is put away (DECISIONS N87) there is no question of how to learn: everyone learns On My Own.
+      if (!schoolIsOn()) return ['welcome', 'starters', 'all-set']
+      return ['welcome', 'start', ...(draft.path === 'solo' ? (['starters', 'all-set'] as const) : schoolSteps(draft, false))]
     case 'class-link':
       return draft.searching ? ['invitation', ...schoolSteps(draft, false)] : ['invitation', 'all-set']
     case 'school':
@@ -145,7 +145,7 @@ export function stepsOf(arrival: Arrival, draft: Draft): readonly StepId[] {
     case 'friend':
       return ['friend']
     case 'expired':
-      return ['expired', ...schoolSteps(draft, Boolean(arrival.school))]
+      return schoolIsOn() ? ['expired', ...schoolSteps(draft, Boolean(arrival.school))] : ['expired']
   }
 }
 

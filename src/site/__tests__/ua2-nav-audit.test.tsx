@@ -172,9 +172,9 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     // The bar keeps no settings nav of its own; the page's switch is the one way between tabs.
     expect(screen.queryByTestId('settings-back-bubble')).toBeNull()
     const tabs = within(screen.getByTestId('settings-sections'))
-    expect(tabs.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Classes', 'Courses'])
-    fireEvent.click(tabs.getByRole('button', { name: 'Classes' }))
-    expect(history?.at(-1)).toBe('/settings/classes')
+    expect(tabs.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Courses'])
+    fireEvent.click(tabs.getByRole('button', { name: 'Courses' }))
+    expect(history?.at(-1)).toBe('/settings/courses')
   })
 
   it('preserves reference equality in nextSettingsOrigin when unchanged (C60)', () => {
