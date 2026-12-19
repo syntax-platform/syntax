@@ -163,7 +163,7 @@ export const EXPRESSIONS: BotExpression[] = [
     id: 'somnolent',
     gaze: { yaw: 6, pitch: -6, roll: 0 },
     split: 23,
-    eyes: pair(0.44, 0.58, 0, 0.5)
+    eyes: pair(0.44, 0.58, -20, 0.5)
   }
 ]
 

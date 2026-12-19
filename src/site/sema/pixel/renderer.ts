@@ -5,7 +5,7 @@ import { Room, seatFace, type FacePose, type SeatedFace } from './faceLayout'
 import type { Cell } from './faceSprites'
 import { FaceQuantizer, GridCell, RETURN_SEC, faceKey, sameApartFromGaze, type FaceState, type RigName } from './faceState'
 import { apply, bendNormal, clamp, deform, dot, invert, norm, RAD, smooth, type Deform, type V3 } from './math'
-import { SKINS, SPEC, edgeLight, tinted, tone, toneColor, type Skin } from './shade'
+import { BOUNCE, SKINS, SPEC, edgeLight, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose } from './tail'
 
 /** What the build's read only hook reports after every tick of the untouched original rig. */
@@ -505,6 +505,11 @@ export class LitRenderer {
         this.shownFace = { key: k, drawn }
       }
       this.faceKey = this.shownFace?.key ?? k
+      // The light reaches round the mouth, so it reads on the shaded side of every head.
+      for (const [mx, my] of drawn.seat.mouth) for (let dy = -2; dy <= 2; dy++) for (let dx = Math.abs(dy) - 2; dx <= 2 - Math.abs(dy); dx++) {
+        const x = mx + dx, y = my + dy, t = tones[y * W + x]!
+        if (onBody(x, y) && (t < 3 || t === BOUNCE)) art.set(x, y, toneColor(skin, 3))
+      }
       for (const [x, y, c] of drawn.cells) art.set(x, y, c)
       this.seat = drawn.seat
     }
