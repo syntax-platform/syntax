@@ -105,7 +105,7 @@ describe('Real build without samples shows each screen empty state', () => {
     expect(snapshot.extensions).toEqual([])
   })
 
-  it("offers Syntax's courses on Add, and shows designed empty states on Home, Library and Extensions", () => {
+  it("points Add to Community for lessons, and shows designed empty states on Home, Library and Extensions", () => {
     syncClerkUser({ uid: 'clean-slate-user', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
@@ -130,7 +130,8 @@ describe('Real build without samples shows each screen empty state', () => {
     const addLoc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    for (const id of realCourses().keys()) expect(screen.getByTestId(`add-card-${id}`)).toBeTruthy()
+    // Lessons are found on Community; Add says where.
+    expect(screen.getByTestId('add-browse-community')).toBeTruthy()
     cleanup()
 
     // Extensions

@@ -230,15 +230,17 @@ describe('Settings, Classes (/settings/classes)', () => {
 })
 
 describe('Settings, Courses (/settings/courses)', () => {
-  it('shows one next step when nothing is added, and Add Lessons opens in place', () => {
+  it('shows one next step when nothing is added, Browse Community for lessons, and Add Tools or Files opens in place', () => {
     const loc = openSettings('/settings/courses')
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('settings-add-course'))
-    expect(loc.history?.at(-1)).toBe('/add')
+    fireEvent.click(screen.getByTestId('settings-browse-community'))
+    expect(loc.history?.at(-1)).toBe('/settings/community')
+    cleanup()
+    const add = openSettings('/add')
     expect(screen.getByTestId('settings-add-course-panel')).toBeTruthy()
     expect(screen.getByTestId('page-add')).toBeTruthy()
     fireEvent.click(screen.getByTestId('settings-add-close'))
-    expect(loc.history?.at(-1)).toBe('/settings/courses')
+    expect(add.history?.at(-1)).toBe('/settings/courses')
   })
 
   it('gets the starter courses in one press when there are none, and lists them like the Library', () => {
@@ -355,47 +357,28 @@ describe('Settings, Courses (/settings/courses)', () => {
 })
 
 describe('Add screen (/add)', () => {
-  it('narrows samples in place from the top search field, opens a course on its Course page, and Add and start lands in its first lesson', () => {
+  it('lists tools only, points to Community for lessons, and narrows in place from the top search field', () => {
     const loc = memoryLocation({ path: '/add', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    const listBefore = screen.getByTestId('add-catalog-list')
-    const initialRows = within(listBefore).getAllByRole('listitem').length
-    expect(initialRows).toBe(3)
-    expect(screen.getByTestId('add-kind-filter')).toBeTruthy()
-    // F2 (map 7): the count carries its thing
-    expect(screen.getByTestId('add-count').textContent).toBe('3 courses and tools')
+    const rows = () => within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
+    expect(rows()).toHaveLength(2)
+    expect(screen.queryByTestId('add-kind-filter')).toBeNull()
+    expect(screen.queryByTestId('add-card-sample-charts-that-tell-truth')).toBeNull()
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
     fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'charts' } })
-
+    fireEvent.change(searchInput, { target: { value: 'pen' } })
     expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
-    const narrowedRows = within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
-    expect(narrowedRows.length).toBe(1)
-    expect(screen.getByTestId('add-count').textContent).toBe('1 of 3 courses and tools')
+    expect(rows()).toHaveLength(1)
 
-    // F2 (rules 1 and 14): a card with its cover, no Add button, no subject or author line
-    const card = screen.getByTestId('add-card-sample-charts-that-tell-truth')
-    expect(card.tagName).toBe('A')
-    expect(card.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(card.textContent).not.toMatch(/by Syntax/)
-    expect(screen.queryByTestId('add-action-sample-charts-that-tell-truth')).toBeNull()
-
-    fireEvent.click(card)
-    expect(screen.getByTestId('page-course')).toBeTruthy()
-    const lead = screen.getByTestId('course-primary-action')
-    expect(lead.getAttribute('data-lead-word')).toBe('Add and Start')
-    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(false)
-
-    fireEvent.click(lead)
-    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(true)
-    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('add-browse-community'))
+    expect(screen.getByTestId('settings-community')).toBeTruthy()
   })
 
-  it('opens a tool in a look-before-adding sheet with a real cover, and a course menu adds with a Start notice', async () => {
+  it('opens a tool in a look-before-adding sheet with a real cover, and adds it with a notice', async () => {
     const loc = memoryLocation({ path: '/add', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
@@ -411,16 +394,6 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('add-row-sample-pen-studio').getAttribute('data-added')).toBe('true')
     expect(screen.getByTestId('add-card-sample-pen-studio').textContent).toContain('Added')
 
-    // A course not yet added: "Add to Library" in its More menu, then the notice's Start
-    fireEvent.click(screen.getByTestId('add-card-sample-charts-that-tell-truth'))
-    fireEvent.click(screen.getByTestId('course-more'))
-    fireEvent.click(screen.getByTestId('course-add-to-library'))
-    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(true)
-    // The earlier notice gives way to this one; find the one with "Start".
-    const start = await screen.findByRole('button', { name: 'Start' })
-    expect(start.closest('[data-testid="site-notice"]')?.textContent).toContain('Charts That Fool You added')
-    fireEvent.click(start)
-    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
   })
 
   it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {

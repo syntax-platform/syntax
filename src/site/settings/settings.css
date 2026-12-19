@@ -1105,3 +1105,17 @@
     transition: none;
   }
 }
+
+/* Add points to Community for lessons, so there is one place to find them (N91). */
+.sx-add-community-line {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+.sx-add-community-line a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--sx-ink);
+  font-weight: 600;
+}

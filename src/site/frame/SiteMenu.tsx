@@ -49,7 +49,7 @@ const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
 const LINKS: ReadonlyArray<{ path: string; label: string; icon: ReactNode }> = [
   { path: '/settings', label: 'Settings', icon: <Settings size={16} strokeWidth={2} aria-hidden="true" /> },
   { path: '/settings/courses', label: 'Your Courses', icon: <Blocks size={16} strokeWidth={2} aria-hidden="true" /> },
-  { path: '/add', label: 'Add a Course', icon: <Plus size={16} strokeWidth={2} aria-hidden="true" /> },
+  { path: '/add', label: 'Add Tools or Files', icon: <Plus size={16} strokeWidth={2} aria-hidden="true" /> },
 ]
 
 function MenuModeSwitchRow({

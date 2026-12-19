@@ -108,7 +108,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     expect(within(phoneBar).queryByTestId('phone-search-trigger')).toBeNull()
     expect(phoneBar.querySelector('.sx-phone-top-title')).toBeNull()
     const input = phoneBar.querySelector('input[type="search"]') as HTMLInputElement
-    expect(input.placeholder).toBe('Search courses and tools')
+    expect(input.placeholder).toBe('Search Tools')
     expect(screen.queryByTestId('add-search-row')).toBeNull()
   })
 
