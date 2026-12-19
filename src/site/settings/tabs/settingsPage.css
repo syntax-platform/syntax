@@ -301,7 +301,28 @@
 }
 
 /* The way to the website itself, at the end of the row the tabs are in. */
-.sx-set-community-head {
-  display: flex;
-  justify-content: flex-end;
+/* On a phone the way to the Community website is its sign alone, round like the two buttons beside it. */
+@media (max-width: 639px) {
+  .sx-open-community-words {
+    display: none;
+  }
+
+  .sx-open-community[data-size] {
+    flex: none;
+    width: 44px;
+  }
+
+  .sx-open-community .sx-key-face.sx-key-face {
+    padding: 0;
+  }
+
+  .sx-open-community[data-size],
+  .sx-open-community .sx-key-face.sx-key-face {
+    border-radius: var(--sx-radius-pill);
+  }
+
+  /* The bar's back arrow already leads to Your Courses. */
+  .sx-set-add-back.sx-set-add-back {
+    display: none;
+  }
 }

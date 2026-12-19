@@ -147,7 +147,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
       trail={{ label: 'Bundles', path: paths.place('bundles') }}
       picture={<BundleFan bundle={bundle} />}
       name={bundle.name}
-      badge={bundle.standing === 'official' && <OfficialMark />}
+      badge={maker === 'Syntax' && <OfficialMark />}
       maker={{ name: maker, path: paths.maker(maker) }}
       about={bundle.description}
       facts={[countOf(total, 'Lesson'), ...(bundle.standing === 'ai' ? ['Made With AI'] : [])]}

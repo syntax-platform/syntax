@@ -346,7 +346,7 @@ export function parseSiteRoute(
       cleanPath,
       area: 'main',
       pageKey: `get:${cleanPath}`,
-      screenTitle: 'Adding to Your Library',
+      screenTitle: 'Your Library',
       mainTab: null,
       phoneTab: 'library',
       settingsTab: null,

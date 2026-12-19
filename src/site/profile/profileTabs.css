@@ -283,6 +283,11 @@
     padding: 0;
     justify-content: center;
   }
+  /* Round, so they end the row in the switch's own shape. */
+  .sx-pt-keys .sx-key[data-size],
+  .sx-pt-keys .sx-key-face.sx-key-face {
+    border-radius: var(--sx-radius-pill);
+  }
   .sx-pt-switch .sx-capsule-scroll {
     flex: 1;
   }

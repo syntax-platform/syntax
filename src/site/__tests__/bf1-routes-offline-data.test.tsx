@@ -385,7 +385,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 
-  it('B32: #/add deep link opens Courses with Add, Courses marked in the section list, and the Back to Home header', async () => {
+  it('B32: #/add deep link opens Courses with Add, Courses marked in the section list, and the way back to Your Courses', async () => {
     expect(DEFAULT_SETTINGS_ORIGIN.phoneTab).toBe('profile')
 
     const loc = memoryLocation({ path: '/add' })
@@ -403,7 +403,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     })
 
     const phoneTop = screen.getByTestId('phone-top-bar')
-    expect(within(phoneTop).getByRole('button', { name: /back to home/i, hidden: true })).toBeTruthy()
+    expect(within(phoneTop).getByRole('button', { name: 'Back to Your Courses', hidden: true })).toBeTruthy()
 
     // Add opens inside Settings' Courses: the page's own section list marks Courses, and the phone
     // keeps its tab bar (the settings dock was removed when Settings became one page).

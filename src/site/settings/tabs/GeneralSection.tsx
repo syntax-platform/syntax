@@ -78,7 +78,6 @@ export function GeneralSection({
         <RowList>
           <Row
             title="Colours"
-            meta="Auto follows your device"
             end={
               <CapsuleControl
                 choices={COLOR_MODES}

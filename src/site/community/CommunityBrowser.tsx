@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { CapsuleControl } from '../ui/tabs'
 import { ArrowUpDown, UserRound } from 'lucide-react'
 import { logDebug } from '../core/log'
@@ -7,6 +7,7 @@ import { useOffline } from '../library/useOffline'
 import { FilterMenu } from '../ui/menu/FilterMenu'
 import { Section } from '../ui/page'
 import { SearchBox } from '../ui/searchBox'
+import { usePhone } from '../ui/useMedia'
 import { StateBlock } from '../ui/state'
 import {
   arrangeCommunity,
@@ -38,12 +39,14 @@ const SEARCH_WORDS: Record<CommunityPlace, string> = {
 /**
  * Community's lists: search as you type, a row of subjects, who made it, and an order. Discover opens on what is
  * featured and the bundles, then every lesson once, each saying whether it is in your Library. Lessons, Bundles and
- * Makers are each a full list.
+ * Makers are each a full list. `end` is what the place around it puts at the end of the search's row.
  */
-export function CommunityBrowser({ view }: { view: CommunityPlace }) {
+export function CommunityBrowser({ view, end }: { view: CommunityPlace; end?: ReactNode }) {
   const { lessons, failed, inLibrary, start } = useCommunity()
   const [have, setHave] = useState<Have>('all')
   const isOffline = useOffline()
+  // A phone's row holds three round buttons too, so the search's name is one word there.
+  const isPhone = usePhone()
   const [query, setQuery] = useState('')
   const [choice, setChoice] = useState<CommunityChoice>({ subject: null, maker: null })
   const [order, setOrder] = useState<CommunityOrder>(readCommunityOrder)
@@ -82,7 +85,7 @@ export function CommunityBrowser({ view }: { view: CommunityPlace }) {
       {lessons.length > 0 && (
         <>
           <div className="sx-community-bar">
-            <SearchBox className="sx-community-search" value={query} onChange={setQuery} label={SEARCH_WORDS[view]} testId="community-search" />
+            <SearchBox className="sx-community-search" value={query} onChange={setQuery} label={isPhone ? 'Search' : SEARCH_WORDS[view]} testId="community-search" />
             {view !== 'makers' && (
               <>
                 <FilterMenu
@@ -122,6 +125,7 @@ export function CommunityBrowser({ view }: { view: CommunityPlace }) {
                 />
               </>
             )}
+            {end}
           </div>
 
           {view !== 'makers' && (
