@@ -15,9 +15,9 @@ function Official() {
   return <BadgeCheck className="sx-community-official" size={15} strokeWidth={2.2} role="img" aria-label="Official" />
 }
 
-/** Things to add, as Modrinth's discover lists them: picture, name by maker, what it is about, and its facts. */
 const ARRIVED = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
+/** Things to add: picture, name by maker, what it is about, and its facts. */
 function LessonRows({
   lessons,
   inLibrary,
@@ -50,7 +50,7 @@ function LessonRows({
                 {course.author === 'Syntax' && <Official />}
               </>
             }
-            meta={arrived?.has(course.id) ? `Added ${ARRIVED.format(new Date(arrived.get(course.id)!))} · ${site.quietLine}` : site.quietLine}
+            meta={arrived?.has(course.id) ? `New on ${ARRIVED.format(new Date(arrived.get(course.id)!))} · ${site.quietLine}` : site.quietLine}
             end={
               <>
                 <span className="sx-community-facts">

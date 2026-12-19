@@ -142,7 +142,7 @@ describe('Library: one page of covers, filters behind one button, Yours and Comm
     const browser = screen.getByTestId('community-browser')
     // Browsing opens on Featured and New; choosing anything shows only the results.
     expect(within(browser).getByTestId('community-featured-sample-boolean-circuits')).toBeTruthy()
-    expect(within(browser).getByTestId('library-community-new').textContent).toContain('Added 18 December')
+    expect(within(browser).getByTestId('library-community-new').textContent).toContain('New on 18 December')
     fireEvent.click(within(browser).getByTestId('community-subject-Math'))
     expect(within(browser).queryByTestId('library-community-featured')).toBeNull()
     expect(within(browser).getByTestId('community-subject-Math').getAttribute('aria-pressed')).toBe('true')

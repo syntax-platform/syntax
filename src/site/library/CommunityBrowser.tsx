@@ -80,91 +80,96 @@ export function CommunityBrowser({
 
   return (
     <div className="sx-community" data-testid="community-browser">
-      <div className="sx-community-bar">
-        <div className="sx-library-search sx-community-search">
-          <Search size={17} strokeWidth={2} aria-hidden="true" />
-          <TextInput
-            ref={inputRef}
-            type="search"
-            value={query}
-            placeholder="Search Community"
-            aria-label="Search Community"
-            data-testid="community-search"
-            onChange={event => setQuery(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Escape') setQuery('')
-            }}
-          />
-          {query && (
-            <button
-              type="button"
-              className="sx-library-search-clear"
-              aria-label="Clear Search"
-              data-testid="community-search-clear"
-              onClick={() => {
-                setQuery('')
-                inputRef.current?.focus()
-              }}
-            >
-              <X size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        <FilterMenu
-          className="sx-community-menu"
-          icon={<UserRound size={16} strokeWidth={2} aria-hidden="true" />}
-          triggerLabel={makerLabel}
-          triggerAriaLabel={`Made By: ${makerLabel}`}
-          filtered={choice.maker !== null}
-          ariaLabel="Made By"
-          triggerTestId="community-maker"
-          groups={[{
-            label: 'Made By',
-            value: choice.maker ?? EVERYONE,
-            options: [{ value: EVERYONE, label: 'Anyone' }, ...makers.items.map(item => ({ value: item.key, label: item.label }))],
-            onSelect: (next: string) => choose({ maker: next === EVERYONE ? null : next }),
-            itemTestIdPrefix: 'community-maker',
-          }]}
-        />
-        <FilterMenu
-          className="sx-community-menu"
-          icon={<ArrowUpDown size={16} strokeWidth={2} aria-hidden="true" />}
-          triggerLabel={orderLabel}
-          triggerAriaLabel={`Sort: ${orderLabel}`}
-          ariaLabel="Sort Community"
-          triggerTestId="community-sort"
-          align="end"
-          groups={[{
-            label: 'Sort',
-            value: order,
-            options: COMMUNITY_ORDERS.map(option => ({ value: option.id, label: option.label })),
-            onSelect: (next: CommunityOrder) => {
-              setOrder(next)
-              saveCommunityOrder(next)
-            },
-            itemTestIdPrefix: 'community-sort',
-          }]}
-        />
-      </div>
+      {/* With nothing to look through, there is nothing to search or narrow either. */}
+      {lessons.length > 0 && (
+        <>
+          <div className="sx-community-bar">
+            <div className="sx-library-search sx-community-search">
+              <Search size={17} strokeWidth={2} aria-hidden="true" />
+              <TextInput
+                ref={inputRef}
+                type="search"
+                value={query}
+                placeholder="Search Community"
+                aria-label="Search Community"
+                data-testid="community-search"
+                onChange={event => setQuery(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') setQuery('')
+                }}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="sx-library-search-clear"
+                  aria-label="Clear Search"
+                  data-testid="community-search-clear"
+                  onClick={() => {
+                    setQuery('')
+                    inputRef.current?.focus()
+                  }}
+                >
+                  <X size={16} strokeWidth={2} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <FilterMenu
+              className="sx-community-menu"
+              icon={<UserRound size={16} strokeWidth={2} aria-hidden="true" />}
+              triggerLabel={makerLabel}
+              triggerAriaLabel={`Made By: ${makerLabel}`}
+              filtered={choice.maker !== null}
+              ariaLabel="Made By"
+              triggerTestId="community-maker"
+              groups={[{
+                label: 'Made By',
+                value: choice.maker ?? EVERYONE,
+                options: [{ value: EVERYONE, label: 'Anyone' }, ...makers.items.map(item => ({ value: item.key, label: item.label }))],
+                onSelect: (next: string) => choose({ maker: next === EVERYONE ? null : next }),
+                itemTestIdPrefix: 'community-maker',
+              }]}
+            />
+            <FilterMenu
+              className="sx-community-menu"
+              icon={<ArrowUpDown size={16} strokeWidth={2} aria-hidden="true" />}
+              triggerLabel={orderLabel}
+              triggerAriaLabel={`Sort: ${orderLabel}`}
+              ariaLabel="Sort Community"
+              triggerTestId="community-sort"
+              align="end"
+              groups={[{
+                label: 'Sort',
+                value: order,
+                options: COMMUNITY_ORDERS.map(option => ({ value: option.id, label: option.label })),
+                onSelect: (next: CommunityOrder) => {
+                  setOrder(next)
+                  saveCommunityOrder(next)
+                },
+                itemTestIdPrefix: 'community-sort',
+              }]}
+            />
+          </div>
 
-      <div className="sx-community-chips" role="group" aria-label="Subject" data-testid="community-subjects">
-        {subjects.items.map(item => {
-          const on = item.key === 'all' ? choice.subject === null : item.key === choice.subject
-          return (
-            <button
-              key={item.key}
-              type="button"
-              className="sx-community-chip"
-              aria-pressed={on}
-              data-testid={`community-subject-${item.key}`}
-              onClick={() => (item.key === 'all' ? choose({ subject: null }) : subjects.onPick(item.key))}
-            >
-              {item.label}
-              <span className="sx-community-chip-count">{item.count}</span>
-            </button>
-          )
-        })}
-      </div>
+          <div className="sx-community-chips" role="group" aria-label="Subject" data-testid="community-subjects">
+            {subjects.items.map(item => {
+              const on = item.key === 'all' ? choice.subject === null : item.key === choice.subject
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className="sx-community-chip"
+                  aria-pressed={on}
+                  data-testid={`community-subject-${item.key}`}
+                  onClick={() => (item.key === 'all' ? choose({ subject: null }) : subjects.onPick(item.key))}
+                >
+                  {item.label}
+                  <span className="sx-community-chip-count">{item.count}</span>
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
 
       <p className="sx-library-heard" role="status">
         {narrowed ? `${found} ${found === 1 ? 'Result' : 'Results'}` : ''}

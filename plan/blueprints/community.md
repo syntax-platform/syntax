@@ -6,7 +6,7 @@ Where a learner finds lessons and bundles to add (DECISIONS N89). It is one brow
 
 ## What the person sees
 
-- **The bar.** A search field that filters as you type (Escape clears it), Made By ("Anyone", or one maker) and Sort (Name, Most Lessons, Fewest Lessons). Sort is kept on the device; the rest lasts as long as the page.
+- **The bar** (left out when there is nothing to look through: failed or empty). A search field that filters as you type (Escape clears it), Made By ("Anyone", or one maker) and Sort (Name, Newest First, Most Lessons, Fewest Lessons). Sort is kept on the device; the rest lasts as long as the page.
 - **The chips.** Everything, then each subject, each with how many things it holds. One chip is on at a time, drawn in ink. On a phone they slide sideways in one row and are 44px tall.
 - **Featured and New.** While nothing is searched or chosen, the page opens on Featured (two wide cards: cover, name, what it is about, its facts) and New (rows that start with the day each arrived). Both are chosen by hand in `communityShelves.ts`; an id there that no longer exists is left out.
 - **The lists.** Bundles as covers, then Lessons to Add and In Your Library as rows: a small cover, the name by its maker, one line on what it is about, its subject and size, and Added when it is in the Library. A row or a bundle opens its sheet, which has one Add button (or Start, once added).
@@ -35,7 +35,7 @@ Where a learner finds lessons and bundles to add (DECISIONS N89). It is one brow
 
 ## Edge cases
 
-- A saved order that is not one of the three: Name.
+- A saved order that is not one of the four: Name.
 - A maker or subject from an old visit that no longer exists: ignored by `arrangeCommunity`.
 - Storage refused: the order holds until the page is left.
 - Adding fails (a full device): a notice says so and `library.community_add_failed` is logged.
@@ -56,14 +56,14 @@ Nothing. The layout follows the public Modrinth and Atsumaru browse pages only i
 
 ## Against the references (read, not copied)
 
-Measured from the live pages in the earlier study (planning folder, `rebuild-2026-12-18/1-home.md` and `2-library.md`), each requirement of the goal's step C and where Syntax stands:
+Both sites were opened again on 2026-12-19, at desk and phone size (Atsumaru's home and Explore; Modrinth's discover, a search, and a project page). That visit added Newest First, since both order by what is recent, and changed New's line to "New on 18 December", because "Added" already means it is in the Library. Each requirement of the goal's step C and where Syntax stands:
 
 | What the goal asks | Atsumaru or Modrinth | Syntax |
 |---|---|---|
 | Search as you type | Modrinth's search field narrows the list on each key | The bar's search, Escape clears, a screen reader hears the count |
-| Filter chips, not a side list | Modrinth filters in a side column; Atsumaru tags as pills | Subject chips with counts, Made By as a menu (the goal forbids the side list) |
-| Sort | Modrinth's sort menu (Relevance, Downloads, Updated) | Name, Most Lessons, Fewest Lessons, kept on the device |
+| Filter chips, not a side list | Modrinth filters in a side column; Atsumaru in a row of menus above the covers | Subject chips with counts, Made By as a menu (the goal forbids the side list) |
+| Sort | Modrinth's Sort By menu (Relevance first); Atsumaru's Popularity with Daily to All Time | Name, Newest First, Most Lessons, Fewest Lessons, kept on the device |
 | Featured and new | Atsumaru's home shelves open on picked and recently added titles | Featured (two wide cards) and New (rows with the day each arrived), only while browsing |
-| Detail view with one Add | Modrinth's project page has one Install key | The lesson sheet has one Add key, then Start once added (tested in `community-states.test.tsx`) |
+| Detail view with one Add | Modrinth's project page has one main key, Download | The lesson sheet has one Add key, then Start once added (tested in `community-states.test.tsx`) |
 | Every state | Both show loading, empty and failed states | Failed (Try Again, logged), empty, nothing matches (Show Everything), offline note; no loading state, because the lessons come with Syntax and are read at once |
 | A proper phone layout | Atsumaru's shelves slide sideways; Modrinth's filters move into a sheet | Chips slide sideways in one row, menus become 44px icons, the Settings line is left out |
