@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ConnectAiButton } from '../canvas/ConnectAiButton'
-import { closeCanvas, useCanvasIntent } from '../canvas/canvasState'
+import { ConnectAiButton } from './ConnectAiButton'
+import { closeCanvas, useCanvasIntent } from './canvasState'
 
 function IntentProbe() {
   const intent = useCanvasIntent()
@@ -29,9 +29,9 @@ describe('the AI button', () => {
   })
 })
 
-import { buildJobs, QUIET_MS, type CourseLog } from '../ai/jobs'
-import { placeWords, stepWords } from '../ai/stepWords'
-import type { WireChange } from '../ai/wire'
+import { buildJobs, QUIET_MS, type CourseLog } from '../../ai/jobs'
+import { placeWords, stepWords } from '../../ai/stepWords'
+import type { WireChange } from '../../ai/wire'
 
 const edit = (version: number, ops: WireChange['ops'], extra: Partial<WireChange> = {}): WireChange => ({
   version, kind: 'edit', undoes: null, actor: { kind: 'ai', id: 'me', runId: 'run-1' }, summary: null, ops, createdAt: 1000 + version, ...extra,

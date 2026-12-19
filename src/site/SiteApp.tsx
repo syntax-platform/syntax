@@ -105,9 +105,9 @@ const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage'
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
-const SchoolPage = lazyPage('School', () => import('./school/SchoolPage').then(mod => mod.SchoolPage))
-const ClassPage = lazyPage('Class', () => import('./school/ClassPage').then(mod => mod.ClassPage))
-const DevAccoladesSheet = lazyPage('Accolades', () => import('./school/AccoladesSheet').then(mod => mod.AccoladesSheet))
+const SchoolPage = lazyPage('School', () => import('./deprecated/school/SchoolPage').then(mod => mod.SchoolPage))
+const ClassPage = lazyPage('Class', () => import('./deprecated/school/ClassPage').then(mod => mod.ClassPage))
+const DevAccoladesSheet = lazyPage('Accolades', () => import('./accolades/AccoladesSheet').then(mod => mod.AccoladesSheet))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage, DevAccoladesSheet] as const
 
 const MemoHomePage = memo(HomePage)

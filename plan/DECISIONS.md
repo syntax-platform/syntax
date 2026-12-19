@@ -1635,3 +1635,9 @@ The owner: since the menu became your profile menu, Settings should be easier to
 
 Rejected: Settings only in the menu (two presses, and the owner asked for one); the gear going to the far right in Settings (it would jump, and read as a second button).
 
+## N108. School and the drawing space are put away in `src/site/deprecated/` (owner, 2026-12-19)
+
+The owner: put the old School and Canvas code in a deprecated folder, to clean up the code's organisation, since neither will be used for a while. `src/site/school/` mixed School with the Accolades, which are live, so the Accolades moved to `src/site/accolades/` and the rest to `src/site/deprecated/school/`. `src/site/canvas/` (the drawing space and Connect an AI, used by nothing else) moved to `src/site/deprecated/canvas/`, with their tests. `src/site/student/` stays: the Library, Community and Welcome read its demo teachers and its store. Live code may import from `deprecated/` only behind a switch that is off; the folder's README says so.
+
+Rejected: deleting them (the owner expects them back); moving `student/` too (live screens would then depend on deprecated code).
+

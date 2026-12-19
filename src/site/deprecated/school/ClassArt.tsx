@@ -1,8 +1,8 @@
-import '../components/courseCover.css'
-import { hasOwnScene } from '../pixelCards/courseSceneMap'
-import { LessonObject } from '../pixelCards/LessonTile'
-import { ClassBannerPattern } from '../student/Glyphs'
-import type { DemoClass } from '../student/demoData'
+import '../../components/courseCover.css'
+import { hasOwnScene } from '../../pixelCards/courseSceneMap'
+import { LessonObject } from '../../pixelCards/LessonTile'
+import { ClassBannerPattern } from '../../student/Glyphs'
+import type { DemoClass } from '../../student/demoData'
 
 /**
  * A class's picture: the pixel object of the first lesson it set that has one drawn, in the class's colour. It stays
