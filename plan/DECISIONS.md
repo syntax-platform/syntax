@@ -1658,11 +1658,11 @@ Also: in a round frame Sema is fitted by its shape's widest point, so a star's p
 
 Rejected: the photo by default (every signed-in person would look different from the demo the owner judges, and Sema is Syntax's face); keeping the initial as a third choice (one more idea for nothing a photo or Sema does not already do).
 
-## N109. Speed work keeps every look and follows one plan (owner, 2026-12-19)
+## N109. Faster loading and calmer pages, with nothing looking different (owner, 2026-12-19)
 
-The owner asked for a site several times faster with "no compromises on visuals". The plan and each kept change are in [blueprints/performance.md](blueprints/performance.md): N41 stays the rule, nothing the person sees changes at rest, and a page's code arrives when it is likely to be needed. First kept: Create's large file loads when its pop-up opens, Home's places use the lazily loaded motion engine, no pixel picture paints faster than the one being looked at, and Profile's orbit stops off screen.
+The owner asked for the site to load and move far more smoothly, above all on a phone, with no compromise on how it looks. Measured on a production build at 390x844 with the CPU slowed 4x and a slow mobile network ([blueprints/performance.md](blueprints/performance.md)): the first screen is mostly bytes; every visit also downloaded Create's 1.8 MB maths engine in its first quiet moment; a page sitting still kept half the slowed main thread busy drawing canvases; and loading had three visible jumps. Changed: only the pages people open next are preloaded, and Create loads as its pop-up opens; the Home board uses the light motion component; a box in a pixel picture is no longer painted under its own nearer layers (every scene's pixels proven unchanged); a pixel picture never takes turns faster than the one being looked at; the Profile orbit stops off screen and while hidden; a visit that starts on Profile, Settings or a lesson fetches that page's file at once, and for Profile and Settings the start-up screen waits for it; the phone's start-up bar has the gear; Profile's first tab and the Library's first covers arrive once instead of twice; type checks are incremental. Extends N41.
 
-Rejected: cutting animations or picture detail to save time (the owner ruled out any loss in how it looks).
+Rejected: lowering Sema's or the pictures' frame rate when several are on screen (changes the tuned motion); loading the sheet and notice libraries on first open (touches every pop-up for 4% of the first download); turning off the build's compressed-size report (a third of a second); `content-visibility` on the Library's covers (guessed heights make the page jump). Left for its own blueprint: shipping each course's outline first and its pages with the lesson (46 KB of the first download, N101).
 
 ## N113. The Library's one tool row, Official Only, and raised keys in every empty state (owner, 2026-12-19)
 
