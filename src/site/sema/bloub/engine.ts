@@ -1,25 +1,17 @@
 import { arcRender, type ArcRender, type DotRender } from './decor'
 import { blendExpression, type BotExpression } from './expressions'
-import { decalageDesYeux } from './eyefit'
-import { blinkScale, eyePoses, liveliness, type HeadGaze } from './face'
+import { liveliness, type HeadGaze } from './face'
 import { clamp, easings, lerp, r2 } from './math'
 import {
   blend,
-  capsulePath,
   closedPath,
   radiusAtAngle,
   toPoints,
   type Point,
   type Silhouette
 } from './shape'
-import { STATE_BY_ID, type Pose, type StateDef, type StateId } from './states'
+import { STATE_BY_ID, type EyeCfg, type Pose, type StateDef, type StateId } from './states'
 import { DEFAULT_TAIL, TAIL_PROFILES, semicolonChoreography, type TailChoreography, type TailProfile } from './semicolon'
-
-export interface RenderedEye {
-  d: string
-  matrix: string
-  alpha: number
-}
 
 export interface BotPose3D {
   yaw: number
@@ -38,7 +30,6 @@ export interface BotFrame {
   /** The anchor points of `bodyPath`, exactly as the string spells them (see `sample`). */
   bodyPoints?: { x: number; y: number }[]
   bodyAlpha: number
-  eyes: RenderedEye[]
   dots: DotRender[]
   /** true = les points passent derriere le corps (particules de l'eclatement) */
   dotsBehind: boolean
@@ -54,9 +45,9 @@ export interface BotFrame {
   /** Live 3D spherical head pose & silhouette transform for deeply integrated 3D accessories */
   pose3d: BotPose3D
   /**
-   * What the face is drawn from (see pixel/faceState.ts): the gaze the head is MEANT to have, without the idle drift
-   * of `liveliness`, the blink lid on its own, how far the state morph has run, and the eyes rebuilt for any gaze and
-   * lid. The idle drift still turns the head and its shading; it never reaches the face.
+   * The controls of the face (pixel/faceLayout.ts draws it): the gaze the head is MEANT to have, without the idle drift
+   * of `liveliness`, the blink lid, how far the state morph has run, and the eyes. The idle drift still turns the head
+   * and its shading; it never reaches the face.
    */
   face: BotFaceSource
   /** First-class semicolon tail morph & state choreography computed by BotEngine */
@@ -76,8 +67,12 @@ export interface BotFaceSource {
   morph: number
   /** The head's centre offset without the idle drift, in ball radii. */
   rest: { x: number; y: number }
-  /** The eyes for this gaze and lid, at this frame's pose, without the idle drift. */
-  eyesAt: (gaze: HeadGaze, lid: number) => RenderedEye[]
+  /** Each eye as its expression or state gives it, in ball radii. */
+  eyes: readonly EyeCfg[]
+  /** Half the angle between the eyes, in degrees. */
+  split: number
+  /** 0..1, how much the face is there: some states have none. */
+  alpha: number
 }
 
 /**
@@ -355,56 +350,6 @@ export class BotEngine {
     return pose
   }
 
-  /**
-   * Decalage des yeux a l'instant `now` pour un etat donne, en unites de rayon de boule.
-   *
-   * Il est LU dans une table et interpole, jamais recalcule : `eyefit.ts` explique
-   * pourquoi cette distinction est tout le correctif. Ici il ne reste qu'a l'interpoler
-   * sur l'axe de la forme, avec exactement la courbe et la duree du morph de silhouette
-   *: c'est la meme cause, donc ce doit etre le meme mouvement.
-   *
-   * On interroge la table sur les BORNES du morph (`shapePrev` et `shape`) et non sur le
-   * profil que rend `shapeAtTime` : celui-la est un tableau neuf alloue a chaque image,
-   * donc sans identite, et il n'existe dans aucune table.
-   */
-  private decalageAtTime(now: number, state: StateId): { x: number; y: number } {
-    /**
-     * Un axe de morph : on lit la table sur ses deux BORNES et on interpole avec sa
-     * courbe. Jamais sur la valeur interpolee: celle-la n'a pas d'identite et n'existe
-     * dans aucune table, et c'est en la lui donnant a manger que les versions
-     * precedentes tremblaient.
-     */
-    const surAxe = (
-      debut: number,
-      duree: number,
-      a: { x: number; y: number },
-      b: { x: number; y: number }
-    ) => {
-      if (a === b) return b
-      const k = (now - debut) / duree
-      if (k >= 1) return b
-      const t = easings.easeOutQuint(clamp(k))
-      return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }
-    }
-
-    // axe de l'expression, pour chacune des deux formes en presence
-    const parForme = (radii: number[] | null) =>
-      surAxe(
-        this.exprAt,
-        BotEngine.SHAPE_MORPH,
-        decalageDesYeux(radii, state, this.exprPrev?.id ?? null),
-        decalageDesYeux(radii, state, this.expr?.id ?? null)
-      )
-
-    // puis axe de la forme
-    return surAxe(
-      this.shapeAt,
-      BotEngine.SHAPE_MORPH,
-      parForme(this.shapePrev),
-      parForme(this.shape)
-    )
-  }
-
   get state(): StateId {
     return this.cur
   }
@@ -504,7 +449,6 @@ export class BotEngine {
     const shape = this.shapeAtTime(now)
     const expr = this.exprAtTime(now)
     let pose = this.posed(def, Math.max(0, now - this.tCur), shape, expr)
-    let decalage = this.decalageAtTime(now, this.cur)
 
     // --- transition -------------------------------------------------------
     const since = now - this.tCur
@@ -521,17 +465,6 @@ export class BotEngine {
       // part alors trente fois trop loin.
       const ratio = easings.easeOutQuint(clamp(since / def.morph))
       pose = blendPose(origine, pose, ratio)
-      // Le decalage des yeux suit la MEME courbe que la silhouette qui le motive. Il vient
-      // de l'etat quitte, que `setState` renseigne toujours en meme temps que l'origine -
-      // le test est la pour le typage, pas pour un cas reel.
-      const quitte = this.prev
-      if (quitte) {
-        const avant = this.decalageAtTime(now, quitte)
-        decalage = {
-          x: lerp(avant.x, decalage.x, ratio),
-          y: lerp(avant.y, decalage.y, ratio)
-        }
-      }
     }
 
     // --- vie au repos -----------------------------------------------------
@@ -552,11 +485,6 @@ export class BotEngine {
       // `levelRoll` permet au portrait centre (`variant="face"`) de remettre les yeux droits.
       roll: lerp(pose.gaze.roll, 0, levelRoll) + life.dRoll
     }
-    if (levelRoll > 0 && look.mix > 0) {
-      const keep = 1 - levelRoll * look.mix
-      decalage = { x: decalage.x * keep, y: decalage.y * keep }
-    }
-
     // clignement declenche par le changement d'etat, en plus du calendrier
     const forced = clamp((now - this.blinkAt) / 0.2)
     const forcedLid = forced < 1 ? Math.abs(forced * 2 - 1) : 1
@@ -583,43 +511,9 @@ export class BotEngine {
     })
 
     // --- yeux -------------------------------------------------------------
-    // Les yeux vivent sur une sphere de rayon 1 ; des que la silhouette n'est
-    // plus un cercle, on les ramene au prorata du rayon reel dans leur
-    // direction, sinon ils debordent et le masque les coupe.
     const bodyRadius = (x: number, y: number) =>
       radiusAtAngle(pose.sil.radii, Math.atan2(y, x) - pose.sil.rot)
 
-    const buildEyes = (g: HeadGaze, lidValue: number, ox: number, oy: number): RenderedEye[] => {
-      const out: RenderedEye[] = []
-      if (pose.eyeAlpha <= 0.01) return out
-      const poses = eyePoses(g, R, pose.split)
-      for (let i = 0; i < 2; i++) {
-        const e = poses[i]!
-        if (e.depth <= 0.02) continue
-        const cfg = pose.eyes[i]!
-        const fit = bodyRadius(e.x, e.y)
-        // Inclinaison propre de l'oeil : on compose le repere tangent avec une
-        // rotation dans le plan de l'oeil (Basis x Rot). C'est ce qui permet des
-        // inclinaisons en miroir entre les deux yeux.
-        const phi = ((cfg.tilt ?? 0) * Math.PI) / 180
-        const cp = Math.cos(phi)
-        const sp = Math.sin(phi)
-        const ax = e.a * cp + e.c * sp
-        const ay = e.b * cp + e.d * sp
-        const cx2 = -e.a * sp + e.c * cp
-        const cy2 = -e.b * sp + e.d * cp
-        // Le clignement s'applique APRES tout ca : c'est un ecrasement vertical
-        // a l'ecran, pas le long de l'axe de la gelule.
-        const k = blinkScale(Math.min(lidValue, cfg.open))
-        out.push({
-          d: capsulePath(cfg.w * R, cfg.h * R),
-          matrix: `matrix(${r2(ax)},${r2(ay * k)},${r2(cx2)},${r2(cy2 * k)},${r2(e.x * fit + (ox + decalage.x) * R)},${r2(e.y * fit + (oy + decalage.y) * R)})`,
-          alpha: pose.eyeAlpha * clamp(e.depth / 0.12)
-        })
-      }
-      return out
-    }
-    const eyes = buildEyes(gaze, lid, offX, offY)
     const intent: HeadGaze = {
       yaw: lerp(pose.gaze.yaw, look.yaw, look.mix) - look.spin,
       pitch: lerp(pose.gaze.pitch, look.pitch, look.mix),
@@ -631,7 +525,9 @@ export class BotEngine {
       lid,
       morph: clamp(since / (def.morph || 1)),
       rest: { x: restX, y: restY },
-      eyesAt: (g, l) => buildEyes(g, l, restX, restY)
+      eyes: pose.eyes,
+      split: pose.split,
+      alpha: pose.eyeAlpha
     }
 
     // --- decor ------------------------------------------------------------
@@ -650,7 +546,6 @@ export class BotEngine {
       bodyPath,
       bodyPoints,
       bodyAlpha: pose.bodyAlpha,
-      eyes,
       dots,
       dotsBehind: pose.dotsBehind,
       // Les etats declarent des arcs en unites de rayon de boule ; le moteur

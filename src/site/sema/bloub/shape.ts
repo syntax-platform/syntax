@@ -291,20 +291,3 @@ export function polyPath(pts: Point[], scale = 1): string {
   }
   return `${d}Z`
 }
-
-/** Capsule (stade) centree sur l'origine : la forme exacte des yeux du bot. */
-export function capsulePath(w: number, h: number): string {
-  const hw = Math.max(w, 0.01) / 2
-  const hh = Math.max(h, 0.01) / 2
-  const r = Math.min(hw, hh)
-  return (
-    `M${r2(-hw)} ${r2(-hh + r)}` +
-    `A${r2(r)} ${r2(r)} 0 0 1 ${r2(-hw + r)} ${r2(-hh)}` +
-    `L${r2(hw - r)} ${r2(-hh)}` +
-    `A${r2(r)} ${r2(r)} 0 0 1 ${r2(hw)} ${r2(-hh + r)}` +
-    `L${r2(hw)} ${r2(hh - r)}` +
-    `A${r2(r)} ${r2(r)} 0 0 1 ${r2(hw - r)} ${r2(hh)}` +
-    `L${r2(-hw + r)} ${r2(hh)}` +
-    `A${r2(r)} ${r2(r)} 0 0 1 ${r2(-hw)} ${r2(hh - r)}Z`
-  )
-}

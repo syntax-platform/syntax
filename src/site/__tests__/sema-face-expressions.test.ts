@@ -2,7 +2,7 @@
 // (owner, 2026-12-08: "an eye turns into something like a small S, without an outline, broken. Mouth issues too").
 import { describe, expect, it } from 'vitest'
 import { SEMA_EXPRESSIONS } from '../sema/bloub'
-import { eyeSprite, lashCells, mouthBlock, mouthLine } from '../sema/pixel/renderer'
+import { closedMouth, eyeSprite, lashSprite, openMouth } from '../sema/pixel/faceSprites'
 import { faceFaults, faceShapeFault, runScene, SITE_SIZES, keep } from './sema-face-check'
 
 const ids = SEMA_EXPRESSIONS.map(e => e.id)
@@ -14,24 +14,28 @@ describe('the checker', () => {
     expect(faceShapeFault(z, grid(z), '#000')).not.toBeNull()
     const s: [number, number][] = [[2, 3], [3, 2], [4, 2], [5, 3], [6, 4], [7, 4], [8, 3]]
     expect(faceShapeFault(s, grid(s), '#000', 'mouth')).not.toBeNull()
-    const block = eyeSprite(4, 5).cells.map(([x, y]) => [x + 2, y + 2] as [number, number])
+    const block = eyeSprite(4, 5).map(([x, y]) => [x + 2, y + 2] as [number, number])
     const g = grid(block)
     g.cells[2 * 20 + 3] = '#fff'
     expect(faceShapeFault(block, g, '#000')).toMatch(/outline/)
   })
   it('passes the shapes the renderer draws', () => {
-    for (let w = 2; w <= 9; w++) for (let h = 2; h <= 11; h++) for (const tilt of [-.6, -.3, 0, .3, .6]) {
-      const c = eyeSprite(w, h, tilt).cells.map(([x, y]) => [x + 2, y + 2] as [number, number])
-      expect(faceShapeFault(c, grid(c), '#000'), `${w}x${h} tilt ${tilt}`).toBeNull()
+    for (let w = 3; w <= 9; w++) for (let h = 3; h <= 11; h++) for (const slope of [-.5, -.3, 0, .3, .5]) for (let shut = 0; shut <= h - 3; shut++) {
+      const c = eyeSprite(w, h, slope, shut).map(([x, y]) => [x + 2, y + 2] as [number, number])
+      expect(faceShapeFault(c, grid(c), '#000'), `${w}x${h} slope ${slope} shut ${shut}`).toBeNull()
     }
-    for (const half of [1.2, 2, 2.6, 3.4, 4.6]) for (const happy of [true, false]) {
-      const c = lashCells(9.3, 8.6, half, happy)
-      expect(faceShapeFault(c, grid(c), '#000'), `lash ${half} ${happy}`).toBeNull()
+    for (let w = 3; w <= 10; w++) for (const on of [true, false]) {
+      const lash = lashSprite(w, on).map(([x, y]) => [x + 2, y + 2] as [number, number])
+      expect(faceShapeFault(lash, grid(lash), '#000'), `lash ${w} ${on}`).toBeNull()
+      for (const rise of w >= 8 ? [-2, -1, 0, 1, 2] : [-1, 0, 1]) {
+        const line = closedMouth(w, rise, on && !rise).map(([x, y]) => [x + 2, y + 4] as [number, number])
+        expect(faceShapeFault(line, grid(line), '#000', 'mouth'), `mouth ${w} ${rise} ${on}`).toBeNull()
+      }
     }
-    const smile = Array.from({ length: 9 }, (_, i) => ({ x: 4 + i, y: 8 + .08 * (i - 4) ** 2 + .1 * i }))
-    expect(faceShapeFault(mouthLine(smile), grid(mouthLine(smile)), '#000', 'mouth')).toBeNull()
-    const open = mouthBlock(smile, smile.map(p => ({ x: p.x, y: p.y + 2.6 - .1 * Math.abs(p.x - 8) })))
-    expect(faceShapeFault(open, grid(open), '#000', 'mouth')).toBeNull()
+    for (let w = 3; w <= 12; w++) for (let h = 3; h <= 9; h++) for (const smiling of [true, false]) {
+      const open = openMouth(w, h, smiling).map(([x, y]) => [x + 2, y + 2] as [number, number])
+      expect(faceShapeFault(open, grid(open), '#000', 'mouth'), `open mouth ${w}x${h} ${smiling}`).toBeNull()
+    }
   })
 })
 

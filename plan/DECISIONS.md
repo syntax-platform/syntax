@@ -1695,3 +1695,12 @@ Rejected: a learner-chosen skin colour (Settings never offered one, and it is a 
 Extends N113. The check stood after a lesson's name and took the name's room, so names were cut on Home, Profile and Community. It now leads the quiet line under the name, everywhere a lesson or a bundle is drawn, and a lesson with the check no longer also says "by Syntax". Only what Syntax made has it: a bundle by anybody else never does. In Settings, Open Community moved from a row of its own into the search's row. On a phone a raised key among round buttons is round. Add Tools or Files has one way back on a phone, the bar's arrow, and it leads to Your Courses. The line "Auto follows your device" is gone.
 
 Rejected: a smaller check after the name (it still pushes a long name to a third line); dropping the check on small tiles (the owner asked for it on the official ones).
+
+## N118. Sema's face is one layout at every size (owner, 2026-12-19)
+
+Extends N112. The owner found Sema's small eyes empty: a small Sema had so few pixels that each eye was a dark bar. Sema's face is now one fixed layout of eyes, mouth and cheeks in whole pixels, placed whole on the head and never cut, about 24 art pixels across at every size. Moods keep the same round shining eye and act with the lids. At most one shine per eye, inside the dark, in both eyes or neither. Cheeks are a whole pair or none, and the body around a mouth is kept at its mid tone so the mouth reads on every head. [design/sema.md](design/sema.md) and [blueprints/sema-face.md](blueprints/sema-face.md) have the detail.
+
+This replaces the chunky small Sema the owner preferred earlier, which had no room for a shine. A small Sema costs a little more to draw (0.59 ms a frame at 24 px, against 0.15 ms), still well under a millisecond; accepted, as the eyes are what the owner asked for.
+
+Rejected: placing each part by the 3D gaze and patching afterwards (each patch failed on some head); a hand-drawn face for each mood and size (hundreds of drawings, and nothing moves between them).
+

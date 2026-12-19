@@ -12,7 +12,6 @@ import { ALL_SHAPES, keep, probeRenderer, SEMA_SWEEP_FULL, viewFor, type Cell } 
 import type { LitRenderer } from '../sema/pixel/renderer'
 
 const STILL = .72 / 60, SETTLE = 30
-const nums = (s: string) => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number)
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 /** The biggest piece of an eye whose pixels touch, at a side or a corner. */
@@ -67,7 +66,7 @@ function pullAndRelease(size: number, variant: 'full' | 'face', shape: string, m
     }
     const extras: Extras = { skin: 'blueberry', face: null, lid: 0, flick: 0, grab: { x: 0, y: 0 }, dark: false, faceOnly: face }
     renderer.draw(rig, extras, view)
-    const p = rig.f.pose3d, now = { yaw: p.yaw, pitch: p.pitch, roll: p.roll, open: rig.f.eyes.map(e => { const n = nums(e.matrix); return Math.hypot(n[1]!, n[3]!) }) }
+    const p = rig.f.pose3d, now = { yaw: p.yaw, pitch: p.pitch, roll: p.roll, open: [rig.f.face.lid] }
     const moving = !last || Math.abs(now.yaw - last.yaw) >= STILL || Math.abs(now.pitch - last.pitch) >= STILL || Math.abs(now.roll - last.roll) >= STILL
       || now.open.some((o, n) => Math.abs(o - (last!.open[n] ?? 0)) >= .004)
     quiet = moving ? 0 : quiet + 1
