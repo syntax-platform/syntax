@@ -12,7 +12,7 @@ What a blueprint must state, where the file goes, who reviews it, and what happe
 ## Before writing
 
 1. Read `plan/VISION.md` and the decisions in `plan/DECISIONS.md` that touch this part.
-2. Read the layout and naming rules in `plan/design/`, once they are written there (milestone 4 of `plan/ROADMAP.md`).
+2. Read "Where code lives" in `AGENTS.md`, and the folder the part will live in.
 3. If the original app does the same job, read how it behaves there. That behaviour is the specification, and it may not get worse. The lesson page is the exception, apart from its graph: it is rebuilt to a higher bar (`plan/DECISIONS.md` N36, item 5).
 4. Look for a proven library that already does this well. Check its current version, licence and health today.
 5. If the part saves anything, read "Where data lives" in `AGENTS.md`: a browser key goes in `src/site/core/storage/saved.ts`, and a request to the course server is an action in `packages/course/src/actions.ts`.
