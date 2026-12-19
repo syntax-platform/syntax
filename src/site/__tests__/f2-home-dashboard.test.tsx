@@ -262,7 +262,7 @@ describe('Home is the one page shape', () => {
     expect(page.querySelector('.sx-home-board')).toBeTruthy()
     expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-lead-verb'))).toBe(true)
     expect(page.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-    expect(screen.getAllByTestId('home-lesson-steps')).toHaveLength(1)
+    expect(within(screen.getByTestId('home-lead')).getAllByTestId('home-lesson-steps')).toHaveLength(1)
   })
 
   it('leaves Sema out when Sema is off', () => {

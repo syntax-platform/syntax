@@ -1620,3 +1620,12 @@ Rejected: keeping both buttons (two round buttons side by side that each open pa
 The owner: opening Profile from the phone menu must be prominent, and Create a little less so. The sheet now starts with a large card for you (a 60px picture, your name, your progress, and a round arrow) that opens Profile. Then the four place tiles, then one list that starts with Create, as an ordinary row with the three AIs small at its end, followed by Settings and the rest. Your preferences and Leave the Demo come last. Replaces the raised Create key of 2026-12-13 (`plan/blueprints/web-s1-frame.md`, "Create on a phone"). See N104.
 
 Rejected: keeping the raised Create key under the card (two raised things at the top compete); Create as a fifth tile (the tiles are places to go, Create is something you do).
+
+## N106. A course has one picture, its pixel picture, everywhere (owner, 2026-12-19)
+
+The owner: Home showed courses with the old pictures while the Library had the pixel ones, which means two systems where there should be one. There were three: the pixel scenes (`pixelCards/`), three.js renders saved as files (`course/pictures.tsx`, `public/course-art/`), and drawn line icons inside `CourseCover`. Now there is one. Every place draws a course from `sceneForLesson` and `PixelSceneCanvas`, in three forms: `LessonTile` (the raised key: the Library, Community, and Home's Your Lessons), `LessonPicture` (the picture in its window: details, the course page's cover), and `LessonObject` (the object on nothing: Home's lead and first step, a class). `CourseCover` keeps its job, a flat picture with a tick and progress for rows and small places (Search, Settings, Due, Welcome), and now draws the same pixel picture. The renders, their files and the drawn icons are deleted. The course card at the end of a course shows the picture tall.
+
+Home's Your Lessons are raised keys like the Library's, so the lead is no longer the only raised thing on Home; it is still the largest. Pictures on Home stand still, as the lead's object did (2026-12-13).
+
+Rejected: keeping the renders for the larger places (two looks for one course); giving each place its own small picture component (the reason there were three systems).
+

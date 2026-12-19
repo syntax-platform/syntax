@@ -59,40 +59,17 @@
   place-items: center;
   border-radius: 22px 22px 0 0;
 }
-.sx-cp-cover-art,
-.sx-cp-cover-render {
-  overflow: hidden;
-  border-radius: inherit;
-}
-.sx-cp-cover-art {
-  width: 100%;
-  height: 100%;
-}
-/* The Library's cover, drawn bare: its picture on the panel's own ground, no card around it. */
-.sx-cp-cover-art .sx-lib-cover {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
-}
-.sx-cp-cover-art .sx-lib-cover-art {
-  width: auto;
-  height: 100%;
-  margin: 0 auto;
-}
-.sx-cp-cover-render {
+/* The course's pixel picture, the same one its Library key shows, filling the cover. */
+.sx-cp-cover > .sx-cp-picture {
   position: absolute;
   inset: 0;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: inherit;
+  box-shadow: none;
 }
-.sx-cp-cover-render .sx-art {
-  width: 100%;
-  height: 100%;
+.sx-cp-picture > .sx-pixels {
   object-fit: cover;
-}
-.sx-cp-cover-art .sx-lib-done-badge {
-  display: none;
 }
 .sx-cp-more-spot {
   position: absolute;
@@ -282,10 +259,6 @@
   .is-head .sx-cp-facts {
     margin-top: 8px;
   }
-  .is-short-head .sx-cp-cover-render .sx-art,
-  .is-head .sx-cp-cover-render .sx-art {
-    object-fit: contain;
-  }
 }
 
 @media (max-width: 991px) {
@@ -320,13 +293,11 @@
     height: var(--cover-size);
     border-radius: 18px;
   }
-  .sx-cp-cover-render {
+  /* The cover stays out of the way of the dots here, so its picture fills it without being placed. */
+  .sx-cp-cover > .sx-cp-picture {
     position: static;
     width: 100%;
     height: 100%;
-  }
-  .sx-cp-cover-render .sx-art {
-    object-fit: contain;
   }
   .sx-cp-body {
     display: contents;

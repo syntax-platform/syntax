@@ -8,7 +8,7 @@ import {
 import './lessonShelf.css'
 
 export function LessonShelf(props: LessonsProps) {
-  const { courseId, courseName, reading, primary, hrefOf, onOpen, onCard } = props
+  const { course, reading, primary, hrefOf, onOpen, onCard } = props
   const earned = reading.standing === 'finished'
   const row = useRef<HTMLDivElement>(null)
   const current = useRef<HTMLDivElement>(null)
@@ -17,7 +17,7 @@ export function LessonShelf(props: LessonsProps) {
     const shelf = row.current
     const card = current.current
     if (shelf && card) shelf.scrollLeft = card.offsetLeft + card.offsetWidth / 2 - shelf.clientWidth / 2
-  }, [courseId, reading.next?.lessonId, earned])
+  }, [course.id, reading.next?.lessonId, earned])
 
   function slide(direction: number) {
     const shelf = row.current
@@ -31,7 +31,7 @@ export function LessonShelf(props: LessonsProps) {
 
   const prize = (
     <CardStop className={earned ? 'sx-cp-shelf-prize' : 'sx-cp-shelf-card sx-cp-shelf-prize'} reading={reading} onCard={onCard}>
-      <span data-face><CourseCardFace courseId={courseId} courseName={courseName} earned={earned} /></span>
+      <span data-face><CourseCardFace course={course} earned={earned} /></span>
       <span className="sx-cp-shelf-body">
         <small>At the End</small>
         <strong data-name>Your Course Card</strong>

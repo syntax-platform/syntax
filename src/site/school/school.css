@@ -8,7 +8,7 @@
   color: var(--sx-cov-ln);
 }
 
-.sx-class-art > :is(img, svg) {
+.sx-class-art > :is(canvas, svg) {
   display: block;
   width: 100%;
   height: 100%;

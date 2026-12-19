@@ -25,6 +25,19 @@ export function LessonPicture({ lesson, size = 'small', className }: {
 }
 
 /**
+ * A lesson's pixel object on its own, with nothing behind it, to stand on a ground drawn around it: Home's lead and
+ * first step, a class's picture. It stands still: on Home's lead it moves with the card, never by itself (owner,
+ * 2026-12-13).
+ */
+export function LessonObject({ lesson, className }: {
+  lesson: Pick<CourseCoverCourse, 'id' | 'hue' | 'art'>
+  className?: string
+}) {
+  const dark = useShownTheme() === 'dark'
+  return <PixelSceneCanvas scene={sceneForLesson(lesson.id, lesson.art)} hue={lesson.hue} dark={dark} still bare className={className} />
+}
+
+/**
  * A lesson as a raised key in its own colour, on Next Up's pattern: its pixel picture in a window, its name and how far
  * along on the floor under it. The whole key is what you press: nothing inside it is a second button. Under the pointer
  * the key lifts, its picture comes forward and plays, and the floor rises to show what comes next. The Library and

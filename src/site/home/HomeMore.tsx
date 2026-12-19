@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react'
-import { CourseCard } from '../ui/card'
+import { LessonTile } from '../pixelCards/LessonTile'
 import { Island } from '../ui/island'
 import { isCourseInProgress, type HomeCourseItem } from './homeData'
+import { lessonPath } from './useOpenLesson'
 
 /** How many covers the row holds on a desk. Fewer lessons leave room for Add a Course at the end. */
 const ROW = 5
@@ -38,9 +39,11 @@ export function HomeMore({ courses, onOpen, onNavigate }: {
       <ul className="sx-home-more-row" role="list">
         {shown.map(course => (
           <li key={course.id}>
-            <CourseCard
-              course={course}
-              meta={where(course)}
+            <LessonTile
+              lesson={course}
+              href={`#${lessonPath(course)}`}
+              line={where(course)}
+              progress
               testId={`home-more-${course.id}`}
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

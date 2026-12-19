@@ -38,7 +38,7 @@ function lessonHeading(lesson: LessonReading) {
 
 /** The Map (plan/design/in-course.md 3.2). The words can wrap, so the line follows the laid-out stops. */
 export function LessonMap(props: LessonsProps) {
-  const { reading, primary, hrefOf, onOpen, onCard, courseId, courseName } = props
+  const { reading, primary, hrefOf, onOpen, onCard, course } = props
   const current = reading.lessons.find(lesson => lesson.standing === 'current')
   const section = useRef<HTMLElement>(null)
   const mask = useId()
@@ -118,7 +118,7 @@ export function LessonMap(props: LessonsProps) {
         <li>
           <CardStop reading={reading} onCard={onCard} className="sx-cp-stop">
             <span data-face>
-              <CourseCardFace courseId={courseId} courseName={courseName} earned={reading.standing === 'finished'} />
+              <CourseCardFace course={course} earned={reading.standing === 'finished'} />
             </span>
             <span className="sx-cp-stop-words">
               <small>At the End</small>
@@ -131,7 +131,7 @@ export function LessonMap(props: LessonsProps) {
       {primary && (
         <div className="sx-cp-dock" data-testid="course-dock">
           <span className="sx-cp-dock-picture">
-            {current ? <LessonFace lesson={current} /> : <CourseCardFace courseId={courseId} courseName={courseName} earned />}
+            {current ? <LessonFace lesson={current} /> : <CourseCardFace course={course} earned />}
           </span>
           <div>
             <small>{current ? lessonHeading(current) : 'Course Finished'}</small>

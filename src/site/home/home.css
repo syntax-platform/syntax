@@ -695,9 +695,8 @@
   place-items: center;
 }
 
-.sx-home-way-object {
-  width: auto;
-  max-width: 100%;
+.sx-home-way-object.sx-pixels {
+  width: 100%;
   height: 120px;
   object-fit: contain;
 }
@@ -728,7 +727,7 @@
   }
 
   .sx-home-way-picture,
-  .sx-home-way-object {
+  .sx-home-way-object.sx-pixels {
     height: 96px;
   }
 
@@ -866,24 +865,38 @@
   min-height: 0;
 }
 
-/* A cover takes the height the window leaves it, never more, and its caption keeps its own. */
-.sx-home-more-row .sx-card {
-  display: grid;
+/* The Library's lesson keys. Each takes the height the board leaves it: the picture gives way, never the words. */
+.sx-home-more-row .sx-lesson-tile {
   flex: 1;
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-height: 0;
+  min-width: 0;
 }
 
-.sx-home-more-row .sx-card-title {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.sx-home-more-row > li:has(> .sx-lesson-tile) {
+  container-type: inline-size;
 }
 
-.sx-home-more-row .sx-lib-cover {
-  height: 100%;
-  min-height: 64px;
+.sx-home-more-row .sx-lesson-tile-window {
+  flex: 1 1 auto;
+  min-height: 56px;
+  max-height: calc((100cqw - 12px) * 3 / 4);
   aspect-ratio: auto;
+}
+
+.sx-home-more-row .sx-lesson-tile-words {
+  flex: none;
+}
+
+/* The picture keeps its shape in a window of any shape: it fills it and the edges give way. */
+.sx-home-more-row .sx-lesson-tile-scene > .sx-pixels {
+  object-fit: cover;
+}
+
+/* On a desk the board fits the window, so a name keeps to one line. A phone's row scrolls and has room for two. */
+@media (min-width: 640px) {
+  .sx-home-more-row .sx-lesson-tile-name :is(.sx-press-name-words, .sx-press-name-copy) {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
 }
 
 .sx-home-more-add {

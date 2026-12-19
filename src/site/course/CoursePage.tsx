@@ -205,7 +205,6 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
       data-standing={reading.standing}
     >
       <CourseAbout
-        courseId={course.id}
         name={course.name}
         description={course.quietLine.trim()}
         cover={cover}
@@ -223,8 +222,7 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
       />
       {showLessons && (
         <Lessons
-          courseId={course.id}
-          courseName={course.name}
+          course={cover}
           reading={reading}
           primary={buttonInPanel ? null : primary}
           hrefOf={id => `#${lessonPath(course.id, id)}`}

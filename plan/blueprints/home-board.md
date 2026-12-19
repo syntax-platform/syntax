@@ -9,9 +9,9 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 ## What the person sees
 
 - **Welcome.** Sema, "Welcome Back, Ada" at the site's display size, one quiet line. It is the right size from the start and does not move (the owner: it "takes too long to get smaller").
-- **The lead.** The whole card is one link to the next lesson. There is no button. Its course's colour fills it: a wall lit behind the course's object, the course's pattern faint on the right only, a floor below. Top left: the verb ("Continue", "Start", "Try Again") and the course's name. Under it the lesson's name, large. At the bottom, the progress, now the second loudest thing: "Lesson 3 of 4" and one step for each lesson, 12px tall. The card is a `PressFace` that leans (`feel="lean"`, [press-face.md](press-face.md)): under the mouse it goes in a little toward the pointer, held down it sinks and tips toward the finger, and its title, a `PressName`, is underlined and caught by the glint. The object moves with the card, never by itself, and nothing glows (owner, 2026-12-13). A course without an object shows its Library cover instead.
+- **The lead.** The whole card is one link to the next lesson. There is no button. Its course's colour fills it: a wall lit behind the course's object, the course's pattern faint on the right only, a floor below. Top left: the verb ("Continue", "Start", "Try Again") and the course's name. Under it the lesson's name, large. At the bottom, the progress, now the second loudest thing: "Lesson 3 of 4" and one step for each lesson, 12px tall. The card is a `PressFace` that leans (`feel="lean"`, [press-face.md](press-face.md)): under the mouse it goes in a little toward the pointer, held down it sinks and tips toward the finger, and its title, a `PressName`, is underlined and caught by the glint. The object moves with the card, never by itself, and nothing glows (owner, 2026-12-13). The object is the course's pixel picture standing on nothing (`LessonObject`), the same picture its Library key shows, still.
 - **Your Progress.** The Profile's own ring (`ProgressDonut`), lessons finished by subject, with its even gaps, hover, focus and pinned readouts. Pressing the middle of the ring shows every lesson in the Library: each subject's finished part, then the part still to do, pale. Pressing again goes back. The legend then reads "3/12". On the desktop Board each subject is one line, its name and its number, so the six a person can have at most stand beside the ring; the word "lessons" is left out there, because the card and the ring already say it. A screen reader still hears it. A "Profile" pill button opens Profile.
-- **Your Lessons** (N88). Along the bottom, up to five of the learner's lessons as the Library's covers, with "Lesson 3 of 4" or "4 Lessons", and See All to the Library. With fewer than five, the row ends in an Add a Lesson tile; with none, the tile is followed by four empty places that fade, and a line says lessons will wait there. Both lead to Community in Settings (N89). On a phone the row slides sideways.
+- **Your Lessons** (N88). Along the bottom, up to five of the learner's lessons as the Library's raised pixel keys (`LessonTile`, N106), each with its steps, with "Lesson 3 of 4" or "4 Lessons", and See All to the Library. With fewer than five, the row ends in an Add a Lesson tile; with none, the tile is followed by four empty places that fade, and a line says lessons will wait there. Both lead to Community in Settings (N89). On a phone the row slides sideways.
 - **A new account** (N88). The same Board: the lead says Start Here and opens the first lesson to add, Your Progress is an empty ring that fills in, and Your Lessons is the empty card above. Nothing else is suggested.
 - **Edit Home** (N88, N95). A pencil on the greeting, or Edit Home in the menu. Every card gets an outline and can be picked up anywhere on it, by mouse, finger or keyboard (Space, the arrows, Space). It lifts off the Board; its place is dashed, and the others move out of the way while it is held. Escape puts it back. Between the cards are three lines to pull (`HomeLineHandle.tsx`): the column's width, the bottom row's height, and the split of the two small cards; the arrow keys move them, Enter or a double press puts one back. Welcome and Your Progress have a Minus to put them away, and the bar has Show for each, Reset and Done. On a phone that bar takes the tab bar's place and there are no lines. The layout and sizes are kept in `syntax.home.layout.v1`; what cannot be read starts from the default, and what cannot be saved is logged (`home.layout_not_kept`).
 - **Sizes.** A size is a share of the Board, held inside `LINE_LIMITS`, and the cards' least sizes are in `home.css` (`--home-column-least`, `--home-welcome-least`, `--home-progress-least`). The bottom row gives way first in a low window. Each card shapes itself to its own place with container queries: the ring stands over its subjects in a tall card, the Profile button is its arrow in a narrow one, Your Lessons shows three covers beside the column, and the greeting and Sema grow when they are given more than their words need (`welcomeFills`).
@@ -26,7 +26,7 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 | `src/site/home/homeLayout.ts` (N88) | The saved layout, `readLayout`, `gridOf`, `linesOf`, `welcomeFills`, `sequenceOf`, `swap`, `swapOnPhone` and `useHomeLayout`. |
 | `src/site/home/HomeBoard.tsx` (N88) | The Board grid and Edit Home: dnd-kit's `DndContext`, one droppable and draggable place per card, the edit bar. |
 | `src/site/home/HomeWelcome.tsx`, `HomeLineHandle.tsx`, `homeEditing.ts` (N95) | The greeting, which grows with its card; a line that can be pulled; whether Home is being edited, so the menu can start it. |
-| `src/site/home/HomeMore.tsx` (N88) | Your Lessons: the covers, the Add a Lesson tile and the empty card. |
+| `src/site/home/HomeMore.tsx` (N88) | Your Lessons: the Library's lesson keys, the Add a Lesson tile and the empty card. |
 | `src/site/home/HomeProgress.tsx` (new) | The Your Progress tile: heading, one line, the Profile button, and `ProgressDonut` with `everything`. |
 | `src/site/home/HomeDecor.tsx` | `courseColorVars(hue)`, `CourseGround({ courseId })`, and `LessonSteps`, which now takes its colour from the tile around it. |
 | `src/site/home/HomePage.tsx` and `home.css`, for the press | The lead, the course cards and Add a Course are `PressFace` links; `home.css` gives them only their colours (`--press-face`, `--press-side`, `--press-lit`, `--press-name-*`), size and insides. A loading card is `sx-home-up-waiting`, a plain place with no press. |
@@ -36,8 +36,7 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 | `src/site/components/progressDonut.css` | Pale "still to do" segments and the middle button. The unused stats grid styles are deleted. |
 | `src/site/courses/stats.ts` | `subjects: SubjectProgress[]` on `LearningStatsSummary`. |
 | `src/site/course/coursePattern.ts` (new) | Each course's pattern, worked out from its subject, as a CSS image. |
-| `src/site/course/pictures.tsx` | `CourseObject` and `hasCourseObject`: each course's object, cropped close. |
-| `public/course-art/object-<course>.webp` (8 new) | The objects, see-through. Our own three.js renders, made for the Home mockups. |
+| `src/site/pixelCards/LessonTile.tsx` | `LessonObject`: a course's pixel picture with nothing behind it (N106). The three.js renders that were here are deleted. |
 | `courses/sample-charts-that-tell-truth.syntax` | Its colour goes from rose to plum, so Charts and Counting no longer share one colour. |
 
 ## Exports
@@ -46,7 +45,7 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 - `ProgressDonut` gains `everything?: readonly SubjectProgress[]`. Without it, the ring is exactly what Profile has today.
 - `interface SubjectProgress { id; label; done; total; color: ThemeColorPair }`.
 - `courseColorVars(hue: CourseCoverHue): CSSProperties` sets `--course-l` and `--course-d`, the course page's names.
-- `CourseGround({ courseId })`, `CourseObject({ courseId, className? })`, `hasCourseObject(courseId)`, `coursePatternUrl(courseId): string | null`.
+- `CourseGround({ courseId })`, `LessonObject({ lesson, className? })`, `coursePatternUrl(courseId): string | null`.
 - `LessonSteps({ total, done, animate? })`. The `hue` prop is gone.
 
 ## Key lines
@@ -59,7 +58,7 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 ## Edge cases
 
 - A notice strip under the bar, or an island an extension adds, makes Home scroll by its own height.
-- No object for a course (any course but Syntax's eight): the Library cover, as before.
+- A course with no picture drawn for it: the one its cover's kind stands for, or the building blocks (`sceneForLesson`).
 - No pattern: a plain ground.
 - Offline course: the card is dimmed and does nothing. "Needs a connection" replaces the course name.
 - A course that did not load: "Try Again" as the verb, "Your progress in it is safe." as the line, no steps.

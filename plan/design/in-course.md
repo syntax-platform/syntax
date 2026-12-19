@@ -419,7 +419,7 @@ Needs `feat/lesson-core` and its website half on `next`, with the gaps of sectio
 | Reload in the middle of a typed answer | the same page, the same typing | |
 
 ### PR 3. The course page
-**Files:** new `src/site/course/{CoursePage.tsx,CourseAbout.tsx,LessonMap.tsx,LessonBoard.tsx,LessonShelf.tsx,NextLesson.tsx,pictures.ts,coursePage.css}`, the "Course Page Layout" row in Settings, and the renders under `public/course-art/``; `components/courseColors.ts` (the page's hue set). **Delete:** `course/LevelPath.tsx`, `course/coursePath.css`, `pages/courseRemake.css`, and the rings, dock and levels in `CourseRemakePage.tsx` (what remains is the route's small wrapper).
+**Files:** new `src/site/course/{CoursePage.tsx,CourseAbout.tsx,LessonMap.tsx,LessonBoard.tsx,LessonShelf.tsx,NextLesson.tsx,coursePage.css}` and the "Course Page Layout" row in Settings. The cover and the course card show the course's pixel picture (N106); `components/courseColors.ts` (the page's hue set). **Delete:** `course/LevelPath.tsx`, `course/coursePath.css`, `pages/courseRemake.css`, and the rings, dock and levels in `CourseRemakePage.tsx` (what remains is the route's small wrapper).
 
 | Check | Plan | Measured |
 |---|---|---|
