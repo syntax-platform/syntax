@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { m, useReducedMotion } from 'framer-motion'
 import {
   DndContext,
   DragOverlay,
@@ -73,7 +73,7 @@ function Place({ card, index, editing, held, onHide, children }: {
   const drop = useDroppable({ id: card, disabled: !editing })
 
   return (
-    <motion.div
+    <m.div
       ref={drop.setNodeRef}
       // The glide to a new place is a layout animation: a transform, so nothing is laid out again while it runs.
       // Only while editing: Home waits hidden behind other pages, and a card measured there would glide in from nowhere.
@@ -113,7 +113,7 @@ function Place({ card, index, editing, held, onHide, children }: {
           </>
         )}
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 
