@@ -29,6 +29,10 @@ One data layer. Every piece of saved information has one home and one typed way 
 | 4. One client for the server on the website | b0d6c976 | Nothing on screen |
 | 5. The starter course is a course file | 2b1a4ae9 | Nothing on screen |
 | 6. Agent files, hosting research | this commit | [HOSTING.md](HOSTING.md): Railway plus Neon, about $5 a month now (the owner ruled out Fly.io) |
+| 7. Second pass (N116): small answers for an AI, `read_kind` | a02487f4 | Nothing on screen |
+| 8. One home for "last opened", one diary reader | 49e7af72 | Nothing on screen. "Finished" stays in two places on purpose: which lessons, and which days ([data-second-pass.md](../blueprints/data-second-pass.md)) |
+| 9. Course files read only by the course core; unused code gone | 7f799996 | A file in the original's extension format is refused with what to fix, instead of becoming a course of empty lessons |
+| 10. Syntax's own course is one record | 622bdc7a | Added from Community, onboarding or Home, Syntax's course now gets fixes and shows as Syntax's in Accolades, as it already did when added from its own page |
 
 ## Waiting
 
@@ -37,19 +41,21 @@ One data layer. Every piece of saved information has one home and one typed way 
 | An independent council of five on the revised plan | Gemini Neon's quota (the council in COUNCIL.md was written by the lead alone) |
 | Hosting the server (Railway and Neon) | The owner opening the accounts |
 | Progress on the course server instead of Clerk's 8 KB field | The server being hosted |
-| One "last opened" and one "finished" (MAP.md) | The orchestrator's Home and Profile screens settling |
 | The MCP itself, `/mcp` on the server | The owner's word that the website is right; the MCP planner's plan |
 
 ## What the MCP planner needs, and where it is
 
-- **The tools:** `ACTIONS` in `packages/course/src/actions.ts` (`@syntax-platform/course/actions`): `list_courses`, `read_course`, `read_outline`, `read_lesson`, `list_kinds`, `check_course`, `create_course`, `edit_course`, `undo`, `redo`, `undo_run`. Each has `does` (the tool's description), `gate`, `input` and `answer` (zod).
+- **The tools:** `ACTIONS` in `packages/course/src/actions.ts` (`@syntax-platform/course/actions`): `list_courses`, `read_course`, `read_outline`, `read_lesson`, `list_kinds`, `read_kind`, `check_course`, `create_course`, `edit_course`, `undo`, `redo`, `undo_run`. Each has `does` (the tool's description), `gate`, `input` and `answer` (zod).
 - **The schemas an AI sees:** `inputJsonSchema(name, kinds)` puts the real list of edits and the real course schema in place of the loose shapes the door checks.
 - **The one call:** `runAction(db, caller, actor, name, input)` in `server/src/door.ts`. An MCP tool is one line: build the actor from the connection (as the `/api/*` middleware in `app.ts` does), call `runAction`, return `answer` or the refusal.
+- **Answers kept small (N116):** `list_kinds` is a line per kind and edit; `read_kind` gives one kind whole; a change answers `{ version, change }`, not the course.
+- **The plan:** [MCP.md](MCP.md), one page.
 - **Errors:** every refusal is `{ code, error, problems? }`; `code` is one of `ERROR_CODES`. `stale_version` means read again and resend; `refused` comes with the course core's problems, each with where and what to write.
 
 ## Decisions
 
 - N101: one data layer, ready for the MCP ([../DECISIONS.md](../DECISIONS.md)).
+- N116: the second pass: dead shapes gone, small answers for an AI ([../blueprints/data-second-pass.md](../blueprints/data-second-pass.md)).
 
 ## Open questions for the owner
 
