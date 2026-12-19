@@ -53,7 +53,10 @@
    layer of its own, so a pill on its way passes under every word in the row. */
 .sx-tab-pill {
   --plate-bg: var(--sx-pill-bg);
-  --plate-shadow: var(--sx-shadow-pill);
+  /* The thin outline is a border, not a spread shadow: Safari on iOS 18 and older draws a spread shadow on a
+     clipped end as a square block beside the pill. */
+  --plate-line: 1px solid var(--sx-pill-ring);
+  --plate-shadow: var(--sx-shadow-pill-drop);
   opacity: 0;
 }
 
