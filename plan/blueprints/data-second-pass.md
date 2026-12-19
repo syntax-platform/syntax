@@ -35,6 +35,16 @@ Goes:
 - The diary as a bare list: never written by any build.
 - `readLessonActivity`'s second way of reading the diary.
 
+## The website's saved data
+
+1. **"Last opened" has one home: the course's progress.** `recordCourseProgressOpened` wrote the time and lesson into progress and, in the same call, into `syntax.home.recency.v1`; every reader then took the larger. Every build people opened did the same since 2026-12-07 (checked on `main` and every branch since), and finishing a lesson moves only progress, so progress always holds the newer one. Nothing has to be moved: the copy stops being written and read, and the next write of the recency record drops it. The recency record keeps the day of the first lesson and the lesson just finished.
+2. **One reader of the diary.** One parser of `{ version: 1, records }`, used by both the quiet read and the timeline's read that reports a broken diary.
+3. **Kept, with the reason now written down:** which lessons are finished (progress) and the day each was finished (the diary) stay apart, as above; a made course's "You" and "A course you made." live on its record, not in its document, because the document goes to the server and to other people, so the record's author and line stay.
+
+Files: `src/site/courses/activityStore.ts` (`HomeRecencyState` without `lastOpenedByCourse`; `recordFirstLessonDay` in place of `recordCourseOpened`; `parseActivity`), `src/site/courses/deviceStore.ts`, `src/site/courses/index.ts` (progress alone), `src/site/core/storage/olderShapes.test.ts`.
+
+Tested by `olderShapes.test.ts`, which loads each older shape a browser may hold: a course record with no document and its progress, a recency record still holding when each course was opened, a lesson place in the save shape before 2026-12-12, and the original's cached account. The readers stay where the data they read is read (`docFromLegacy` in `fromDoc.ts`, `upgradePlace` in `progress.ts`, the account in `account.ts`); moving them into one file would move lines without removing an idea, so they are kept together by this one test and this list instead.
+
 ## The course server, ready for the MCP
 
 A pretend AI was walked through today's actions against a real local server over HTTP, as an MCP client would: connect through OAuth, learn the kinds, find a course, make one, read it, add a page of every kind from each kind's own example, make the mistakes a small AI makes, undo and redo, send two edits at once, and try to read and change another person's course. The script and both runs are in the planning folder (`rebuild-2026-12-19/data-second-pass/`).

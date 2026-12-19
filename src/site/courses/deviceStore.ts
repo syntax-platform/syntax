@@ -5,7 +5,7 @@ import { docFromLegacy } from './fromDoc'
 import { siteCourseKinds } from '../course/kinds'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
-import { recordCourseOpened as recordActivityCourseOpened, recordLessonFinish } from './activityStore'
+import { recordFirstLessonDay, recordLessonFinish } from './activityStore'
 import type {
   SiteCourseCover,
   SiteCourseLesson,
@@ -467,7 +467,7 @@ export function recordCourseProgressOpened(courseId: string, lessonId?: string):
     lastOpenedAt: Date.now(),
   }
   writeAllCourseProgress(map)
-  recordActivityCourseOpened(trimmed, lessonId)
+  recordFirstLessonDay()
 }
 
 export function markCourseLessonFinished(
