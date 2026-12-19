@@ -16,6 +16,8 @@ vi.mock('../library/community', async original => {
 })
 
 import { CommunityBrowser } from '../library/CommunityBrowser'
+import { arrangeCommunity, readCommunityLessons } from '../library/community'
+import { NEW_ARRIVALS } from '../library/communityShelves'
 
 afterEach(cleanup)
 
@@ -42,5 +44,12 @@ describe('Community states', () => {
     fireEvent.click(screen.getByTestId('community-featured-sample-boolean-circuits'))
     const sheet = screen.getByTestId('library-lesson-sheet')
     expect(within(sheet).getAllByTestId('library-sheet-add')).toHaveLength(1)
+  })
+
+  it('Newest First puts the latest arrivals at the top, and lessons with no day after them', () => {
+    const lessons = readCommunityLessons()
+    const { shown } = arrangeCommunity({ lessons, inLibrary: new Set(), choice: { subject: null, maker: null }, query: '', order: 'newest', onChoose: vi.fn() })
+    expect(shown.slice(0, 3).map(item => item.course.id)).toEqual(NEW_ARRIVALS.map(item => item.id))
+    expect(shown).toHaveLength(lessons.length)
   })
 })

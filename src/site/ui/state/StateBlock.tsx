@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Part } from '../../slots/Part'
 import { Button, type ButtonVariant } from '../action'
+import { Key } from '../key'
 import './state.css'
 
 export type StateArtKind = 'empty' | 'search' | 'offline' | 'failed' | 'not-found'
@@ -159,15 +160,17 @@ export function StateBlock({
         {description && <p className="sx-state-description">{description}</p>}
         {(primaryAction || secondaryAction) && (
           <div className="sx-state-actions">
-            {primaryAction && (
-              <Button
-                variant={primaryAction.variant ?? 'primary'}
-                data-testid={primaryAction.testId}
-                onClick={primaryAction.onClick}
-              >
-                {primaryAction.label}
-              </Button>
-            )}
+            {primaryAction &&
+              // The one main action is the raised key, as it is everywhere else; a lesser one names its look.
+              (primaryAction.variant && primaryAction.variant !== 'primary' ? (
+                <Button variant={primaryAction.variant} data-testid={primaryAction.testId} onClick={primaryAction.onClick}>
+                  {primaryAction.label}
+                </Button>
+              ) : (
+                <Key size="small" width="words" data-testid={primaryAction.testId} onClick={primaryAction.onClick}>
+                  {primaryAction.label}
+                </Key>
+              ))}
             {secondaryAction && (
               <Button
                 variant={secondaryAction.variant ?? 'outline'}

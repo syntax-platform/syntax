@@ -7,10 +7,11 @@ import type { FilterGroup } from './FilterGroups'
 import { siteCourseToLibraryCourse } from './libraryData'
 import { getAvailableSubjects, matchesSearch, normalizeSearchText, type LibraryCourse } from './libraryModel'
 
-export type CommunityOrder = 'name' | 'longest' | 'shortest'
+export type CommunityOrder = 'name' | 'newest' | 'longest' | 'shortest'
 
 export const COMMUNITY_ORDERS: ReadonlyArray<{ id: CommunityOrder; label: string }> = [
   { id: 'name', label: 'Name' },
+  { id: 'newest', label: 'Newest First' },
   { id: 'longest', label: 'Most Lessons' },
   { id: 'shortest', label: 'Fewest Lessons' },
 ]
@@ -83,9 +84,12 @@ export function arrangeCommunity(input: {
     return lessons.filter(lesson => lessonFits(lesson, pick)).length + COMMUNITY_BUNDLES.filter(bundle => bundleFits(bundle, pick)).length
   }
 
+  // A lesson with no day of arrival has always been here, so it comes after every one that has.
+  const arrivedOn = new Map(NEW_ARRIVALS.map(({ id, date }) => [id, date]))
+  const day = (lesson: CommunityLesson) => arrivedOn.get(lesson.course.id) ?? ''
   const byOrder = (a: CommunityLesson, b: CommunityLesson) => {
     const size = a.course.totalLessons - b.course.totalLessons
-    const ranked = order === 'longest' ? -size : order === 'shortest' ? size : 0
+    const ranked = order === 'longest' ? -size : order === 'shortest' ? size : order === 'newest' ? day(b).localeCompare(day(a)) : 0
     return ranked || a.course.name.localeCompare(b.course.name)
   }
   const found = lessons.filter(lesson => lessonFits(lesson, { subject, maker })).sort(byOrder)

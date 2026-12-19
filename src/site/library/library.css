@@ -632,3 +632,10 @@
   color: var(--sx-ink-muted);
   font-size: var(--sx-text-meta);
 }
+
+/* On a phone a row has no room for who made it beside its name and whether it is added; its sheet says who. */
+@media (max-width: 639px) {
+  .sx-community-rows .sx-community-by {
+    display: none;
+  }
+}
