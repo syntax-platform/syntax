@@ -30,6 +30,8 @@ const ART_SCENES: Partial<Record<CourseArtKind, SceneId>> = {
   angle: 'unit-circle',
   arc: 'parabolas-and-curves',
   sort: 'sorting-and-order',
+  formula: 'parabolas-and-curves',
+  pen: 'lines-and-slope',
 }
 
 /** A lesson's pixel picture: its own, or the one its cover's art stands for, or the blocks that fit any lesson. */
