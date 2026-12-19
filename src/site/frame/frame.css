@@ -1223,13 +1223,62 @@
   }
 }
 
-/* On a phone the menu is your profile menu too: you are its first card, as in the desk's profile menu. */
+/* On a phone the menu is your profile menu too: you are its first and largest card, and it opens Profile. */
 .sx-menu-sheet .sx-site-menu-person {
   width: auto;
-  margin: 0 12px 6px;
-  padding: 12px 14px;
-  border-radius: 18px;
+  min-height: 0;
+  margin: 0 12px 10px;
+  padding: 14px 14px 14px 16px;
+  gap: 14px;
+  border-radius: 20px;
   background-color: var(--sx-tint-1);
+}
+
+.sx-menu-sheet .sx-site-menu-person .sx-site-menu-face {
+  width: 60px;
+  height: 60px;
+  background-color: var(--sx-bg);
+}
+
+.sx-menu-sheet .sx-site-menu-person b {
+  font-size: 1.1875rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.sx-menu-sheet .sx-site-menu-person small {
+  font-size: 0.875rem;
+}
+
+/* Where it goes: a round plate, so the card reads as a door, not a label. */
+.sx-site-menu-person-go {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+/* Create's row ends with the AIs it works with, small and overlapping. */
+.sx-site-menu-ais {
+  display: flex;
+}
+
+.sx-site-menu-ais > img {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--sx-bg);
+}
+
+.sx-site-menu-ais > img + img {
+  margin-left: -6px;
 }
 
 .sx-site-menu-person b,
@@ -1264,10 +1313,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.sx-site-dropdown .sx-create-menu-key {
-  margin-block: 4px 8px;
 }
 
 .sx-site-dropdown .sx-menu-separator {

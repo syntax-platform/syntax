@@ -1615,3 +1615,8 @@ The owner: merge the menu button and the profile button on a phone. The top bar 
 
 Rejected: keeping both buttons (two round buttons side by side that each open part of the same things); the picture going straight to Profile with the menu moved elsewhere (nowhere on the phone has room for it).
 
+## N105. In the phone menu you come first and Create is a row (owner, 2026-12-19)
+
+The owner: opening Profile from the phone menu must be prominent, and Create a little less so. The sheet now starts with a large card for you (a 60px picture, your name, your progress, and a round arrow) that opens Profile. Then the four place tiles, then one list that starts with Create, as an ordinary row with the three AIs small at its end, followed by Settings and the rest. Your preferences and Leave the Demo come last. Replaces the raised Create key of 2026-12-13 (`plan/blueprints/web-s1-frame.md`, "Create on a phone"). See N104.
+
+Rejected: keeping the raised Create key under the card (two raised things at the top compete); Create as a fifth tile (the tiles are places to go, Create is something you do).

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, DoorOpen, House, LayoutDashboard, LibraryBig, LogOut, Newspaper, Plus, Settings, Terminal, User, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, DoorOpen, House, LayoutDashboard, LibraryBig, LogOut, Newspaper, PenLine, Plus, Settings, Terminal, User, type LucideIcon } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
-import { CreateMenuKey } from '../create/CreateMenuKey'
+import { AI_CHOICES } from '../create/ai'
 import { openCreate } from '../create/createSheetState'
 import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { Sema } from '../sema/Sema'
@@ -292,25 +292,17 @@ export function SiteMenu({
               {person.avatarUrl ? (
                 <img src={person.avatarUrl} alt="" />
               ) : (
-                <Sema variant="face" size={44} shape={person.semaShape} expression={person.semaExpression} interactive={false} followCursor={false} decorative animationPaused />
+                <Sema variant="face" size={52} shape={person.semaShape} expression={person.semaExpression} interactive={false} followCursor={false} decorative animationPaused />
               )}
             </span>
             <span className="sx-menu-item-label">
               <b>{person.name}</b>
               <small>{person.line}</small>
             </span>
-            <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+            <span className="sx-site-menu-person-go" aria-hidden="true">
+              <ChevronRight size={18} strokeWidth={2} />
+            </span>
           </button>
-        )}
-        {placement === 'phone' && (
-          <CreateMenuKey
-            onOpen={() => {
-              // Closing Create gives focus back to what had it, and this row will be gone by then.
-              triggerRef.current?.focus()
-              close(false)
-              openCreate('menu')
-            }}
-          />
         )}
         <div className="sx-site-menu-pairs is-places">
           {PLACES.map(place => (
@@ -326,6 +318,28 @@ export function SiteMenu({
         <MenuSeparator />
 
         <div className="sx-site-menu-pairs is-manage">
+          {/* On a desk Create is in the bar; on a phone it is the first thing to manage, with the AIs it works with. */}
+          {placement === 'phone' && (
+            <MenuItem
+              icon={<PenLine {...ICON} />}
+              hint={
+                <span className="sx-site-menu-ais">
+                  {AI_CHOICES.map(choice => (
+                    <img key={choice.id} src={choice.mark} alt="" width={18} height={18} draggable={false} />
+                  ))}
+                </span>
+              }
+              testId="menu-create"
+              onSelect={() => {
+                // Closing Create gives focus back to what had it, and this row will be gone by then.
+                triggerRef.current?.focus()
+                close(false)
+                openCreate('menu')
+              }}
+            >
+              Create
+            </MenuItem>
+          )}
           {/* On a desk Settings is in the profile button's menu; on a phone that button opens Profile, so it is here. */}
           {MANAGE.filter(place => placement === 'phone' || place.path !== '/settings').map(place => (
             <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
