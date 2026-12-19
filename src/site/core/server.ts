@@ -1,0 +1,61 @@
+// The website's one way to Syntax's course server. Actions are called by name, with the shapes the
+// server and the MCP use (packages/course/src/actions.ts). Every answer is a value or a refusal in
+// words the person can act on; an answer for someone who has since signed out is nobody's.
+import { ACTIONS, type ActionAnswer, type ActionInput, type ActionName, type ErrorCode } from '@syntax-platform/course/actions'
+import { getSessionToken, sessionGeneration } from './auth/sessionToken'
+
+const TIMEOUT_MS = 10_000
+
+/** The course server's address for this build, or null when this build has none. */
+export function serverUrl(): string | null {
+  const raw = (import.meta.env.VITE_SYNTAX_SERVER_URL as string | undefined)?.trim()
+  return raw ? raw.replace(/\/+$/, '') : null
+}
+
+/** Why a call gave nothing: no server in this build, nobody signed in, no network, or the server said no. */
+export type Unreached = 'not-set-up' | 'signed-out' | 'offline' | 'failed'
+export type ServerReply<T> =
+  | { ok: true; value: T }
+  | { ok: false; why: Unreached; say: string; status: number; code?: ErrorCode }
+
+const refused = (why: Unreached, say: string, status = 0, code?: ErrorCode): ServerReply<never> => ({
+  ok: false, why, say, status, ...(code ? { code } : {}),
+})
+
+/** One call as the signed-in person. Routes that are not actions (runs, changes, connections) use this directly. */
+export async function callServer<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<ServerReply<T>> {
+  const base = serverUrl()
+  if (!base) return refused('not-set-up', 'This copy of Syntax has no course server yet.')
+  if (navigator.onLine === false) return refused('offline', "You're offline. Reconnect, then try again.")
+  const generation = sessionGeneration()
+  const token = await getSessionToken()
+  if (!token || generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
+  try {
+    const response = await fetch(`${base}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    const answer = await response.json().catch(() => null)
+    if (generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
+    if (response.ok && answer) return { ok: true, value: answer as T }
+    if (response.status === 401) return refused('signed-out', 'Your sign-in ran out. Sign in again.', 401)
+    const say = typeof answer?.error === 'string' ? answer.error : 'Syntax could not answer. Try again.'
+    return refused('failed', say, response.status, answer?.code)
+  } catch {
+    return refused('failed', 'Syntax did not answer. Check your connection, then try again.')
+  }
+}
+
+/** Calls one action by name. The path's words (`:courseId`) come from the input; the rest is the body. */
+export function callAction<N extends ActionName>(name: N, input: ActionInput<N>): Promise<ServerReply<ActionAnswer<N>>> {
+  const { method, path } = ACTIONS[name]
+  const rest: Record<string, unknown> = { ...input }
+  const filled = path.replace(/:(\w+)/g, (_, word: string) => {
+    const value = String(rest[word])
+    delete rest[word]
+    return encodeURIComponent(value)
+  })
+  return callServer(method, filled, method === 'POST' ? rest : undefined)
+}
