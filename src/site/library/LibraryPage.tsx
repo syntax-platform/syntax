@@ -119,7 +119,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           />
         </Part>
       )}
-      <p className="sx-library-heard" role="status">
+      <p className="sx-sr-only" role="status">
         {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Lesson' : 'Lessons'}` : ''}
       </p>
 

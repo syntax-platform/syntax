@@ -145,11 +145,11 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     fireEvent.keyDown(auto, { key: 'ArrowRight' })
     expect(document.activeElement).toBe(within(panel).getByRole('menuitemradio', { name: 'Light' }))
 
-    // Sounds uses the same On/Off capsule as Settings, not a coloured toggle (rule 1)
+    // Sounds is one row with the same switch as Settings
     const soundRow = within(panel).getByTestId('site-menu-sound')
-    expect(soundRow.querySelector('.sx-switch')).toBeNull()
-    expect(soundRow.querySelector('.sx-capsule')).toBeTruthy()
-    expect(within(soundRow).getByTestId('site-menu-sound-off').getAttribute('aria-checked')).toBe('true')
+    expect(soundRow.getAttribute('role')).toBe('menuitemcheckbox')
+    expect(soundRow.querySelector('.sx-switch')).toBeTruthy()
+    expect(soundRow.getAttribute('aria-checked')).toBe('false')
   })
 
   it('applies sx-page-enter consistently on initial load as well as navigation (C59)', () => {

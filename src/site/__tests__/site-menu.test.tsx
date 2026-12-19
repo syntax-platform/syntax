@@ -70,7 +70,7 @@ describe('Site menu', () => {
     const trigger = screen.getByTestId('site-menu-trigger')
     fireEvent.keyDown(trigger, { key: 'ArrowUp' })
     await flushFrame()
-    expect(document.activeElement).toBe(screen.getByTestId('site-menu-sema-on'))
+    expect(document.activeElement).toBe(screen.getByTestId('site-menu-sema'))
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Home' }))
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
@@ -98,13 +98,13 @@ describe('Site menu', () => {
     expect(screen.getByRole('menuitemradio', { name: 'Light' }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(dark)
     expect(props.onColorMode).toHaveBeenCalledWith('dark')
-    fireEvent.click(screen.getByTestId('site-menu-sound-off'))
+    // A switch row is one press: it turns its setting over.
+    const sound = screen.getByRole('menuitemcheckbox', { name: 'Sounds' })
+    expect(sound.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(sound)
     expect(props.onSound).toHaveBeenCalledWith(false)
-    fireEvent.click(screen.getByTestId('site-menu-sema-off'))
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Show Sema' }))
     expect(props.onShowSema).toHaveBeenCalledWith(false)
-    // Pressing the chosen word again changes nothing
-    fireEvent.click(screen.getByTestId('site-menu-sound-on'))
-    expect(props.onSound).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('site-menu-dropdown')).toBeTruthy()
   })
 

@@ -48,6 +48,7 @@ export function CommunityWebsite() {
             href={APP_URL}
             target={APP_TAB}
             className="sx-website-app"
+            aria-label="Open Syntax"
             data-testid="community-open-syntax"
             onClick={event => {
               if (event.metaKey || event.ctrlKey || event.shiftKey) return
@@ -55,7 +56,7 @@ export function CommunityWebsite() {
               openSite(APP_URL, APP_TAB)
             }}
           >
-            Open Syntax
+            <span className="sx-website-app-open">Open </span>Syntax
             <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden="true" />
           </Key>
         </header>

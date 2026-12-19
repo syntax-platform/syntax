@@ -1291,9 +1291,10 @@
   padding: 6px 6px 6px 16px;
 }
 
-.sx-menu-sheet .sx-site-menu-switch-row {
+.sx-menu-sheet .sx-site-menu-prefs .sx-site-menu-switch-row {
   min-height: 48px;
-  padding: 0;
+  padding: 0 10px 0 0;
+  border-radius: 0;
   font-size: 1rem;
 }
 
@@ -1421,8 +1422,7 @@
   font-weight: 500;
 }
 
-/* On/Off rows: label on the left, the same On/Off capsule as Settings on the
-   right, so one control has one look and the frame stays neutral (rule 1). */
+/* Theme, Sounds and Show Sema rows: the name on the left, its control on the right. */
 .sx-site-menu-switch-row {
   display: flex;
   align-items: center;
@@ -1434,13 +1434,13 @@
   color: var(--sx-ink);
 }
 
-.sx-site-menu-onoff {
-  flex-shrink: 0;
+/* A switch row is one button: the switch inside it only shows the state. */
+button.sx-site-menu-switch-row .sx-switch {
+  pointer-events: none;
 }
 
-.sx-site-menu-onoff-item {
-  min-inline-size: 52px;
-  padding: 0 12px;
+button.sx-site-menu-switch-row .sx-switch::before {
+  content: none;
 }
 
 .sx-site-menu-foot {

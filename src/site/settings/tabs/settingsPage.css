@@ -298,25 +298,8 @@
   min-width: 0;
 }
 
+/* The way to the website itself, at the end of the row the tabs are in. */
 .sx-set-community-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-4);
-}
-
-.sx-set-community-head p {
-  margin: 0;
-  color: var(--sx-ink-muted);
-}
-
-@media (max-width: 639px) {
-  .sx-set-community-head {
-    align-items: center;
-    font-size: var(--sx-text-meta);
-  }
-
-  .sx-set-community-head .sx-key {
-    flex: none;
-  }
+  justify-content: flex-end;
 }

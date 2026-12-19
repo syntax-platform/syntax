@@ -417,8 +417,8 @@ export function SiteMenu({
 }
 
 /**
- * Sounds and Show Sema: the same On/Off control as Settings (the outlined
- * capsule with the raised pill), not a coloured toggle (rule 1).
+ * Sounds and Show Sema: the whole row is one press, and its switch is the one Settings uses (ui/action Switch), drawn
+ * here as part of the row so the row, not the switch, is the menu's item.
  */
 function MenuSwitch({
   label,
@@ -431,61 +431,19 @@ function MenuSwitch({
   onChange: (next: boolean) => void
   testId: string
 }) {
-  const labelId = useId()
-  const capsuleRef = useRef<HTMLDivElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const value = checked ? 'on' : 'off'
-  const pill = useSlidingPill<'on' | 'off'>(value, [capsuleRef, trackRef])
-  const choices = [
-    { id: 'on' as const, label: 'On' },
-    { id: 'off' as const, label: 'Off' },
-  ]
-
   return (
-    <div className="sx-site-menu-switch-row" data-testid={testId}>
-      <span id={labelId} className="sx-menu-item-label">
-        {label}
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      className="sx-menu-item sx-site-menu-switch-row"
+      data-testid={testId}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="sx-menu-item-label">{label}</span>
+      <span className="sx-switch" data-on={checked || undefined} aria-hidden="true">
+        <span className="sx-switch-thumb" />
       </span>
-      <div
-        ref={capsuleRef}
-        className="sx-capsule sx-site-menu-onoff"
-        role="group"
-        aria-labelledby={labelId}
-        data-menu-choices={testId}
-        data-ready={pill.ready ? 'true' : undefined}
-      >
-        <div ref={trackRef} className="sx-capsule-track">
-          <span
-            className="sx-capsule-pill"
-            data-place="measured"
-            aria-hidden="true"
-            ref={pill.pillRef}
-            style={pill.pillStyle}
-          />
-          {choices.map(choice => {
-            const active = value === choice.id
-            return (
-              <button
-                key={choice.id}
-                ref={pill.register(choice.id)}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                aria-label={`${label} ${choice.label}`}
-                data-roving={active ? undefined : 'off'}
-                data-testid={`${testId}-${choice.id}`}
-                tabIndex={active ? 0 : -1}
-                className="sx-capsule-item sx-site-menu-onoff-item"
-                onClick={() => {
-                  if (!active) onChange(choice.id === 'on')
-                }}
-              >
-                <span className="sx-capsule-label">{choice.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    </div>
+    </button>
   )
 }

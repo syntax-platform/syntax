@@ -774,18 +774,6 @@
   text-underline-offset: 0.18em;
 }
 
-.sx-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .sx-activity-part {
   max-inline-size: none;
 }

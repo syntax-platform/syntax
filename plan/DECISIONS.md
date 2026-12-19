@@ -1641,3 +1641,9 @@ The owner: put the old School and Canvas code in a deprecated folder, to clean u
 
 Rejected: deleting them (the owner expects them back); moving `student/` too (live screens would then depend on deprecated code).
 
+## N110. One on/off control, in ink (2026-12-19)
+
+The menu drew Sounds and Show Sema as On/Off capsules while Settings drew a blue switch: two looks for one job, and the blue switch broke RULES.md rule 1 (the accent is never a fill). Now there is one: the shared `Switch` (`ui/action`), on in ink, larger on a phone. In a menu the whole row is the button (`menuitemcheckbox`) and the switch inside only shows the state. N109 is left to the performance work.
+
+Rejected: On/Off capsules everywhere (twice as wide, and a list of them reads as a form); keeping the blue (rule 1).
+

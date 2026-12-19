@@ -16,7 +16,7 @@ export function WhatsNewPage() {
   }, [])
 
   return (
-    <Page title="What's New" lead="Every change to Syntax, newest first." width="read" testId="page-whats-new">
+    <Page title="What's New" width="read" className="sx-news-page" testId="page-whats-new">
       <ol className="sx-news" aria-label="Updates">
         {CHANGES.map((change, index) => (
           <li key={change.id} className="sx-news-update" data-testid="whats-new-page-update">
