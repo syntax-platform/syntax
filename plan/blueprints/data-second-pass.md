@@ -83,3 +83,38 @@ Checked and found right: a stranger's AI reading or changing a course is told th
 - **Keep `list_kinds` whole and let the MCP trim it.** The MCP would then carry a second idea of what an AI should read first; the action is what the MCP lists, so it should already be right.
 - **A `detail` flag on `list_kinds` instead of `read_kind`.** One action with two answer shapes; the outline and lesson pair already set the pattern of a short read and a whole read.
 - **Answer changes with the parts they touched.** More precise, but each edit would need its own rule for what it touched; the AI can read the lesson it changed.
+
+## Measured, before and after
+
+Read on `feat/core-app` at 7b9eea29 and at the end of this pass, with the same scripts (in the planning folder).
+
+| | Before | After |
+|---|---|---|
+| Lines of code (`src`, `packages`, `server/src`) | | 90 fewer: 261 added, 351 removed |
+| What an AI reads first (`list_kinds`) | 81,652 bytes | 2,899 bytes, then 622 to 7,305 for each kind it uses |
+| One edit's answer, a ten-page course | 2.9 to 5.3 KB | 330 to 1,892 bytes |
+| A first course from a small AI | refused twice (`schemaVersion`, `kind`) | refused once, for an empty lesson, then made |
+| Homes of "when was this course last opened" | 2 | 1 |
+| Readers of the lesson diary | 2 | 1 |
+| Ways a course file becomes a course | 2 (the core, the original's format) | 1 (the core) |
+| Ways Syntax's own course is stored | 2 (Syntax's record, a frozen copy) | 1 |
+| Saved keys | | one fewer: the demo's "left" mark |
+| Browser storage calls outside tests and School | 170 in 43 files | 166 in 43 files |
+| First download, JavaScript (gzip) | 477.9 KB | 477.5 KB |
+
+The first download hardly moves: what goes is mostly server code and rarely used site code. Its large part is Syntax's own course files, below.
+
+The saved-progress proof: the build before this pass was opened in a browser, a course was added, a lesson finished and the next one left on an answered page with a hint showing. The build after it was then opened in the same browser. Every saved key was the same on opening, the Library showed the course under Continue with its first lesson done, and the lesson opened on the same page with the same answer and hint.
+
+## Found and left: Syntax's own courses arrive whole
+
+Syntax's eight course files are 46 KB (gzip) of the 478 KB first download. Their outlines (names, lessons, page ids and kinds) would be 5 KB. Shipping outlines first is left for its own change, because a course is promised to every screen as a whole document at once: the lesson screen, the demo and 19 test files read official courses' pages directly. The design, when it is done:
+
+1. A small build step (a Vite plugin answering `?outline` imports, about 15 lines) gives each course file's outline, checked at build time as CI already checks the files.
+2. The full files load with `import.meta.glob` without `eager`, one chunk each.
+3. `realCourses()` returns outlines; `loadCourse(id)` loads one file, checks it, puts it in place of the outline and announces it with the event the course list already listens to.
+4. The lesson route waits for `loadCourse` (started when the person presses, so it is usually there), and the test setup loads every course first.
+
+It would save about 41 KB, 8.5% of the first download, for one new idea (a course that is still arriving). [performance.md](performance.md) points here.
+
+Also left, for the owner: Home's roll from a finished lesson to the next has never played since 2026-12-07, because nothing calls `recordRecentFinishTransition`. Wiring it is a change a person sees.

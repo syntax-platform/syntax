@@ -52,7 +52,7 @@ Fixes on the way: the demo no longer names one key twice, and it now puts aside 
 
 `packages/course/src/actions.ts` describes the actions an AI and the website need, each with a name, one line of description, the least role that may call it, a zod schema for what it takes and for what it answers, and the error codes it can give:
 
-`list_courses`, `read_course`, `read_outline`, `read_lesson`, `list_kinds`, `check_course`, `create_course`, `edit_course`, `undo`, `redo`, `undo_run`.
+`list_courses`, `read_course`, `read_outline`, `read_lesson`, `list_kinds`, `read_kind` (added by N116), `check_course`, `create_course`, `edit_course`, `undo`, `redo`, `undo_run`.
 
 Every error from the server gains a code from one short list: `not_signed_in`, `not_allowed`, `not_found`, `bad_input`, `stale_version`, `refused` (the checker said no; the problems say where and what to write), `id_taken`, `too_many`, `server_error`. The sentence stays as it is today, so the website's words do not change.
 
