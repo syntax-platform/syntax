@@ -226,13 +226,15 @@ export function parseSiteRoute(
 
   // Settings (EXPERIENCE.md section 9): General, Classes, Courses and Community. The old addresses of
   // Courses and Tools and of Add open Courses (Add opens its sheet).
+  // Its tabs share one page, as Profile's do, so moving between them keeps the page and the pill slides across
+  // instead of the whole page being built again.
   const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
     '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
-    '/settings/classes': { tab: 'classes', pageKey: 'settings-classes', title: 'Settings' },
-    '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Settings' },
-    '/settings/community': { tab: 'community', pageKey: 'settings-community', title: 'Settings' },
+    '/settings/classes': { tab: 'classes', pageKey: 'settings', title: 'Settings' },
+    '/settings/courses': { tab: 'courses', pageKey: 'settings', title: 'Settings' },
+    '/settings/community': { tab: 'community', pageKey: 'settings', title: 'Settings' },
     '/settings/ai': { tab: 'ai', pageKey: 'settings-ai', title: 'AI' },
-    '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Settings' },
+    '/settings/extensions': { tab: 'courses', pageKey: 'settings', title: 'Settings' },
     '/add': { tab: 'courses', pageKey: 'add', title: 'Add Lessons' },
   }
   // Community inside Settings has a page for each of its places and for every lesson, bundle and maker on it.
