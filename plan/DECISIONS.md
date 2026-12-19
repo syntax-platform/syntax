@@ -1657,3 +1657,9 @@ Now `src/site/profile/profilePicture.ts` decides it for all five: your Sema, unl
 Also: in a round frame Sema is fitted by its shape's widest point, so a star's points no longer touch or cross the frame.
 
 Rejected: the photo by default (every signed-in person would look different from the demo the owner judges, and Sema is Syntax's face); keeping the initial as a third choice (one more idea for nothing a photo or Sema does not already do).
+
+## N109. Speed work keeps every look and follows one plan (owner, 2026-12-19)
+
+The owner asked for a site several times faster with "no compromises on visuals". The plan and each kept change are in [blueprints/performance.md](blueprints/performance.md): N41 stays the rule, nothing the person sees changes at rest, and a page's code arrives when it is likely to be needed. First kept: Create's large file loads when its pop-up opens, Home's places use the lazily loaded motion engine, no pixel picture paints faster than the one being looked at, and Profile's orbit stops off screen.
+
+Rejected: cutting animations or picture detail to save time (the owner ruled out any loss in how it looks).
