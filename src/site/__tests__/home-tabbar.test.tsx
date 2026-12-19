@@ -225,7 +225,7 @@ describe('Home and the tab bar in the app', () => {
     const first = render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />))
     const nav = () => within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
     const phone = () => within(screen.getByTestId('phone-bottom-bar')).getByRole('navigation', { name: 'Main' })
-    const lessonTab = () => nav().querySelector('[data-tab="course"]')
+    const lessonTab = () => nav().querySelector('[data-nav-tab="course"]')
     act(() => loc.navigate('/course/sample-modular-clocks'))
     expect(lessonTab()?.getAttribute('aria-current')).toBe('page')
     expect(nav().querySelector('[data-nav-tab="school:study-academy"]')?.getAttribute('data-parent')).toBe('true')
@@ -238,6 +238,7 @@ describe('Home and the tab bar in the app', () => {
 
     act(() => loc.navigate('/'))
     expect(lessonTab()).toBeNull()
+    expect(nav().querySelector('[data-leaving]')).toBeNull()
     expect(nav().querySelector('[data-parent]')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Close / })).toBeNull()
   })

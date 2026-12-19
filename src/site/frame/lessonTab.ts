@@ -8,6 +8,8 @@ import type { CourseOrigin, RouteState } from './routeState'
 
 /** The lesson or course you are in, as the bars show it. It comes from the address alone, so leaving the page ends it. */
 export interface LessonTab {
+  /** The course's id. */
+  id: string
   path: string
   name: string
   hue?: CourseCoverHue
@@ -34,5 +36,5 @@ export function useLessonTab(route: RouteState, origin: CourseOrigin | undefined
   const hue = course?.cover.hue
   const parent = courseId ? parentOfLesson(student, courseId, origin?.path) : 'library'
   // The same object until something in it changes, so the tab is not drawn again for every page it is on.
-  return useMemo(() => (courseId ? { path: `/course/${encodeURIComponent(courseId)}`, name, hue, parent } : null), [courseId, name, hue, parent])
+  return useMemo(() => (courseId ? { id: courseId, path: `/course/${encodeURIComponent(courseId)}`, name, hue, parent } : null), [courseId, name, hue, parent])
 }
