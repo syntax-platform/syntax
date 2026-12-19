@@ -98,8 +98,6 @@ export function CircleJoin({
               size={132}
               state="celebrate"
               expression="excited"
-              shape="classic"
-              skin="blueberry"
               showTail={true}
               interactive={false}
               followCursor={false}

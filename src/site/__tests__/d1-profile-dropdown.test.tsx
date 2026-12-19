@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { createRef, type RefObject } from 'react'
+import { createRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { SemaLookProvider, type SemaLook } from '../sema/semaLook'
 import { memoryLocation } from 'wouter/memory-location'
 import { DesktopBar, type DesktopBarProps } from '../frame/DesktopBar'
 import { DEFAULT_SETTINGS_ORIGIN, parseSiteRoute } from '../frame/routeState'
@@ -41,6 +42,7 @@ beforeEach(() => {
   resetAccountStoreForTest()
   resetAccountStateForTest()
   setAccountChannel('dev')
+  look = CHOSEN
 })
 
 afterEach(() => {
@@ -121,12 +123,17 @@ describe('D1 profile Sema engine', () => {
 
 // ---------------------------------------------------------------- the dropdown
 
+// The learner's look, as Settings gives it to every Sema (semaLook.tsx).
+const CHOSEN: SemaLook = { shape: 'circle', tail: 'garamond', expression: 'proud' }
+let look: SemaLook = CHOSEN
+function Look({ children }: { children: ReactNode }) {
+  return <SemaLookProvider {...look}>{children}</SemaLookProvider>
+}
+const renderBar = (ui: ReactElement) => render(ui, { wrapper: Look })
+
 function profileModel(over: Partial<ProfileMenuModel> = {}): ProfileMenuModel {
   return {
     stats: { lessons: 4, courses: 2 },
-    semaShape: 'circle',
-    semaTail: 'garamond',
-    semaExpression: 'proud',
     onSignOut: vi.fn(),
     ...over,
   }
@@ -162,7 +169,7 @@ function openByClick() {
 describe('D1 profile dropdown', () => {
   it('a plain click opens the menu and does not navigate; a second click closes it', () => {
     const onNavigate = vi.fn()
-    render(<DesktopBar {...barProps({ onNavigate })} />)
+    renderBar(<DesktopBar {...barProps({ onNavigate })} />)
     expect(button().getAttribute('aria-haspopup')).toBe('menu')
     expect(button().getAttribute('aria-expanded')).toBe('false')
     openByClick()
@@ -177,7 +184,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('highlights the Profile trigger only while its menu is open', () => {
-    render(<DesktopBar {...barProps({ route: parseSiteRoute('/profile') })} />)
+    renderBar(<DesktopBar {...barProps({ route: parseSiteRoute('/profile') })} />)
     expect(button().getAttribute('aria-current')).toBeNull()
     expect(button().hasAttribute('data-active')).toBe(false)
     expect(button().hasAttribute('data-open')).toBe(false)
@@ -192,7 +199,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('a modifier-click keeps the link to #/profile and opens nothing', () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     expect(button().getAttribute('href')).toBe('#/profile')
     for (const mod of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey'] as const) {
       const notPrevented = fireEvent.click(button(), { [mod]: true })
@@ -202,7 +209,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('shows the Sema card: the large Sema, the name and email, the two numbers, and Title Case rows with no em dash', () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     openByClick()
     const p = panel()!
     expect(within(p).getByTestId('profile-header-sema')).toBeTruthy()
@@ -218,7 +225,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('on Profile and in Create the menu is the compact form: a smaller Sema and one line, no card and no large numbers', () => {
-    const { rerender } = render(<DesktopBar {...barProps({ route: parseSiteRoute('/profile') })} />)
+    const { rerender } = renderBar(<DesktopBar {...barProps({ route: parseSiteRoute('/profile') })} />)
     openByClick()
     expect(screen.getByTestId('profile-panel-head').getAttribute('data-form')).toBe('compact')
     expect(screen.getByTestId('profile-panel-summary').textContent).toBe('4 lessons finished in 2 courses')
@@ -239,7 +246,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('the card says Lesson and Course for one, and shows no numbers when there are none to show', () => {
-    const { rerender } = render(<DesktopBar {...barProps({ profileMenu: profileModel({ stats: { lessons: 1, courses: 1 } }) })} />)
+    const { rerender } = renderBar(<DesktopBar {...barProps({ profileMenu: profileModel({ stats: { lessons: 1, courses: 1 } }) })} />)
     openByClick()
     const stats = Array.from(screen.getByTestId('profile-panel-stats').children).map(s => s.textContent)
     expect(stats).toEqual(['1 Lesson', '1 Course'])
@@ -248,7 +255,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('closes on Escape and gives focus back to the button', async () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     openByClick()
     await waitFor(() => expect(document.activeElement).toBe(panel()))
     act(() => {
@@ -273,7 +280,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('a press inside the panel does not close it', () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     openByClick()
     act(() => {
       fireEvent.pointerDown(screen.getByTestId('profile-panel-name'))
@@ -283,7 +290,7 @@ describe('D1 profile dropdown', () => {
 
   it('closes on a route change from anywhere', () => {
     const props = barProps()
-    const { rerender } = render(<DesktopBar {...props} />)
+    const { rerender } = renderBar(<DesktopBar {...props} />)
     openByClick()
     rerender(<DesktopBar {...props} route={parseSiteRoute('/library')} />)
     expect(panel()).toBeNull()
@@ -292,7 +299,7 @@ describe('D1 profile dropdown', () => {
   it('choosing a row closes it and goes there; Sign Out uses the sign-out path', async () => {
     const onNavigate = vi.fn()
     const onSignOut = vi.fn()
-    render(<DesktopBar {...barProps({ onNavigate, profileMenu: profileModel({ onSignOut }) })} />)
+    renderBar(<DesktopBar {...barProps({ onNavigate, profileMenu: profileModel({ onSignOut }) })} />)
     openByClick()
     act(() => {
       fireEvent.click(screen.getByTestId('profile-menu-profile'))
@@ -316,7 +323,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('keyboard: ArrowDown opens on the first row, arrows wrap, Home and End jump, Tab closes', () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     act(() => {
       fireEvent.keyDown(button(), { key: 'ArrowDown' })
     })
@@ -339,7 +346,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('keyboard: ArrowUp opens on the last row; Enter and Space open too', () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     act(() => {
       fireEvent.keyDown(button(), { key: 'ArrowUp' })
     })
@@ -362,7 +369,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('Sema does not react to the rows: pointing at or focusing a row leaves both Semas as they are', () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     openByClick()
     const p = panel()!
     const header = () => within(p).getByTestId('profile-header-sema').querySelector('[data-sema-renderer]')!
@@ -380,7 +387,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('keyboard: a first letter moves to the next row that starts with it', async () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     openByClick()
     await waitFor(() => expect(document.activeElement).toBe(panel()))
     fireEvent.keyDown(panel()!, { key: 's' })
@@ -394,7 +401,7 @@ describe('D1 profile dropdown', () => {
   })
 
   it('while open the button Sema perks up (attentive); closed it is back to the chosen expression', () => {
-    render(<DesktopBar {...barProps()} />)
+    renderBar(<DesktopBar {...barProps()} />)
     const buttonStage = () => within(button()).getByTestId('profile-button-sema').querySelector('[data-sema-renderer]')!
     expect(buttonStage().getAttribute('data-sema-expression')).toBe('proud')
     openByClick()
@@ -408,7 +415,7 @@ describe('D1 profile dropdown', () => {
   it('the head, tail and expression from Settings reach both Semas, and follow a change at once', () => {
     vi.useFakeTimers()
     const props = barProps()
-    const { rerender } = render(<DesktopBar {...props} />)
+    const { rerender } = renderBar(<DesktopBar {...props} />)
     const buttonStage = () => within(button()).getByTestId('profile-button-sema').querySelector('[data-sema-renderer]')!
     expect(buttonStage().getAttribute('data-sema-shape')).toBe('circle')
     openByClick()
@@ -417,12 +424,8 @@ describe('D1 profile dropdown', () => {
     expect(headerStage().getAttribute('data-sema-tail')).toBe('garamond')
     expect(headerStage().getAttribute('data-sema-variant')).toBe('full')
 
-    rerender(
-      <DesktopBar
-        {...props}
-        profileMenu={profileModel({ semaShape: 'hexagon', semaTail: 'didot', semaExpression: 'curious' })}
-      />,
-    )
+    look = { shape: 'hexagon', tail: 'didot', expression: 'curious' }
+    rerender(<DesktopBar {...props} />)
     expect(buttonStage().getAttribute('data-sema-shape')).toBe('hexagon')
     expect(headerStage().getAttribute('data-sema-shape')).toBe('hexagon')
     expect(headerStage().getAttribute('data-sema-tail')).toBe('didot')
@@ -436,7 +439,7 @@ describe('D1 profile dropdown', () => {
 
   it('signed out, the button stays a plain link to Profile with no menu', () => {
     const onNavigate = vi.fn()
-    render(<DesktopBar {...barProps({ account: null, onNavigate })} />)
+    renderBar(<DesktopBar {...barProps({ account: null, onNavigate })} />)
     expect(button().getAttribute('aria-haspopup')).toBeNull()
     expect(button().querySelector('.sx-profile-sign-in-dot')).toBeTruthy()
     act(() => {
