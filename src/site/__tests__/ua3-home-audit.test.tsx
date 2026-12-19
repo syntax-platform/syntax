@@ -37,7 +37,7 @@ afterEach(() => {
 })
 
 describe('UA3 Home board, Lead, and Lane audit fixes', () => {
-  it('C6: the lead is the one raised thing on Home, and it is not inside a box', () => {
+  it('C6: the lead is the one raised thing on Home, and the other cards are boxes around it', () => {
     const { container } = render(
       <HomePage
         firstName="Ada"
@@ -53,7 +53,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
       />,
     )
 
-    expect(container.querySelector('.sx-island')).toBeNull()
+    expect(screen.getByTestId('home-lead').closest('.sx-island')).toBeNull()
     const raised = container.querySelectorAll('.sx-press, .sx-key, .sx-key-choice')
     expect([...raised]).toEqual([screen.getByTestId('home-lead')])
   })
@@ -78,7 +78,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(animated.querySelectorAll('.sx-lesson-step.is-next').length).toBe(1)
   })
 
-  it('C17/C72 (v3): Next Up is the one lead, and Home has no shelves', () => {
+  it('C17/C72: one lead, and your other lessons in one row of covers under it', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -88,9 +88,9 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
       />,
     )
 
-    expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-next-up'))).toBe(true)
+    expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-lead-verb'))).toBe(true)
     expect(screen.queryAllByTestId(/^course-card-/)).toHaveLength(0)
-    expect(screen.queryByTestId('home-add-course')).toBeNull()
+    expect(screen.getByTestId('home-more').querySelectorAll('.sx-home-more-row > li').length).toBeLessThanOrEqual(5)
   })
 
   it('CourseCover animates progress fill via compositor transform scaleX', () => {

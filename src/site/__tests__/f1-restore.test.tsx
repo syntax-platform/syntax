@@ -275,15 +275,17 @@ describe('F1 item 9: Course press logs one structured entry through the logging 
 })
 
 describe('F1 items 1, 2, 5, and 10: Welcome tab, pixel Sema, progress bar, and remake page', () => {
-  it('greets with pixel Sema beside the words, and shows progress as steps, not rings', () => {
+  it('greets with pixel Sema beside the words on the Board, with the lesson steps and the ring of Your Progress', () => {
     const loc = memoryLocation({ path: '/', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     const greeting = screen.getByTestId('home-greeting')
-    expect(greeting.closest('h1')).toBeTruthy()
-    expect(greeting.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-    expect(greeting.querySelectorAll('canvas').length).toBe(3)
+    expect(greeting.tagName).toBe('H1')
+    const welcome = greeting.closest('.sx-home-welcome')!
+    expect(welcome.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
+    expect(welcome.querySelectorAll('canvas').length).toBe(3)
     expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
-    expect(screen.queryByTestId('progress-donut')).toBeNull()
+    // The Board is back (owner, 2026-12-19): Your Progress shows its ring on Home.
+    expect(screen.getByTestId('home-progress')).toBeTruthy()
   })
 })

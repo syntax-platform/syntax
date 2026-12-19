@@ -221,7 +221,6 @@ describe('Home Section 7 states render exact required words', () => {
     ).toBeTruthy()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
     expect(screen.getByTestId('home-lead').querySelector('.sx-home-lead-object, [data-testid="lead-cover"]')).toBeTruthy()
-    expect(screen.getByTestId('home-next-up')).toBeTruthy()
   })
 
   it('keeps each shelf to one row of 6, yours before ones to add, each heading a way to the Library', () => {
@@ -261,9 +260,9 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    // One row of four other lessons, and See All for the rest.
+    // One row of five other lessons, and See All for the rest; no room left for Add a Lesson.
     expect(screen.queryByTestId('home-yours')).toBeNull()
-    expect(screen.getByTestId('home-more').querySelectorAll('.sx-home-more-item')).toHaveLength(4)
+    expect(screen.getByTestId('home-more').querySelectorAll('.sx-home-more-row .sx-card')).toHaveLength(5)
     expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 
@@ -285,7 +284,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     expect(screen.getByText("You've Finished Every Lesson You Have")).toBeTruthy()
     expect(screen.getByText('Revisit any finished lesson anytime, or add a new one.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add a Lesson' })).toBeTruthy()
+    expect(screen.getByTestId('home-all-finished-add').textContent).toBe('Add a Lesson')
     expect(screen.queryByTestId('home-lead')).toBeNull()
   })
 

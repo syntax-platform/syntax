@@ -1423,7 +1423,7 @@ Rejected: a side menu down the whole site (empty with two or three places, and i
 
 ## N87. School and classes are put away for now; the core app comes first (owner, 2026-12-19)
 
-The owner: "we're going to gate off the school stuff and classes. We're not going to add it yet because it's not core, and this is too much to get right, and it is causing all these problems." The core app is Home, the Library with its Community, Profile, Settings, Create, sign-in and onboarding, and it is to be refined until it is excellent.
+The owner: "we're going to gate off the school stuff and classes. We're not going to add it yet because it's not core, and this is too much to get right, and it is causing all these problems." The core app is Home, the Library, Community, Profile, Settings, Create, sign-in and onboarding, and it is to be refined until it is excellent.
 
 1. One switch, `schoolIsOn()` in `src/site/core/schoolSwitch.ts`, read from `VITE_SYNTAX_SCHOOL`. It is off unless a build or dev server is started with `VITE_SYNTAX_SCHOOL=1`.
 2. With it off, everyone learns On My Own. The student store reads the saved mode as On My Own without rewriting it, so every saved school and class is kept and comes back when the switch is turned on.
@@ -1432,3 +1432,15 @@ The owner: "we're going to gate off the school stuff and classes. We're not goin
 5. The school code stays in `src/site/school/` and `src/site/v3/`, with its tests, which turn the switch on for themselves (`src/site/__tests__/schoolOn.ts`).
 
 This reverses the rule that School comes first and is the recommended way to learn (the round of 2026-12-18 and FEEDBACK2 in the planning folder). Rejected: deleting the school code (the owner wants it back once the core is right, and saved classes must never be lost); hiding School behind a setting a learner can turn on (a half-finished feature offered to learners is what caused the problems).
+
+## N88. Home is the Board again, the learner can rearrange it, and Community leaves the Library (owner, 2026-12-19)
+
+The owner, on the one-column Home of N87's first day: "I like the old homepage better, but except I don't like the next up thing. It should just be the exact same thing, but it shows your library like we have it currently." On a new account: "it has empty statistics, empty whatever, and it'll fill up over time, and we'll have actually different states of the homepage." Then: "make it customizable ... with good drag, use best libraries", and "why is it squashed, we literally have the old code for this".
+
+1. Home is the Board of N78 (commit 482c956f): Welcome, Your Progress with its ring, the lead, and a row across the bottom. The row is your lessons as the Library's covers, with Add a Lesson while there is room, in place of the Next Up tiles. The course picker at the top right is gone.
+2. The Board keeps its shape at every window height: one unit is the window's height over 792, and every size on it is a number of units, as the old Board did. A low window makes the whole Board smaller, never one part flatter.
+3. A new account sees the same Board: Start Here in the lead's place, Your Progress empty, and Your Lessons saying where lessons will wait, with Add a Lesson. No lessons to try sit on Home.
+4. Edit Home (beside See All) lets the learner pick a card up and drop it on another to swap them, put Welcome or Your Progress away, and Reset. The layout is kept on the device (`syntax.home.layout.v1`); a layout that cannot be read starts from the default. Dragging is dnd-kit (`@dnd-kit/core` and `@dnd-kit/utilities`): it works by mouse, touch and keyboard and tells a screen reader what moved. A helper's research and a check of npm chose it over Atlassian's pragmatic drag and drop (keyboard and announcements left to us), framer-motion's Reorder (one list, no keyboard) and react-grid-layout and gridstack (resizing systems, more than needed).
+5. Community is not a view of the Library. The Library is your lessons, with Browse All; Community lives in Settings, with Open Full Window for the community website (the next step of this work).
+
+Rejected: the one-column Home of 2026-12-19 morning (the owner preferred the Board); free placement and resizing of cards (more to get wrong, and four cards need only swaps); a wobble while editing (the owner asked for simpler).

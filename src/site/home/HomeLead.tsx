@@ -11,12 +11,12 @@ import { lessonPath } from './useOpenLesson'
 import './homeLead.css'
 
 /**
- * Next Up: the one thing to do now, and the one raised thing on Home. The whole tile is the way in, so it has
+ * The lead of the Board: the one thing to do now, and the one raised thing on Home. The whole tile is the way in, so it has
  * no button on it (owner, 2026-12-13).
  */
-export function HomeLead({ lead, eyebrow = 'Next Up', onOpen, onRetry }: {
+export function HomeLead({ lead, eyebrow, onOpen, onRetry }: {
   lead: HomeLeadPlan
-  /** "Next Up" for a lesson you have; "Start Here" for a new account's first one. */
+  /** Above the lesson's name: Continue or Start, unless something else is said, as "Start Here" for a new account. */
   eyebrow?: string
   onOpen: () => void
   onRetry: () => void
@@ -76,7 +76,7 @@ export function HomeLead({ lead, eyebrow = 'Next Up', onOpen, onRetry }: {
 
       <span className="sx-home-lead-words">
         <span className="sx-home-lead-top">
-          <span data-testid="home-next-up">{eyebrow}</span>
+          <span data-testid="home-lead-verb" data-unavailable={unavailable || undefined}>{eyebrow ?? verb}</span>
           {due && !failed && <span className="sx-home-lead-due" data-testid="home-lead-due">{due}</span>}
         </span>
         <span className="sx-home-lead-stage">
@@ -91,7 +91,6 @@ export function HomeLead({ lead, eyebrow = 'Next Up', onOpen, onRetry }: {
         </span>
         <span className="sx-home-lead-foot">
           <span className="sx-home-lead-place">
-            <span data-unavailable={unavailable || undefined} data-testid="home-lead-verb">{verb}</span>
             {!failed && <span data-testid="home-lead-pos">Lesson {course.nextLessonNumber} of {course.totalLessons}</span>}
           </span>
           {!failed && <LessonSteps total={course.totalLessons} done={course.completedLessons} animate={rolling} />}
