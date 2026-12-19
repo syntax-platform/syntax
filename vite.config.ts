@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator'
+import { buildAddresses } from './address'
 
 function rewritePublicCssUrls(base: string): Plugin {
   const normalizedBase = base.endsWith('/') ? base : `${base}/`
@@ -98,7 +99,8 @@ function buildCommitMeta(commit: string): Plugin {
   }
 }
 
-const courseSrc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'packages/course/src').replace(/\\/g, '/')
+const root = path.dirname(fileURLToPath(import.meta.url))
+const courseSrc = path.resolve(root, 'packages/course/src').replace(/\\/g, '/')
 
 /** This worktree's course package. The shared install still points at another checkout. */
 export function coursePackageAlias(): { find: RegExp; replacement: string }[] {
@@ -108,8 +110,9 @@ export function coursePackageAlias(): { find: RegExp; replacement: string }[] {
   ]
 }
 
-export default defineConfig(() => {
-  const base = process.env.VITE_BASE ?? '/'
+export default defineConfig(({ command }) => {
+  // A build puts the app under the website, at the address address.ts gives it; the dev server stays at the root.
+  const base = command === 'build' ? buildAddresses(process.env).appBase : (process.env.VITE_BASE ?? '/')
   const commit = readBuildCommit()
   return {
     base,
@@ -125,11 +128,13 @@ export default defineConfig(() => {
       buildCommitMeta(commit),
     ],
     // Two pages from one build: Syntax, and Syntax Community beside it (DECISIONS N99).
+    // The website (website/) builds into dist/ first; the app goes in dist/app/ beside it.
     build: {
+      outDir: 'dist/app',
       rollupOptions: {
         input: {
-          main: path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'index.html'),
-          community: path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'community.html'),
+          main: path.resolve(root, 'index.html'),
+          community: path.resolve(root, 'community.html'),
         },
       },
     },
