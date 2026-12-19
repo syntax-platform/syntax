@@ -48,7 +48,7 @@ import { EditProfile } from './EditProfile'
 import { useProfileCard } from './profileCard'
 import { ProfileHead } from './ProfileHead'
 import { leaveDemo, useAccountState } from '../account/accountState'
-import { ProfileTabs } from './ProfileTabs'
+import { ProfilePanel, ProfileSwitch, useProfileTab } from './ProfileTabs'
 import { ProfileClasses } from './ProfileClasses'
 import { AccountWindow } from './AccountWindow'
 import { AccoladesSheet } from '../school/AccoladesSheet'
@@ -459,6 +459,8 @@ function ProfileAccountPage({
     </div>
   )
 
+  const profileTab = useProfileTab(onNavigate)
+
   const head = (
     <ProfileHead
       picture={avatarNode}
@@ -502,12 +504,15 @@ function ProfileAccountPage({
         </ul>
       </div>
       <div className="sx-profile-keys">
-        <Key size="small" width="words" tone="quiet" data-testid="profile-edit" onClick={() => setEditing(true)}>
-          Edit Profile
-        </Key>
-        <Key size="small" width="words" tone="quiet" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
-          Account
-        </Key>
+        <div className="sx-profile-key-row">
+          <Key size="small" width="words" tone="quiet" data-testid="profile-edit" onClick={() => setEditing(true)}>
+            Edit Profile
+          </Key>
+          <Key size="small" width="words" tone="quiet" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
+            Account
+          </Key>
+        </div>
+        <ProfileSwitch tab={profileTab.tab} onPick={profileTab.pick} />
       </div>
       {card.bio ? (
         <p className="sx-profile-bio" data-testid="profile-bio">{card.bio}</p>
@@ -837,11 +842,10 @@ function ProfileAccountPage({
         fixtureRecords={activityRecords}
       >
         {head}
-        <ProfileTabs onNavigate={onNavigate}>
-          {tab =>
-            tab === 'classes' ? (
+        <ProfilePanel tab={profileTab.tab} from={profileTab.from}>
+          {profileTab.tab === 'classes' ? (
               <ProfileClasses onNavigate={onNavigate} showSema={prefs.showSema} />
-            ) : tab === 'statistics' ? (
+            ) : profileTab.tab === 'statistics' ? (
               <div className="sx-pt-stack">
                 {activityIsland}
                 {chartPair}
@@ -857,9 +861,8 @@ function ProfileAccountPage({
                 </div>
                 {finishedIsland}
               </div>
-            )
-          }
-        </ProfileTabs>
+            )}
+        </ProfilePanel>
       </ActivityProvider>
 
       <AccountWindow

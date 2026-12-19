@@ -85,7 +85,7 @@ Each is one small pull request into `next`, in this order, each with pictures at
 | | What | Done when |
 |---|---|---|
 | PF1 | The raised key's quiet and danger tones and small size, if Create's work has not brought them | `#/dev/ui` shows them, light and dark. Merged (#406) |
-| PF2 | Tabs with their own addresses, stuck under the bar, and Overview | A link to each tab opens it; reload and Back work; the tabs stay under the bar while scrolling; Overview has no repeated numbers; This Week's squares are raised and say "+3". Merged (#415) |
+| PF2 | Tabs with their own addresses, and Overview (since N102 the switch sits in the head, under Edit Profile and Account, and no longer sticks under the bar) | A link to each tab opens it; reload and Back work; the tabs stay under the bar while scrolling; Overview has no repeated numbers; This Week's squares are raised and say "+3". Merged (#415) |
 | PF2a | The ring, section 6, in the shared part for Home and Profile | The percent in the middle and lessons in the list; hover only hints; a selection holds until cleared; the longest name fits at 1440 and 390, light and dark. Merged (#401) |
 | PF3 | Statistics | Four numbers, the grid, the two charts, Progress by Course; nothing else. Merged (#417) |
 | PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key. Merged (#420) |

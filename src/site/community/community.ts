@@ -147,21 +147,14 @@ export function arrangeCommunity(input: {
     },
   ]
 
-  // Featured and New only open the page: once anything is searched or chosen, the results are the page.
+  // Featured only opens the page: once anything is searched or chosen, the results are the page.
   const browsing = !words && !subject && !maker
   const byId = new Map(lessons.map(lesson => [lesson.course.id, lesson]))
   const featured = browsing ? FEATURED_IDS.flatMap(id => byId.get(id) ?? []) : []
-  const newest = browsing
-    ? NEW_ARRIVALS.flatMap(({ id, date }) => {
-        const lesson = byId.get(id)
-        return lesson ? [{ lesson, date }] : []
-      })
-    : []
 
   return {
     groups,
     featured,
-    newest,
     filterCount: [subject, maker].filter(Boolean).length,
     bundles,
     newToYou: found.filter(lesson => !inLibrary.has(lesson.course.id)),

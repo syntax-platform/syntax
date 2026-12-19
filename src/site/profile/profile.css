@@ -78,10 +78,18 @@
   gap: 4px 14px;
 }
 
+/* Edit Profile and Account, and under them the switch between Overview and Statistics, all at the right end. */
 .sx-profile-keys {
   display: flex;
-  gap: var(--sx-space-2);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
   padding-top: 16px;
+}
+
+.sx-profile-key-row {
+  display: flex;
+  gap: var(--sx-space-2);
 }
 
 .sx-profile-badges {
@@ -177,9 +185,10 @@ button.sx-profile-badge:focus-visible {
 
   .sx-profile-keys {
     grid-column: 1 / -1;
+    align-items: stretch;
   }
 
-  .sx-profile-keys > * {
+  .sx-profile-key-row > * {
     flex: 1;
   }
 

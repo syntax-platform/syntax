@@ -6,7 +6,7 @@ import { Sema } from '../sema/Sema'
 import { TeacherAvatar } from '../student/TeacherAvatar'
 import { CoverGrid, pressLink, Row, RowList } from '../ui/page'
 import type { Bundle } from './bundles'
-import { ARRIVED_ON, bundleMaker, countOf, dayOf, type CommunityLesson, type Maker } from './community'
+import { bundleMaker, countOf, type CommunityLesson, type Maker } from './community'
 import { useCommunity } from './communityHost'
 
 /** The ways Community draws what it holds. Everything here is a real link to that thing's own page. */
@@ -25,23 +25,18 @@ function MarkedName({ name, official }: { name: string; official: boolean }) {
 export const lessonFacts = ({ course }: CommunityLesson) => [course.subject, countOf(course.totalLessons, 'Lesson')].filter(Boolean).join(' · ')
 
 /** Lessons to look through, as cards. */
-export function LessonTiles({ lessons, showArrived = false }: {
-  lessons: readonly CommunityLesson[]
-  /** On New: the day it arrived instead of its facts. */
-  showArrived?: boolean
-}) {
+export function LessonTiles({ lessons }: { lessons: readonly CommunityLesson[] }) {
   const { inLibrary, paths, go } = useCommunity()
   return (
     <CoverGrid>
       {lessons.map(lesson => {
         const { course } = lesson
         const path = paths.lesson(course.id)
-        const day = showArrived ? ARRIVED_ON.get(course.id) : undefined
         return (
           <LessonTile
             key={course.id}
             lesson={course}
-            line={day ? `New on ${dayOf(day)}` : [`by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
+            line={[`by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
             corner={inLibrary.has(course.id) && <Added />}
             href={`#${path}`}
             testId={`community-lesson-${course.id}`}
@@ -149,10 +144,11 @@ export function BundleFan({ bundle }: { bundle: Bundle }) {
   )
 }
 
-export function BundleGrid({ bundles }: { bundles: readonly Bundle[] }) {
+/** `row`: on a phone, a row you swipe along, for a page where the bundles are one part among others. */
+export function BundleGrid({ bundles, row = false }: { bundles: readonly Bundle[]; row?: boolean }) {
   const { paths, go } = useCommunity()
   return (
-    <ul className="sx-community-bundles">
+    <ul className={row ? 'sx-community-bundles sx-community-bundles-row' : 'sx-community-bundles'}>
       {bundles.map(item => {
         const path = paths.bundle(item.id)
         return (
