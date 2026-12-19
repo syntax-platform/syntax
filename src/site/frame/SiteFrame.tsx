@@ -22,6 +22,7 @@ import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { useTabIntent } from './tabIntent'
 import { useLessonTab } from './lessonTab'
+import { useStillPage } from './useStillPage'
 import { useAccountMode } from '../account/accountState'
 import './frame.css'
 
@@ -179,6 +180,7 @@ export function SiteFrame({
   )
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [phoneFocusSignal, setPhoneFocusSignal] = useState(0)
+  useStillPage()
 
   const hideFrame = route.area === 'lesson' || isFullscreenLesson
   const lesson = useLessonTab(route, courseOrigin)

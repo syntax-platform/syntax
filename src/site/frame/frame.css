@@ -17,6 +17,11 @@
   overflow-x: clip;
 }
 
+/* A page that fits does not move under a finger; a long one keeps its pull to refresh (useStillPage.ts). */
+html[data-fits] {
+  overscroll-behavior-y: none;
+}
+
 .sx-site-fullscreen {
   min-height: 100dvh;
 }
