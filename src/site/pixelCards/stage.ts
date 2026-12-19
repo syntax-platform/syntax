@@ -494,9 +494,14 @@ export class PixelStage {
       const ox = Math.round((extX * s) / Math.max(1, steps))
       const oy = Math.round((extY * s) / Math.max(1, steps))
       const zSlice = zFront - s * 0.5
+      // The next slice in (or, for the last slice, the front face) is drawn later and always nearer, so a pixel it
+      // covers ends up its colour whatever this slice puts there: that pixel is left to it. Same pixels, less work.
+      const nearOx = s > 1 ? Math.round((extX * (s - 1)) / Math.max(1, steps)) : 0
+      const nearOy = s > 1 ? Math.round((extY * (s - 1)) / Math.max(1, steps)) : 0
       for (let py = iy + oy; py < iy + oy + ih; py++) {
         for (let px = ix + ox; px < ix + ox + iw; px++) {
           if (!inRoundRect(px, py, ix + ox, iy + oy, iw, ih, r)) continue
+          if (inRoundRect(px, py, ix + nearOx, iy + nearOy, iw, ih, r)) continue
           // Determine if this extruded sliver is on the top (bright!) or right/bottom side (shaded!)
           const isTopEdge = oy < 0 && py < iy + 2
           const n: V3 = isTopEdge ? norm3(-0.25, -0.92, 0.35) : norm3(0.82, 0.38, 0.32)
