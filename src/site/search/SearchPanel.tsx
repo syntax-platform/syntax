@@ -15,7 +15,8 @@ import { logWarn } from '../core/log'
 import { CourseCover } from '../components/CourseCover'
 import { truncateSearchQuote, type LibraryCourse } from '../library/libraryModel'
 import { Slot } from '../slots/Part'
-import { LoadingBlock, StateBlock } from '../ui/state'
+import { LoadingBlock } from '../ui/loading'
+import { StateBlock } from '../ui/state'
 import {
   formatSearchResultCount,
   type SearchCatalogStatus,

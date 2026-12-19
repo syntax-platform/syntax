@@ -811,3 +811,37 @@
     transition: none;
   }
 }
+
+/* A phone: on Discover the bundles are a row you swipe along, the next one peeking in, instead of a tall column. */
+@media (max-width: 639px) {
+  .sx-community-bundles-row {
+    grid-auto-columns: 78%;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--sx-gutter));
+    padding: 2px var(--sx-gutter) 6px;
+    scroll-padding-inline: var(--sx-gutter);
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .sx-community-bundles-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sx-community-bundles-row > li {
+    scroll-snap-align: start;
+  }
+
+  .sx-community-have {
+    flex: none;
+  }
+}
+
+.sx-community-none {
+  margin: 0;
+  padding: var(--sx-space-6) 0;
+  color: var(--sx-ink-subtle);
+}

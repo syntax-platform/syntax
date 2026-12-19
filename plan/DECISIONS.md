@@ -1591,3 +1591,21 @@ Why: the MCP needs a list of tools with schemas and clear errors, and today that
 Rejected: a new contracts package (its own build and CI for one file); checking input inside each of the server's functions (no list for the MCP); generating every route from actions (the website-only routes gain nothing); storing a course only as its document (breaks a tab on the previous build, COUNCIL seat 7); a local database such as IndexedDB with Dexie (every key would move, with a one-way migration, for room not yet needed); moving progress from Clerk to the course server now (needs the server hosted first; next after hosting); folding the two copies of "last opened" and "finished" now (changes Home and Profile while their screens are being remade).
 
 The council was five seats written by the lead, not five independent critics, because the owner limited the team to one Claude and Gemini Neon had no quota that day. An independent council on the revised plan is owed ([arch/BOARD.md](arch/BOARD.md)).
+
+## N102. Community shows every lesson once, and Profile's switch sits in its head (owner, 2026-12-19)
+
+N101 is kept for the data layer's plan, which another agent is writing.
+
+The owner, on Community: "It's hard to see what you've already added. It's not easy to see all courses ... look at more references to simplify and improve the flow." On Profile: the tabs do not "fit in with the UI so much. Maybe we can just ... move it up into the row".
+
+1. Discover is Featured, Bundles, then All Lessons: every lesson once, each with Added on its picture when it is in the Library. Inside Syntax a switch over the list, All, To Add and Added with their counts, shows what you have in one press, as app stores and Modrinth mark what is installed on every result. New and Makers left Discover (Newest First is a sort; Makers is its own place). On a phone the bundles on Discover are a row you swipe along.
+2. Profile has one row under its head: the switch between Overview and Statistics on the left, Edit Profile and Account on the right (on a phone, only their signs, so the row fits). The row stays under the site bar while the page scrolls, as the tabs did. The owner turned down the first try, the switch tucked into the head under the keys.
+
+Rejected: Lessons to Add and In Your Library as two sections (the same lesson in two or three places, and what you have at the very bottom); the switch inside the head, not sticking (the owner: it did not look its best, and the sticking must stay).
+
+## N103. A wait looks like the page that is coming (owner, 2026-12-19)
+
+The owner asked for loading that is massively better and super smooth. Every wait, from starting Syntax to a page loading its file, now shows the shape of the page that is coming at its real sizes, appears only after 120ms, carries one soft sweep, and the start-up screen fades away above the finished page instead of being swapped out. `plan/blueprints/loading.md`.
+
+Rejected: a spinner or logo (says nothing about what is coming, and the page jumps); the old pulse on every block (reads as flicker, and its shapes no longer matched the pages).
+

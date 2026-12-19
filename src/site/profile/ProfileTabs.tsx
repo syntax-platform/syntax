@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
-import { CapsuleControl } from '../components/capsule/CapsuleControl'
+import { CapsuleControl } from '../ui/tabs'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
 import { schoolIsOn } from '../core/schoolSwitch'
 import './profileTabs.css'
@@ -12,27 +12,31 @@ function switchTabs(): ProfileTab[] {
 }
 
 /**
- * Profile's tabs (plan/design/profile.md section 3). Each tab is its own address, so a link opens it,
- * a reload keeps it and the browser's Back steps through them. Profile stays mounted while another
- * page shows, and keeps its tab until the address is a Profile one again. The tabs stay under the
- * site bar while the page scrolls.
+ * Profile's tab (plan/design/profile.md section 3), and the one before it so the new one slides in from its side.
+ * Each tab is its own address, so a link opens it, a reload keeps it and the browser's Back steps through them.
+ * Profile stays mounted while another page shows, and keeps its tab until the address is a Profile one again.
  */
-export function ProfileTabs({
-  onNavigate,
-  children,
-}: {
-  onNavigate: (path: string) => void
-  children: (tab: ProfileTab) => ReactNode
-}) {
+export function useProfileTab(onNavigate: (path: string) => void) {
   const [location] = useLocation()
   const asked = profileTabOf(location)
-  // The tab shown, and the one before it, so the new one slides in from its side.
   const [shown, setShown] = useState<{ tab: ProfileTab; from: ProfileTab }>(() => ({ tab: asked ?? 'overview', from: asked ?? 'overview' }))
   if (asked && asked !== shown.tab) setShown({ tab: asked, from: shown.tab })
   const tab = asked ?? shown.tab
+  return {
+    tab,
+    from: shown.from,
+    pick: (next: ProfileTab) => {
+      if (next !== tab) onNavigate(profilePath(next))
+    },
+  }
+}
 
-  // Once the tabs are held under the bar, a line under them says so. A marker just above them tells
-  // when, so nothing is measured while scrolling.
+/**
+ * One row under Profile's head: the switch between Overview and Statistics on the left, the learner's own keys
+ * (Edit Profile, Account) on the right. It stays under the site bar while the page scrolls; once held there, a line
+ * under it says so. A marker just above it tells when, so nothing is measured while scrolling.
+ */
+export function ProfileBar({ tab, onPick, keys }: { tab: ProfileTab; onPick: (next: ProfileTab) => void; keys: ReactNode }) {
   const edge = useRef<HTMLSpanElement>(null)
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
@@ -47,34 +51,35 @@ export function ProfileTabs({
     return () => watch.disconnect()
   }, [])
 
-  const pick = (next: ProfileTab) => {
-    if (next === tab) return
-    onNavigate(profilePath(next))
-    // With the tabs held under the bar, the new tab starts at its own top. Otherwise nothing moves.
-    if (stuck) edge.current?.scrollIntoView()
-  }
-
-  const order = (t: ProfileTab) => PROFILE_TABS.indexOf(t)
   return (
     <>
       <span ref={edge} className="sx-pt-edge" aria-hidden="true" />
       <div className="sx-pt-bar" data-stuck={stuck || undefined}>
         <CapsuleControl
+          className="sx-pt-switch"
           choices={switchTabs().map(value => ({ value, label: LABEL[value] }))}
           value={tab === 'account' ? 'overview' : tab}
-          onChange={pick}
+          onChange={next => {
+            onPick(next)
+            // With the row held under the bar, the new tab starts at its own top. Otherwise nothing moves.
+            if (stuck) edge.current?.scrollIntoView()
+          }}
           ariaLabel="Profile"
           testId="profile-tabs"
         />
-      </div>
-      <div
-        key={tab === 'account' ? 'overview' : tab}
-        className="sx-pt-panel"
-        data-from={order(tab) >= order(shown.from) ? 'right' : 'left'}
-        data-testid={`profile-tab-${tab === 'account' ? 'overview' : tab}`}
-      >
-        {children(tab)}
+        <div className="sx-pt-keys">{keys}</div>
       </div>
     </>
+  )
+}
+
+/** The tab's page. A new one slides in 18 px from the side of the tab it replaces. */
+export function ProfilePanel({ tab, from, children }: { tab: ProfileTab; from: ProfileTab; children: ReactNode }) {
+  const order = (t: ProfileTab) => PROFILE_TABS.indexOf(t)
+  const shown = tab === 'account' ? 'overview' : tab
+  return (
+    <div key={shown} className="sx-pt-panel" data-from={order(tab) >= order(from) ? 'right' : 'left'} data-testid={`profile-tab-${shown}`}>
+      {children}
+    </div>
   )
 }

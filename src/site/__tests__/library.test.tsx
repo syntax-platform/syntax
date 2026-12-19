@@ -157,9 +157,14 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     const onNavigate = vi.fn()
     render(<CommunitySection {...({} as SettingsPageProps)} path="/settings/community" onNavigate={onNavigate} samples={false} />)
     const browser = screen.getByTestId('community-browser')
-    // Browsing opens on Featured and New; choosing anything shows only the results.
+    // Browsing opens on Featured, then every lesson once; choosing anything shows only the results.
     expect(within(browser).getByTestId('community-featured-sample-boolean-circuits')).toBeTruthy()
-    expect(within(browser).getByTestId('library-community-new').textContent).toContain('New on 18 December')
+    expect(within(browser).getAllByTestId('community-lesson-sample-boolean-circuits')).toHaveLength(1)
+    // To Add and Added split the one list by what is in the Library.
+    const added = Number(within(browser).getByTestId('community-have').textContent?.match(/Added\s*(\d+)/)?.[1])
+    fireEvent.click(within(within(browser).getByTestId('community-have')).getByRole('button', { name: /^Added/ }))
+    expect(within(within(browser).getByTestId('library-community-lessons')).queryAllByTestId(/^community-lesson-/)).toHaveLength(added)
+    fireEvent.click(within(within(browser).getByTestId('community-have')).getByRole('button', { name: /^All/ }))
     fireEvent.click(within(browser).getByTestId('community-subject-Math'))
     expect(within(browser).queryByTestId('library-community-featured')).toBeNull()
     expect(within(browser).getByTestId('community-subject-Math').getAttribute('aria-pressed')).toBe('true')

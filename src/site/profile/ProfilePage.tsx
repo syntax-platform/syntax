@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Download, Trash2 } from 'lucide-react'
+import { Download, PenLine, Trash2, UserRound } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { profileTabOf } from '../frame/routeState'
 import { useAuthActions } from '../core/auth/clerkAuth'
@@ -48,7 +48,7 @@ import { EditProfile } from './EditProfile'
 import { useProfileCard } from './profileCard'
 import { ProfileHead } from './ProfileHead'
 import { leaveDemo, useAccountState } from '../account/accountState'
-import { ProfileTabs } from './ProfileTabs'
+import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
 import { ProfileClasses } from './ProfileClasses'
 import { AccountWindow } from './AccountWindow'
 import { AccoladesSheet } from '../school/AccoladesSheet'
@@ -459,6 +459,8 @@ function ProfileAccountPage({
     </div>
   )
 
+  const profileTab = useProfileTab(onNavigate)
+
   const head = (
     <ProfileHead
       picture={avatarNode}
@@ -500,14 +502,6 @@ function ProfileAccountPage({
             </li>
           ))}
         </ul>
-      </div>
-      <div className="sx-profile-keys">
-        <Key size="small" width="words" tone="quiet" data-testid="profile-edit" onClick={() => setEditing(true)}>
-          Edit Profile
-        </Key>
-        <Key size="small" width="words" tone="quiet" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
-          Account
-        </Key>
       </div>
       {card.bio ? (
         <p className="sx-profile-bio" data-testid="profile-bio">{card.bio}</p>
@@ -837,11 +831,26 @@ function ProfileAccountPage({
         fixtureRecords={activityRecords}
       >
         {head}
-        <ProfileTabs onNavigate={onNavigate}>
-          {tab =>
-            tab === 'classes' ? (
+        <ProfileBar
+          tab={profileTab.tab}
+          onPick={profileTab.pick}
+          keys={
+            <>
+              <Key size="small" width="words" tone="quiet" aria-label="Edit Profile" data-testid="profile-edit" onClick={() => setEditing(true)}>
+                <PenLine size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span className="sx-pt-key-word">Edit Profile</span>
+              </Key>
+              <Key size="small" width="words" tone="quiet" aria-label="Account" data-testid="profile-open-account" onClick={() => onNavigate('/profile/account')}>
+                <UserRound size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span className="sx-pt-key-word">Account</span>
+              </Key>
+            </>
+          }
+        />
+        <ProfilePanel tab={profileTab.tab} from={profileTab.from}>
+          {profileTab.tab === 'classes' ? (
               <ProfileClasses onNavigate={onNavigate} showSema={prefs.showSema} />
-            ) : tab === 'statistics' ? (
+            ) : profileTab.tab === 'statistics' ? (
               <div className="sx-pt-stack">
                 {activityIsland}
                 {chartPair}
@@ -857,9 +866,8 @@ function ProfileAccountPage({
                 </div>
                 {finishedIsland}
               </div>
-            )
-          }
-        </ProfileTabs>
+            )}
+        </ProfilePanel>
       </ActivityProvider>
 
       <AccountWindow
