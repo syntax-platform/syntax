@@ -56,3 +56,8 @@ export function realCourses(): Map<string, CourseDoc> {
 export function starterCourses(): Map<string, CourseDoc> {
   return (starters ??= readFiles(STARTER_FILES))
 }
+
+/** One of Syntax's own course files, the Library's and the starters', by course id. */
+export function syntaxCourse(id: string): CourseDoc | undefined {
+  return realCourses().get(id) ?? starterCourses().get(id)
+}

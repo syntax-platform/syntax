@@ -1,5 +1,5 @@
 import type { CourseDoc } from '@syntax-platform/course'
-import { starterCourses } from './realCourses'
+import { starterCourses, syntaxCourse } from './realCourses'
 import { installSiteExtension, officialCourses, readInstalledExtensions, siteCourseFromDoc, type SiteCourse } from '.'
 import { logInfo } from '../core/log'
 import { markHasHadCourse } from '../welcome/hadCourse'
@@ -21,29 +21,15 @@ export function getUnitCircleStarterCourse(): SiteCourse {
   return siteCourseFromDoc(UNIT_CIRCLE_STARTER_DOC, { author: 'Syntax', isSample: false })
 }
 
-/** Installs one of Syntax's official courses onto this device by id. */
+/**
+ * Adds one of Syntax's own courses to this device's Library by id. However it is added, it is the
+ * same record: it reads the current file, and keeps a copy of the course in case the file goes.
+ */
 export function installOfficialCourseById(courseId: string): boolean {
-  const course =
-    courseId === UNIT_CIRCLE_STARTER_DOC.id
-      ? getUnitCircleStarterCourse()
-      : officialCourses().find(c => c.id === courseId)
-  if (!course) return false
-  const result = installSiteExtension({
-    id: course.id,
-    kind: 'course',
-    name: course.name,
-    subject: course.subject,
-    author: course.author,
-    quietLine: course.quietLine,
-    cover: course.cover,
-    lessons: course.lessons,
-    doc: course.doc,
-    source: 'device',
-    isSample: false,
-  })
-  if (result.ok) {
-    markHasHadCourse()
-  }
+  const doc = syntaxCourse(courseId)
+  if (!doc) return false
+  const result = installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc, source: 'sample', isSample: true })
+  if (result.ok) markHasHadCourse()
   return result.ok
 }
 
