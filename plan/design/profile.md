@@ -10,7 +10,7 @@ Measured on `next` with the demo account:
 - **The same numbers three or four times.** Lessons finished is in the name's line, the progress box, the summary and the charts.
 - **An empty right half** below the first screen on a desk.
 - **Delete Account Data sits beside your progress,** halfway down, as loud as anything else.
-- **Nowhere for classes,** which [classes.md](classes.md) section 3 puts in Profile, and no place for statistics of their own.
+- **Nowhere for classes,** which `classes.md` (archived in `../syntax-next-planning/plan-archive-2026-12-19/design/`) section 3 puts in Profile, and no place for statistics of their own.
 
 ## 2. The idea in four lines
 
@@ -34,11 +34,11 @@ The trial wrote the tab as `#/profile?tab=classes`. The site's router moves `?ta
 
 ### Classes
 
-The page [classes.md](classes.md) section 3 asks for. It works signed out, because classes need no account.
+The page `classes.md` (archived in `../syntax-next-planning/plan-archive-2026-12-19/design/`) section 3 asks for. It works signed out, because classes need no account.
 
 - **Your Classes:** the school and grade, one **Add or Change** key, then one row per class: picture, subject with the official check mark, teacher, who made it and whether it is official, and what is due. Where a class has an update, its **Update** key is at the top right of the row, beside the name, on a phone too. While it runs it says Updating; when it lands the key goes, a notice says the progress is kept, and the keyboard moves to the class itself.
 - **Add or Change** opens the same Your Grade and Teachers page as the classes mockup, in the site's pop-up (a sheet from the bottom on a phone). Ticks are kept for each grade, so pressing the wrong grade loses nothing. Leaving is offered only when every tick of the saved grade is taken away. The Save key stays at the foot while the teachers scroll.
-- **Made by You:** one line and a **Make a Class** key, which hands over to Syntax Create as [agent-guide.md](agent-guide.md) says.
+- **Made by You:** one line and a **Make a Class** key, which hands over to Syntax Create as `agent-guide.md` (archived in `../syntax-next-planning/plan-archive-2026-12-19/design/`) says.
 - **Past Classes:** a closed folder at the bottom that names its school year and says it is over ("2025 to 2026, school year over"). This matches the closed folder the classes page will use.
 - **No classes:** one box with three subject pictures and one **Add Your Classes** key.
 
