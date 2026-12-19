@@ -3,7 +3,7 @@ import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, firefox } from 'playwright-core'
 
-const DIST_DIR = path.resolve(process.cwd(), process.env.DIST_DIR || 'dist')
+const DIST_DIR = path.resolve(process.cwd(), process.env.DIST_DIR || 'dist/app')
 const SHOTS_DIR =
   process.env.SCREENSHOT_DIR || 'C:/Users/thetj/syntax-next-planning/scratch/SEMA/shots'
 

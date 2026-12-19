@@ -17,7 +17,7 @@
     "verify:frame": "node scripts/verify-site-frame.mjs",
     "verify:home": "node scripts/verify-site-home.mjs",
     "verify:activity": "node scripts/verify-site-activity.mjs",
-    "preview": "vite preview"
+    "preview": "node scripts/serve-dist.mjs"
   },
   "dependencies": {
     "@clerk/react": "^6.20.1",
