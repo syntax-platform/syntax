@@ -36,12 +36,14 @@
   background: var(--sx-bg);
 }
 
+/* Held under the site bar, the page slides away under a short fade instead of being cut in a hard line. */
 .sx-set-bar::after {
   content: '';
   position: absolute;
-  inset: auto 0 0;
-  height: 1px;
-  background: var(--sx-border);
+  inset: 100% 0 auto;
+  height: 16px;
+  background: linear-gradient(var(--sx-bg), transparent);
+  pointer-events: none;
   opacity: 0;
   transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
 }
