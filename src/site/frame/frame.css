@@ -1116,6 +1116,51 @@
   gap: 2px;
 }
 
+/* On a phone, the four places are four big tiles in a row, and Manage is one list, so no name wraps. */
+.sx-menu-sheet .sx-site-menu-pairs.is-places {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-inline: 12px;
+  padding-block: 2px 6px;
+}
+
+.sx-menu-sheet .sx-site-menu-pairs.is-places .sx-menu-item {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 92px;
+  padding: 10px 4px;
+  border-radius: 18px;
+  background-color: var(--sx-tint-1);
+  text-align: center;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.sx-menu-sheet .sx-site-menu-pairs.is-places .sx-menu-item-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background-color: var(--sx-bg);
+}
+
+.sx-menu-sheet .sx-site-menu-pairs.is-places .sx-menu-item-label {
+  flex: none;
+  line-height: 1.2;
+}
+
+/* Community opens its own website: its arrow sits in the tile's corner. */
+.sx-menu-sheet .sx-site-menu-pairs.is-places .sx-menu-item-hint {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.sx-menu-sheet .sx-site-menu-pairs.is-manage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sx-site-menu-person b,
 .sx-site-menu-person small {
   display: block;
