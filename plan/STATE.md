@@ -2,6 +2,10 @@
 
 Last updated 2026-12-19. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
 
+## Alongside (2026-12-19): the website, the docs and one address setting (N115)
+
+On its own branch for the orchestrator. A landing page and changelog (`website/`, Astro) and docs (`docs/`, blume), both on T3 Code's MIT website code, in Syntax's look. `address.ts` decides every address: today the website is `/syntax/`, the docs `/syntax/docs/` and the app `/syntax/app/`; with a domain the app goes to `app.<domain>`. One `npm run build` makes all three in `dist/`, and `npm run preview` serves it. Old links with `#/` reach the app. How progress is carried to a domain is in `docs/running/addresses.md`, not built yet. Not deployed; the Pages settings, `release.yml` and `main` are untouched.
+
 ## Alongside (2026-12-19): one data layer, ready for the MCP (N101)
 
 On `arch/data-layer`, for the orchestrator to merge. Every key saved in the browser is named once (`src/site/core/storage/saved.ts`); the course server's actions are written once (`packages/course/src/actions.ts`) and run through one door (`server/src/door.ts`) with a code on every refusal; the website has one client for the server (`src/site/core/server.ts`); the starter course is a course file. The board is [arch/BOARD.md](arch/BOARD.md), the hosting advice [arch/HOSTING.md](arch/HOSTING.md) (Railway and Neon; the owner ruled out Fly.io). Next: an independent council once Gemini Neon has quota, then hosting, then progress on the server.
