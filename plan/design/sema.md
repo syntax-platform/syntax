@@ -42,8 +42,11 @@ Sema keeps its six blue tones, its shine, its rim light and its pixel outline. T
 
 What looked wrong on Profile: Profile's Sema follows the pointer, so its head turns up to 30 degrees. The engine draws each eye on a sphere, so the far eye gets narrower. Drawn smooth that reads as a turn; on a pixel grid it made two different shapes, one tall and one squashed, so Sema looked like it was squinting with one eye. The same happened in the round button, the menus and every full Sema that glances around.
 
-- **The two eyes share one perspective.** Each eye still has the shape its expression gives it (a raised eye for curious, a half-shut one for suspicious), and the turn shows in where the eyes sit, closer together and to one side. Two open eyes are now always a pair.
-- **A narrow eye's shine is its top corner on the light's side.** In eyes two pixels wide, the shine sat halfway down the side, which read as the white of an eye looking away. At the top corner it reads as a shiny bead.
+- **The two eyes share one perspective, the nearer eye's.** Each eye still has the shape its expression gives it (a raised eye for curious, a half-shut one for suspicious), and the turn shows in where the eyes sit. Two open eyes are now always a pair.
+- **One shine in each eye, with dark all round it.** A large eye used to have a second white dot near its foot, so it read white, black, white, which the owner called horrifying. The second dot is gone.
+- **No shine where there is no room.** An eye two pixels wide or under five tall is solid dark, and then the other eye has none either. A first try put the shine on a narrow eye's corner; it looked like a bite out of the eye.
+- **Eyes that crowd step apart.** They used to have a column cut off, which left the shine hanging on the outside edge. A column is now cut only when neither eye has face left beside it. The colours go on last, on the finished shape (`paintEyes` in `renderer.ts`), so no cut can expose them.
+- **Three pixel wide eyes have square corners.** Rounded, they ended in a single pixel at the top and bottom, like a keyhole.
 - **No blush under 20 art pixels across.** On a small face a cheek was one or two pink pixels, often on one side only, and read as a mark.
 
 ## 5. Motion
