@@ -792,13 +792,15 @@ export function ProfileOrbitStage({
   }
 
   useEffect(() => {
-    const ink = resolveRingColor(stageRef.current)
+    let ink: RingInk | null = null
     paintKeys.current.clear()
-    const draw = () => renderFrame(ink)
+    const draw = () => renderFrame((ink ??= resolveRingColor(stageRef.current)))
     frameRef.current = draw
+    // A page waiting hidden draws nothing; it draws as it is shown (pageVisible is a dependency).
+    if (!pageVisible) return
     draw()
 
-    if (paused || !pageVisible || !onScreen) return
+    if (paused || !onScreen) return
 
     return subscribePlanetClock((_phaseSec, dtSec) => {
       // Ease toward the slow drift (or back to full speed) so a highlight
