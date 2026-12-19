@@ -80,7 +80,7 @@ describe('Settings, General (/settings)', () => {
   it('has the centred switch, like Profile, with each tab at its own address and no AI', () => {
     const loc = openSettings()
     const nav = within(screen.getByTestId('settings-sections'))
-    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Courses'])
+    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Courses', 'Community'])
     expect(nav.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(nav.getByRole('button', { name: 'Courses' }))
     expect(loc.history?.at(-1)).toBe('/settings/courses')

@@ -7,6 +7,7 @@ import { add, defineMod, getModSystemSnapshot, registerMod, resetPartsRegistry }
 import { markCourseLessonFinished, readCourseProgress, resetSiteExtensionsForTest } from '../courses'
 import { AccoladesSheet } from '../school/AccoladesSheet'
 import { resetStudentStoreForTest } from '../v3/studentStore'
+import { CommunityBrowser } from '../library/CommunityBrowser'
 import { LibraryPage, type LibraryPageProps } from '../library/LibraryPage'
 
 function mockMatchMedia(overrides?: { reducedMotion?: boolean }) {
@@ -60,7 +61,7 @@ afterEach(() => {
 })
 
 describe('Library: one page of covers, filters behind one button, Yours and Community', () => {
-  it('shows the title, Add a Lesson, covers and the filters with counts, and the old Installed address is gone from the page', () => {
+  it('shows the title, Browse All, covers and the filters with counts, and the old Installed address is gone from the page', () => {
     const { onNavigate } = renderLibrary()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Library')
     expect(screen.getAllByTestId('library-course-card').length).toBe(7)
@@ -71,8 +72,9 @@ describe('Library: one page of covers, filters behind one button, Yours and Comm
     expect(screen.getAllByTestId('library-course-card').length).toBe(3)
     fireEvent.click(within(progress).getByRole('button', { name: /All Lessons/ }))
     expect(screen.getAllByTestId('library-course-card').length).toBe(7)
-    fireEvent.click(screen.getByTestId('library-add-course'))
-    expect(onNavigate).toHaveBeenCalledWith('/add')
+    fireEvent.click(screen.getByTestId('library-browse-all'))
+    expect(onNavigate).toHaveBeenCalledWith('/settings/community')
+    expect(screen.queryByTestId('library-tab-switch')).toBeNull()
   })
 
   it('searches as you type, ignoring case and accents, and says when nothing matches', () => {
@@ -122,16 +124,28 @@ describe('Library: one page of covers, filters behind one button, Yours and Comm
     expect(within(sheet).getByTestId('library-sheet-start').textContent).toBe('Start')
   })
 
-  it('shows an empty Library with one way forward, to Community', () => {
-    renderLibrary({ samplesOverride: false })
+  it('shows an empty Library with one way forward, to Community in Settings', () => {
+    const { onNavigate } = renderLibrary({ samplesOverride: false })
     expect(within(screen.getByTestId('library-empty')).getByText('No Lessons Yet')).toBeTruthy()
     fireEvent.click(screen.getByTestId('library-browse-community'))
-    expect(screen.getByTestId('library-community-lessons')).toBeTruthy()
+    expect(onNavigate).toHaveBeenCalledWith('/settings/community')
   })
 
-  it('Community shows who made each lesson and adds one from its sheet', () => {
-    renderLibrary({ samplesOverride: false })
-    fireEvent.click(screen.getByRole('button', { name: 'Community' }))
+  it('an old Community link on the Library opens Community in Settings', () => {
+    const { hook } = memoryLocation({ path: '/library?view=community' })
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    expect(screen.getByTestId('settings-community')).toBeTruthy()
+  })
+
+  it('Community, in Settings, searches as you type, narrows by subject chip, and adds a lesson from its sheet', () => {
+    render(<CommunityBrowser onNavigate={vi.fn()} samples={false} />)
+    const browser = screen.getByTestId('community-browser')
+    fireEvent.click(within(browser).getByTestId('community-subject-Math'))
+    expect(within(browser).getByTestId('community-subject-Math').getAttribute('aria-pressed')).toBe('true')
+    expect(within(browser).queryByTestId('community-lesson-sample-boolean-circuits')).toBeNull()
+    fireEvent.click(within(browser).getByTestId('community-subject-all'))
+    fireEvent.change(within(browser).getByTestId('community-search'), { target: { value: 'zzzz no such lesson' } })
+    fireEvent.click(within(browser).getByTestId('community-clear'))
     expect(screen.getByTestId('library-community-note').textContent).toContain('samples')
     const card = screen.getByTestId('community-lesson-sample-boolean-circuits')
     expect(card.textContent).toContain('by Syntax')

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Compass } from 'lucide-react'
 import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../school/AccoladesSheet'
@@ -8,8 +8,7 @@ import { Key } from '../ui/key'
 import { Page } from '../ui/page'
 import { useStudentState } from '../v3/studentStore'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
-import { arrangeCommunity, COMMUNITY_ORDERS, readCommunityLessons, readCommunityOrder, saveCommunityOrder, type CommunityOrder } from './community'
-import { CommunityView } from './CommunityView'
+import { readCommunityLessons } from './community'
 import { FilterSheet } from './FilterGroups'
 import { LessonSheet } from './LessonSheet'
 import { canReadSavedLessons } from './libraryData'
@@ -33,12 +32,12 @@ export interface LibraryPageProps {
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
-/** Every lesson on this device, and every lesson that can be added to it. */
+/** Every lesson on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
 export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOverride, onNotice }: LibraryPageProps) {
   const { courses, extensions, refresh } = useSiteCourses({ samples: samplesOverride })
   const student = useStudentState()
   const isOffline = useOffline()
-  const { view, filters, justAddedId, setView, choose } = useLibraryVisit()
+  const { filters, justAddedId, choose } = useLibraryVisit()
 
   const [query, setQuery] = useState(searchValue)
   useEffect(() => setQuery(searchValue), [searchValue])
@@ -48,7 +47,6 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   }
 
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
-  const [communityOrder, setCommunityOrder] = useState<CommunityOrder>(readCommunityOrder)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [details, setDetails] = useState<{ course: SiteCourse; open: boolean; madeWithAi: boolean } | null>(null)
   const [card, setCard] = useState<{ courseId: string; open: boolean } | null>(null)
@@ -62,21 +60,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
     () => arrangeYours({ lessons, filters, query, order, now: Date.now(), onChoose: choose }),
     [lessons, filters, query, order, choose],
   )
-  const community = useMemo(
-    () =>
-      arrangeCommunity({
-        lessons: communityLessons,
-        inLibrary,
-        choice: { subject: filters.subject, maker: filters.maker },
-        query,
-        order: communityOrder,
-        onChoose: choose,
-      }),
-    [communityLessons, inLibrary, filters.subject, filters.maker, query, communityOrder, choose],
-  )
-
-  const inYours = view === 'yours'
-  const now = inYours ? yours : community
+  const browseAll = () => onNavigate('/settings/community')
   const clearFilters = () => choose(NO_FILTERS)
   const clearAll = () => {
     clearFilters()
@@ -110,7 +94,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
     onRemove: ({ site }) => remove(site),
   }
 
-  const nothingFound = now.shown.length === 0 && (inYours || community.bundles.length === 0)
+  const nothingFound = yours.shown.length === 0
 
   return (
     <Page
@@ -119,9 +103,9 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
       testId="page-library"
       actions={
         <Part id="library.add-button@1" model={{ onNavigate }}>
-          <Key size="small" width="words" data-testid="library-add-course" onClick={() => onNavigate('/add')}>
-            <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
-            Add a Lesson
+          <Key size="small" width="words" data-testid="library-browse-all" onClick={browseAll}>
+            <Compass size={17} strokeWidth={2.2} aria-hidden="true" />
+            Browse All
           </Key>
         </Part>
       }
@@ -131,64 +115,46 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
         model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}
       >
       <LibraryToolbar
-        view={view}
-        onView={setView}
         query={query}
         onQuery={changeQuery}
-        filterCount={now.filterCount}
+        filterCount={yours.filterCount}
         onOpenFilters={() => setFiltersOpen(true)}
-        sort={
-          inYours
-            ? yours.bundle
-              ? null
-              : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }
-            : { value: communityOrder, options: COMMUNITY_ORDERS, onPick: id => { setCommunityOrder(id as CommunityOrder); saveCommunityOrder(id as CommunityOrder) } }
-        }
+        sort={yours.bundle ? null : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
       />
       </Part>
       <p className="sx-library-heard" role="status">
-        {query.trim() || now.filterCount > 0 ? `${now.shown.length} ${now.shown.length === 1 ? 'Lesson' : 'Lessons'}` : ''}
+        {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Lesson' : 'Lessons'}` : ''}
       </p>
 
       <Slot
         id="library.before-grid@1"
-        model={{ count: now.shown.length, total: lessons.length, activeState: filters.progress, activeSubject: filters.subject, searchValue: query }}
+        model={{ count: yours.shown.length, total: lessons.length, activeState: filters.progress, activeSubject: filters.subject, searchValue: query }}
         className="sx-library-slot"
       />
 
-      {inYours && lessons.length === 0 ? (
-        canReadSavedLessons() ? <EmptyLibrary onBrowse={() => setView('community')} /> : <UnreadableLibrary onTryAgain={refresh} />
+      {lessons.length === 0 ? (
+        canReadSavedLessons() ? <EmptyLibrary onBrowse={browseAll} /> : <UnreadableLibrary onTryAgain={refresh} />
       ) : nothingFound ? (
         <NothingFound
           query={query}
-          communityMatches={inYours && query.trim() ? communityLessons.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
-          onSeeCommunity={() => { clearFilters(); setView('community') }}
+          communityMatches={query.trim() ? communityLessons.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
+          onSeeCommunity={browseAll}
           onClear={clearAll}
         />
-      ) : inYours ? (
+      ) : (
         <Part
           id="library.grid@1"
           model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
         >
           <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
         </Part>
-      ) : (
-        <CommunityView
-          arranged={community}
-          lessons={communityLessons}
-          siteById={siteById}
-          isOffline={isOffline}
-          onStart={openLesson}
-          onSeeBundle={bundle => { setView('yours'); changeQuery(''); choose({ ...NO_FILTERS, bundle: bundle.id }) }}
-          onNotice={onNotice}
-        />
       )}
 
       <FilterSheet
         open={filtersOpen}
-        groups={now.groups}
-        filterCount={now.filterCount}
-        shownCount={now.shown.length}
+        groups={yours.groups}
+        filterCount={yours.filterCount}
+        shownCount={yours.shown.length}
         onClear={clearFilters}
         onClose={() => setFiltersOpen(false)}
       />
