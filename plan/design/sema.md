@@ -52,7 +52,7 @@ What looked wrong on Profile: Profile's Sema follows the pointer, so its head tu
 ## 5. Motion
 
 - **Breathing.** A whole Sema at rest rises by one of its own pixels and settles every 3.6 seconds, the classic idle of pixel art: less is rounded away by the grid, more stops being calm, and the tail follows a beat later on its spring. Only the place moves, never the drawing, so the face cannot flicker with it. A face in its round frame keeps still.
-- Everything else is as it was: blinks every 1.9 to 4.6 seconds with an occasional double blink, the slow drift of the gaze, the glances, the squash and spring on a poke, the reactions.
+- Everything else is as it was: blinks every 1.9 to 4.6 seconds with an occasional double blink, the glances, the reactions. How Sema answers a press, a poke, a drag and a finger is [sema-touch.md](sema-touch.md) (N119).
 - **Reduced motion and sound off.** Sema never breathes when the person asks for less motion, on every screen, because Sema checks that itself: not every place pauses Sema (the welcome screen, onboarding, Profile and the lesson's end keep it blinking). Sema makes no sound.
 
 ## 6. What it costs

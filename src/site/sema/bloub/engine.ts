@@ -181,6 +181,12 @@ function blendPose(a: Pose, b: Pose, t: number): Pose {
 export class BotEngine {
   /** rayon de la boule au repos, en unites de viewBox */
   readonly scale: number
+  /**
+   * The body's own idle float (a drift of 0.6% and a breath of 0.5% of its radius). Smaller than one art pixel at every
+   * size Sema is drawn, so on a pixel grid it only flips single pixels on and off at rest. The pixel renderer turns it off
+   * and breathes by a whole pixel instead (N119).
+   */
+  float = true
 
   private cur: StateId
   private prev: StateId | null = null
@@ -537,7 +543,7 @@ export class BotEngine {
     // --- vie au repos -----------------------------------------------------
     const alive = pose.eyeAlpha > 0.01
     const look = this.lookAtTime(now)
-    const life = liveliness(now, { wander: alive ? look.wander : 0, blink: alive })
+    const life = liveliness(now, { wander: alive ? look.wander : 0, blink: alive, float: this.float })
 
     const levelRoll = clamp(look.levelRoll ?? 0)
     const gaze = {
