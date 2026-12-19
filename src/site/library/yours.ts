@@ -1,8 +1,8 @@
 import type { SiteCourse, SiteExtensionRecord } from '../courses'
 import type { StudentState } from '../student/studentStore'
 import { isMadeWithAi } from './aiLessons'
-import { bundlesInLibrary } from './bundles'
-import type { FilterGroup } from './FilterGroups'
+import { bundlesInLibrary } from '../community/bundles'
+import type { ChoiceGroup } from './choices'
 import { classLessonIds, ORIGIN_LABELS, originOf, type LessonOrigin } from './lessonOrigin'
 import { siteCourseToLibraryCourse } from './libraryData'
 import {
@@ -15,7 +15,7 @@ import {
   type LibraryCourse,
   type LibraryOrder,
 } from './libraryModel'
-import { NO_FILTERS, type LibraryFilters } from './useLibraryVisit'
+import type { LibraryFilters } from './useLibraryVisit'
 
 export interface YourLesson {
   site: SiteCourse
@@ -84,48 +84,40 @@ export function arrangeYours(input: {
   const toggle = <K extends 'subject' | 'origin' | 'bundle'>(key: K, value: LibraryFilters[K]) =>
     onChoose({ [key]: filters[key] === value ? null : value })
 
-  const groups: FilterGroup[] = []
-  {
-    groups.push({
-      key: 'progress',
-      active: filterCount === 0 ? 'all' : filters.progress === 'all' ? null : filters.progress,
-      items: states.map(state => ({
-        key: state,
-        label: state === 'all' ? 'All Lessons' : STRIP_STATE_LABELS[state],
-        count: state === 'all' ? found.length : countWith({ progress: state }),
-      })),
-      onPick: key =>
-        onChoose(key === 'all'
-          ? NO_FILTERS
-          : { progress: key === filters.progress ? 'all' : (key as LibraryFilters['progress']) }),
+  const progress: ChoiceGroup = {
+    key: 'progress',
+    heading: 'Progress',
+    active: filters.progress,
+    items: states.map(state => ({ key: state, label: STRIP_STATE_LABELS[state], count: countWith({ progress: state }) })),
+    onPick: key => onChoose({ progress: key as LibraryFilters['progress'] }),
+  }
+  const narrowings: ChoiceGroup[] = []
+  if (subjects.length > 1) {
+    narrowings.push({
+      key: 'subject',
+      heading: 'Subject',
+      active: filters.subject,
+      items: subjects.map(subject => ({ key: subject, label: subject, count: countWith({ subject }) })),
+      onPick: key => toggle('subject', key),
     })
-    if (subjects.length > 1) {
-      groups.push({
-        key: 'subject',
-        heading: 'Subject',
-        active: filters.subject,
-        items: subjects.map(subject => ({ key: subject, label: subject, count: countWith({ subject }) })),
-        onPick: key => toggle('subject', key),
-      })
-    }
-    if (origins.length > 1) {
-      groups.push({
-        key: 'origin',
-        heading: 'From',
-        active: filters.origin,
-        items: origins.map(([origin, label]) => ({ key: origin, label, count: countWith({ origin }) })),
-        onPick: key => toggle('origin', key as LessonOrigin),
-      })
-    }
-    if (bundles.length > 0) {
-      groups.push({
-        key: 'bundle',
-        heading: 'Bundles',
-        active: filters.bundle,
-        items: bundles.map(item => ({ key: item.id, label: item.name, count: countWith({}, item.courseIds) })),
-        onPick: key => toggle('bundle', key),
-      })
-    }
+  }
+  if (origins.length > 1) {
+    narrowings.push({
+      key: 'origin',
+      heading: 'From',
+      active: filters.origin,
+      items: origins.map(([origin, label]) => ({ key: origin, label, count: countWith({ origin }) })),
+      onPick: key => toggle('origin', key as LessonOrigin),
+    })
+  }
+  if (bundles.length > 0) {
+    narrowings.push({
+      key: 'bundle',
+      heading: 'Bundles',
+      active: filters.bundle,
+      items: bundles.map(item => ({ key: item.id, label: item.name, count: countWith({}, item.courseIds) })),
+      onPick: key => toggle('bundle', key),
+    })
   }
 
   const kept = found.filter(lesson => passes(lesson, filters, bundle?.courseIds ?? null))
@@ -142,5 +134,5 @@ export function arrangeYours(input: {
         .flatMap(course => byId.get(course.id) ?? [])
     : []
 
-  return { states, subjects, filters, groups, filterCount, bundle, shown, recent }
+  return { states, subjects, filters, progress, narrowings, filterCount, bundle, shown, recent }
 }

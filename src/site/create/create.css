@@ -1219,7 +1219,7 @@
   color: var(--sx-bg);
 }
 
-.sx-create-desk-nav {
+.sx-sub-site-nav {
   display: flex;
   align-items: center;
   gap: 10px;

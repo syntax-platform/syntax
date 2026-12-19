@@ -86,8 +86,8 @@ const RING_SLOTS_DEG: readonly (readonly number[])[] = [
  * profilePlanetSize (steeper than the square root the Library uses).
  */
 export const PLANET_PX = {
-  phone: { min: 36, max: 62 },
-  desk: { min: 16, max: 72 },
+  phone: { min: 14, max: 40 },
+  desk: { min: 15, max: 60 },
 } as const
 
 /** Planets at least this share of the largest one also wear a ring. */
@@ -339,7 +339,6 @@ export function rasterRings(
   bases: readonly { u: readonly number[]; v: readonly number[] }[],
   alphaFar: number,
   alphaNear: number,
-  ringRatio: readonly [number, number, number] = RING_RATIO,
   spins: readonly [number, number, number] | null = null,
   occluders: readonly RingOccluder[] = [],
   gridHeight: number = gridSize,
@@ -360,7 +359,7 @@ export function rasterRings(
   const cam = CAMERA_DISTANCE * outerArt
 
   for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
-    const r = outerArt * ringRatio[ringIdx]!
+    const r = outerArt * RING_RATIO[ringIdx]!
     const basis = bases[ringIdx]!
     const ux = basis.u[0]!, uy = basis.u[1]!, uz = basis.u[2]!
     const vx = basis.v[0]!, vy = basis.v[1]!, vz = basis.v[2]!
@@ -458,7 +457,6 @@ function drawPixelRings(
   ringsSize: number,
   bases: readonly RingBasis[],
   ink: RingInk,
-  ringRatio: readonly [number, number, number],
   spins: readonly [number, number, number],
   occluders: readonly RingOccluder[],
   grey: boolean,
@@ -479,7 +477,6 @@ function drawPixelRings(
     bases,
     alphaRange.far * (grey ? 0.75 : 1) * (phone ? 2.2 : 1),
     alphaRange.near * (grey ? 0.75 : 1),
-    ringRatio,
     spins,
     occluders,
     grid.h,
@@ -504,8 +501,8 @@ function drawPixelRings(
  * for the thick near line. `cy` is the orbit centre's row (the near side
  * reaches lower than the far side rises).
  */
-function ringGrid(ringsSize: number, ringRatio: readonly [number, number, number]) {
-  const reach = sceneReach(ringsSize / 2, 0, ringRatio)
+function ringGrid(ringsSize: number) {
+  const reach = sceneReach(ringsSize / 2, 0)
   const w = Math.ceil((reach.ringX * 2 * 1.06 + 16) / RING_ART_PX / 2) * 2
   // Room to turn: a little more than the rings need at rest.
   const roomUp = reach.ringUp * TURN_ROOM
@@ -524,8 +521,6 @@ export interface ProfileOrbitStageProps {
   /** Distance from the stage's top to the orbit centre. */
   centerY: number
   avatarSize: number
-  /** Ring radii as fractions of the outer ring (ringRatioForAvatar). */
-  ringRatio?: readonly [number, number, number]
   avatar: ReactNode
   categories: readonly StudiedCategoryPlanet[]
   isPhone: boolean
@@ -582,7 +577,6 @@ export function ProfileOrbitStage({
   stageH,
   centerY,
   avatarSize,
-  ringRatio = RING_RATIO,
   avatar,
   categories,
   isPhone,
@@ -637,12 +631,12 @@ export function ProfileOrbitStage({
     return () => observer.disconnect()
   }, [])
 
-  const grid = useMemo(() => ringGrid(ringsSize, ringRatio), [ringsSize, ringRatio])
+  const grid = useMemo(() => ringGrid(ringsSize), [ringsSize])
   const hitMin = isPhone ? PLANET_HIT.phone : PLANET_HIT.desk
 
   /** Where a ring point lands, in stage px from the centre, and its 3D position. */
   const pointOn = (bases: readonly RingBasis[], ring: 0 | 1 | 2, theta: number) => {
-    const radius = (ringsSize * ringRatio[ring]!) / 2
+    const radius = (ringsSize * RING_RATIO[ring]!) / 2
     const basis = bases[ring]!
     const pt = projectRingPoint(basis, radius, theta, ringsSize / 2)
     const ct = Math.cos(theta)
@@ -787,8 +781,7 @@ export function ProfileOrbitStage({
       ringsSize,
       bases,
       ink,
-      ringRatio,
-      spins,
+        spins,
       occluders,
       grey,
       isPhone,
@@ -818,7 +811,7 @@ export function ProfileOrbitStage({
       draw()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringsSize, ringRatio, placed, paused, reducedMotion, pageVisible, themeRev, grid, grey, hitMin, isPhone])
+  }, [ringsSize, placed, paused, reducedMotion, pageVisible, themeRev, grid, grey, hitMin, isPhone])
 
   // Keep highlights drawn even while paused.
   useEffect(() => {

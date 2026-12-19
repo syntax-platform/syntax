@@ -66,7 +66,7 @@ describe('orbit depth: rings seen from a little above', () => {
   })
 
   it('the stage is a wide band centred on the avatar row, taller below where the near side swings', () => {
-    const layout = orbitLayout({ ringsSize: 600, planetMax: 72, clearance: 8, ringRatio: RING_RATIO })
+    const layout = orbitLayout({ ringsSize: 600, planetMax: 72, clearance: 8 })
     expect(layout.stageW).toBeGreaterThan(layout.stageH * 1.25)
     expect(layout.centerY).toBeGreaterThan(0)
     expect(layout.centerY).toBeLessThan(layout.stageH)
@@ -98,13 +98,13 @@ describe('ring lines: strong in front, faint behind, hidden behind nearer planet
     const ringZ = open.z[k]!
 
     const covered = createRingCells(GRID)
-    rasterRings(covered, GRID, OUTER, [tipped, away, away], 0.1, 0.5, RING_RATIO, null, [
+    rasterRings(covered, GRID, OUTER, [tipped, away, away], 0.1, 0.5, null, [
       { gx: gx + 0.5, gy: gy + 0.5, gr: 5, z: ringZ + 20, scale: 1 },
     ])
     expect(covered.alpha[k]).toBe(0)
 
     const behind = createRingCells(GRID)
-    rasterRings(behind, GRID, OUTER, [tipped, away, away], 0.1, 0.5, RING_RATIO, null, [
+    rasterRings(behind, GRID, OUTER, [tipped, away, away], 0.1, 0.5, null, [
       { gx: gx + 0.5, gy: gy + 0.5, gr: 5, z: ringZ - 40, scale: 1 },
     ])
     expect(behind.alpha[k]).toBeGreaterThan(0)

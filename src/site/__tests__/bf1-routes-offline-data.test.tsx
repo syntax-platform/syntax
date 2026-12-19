@@ -366,22 +366,22 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />
     )
     const first = render(app())
-    const filterOn = () => screen.getByTestId('library-filter-open').getAttribute('aria-label')
+    const filterOn = () => screen.getByTestId('library-filter').getAttribute('aria-label')
 
-    expect(filterOn()).toBe('Filter, 1 on')
+    expect(filterOn()).toBe('Filter: Science')
     const narrowed = screen.getAllByTestId('library-course-card').length
     expect(narrowed).toBeGreaterThan(0)
 
     act(() => loc.navigate('/course/sample-boolean-circuits'))
     expect(screen.getByTestId('page-course')).toBeTruthy()
     act(() => loc.navigate('/library'))
-    expect(filterOn()).toBe('Filter, 1 on')
+    expect(filterOn()).toBe('Filter: Science')
     expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
 
     // A reload in the same tab keeps it too.
     first.unmount()
     render(app())
-    expect(filterOn()).toBe('Filter, 1 on')
+    expect(filterOn()).toBe('Filter: Science')
     expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 

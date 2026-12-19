@@ -16,6 +16,7 @@
   top: var(--pt-top);
   z-index: 4;
   display: flex;
+  /* Centred, as on Settings (owner, twice). */
   justify-content: center;
   margin-block: -8px;
   padding-block: 8px;
@@ -60,19 +61,18 @@
   font-size: var(--sx-text-body);
 }
 
-/* ---- Overview: the person on the left, how it is going on the right ---- */
+/* ---- Overview: the numbers, then how it is going, then what is finished ---- */
 .sx-pt-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
-  align-items: center;
 }
 .sx-pt-who {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 14px 0 0;
-  font-size: var(--sx-text-body);
+  margin: 0;
+  font-size: var(--sx-text-meta);
 }
 .sx-pt-who .sx-profile-id-dot {
   flex: none;
@@ -105,13 +105,17 @@
 
 /* This Week: seven days, today last. The squares are made like the site's keys: a face standing on
    a darker side. */
+.sx-pt-week-island {
+  display: flex;
+  flex-direction: column;
+}
 .sx-pt-week {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
-  margin: 16px 0 0;
-  padding: 0 0 4px;
+  margin: auto 0;
+  padding: 16px 0 4px;
 }
 .sx-pt-day {
   display: grid;
@@ -124,9 +128,9 @@
   display: grid;
   place-items: center;
   width: 100%;
-  max-width: 40px;
+  max-width: 56px;
   aspect-ratio: 1;
-  border-radius: 11px;
+  border-radius: 12px;
   border: 2px solid var(--sx-tile-line);
   background: var(--sx-bg);
   box-shadow: 0 3px 0 var(--sx-tile-side);
@@ -149,30 +153,27 @@
   font-weight: 600;
 }
 
-/* ---- Statistics: four numbers in a row, then the charts, then each course ---- */
+/* Six numbers in a row on the page itself, each over its word. */
 .sx-pt-figures {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
-  margin: 0;
+  margin: 4px 0;
 }
 .sx-pt-figure {
   display: flex;
   flex-direction: column-reverse;
   gap: 2px;
   min-width: 0;
-}
-.sx-pt-figure + .sx-pt-figure {
-  padding-left: 24px;
-  border-left: 2px solid var(--sx-tab-line);
+  text-align: center;
 }
 .sx-pt-figure dd {
   margin: 0;
   color: var(--sx-ink);
-  font-size: 2.25rem;
-  font-weight: 600;
+  font-size: 2rem;
+  font-weight: 650;
   line-height: 1.1;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 .sx-pt-figure dt {
@@ -180,6 +181,7 @@
   font-size: var(--sx-text-meta);
 }
 
+/* ---- Statistics: the charts, then each course ---- */
 /* Progress by Course: the name and "2 of 4" on one line, a bar in the course's colour under them. */
 .sx-pt-courses {
   display: flex;
@@ -226,7 +228,7 @@
   background: var(--course-color-dark);
 }
 
-@media (max-width: 1119px) {
+@media (max-width: 819px) {
   .sx-pt-overview {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -271,20 +273,13 @@
   .sx-pt-panel .sx-island-header {
     min-height: 0;
   }
-  /* Two numbers to a row, the line only between the two. */
+  /* Three numbers to a row. */
   .sx-pt-figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 0;
-  }
-  .sx-pt-figure:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .sx-pt-figure:nth-child(even) {
-    padding-left: 18px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 8px;
   }
   .sx-pt-figure dd {
-    font-size: 1.875rem;
+    font-size: 1.75rem;
   }
 }
 
@@ -294,43 +289,5 @@
   }
   .sx-pt-bar::after {
     transition: none;
-  }
-}
-
-/* Accolades and Account sit at the bar's right, on every tab; the switch stays centred. */
-.sx-pt-actions-end {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  display: flex;
-  gap: 8px;
-  transform: translateY(calc(-50% - 2px));
-}
-
-@media (max-width: 719px) {
-  .sx-pt-bar {
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .sx-pt-bar > :first-child {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .sx-pt-actions-end {
-    position: static;
-    flex: none;
-    gap: 6px;
-    transform: none;
-  }
-
-  .sx-pt-action-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
   }
 }

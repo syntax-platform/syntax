@@ -1,53 +1,61 @@
-/* What's New: dated entries down a thin line, the newest marked Latest. */
+/* What's New reads like a short letter: the day, then each part of Syntax that changed. */
 .sx-whats-new {
   display: flex;
   flex-direction: column;
   gap: var(--sx-space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.sx-whats-new-entry {
-  position: relative;
-  padding-left: 20px;
-  border-left: 2px solid var(--sx-border);
+.sx-whats-new-update {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.sx-whats-new-entry[data-latest] {
-  border-left-color: var(--sx-accent);
+.sx-whats-new-update + .sx-whats-new-update {
+  padding-top: var(--sx-space-6);
+  border-top: 1px solid var(--sx-border);
 }
 
 .sx-whats-new-date {
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  margin: 0;
   color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
 }
 
-.sx-whats-new-badge {
-  padding: 2px 8px;
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.sx-whats-new-title {
-  margin: 4px 0 var(--sx-space-2);
-  font-size: 1.125rem;
+.sx-whats-new-part h3 {
+  margin: 0 0 var(--sx-space-2);
+  font-size: 1.0625rem;
+  font-weight: 650;
   line-height: 1.3;
 }
 
-.sx-whats-new-points {
+.sx-whats-new-part ul {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sx-space-2);
   margin: 0;
-  padding-left: 1.1em;
-  color: var(--sx-ink);
+  padding: 0 0 0 18px;
+  color: var(--sx-ink-muted);
   line-height: 1.5;
+}
+
+.sx-whats-new-part li::marker {
+  color: var(--sx-ink-subtle);
+}
+
+.sx-whats-new-part :is(a, strong) {
+  border-radius: 4px;
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+.sx-whats-new-part a {
+  text-decoration: underline;
+  text-decoration-color: var(--sx-border-strong);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .sx-whats-new-part a:hover {
+    text-decoration-color: currentColor;
+  }
 }

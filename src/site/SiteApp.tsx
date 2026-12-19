@@ -67,7 +67,6 @@ import {
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
-import { CommunityWindow } from './library/CommunityWindow'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
 import { OnboardingFlow, parseOnboardingStepParam, type OnboardingEntry } from './onboarding/OnboardingFlow'
 import {
@@ -80,7 +79,7 @@ import { getUnitCircleStarterCourse, installOfficialCourseById } from './courses
 import { realCourses } from './courses/realCourses'
 import { getStudentState } from './student/studentStore'
 import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
-import { rememberCreateReturn } from './create/returnPath'
+import { rememberReturn } from './frame/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { CreateSheetHost } from './create/CreateSheetHost'
@@ -101,6 +100,7 @@ const CourseRemakePage = lazyPage(
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
+const CommunitySite = lazyPage('Community', () => import('./community/CommunitySite').then(mod => mod.CommunitySite))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
@@ -578,9 +578,9 @@ function SiteAppInner({
   }, [route.cleanPath, route.area, route.screenTitle])
 
   useEffect(() => {
-    if (!route.cleanPath.startsWith('/create')) {
-      rememberCreateReturn(route.cleanPath, route.screenTitle)
-    }
+    rememberReturn('create', route.cleanPath, route.screenTitle)
+    // A lesson opened from Community goes back to Community itself, so it is not where Community's own Back leads.
+    if (route.area !== 'course' && route.area !== 'lesson') rememberReturn('community', route.cleanPath, route.screenTitle)
   }, [route.cleanPath, route.screenTitle])
 
   // Sync document title with current screen and channel
@@ -749,6 +749,12 @@ function SiteAppInner({
     return saved
   }, [])
 
+  // The menus count what Profile counts: finished lessons of the courses that are on.
+  const learned = useMemo(() => {
+    const onCourses = siteCourses.filter(course => course.enabled !== false)
+    return { lessons: onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0), courses: onCourses.length }
+  }, [siteCourses])
+
   const siteMenu = useMemo(
     () => ({
       colorMode,
@@ -758,22 +764,26 @@ function SiteAppInner({
       showSema: prefs.showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
       showLogs: shouldShowLogViewer(channel),
+      person: accountMode !== 'signed-out' ? {
+        name: account?.displayName?.trim() || 'Your Profile',
+        line: `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
+        avatarUrl: account?.avatarUrl ?? null,
+        semaShape: prefs.semaShape,
+        semaExpression: prefs.semaExpression,
+      } : null,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, channel],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, prefs.semaShape, prefs.semaExpression, patchPrefs, channel, account, accountMode, learned.lessons],
   )
 
-  // The profile menu: its two numbers count what Profile counts, finished lessons of the courses that are on.
   const profileMenu = useMemo<ProfileMenuModel>(() => {
-    const onCourses = siteCourses.filter(course => course.enabled !== false)
-    const lessons = onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0)
     return {
-      stats: { lessons, courses: onCourses.length },
+      stats: learned,
       semaShape: prefs.semaShape,
       semaTail: prefs.semaTail,
       semaExpression: prefs.semaExpression,
       onSignOut: handleSignOut,
     }
-  }, [siteCourses, prefs.semaShape, prefs.semaTail, prefs.semaExpression, handleSignOut])
+  }, [learned, prefs.semaShape, prefs.semaTail, prefs.semaExpression, handleSignOut])
 
   const resetAllSettings = useCallback(() => {
     const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
@@ -976,11 +986,6 @@ function SiteAppInner({
   }, [onboardingEntry, route.area, navigate])
 
   const currentFullRoute = searchString ? `${route.cleanPath}?${searchString}` : route.cleanPath
-
-  if (route.cleanPath === '/community') {
-    // Community's full window: the whole browser window, no site bar (DECISIONS N89).
-    return <CommunityWindow onNavigate={navigate} onNotice={pushNotice} samples={samplesOverride} />
-  }
 
   if (onboardingEntry) {
     // Setting up an account is its own full-screen experience: no site bar, no tabs, nothing over it.
@@ -1203,6 +1208,10 @@ function SiteAppInner({
                   <FlowDevPage />
                 </Route>
               )}
+
+              <Route path="/community/*?">
+                <CommunitySite path={route.cleanPath} onNavigate={navigate} onNotice={pushNotice} samples={samplesOverride} />
+              </Route>
 
               <Route path="/create">
                 <CreateApp onNavigate={navigate} showSema={prefs.showSema} />

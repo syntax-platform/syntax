@@ -19,12 +19,9 @@ function switchTabs(): ProfileTab[] {
  */
 export function ProfileTabs({
   onNavigate,
-  actions,
   children,
 }: {
   onNavigate: (path: string) => void
-  /** Keys at the bar's right: Accolades and Account (EXPERIENCE.md 7b). */
-  actions?: ReactNode
   children: (tab: ProfileTab) => ReactNode
 }) {
   const [location] = useLocation()
@@ -53,7 +50,8 @@ export function ProfileTabs({
   const pick = (next: ProfileTab) => {
     if (next === tab) return
     onNavigate(profilePath(next))
-    window.scrollTo(0, 0)
+    // With the tabs held under the bar, the new tab starts at its own top. Otherwise nothing moves.
+    if (stuck) edge.current?.scrollIntoView()
   }
 
   const order = (t: ProfileTab) => PROFILE_TABS.indexOf(t)
@@ -68,7 +66,6 @@ export function ProfileTabs({
           ariaLabel="Profile"
           testId="profile-tabs"
         />
-        {actions && <div className="sx-pt-actions-end">{actions}</div>}
       </div>
       <div
         key={tab === 'account' ? 'overview' : tab}

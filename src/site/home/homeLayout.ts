@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { logInfo, logWarn } from '../core/log'
 
 /** The cards on the Board. Every one has a place; Welcome and Your Progress may be put away. */
@@ -26,13 +26,33 @@ export interface HomeLayout {
   /** Where the wide card's own row is. */
   row: 'top' | 'bottom'
   hidden: HomeCard[]
+  /** The sizes the learner chose. A line they never moved has no size, and keeps the Board's own. */
+  sizes: Partial<Record<HomeLine, number>>
 }
 
-export const DEFAULT_LAYOUT: HomeLayout = { order: ['welcome', 'progress', 'lead', 'lessons'], column: 'left', row: 'bottom', hidden: [] }
+/**
+ * The lines between the cards, which can be pulled: the column's width as a share of the Board's, the wide card's
+ * own row as a share of its height, and the upper small card as a share of the column beside that row.
+ */
+export type HomeLine = 'column' | 'row' | 'split'
+
+/** How far each line goes. Past these a card would be too small for its words. */
+export const LINE_LIMITS: Record<HomeLine, readonly [number, number]> = { column: [0.22, 0.5], row: [0.34, 0.56], split: [0.3, 0.7] }
+
+export const clampLine = (line: HomeLine, size: number) => Math.min(LINE_LIMITS[line][1], Math.max(LINE_LIMITS[line][0], size))
+
+export const DEFAULT_LAYOUT: HomeLayout = { order: ['welcome', 'progress', 'lead', 'lessons'], column: 'left', row: 'bottom', hidden: [], sizes: {} }
 
 const onPhone = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 639px)').matches
 
 const isSmall = (card: HomeCard) => HIDEABLE.has(card)
+
+const LINES = Object.keys(LINE_LIMITS) as HomeLine[]
+
+function readSizes(saved: unknown): HomeLayout['sizes'] {
+  const sizes = (saved ?? {}) as Record<string, unknown>
+  return Object.fromEntries(LINES.flatMap(line => (Number.isFinite(sizes[line]) ? [[line, clampLine(line, sizes[line] as number)]] : [])))
+}
 
 const KEY = 'syntax.home.layout.v1'
 
@@ -50,6 +70,7 @@ export function readLayout(storage: Pick<Storage, 'getItem'> = localStorage): Ho
       column: saved?.column === 'right' ? 'right' : 'left',
       row: saved?.row === 'top' ? 'top' : 'bottom',
       hidden,
+      sizes: readSizes(saved?.sizes),
     }
   } catch {
     return DEFAULT_LAYOUT
@@ -63,19 +84,75 @@ export function sequenceOf({ order, column, row }: HomeLayout): HomeCard[] {
   return row === 'top' ? [across, ...pair] : [...pair, across]
 }
 
+const share = (size: number) => `${(size * 100).toFixed(2)}%`
+
 /** The grid for a layout. A card put away leaves its room to the one it shared the column with, then to the wide one. */
-export function gridOf({ order, column, row, hidden }: HomeLayout): { areas: string; columns: string; rows: string } {
+export function gridOf({ order, column, row, hidden, sizes }: HomeLayout): { areas: string; columns: string; rows: string } {
   const [top, under, beside, across] = order as [HomeCard, HomeCard, HomeCard, HomeCard]
   const shown = [top, under].filter(card => !hidden.includes(card))
   const line = (card: HomeCard) => (column === 'left' ? `'${card} ${beside}'` : `'${beside} ${card}'`)
   const pair = `${line(shown[0] ?? beside)} ${line(shown[1] ?? shown[0] ?? beside)}`
-  // Welcome is as tall as its words; Your Progress has the rest of the column.
-  const pairRows = shown[0] === 'progress' ? 'minmax(0, 1fr) auto' : 'auto minmax(0, 1fr)'
+  // Until the learner pulls the line, Welcome is as tall as its words and Your Progress has the rest of the column.
+  const pairRows = sizes.split !== undefined
+    ? `minmax(var(--home-${top}-least), ${(sizes.split * 100).toFixed(2)}fr) minmax(var(--home-${under}-least), ${((1 - sizes.split) * 100).toFixed(2)}fr)`
+    : shown[0] === 'progress' ? 'minmax(0, 1fr) auto' : 'auto minmax(0, 1fr)'
+  // It gives way in a low window, where the small cards need the least they can stand in.
+  const acrossRow = sizes.row === undefined ? 'var(--home-row)' : `minmax(0, ${share(sizes.row)})`
+  const columnWidth = sizes.column === undefined ? 'var(--home-column)' : `max(var(--home-column-least), ${share(sizes.column)})`
   return {
     areas: row === 'top' ? `'${across} ${across}' ${pair}` : `${pair} '${across} ${across}'`,
-    columns: column === 'left' ? 'var(--home-column) minmax(0, 1fr)' : 'minmax(0, 1fr) var(--home-column)',
-    rows: row === 'top' ? `var(--home-row) ${pairRows}` : `${pairRows} var(--home-row)`,
+    columns: column === 'left' ? `${columnWidth} minmax(0, 1fr)` : `minmax(0, 1fr) ${columnWidth}`,
+    rows: row === 'top' ? `${acrossRow} ${pairRows}` : `${pairRows} ${acrossRow}`,
   }
+}
+
+/** Whether Welcome has more room than its words need, so it grows to fill it instead of standing in a corner. */
+export function welcomeFills({ order, hidden, sizes }: HomeLayout): boolean {
+  const alone = hidden.includes(order[0] === 'welcome' ? order[1]! : order[0]!)
+  return !hidden.includes('welcome') && (alone || sizes.split !== undefined)
+}
+
+export interface LinePlace {
+  line: HomeLine
+  /** The cards it stands between, for its name. */
+  between: string
+  /** Where its gap is in the grid: the cell it belongs to, and the side of that cell it stands on. */
+  area: string
+  side: 'left' | 'right' | 'top' | 'bottom'
+}
+
+/** The lines that can be pulled in a layout, each in its gap. One whose card is put away is not there. */
+export function linesOf({ order, column, row, hidden }: HomeLayout): LinePlace[] {
+  const [top, under, beside, across] = order as [HomeCard, HomeCard, HomeCard, HomeCard]
+  const small = [top, under].filter(card => !hidden.includes(card))
+  const pairStart = row === 'top' ? 2 : 1
+  const name = (card: HomeCard) => CARD_NAMES[card]
+  const cell = column === 'left' ? '1 / 2' : '2 / 3'
+  const lines: LinePlace[] = [
+    {
+      line: 'row',
+      between: `${name(across)} and the cards ${row === 'top' ? 'under' : 'over'} it`,
+      area: row === 'top' ? '1 / 1 / 2 / 3' : '3 / 1 / 4 / 3',
+      side: row === 'top' ? 'bottom' : 'top',
+    },
+  ]
+  if (small.length > 0) {
+    lines.push({
+      line: 'column',
+      between: `${small.map(name).join(', ')} and ${name(beside)}`,
+      area: `${pairStart} / ${cell.split(' / ')[0]} / ${pairStart + 2} / ${cell.split(' / ')[1]}`,
+      side: column === 'left' ? 'right' : 'left',
+    })
+  }
+  if (small.length === 2) {
+    lines.push({
+      line: 'split',
+      between: `${name(top)} and ${name(under)}`,
+      area: `${pairStart + 1} / ${cell.split(' / ')[0]} / ${pairStart + 2} / ${cell.split(' / ')[1]}`,
+      side: 'top',
+    })
+  }
+  return lines
 }
 
 const swapIn = (order: HomeCard[], a: HomeCard, b: HomeCard) => order.map(card => (card === a ? b : card === b ? a : card))
@@ -93,6 +170,9 @@ export function swap(layout: HomeLayout, a: HomeCard, b: HomeCard): HomeLayout {
     : { ...layout, row: layout.row === 'top' ? 'bottom' : 'top' }
 }
 
+/** The swap for the screen it is made on. */
+export const swapHere = (layout: HomeLayout, a: HomeCard, b: HomeCard) => (onPhone() ? swapOnPhone : swap)(layout, a, b)
+
 /** Swaps two cards on a phone, where the column is only Welcome, so any two can trade places exactly. */
 export function swapOnPhone(layout: HomeLayout, a: HomeCard, b: HomeCard): HomeLayout {
   if (a === b) return layout
@@ -107,6 +187,15 @@ export function swapOnPhone(layout: HomeLayout, a: HomeCard, b: HomeCard): HomeL
 export function useHomeLayout() {
   const [layout, setLayout] = useState<HomeLayout>(() => readLayout())
 
+  // Arranged in another tab, it changes here as well.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === KEY) setLayout(readLayout())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
   const change = useCallback((next: HomeLayout, what: string) => {
     setLayout(next)
     logInfo('home', 'home.layout_changed', what, { ...next })
@@ -119,7 +208,11 @@ export function useHomeLayout() {
 
   return {
     layout,
-    swapCards: (a: HomeCard, b: HomeCard) => change((onPhone() ? swapOnPhone : swap)(layout, a, b), `Swapped ${CARD_NAMES[a]} and ${CARD_NAMES[b]}.`),
+    arrange: (next: HomeLayout, card: HomeCard) => change(next, `Moved ${CARD_NAMES[card]}.`),
+    resize: (line: HomeLine, size: number | undefined) => {
+      const { [line]: _was, ...others } = layout.sizes
+      change({ ...layout, sizes: size === undefined ? others : { ...others, [line]: clampLine(line, size) } }, `Moved the ${line} line.`)
+    },
     setHidden: (card: HomeCard, hide: boolean) =>
       change(
         { ...layout, hidden: hide ? [...new Set([...layout.hidden, card])] : layout.hidden.filter(other => other !== card) },

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { CourseCover } from '../components/CourseCover'
-import { readCommunityLessons } from '../library/community'
+import { readCommunityLessons } from '../community/community'
 import './lessonWall.css'
 
 /** How many covers the wall shows: two rows of three. */

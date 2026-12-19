@@ -7,13 +7,16 @@ export interface CapsuleChoice<T extends string> {
   value: T
   label: string
   ariaLabel?: string
+  /** A small quiet number after the word: how many it leaves. */
+  count?: number
 }
 
 export type CapsuleSize = 'small' | 'regular' | 'large'
 
 export interface CapsuleControlProps<T extends string> {
   choices: readonly CapsuleChoice<T>[]
-  value: T
+  /** Null while none of them is where you are. */
+  value: T | null
   onChange: (next: T) => void
   ariaLabel: string
   /** small inside cards, regular for the frame's tabs, large for a screen's own row of choices. */
@@ -78,6 +81,7 @@ export function CapsuleControl<T extends string>({
                 }}
               >
                 {choice.label}
+                {choice.count !== undefined && <span className="sx-capsule-count">{choice.count}</span>}
               </button>
             )
           })}

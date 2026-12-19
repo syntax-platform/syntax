@@ -20,11 +20,12 @@ export function HomeProgress({ samples, onOpenProfile }: { samples?: boolean; on
       <div className="sx-home-progress-head">
         <div>
           <h2 id={headingId} className="sx-home-progress-title">Your Progress</h2>
-          <p className="sx-home-progress-sub">{empty ? 'Finish a lesson and it fills in here' : 'Lessons finished by subject'}</p>
+          <p className="sx-home-progress-sub">Lessons finished by subject</p>
         </div>
         <a
           href="#/profile"
           className="sx-home-progress-profile"
+          aria-label="Profile"
           data-testid="home-progress-profile"
           onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -32,7 +33,7 @@ export function HomeProgress({ samples, onOpenProfile }: { samples?: boolean; on
             onOpenProfile()
           }}
         >
-          Profile
+          <span className="sx-home-progress-profile-word">Profile</span>
           <ChevronRight size={16} strokeWidth={2.25} aria-hidden="true" />
         </a>
       </div>

@@ -68,7 +68,7 @@ export function Page({
 }
 
 /** A plain press is ours; one with a modifier key is the browser's, such as open in a new tab. */
-function press(event: MouseEvent, onPress: (() => void) | undefined) {
+export function pressLink(event: MouseEvent, onPress: (() => void) | undefined) {
   if (!onPress || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   onPress()
@@ -76,6 +76,8 @@ function press(event: MouseEvent, onPress: (() => void) | undefined) {
 
 export interface SectionProps {
   title: string
+  /** Kept for screen readers only, where the page's own title already says it. */
+  hideTitle?: boolean
   /** Makes the heading a link to the full list, with a chevron after it. */
   href?: string
   onOpen?: () => void
@@ -89,7 +91,7 @@ export interface SectionProps {
 }
 
 /** A heading and what belongs under it. */
-export function Section({ title, href, onOpen, control, size = 'normal', className, testId, children }: SectionProps) {
+export function Section({ title, hideTitle = false, href, onOpen, control, size = 'normal', className, testId, children }: SectionProps) {
   const id = useId()
   return (
     <section
@@ -98,10 +100,10 @@ export function Section({ title, href, onOpen, control, size = 'normal', classNa
       aria-labelledby={id}
       data-testid={testId}
     >
-      <div className="sx-section-head">
+      <div className={hideTitle ? 'sx-sr-only' : 'sx-section-head'}>
         <h2 className="sx-section-title" id={id}>
           {href ? (
-            <a href={href} className="sx-section-link" onClick={event => press(event, onOpen)}>
+            <a href={href} className="sx-section-link" onClick={event => pressLink(event, onOpen)}>
               {title}
               <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
             </a>
@@ -152,7 +154,7 @@ export function Row({ icon, title, meta, end, href, onPress, current, testId }: 
     <li className="sx-row" data-pressable={href || onPress ? 'true' : undefined} data-current={current || undefined} data-testid={testId}>
       {icon && <span className="sx-row-icon">{icon}</span>}
       {href ? (
-        <a className="sx-row-words" href={href} aria-current={current ? 'page' : undefined} onClick={event => press(event, onPress)}>
+        <a className="sx-row-words" href={href} aria-current={current ? 'page' : undefined} onClick={event => pressLink(event, onPress)}>
           {words}
         </a>
       ) : onPress ? (
@@ -205,7 +207,7 @@ export function SideNav({ label, heading, items, active, onPick, testId }: SideN
           return (
             <li key={item.key}>
               {item.href ? (
-                <a className="sx-side-item" href={item.href} aria-current={on ? 'page' : undefined} onClick={event => press(event, () => onPick(item.key))}>
+                <a className="sx-side-item" href={item.href} aria-current={on ? 'page' : undefined} onClick={event => pressLink(event, () => onPick(item.key))}>
                   {inside}
                 </a>
               ) : (

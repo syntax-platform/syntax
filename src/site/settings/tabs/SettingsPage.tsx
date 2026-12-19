@@ -49,8 +49,8 @@ function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: stri
 }
 
 /**
- * Settings in Profile's shape: the centred switch held under the site bar, each tab its own
- * address, and the tab's cards under it.
+ * Settings: its name and the switch held together under the site bar, so it always says where you are
+ * (owner, 2026-12-19), each tab its own address, and the tab's cards under it.
  */
 export function SettingsPage(props: SettingsPageProps) {
   const { section, onNavigate } = props
@@ -78,9 +78,9 @@ export function SettingsPage(props: SettingsPageProps) {
   const tab = section === 'ai' || (section === 'classes' && !schoolIsOn()) ? 'general' : section
   return (
     <section className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab}>
-      <h1 className="sx-set-title">Settings</h1>
       <span ref={edge} className="sx-set-edge" aria-hidden="true" />
       <div className="sx-set-bar" data-stuck={stuck || undefined}>
+        <h1 className="sx-set-title">Settings</h1>
         <CapsuleControl
           choices={tabsOf()}
           value={tab}

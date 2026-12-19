@@ -1,0 +1,213 @@
+import { useMemo, useState } from 'react'
+import { ArrowUpDown, UserRound } from 'lucide-react'
+import { logDebug } from '../core/log'
+import { truncateSearchQuote } from '../library/libraryModel'
+import { useOffline } from '../library/useOffline'
+import { FilterMenu } from '../ui/menu/FilterMenu'
+import { Section } from '../ui/page'
+import { SearchBox } from '../ui/searchBox'
+import { StateBlock } from '../ui/state'
+import {
+  arrangeCommunity,
+  COMMUNITY_ORDERS,
+  readCommunityOrder,
+  readMakers,
+  saveCommunityOrder,
+  type CommunityChoice,
+  type CommunityOrder,
+} from './community'
+import { BundleGrid, FeaturedCards, LessonRows, MakerCards } from './CommunityLists'
+import type { CommunityPlace } from './communityPath'
+import { useCommunity, type CommunityProps } from './useCommunity'
+import './community.css'
+
+const EVERYONE = 'everyone'
+
+const SEARCH_WORDS: Record<CommunityPlace, string> = {
+  discover: 'Search Community',
+  lessons: 'Search Lessons',
+  bundles: 'Search Bundles',
+  makers: 'Search Makers',
+}
+
+/**
+ * Community's lists: search as you type, a row of subjects, who made it, and an order. Discover opens on what is
+ * featured and new; Lessons, Bundles and Makers are each a full list. Settings holds Discover inside it (N89).
+ */
+export function CommunityBrowser({ view = 'discover', ...props }: CommunityProps & { view?: CommunityPlace }) {
+  const { onNavigate } = props
+  const { lessons, failed, tryAgain, inLibrary } = useCommunity(props)
+  const isOffline = useOffline()
+  const [query, setQuery] = useState('')
+  const [choice, setChoice] = useState<CommunityChoice>({ subject: null, maker: null })
+  const [order, setOrder] = useState<CommunityOrder>(readCommunityOrder)
+
+  const choose = (patch: Partial<CommunityChoice>) => {
+    logDebug('community', 'community.filter_changed', 'Changed the Community filters.', { ...patch })
+    setChoice(current => ({ ...current, ...patch }))
+  }
+  const arranged = useMemo(
+    () => arrangeCommunity({ lessons, inLibrary, choice, query, order, of: view === 'lessons' || view === 'bundles' ? view : 'all', onChoose: choose }),
+    [lessons, inLibrary, choice, query, order, view],
+  )
+  const makers = useMemo(() => readMakers(lessons), [lessons])
+  const [subjects, madeBy] = arranged.groups
+  const narrowed = query.trim() !== '' || arranged.filterCount > 0
+  // A search looks through everything, wherever it is typed; Bundles and Makers otherwise show only their own.
+  const shows = {
+    lessons: view === 'discover' || view === 'lessons',
+    bundles: view === 'discover' || view === 'bundles',
+    makers: view === 'makers' || (view === 'discover' && !narrowed),
+  }
+  const words = query.trim().toLowerCase()
+  const shownMakers = makers.filter(maker => maker.name.toLowerCase().includes(words))
+  const found =
+    (shows.lessons ? arranged.shown.length : 0) + (shows.bundles ? arranged.bundles.length : 0) + (view === 'makers' ? shownMakers.length : 0)
+  const showEverything = () => {
+    setChoice({ subject: null, maker: null })
+    setQuery('')
+  }
+  const orderLabel = COMMUNITY_ORDERS.find(option => option.id === order)?.label ?? ''
+  const makerLabel = choice.maker ?? 'Anyone'
+
+  return (
+    <div className="sx-community" data-testid="community-browser">
+      {/* With nothing to look through, there is nothing to search or narrow either. */}
+      {lessons.length > 0 && (
+        <>
+          <div className="sx-community-bar">
+            <SearchBox className="sx-community-search" value={query} onChange={setQuery} label={SEARCH_WORDS[view]} testId="community-search" />
+            {view !== 'makers' && (
+              <>
+                <FilterMenu
+                  className="sx-tool-menu"
+                  icon={<UserRound size={16} strokeWidth={2} aria-hidden="true" />}
+                  triggerLabel={makerLabel}
+                  triggerAriaLabel={`Made By: ${makerLabel}`}
+                  filtered={choice.maker !== null}
+                  ariaLabel="Made By"
+                  triggerTestId="community-maker"
+                  groups={[{
+                    label: 'Made By',
+                    value: choice.maker ?? EVERYONE,
+                    options: [{ value: EVERYONE, label: 'Anyone' }, ...madeBy!.items.map(item => ({ value: item.key, label: item.label }))],
+                    onSelect: (next: string) => choose({ maker: next === EVERYONE ? null : next }),
+                    itemTestIdPrefix: 'community-maker',
+                  }]}
+                />
+                <FilterMenu
+                  className="sx-tool-menu"
+                  icon={<ArrowUpDown size={16} strokeWidth={2} aria-hidden="true" />}
+                  triggerLabel={orderLabel}
+                  triggerAriaLabel={`Sort: ${orderLabel}`}
+                  ariaLabel="Sort Community"
+                  triggerTestId="community-sort"
+                  align="end"
+                  groups={[{
+                    label: 'Sort',
+                    value: order,
+                    options: COMMUNITY_ORDERS.map(option => ({ value: option.id, label: option.label })),
+                    onSelect: (next: CommunityOrder) => {
+                      setOrder(next)
+                      saveCommunityOrder(next)
+                    },
+                    itemTestIdPrefix: 'community-sort',
+                  }]}
+                />
+              </>
+            )}
+          </div>
+
+          {view !== 'makers' && (
+            <div className="sx-community-chips" role="group" aria-label="Subject" data-testid="community-subjects">
+              {subjects!.items.map(item => {
+                const on = item.key === 'all' ? choice.subject === null : item.key === choice.subject
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className="sx-community-chip"
+                    aria-pressed={on}
+                    data-testid={`community-subject-${item.key}`}
+                    onClick={() => (item.key === 'all' ? choose({ subject: null }) : subjects!.onPick(item.key))}
+                  >
+                    {item.label}
+                    <span className="sx-community-chip-count">{item.count}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      <p className="sx-library-heard" role="status">
+        {narrowed ? `${found} ${found === 1 ? 'Result' : 'Results'}` : ''}
+      </p>
+
+      {failed ? (
+        <StateBlock
+          art="failed"
+          title="Community Could Not Be Shown"
+          description="Your own lessons are safe. Try again, and if it still fails, reload the page."
+          primaryAction={{ label: 'Try Again', onClick: tryAgain, variant: 'outline', testId: 'community-try-again' }}
+          role="alert"
+          testId="community-failed"
+        />
+      ) : lessons.length === 0 ? (
+        <StateBlock
+          art="empty"
+          title="Nothing on Community Yet"
+          description="Lessons people share will appear here. You can still make your own with Create."
+          testId="community-empty"
+        />
+      ) : found === 0 ? (
+        <StateBlock
+          art="search"
+          title={truncateSearchQuote(query) ? `Nothing Matches "${truncateSearchQuote(query)}"` : 'Nothing Matches These Filters'}
+          description="Try fewer words, or show everything again."
+          primaryAction={{ label: 'Show Everything', onClick: showEverything, variant: 'outline', testId: 'community-clear' }}
+          testId="community-nothing"
+        />
+      ) : (
+        <>
+          {view === 'discover' && arranged.featured.length > 0 && (
+            <Section title="Featured" testId="library-community-featured">
+              <FeaturedCards lessons={arranged.featured} inLibrary={inLibrary} onNavigate={onNavigate} />
+            </Section>
+          )}
+          {view === 'discover' && arranged.newest.length > 0 && (
+            <Section title="New" testId="library-community-new">
+              <LessonRows lessons={arranged.newest.map(item => item.lesson)} inLibrary={inLibrary} onNavigate={onNavigate} showArrived />
+            </Section>
+          )}
+          {shows.bundles && arranged.bundles.length > 0 && (
+            <Section title="Bundles" hideTitle={view === 'bundles'} testId="library-community-bundles">
+              <BundleGrid bundles={arranged.bundles} onNavigate={onNavigate} />
+            </Section>
+          )}
+          {shows.makers && shownMakers.length > 0 && (
+            <Section title="Makers" hideTitle={view === 'makers'} testId="community-makers">
+              <MakerCards makers={shownMakers} onNavigate={onNavigate} />
+            </Section>
+          )}
+          {shows.lessons && arranged.newToYou.length > 0 && (
+            <Section title="Lessons to Add" testId="library-community-lessons">
+              <LessonRows lessons={arranged.newToYou} inLibrary={inLibrary} onNavigate={onNavigate} />
+            </Section>
+          )}
+          {shows.lessons && arranged.alreadyHere.length > 0 && (
+            <Section title="In Your Library" testId="library-community-added">
+              <LessonRows lessons={arranged.alreadyHere} inLibrary={inLibrary} onNavigate={onNavigate} />
+            </Section>
+          )}
+          <p className="sx-library-note" data-testid="library-community-note">
+            {isOffline
+              ? 'You are offline. These come with Syntax, so you can still add them.'
+              : 'The bundles are samples for now. Lessons made by other people arrive when the community opens.'}
+          </p>
+        </>
+      )}
+    </div>
+  )
+}

@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import '@fontsource-variable/bricolage-grotesque/wght.css'
 import { useReducedMotion } from 'framer-motion'
-import { ArrowLeft } from 'lucide-react'
-import { Button, IconButton } from '../ui/action'
-import type { RouteState } from '../frame/routeState'
-import type { SiteMenuModel } from '../frame/SiteMenu'
-import { SiteMenu } from '../frame/SiteMenu'
-import { AiActivityButton } from '../ai/AiActivityButton'
 import { AI_CHOICES } from './ai'
 import { openCreate, useCreateSheet } from './createSheetState'
-import { readCreateReturn } from './returnPath'
 import { useOpenSweep, type SweepParts } from './openSweep'
 import { markTeased, teasedThisVisit } from './tease'
 import './create.css'
@@ -105,49 +98,5 @@ export function CreateOpenButton() {
         </span>
       </span>
     </button>
-  )
-}
-
-export function CreateDeskNav({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const back = readCreateReturn()
-  return (
-    <div className="sx-create-desk-nav">
-      <Button
-        variant="outline"
-        className="sx-back-bubble"
-        aria-label={`Back to ${back.label}`}
-        data-testid="create-back"
-        onClick={() => onNavigate(back.path)}
-      >
-        <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-        <span className="sx-back-bubble-label">{back.label}</span>
-      </Button>
-    </div>
-  )
-}
-
-export function CreatePhoneBar({
-  route,
-  onNavigate,
-  menu,
-}: {
-  route: RouteState
-  onNavigate: (path: string) => void
-  menu?: SiteMenuModel
-}) {
-  const back = readCreateReturn()
-  return (
-    <div className="sx-phone-header-shell" data-testid="phone-top-bar">
-      <header className="sx-phone-top-bar">
-        <IconButton className="sx-phone-back-btn" aria-label={`Back to ${back.label}`} onClick={() => onNavigate(back.path)}>
-          <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-        </IconButton>
-        <span className="sx-phone-top-title">
-          Syntax <span className="sx-create-trail sx-mark-rainbow">Create</span>
-        </span>
-        {menu && <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />}
-        <AiActivityButton onNavigate={onNavigate} placement="phone" />
-      </header>
-    </div>
   )
 }

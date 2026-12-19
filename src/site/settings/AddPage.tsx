@@ -14,6 +14,7 @@ import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
+import { usePhone } from '../ui/useMedia'
 import { markHasHadCourse } from '../welcome/hadCourse'
 import {
   buildAddCatalogEntries,
@@ -53,27 +54,6 @@ const KIND_FILTER_CHOICES: readonly CapsuleChoice<AddKindFilter>[] = [
   { value: 'tool', label: 'Tools' },
 ]
 
-function usePhoneViewport(): boolean {
-  const [phone, setPhone] = useState(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 639px)').matches
-      : false,
-  )
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 639px)')
-    const onChange = () => setPhone(mq.matches)
-    onChange()
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-    mq.addListener(onChange)
-    return () => mq.removeListener(onChange)
-  }, [])
-  return phone
-}
-
 export function AddPage({
   searchValue,
   onSearchChange,
@@ -112,7 +92,7 @@ export function AddPage({
   }
 
   const addSearchInputRef = useRef<HTMLInputElement>(null)
-  const searchInBar = usePhoneViewport()
+  const searchInBar = usePhone()
   const [sessionAddedIds, setSessionAddedIds] = useState<Set<string>>(() => new Set())
   const [kindFilter, setKindFilter] = useState<AddKindFilter>('all')
   const [importMode, setImportMode] = useState<AddImportMode>(null)
@@ -319,8 +299,8 @@ export function AddPage({
       )}
 
       <header className="sx-set-title-row">
-        <h1 className="sx-set-title">Add</h1>
-        {countText && (
+        <h1 className="sx-set-title">Add Tools or Files</h1>
+        {countText && (isNarrowed || isLoading) && (
           <CountMark
             aria-live="polite"
             data-testid="add-count"

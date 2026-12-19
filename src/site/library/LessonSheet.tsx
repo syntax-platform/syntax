@@ -14,10 +14,8 @@ const OPEN_WORDS = { 'not-started': 'Start', 'in-progress': 'Continue', finished
 export interface LessonSheetProps {
   course: SiteCourse
   open: boolean
-  inLibrary: boolean
   madeWithAi?: boolean
   onClose: () => void
-  onAdd?: (course: SiteCourse) => void
   /** Opens the step the learner is at. */
   onStart: (course: SiteCourse, lessonId: string) => void
   /** With these, a lesson made with AI can be sent back: changed in Create, or removed. */
@@ -25,7 +23,8 @@ export interface LessonSheetProps {
   onRemove?: (course: SiteCourse) => void
 }
 
-export function LessonSheet({ course, open, inLibrary, madeWithAi = false, onClose, onAdd, onStart, onChange, onRemove }: LessonSheetProps) {
+/** A look at a lesson in the Library: what is inside and where you are in it. A lesson made with AI is looked over here first. */
+export function LessonSheet({ course, open, madeWithAi = false, onClose, onStart, onChange, onRemove }: LessonSheetProps) {
   const reading = siteCourseToLibraryCourse(course)
   const standing = getCourseState(reading)
   const finished = new Set(course.progress.completedLessonIds)
@@ -53,15 +52,9 @@ export function LessonSheet({ course, open, inLibrary, madeWithAi = false, onClo
           {madeWithAi && standing === 'not-started' && onChange && onRemove && (
             <NotWanted onChange={() => onChange(course)} onRemove={() => onRemove(course)} />
           )}
-          {inLibrary ? (
-            <Key size="small" width="full" data-testid="library-sheet-start" onClick={() => onStart(course, getNextLessonForCourse(course).lessonId)}>
-              {OPEN_WORDS[standing]}
-            </Key>
-          ) : (
-            <Key size="small" width="full" data-testid="library-sheet-add" onClick={() => onAdd?.(course)}>
-              Add to Library
-            </Key>
-          )}
+          <Key size="small" width="full" data-testid="library-sheet-start" onClick={() => onStart(course, getNextLessonForCourse(course).lessonId)}>
+            {OPEN_WORDS[standing]}
+          </Key>
         </>
       }
     >

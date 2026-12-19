@@ -27,11 +27,28 @@ export function markAccoladesSeen(earnedCount: number): void {
   }
 }
 
+/** How many Accolades are earned, and whether one of them has not been looked at yet. */
+export function useAccoladeCount(): { earned: number; hasNew: boolean } {
+  const { allKnown } = useSiteCourses()
+  const [seenCount, setSeenCount] = useState<number>(readSeenCount)
+  useEffect(() => {
+    const sync = () => setSeenCount(readSeenCount())
+    window.addEventListener(SEEN_EVENT, sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener(SEEN_EVENT, sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
+  const earned = allKnown.filter(c => c.lessons.length > 0 && finishedLessonCount(c) >= c.lessons.length).length
+  return { earned, hasNew: earned > seenCount }
+}
+
 /**
  * Shared Accolades icon key (R6):
  * One icon key (card glyph) with a small dot when a new card is earned.
  * No number and no word inside; the word shows on hover and to screen readers.
- * Used identically on the school bar, On My Own library bar, and Profile.
+ * On the school bar and the Library's. Profile says it in words, beside the name.
  */
 export function AccoladesButton({
   onClick,
@@ -42,27 +59,7 @@ export function AccoladesButton({
   testId?: string
   className?: string
 }) {
-  const { allKnown } = useSiteCourses()
-  const [seenCount, setSeenCount] = useState<number>(readSeenCount)
-
-  let earnedCount = 0
-  for (const c of allKnown) {
-    if (c.lessons.length > 0 && finishedLessonCount(c) >= c.lessons.length) {
-      earnedCount += 1
-    }
-  }
-
-  useEffect(() => {
-    const sync = () => setSeenCount(readSeenCount())
-    window.addEventListener(SEEN_EVENT, sync)
-    window.addEventListener('storage', sync)
-    return () => {
-      window.removeEventListener(SEEN_EVENT, sync)
-      window.removeEventListener('storage', sync)
-    }
-  }, [])
-
-  const hasNew = earnedCount > seenCount
+  const { hasNew } = useAccoladeCount()
 
   return (
     <button

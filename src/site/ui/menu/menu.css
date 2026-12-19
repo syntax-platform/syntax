@@ -10,7 +10,7 @@
   z-index: var(--sx-z-popover);
   min-width: 210px;
   max-width: min(320px, calc(100vw - 32px));
-  max-height: min(var(--sx-menu-room, 440px), calc(100dvh - 32px));
+  max-height: min(var(--sx-menu-room, 560px), calc(100dvh - 32px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
@@ -44,9 +44,9 @@
 .sx-menu-group-label {
   padding: 6px 10px 4px;
   font-size: var(--sx-text-meta);
-  font-weight: 400;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
+  color: var(--sx-ink-subtle);
   user-select: none;
 }
 
@@ -70,10 +70,29 @@
   cursor: pointer;
 }
 
-@media (max-width: 639px) {
-  .sx-menu-item {
-    min-height: 44px;
-  }
+/* On a phone a menu is a sheet, so its rows are as wide as the thumb's reach and roomy. */
+.sx-menu-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline: -12px;
+}
+
+.sx-menu-sheet .sx-menu-item {
+  min-height: 52px;
+  padding-inline: 12px;
+  gap: 14px;
+  font-size: 1rem;
+}
+
+.sx-menu-sheet .sx-menu-item-icon,
+.sx-menu-sheet .sx-menu-item-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sx-menu-sheet .sx-menu-group-label {
+  padding-inline: 12px;
 }
 
 /* The row under the pointer turns a soft grey at once: no fade, no movement, no colour. */

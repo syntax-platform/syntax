@@ -4,6 +4,8 @@ import { X } from 'lucide-react'
 import { Part } from '../../slots/Part'
 import { Button } from '../action'
 import { useOverlayPresence } from '../overlayPresence'
+import { Sheet } from '../sheet'
+import { usePhone } from '../useMedia'
 import { lockBodyScroll } from './scrollLock'
 import './dialog.css'
 
@@ -74,26 +76,34 @@ export interface DialogProps {
   initialFocusRef?: RefObject<HTMLElement | null>
   testId?: string
   describedById?: string
-  /** Sign In only: the CRT flash that spreads open, and the same motion in reverse. */
-  motion?: 'default' | 'crt'
   children: ReactNode
 }
 
-export function Dialog({
+/** On a phone it is the shared sheet, so it closes with a swipe down like every pop-up (AGENTS.md, "Check every side"). */
+export function Dialog(props: DialogProps) {
+  const isPhone = usePhone()
+  if (!isPhone) return <DeskDialog {...props} />
+  const { open, title, onClose, testId = 'site-dialog', initialFocusRef, children } = props
+  return (
+    <Sheet open={open} title={title} onClose={onClose} testId={testId} backdropTestId={`${testId}-backdrop`} initialFocusRef={initialFocusRef}>
+      {children}
+    </Sheet>
+  )
+}
+
+function DeskDialog({
   open,
   title,
   onClose,
   initialFocusRef,
   testId = 'site-dialog',
   describedById,
-  motion = 'default',
   children,
 }: DialogProps) {
   const titleId = useId()
   const portalRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement | null>(null)
-  const crt = motion === 'crt'
-  const presence = useOverlayPresence<HTMLDivElement>(open, crt ? 520 : undefined)
+  const presence = useOverlayPresence<HTMLDivElement>(open)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
 
@@ -194,7 +204,7 @@ export function Dialog({
         dialogRef.current = node
         presence.setNode(node)
       }}
-      className={crt ? 'sx-dialog sx-dialog-crt' : 'sx-dialog'}
+      className="sx-dialog"
       data-state={presence.state}
       role="dialog"
       aria-modal="true"
@@ -221,14 +231,13 @@ export function Dialog({
         </div>
         {children}
       </Part>
-      {crt && <span className="sx-dialog-crt-flash" aria-hidden="true" />}
     </div>
   )
 
   return createPortal(
     <div
       ref={portalRef}
-      className={crt ? 'sx-dialog-backdrop sx-dialog-crt-backdrop' : 'sx-dialog-backdrop'}
+      className="sx-dialog-backdrop"
       data-state={presence.state}
       data-sx-dialog-portal="true"
       data-sx-portal="true"
@@ -239,14 +248,7 @@ export function Dialog({
         }
       }}
     >
-      {crt ? (
-        <div className="sx-dialog-crt-stage">
-          <span className="sx-dialog-crt-beam" aria-hidden="true" />
-          {panel}
-        </div>
-      ) : (
-        panel
-      )}
+      {panel}
     </div>,
     document.body,
   )

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { SiteMenu } from '../frame/SiteMenu'
 
+const PERSON = { name: 'Ada', line: '3 Lessons Finished', avatarUrl: null, semaShape: 'jenson', semaExpression: 'neutral' } as const
+
 function setup(overrides: Partial<Parameters<typeof SiteMenu>[0]> = {}) {
   const props = {
     colorMode: 'light' as const,
@@ -26,13 +28,13 @@ async function flushFrame() {
 }
 
 describe('Site menu', () => {
-  it('has Create first on a phone, which closes the menu and opens Create, and no Create at a desk', async () => {
-    const { view } = setup({ placement: 'phone' })
+  it('has you and then Create first on a phone, which closes the menu and opens Create, and no Create at a desk', async () => {
+    const { view } = setup({ placement: 'phone', person: PERSON })
     const trigger = screen.getByTestId('site-menu-trigger')
     fireEvent.click(trigger)
     await flushFrame()
     const create = screen.getByRole('menuitem', { name: 'Create a course with your AI' })
-    expect(screen.getAllByRole('menuitem')[0]).toBe(create)
+    expect(screen.getAllByRole('menuitem').slice(0, 2)).toEqual([screen.getByTestId('site-menu-person'), create])
     const opened = renderHook(() => useCreateSheet())
     fireEvent.click(create)
     expect(opened.result.current?.from).toBe('menu')
@@ -54,9 +56,8 @@ describe('Site menu', () => {
     fireEvent.click(trigger)
     await flushFrame()
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    const settings = screen.getByRole('menuitem', { name: 'Settings' })
-    expect(document.activeElement).toBe(settings)
-    fireEvent.click(settings)
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Home' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }))
     expect(props.onNavigate).toHaveBeenCalledWith('/settings')
     expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
   })
@@ -68,7 +69,7 @@ describe('Site menu', () => {
     await flushFrame()
     expect(document.activeElement).toBe(screen.getByTestId('site-menu-sema-on'))
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Settings' }))
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Home' }))
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     await flushFrame()
     expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()

@@ -1,10 +1,12 @@
 /* The Library. The page's shape, its covers and its side column are the shared ones (ui/page). */
 
-/* The toolbar: which lessons on the left, finding one on the right. */
+/* How far along on the left; finding and ordering on the right. With no room for both they stand in two rows. */
 .sx-library-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sx-space-4);
+  justify-content: space-between;
+  gap: var(--sx-space-3) var(--sx-space-4);
   min-width: 0;
 }
 
@@ -14,76 +16,131 @@
 
 .sx-library-tools {
   display: flex;
-  flex: 1;
+  flex: 1 1 480px;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: var(--sx-space-2);
   min-width: 0;
 }
 
 .sx-library-search {
-  position: relative;
-  flex: 0 1 420px;
-  min-width: 0;
+  flex: 0 1 260px;
 }
 
-/* The search leads the row; filter and sort keep to its far end. */
-.sx-library-filter {
-  margin-left: auto;
-}
-
-.sx-library-search > svg {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  left: 14px;
-  color: var(--sx-ink-subtle);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.sx-library-search .sx-input {
-  padding-inline: 40px;
-  border-color: transparent;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-tint-1);
-}
-
-.sx-library-search .sx-input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.sx-library-search-clear {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: grid;
-  width: 44px;
+/* A filter or a sort beside a search: the same capsule, outlined, so it reads as something to press. */
+.sx-tool-menu .sx-filter-trigger {
   height: 44px;
-  place-items: center;
-  border: 0;
+  padding-inline: 15px 13px;
+  border-color: var(--sx-border);
   border-radius: var(--sx-radius-pill);
-  background: none;
-  color: var(--sx-ink-muted);
-  cursor: pointer;
-}
-
-/* Beside the covers the filters are always in view, so the button for them is only for narrow screens. */
-.sx-library-filter[data-on] {
   color: var(--sx-ink);
 }
 
-.sx-library-filter-count {
-  display: grid;
-  min-width: 20px;
-  height: 20px;
-  padding-inline: 5px;
-  place-items: center;
+.sx-tool-menu .sx-filter-trigger > svg {
+  color: var(--sx-ink-subtle);
+}
+
+.sx-tool-menu .sx-filter-trigger-label {
+  max-width: 180px;
+}
+
+.sx-tool-menu .sx-filter-trigger[aria-expanded='true'] {
+  background-color: var(--sx-tint-1);
+}
+
+.sx-tool-menu.sx-filter-menu.has-clear {
   border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-ink);
-  color: var(--sx-bg);
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
+}
+
+.sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+  height: 42px;
+}
+
+/* New covers arrive together, quickly, so a press on a filter is seen to have worked. */
+.sx-library-shown {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  animation: sx-library-in 180ms var(--sx-ease-out);
+}
+
+@keyframes sx-library-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-library-shown {
+    animation: none;
+  }
+}
+
+/* Browse All: three covers held like cards. They fan out under the pointer. */
+.sx-browse-all .sx-key-face {
+  gap: 10px;
+  padding-inline: 12px 10px;
+}
+
+.sx-browse-all-fan {
+  position: relative;
+  width: 50px;
+  height: 27px;
+}
+
+.sx-browse-all-card {
+  position: absolute;
+  top: 0;
+  left: 7px;
+  width: 36px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1.5px var(--sx-bg);
+  transform-origin: 50% 120%;
+  transition: transform var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-browse-all-card .sx-lib-cover {
+  border-radius: 6px;
+}
+
+.sx-browse-all-card:nth-child(1) {
+  transform: translateX(-7px) rotate(-9deg);
+}
+
+.sx-browse-all-card:nth-child(2) {
+  transform: translateX(7px) rotate(9deg);
+}
+
+.sx-browse-all-go {
+  margin-left: -4px;
+  color: var(--sx-ink-subtle);
+  transition: transform var(--sx-dur-base) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-browse-all:hover .sx-browse-all-card:nth-child(1) {
+    transform: translate(-11px, -1px) rotate(-17deg);
+  }
+
+  .sx-browse-all:hover .sx-browse-all-card:nth-child(2) {
+    transform: translate(11px, -1px) rotate(17deg);
+  }
+
+  .sx-browse-all:hover .sx-browse-all-card:nth-child(3) {
+    transform: translateY(-3px);
+  }
+
+  .sx-browse-all:hover .sx-browse-all-go {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-browse-all-card,
+  .sx-browse-all-go {
+    transition: none;
+  }
 }
 
 /* Read out, never seen: how many lessons a search or a filter left. */
@@ -145,14 +202,12 @@
 }
 
 @media (hover: hover) {
-  .sx-library-dots:hover,
-  .sx-library-search-clear:hover {
+  .sx-library-dots:hover {
     color: var(--sx-ink);
   }
 }
 
-.sx-library-dots:focus-visible,
-.sx-library-search-clear:focus-visible {
+.sx-library-dots:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: -2px;
 }
@@ -225,417 +280,68 @@
   flex: 1;
 }
 
-/* In the sheet every choice is in view at once instead of on swiping rows. */
-.sx-library-filters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-6);
-}
-
-.sx-library-filters .sx-side-items {
-  flex-flow: row wrap;
-  margin-inline: 0;
-  padding: 0;
-}
-
-/* Pills at every width: side by side with no shape of their own they would read as a sentence. */
-.sx-library-filters .sx-side-item {
-  min-height: 44px;
-  padding-inline: var(--sx-space-4);
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-tint-1);
-}
-
-.sx-library-filters .sx-side-item[aria-pressed='true'] {
-  background-color: var(--sx-ink);
-  color: var(--sx-bg);
-}
-
-.sx-library-filters .sx-side-item[aria-pressed='true'] .sx-side-count {
-  color: inherit;
-}
-
-.sx-library-filter {
-  display: inline-flex;
-}
-
 @media (max-width: 639px) {
   .sx-library .sx-page-main {
     gap: var(--sx-space-4);
   }
 
+  /* Search first on a phone, then how far along, sliding sideways when it must. */
   .sx-library-bar {
-    flex-direction: column;
+    flex-direction: column-reverse;
+    flex-wrap: nowrap;
     align-items: stretch;
-    gap: var(--sx-space-3);
+  }
+
+  .sx-library-tools {
+    flex: none;
   }
 
   .sx-library-search {
     flex: 1;
   }
 
-  /* 16 keeps iOS from zooming the page when the field is pressed. */
-  .sx-library-search .sx-input {
-    font-size: 16px;
+  .sx-library-progress .sx-capsule-scroll {
+    flex: 1;
   }
 
-  /* Only the icon on a phone, so the search keeps room for its words; the button's name says Filter. */
-  .sx-library-filter > span:not(.sx-library-filter-count) {
+  .sx-library-progress .sx-capsule-track {
+    min-inline-size: max(100%, max-content);
+  }
+
+  .sx-library-progress .sx-capsule-item {
+    flex: 1 0 auto;
+    block-size: 40px;
+    padding-inline: 12px;
+    font-size: var(--sx-text-meta);
+  }
+
+  /* Only the icon on a phone, so the search keeps room for its words; its name is read out and in its sheet. */
+  .sx-tool-menu .sx-filter-trigger-label,
+  .sx-tool-menu .sx-filter-chev,
+  .sx-tool-menu .sx-filter-clear {
     display: none;
   }
 
-  .sx-library-filter {
+  .sx-tool-menu .sx-filter-trigger,
+  .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
     justify-content: center;
-    min-width: 44px;
+    width: 44px;
     height: 44px;
     padding: 0;
   }
 
-  /* Only the arrows on a phone: the sort's name is in its menu and its label. */
-  .sx-library-sort .sx-filter-trigger-label,
-  .sx-library-sort .sx-filter-chev {
-    display: none;
+  .sx-tool-menu.sx-filter-menu.has-clear {
+    border-color: transparent;
+    background: none;
   }
 
-  .sx-library-sort .sx-filter-trigger {
-    justify-content: center;
-    width: 44px;
-  }
-}
-
-/* Community rows: a small cover, the name by its maker, one line on what it is about, and its facts. */
-.sx-community-thumb {
-  display: block;
-  width: 72px;
-}
-
-.sx-community-thumb .sx-lib-cover {
-  border-radius: var(--sx-radius-sm);
-}
-
-.sx-community-rows .sx-row {
-  min-height: 76px;
-}
-
-.sx-community-rows .sx-row-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.sx-community-by {
-  overflow: hidden;
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  color: var(--sx-ink-muted);
-  text-overflow: ellipsis;
-}
-
-.sx-community-official {
-  flex: none;
-  color: var(--sx-accent);
-}
-
-.sx-community-facts {
-  white-space: nowrap;
-}
-
-.sx-community-added {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--sx-right-text);
-  font-weight: 600;
-}
-
-/* Kept for a sort that is not there, as on a bundle, so nothing beside it moves. */
-.sx-library-sort-space {
-  flex: none;
-  width: 44px;
-  height: 44px;
-}
-
-/* On a desk the sort keeps one width whatever its label says, so the search beside it never shifts. */
-@media (min-width: 640px) {
-  .sx-library-sort,
-  .sx-library-sort-space {
-    flex: none;
-    width: 196px;
+  /* Holding something back shows as a filled button. */
+  .sx-tool-menu .sx-filter-trigger.is-filtered {
+    border-color: var(--sx-ink);
+    background-color: var(--sx-ink);
   }
 
-  .sx-library-sort {
-    display: flex;
-    justify-content: flex-end;
-  }
-}
-
-@media (max-width: 639px) {
-  .sx-community-thumb {
-    width: 64px;
-  }
-
-  /* On a phone the facts would push the name away; whether it is added is what matters. */
-  .sx-community-facts {
-    display: none;
-  }
-}
-
-/* Community (N89): search, who made it and the order in one row, the subjects as chips under it, then
-   bundles and lessons. It sits in Settings and in its own full window. */
-.sx-community {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
-.sx-community-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  min-width: 0;
-}
-
-.sx-community-search {
-  flex: 1 1 auto;
-}
-
-.sx-community-menu {
-  flex: none;
-}
-
-.sx-community-menu .sx-filter-trigger {
-  height: 44px;
-}
-
-.sx-community-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sx-space-2);
-  margin-top: calc(var(--sx-space-2) * -1);
-}
-
-.sx-community-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out), border-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-community-chip-count {
-  color: var(--sx-ink-muted);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.sx-community-chip[aria-pressed='true'] {
-  border-color: var(--sx-ink);
-  background: var(--sx-ink);
-  color: var(--sx-bg);
-}
-
-.sx-community-chip[aria-pressed='true'] .sx-community-chip-count {
-  color: inherit;
-  opacity: 0.7;
-}
-
-.sx-community-chip:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .sx-community-chip[aria-pressed='false']:hover {
-    background: var(--sx-tint-1);
-  }
-}
-
-.sx-set-community {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
-.sx-set-community-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-4);
-}
-
-.sx-set-community-head p {
-  margin: 0;
-  color: var(--sx-ink-muted);
-}
-
-/* The full window: the whole browser tab, a way back, and the browser wider than Settings allows. */
-.sx-community-window {
-  min-height: 100dvh;
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-}
-
-.sx-community-window-head {
-  display: flex;
-  align-items: center;
-  max-width: 1200px;
-  margin-inline: auto;
-  padding: var(--sx-space-4) var(--sx-space-6) 0;
-}
-
-.sx-community-window-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-2);
-  max-width: 1200px;
-  margin-inline: auto;
-  padding: var(--sx-space-4) var(--sx-space-6) var(--sx-space-12);
-}
-
-.sx-community-window-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  line-height: 1.15;
-}
-
-.sx-community-window-line {
-  margin: 0 0 var(--sx-space-4);
-  color: var(--sx-ink-muted);
-}
-
-@media (max-width: 639px) {
-  /* On a phone the chips slide sideways in one row instead of piling up. */
-  .sx-community-chips {
-    flex-wrap: nowrap;
-    margin-inline: calc(var(--sx-gutter, 16px) * -1);
-    padding-inline: var(--sx-gutter, 16px);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .sx-community-chips::-webkit-scrollbar {
-    display: none;
-  }
-
-  .sx-community-chip {
-    min-height: 44px;
-  }
-
-  .sx-community-menu .sx-filter-trigger-label,
-  .sx-community-menu .sx-filter-chev {
-    display: none;
-  }
-
-  .sx-community-menu .sx-filter-trigger {
-    justify-content: center;
-    width: 44px;
-    padding: 0;
-  }
-
-  .sx-community-search .sx-input {
-    font-size: 16px;
-  }
-
-  /* A phone is already one full window; the line and the button would only push the lessons down. */
-  .sx-set-community-head {
-    display: none;
-  }
-
-  .sx-community-window-head,
-  .sx-community-window-main {
-    padding-inline: 16px;
-  }
-}
-
-/* Featured: two wide cards, the cover beside its name, what it is about and its facts. */
-.sx-community-featured {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: var(--sx-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-community-feature {
-  display: grid;
-  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
-  gap: var(--sx-space-4);
-  align-items: center;
-  width: 100%;
-  padding: var(--sx-space-3);
-  border: 2px solid var(--sx-border);
-  border-radius: var(--sx-radius-lg);
-  background: transparent;
-  color: var(--sx-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-community-feature:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .sx-community-feature:hover {
-    border-color: var(--sx-ink-subtle);
-  }
-}
-
-.sx-community-feature-cover .sx-lib-cover {
-  border-radius: var(--sx-radius-md);
-}
-
-.sx-community-feature-words {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.sx-community-feature-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.sx-community-feature-line {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.sx-community-feature .sx-community-facts {
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-}
-
-/* On a phone a row has no room for who made it beside its name and whether it is added; its sheet says who. */
-@media (max-width: 639px) {
-  .sx-community-rows .sx-community-by {
-    display: none;
+  .sx-tool-menu .sx-filter-trigger.is-filtered > svg {
+    color: var(--sx-bg);
   }
 }

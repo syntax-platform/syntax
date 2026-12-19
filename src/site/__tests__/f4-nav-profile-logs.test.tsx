@@ -153,24 +153,22 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
 
     expect(screen.getByTestId('page-profile')).toBeTruthy()
-    expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
+    expect(screen.getByTestId('profile-head').textContent).not.toContain('Guest learner')
     expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
     expect(screen.queryByTestId('profile-sign-in')).toBeNull()
-    // Overview: the person, Your Progress and This Week. The numbers are on Statistics.
+    // Overview: the person, Your Progress and This Week. The figures stand under the tabs.
     expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
     expect(screen.getByTestId('progress-donut')).toBeTruthy()
     expect(screen.getByTestId('profile-week').textContent).toContain('+1 lesson in the last 7 days')
-    expect(screen.queryByTestId('profile-summary-stats')).toBeNull()
-    const tabs = within(screen.getByTestId('profile-tabs'))
-
-    // Statistics: four numbers, the activity, and how far into each course.
-    fireEvent.click(tabs.getByRole('button', { name: 'Statistics' }))
-    expect(screen.queryByTestId('profile-hero')).toBeNull()
     const figures = screen.getByTestId('profile-summary-stats')
     expect(screen.getByTestId('stat-value-lessonsFinished').textContent).toBe('1')
-    expect(figures.textContent).toContain('Lesson Finished')
-    expect(figures.textContent).toContain('Day You Learned')
-    expect(figures.textContent).toContain('Most Days in a Row')
+    expect(figures.textContent).toContain('Day in a Row')
+    const tabs = within(screen.getByTestId('profile-tabs'))
+
+    // Statistics: the activity, its charts, and how far into each course. The person stays at the top.
+    fireEvent.click(tabs.getByRole('button', { name: 'Statistics' }))
+    expect(screen.getByTestId('profile-head')).toBeTruthy()
+    expect(screen.queryByTestId('profile-summary-stats')).toBeNull()
     expect(screen.getByTestId('profile-by-course').textContent).toContain('Linear Algebra1 of 2 lessons finished')
     expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()

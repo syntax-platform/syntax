@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Compass } from 'lucide-react'
 import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../school/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
-import { Key } from '../ui/key'
 import { Page } from '../ui/page'
 import { useStudentState } from '../student/studentStore'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
-import { readCommunityLessons } from './community'
-import { FilterSheet } from './FilterGroups'
+import { BrowseAllButton } from './BrowseAllButton'
+import { readCommunityLessons } from '../community/community'
 import { LessonSheet } from './LessonSheet'
 import { canReadSavedLessons } from './libraryData'
 import type { LibraryItemActions } from './LibraryItem'
@@ -47,7 +45,6 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   }
 
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [details, setDetails] = useState<{ course: SiteCourse; open: boolean; madeWithAi: boolean } | null>(null)
   const [card, setCard] = useState<{ courseId: string; open: boolean } | null>(null)
 
@@ -103,25 +100,26 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
       testId="page-library"
       actions={
         <Part id="library.add-button@1" model={{ onNavigate }}>
-          <Key size="small" width="words" data-testid="library-browse-all" onClick={browseAll}>
-            <Compass size={17} strokeWidth={2.2} aria-hidden="true" />
-            Browse All
-          </Key>
+          <BrowseAllButton inLibrary={inLibrary} onPress={browseAll} />
         </Part>
       }
     >
-      <Part
-        id="library.strip@1"
-        model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}
-      >
-      <LibraryToolbar
-        query={query}
-        onQuery={changeQuery}
-        filterCount={yours.filterCount}
-        onOpenFilters={() => setFiltersOpen(true)}
-        sort={yours.bundle ? null : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
-      />
-      </Part>
+      {/* With no lessons there is nothing to search, filter or sort. */}
+      {lessons.length > 0 && (
+        <Part
+          id="library.strip@1"
+          model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}
+        >
+          <LibraryToolbar
+            query={query}
+            onQuery={changeQuery}
+            progress={yours.progress}
+            narrowings={yours.narrowings}
+            onClearNarrowings={() => choose({ ...NO_FILTERS, progress: filters.progress })}
+            sort={yours.bundle ? null : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
+          />
+        </Part>
+      )}
       <p className="sx-library-heard" role="status">
         {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Lesson' : 'Lessons'}` : ''}
       </p>
@@ -146,23 +144,16 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           id="library.grid@1"
           model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
         >
-          <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
+          <div key={JSON.stringify(yours.filters)} className="sx-library-shown">
+            <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
+          </div>
         </Part>
       )}
 
-      <FilterSheet
-        open={filtersOpen}
-        groups={yours.groups}
-        filterCount={yours.filterCount}
-        shownCount={yours.shown.length}
-        onClear={clearFilters}
-        onClose={() => setFiltersOpen(false)}
-      />
       {details && (
         <LessonSheet
           course={details.course}
           open={details.open}
-          inLibrary
           madeWithAi={details.madeWithAi}
           onClose={() => setDetails({ ...details, open: false })}
           onStart={(course, stepId) => {

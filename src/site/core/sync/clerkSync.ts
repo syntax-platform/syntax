@@ -233,6 +233,7 @@ export function clearAllLocalAccountData(): void {
       if (
         key.startsWith('syntax.welcome') ||
         key.startsWith('syntax.library') ||
+        key.startsWith('syntax.profile') ||
         key.startsWith('syntax.extensions')
       ) {
         keysToRemove.push(key)

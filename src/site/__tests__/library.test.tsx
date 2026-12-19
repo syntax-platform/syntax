@@ -7,7 +7,7 @@ import { add, defineMod, getModSystemSnapshot, registerMod, resetPartsRegistry }
 import { markCourseLessonFinished, readCourseProgress, resetSiteExtensionsForTest } from '../courses'
 import { AccoladesSheet } from '../school/AccoladesSheet'
 import { resetStudentStoreForTest } from '../student/studentStore'
-import { CommunityBrowser } from '../library/CommunityBrowser'
+import { CommunityBrowser } from '../community/CommunityBrowser'
 import { LibraryPage, type LibraryPageProps } from '../library/LibraryPage'
 
 function mockMatchMedia(overrides?: { reducedMotion?: boolean }) {
@@ -60,17 +60,25 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Library: one page of covers, filters behind one button, Yours and Community', () => {
+describe('Library: one page of covers, its filters, and Community in Settings', () => {
   it('shows the title, Browse All, covers and the filters with counts, and the old Installed address is gone from the page', () => {
     const { onNavigate } = renderLibrary()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Library')
     expect(screen.getAllByTestId('library-course-card').length).toBe(7)
-    fireEvent.click(screen.getByTestId('library-filter-open'))
-    const progress = screen.getByTestId('library-filter-progress')
-    expect(within(progress).getByRole('button', { name: /All Lessons/ }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(within(screen.getByTestId('library-filter-subject')).getByRole('button', { name: /Science/ }))
+    // How far along is always in view, with how many each choice leaves.
+    const progress = within(screen.getByTestId('library-progress'))
+    expect(progress.getByRole('button', { name: /^All/ }).getAttribute('aria-pressed')).toBe('true')
+    const finished = progress.getByRole('button', { name: /^Finished/ })
+    fireEvent.click(finished)
+    expect(finished.textContent).toContain(String(screen.getAllByTestId('library-course-card').length))
+    fireEvent.click(progress.getByRole('button', { name: /^All/ }))
+    // The subject is in the menu, which says what it is set to, and lets go of it again.
+    fireEvent.click(screen.getByTestId('library-filter'))
+    fireEvent.click(screen.getByTestId('library-subject-Science'))
     expect(screen.getAllByTestId('library-course-card').length).toBe(3)
-    fireEvent.click(within(progress).getByRole('button', { name: /All Lessons/ }))
+    expect(screen.getByTestId('library-filter').getAttribute('aria-label')).toBe('Filter: Science')
+    if (!screen.queryByTestId('library-subject-any')) fireEvent.click(screen.getByTestId('library-filter'))
+    fireEvent.click(screen.getByTestId('library-subject-any'))
     expect(screen.getAllByTestId('library-course-card').length).toBe(7)
     fireEvent.click(screen.getByTestId('library-browse-all'))
     expect(onNavigate).toHaveBeenCalledWith('/settings/community')
@@ -97,8 +105,8 @@ describe('Library: one page of covers, filters behind one button, Yours and Comm
     expect(localStorage.getItem('syntax.library.order.v1')).toBe('name')
     const names = screen.getAllByTestId('library-course-card').map(card => card.textContent ?? '')
     expect([...names].sort((a, b) => a.localeCompare(b))).toEqual(names)
-    fireEvent.click(screen.getByTestId('library-filter-open'))
-    fireEvent.click(within(screen.getByTestId('library-filter-subject')).getByRole('button', { name: /Math/ }))
+    fireEvent.click(screen.getByTestId('library-filter'))
+    fireEvent.click(screen.getByTestId('library-subject-Math'))
     expect(sessionStorage.getItem('syntax.library.visit.v1')).toContain('Math')
   })
 
@@ -127,6 +135,9 @@ describe('Library: one page of covers, filters behind one button, Yours and Comm
   it('shows an empty Library with one way forward, to Community in Settings', () => {
     const { onNavigate } = renderLibrary({ samplesOverride: false })
     expect(within(screen.getByTestId('library-empty')).getByText('No Lessons Yet')).toBeTruthy()
+    // Nothing to search, filter or sort, so no controls for it.
+    expect(screen.queryByTestId('library-search-input')).toBeNull()
+    expect(screen.queryByTestId('library-sort')).toBeNull()
     fireEvent.click(screen.getByTestId('library-browse-community'))
     expect(onNavigate).toHaveBeenCalledWith('/settings/community')
   })
@@ -137,8 +148,9 @@ describe('Library: one page of covers, filters behind one button, Yours and Comm
     expect(screen.getByTestId('settings-community')).toBeTruthy()
   })
 
-  it('Community, in Settings, searches as you type, narrows by subject chip, and adds a lesson from its sheet', () => {
-    render(<CommunityBrowser onNavigate={vi.fn()} samples={false} />)
+  it('Community, in Settings, searches as you type, narrows by subject chip, and opens a lesson on its page', () => {
+    const onNavigate = vi.fn()
+    render(<CommunityBrowser onNavigate={onNavigate} samples={false} />)
     const browser = screen.getByTestId('community-browser')
     // Browsing opens on Featured and New; choosing anything shows only the results.
     expect(within(browser).getByTestId('community-featured-sample-boolean-circuits')).toBeTruthy()
@@ -153,9 +165,8 @@ describe('Library: one page of covers, filters behind one button, Yours and Comm
     expect(screen.getByTestId('library-community-note').textContent).toContain('samples')
     const card = screen.getByTestId('community-lesson-sample-boolean-circuits')
     expect(card.textContent).toContain('by Syntax')
-    fireEvent.click(card.querySelector('button') as HTMLElement)
-    fireEvent.click(within(screen.getByTestId('library-lesson-sheet')).getByTestId('library-sheet-add'))
-    expect(screen.getByTestId('community-lesson-sample-boolean-circuits').textContent).toContain('Added')
+    fireEvent.click(card.querySelector('a') as HTMLElement)
+    expect(onNavigate).toHaveBeenCalledWith('/community/lesson/sample-boolean-circuits')
   })
 
   it('opens the lesson page from a cover inside the site', () => {

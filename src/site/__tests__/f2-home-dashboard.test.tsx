@@ -299,19 +299,12 @@ describe('F2 single data source: the ring and the numbers on Profile agree', () 
     return { values, slices, ring }
   }
 
-  // Profile's ring is on Overview and its numbers are on Statistics.
-  function readProfileStats(container: HTMLElement) {
-    const { slices, ring } = readDisplayedStats(container)
-    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Statistics' }))
-    return { values: readDisplayedStats(container).values, slices, ring }
-  }
-
   it('shows the same total in the ring and the numbers with sample courses', () => {
     const profileLoc = memoryLocation({ path: '/profile' })
     const profileRender = render(
       <SiteApp channelOverride="dev" routerHook={profileLoc.hook} samplesOverride={true} />,
     )
-    const profileStats = readProfileStats(profileRender.container)
+    const profileStats = readDisplayedStats(profileRender.container)
 
     const listed = profileStats.slices.reduce((sum, slice) => sum + Number.parseInt(slice.lessons, 10), 0)
     expect(String(listed)).toBe(profileStats.values.lessonsFinished)
@@ -364,7 +357,7 @@ describe('F2 single data source: the ring and the numbers on Profile agree', () 
     const profileRender = render(
       <SiteApp channelOverride="stable" routerHook={profileLoc.hook} samplesOverride={false} />,
     )
-    const profileStats = readProfileStats(profileRender.container)
+    const profileStats = readDisplayedStats(profileRender.container)
 
     expect(profileStats.slices.reduce((sum, slice) => sum + Number.parseInt(slice.lessons, 10), 0)).toBe(5)
     // Wave Motion is finished; the lessons were on 5 and 6 December.
@@ -388,8 +381,8 @@ describe('F3 owner fixes: calm greeting and restored course card selection effec
 
     const greeting = screen.getByTestId('home-greeting')
     expect(greeting.tagName).toBe('H1')
-    // On the Board the welcome is a card of its own again (owner, 2026-12-19), with no buttons in it.
-    expect(greeting.closest('.sx-home-welcome')!.querySelector('button')).toBeNull()
+    // The welcome is a card of its own, and its one button is Edit Home (owner, 2026-12-19).
+    expect([...greeting.closest('.sx-home-welcome')!.querySelectorAll('button')].map(button => button.getAttribute('aria-label'))).toEqual(['Edit Home'])
     expect(screen.queryByRole('button', { name: /open library/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /quick search/i })).toBeNull()
     // The counts live on Profile; the greeting only greets.
