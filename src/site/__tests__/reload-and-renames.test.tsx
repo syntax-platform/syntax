@@ -6,6 +6,7 @@ import { getLogEntries, clearLogEntries } from '../core/log'
 import { SiteApp } from './site-app-warm'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { getStudentState, resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../v3/studentStore'
+import { withSchoolOn } from './schoolOn'
 
 function mockReload() {
   return vi.spyOn(pageReload, 'run').mockImplementation(() => {})
@@ -55,7 +56,30 @@ describe('A page whose file is gone after a new version', () => {
   })
 })
 
+describe('School addresses while School is put away (DECISIONS N87)', () => {
+  beforeEach(() => {
+    syncClerkUser({ uid: 'u-away', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
+  })
+  afterEach(() => {
+    cleanup()
+    resetAccountStoreForTest()
+    resetStudentStoreForTest()
+  })
+
+  it('a school or class address goes Home, says why in the log, and keeps the saved school', async () => {
+    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
+    const loc = memoryLocation({ path: '/school/study-academy/class/ea-math-10', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    await waitFor(() => expect(loc.history?.at(-1)).toBe('/'))
+    expect(await screen.findByTestId('page-home')).toBeTruthy()
+    expect(screen.queryByTestId('page-class')).toBeNull()
+    expect(getLogEntries().some(e => e.event === 'app.school_put_away')).toBe(true)
+    expect(getStudentState().joinedClassIds).toEqual(['ea-math-10'])
+  })
+})
+
 describe('School addresses and saved schools after a rename', () => {
+  withSchoolOn()
   beforeEach(() => {
     syncClerkUser({ uid: 'u-rename', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
   })

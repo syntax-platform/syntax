@@ -1,3 +1,4 @@
+import { schoolIsOn } from '../core/schoolSwitch'
 import { getDemoClass, getDemoSchool } from '../v3/demoData'
 
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
@@ -15,6 +16,8 @@ export function profileTabOf(path: string): ProfileTab | null {
   const clean = (path.split('?')[0] ?? '').replace(/\/$/, '')
   if (clean === '/profile') return 'overview'
   const tab = clean.startsWith('/profile/') ? clean.slice('/profile/'.length) : ''
+  // School is put away for now (DECISIONS N87): its old address opens Overview.
+  if (tab === 'classes' && !schoolIsOn()) return 'overview'
   return tab !== 'overview' && (PROFILE_TABS as readonly string[]).includes(tab) ? (tab as ProfileTab) : null
 }
 

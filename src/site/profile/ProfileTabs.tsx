@@ -2,11 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { CapsuleControl } from '../components/capsule/CapsuleControl'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
+import { schoolIsOn } from '../core/schoolSwitch'
 import './profileTabs.css'
 
 const LABEL: Record<ProfileTab, string> = { overview: 'Overview', classes: 'School', statistics: 'Statistics', account: 'Account' }
-/** The tabs on the switch. Account opens as a window over Overview. */
-const SWITCH_TABS = PROFILE_TABS.filter(t => t !== 'account')
+/** The tabs on the switch. Account opens as a window over Overview; School shows only while it is on (N87). */
+function switchTabs(): ProfileTab[] {
+  return PROFILE_TABS.filter(t => t !== 'account' && (t !== 'classes' || schoolIsOn()))
+}
 
 /**
  * Profile's tabs (plan/design/profile.md section 3). Each tab is its own address, so a link opens it,
@@ -59,7 +62,7 @@ export function ProfileTabs({
       <span ref={edge} className="sx-pt-edge" aria-hidden="true" />
       <div className="sx-pt-bar" data-stuck={stuck || undefined}>
         <CapsuleControl
-          choices={SWITCH_TABS.map(value => ({ value, label: LABEL[value] }))}
+          choices={switchTabs().map(value => ({ value, label: LABEL[value] }))}
           value={tab === 'account' ? 'overview' : tab}
           onChange={pick}
           ariaLabel="Profile"

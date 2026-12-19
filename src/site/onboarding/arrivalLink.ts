@@ -11,9 +11,7 @@ import { getUnitCircleStarterCourse } from '../v3/installCourse'
 import { realCourses } from '../courses/realCourses'
 
 export type OnboardingStepParam =
-  | 'scene-1'
-  | 'scene-2'
-  | 'scene-3'
+  | 'welcome'
   | 'mode'
   | 'find-school'
   | 'school-search'
@@ -32,9 +30,7 @@ export type OnboardingEntry =
 
 export function parseOnboardingStepParam(raw: string | null): OnboardingStepParam | null {
   switch (raw) {
-    case 'scene-1':
-    case 'scene-2':
-    case 'scene-3':
+    case 'welcome':
     case 'mode':
     case 'find-school':
     case 'school-search':

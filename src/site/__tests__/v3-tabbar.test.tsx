@@ -4,8 +4,9 @@ import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { resetAccountStateForTest } from '../account/accountState'
-import { resetStudentStoreForTest } from '../v3/studentStore'
+import { resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../v3/studentStore'
 import { SiteApp } from '../SiteApp'
+import { turnSchoolOn } from './schoolOn'
 
 function wrap(node: React.ReactNode) {
   return (
@@ -44,7 +45,14 @@ describe('The tab bar On My Own and With My School', () => {
     expect(names(open('/').nav)).toEqual(['Home', 'Library'])
   })
 
+  it('keeps a saved school out of sight while School is put away, and keeps it saved', () => {
+    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
+    expect(names(open('/').nav)).toEqual(['Home', 'Library'])
+    expect(JSON.parse(localStorage.getItem(STUDENT_STORAGE_KEY) ?? '{}').mode).toBe('school')
+  })
+
   it('shows Home, each school by name, and Library With My School', () => {
+    turnSchoolOn()
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
@@ -56,6 +64,7 @@ describe('The tab bar On My Own and With My School', () => {
   })
 
   it('keeps the school name while one of its classes is open', () => {
+    turnSchoolOn()
     resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
     const { nav } = open('/school/study-academy/class/ea-math-10')
     expect(names(nav)).toEqual(['Home', 'The Study Academy', 'Library'])

@@ -1,6 +1,14 @@
 # State
 
-Last updated 2026-12-13, late evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
+Last updated 2026-12-19. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
+
+## Now (2026-12-19): the core app, with School put away (N87)
+
+The owner put School and classes away and asked for the core app to be refined until it is excellent: Home, the Library and its Community, Profile, Settings, the Create pop-up, sign-in and onboarding. The work is on `feat/core-app` (made from `feat/v3-layout`), served on the owner's home network on port 5192.
+
+- **School is off by one switch.** `src/site/core/schoolSwitch.ts`; start the dev server or build with `VITE_SYNTAX_SCHOOL=1` to bring it back. The code is in `src/site/school/` and `src/site/v3/`, its tests turn the switch on for themselves (`src/site/__tests__/schoolOn.ts`), and saved schools and classes are never rewritten.
+- **Onboarding** is three screens: welcome, a few lessons, the end.
+- **Next, in order:** Home that never scrolls, the Community page, What's New, phones, every core screen refined, then the code base.
 
 ## Now (2026-12-13, late evening): the owner's new order
 

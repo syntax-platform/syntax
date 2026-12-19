@@ -17,6 +17,9 @@ const VIEWPORTS = (process.env.VIEWPORTS || '1440x900').split(',').map(v => {
   return { width, height }
 })
 const ROUNDS = Number(process.env.ROUNDS || 2)
+// School and classes are put away unless the server was started with VITE_SYNTAX_SCHOOL=1 (DECISIONS N87).
+const SCHOOL = process.env.VITE_SYNTAX_SCHOOL === '1'
+const SCHOOL_STATES = new Set(['onboarding-class-link', 'onboarding-school', 'onboarding-expired', 'onboarding-step-school-search', 'onboarding-step-circle-join', 'onboarding-step-grade', 'onboarding-step-classes', 'with-my-school', 'class-stream', 'class-classwork', 'settings-classes'])
 const SEED = Number(process.env.SEED || Date.now() % 100000)
 
 const welcome = tab => async page => {
@@ -52,9 +55,7 @@ const STATES = {
   'onboarding-school': onboarding('school', 'onboarding-invitation'),
   'onboarding-friend': onboarding('friend', 'onboarding-friend-start'),
   'onboarding-expired': onboarding('expired', 'onboarding-expired'),
-  'onboarding-step-scene-1': step('onboarding-scene-0'),
-  'onboarding-step-scene-2': step('onboarding-scene-1'),
-  'onboarding-step-scene-3': step('onboarding-scene-2'),
+  'onboarding-step-welcome': step('onboarding-welcome'),
   'onboarding-step-school-search': step('onboarding-school-search'),
   'onboarding-step-circle-join': step('onboarding-circle-join'),
   'onboarding-step-grade': step('onboarding-grade'),
@@ -223,7 +224,7 @@ async function run(engineName, viewport) {
   let checks = 0
   try {
     await page.goto(BASE_URL)
-    const order = shuffled(Array.from({ length: ROUNDS }, () => Object.keys(STATES)).flat(), SEED)
+    const order = shuffled(Array.from({ length: ROUNDS }, () => Object.keys(STATES).filter(id => SCHOOL || !SCHOOL_STATES.has(id))).flat(), SEED)
     // A switch made while a sheet covers the page.
     order.unshift('accolades-open', 'home-with-lessons')
     const done = []
@@ -240,21 +241,21 @@ async function run(engineName, viewport) {
       done.push(id)
     }
 
-    // Saved states: save Settings > Classes, go elsewhere, load it, then delete it.
-    await pressAndWait(page, 'dev-state-settings-classes')
-    await settings('classes')(page)
+    // Saved states: save Settings > Courses, go elsewhere, load it, then delete it.
+    await pressAndWait(page, 'dev-state-settings-courses')
+    await settings('courses')(page)
     const panel = await openStates(page)
-    await panel.locator('[data-testid="dev-states-custom-input"]').fill('My Classes View')
+    await panel.locator('[data-testid="dev-states-custom-input"]').fill('My Courses View')
     await panel.locator('[data-testid="dev-states-save-current"]').click()
-    const load = panel.locator('[data-testid^="dev-custom-load-"]', { hasText: 'My Classes View' })
+    const load = panel.locator('[data-testid^="dev-custom-load-"]', { hasText: 'My Courses View' })
     await load.waitFor()
     await pressAndWait(page, 'dev-state-on-my-own')
     await STATES['on-my-own'](page)
     await openStates(page)
     const nav = page.waitForEvent('load', { timeout: 30000 })
-    await page.locator('[data-testid^="dev-custom-load-"]', { hasText: 'My Classes View' }).click()
+    await page.locator('[data-testid^="dev-custom-load-"]', { hasText: 'My Courses View' }).click()
     await nav
-    await settings('classes')(page)
+    await settings('courses')(page)
     const mode = await page.evaluate(() => JSON.parse(localStorage.getItem('syntax.v3.student.v1') || '{}').mode ?? null)
     if (mode !== null && mode !== 'school') throw new Error(`${where}: loaded saved state has mode ${mode}`)
     await openStates(page)

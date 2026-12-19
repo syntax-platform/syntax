@@ -21,6 +21,7 @@ import { resetStudentStoreForTest, getStudentState } from '../v3/studentStore'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { SiteApp } from './site-app-warm'
 import { switchDevState } from './dev-states-util'
+import { turnSchoolOn } from './schoolOn'
 
 function wrap(node: React.ReactNode) {
   return (
@@ -111,10 +112,20 @@ describe('States (inside the Agentation toolbar)', () => {
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
   })
 
+  it('lists no school states while School is put away (DECISIONS N87)', () => {
+    act(() => setDevStatesMenuOpen(true))
+    render(wrap(<DevStatePanel channel="dev" />))
+    for (const id of ['with-my-school', 'class-stream', 'class-classwork', 'settings-classes', 'onboarding-class-link']) {
+      expect(screen.queryByTestId(`dev-state-${id}`)).toBeNull()
+    }
+    expect(screen.getByTestId('dev-state-onboarding-step-welcome')).toBeTruthy()
+  })
+
   it('opens every onboarding path and step, in any order', async () => {
+    turnSchoolOn()
     await switchAndOpen('onboarding-general')
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('general')
-    expect(screen.getByTestId('onboarding-scene-0')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-welcome')).toBeTruthy()
 
     await switchAndOpen('onboarding-class-link')
     expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('class-link')
@@ -134,9 +145,7 @@ describe('States (inside the Agentation toolbar)', () => {
 
     const stepCases: ReadonlyArray<[string, string]> = [
       ['onboarding-step-all-set', 'onboarding-all-set'],
-      ['onboarding-step-scene-1', 'onboarding-scene-0'],
-      ['onboarding-step-scene-3', 'onboarding-scene-2'],
-      ['onboarding-step-scene-2', 'onboarding-scene-1'],
+      ['onboarding-step-welcome', 'onboarding-welcome'],
       ['onboarding-step-school-search', 'onboarding-school-search'],
       ['onboarding-step-grade', 'onboarding-grade'],
       ['onboarding-step-circle-join', 'onboarding-circle-join'],
@@ -150,6 +159,7 @@ describe('States (inside the Agentation toolbar)', () => {
   })
 
   it('switches between the app states and Reset Everything', async () => {
+    turnSchoolOn()
     await switchAndOpen('new-account-empty')
     expect(getStudentState().mode).toBe('solo')
     expect(screen.getByTestId('home-first-step')).toBeTruthy()
@@ -206,34 +216,33 @@ describe('States (inside the Agentation toolbar)', () => {
     render(wrap(<DevStatePanel channel="dev" />))
 
     await act(async () => {
-      fireEvent.click(screen.getByTestId('dev-state-class-stream'))
+      fireEvent.click(screen.getByTestId('dev-state-settings-courses'))
     })
     expect(reloads).toBe(1)
-    expect(JSON.parse(sessionStorage.getItem(DEV_PENDING_STATE_KEY)!)).toEqual({ kind: 'preset', id: 'class-stream' })
+    expect(JSON.parse(sessionStorage.getItem(DEV_PENDING_STATE_KEY)!)).toEqual({ kind: 'preset', id: 'settings-courses' })
     // Buttons stay off while the page loads, so a second press cannot race the first.
     expect((screen.getByTestId('dev-state-signed-out') as HTMLButtonElement).disabled).toBe(true)
     cleanup()
 
-    // Arrive in Class Stream, then save it.
+    // Arrive in Settings, Courses, then save it.
     act(() => {
       applyPendingDevState('dev')
     })
-    window.location.hash = '#/school/study-academy/class/ea-math-10'
+    window.location.hash = '#/settings/courses'
     render(wrap(<DevStatePanel channel="dev" />))
-    fireEvent.change(screen.getByTestId('dev-states-custom-input'), { target: { value: 'My Class View' } })
+    fireEvent.change(screen.getByTestId('dev-states-custom-input'), { target: { value: 'My Courses View' } })
     fireEvent.click(screen.getByTestId('dev-states-save-current'))
-    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('My Class View')
+    expect(screen.getByTestId('dev-states-active-label').textContent).toBe('My Courses View')
     const saved = getDevStateSnapshot().customStates[0]!
-    expect(saved.route).toBe('/school/study-academy/class/ea-math-10')
+    expect(saved.route).toBe('/settings/courses')
 
     // Go elsewhere, then load the saved state.
     cleanup()
     await switchDevState('on-my-own')
     expect(getStudentState().mode).toBe('solo')
     const target = await switchDevState({ kind: 'custom', id: saved.id })
-    expect(target).toBe('/school/study-academy/class/ea-math-10')
-    expect(getStudentState().mode).toBe('school')
-    expect(getDevStateSnapshot().active?.label).toBe('My Class View')
+    expect(target).toBe('/settings/courses')
+    expect(getDevStateSnapshot().active?.label).toBe('My Courses View')
 
     render(wrap(<DevStatePanel channel="dev" />))
     fireEvent.click(screen.getByTestId(`dev-custom-delete-${saved.id}`))

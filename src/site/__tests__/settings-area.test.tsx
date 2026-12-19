@@ -12,6 +12,7 @@ import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/regist
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { getStudentState, resetStudentStoreForTest } from '../v3/studentStore'
+import { turnSchoolOn, withSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -79,7 +80,7 @@ describe('Settings, General (/settings)', () => {
   it('has the centred switch, like Profile, with each tab at its own address and no AI', () => {
     const loc = openSettings()
     const nav = within(screen.getByTestId('settings-sections'))
-    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Classes', 'Courses'])
+    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Courses'])
     expect(nav.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(nav.getByRole('button', { name: 'Courses' }))
     expect(loc.history?.at(-1)).toBe('/settings/courses')
@@ -130,7 +131,15 @@ describe('Settings, General (/settings)', () => {
     expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-expression="happy"]')).toBeTruthy()
   })
 
+  it('while School is put away, has no How You Learn row, and the Classes address opens General', () => {
+    const loc = openSettings()
+    expect(screen.queryByTestId('settings-mode')).toBeNull()
+    act(() => loc.navigate('/settings/classes'))
+    expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('general')
+  })
+
   it('shows how you learn and leads to School on Profile, where it is chosen', () => {
+    turnSchoolOn()
     const loc = openSettings()
     const row = screen.getByTestId('settings-mode')
     expect(row.textContent).toContain(getStudentState().mode === 'school' ? 'With My School' : 'On My Own')
@@ -167,6 +176,7 @@ describe('Settings, General (/settings)', () => {
 })
 
 describe('Settings, Classes (/settings/classes)', () => {
+  withSchoolOn()
   afterEach(() => resetStudentStoreForTest())
 
   it('changes a class from its menu, and asks before leaving', () => {

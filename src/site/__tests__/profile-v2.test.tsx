@@ -7,6 +7,7 @@ import { PROFILE_TABS, parseSiteRoute, profilePath, profileTabOf } from '../fram
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { registerCategory, resetModCategories } from '../ui/planet'
 import { getActivePlanetClockCount } from '../ui/planet/scheduler'
+import { turnSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { phone?: boolean; desktop?: boolean; reducedMotion?: boolean }) {
   const isPhone = Boolean(overrides?.phone)
@@ -152,6 +153,9 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(profileTabOf('/profile/')).toBe('overview')
     expect(profileTabOf('/profile/account?x=1')).toBe('account')
     expect(profileTabOf('/profile/overview')).toBeNull()
+    // School is put away (DECISIONS N87): its address opens Overview until School is back.
+    expect(profileTabOf('/profile/classes')).toBe('overview')
+    turnSchoolOn()
     expect(profileTabOf('/profile/classes')).toBe('classes')
     expect(profileTabOf('/profile/settings')).toBeNull()
     expect(profileTabOf('/profiles')).toBeNull()
@@ -169,7 +173,6 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(phoneRings).toBeLessThanOrEqual(480)
     expect(within(screen.getByTestId('profile-tabs')).getAllByRole('button').map(el => el.textContent)).toEqual([
       'Overview',
-      'School',
       'Statistics',
     ])
   }, 15000)

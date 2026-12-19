@@ -9,6 +9,7 @@ import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
+import { schoolIsOn } from '../../core/schoolSwitch'
 import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
 import { useStudentState } from '../../v3/studentStore'
 import { ChoiceMenu } from './RowControls'
@@ -58,18 +59,20 @@ export function GeneralSection({
 
   return (
     <>
-      <Section title="How You Learn">
-        <RowList>
-          <Row
-            title={mode === 'school' ? 'With My School' : 'On My Own'}
-            meta="Change it in School, on your Profile"
-            href="#/profile/classes"
-            onPress={() => onNavigate('/profile/classes')}
-            end={openMark}
-            testId="settings-mode"
-          />
-        </RowList>
-      </Section>
+      {schoolIsOn() && (
+        <Section title="How You Learn">
+          <RowList>
+            <Row
+              title={mode === 'school' ? 'With My School' : 'On My Own'}
+              meta="Change it in School, on your Profile"
+              href="#/profile/classes"
+              onPress={() => onNavigate('/profile/classes')}
+              end={openMark}
+              testId="settings-mode"
+            />
+          </RowList>
+        </Section>
+      )}
 
       <Section title="Look and Sound">
         <RowList>

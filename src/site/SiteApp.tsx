@@ -20,6 +20,7 @@ import { applyPendingDevState, closeDevAccolades, useDevStateSnapshot } from './
 import { shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
 import { getDemoSchool, RENAMED_SCHOOL_IDS } from './v3/demoData'
+import { schoolIsOn } from './core/schoolSwitch'
 import type { SiteSearchContext } from './components/SearchField'
 import { lessonToFinishFirst } from './course/courseReading'
 import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
@@ -467,6 +468,11 @@ function SiteAppInner({
   useEffect(() => {
     const schoolId = route.schoolId
     if (!schoolId) return
+    if (!schoolIsOn()) {
+      logInfo('app', 'app.school_put_away', 'Opened a school address while School is put away, so went Home.', { schoolId })
+      setLocation('/', { replace: true })
+      return
+    }
     const renamed = RENAMED_SCHOOL_IDS[schoolId]
     if (renamed) {
       logInfo('app', 'app.school_address_renamed', 'Opened a school from its old address.', { from: schoolId, to: renamed })
@@ -924,10 +930,12 @@ function SiteAppInner({
     return parseOnboardingStepParam(params.get('step'))
   }, [searchString, location])
 
-  const onboardingEntry: OnboardingEntry | null = useMemo(
-    () => parseOnboardingEntry(route.cleanPath, onboardingStepParam),
-    [route.cleanPath, onboardingStepParam],
-  )
+  const onboardingEntry: OnboardingEntry | null = useMemo(() => {
+    const entry = parseOnboardingEntry(route.cleanPath, onboardingStepParam)
+    // While School is put away (DECISIONS N87), a school or class link opens the plain welcome.
+    if (!schoolIsOn() && (entry?.kind === 'class-link' || entry?.kind === 'school')) return { kind: 'general' }
+    return entry
+  }, [route.cleanPath, onboardingStepParam])
 
   // Skip onboarding for already-joined class links and already-onboarded school students opening friend links,
   // and prompt once for school after leaving a friend-shared lesson with no school joined.
@@ -959,7 +967,7 @@ function SiteAppInner({
       const pendingFriendCourse = readFriendAfterLessonPending()
       if (pendingFriendCourse) {
         clearFriendAfterLessonPending()
-        if (getStudentState().joinedSchoolIds.length === 0) {
+        if (schoolIsOn() && getStudentState().joinedSchoolIds.length === 0) {
           navigate('/welcome?step=friend-after')
         }
       }
@@ -1074,27 +1082,29 @@ function SiteAppInner({
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
 
-              <Route path="/school/:schoolId">
-                {params => (
-                  <SchoolPage
-                    schoolId={decodeURIComponent(params.schoolId)}
-                    showSema={prefs.showSema}
-                    onNavigate={navigate}
-                    onNotice={pushNotice}
-                  />
-                )}
-              </Route>
-
-              <Route path="/school/:schoolId/class/:classId">
-                {params => (
-                  <ClassPage
-                    schoolId={decodeURIComponent(params.schoolId)}
-                    classId={decodeURIComponent(params.classId)}
-                    onNavigate={navigate}
-                    onNotice={pushNotice}
-                  />
-                )}
-              </Route>
+              {/* School and classes are put away for now (DECISIONS N87); their addresses go Home. */}
+              {schoolIsOn() && [
+                <Route key="school" path="/school/:schoolId">
+                  {params => (
+                    <SchoolPage
+                      schoolId={decodeURIComponent(params.schoolId)}
+                      showSema={prefs.showSema}
+                      onNavigate={navigate}
+                      onNotice={pushNotice}
+                    />
+                  )}
+                </Route>,
+                <Route key="class" path="/school/:schoolId/class/:classId">
+                  {params => (
+                    <ClassPage
+                      schoolId={decodeURIComponent(params.schoolId)}
+                      classId={decodeURIComponent(params.classId)}
+                      onNavigate={navigate}
+                      onNotice={pushNotice}
+                    />
+                  )}
+                </Route>
+              ]}
 
               <Route path={/^\/(settings(\/(classes|courses|ai|extensions))?|add)$/}>
                 <SettingsV3

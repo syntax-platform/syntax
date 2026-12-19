@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { AccountMode } from '../account/accountState'
 import { logInfo, logWarn } from '../core/log'
+import { schoolIsOn } from '../core/schoolSwitch'
 import { AddClassSheet } from '../school/AddClassSheet'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
@@ -75,7 +76,7 @@ export function HomePage({
 
   const due = school && status === 'ready' && plan.due.length > 0
   const going = status === 'ready' || status === 'finished'
-  const invite = going && !school
+  const invite = going && !school && schoolIsOn()
 
   const lead = () => {
     if (status === 'loading') return <LoadingBlock height={300} label="Loading your next lesson" testId="home-loading" />
