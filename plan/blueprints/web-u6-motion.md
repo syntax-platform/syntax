@@ -49,7 +49,7 @@ Every entrance, overlay animation, loop, and transition in `src/site/` outside `
 | `src/site/components/progressDonut.css` | `.sx-donut-segment`, `.sx-donut-legend-row` | `opacity`, `transform`, `background-color` | `180ms` / `90ms` (literal) | `cubic-bezier(0, 0, 0.2, 1)` / `var(--sx-ease-out)` | 0 | Slice/legend hover and highlight |
 | `src/site/components/courseCover.css` | `.sx-lib-cover`, `.sx-lib-prog-fill` | `outline-color`, `transform` | `var(--sx-dur-fast)`, `var(--sx-dur-press)`, `300ms` (literal) | `var(--sx-ease-out)` | 0 | Hover, press, progress fill update |
 | `src/site/components/courseCover.css` | `.sx-lib-cover.is-just-added` | `sx-lib-added-outline` (`outline-color`) | `1.6s` | `var(--sx-ease-out)` | 0 | Newly added course highlight |
-| `src/site/components/capsule/capsule.css` | `.sx-capsule-item`, `.sx-capsule-pill` | `color`, `transform`, `inline-size` | `var(--sx-dur-fast)`, `var(--sx-dur-press)`, `var(--sx-dur-base)` | `var(--sx-ease-out)` | 0 | Switch row active change |
+| `src/site/ui/tabs/glide.ts`, `tabs.css` | `.sx-plate`, `.sx-tab-window` | `transform`, `opacity` | `280ms`, one clock | `cubic-bezier(0.28, 0.84, 0.14, 1)` | 0 | The pill, the desk bar's outline and the lesson tab ([tabs.md](tabs.md)) |
 | `src/site/pages/devSema.css` | `.sx-dev-sema-chip`, `.sx-dev-sema-btn` | `border-color`, `color`, `background-color` | `120ms` (literal) | `ease` (literal) | 0 | Dev page hover |
 | `src/site/ui/state/state.css` | `.sx-loading-block` | `sx-loading-pulse` (`opacity`) | `1800ms` | `ease-in-out` | 0 | Loading block while visible |
 
