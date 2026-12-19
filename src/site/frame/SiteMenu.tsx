@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, DoorOpen, House, LayoutDashboard, LibraryBig, LogOut, Newspaper, PenLine, Plus, Settings, Terminal, User, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, DoorOpen, House, LayoutDashboard, LibraryBig, LogOut, Newspaper, PenLine, Plus, Terminal, User, type LucideIcon } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
@@ -65,8 +65,8 @@ const PLACES: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> =
   { path: COMMUNITY_URL, label: 'Community', icon: Compass },
 ]
 
+/** Settings is in neither: on a desk it is in the profile menu, on a phone it has its own button in the bar. */
 const MANAGE: typeof PLACES = [
-  { path: '/settings', label: 'Settings', icon: Settings },
   { path: '/settings/courses', label: 'Your Courses', icon: Blocks },
   { path: '/add', label: 'Add Tools or Files', icon: Plus },
 ]
@@ -292,7 +292,7 @@ export function SiteMenu({
               {person.avatarUrl ? (
                 <img src={person.avatarUrl} alt="" />
               ) : (
-                <Sema variant="face" size={52} shape={person.semaShape} expression={person.semaExpression} interactive={false} followCursor={false} decorative animationPaused />
+                <Sema variant="face" size={46} edge="smooth" shape={person.semaShape} expression={person.semaExpression} interactive={false} followCursor={false} decorative animationPaused />
               )}
             </span>
             <span className="sx-menu-item-label">
@@ -305,7 +305,8 @@ export function SiteMenu({
           </button>
         )}
         <div className="sx-site-menu-pairs is-places">
-          {PLACES.map(place => (
+          {/* A phone's tab bar already holds Home and Library. */}
+          {PLACES.filter(place => placement !== 'phone' || !place.path.startsWith('/')).map(place => (
             <MenuItem key={place.path} icon={<place.icon {...ICON} />} hint={place.path.startsWith('/') ? undefined : <ArrowUpRight {...ICON} />} onSelect={() => go(place.path)}>
               {place.label}
             </MenuItem>
@@ -340,8 +341,7 @@ export function SiteMenu({
               Create
             </MenuItem>
           )}
-          {/* On a desk Settings is in the profile button's menu; on a phone that button opens Profile, so it is here. */}
-          {MANAGE.filter(place => placement === 'phone' || place.path !== '/settings').map(place => (
+          {MANAGE.map(place => (
             <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
               {place.label}
             </MenuItem>

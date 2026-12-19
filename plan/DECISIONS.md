@@ -1629,3 +1629,9 @@ Home's Your Lessons are raised keys like the Library's, so the lead is no longer
 
 Rejected: keeping the renders for the larger places (two looks for one course); giving each place its own small picture component (the reason there were three systems).
 
+## N107. On a phone Settings is its own gear in the bar (owner, 2026-12-19)
+
+The owner: since the menu became your profile menu, Settings should be easier to reach: its own button, with a good animation like the old menu button's. The phone's top bar is now the mark, Search, a gear, and your picture. The gear opens Settings; in Settings the same gear stays in the same place on a plate of ink, with your picture still beside it, and pressing it goes back, as the menu button once turned into a cross. Crossing over, the gear turns a third of a circle into place and the plate grows in or falls away (transform and opacity only, still under reduced motion). Settings left the phone menu, which also dropped Home and Library (the tab bar has them), so its two tiles are Community and What's New, wide enough for their names. `src/site/frame/PhoneSettingsButton.tsx`, `plan/design/profile-menu.md`. Changes N104's phone menu.
+
+Rejected: Settings only in the menu (two presses, and the owner asked for one); the gear going to the far right in Settings (it would jump, and read as a second button).
+

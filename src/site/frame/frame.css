@@ -307,11 +307,15 @@
   pointer-events: none;
 }
 
-.sx-profile-sema .sx-pixel-sema-face {
+:is(.sx-profile-sema, .sx-site-menu-face) .sx-pixel-sema-face {
   background: transparent;
 }
 
-.sx-profile-sema .sx-pixel-sema-face::after {
+.sx-site-menu-face .sx-pixel-sema-face {
+  overflow: visible;
+}
+
+:is(.sx-profile-sema, .sx-site-menu-face) .sx-pixel-sema-face::after {
   display: none;
 }
 
@@ -1323,6 +1327,11 @@
   background-color: var(--sx-bg);
 }
 
+/* Sema stands on the plate whole, never cut by its round edge. */
+.sx-menu-sheet .sx-site-menu-person .sx-site-menu-face:not(:has(img)) {
+  overflow: visible;
+}
+
 .sx-menu-sheet .sx-site-menu-person b {
   font-size: 1.1875rem;
   font-weight: 650;
@@ -1534,4 +1543,113 @@
   margin: 0 16px;
   padding-top: 0;
   border-top: 0;
+}
+
+/* Settings' gear in the phone's bar (PhoneSettingsButton.tsx). Open, it sits on a plate of ink. Crossing between the
+   two, the gear turns a third of a circle into place and the plate grows in or falls away. Only transform and
+   opacity move. */
+.sx-phone-settings-btn {
+  position: relative;
+  flex: none;
+  isolation: isolate;
+}
+
+.sx-phone-settings-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background-color: var(--sx-ink);
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.sx-phone-settings-btn[data-open] {
+  color: var(--sx-bg);
+}
+
+.sx-phone-settings-btn[data-open]::before {
+  opacity: 1;
+  transform: none;
+}
+
+.sx-phone-settings-btn svg {
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Under the thumb the gear starts to turn, so the press is felt before the page changes. */
+.sx-phone-settings-btn:active svg {
+  transform: rotate(30deg) scale(0.9);
+}
+
+.sx-phone-settings-btn[data-turn='in'] svg {
+  animation: sx-gear-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sx-phone-settings-btn[data-turn='in']::before {
+  animation: sx-gear-plate-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sx-phone-settings-btn[data-turn='out'] svg {
+  animation: sx-gear-out 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sx-phone-settings-btn[data-turn='out']::before {
+  animation: sx-gear-plate-out 280ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes sx-gear-in {
+  from { transform: rotate(-120deg) scale(0.8); }
+  to { transform: none; }
+}
+
+@keyframes sx-gear-out {
+  from { transform: rotate(120deg) scale(0.8); }
+  to { transform: none; }
+}
+
+@keyframes sx-gear-plate-in {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sx-gear-plate-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-phone-settings-btn svg,
+  .sx-phone-settings-btn::before {
+    transition: none;
+    animation: none !important;
+  }
+}
+
+/* The phone sheet's two places beyond the tab bar: two wide tiles, the sign beside the name. */
+.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  font-size: 1rem;
+  font-weight: 550;
+  text-align: left;
+}
+
+/* On a phone another website opens in the same browser, so the tile needs no arrow, and its name the room. */
+.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-hint {
+  display: none;
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-label {
+  flex: 0 1 auto;
 }

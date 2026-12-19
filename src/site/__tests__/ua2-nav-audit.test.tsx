@@ -60,18 +60,19 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     }
   })
 
-  it('opening Settings from the Menu on the Library opens General and goes Back to Library', async () => {
+  it("opening Settings from the bar's gear on the Library opens General, and the gear, now open, goes back to Library", async () => {
     const { hook, navigate } = memoryLocation({ path: '/library', record: true })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
     act(() => navigate('/library'))
     const phoneBar = screen.getByTestId('phone-top-bar')
-    fireEvent.click(within(phoneBar).getByTestId('phone-profile-button'))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
+    fireEvent.click(within(phoneBar).getByRole('button', { name: 'Settings' }))
     await waitFor(() => {
       const sections = within(screen.getByTestId('settings-sections'))
       expect(sections.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
     })
     expect(within(phoneBar).getByRole('button', { name: 'Back to Library' })).toBeTruthy()
+    fireEvent.click(within(phoneBar).getByRole('button', { name: 'Close Settings' }))
+    await waitFor(() => expect(screen.queryByTestId('settings-sections')).toBeNull())
   })
 
   it('shows the back arrow then Settings on every Settings tab, and the search on Add (map 5)', () => {
