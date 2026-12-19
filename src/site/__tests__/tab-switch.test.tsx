@@ -81,14 +81,14 @@ describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount',
     expect(libraryPane.hidden).toBe(false)
     expect(libraryPane.hasAttribute('inert')).toBe(false)
     expect(libraryPane.className).toContain('sx-page-enter')
-    expect(libraryPane.style.getPropertyValue('--sx-page-dx')).toBe('14px')
+    expect(libraryPane.style.getPropertyValue('--sx-page-dx')).toBe('28px')
 
     // Switch Library -> Home: same DOM instance (no remount), entrance from the left
     fireEvent.click(within(dock).getByRole('link', { name: 'Home' }))
     expect(homePane.hidden).toBe(false)
     expect(homePane.hasAttribute('inert')).toBe(false)
     expect(homePane.className).toContain('sx-page-enter')
-    expect(homePane.style.getPropertyValue('--sx-page-dx')).toBe('-14px')
+    expect(homePane.style.getPropertyValue('--sx-page-dx')).toBe('-28px')
     expect(libraryPane.hidden).toBe(true)
     expect(libraryPane.className).not.toContain('sx-page-enter')
     expect(libraryPane.hasAttribute('inert')).toBe(true)

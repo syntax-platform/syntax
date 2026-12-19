@@ -54,6 +54,7 @@ export interface LibraryTargetModels {
 export interface FrameTargetModels {
   'frame.nav@1': { route: RouteState; onNavigate: (path: string) => void; isPhone: boolean }
   'frame.phone-nav@1': { route: RouteState; onNavigate: (path: string) => void; isPhone: boolean }
+  'frame.phone-nav.end@1': Record<string, never>
   'frame.bar.end@1': Record<string, never>
 }
 
@@ -151,6 +152,7 @@ const TARGET_DEFS = {
 
   'frame.nav@1': { screen: 'frame', kind: 'part', label: 'Desktop navigation', allowTokens: true },
   'frame.phone-nav@1': { screen: 'frame', kind: 'part', label: 'Phone navigation', allowTokens: true },
+  'frame.phone-nav.end@1': { screen: 'frame', kind: 'slot', label: 'Beside the phone tabs' },
   'frame.bar.end@1': { screen: 'frame', kind: 'slot', label: 'Top bar actions' },
 
   'settings.end@1': { screen: 'settings', kind: 'slot', label: 'End of Settings' },

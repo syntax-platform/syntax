@@ -73,8 +73,8 @@ export function KeepAlivePane({
   }, [active])
 
   const animateNow = active && shouldAnimate && phase === 'entering'
-  const style = animateNow
-    ? ({ '--sx-page-dx': `${enterDx * 14}px` } as CSSProperties)
+  const style = animateNow && enterDx !== 0
+    ? ({ '--sx-page-dx': `${enterDx * 28}px`, '--sx-page-dy': '0px', '--sx-page-from': 0.5 } as CSSProperties)
     : undefined
 
   return (

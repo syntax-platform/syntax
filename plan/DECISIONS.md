@@ -1705,3 +1705,13 @@ The owner: "remove agentation completely, that's my decision, it's messing up th
 What Dev still needs has its own way in. The States panel opens from a States row in the menu, beside Logs, and with Ctrl and the full stop where there is no menu (sign-in, onboarding, a lesson). Report a Problem and Logs were in the menu already.
 
 Rejected: keeping it on a desk only (the owner said completely); another floating button for States (nothing floats over a page).
+
+## N116. The phone's tabs answer the finger, and keep their look (owner, 2026-12-19)
+
+The owner turned down a smaller raised bar ("doesn't use up the full space, the old one looks better"), then: "the tab nav is already good, just massively improve the micro stuff, make the tab switch much better, more dynamic and less buggy". So nothing about how the bar looks at rest has changed. Filmed frame by frame, the old switch had four faults: the pill stood still until the new page was built, the page sliding in made the whole screen wider so the bar stretched and snapped back, an empty page flashed between two tabs, and the tab's picture jumped. Now the pill sets off as the finger lands and can be dragged along the bar, stretches on its way, the pictures melt, and the page slides in already half seen ([blueprints/tabs.md](blueprints/tabs.md)). The page's fade and slide stay, as N45 asks: the slide is longer, 28px.
+
+Extensions have a place beside the tabs (`frame.phone-nav.end@1`), and the tabs make room for it by themselves. The lesson's keypad shared the class `sx-slot` with every place an extension can add to, and its box leaked onto them once a lesson had been opened; the keypad's is now `sx-keypad-slot`.
+
+The owner named Atsumaru as a reference and asked that its code be looked at. It was studied running and read: a bar across nearly the whole width, equal shares, the tab you are on told by a solid, brighter picture, and tabs that come and go with who is signed in. Nothing of it is copied. Its bar does not animate a switch; that part is Syntax's own.
+
+Rejected: a small centred capsule; showing both pages at once for a cross-fade (two full pages of live pictures drawn together on an old phone); see-through blur (N41).

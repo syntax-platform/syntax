@@ -116,7 +116,18 @@ describe('Tabs', () => {
     expect(pillTab()).toBe('two')
     expect(moves.map(move => move.frames[0]!.transform)).toEqual(['translateX(-60px)', 'translateX(-80px)', 'translateX(-60px) scaleX(0.75)'])
     expect(moves.every(move => move.id === 'sx-tab')).toBe(true)
-    expect(moves.every(move => move.frames[1]!.transform === 'none')).toBe(true)
+    expect(moves.map(move => move.frames.at(-1)!.transform)).toEqual(['translateX(0px)', 'translateX(0px)', 'translateX(0px) scaleX(1)'])
+  })
+
+  it('stretches on the way: the edge in front leads, and the middle always reaches both ends', () => {
+    const { rerender } = render(<Row active="one" />)
+    rerender(<Row active="two" />)
+    const [start, end, middle] = moves.map(move => move.frames.map(frame => (String(frame.transform).match(/-?[\d.]+/g) ?? []).map(Number)))
+    const half = Math.floor(start!.length / 2)
+    // To the right, so the right end has less left to go, as a share of its way, than the left end.
+    expect(end![half]![0]! / -80).toBeLessThan(start![half]![0]! / -60)
+    const width = 80
+    middle!.forEach(([left, scale], i) => expect(left! + width * scale! - width).toBeCloseTo(end![i]![0]!, 3))
   })
 
   it('never has two moves on one pill, however fast the tabs change', () => {

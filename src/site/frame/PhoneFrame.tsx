@@ -18,6 +18,7 @@ import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
 import { useTabIntent } from './tabIntent'
+import { usePressedTab } from './usePressedTab'
 import { SchoolCrest } from '../student/TeacherAvatar'
 import { tabOfPath, useMainTabs, type MainTabKey } from './mainTabs'
 import { Tab, Tabs } from '../ui/tabs'
@@ -307,8 +308,8 @@ function ProfileFace({
 
 /**
  * The phone's bottom bar: the same tabs as the desktop bar, in equal columns, so it never scrolls and never
- * pushes a tab off the screen. Profile lives in the top bar. It slides away inside the lesson player and
- * while the keyboard is up.
+ * pushes a tab off the screen, and whatever an extension puts beside them takes its room from them. Profile lives
+ * in the top bar. It slides away inside the lesson player and while the keyboard is up.
  */
 export const PhoneBottomBar = memo(function PhoneBottomBar({
   route,
@@ -330,7 +331,13 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
     : lesson
       ? lesson.parent
       : tabOfPath(route.cleanPath)
-  const activeKey: MainTabKey | null = subSiteOf(route) ? null : pendingPath ? tabOfPath(pendingPath) : routeKey
+  const pick = (key: string) => {
+    const tab = tabs.find(one => one.key === key)
+    if (tab) go(tab.path, onTabScrollTop)
+  }
+  const { held, bind } = usePressedTab(pick)
+  const settledKey: MainTabKey | null = subSiteOf(route) ? null : pendingPath ? tabOfPath(pendingPath) : routeKey
+  const activeKey = (held as MainTabKey | null) ?? settledKey
 
   return (
     <div className="sx-phone-bottom-dock" data-testid="phone-bottom-bar" data-hidden={hidden || undefined} aria-hidden={hidden || undefined} inert={hidden || undefined}>
@@ -347,6 +354,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
             pillTestId="phone-active-pill"
             className="sx-phone-bottom-bar"
             aria-label="Main"
+            {...bind}
             style={{ '--sx-tab-count': tabs.length } as CSSProperties}
           >
             {tabs.map(tab => {
@@ -361,11 +369,19 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                   // Lit for a lesson opened from it, but then it is not the page you are on.
                   aria-current={active && !lesson ? 'page' : undefined}
                   className="sx-phone-tab"
-                  onPick={() => go(tab.path, onTabScrollTop)}
+                  draggable={false}
+                  onPick={() => pick(tab.key)}
                 >
                   <span className="sx-phone-tab-content">
                     <span className="sx-phone-tab-icon" aria-hidden="true">
-                      {tab.school ? <SchoolCrest school={tab.school} size={20} /> : <Icon filled={active} />}
+                      {tab.school ? (
+                        <SchoolCrest school={tab.school} size={20} />
+                      ) : (
+                        <>
+                          <Icon />
+                          <Icon filled />
+                        </>
+                      )}
                     </span>
                     <span className="sx-phone-tab-label">{tab.label}</span>
                   </span>
@@ -373,6 +389,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
               )
             })}
           </Tabs>
+          <Slot id="frame.phone-nav.end@1" model={{}} className="sx-phone-beside" />
         </div>
       </Part>
     </div>

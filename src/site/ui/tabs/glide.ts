@@ -8,6 +8,12 @@
 const OURS = 'sx-tab'
 const CLOCK = { id: OURS, duration: 280, easing: 'cubic-bezier(0.28, 0.84, 0.14, 1)' }
 const FADE = { id: OURS, duration: 150, easing: 'ease-out' }
+/** A pill's own move from tab to tab is elastic: the edge in front leads and the one behind catches up. */
+const STRETCH = { id: OURS, duration: 340, easing: 'linear' }
+const STEPS = 20
+const leads = (t: number) => 1 - (1 - t) ** 4
+const follows = (t: number) => 1 - (1 - t) ** 2.2
+
 /** Both round ends of a plate (tabs.css): the least a pill can shrink to. */
 const ENDS = 48
 
@@ -71,9 +77,10 @@ function seen(plate: HTMLElement): Span {
 
 /**
  * Moves a plate from one span to another: from where it was seen to where it rests, or, given `to`, away from where it
- * rests. The ends slide and only the middle, the same all the way along, is scaled, so it is never stretched.
+ * rests. The ends slide and only the middle, the same all the way along, is scaled, so its round ends keep their
+ * shape. `elastic` lets the edge in front lead, for a pill moving between two tabs that stay where they are.
  */
-export function glide(plate: HTMLElement, from: Span, to?: Span): void {
+export function glide(plate: HTMLElement, from: Span, to?: Span, elastic = false): void {
   stop(plate)
   const rest = plate.getBoundingClientRect()
   // No width means it is on a page that is not showing; it is right when it shows.
@@ -82,13 +89,27 @@ export function glide(plate: HTMLElement, from: Span, to?: Span): void {
   const width = middle.getBoundingClientRect().width
   const at = (span?: Span) => {
     if (!span) return { start: 'none', middle: 'none', end: 'none' }
-    const left = span.left - rest.left
-    const right = span.right - rest.right
+    return shape(span.left - rest.left, span.right - rest.right)
+  }
+  /** The three parts with the left edge and the right edge this far from where they rest. */
+  const shape = (left: number, right: number) => {
     return {
       start: `translateX(${left}px)`,
       middle: `translateX(${left}px) scaleX(${Math.max(0, (width + right - left) / width)})`,
       end: `translateX(${right}px)`,
     }
+  }
+  if (elastic) {
+    const [left, right] = [from.left - rest.left, from.right - rest.right]
+    // Both edges are worked out at the same moments, so the middle always meets both ends.
+    const steps = Array.from({ length: STEPS + 1 }, (_, i) => {
+      const [front, back] = [1 - leads(i / STEPS), 1 - follows(i / STEPS)]
+      return left < 0 ? shape(left * back, right * front) : shape(left * front, right * back)
+    })
+    play(start, steps.map(step => ({ transform: step.start })), STRETCH)
+    play(end, steps.map(step => ({ transform: step.end })), STRETCH)
+    if (width > 0) play(middle, steps.map(step => ({ transform: step.middle })), STRETCH)
+    return
   }
   const [a, b] = [at(from), at(to)]
   const options = { ...CLOCK, fill: to ? 'forwards' : 'none' } as const
@@ -109,7 +130,9 @@ export function movePill(before: HTMLElement | undefined, after: HTMLElement | u
   const opacity = coming ? Number(getComputedStyle(after).opacity) : before ? 1 : 0
   if (before) stop(before)
   if (after) {
-    if (from) glide(after, from)
+    // Beside a tab that is sliding open or shut, the pill keeps step with it instead.
+    const passing = [before, after].some(pill => pill?.closest('.sx-tab-slot'))
+    if (from) glide(after, from, undefined, !passing)
     else stop(after)
     if (opacity < 1 && canMove(after)) play(after, [{ opacity }, { opacity: 1 }], FADE)
     return
