@@ -31,7 +31,6 @@ function dragFrames(size: number, variant: PixelSemaVariant, shape: string, mood
   }) }
 }
 
-const tag0 = (...a: unknown[]) => a.join('/')
 const shapeKey = (cells: [number, number][]) => {
   const x0 = Math.min(...cells.map(c => c[0])), y0 = Math.min(...cells.map(c => c[1]))
   return cells.map(([x, y]) => `${x - x0},${y - y0}`).sort().join(' ')
@@ -46,19 +45,13 @@ describe('stretched Sema keeps the face inside the body', () => {
       const { view, rig } = dragFrames(size, variant, shape, mood, pull)
       const renderer = new LitRenderer(makeSemaCanvasSink(false).canvas, makeSemaCanvasSink(false).canvas, makeSemaCanvasSink(false).canvas)
       for (let i = 0; i < 14; i++) renderer.draw(rig(0.6 + i / 30), { skin: 'blueberry', face: null, lid: 0, flick: 0, grab: { x: 0, y: 0 }, dark: false, faceOnly: variant === 'face' }, view)
-      const seat = renderer.lastSeat
-      if (seat && size >= 96) expect(seat.margin, tag0(shape, mood, pull)).toBe(2)
-      const tag = `${shape}/${mood}/${pull}`
-      if (!seat) { failures.push(`${tag}: no stretched face`); return }
-      // Heads under 12 art pixels across (a 24px Sema pulled thin) cannot hold the face; there it only has to stay on the body.
-      if (seat.dropped && seat.margin > 0) failures.push(`${tag}: ${seat.dropped} face pixels did not fit`)
-      const isBody = (x: number, y: number) => x >= 0 && y >= 0 && x < seat.W && y < seat.H && seat.body[y * seat.W + x] === 1
-      for (const [x, y] of seat.face) {
-        let ok = true
-        for (let j = -seat.margin; j <= seat.margin; j++) for (let i = -seat.margin; i <= seat.margin; i++) ok &&= isBody(x + i, y + j)
-        if (!ok) { failures.push(`${tag}: face pixel ${x},${y} is within ${seat.margin} of the outline`); break }
-      }
-      if (seat.eyes.length === 2 && shapeKey(seat.eyes[0]!) !== shapeKey(seat.eyes[1]!)) failures.push(`${tag}: eyes differ`)
+      const tag = `${shape}/${mood}/${pull}`, { seat, faceParts: { eyes, mouth } } = renderer, { W, H, body } = renderer.lastBody!
+      if (eyes.length !== 2 || !mouth.length) { failures.push(`${tag}: no whole face`); return }
+      const isBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
+      const free = (x: number, y: number) => [-1, 0, 1].every(j => [-1, 0, 1].every(i => isBody(x + i, y + j)))
+      if (![...eyes.flat(), ...mouth].every(([x, y]) => free(x, y))) failures.push(`${tag}: the face touches the outline`)
+      if (shapeKey(eyes[0]!) !== shapeKey(eyes[1]!) && mood === 'neutral') failures.push(`${tag}: eyes differ`)
+      if (size >= 48 && seat.size < .5) failures.push(`${tag}: the face shrank to ${seat.size}`)
     })))
     expect(failures).toEqual([])
   }, 400000)

@@ -146,8 +146,8 @@ export const EXPRESSIONS: BotExpression[] = [
   },
   {
     id: 'timide',
-    gaze: { yaw: -15, pitch: -9, roll: -5 },
-    split: 20,
+    gaze: { yaw: -13, pitch: -6, roll: -5 },
+    split: 23,
     eyes: pair(0.3, 0.4)
   },
   {
