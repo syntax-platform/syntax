@@ -12,7 +12,7 @@ Merged into `feat/core-app`. A visit downloads 0.8 MB in its first 15 seconds in
 
 ## Now (2026-12-19): the core app, with School put away (N87)
 
-The owner put School and classes away and asked for the core app to be refined until it is excellent: Home, the Library, Community, Profile, Settings, the Create pop-up, sign-in and onboarding. The work is on `feat/core-app` (made from `feat/v3-layout`), served on the owner's home network on port 5192.
+The owner put School and classes away and asked for the core app to be refined until it is excellent: Home, the Library, Community, Profile, Settings, the Create pop-up, sign-in and onboarding. The work is on `feat/core-app` (made from `feat/v3-layout`), served on the owner's home network on port 5192 as the real build, which opens about six times faster there than the development server did (0.6 s against 3.6 s, N109). It does not update itself: build and swap it in after each change. The development server is on 5193.
 
 - **School is off by one switch.** `src/site/core/schoolSwitch.ts`; start the dev server or build with `VITE_SYNTAX_SCHOOL=1` to bring it back. The code is in `src/site/deprecated/school/` and `src/site/student/`, its tests turn the switch on for themselves (`src/site/__tests__/schoolOn.ts`), and saved schools and classes are never rewritten.
 - **Onboarding** is three screens: welcome, a few lessons, the end.
