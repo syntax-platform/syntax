@@ -73,12 +73,21 @@ export function ProfileBar({ tab, onPick, keys }: { tab: ProfileTab; onPick: (ne
   )
 }
 
-/** The tab's page. A new one slides in 18 px from the side of the tab it replaces. */
+/**
+ * The tab's page. A new one slides in 18 px from the side of the tab it replaces. The first one has no slide of its
+ * own: it arrives with the page, and a slide kept for it would play a second time when the arrival ends.
+ */
 export function ProfilePanel({ tab, from, children }: { tab: ProfileTab; from: ProfileTab; children: ReactNode }) {
   const order = (t: ProfileTab) => PROFILE_TABS.indexOf(t)
   const shown = tab === 'account' ? 'overview' : tab
+  const switched = shown !== (from === 'account' ? 'overview' : from)
   return (
-    <div key={shown} className="sx-pt-panel" data-from={order(tab) >= order(from) ? 'right' : 'left'} data-testid={`profile-tab-${shown}`}>
+    <div
+      key={shown}
+      className="sx-pt-panel"
+      data-from={switched ? (order(tab) >= order(from) ? 'right' : 'left') : undefined}
+      data-testid={`profile-tab-${shown}`}
+    >
       {children}
     </div>
   )
