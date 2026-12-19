@@ -1,0 +1,97 @@
+/* Taking something from the Community website (GetPage.tsx): its picture drops into a place in the Library. Only
+   transform and opacity move, and only once. */
+
+.sx-get {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sx-space-6);
+  max-width: 460px;
+  min-height: min(640px, calc(100dvh - var(--sx-bar-height) - 48px));
+  margin: 0 auto;
+  padding: var(--sx-space-8) var(--sx-gutter);
+  justify-content: center;
+  text-align: center;
+}
+
+.sx-get-stage {
+  position: relative;
+  display: grid;
+  width: min(300px, 78vw);
+  aspect-ratio: 4 / 3;
+  margin-bottom: var(--sx-space-3);
+  place-items: center;
+}
+
+/* The lesson's place in the Library, waiting for it. */
+.sx-get-place {
+  position: absolute;
+  inset: -10px;
+  border: 2px dashed var(--sx-border-strong);
+  border-radius: 26px;
+}
+
+.sx-get-glow {
+  position: absolute;
+  inset: -22px;
+  border-radius: 34px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--sx-accent) 32%, transparent), transparent);
+}
+
+.sx-get-lesson {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* A bundle's lessons stand fanned, the first in front. */
+.sx-get-stage:not([data-count='1']) .sx-get-lesson {
+  inset: 8%;
+  translate: calc(var(--fan) * 26%) calc(var(--fan) * var(--fan) * 5%);
+  rotate: calc(var(--fan) * 7deg);
+}
+
+.sx-get-tick {
+  position: absolute;
+  right: -18px;
+  bottom: -18px;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sx-right-face);
+  color: #fff;
+  box-shadow:
+    0 0 0 4px var(--sx-bg),
+    0 6px 16px rgb(8 12 24 / 0.22);
+}
+
+.sx-get-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sx-space-2);
+}
+
+.sx-get-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.sx-get-line {
+  margin: 0;
+  color: var(--sx-ink-subtle);
+  font-size: var(--sx-text-body);
+}
+
+.sx-get-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sx-space-3);
+  margin-top: var(--sx-space-4);
+}

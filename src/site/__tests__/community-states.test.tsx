@@ -15,18 +15,21 @@ vi.mock('../community/community', async original => {
   }
 })
 
-import { CommunityBrowser } from '../community/CommunityBrowser'
-import { CommunitySite } from '../community/CommunitySite'
-import { COMMUNITY_PLACES, communityBundlePath, communityLessonPath, communityMakerPath, parseCommunityPath } from '../community/communityPath'
+import { COMMUNITY_PLACES, SETTINGS_COMMUNITY, communityPaths } from '../community/communityPath'
+import { CommunitySection } from '../settings/tabs/CommunitySection'
+import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
 import { arrangeCommunity, readCommunityLessons } from '../community/community'
 import { NEW_ARRIVALS } from '../community/communityShelves'
 
 afterEach(cleanup)
 
+/** Community as it stands inside Syntax, in Settings, at one of its addresses. */
+const community = (onNavigate = vi.fn(), path = '/settings/community') => render(<CommunitySection {...({} as SettingsPageProps)} path={path} onNavigate={onNavigate} samples={false} />)
+
 describe('Community states', () => {
   it('says when it cannot be read, and Try Again reads it again', () => {
     read.mode = 'fail'
-    render(<CommunityBrowser onNavigate={vi.fn()} samples={false} />)
+    community()
     expect(screen.getByTestId('community-failed').getAttribute('role')).toBe('alert')
     read.mode = 'real'
     fireEvent.click(screen.getByTestId('community-try-again'))
@@ -36,18 +39,18 @@ describe('Community states', () => {
 
   it('says when there is nothing on it yet', () => {
     read.mode = 'empty'
-    render(<CommunityBrowser onNavigate={vi.fn()} samples={false} />)
+    community()
     expect(within(screen.getByTestId('community-empty')).getByText('Nothing on Community Yet')).toBeTruthy()
   })
 
   it('opens a lesson on a page of its own, with one key to add it', () => {
     read.mode = 'real'
     const onNavigate = vi.fn()
-    const { unmount } = render(<CommunityBrowser onNavigate={onNavigate} samples={false} />)
+    const { unmount } = community(onNavigate)
     fireEvent.click(screen.getByTestId('community-featured-sample-boolean-circuits'))
-    expect(onNavigate).toHaveBeenCalledWith('/community/lesson/sample-boolean-circuits')
+    expect(onNavigate).toHaveBeenCalledWith('/settings/community/lesson/sample-boolean-circuits')
     unmount()
-    render(<CommunitySite path="/community/lesson/sample-boolean-circuits" onNavigate={onNavigate} samples={false} />)
+    community(onNavigate, '/settings/community/lesson/sample-boolean-circuits')
     const page = screen.getByTestId('community-lesson-page')
     expect(within(page).getByRole('heading', { level: 1 }).textContent).toContain('Circuits That Decide')
     fireEvent.click(within(page).getByTestId('community-add'))
@@ -58,19 +61,23 @@ describe('Community states', () => {
   it('a page for something that is not there says so, with the way back', () => {
     read.mode = 'real'
     const onNavigate = vi.fn()
-    render(<CommunitySite path="/community/bundle/never-was" onNavigate={onNavigate} samples={false} />)
+    community(onNavigate, '/settings/community/bundle/never-was')
     fireEvent.click(within(screen.getByTestId('community-missing')).getByTestId('community-missing-back'))
-    expect(onNavigate).toHaveBeenCalledWith('/community')
+    expect(onNavigate).toHaveBeenCalledWith('/settings/community')
   })
 
-  it('every place, lesson, bundle and maker has one address, and nothing else is Community', () => {
-    for (const { view, path } of COMMUNITY_PLACES) expect(parseCommunityPath(path)).toEqual({ kind: 'place', view })
-    expect(parseCommunityPath(communityLessonPath('a b/c'))).toEqual({ kind: 'lesson', id: 'a b/c' })
-    expect(parseCommunityPath(communityBundlePath('x'))).toEqual({ kind: 'bundle', id: 'x' })
-    expect(parseCommunityPath(communityMakerPath('Ada L'))).toEqual({ kind: 'maker', id: 'Ada L' })
-    expect(parseCommunityPath('/community/lesson/%E0%A4%A')).toEqual({ kind: 'lesson', id: '%E0%A4%A' })
-    expect(parseCommunityPath('/community/lesson')).toBeNull()
-    expect(parseCommunityPath('/communityx')).toBeNull()
+  it('every place, lesson, bundle and maker has one address, on the website and in Settings, and nothing else is Community', () => {
+    for (const base of ['', '/settings/community']) {
+      const paths = communityPaths(base)
+      for (const { view } of COMMUNITY_PLACES) expect(paths.parse(paths.place(view))).toEqual({ kind: 'place', view })
+      expect(paths.parse(paths.lesson('a b/c'))).toEqual({ kind: 'lesson', id: 'a b/c' })
+      expect(paths.parse(paths.bundle('x'))).toEqual({ kind: 'bundle', id: 'x' })
+      expect(paths.parse(paths.maker('Ada L'))).toEqual({ kind: 'maker', id: 'Ada L' })
+      expect(paths.parse(`${base}/lesson/%E0%A4%A`)).toEqual({ kind: 'lesson', id: '%E0%A4%A' })
+      expect(paths.parse(`${base}/lesson`)).toBeNull()
+    }
+    expect(SETTINGS_COMMUNITY.parse('/settings/communityx')).toBeNull()
+    expect(SETTINGS_COMMUNITY.parse('/settings')).toBeNull()
   })
 
   it('Newest First puts the latest arrivals at the top, and lessons with no day after them', () => {

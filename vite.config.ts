@@ -124,6 +124,15 @@ export default defineConfig(() => {
       generateOfflineServiceWorker(),
       buildCommitMeta(commit),
     ],
+    // Two pages from one build: Syntax, and Syntax Community beside it (DECISIONS N99).
+    build: {
+      rollupOptions: {
+        input: {
+          main: path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'index.html'),
+          community: path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'community.html'),
+        },
+      },
+    },
     server: {
       host: '0.0.0.0',
       port: 5189,

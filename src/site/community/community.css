@@ -67,8 +67,8 @@
   opacity: 0.7;
 }
 
-.sx-community :is(.sx-community-chip, .sx-community-feature, .sx-community-maker):focus-visible,
-.sx-community-item :is(a, .sx-community-maker):focus-visible {
+.sx-community :is(.sx-community-chip, .sx-community-feature, .sx-community-bundle, .sx-community-maker):focus-visible,
+.sx-community-item :is(a):focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
 }
@@ -79,7 +79,7 @@
   }
 }
 
-/* Rows: a small cover, the name by its maker, one line on what it is about, and its facts. ----------- */
+/* Rows: a small card, the name by its maker, one line on what it is about, and its facts. ----------- */
 
 .sx-community-rows {
   margin-top: calc(var(--sx-space-2) * -1);
@@ -87,11 +87,7 @@
 
 .sx-community-thumb {
   display: block;
-  width: 80px;
-}
-
-.sx-community-thumb .sx-lib-cover {
-  border-radius: var(--sx-radius-sm);
+  width: 46px;
 }
 
 .sx-community-rows .sx-row {
@@ -137,7 +133,7 @@
   white-space: nowrap;
 }
 
-/* Featured: two wide cards, the cover beside its name, what it is about and its facts. --------------- */
+/* Featured: two wide panels, the card standing beside its name, what it is about and its facts. --------------- */
 
 .sx-community-featured,
 .sx-community-makers {
@@ -151,11 +147,11 @@
 
 .sx-community-feature {
   display: grid;
-  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  gap: 22px;
   align-items: center;
   height: 100%;
-  padding: var(--sx-space-3);
+  overflow: hidden;
   border: 2px solid var(--sx-border);
   border-radius: var(--sx-radius-lg);
   color: var(--sx-ink);
@@ -166,12 +162,35 @@
 }
 
 .sx-community-feature:active,
+.sx-community-bundle:active,
 .sx-community-maker:active {
   transform: scale(0.99);
 }
 
-.sx-community-feature-cover .sx-lib-cover {
-  border-radius: var(--sx-radius-md);
+/* Where a card is put on show: a lit stand in the lesson's colour, with the card leaning out of it. */
+.sx-community-feature-stand {
+  display: grid;
+  align-self: stretch;
+  min-height: 208px;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in oklab, var(--stand-l) 34%, var(--sx-bg)),
+    color-mix(in oklab, var(--stand-l) 15%, var(--sx-bg)) 72%
+  );
+}
+
+.sx-community-feature-stand > .sx-lesson-picture {
+  width: 122px;
+  transform: rotate(-5deg);
+  transition: transform var(--sx-dur-slow) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-community-feature:hover .sx-community-feature-stand > .sx-lesson-picture {
+    transform: rotate(0deg) scale(1.05);
+  }
 }
 
 .sx-community-feature-words {
@@ -179,7 +198,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding-right: var(--sx-space-2);
+  padding: 18px 18px 18px 0;
 }
 
 .sx-community-feature-name {
@@ -210,36 +229,112 @@
   vertical-align: -2px;
 }
 
-/* A bundle is a small pile: the edges of two more covers stand behind the first. --------------------- */
+/* A bundle is a hand of cards: its first three, fanned out of a pocket in its own colour. ------------ */
 
 .sx-community-bundles {
-  padding-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
+  gap: var(--sx-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.sx-community-pile {
+.sx-community-bundle {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--sx-border);
+  border-radius: var(--sx-radius-lg);
+  color: var(--sx-ink);
+  text-decoration: none;
+  transition:
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-community-bundle > .sx-community-fan {
+  height: 150px;
+  background: radial-gradient(
+    circle at 50% 20%,
+    color-mix(in oklab, var(--stand-l) 34%, var(--sx-bg)),
+    color-mix(in oklab, var(--stand-l) 15%, var(--sx-bg)) 78%
+  );
+}
+
+.sx-community-fan {
   position: relative;
-  z-index: 0;
   display: block;
+  overflow: hidden;
 }
 
-.sx-community-pile::before,
-.sx-community-pile::after {
+.sx-community-fan > .sx-lesson-picture {
   position: absolute;
-  z-index: -1;
-  height: 24px;
-  border-radius: var(--sx-radius-md) var(--sx-radius-md) 0 0;
-  content: '';
+  top: 22px;
+  left: 50%;
+  width: 104px;
+  margin-left: -52px;
+  transform: translateX(calc(var(--at, 0) * 62px)) rotate(calc(var(--at, 0) * 9deg)) translateY(calc(var(--out, 0) * 8px));
+  transform-origin: 50% 130%;
+  transition: transform var(--sx-dur-slow) var(--sx-ease-out);
 }
 
-.sx-community-pile::before {
-  inset: -5px 10px auto;
-  background-color: var(--sx-tint-3);
+.sx-community-fan[data-cards='2'] > :nth-child(1),
+.sx-community-fan[data-cards='3'] > :nth-child(1) {
+  --at: -1;
+  --out: 1;
 }
 
-.sx-community-pile::after {
-  z-index: -2;
-  inset: -10px 20px auto;
-  background-color: var(--sx-tint-2);
+.sx-community-fan[data-cards='2'] > :nth-child(1) {
+  --at: -0.5;
+}
+
+.sx-community-fan[data-cards='2'] > :nth-child(2) {
+  --at: 0.5;
+  --out: 1;
+}
+
+.sx-community-fan[data-cards='3'] > :nth-child(2) {
+  z-index: 1;
+}
+
+.sx-community-fan[data-cards='3'] > :nth-child(3) {
+  --at: 1;
+  --out: 1;
+}
+
+@media (hover: hover) {
+  .sx-community-bundle:hover .sx-lesson-picture {
+    transform: translateX(calc(var(--at, 0) * 76px)) rotate(calc(var(--at, 0) * 12deg)) translateY(calc(var(--out, 0) * 8px - 8px));
+  }
+}
+
+.sx-community-item-picture > .sx-community-fan {
+  height: 196px;
+}
+
+.sx-community-bundle-words {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px 16px;
+}
+
+.sx-community-bundle-name {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sx-community-bundle-name .sx-community-official {
+  margin-left: 5px;
+  vertical-align: -2px;
+}
+
+.sx-community-bundle-facts {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
 }
 
 /* Makers --------------------------------------------------------------------------------------------- */
@@ -264,6 +359,7 @@
 
 @media (hover: hover) {
   .sx-community-feature:hover,
+  .sx-community-bundle:hover,
   .sx-community-maker:hover {
     border-color: var(--sx-border-strong);
   }
@@ -358,15 +454,15 @@
 }
 
 .sx-community-item-picture {
-  width: 232px;
+  width: 168px;
+}
+
+.sx-community-item-head:has(.sx-community-fan) .sx-community-item-picture {
+  width: 260px;
 }
 
 .sx-community-item-head[data-round] .sx-community-item-picture {
   width: 112px;
-}
-
-.sx-community-item-picture .sx-lib-cover {
-  border-radius: var(--sx-radius-lg);
 }
 
 .sx-community-item-words {
@@ -564,7 +660,7 @@
   }
 
   .sx-community-item-picture {
-    width: 180px;
+    width: 150px;
   }
 
   .sx-community-item-actions {
@@ -601,7 +697,7 @@
   }
 
   .sx-community-thumb {
-    width: 64px;
+    width: 42px;
   }
 
   .sx-community-rows .sx-row {
@@ -653,7 +749,7 @@
   }
 
   .sx-community-item-head {
-    grid-template-columns: 116px minmax(0, 1fr);
+    grid-template-columns: 108px minmax(0, 1fr);
     gap: 16px;
     align-items: start;
     padding-bottom: 20px;
@@ -675,10 +771,6 @@
   .sx-community-item-head[data-round] .sx-community-face {
     transform: scale(0.714);
     transform-origin: 0 50%;
-  }
-
-  .sx-community-item-picture .sx-lib-cover {
-    border-radius: var(--sx-radius-md);
   }
 
   /* The words spread under the picture: the name beside it, the rest across the screen. */
@@ -713,7 +805,9 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-community-chip,
   .sx-community-feature,
-  .sx-community-maker {
+  .sx-community-bundle,
+  .sx-community-maker,
+  .sx-community .sx-lesson-picture {
     transition: none;
   }
 }

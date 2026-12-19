@@ -1,17 +1,17 @@
-# Blueprint: Community, its site and its tab in Settings
+# Blueprint: Community, its website and its tab in Settings
 
 ## Purpose
 
-Where a learner finds lessons and bundles to add (DECISIONS N89, N94). The site is at `#/community`; the Community tab of Settings shows the same browser. It is not the Library, which shows only the learner's own lessons, and not Courses' Add screen, which imports files and adds tools.
+Where a learner finds lessons and bundles to add (DECISIONS N89, N94, N99). Community is a website of its own, `community.html`, built beside Syntax; its main key hands a lesson to Syntax, which adds it on its arrival screen ([community-website.md](community-website.md)). Inside Syntax the Community tab of Settings shows the same screens and adds straight to the Library. It is not the Library, which shows only the learner's own lessons, and not Courses' Add screen, which imports files and adds tools.
 
 ## What the person sees
 
-- **The site's bar.** Syntax Community, the way back to the screen the learner came from, and Discover, Lessons, Bundles, Makers. On a phone the places are a row under the title.
+- **The website's bar.** Syntax Community, Discover, Lessons, Bundles, Makers, and Open Syntax. On a phone the places are a row under the mark. Inside Settings there is no bar: the tab's line and Open Community stand above the screens.
 - **An item's page.** The picture, the name, its maker, what it is about, its facts, one main key (Add, then Start, Continue or Open Again) and Copy Link. Under it what is inside; beside it what a learner does there, the bundles it is in, and more like it. A maker's page lists their lessons and bundles. Nothing at an address: "not here", with See Community.
 - **The bar** (left out when there is nothing to look through: failed or empty). A search field that filters as you type (Escape clears it), Made By ("Anyone", or one maker) and Sort (Name, Newest First, Most Lessons, Fewest Lessons). Sort is kept on the device; the rest lasts as long as the page.
 - **The chips.** Everything, then each subject, each with how many things it holds. One chip is on at a time, drawn in ink. On a phone they slide sideways in one row and are 44px tall.
-- **Featured and New.** While nothing is searched or chosen, the page opens on Featured (two wide cards: cover, name, what it is about, its facts) and New (rows that start with the day each arrived). Both are chosen by hand in `communityShelves.ts`; an id there that no longer exists is left out.
-- **The lists.** Bundles as covers, then Lessons to Add and In Your Library as rows: a small cover, the name by its maker, one line on what it is about, its subject and size, and Added when it is in the Library. A row or a bundle opens its page.
+- **Featured and New.** While nothing is searched or chosen, the page opens on Featured (two wide cards: cover, name, what it is about, its facts) and New (lesson buttons with the day each arrived). Both are chosen by hand in `communityShelves.ts`; an id there that no longer exists is left out.
+- **The lists.** Bundles as covers, then Lessons to Add and In Your Library as lesson buttons ([lesson-tile.md](lesson-tile.md)): the picture, the name, "by" its maker and its subject, and Added on the picture when it is in the Library. New shows the day each arrived in place of the maker. A lesson or a bundle opens its page.
 - **Nothing matches.** One message, "Nothing Matches ...", and Show Everything, which clears the search and the filters.
 - **Offline.** The lessons come with Syntax, so they can still be added, and the note under the lists says so.
 - **In Settings.** A line saying what Community is and Open Community, above the browser.
@@ -22,16 +22,17 @@ All in `src/site/community/` but the last two.
 
 | File | Why |
 |---|---|
-| `communityPath.ts` | The addresses, and `parseCommunityPath`, the only reader of them. |
-| `CommunitySite.tsx` | The screen for an address: a place, an item's page, or not here. |
+| `communityPath.ts` | The addresses, from a base: `''` on the website, `/settings/community` in Settings (`communityPaths`), and `parse`, the only reader of them. |
+| `communityHost.ts` | What the screens need from where they stand (`CommunityHost`): the lessons, what is in the Library, the addresses, and what the main key says and does. |
+| `CommunityScreens.tsx`, `CommunityStates.tsx` | The screen for an address: a place, an item's page, or not here; and the failed and missing states. |
 | `CommunityPlaces.tsx` | The four places as a capsule, in the bar on a desk and under the title on a phone. |
 | `CommunityBrowser.tsx` | The bar of search and menus, the chips, the nothing-matches state and the lists under them. |
 | `CommunityLists.tsx` | Featured cards, lesson rows, bundles, makers and the marks on them. |
 | `ItemPage.tsx`, `CommunityItems.tsx` | The shape every item's page shares, and the lesson, bundle and maker that fill it. |
-| `useCommunity.ts` | Reads Community once, adds lessons and bundles, starts a lesson. |
+| `useLibraryHost.ts` | The host inside Syntax: reads Community once, adds lessons and bundles to the Library, starts a lesson. The website's host is `src/communitySite/useWebsiteHost.ts`. |
 | `community.ts`, `communityShelves.ts`, `bundles.ts` | What is there, how it is arranged, what is Featured and New, and the bundles. |
 | `settings/tabs/CommunitySection.tsx` | The tab in Settings. |
-| `frame/routeState.ts`, `SiteApp.tsx` | The `community` area and its route. |
+| `frame/routeState.ts`, `SiteApp.tsx` | `/settings/community/...` opens the tab; an old `/community...` address goes there too. |
 
 ## Key lines
 
