@@ -1,0 +1,54 @@
+# Blueprint: Community, in Settings and in its own window
+
+## Purpose
+
+Where a learner finds lessons and bundles to add (DECISIONS N89). It is one browser, shown in two places: the Community tab of Settings, and a full window of its own. It is not the Library, which shows only the learner's own lessons, and not Courses' Add screen, which also imports files and adds tools.
+
+## What the person sees
+
+- **The bar.** A search field that filters as you type (Escape clears it), Made By ("Anyone", or one maker) and Sort (Name, Most Lessons, Fewest Lessons). Sort is kept on the device; the rest lasts as long as the page.
+- **The chips.** Everything, then each subject, each with how many things it holds. One chip is on at a time, drawn in ink. On a phone they slide sideways in one row and are 44px tall.
+- **The lists.** Bundles as covers, then New to You and In Your Library as rows: a small cover, the name by its maker, one line on what it is about, its subject and size, and Added when it is in the Library. A row or a bundle opens its sheet, which has one Add button (or Start, once added).
+- **Nothing matches.** One message, "Nothing Matches ...", and Show Everything, which clears the search and the filters.
+- **Offline.** The lessons come with Syntax, so they can still be added, and the note under the lists says so.
+- **In Settings.** A line saying what Community is and Open Full Window, above the browser. On a phone the line and the button are left out.
+- **The full window** (`#/community`). No site bar: Back to Syntax, the title, the line, and the browser up to 1200px wide. Notices still show.
+
+## Files
+
+| File | Why |
+|---|---|
+| `src/site/library/CommunityBrowser.tsx` | The bar, the chips, the nothing-matches state, and `CommunityView` under them. Holds the search, the choice and the order. |
+| `src/site/library/CommunityWindow.tsx` | The full window, and `openCommunityWindow(onNavigate)`. |
+| `src/site/settings/v3/CommunitySection.tsx` | The Settings tab: the line, Open Full Window, the browser. |
+| `src/site/library/community.ts`, `CommunityView.tsx` | Unchanged: what is shown and how it is arranged, and the lists with their sheets. |
+| `src/site/library/library.css` | The Community styles, under the comment that names N89. |
+| `SettingsV3.tsx`, `routeState.ts`, `SiteApp.tsx` | The `community` section, its address, and the frameless route. |
+| `LibraryPage.tsx`, `LibraryToolbar.tsx`, `useLibraryVisit.ts`, `yours.ts`, `LibraryStates.tsx` | The view switch and the maker filter leave the Library; Browse All and the old-link redirect come in. `?bundle=id` opens the Library on a bundle, which Community's See in Library uses. |
+
+## Key lines
+
+- `arrangeCommunity` is called once per change with `{ lessons, inLibrary, choice, query, order }`; its first group is the subjects (chips) and its second the makers (the Made By menu). The chips read `item.count` from it, so a chip's number always matches what pressing it shows.
+- `openCommunityWindow` calls `window.open(address, '_blank')` and clears `opener`. `noopener` is not passed, because with it the browser returns nothing and a refused tab could not be told from an opened one. When nothing opens, it logs `community.window_blocked` and navigates to `/community` in the same tab.
+- `SiteAppInner` returns `CommunityWindow` for `/community` before the site frame, beside the onboarding return, after every hook.
+
+## Edge cases
+
+- A saved order that is not one of the three: Name.
+- A maker or subject from an old visit that no longer exists: ignored by `arrangeCommunity`.
+- Storage refused: the order holds until the page is left.
+- Adding fails (a full device): a notice says so and `library.community_add_failed` is logged.
+
+## Tests
+
+`library.test.tsx`: Browse All and the empty state lead to `/settings/community`; an old `?view=community` link opens the Settings tab; the browser narrows by a chip, shows the nothing-matches state and clears it, and adds a lesson from its sheet. `settings-area.test.tsx` and `ua2-nav-audit.test.tsx` check the tabs General, Courses, Community.
+
+## Other ways
+
+1. **A side list of filters, as before.** The goal forbids it, and in the narrower Settings column it took a third of the width.
+2. **Community as a view of the Library, with a gliding switch.** The owner asked for it out of the Library.
+3. **An iframe of the community website.** There is none yet.
+
+## From the product study
+
+Nothing. The layout follows the public Modrinth and Atsumaru browse pages only in idea: search first, chips or menus for filters, then results.

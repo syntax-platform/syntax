@@ -4,7 +4,7 @@ import { getDemoClass, getDemoSchool } from '../v3/demoData'
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 export type MainTab = 'home' | 'library' | `school:${string}`
 export type PhoneTab = 'home' | 'library' | 'profile'
-export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses' | 'ai'
+export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses' | 'community' | 'ai'
 
 /** Profile's tabs, each at its own address: `/profile` is Overview, the others are `/profile/<tab>`. */
 /** 'account' is not a tab any more: its address opens Overview with the account window (EXPERIENCE.md 7b). */
@@ -121,12 +121,12 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/welcome') {
+  if (cleanPath === '/welcome' || cleanPath === '/community') {
     return {
       cleanPath,
       area: 'main',
-      pageKey: 'welcome',
-      screenTitle: 'Welcome',
+      pageKey: cleanPath.slice(1),
+      screenTitle: cleanPath === '/welcome' ? 'Welcome' : 'Community',
       mainTab: 'home',
       phoneTab: 'home',
       settingsTab: null,
@@ -223,12 +223,13 @@ export function parseSiteRoute(
     }
   }
 
-  // Settings (EXPERIENCE.md section 9): General, Classes and Courses. The old addresses of
+  // Settings (EXPERIENCE.md section 9): General, Classes, Courses and Community. The old addresses of
   // Courses and Tools and of Add open Courses (Add opens its sheet).
   const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
     '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
     '/settings/classes': { tab: 'classes', pageKey: 'settings-classes', title: 'Classes' },
     '/settings/courses': { tab: 'courses', pageKey: 'settings-courses', title: 'Courses' },
+    '/settings/community': { tab: 'community', pageKey: 'settings-community', title: 'Community' },
     '/settings/ai': { tab: 'ai', pageKey: 'settings-ai', title: 'AI' },
     '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Courses' },
     '/add': { tab: 'courses', pageKey: 'add', title: 'Add Lessons' },
@@ -468,6 +469,8 @@ export function nextCourseOrigin(
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
     next = { path: fullPath, label: 'Courses', fromHistory: true }
+  } else if (route.cleanPath === '/settings/community' || route.cleanPath === '/community') {
+    next = { path: fullPath, label: 'Community', fromHistory: true }
   } else if (route.cleanPath === '/settings/classes') {
     next = { path: fullPath, label: 'Classes', fromHistory: true }
   } else if (route.cleanPath === '/settings') {

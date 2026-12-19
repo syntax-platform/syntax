@@ -1,14 +1,7 @@
 import { useRef } from 'react'
 import { ArrowUpDown, ListFilter, Search, X } from 'lucide-react'
-import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { TextInput } from '../ui/action'
 import { FilterMenu } from '../ui/menu/FilterMenu'
-import type { LibraryView } from './useLibraryVisit'
-
-const VIEWS: readonly CapsuleChoice<LibraryView>[] = [
-  { value: 'yours', label: 'Yours' },
-  { value: 'community', label: 'Community' },
-]
 
 export interface SortChoice {
   value: string
@@ -17,8 +10,6 @@ export interface SortChoice {
 }
 
 export interface LibraryToolbarProps {
-  view: LibraryView
-  onView: (view: LibraryView) => void
   query: string
   onQuery: (query: string) => void
   filterCount: number
@@ -27,17 +18,13 @@ export interface LibraryToolbarProps {
   sort: SortChoice | null
 }
 
-/**
- * The one quiet row above the covers: which lessons, search, filter, sort. Both views have every place in it,
- * filled or kept empty, so switching between Yours and Community moves nothing.
- */
-export function LibraryToolbar({ view, onView, query, onQuery, filterCount, onOpenFilters, sort }: LibraryToolbarProps) {
+/** The one quiet row above the covers: search, filter, sort. A missing sort keeps its place, so nothing moves. */
+export function LibraryToolbar({ query, onQuery, filterCount, onOpenFilters, sort }: LibraryToolbarProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const sortLabel = sort?.options.find(option => option.id === sort.value)?.label ?? ''
 
   return (
     <div className="sx-library-bar">
-      <CapsuleControl choices={VIEWS} value={view} onChange={onView} ariaLabel="Lessons to Show" className="sx-library-views" testId="library-tab-switch" />
       <div className="sx-library-tools">
           <div className="sx-library-search">
             <Search size={17} strokeWidth={2} aria-hidden="true" />

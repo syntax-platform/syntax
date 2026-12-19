@@ -43,7 +43,7 @@ export function HomeMore({ courses, onOpen, onNavigate, onEdit }: {
       {shown.length === 0 ? (
         <div className="sx-home-more-empty" data-testid="home-more-empty">
           <p>Lessons you add wait here, with your place in each.</p>
-          <Key size="small" width="words" data-testid="home-add-course" onClick={() => onNavigate('/add')}>
+          <Key size="small" width="words" data-testid="home-add-course" onClick={() => onNavigate('/settings/community')}>
             <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
             Add a Lesson
           </Key>
@@ -66,7 +66,7 @@ export function HomeMore({ courses, onOpen, onNavigate, onEdit }: {
           ))}
           {shown.length < ROW && (
             <li>
-              <button type="button" className="sx-home-more-add" data-testid="home-add-course" onClick={() => onNavigate('/add')}>
+              <button type="button" className="sx-home-more-add" data-testid="home-add-course" onClick={() => onNavigate('/settings/community')}>
                 <span className="sx-home-more-add-mark" aria-hidden="true">
                   <Plus size={24} strokeWidth={2.25} />
                 </span>

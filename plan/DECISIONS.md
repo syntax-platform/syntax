@@ -1441,6 +1441,18 @@ The owner, on the one-column Home of N87's first day: "I like the old homepage b
 2. The Board keeps its shape at every window height: one unit is the window's height over 792, and every size on it is a number of units, as the old Board did. A low window makes the whole Board smaller, never one part flatter.
 3. A new account sees the same Board: Start Here in the lead's place, Your Progress empty, and Your Lessons saying where lessons will wait, with Add a Lesson. No lessons to try sit on Home.
 4. Edit Home (beside See All) lets the learner pick a card up and drop it on another to swap them, put Welcome or Your Progress away, and Reset. The layout is kept on the device (`syntax.home.layout.v1`); a layout that cannot be read starts from the default. Dragging is dnd-kit (`@dnd-kit/core` and `@dnd-kit/utilities`): it works by mouse, touch and keyboard and tells a screen reader what moved. A helper's research and a check of npm chose it over Atlassian's pragmatic drag and drop (keyboard and announcements left to us), framer-motion's Reorder (one list, no keyboard) and react-grid-layout and gridstack (resizing systems, more than needed).
-5. Community is not a view of the Library. The Library is your lessons, with Browse All; Community lives in Settings, with Open Full Window for the community website (the next step of this work).
+5. Community is not a view of the Library. The Library is your lessons, with Browse All; Community lives in Settings, with Open Full Window for the community website. N89 says how.
 
 Rejected: the one-column Home of 2026-12-19 morning (the owner preferred the Board); free placement and resizing of cards (more to get wrong, and four cards need only swaps); a wobble while editing (the owner asked for simpler).
+
+## N89. Community is a tab of Settings, with a full window of its own (owner, 2026-12-19)
+
+The owner: "I don't even think we should put community page in the library ... It should be browse all, then it opens it in settings, and then you can, like, a full window, like, opens up the actual true website. And there's one embedded in settings." Earlier the same day they asked that Community keep its filters rather than lose them.
+
+1. The Library shows only the learner's lessons. Its one button is Browse All, and its empty state and its "nothing matches" state lead to the same place. The Yours and Community switch is gone.
+2. Settings has a Community tab (`/settings/community`), after General and Courses. It is one browser (`CommunityBrowser`): search as you type, the subjects as a row of chips with their counts, Made By and Sort as menus, then Bundles, New to You and In Your Library, each opening its sheet with one Add button. Nothing matches: one message and Show Everything. A side list of filters is not brought back.
+3. Open Full Window opens `#/community` in a new browser tab: the same browser, wider, with no site bar and a way back. The community website has no address yet, so this stands in for it, and when it has one only `openCommunityWindow` changes. A browser that refuses new tabs gets the full window in the same tab, with a log entry. On a phone the tab leaves out the button: the phone is already one window.
+4. Home's Add a Lesson leads to Community too. Add a Course in the menu still opens Courses' Add screen, which also imports a file and adds tools. Joining the two is left for the codebase step (G).
+5. An old link, `/library?view=community`, opens the Settings tab.
+
+Rejected: Community kept as a second view of the Library (the owner asked for it out); Community as a top tab (the owner kept two tabs, N87); an embedded frame of an outside website (there is none yet, and a frame of our own pages gains nothing).

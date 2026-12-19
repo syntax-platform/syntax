@@ -4,11 +4,12 @@ import type { ColorModePreference } from '../../core/theme/colorMode'
 import type { SitePrefs } from '../settingsModel'
 import { schoolIsOn } from '../../core/schoolSwitch'
 import { ClassesSection } from './ClassesSection'
+import { CommunitySection } from './CommunitySection'
 import { CoursesSection } from './CoursesSection'
 import { GeneralSection } from './GeneralSection'
 import './settingsV3.css'
 
-export type SettingsSection = 'general' | 'classes' | 'courses' | 'ai'
+export type SettingsSection = 'general' | 'classes' | 'courses' | 'community' | 'ai'
 
 export interface SettingsV3Props {
   section: SettingsSection
@@ -33,15 +34,17 @@ const PATHS: Record<SettingsSection, string> = {
   general: '/settings',
   classes: '/settings/classes',
   courses: '/settings/courses',
+  community: '/settings/community',
   ai: '/create',
 }
 
-/** The tabs, in Profile's centred switch. AI is not here: it lives in Create. Classes only while School is on (N87). */
+/** The tabs, in Profile's centred switch. AI is not here: it lives in Create. Classes only while School is on (N87). Community since N89. */
 function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: string }[] {
   return [
     { value: 'general', label: 'General' },
     ...(schoolIsOn() ? [{ value: 'classes' as const, label: 'Classes' }] : []),
     { value: 'courses', label: 'Courses' },
+    { value: 'community', label: 'Community' },
   ]
 }
 
@@ -95,6 +98,8 @@ export function SettingsV3(props: SettingsV3Props) {
           <GeneralSection {...props} />
         ) : tab === 'classes' ? (
           <ClassesSection onNavigate={onNavigate} onNotice={props.onNotice} showSema={props.prefs.showSema} />
+        ) : tab === 'community' ? (
+          <CommunitySection {...props} />
         ) : (
           <CoursesSection {...props} />
         )}

@@ -134,7 +134,7 @@ export function HomePage({
           compact
           title="You've Finished Every Lesson You Have"
           description="Revisit any finished lesson anytime, or add a new one."
-          primaryAction={{ label: 'Add a Lesson', onClick: () => onNavigate('/add'), testId: 'home-all-finished-add' }}
+          primaryAction={{ label: 'Add a Lesson', onClick: () => onNavigate('/settings/community'), testId: 'home-all-finished-add' }}
           testId="home-state-all-finished-none"
         />
       )
@@ -216,7 +216,7 @@ export function HomePage({
         onClose={() => setSheet(null)}
         onBrowseAll={() => {
           setSheet(null)
-          onNavigate('/add')
+          onNavigate('/settings/community')
         }}
         onAdd={ids => {
           setSheet(null)

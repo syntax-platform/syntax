@@ -12,23 +12,24 @@
   gap: var(--sx-space-6);
 }
 
-.sx-library-views {
-  flex: none;
-}
-
 .sx-library-tools {
   display: flex;
   flex: 1;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: var(--sx-space-2);
   min-width: 0;
 }
 
 .sx-library-search {
   position: relative;
-  flex: 0 1 300px;
+  flex: 0 1 420px;
   min-width: 0;
+}
+
+/* The search leads the row; filter and sort keep to its far end. */
+.sx-library-filter {
+  margin-left: auto;
 }
 
 .sx-library-search > svg {
@@ -265,15 +266,6 @@
     font-size: 16px;
   }
 
-  .sx-library-views .sx-capsule-scroll,
-  .sx-library-views .sx-capsule-track {
-    flex: 1;
-  }
-
-  .sx-library-views .sx-capsule-item {
-    flex: 1;
-  }
-
   /* Only the arrows on a phone: the sort's name is in its menu and its label. */
   .sx-library-sort .sx-filter-trigger-label,
   .sx-library-sort .sx-filter-chev {
@@ -339,8 +331,7 @@
   height: 44px;
 }
 
-/* On a desk the sort keeps one width whatever its label says, so the search beside it never shifts
-   between Yours and Community. */
+/* On a desk the sort keeps one width whatever its label says, so the search beside it never shifts. */
 @media (min-width: 640px) {
   .sx-library-sort,
   .sx-library-sort-space {
@@ -362,5 +353,184 @@
   /* On a phone the facts would push the name away; whether it is added is what matters. */
   .sx-community-facts {
     display: none;
+  }
+}
+
+/* Community (N89): search, who made it and the order in one row, the subjects as chips under it, then
+   bundles and lessons. It sits in Settings and in its own full window. */
+.sx-community {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.sx-community-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  min-width: 0;
+}
+
+.sx-community-search {
+  flex: 1 1 auto;
+}
+
+.sx-community-menu {
+  flex: none;
+}
+
+.sx-community-menu .sx-filter-trigger {
+  height: 44px;
+}
+
+.sx-community-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+  margin-top: calc(var(--sx-space-2) * -1);
+}
+
+.sx-community-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out), border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-community-chip-count {
+  color: var(--sx-ink-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-community-chip[aria-pressed='true'] {
+  border-color: var(--sx-ink);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-community-chip[aria-pressed='true'] .sx-community-chip-count {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.sx-community-chip:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .sx-community-chip[aria-pressed='false']:hover {
+    background: var(--sx-tint-1);
+  }
+}
+
+.sx-set-community {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.sx-set-community-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-4);
+}
+
+.sx-set-community-head p {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+/* The full window: the whole browser tab, a way back, and the browser wider than Settings allows. */
+.sx-community-window {
+  min-height: 100dvh;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+.sx-community-window-head {
+  display: flex;
+  align-items: center;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: var(--sx-space-4) var(--sx-space-6) 0;
+}
+
+.sx-community-window-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-2);
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: var(--sx-space-4) var(--sx-space-6) var(--sx-space-12);
+}
+
+.sx-community-window-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  line-height: 1.15;
+}
+
+.sx-community-window-line {
+  margin: 0 0 var(--sx-space-4);
+  color: var(--sx-ink-muted);
+}
+
+@media (max-width: 639px) {
+  /* On a phone the chips slide sideways in one row instead of piling up. */
+  .sx-community-chips {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--sx-gutter, 16px) * -1);
+    padding-inline: var(--sx-gutter, 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sx-community-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sx-community-chip {
+    min-height: 44px;
+  }
+
+  .sx-community-menu .sx-filter-trigger-label,
+  .sx-community-menu .sx-filter-chev {
+    display: none;
+  }
+
+  .sx-community-menu .sx-filter-trigger {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .sx-community-search .sx-input {
+    font-size: 16px;
+  }
+
+  /* A phone is already one full window; the line and the button would only push the lessons down. */
+  .sx-set-community-head {
+    display: none;
+  }
+
+  .sx-community-window-head,
+  .sx-community-window-main {
+    padding-inline: 16px;
   }
 }

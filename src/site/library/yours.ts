@@ -73,7 +73,6 @@ export function arrangeYours(input: {
     subject: chosen.subject && subjects.includes(chosen.subject) ? chosen.subject : null,
     origin: origins.length > 1 && origins.some(([origin]) => origin === chosen.origin) ? chosen.origin : null,
     bundle: bundles.some(bundle => bundle.id === chosen.bundle) ? chosen.bundle : null,
-    maker: null,
   }
   const bundle = bundles.find(item => item.id === filters.bundle) ?? null
   const filterCount = [filters.progress !== 'all', filters.subject, filters.origin, filters.bundle].filter(Boolean).length

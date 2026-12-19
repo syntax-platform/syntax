@@ -9,7 +9,7 @@ export function EmptyLibrary({ onBrowse }: { onBrowse: () => void }) {
       art="empty"
       title="No Lessons Yet"
       description="Every lesson you add is kept here, with your place in it."
-      primaryAction={{ label: 'Browse Community', onClick: onBrowse, variant: 'outline', testId: 'library-browse-community' }}
+      primaryAction={{ label: 'Browse All', onClick: onBrowse, variant: 'outline', testId: 'library-browse-community' }}
       testId="library-empty"
     />
   )

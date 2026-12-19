@@ -67,6 +67,7 @@ import {
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
+import { CommunityWindow } from './library/CommunityWindow'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
 import { OnboardingFlow, parseOnboardingStepParam, type OnboardingEntry } from './onboarding/OnboardingFlow'
 import {
@@ -976,6 +977,11 @@ function SiteAppInner({
 
   const currentFullRoute = searchString ? `${route.cleanPath}?${searchString}` : route.cleanPath
 
+  if (route.cleanPath === '/community') {
+    // Community's full window: the whole browser window, no site bar (DECISIONS N89).
+    return <CommunityWindow onNavigate={navigate} onNotice={pushNotice} samples={samplesOverride} />
+  }
+
   if (onboardingEntry) {
     // Setting up an account is its own full-screen experience: no site bar, no tabs, nothing over it.
     return (
@@ -1106,9 +1112,9 @@ function SiteAppInner({
                 </Route>
               ]}
 
-              <Route path={/^\/(settings(\/(classes|courses|ai|extensions))?|add)$/}>
+              <Route path={/^\/(settings(\/(classes|courses|community|ai|extensions))?|add)$/}>
                 <SettingsV3
-                  section={route.settingsTab === 'classes' || route.settingsTab === 'courses' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
+                  section={route.settingsTab === 'classes' || route.settingsTab === 'courses' || route.settingsTab === 'community' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
                   colorMode={colorMode}
                   onChangeColorMode={setColorMode}
                   soundOn={soundOn}
