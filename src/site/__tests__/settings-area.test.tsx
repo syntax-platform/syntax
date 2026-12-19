@@ -416,6 +416,31 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('add-import-preview').textContent).toContain('Dot Syntax')
   })
 
+  it('refuses a file in the original app\'s course format like any other wrong file', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const loc = memoryLocation({ path: '/add' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
+    const text = JSON.stringify({
+      kind: 'plugin',
+      id: 'old-course',
+      name: 'Old Course',
+      tagline: 'From the original app.',
+      accentColor: '#22c55e',
+      author: { name: 'Someone' },
+      lessons: [{ title: 'First Lesson' }],
+    })
+    const file = new File([text], 'old-course.json', { type: 'application/json' })
+    Object.defineProperty(file, 'text', { value: async () => text })
+    fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [file] } })
+    await waitFor(() => {
+      expect(screen.getByTestId('add-import-error').textContent).toBe(
+        "This file isn't a Syntax course or tool. Choose another file.",
+      )
+    })
+    expect(screen.queryByTestId('add-import-preview')).toBeNull()
+  })
+
   it('opens From a file and From a link panels and reports plain errors for invalid input', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const loc = memoryLocation({ path: '/add' })
