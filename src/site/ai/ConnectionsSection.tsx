@@ -63,6 +63,7 @@ function Connected({ connections, onConnect }: { connections: Connections; onCon
   if (connections.why === 'signed-out') {
     return (
       <StateBlock
+        compact
         title="Sign In to Connect an AI"
         description="Your AI works in your own courses, so it needs to know they are yours."
         primaryAction={{
@@ -76,7 +77,7 @@ function Connected({ connections, onConnect }: { connections: Connections; onCon
     )
   }
   if (connections.why === 'not-set-up') {
-    return <StateBlock title="Not Ready Yet" description={NOT_YET} primaryAction={connectAction(false, onConnect)} />
+    return <StateBlock compact title="Not Ready Yet" description={NOT_YET} primaryAction={connectAction(false, onConnect)} />
   }
   return (
     <StateBlock

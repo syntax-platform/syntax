@@ -238,8 +238,21 @@
   padding: 0;
 }
 
+/* Pills at every width: side by side with no shape of their own they would read as a sentence. */
 .sx-library-filters .sx-side-item {
   min-height: 44px;
+  padding-inline: var(--sx-space-4);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+}
+
+.sx-library-filters .sx-side-item[aria-pressed='true'] {
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-library-filters .sx-side-item[aria-pressed='true'] .sx-side-count {
+  color: inherit;
 }
 
 .sx-library-filter {
@@ -348,7 +361,7 @@
   .sx-library-sort,
   .sx-library-sort-space {
     flex: none;
-    width: 176px;
+    width: 196px;
   }
 
   .sx-library-sort {

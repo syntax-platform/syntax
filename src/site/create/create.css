@@ -1114,6 +1114,17 @@
   animation: sx-rainbow-flow 7s linear infinite;
 }
 
+/* On a phone the two words are one name at one size, and the menu keeps to the far end as it does everywhere. */
+.sx-phone-top-title:has(.sx-create-trail) {
+  flex: 1;
+  font-size: var(--sx-text-title);
+  letter-spacing: -0.02em;
+}
+
+.sx-phone-top-title .sx-create-trail {
+  margin-left: 0;
+}
+
 /* A box outside Create that carries a student's words in (Home). */
 .sx-create-door {
   display: flex;

@@ -17,7 +17,7 @@ import {
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import { Eye, Minus, Move } from 'lucide-react'
+import { Eye, Minus, GripHorizontal } from 'lucide-react'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
 import { CARD_NAMES, HIDEABLE, PLACES, areasOf, type HomeCard, type useHomeLayout } from './homeLayout'
@@ -97,7 +97,7 @@ function Place({ card, index, editing, onHide, children }: {
         {editing && (
           <>
             <span className="sx-home-place-grip" aria-hidden="true">
-              <Move size={18} strokeWidth={2.2} />
+              <GripHorizontal size={16} strokeWidth={2.4} />
             </span>
             {HIDEABLE.has(card) && (
               <button
