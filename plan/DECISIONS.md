@@ -1669,8 +1669,8 @@ Rejected: cutting animations or picture detail to save time (the owner ruled out
 The owner: Sema's eyes "look weird" on Profile, Home "isn't using what I have configured in settings", and Sema "doesn't look as 3D or good" as the best learning products' characters. [design/sema.md](design/sema.md) has the whole account.
 
 - **One source for the learner's look.** The shape, tail and resting face chosen in Settings ride one context (`src/site/sema/semaLook.tsx`), and `Sema` fills whatever a place does not give. Home and onboarding no longer draw their own round Sema, and the shape and face are no longer handed through the frame, the menus and Profile as props. A maker with no picture shows Syntax's own Sema.
-- **The eyes share one perspective.** A turned head no longer draws its far eye narrower: on a pixel grid that made two different eyes. The expression's own shapes stay.
-- **Lit as one solid body.** The light leans halfway toward a ball's, with one shine; the rim and ground light are unbroken seams inside the edge instead of loose dots and a purple band; a narrow eye's shine is its top corner; tiny faces have no blush; a whole Sema breathes.
+- **The eyes share one perspective.** A turned head no longer draws its far eye narrower: on a pixel grid that made two different eyes. The expression's own shapes stay. After seeing it, the owner said the eyes' "white, then black in middle, and white" still looked "horrifying": each eye now has one shine at most, always surrounded by dark, and small eyes are solid dark.
+- **Lit as one solid body.** The light leans halfway toward a ball's, with one shine; the rim and ground light are unbroken seams inside the edge instead of loose dots and a purple band; tiny faces have no blush; a whole Sema breathes.
 
 Kept from N28 and N36, item 9: the six tones, true pixel art, nothing smoothed. The product study could not be watched (its machine had no model capacity during this work), so nothing comes from it; that comparison is still owed.
 
