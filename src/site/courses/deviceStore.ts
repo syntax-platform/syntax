@@ -85,29 +85,6 @@ function normalizeCover(
   return { hue, art, description }
 }
 
-function normalizeLessons(raw: unknown): SiteCourseLesson[] {
-  if (!Array.isArray(raw)) return []
-  const lessons: SiteCourseLesson[] = []
-  const seen = new Set<string>()
-  for (let i = 0; i < raw.length; i += 1) {
-    const item = raw[i]
-    if (!item || typeof item !== 'object') continue
-    const rec = item as Record<string, unknown>
-    const rawName =
-      typeof rec.name === 'string'
-        ? rec.name.trim()
-        : typeof rec.title === 'string'
-          ? rec.title.trim()
-          : ''
-    if (!rawName) continue
-    const rawId = typeof rec.id === 'string' ? sanitizeId(rec.id) : `lesson-${i + 1}`
-    if (!rawId || seen.has(rawId)) continue
-    seen.add(rawId)
-    lessons.push({ id: rawId, name: rawName })
-  }
-  return lessons
-}
-
 function isStoredExtension(value: unknown): value is SiteExtensionRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const rec = value as Record<string, unknown>
@@ -597,7 +574,7 @@ export interface ParsedExtensionDraft {
   quietLine: string
   cover?: SiteCourseCover
   lessons?: SiteCourseLesson[]
-  /** For a course, its document: the checked file, or one made from an older file's names and lessons. */
+  /** For a course, its checked document. */
   doc?: CourseDoc
 }
 
@@ -605,107 +582,42 @@ export type ParseExtensionResult =
   | { ok: true; draft: ParsedExtensionDraft }
   | { ok: false; errors: string[] }
 
-function checkCourseFile(obj: Record<string, unknown>): { ok: true; lessons: SiteCourseLesson[]; doc: CourseDoc } | { ok: false; errors: string[] } {
-  const upgraded = upgradeCourse(obj)
-  const result = checkCourse(upgraded.input, siteCourseKinds)
-  if (!result.ok) {
-    return { ok: false, errors: result.problems.slice(0, 8).map(problem => `${problem.at}: ${problem.message}`) }
-  }
-  return {
-    ok: true,
-    doc: result.course,
-    lessons: result.course.lessons,
-  }
-}
-
+/**
+ * A file a person adds. A course is read by the course core like every other course: older course
+ * files are upgraded, and every problem comes back with where it is and what to write. A tool says
+ * `"kind": "tool"` and needs only an id and a name.
+ */
 export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, errors: ['Expected a JSON object.'] }
   }
   const obj = raw as Record<string, unknown>
-  const rawId = typeof obj.id === 'string' ? sanitizeId(obj.id) : ''
-  const rawName = typeof obj.name === 'string' ? obj.name.trim() : ''
-  const rawKind = obj.kind
-  const kind: SiteExtensionKind | null =
-    rawKind === 'course'
-      ? 'course'
-      : rawKind === 'tool' || rawKind === 'plugin' || rawKind === 'embedded-plugin'
-        ? 'tool'
-        : null
-
-  const errors: string[] = []
-  if (!rawId) errors.push('Missing id.')
-  if (!rawName) errors.push('Missing name.')
-  if (!kind) errors.push('Expected kind to be "course" or "tool".')
-  if (errors.length > 0 || !kind) {
-    return { ok: false, errors }
-  }
-
-  let author = 'Syntax'
-  if (typeof obj.author === 'string' && obj.author.trim()) {
-    author = obj.author.trim()
-  } else if (obj.author && typeof obj.author === 'object') {
-    const authObj = obj.author as Record<string, unknown>
-    if (typeof authObj.displayName === 'string' && authObj.displayName.trim()) {
-      author = authObj.displayName.trim()
+  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null)
+  if (obj.kind === 'tool') {
+    const id = typeof obj.id === 'string' ? sanitizeId(obj.id) : ''
+    const name = text(obj.name)
+    if (!id || !name) return { ok: false, errors: [...(id ? [] : ['Missing id.']), ...(name ? [] : ['Missing name.'])] }
+    return {
+      ok: true,
+      draft: { id, kind: 'tool', name, subject: text(obj.subject), author: text(obj.author) ?? 'Syntax', quietLine: text(obj.description) ?? 'Tool for Syntax.' },
     }
   }
-
-  const subject =
-    typeof obj.subject === 'string' && obj.subject.trim()
-      ? obj.subject.trim()
-      : Array.isArray(obj.tags) && typeof obj.tags[0] === 'string' && obj.tags[0].trim()
-        ? obj.tags[0].trim()
-        : null
-
-  const quietLine =
-    typeof obj.quietLine === 'string' && obj.quietLine.trim()
-      ? obj.quietLine.trim()
-      : typeof obj.tagline === 'string' && obj.tagline.trim()
-        ? obj.tagline.trim()
-        : typeof obj.description === 'string' && obj.description.trim()
-          ? obj.description.trim()
-          : kind === 'course'
-            ? 'Interactive lessons on this device.'
-            : 'Tool for Syntax.'
-
-  const accentColor = typeof obj.accentColor === 'string' ? obj.accentColor : undefined
-  const coverCandidate =
-    obj.cover && typeof obj.cover === 'object' ? (obj.cover as Partial<SiteCourseCover>) : undefined
-
-  let lessons = kind === 'course' ? normalizeLessons(obj.lessons) : undefined
-  let doc: CourseDoc | undefined
-  // A course file in the course core's format (it names its schemaVersion) is read by the core:
-  // older exports are upgraded, and every problem comes back with where it is and what to write.
-  if (kind === 'course' && obj.schemaVersion !== undefined) {
-    const checked = checkCourseFile(obj)
-    if (!checked.ok) return { ok: false, errors: checked.errors }
-    lessons = checked.lessons
-    doc = checked.doc
+  const checked = checkCourse(upgradeCourse(obj).input, siteCourseKinds)
+  if (!checked.ok) {
+    return { ok: false, errors: checked.problems.slice(0, 8).map(problem => `${problem.at}: ${problem.message}`) }
   }
-  const cover = kind === 'course' ? normalizeCover(rawId, coverCandidate, accentColor) : undefined
-  const draftLessons =
-    kind === 'course'
-      ? lessons && lessons.length > 0
-        ? lessons
-        : [{ id: 'lesson-1', name: `${rawName} basics` }]
-      : undefined
-  if (kind === 'course' && !doc) {
-    doc = docFromLegacy({ id: rawId, name: rawName, subject, author, quietLine, cover, lessons: draftLessons })
-  }
-
+  const doc = checked.course
   return {
     ok: true,
     draft: {
-      id: rawId,
-      kind,
-      name: rawName,
-      subject,
-      author,
-      quietLine,
-      cover,
-      lessons: draftLessons,
-      ...(doc ? { doc } : {}),
+      id: doc.id,
+      kind: 'course',
+      name: doc.name,
+      subject: doc.subject ?? null,
+      author: doc.author ?? 'Syntax',
+      quietLine: doc.description ?? 'Interactive lessons on this device.',
+      lessons: doc.lessons,
+      doc,
     },
   }
 }

@@ -346,8 +346,6 @@ async function openCase(page, base, { doc, state, theme, layout, extra = {} }) {
   await page.evaluate(({ rec, progress, place, theme, layout, extra }) => {
     localStorage.clear()
     sessionStorage.clear()
-    // Dev starts a demo on a first visit, which sets this device's courses aside. Say it was left.
-    localStorage.setItem('syntax.demo.left.v1', '1')
     localStorage.setItem('syntax.site.extensions.v1', JSON.stringify([rec]))
     if (progress) localStorage.setItem('syntax.site.progress.v1', JSON.stringify({ [rec.id]: progress }))
     if (place) localStorage.setItem('syntax.lesson.loop.v1', JSON.stringify({ [place.key]: place.value }))

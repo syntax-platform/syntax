@@ -70,10 +70,6 @@ export function setCloudSyncState(patch: Partial<CloudSyncState>): void {
   emitSyncState()
 }
 
-export function getCloudSyncState(): CloudSyncState {
-  return syncState
-}
-
 export function useCloudSync(): CloudSyncState {
   return useSyncExternalStore(
     listener => {
