@@ -45,29 +45,31 @@ afterEach(() => {
 })
 
 describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
-  it('swaps the phone Dock for the Settings sections on Settings, Courses and Add (EXPERIENCE.md 9.1)', () => {
-    for (const [path, section] of [['/settings', 'general'], ['/settings/extensions', 'courses'], ['/add', 'courses']] as const) {
+  it('keeps the phone tab bar on Settings, Courses and Add, and the section list marks where you are', () => {
+    for (const [path, label] of [['/settings', 'General'], ['/settings/extensions', 'Courses'], ['/add', 'Courses']] as const) {
       cleanup()
       const { hook } = memoryLocation({ path })
       render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
+      // One way to move between sections: the page's own list, never a second dock.
       const dock = screen.getByTestId('phone-bottom-bar')
-      expect(within(dock).getByTestId('phone-settings-dock')).toBeTruthy()
-      expect(dock.querySelector('[data-nav-tab="profile"]')).toBeNull()
-      expect(dock.querySelector(`[data-nav-tab="${section}"]`)?.getAttribute('aria-current')).toBe('page')
+      expect(within(dock).queryByTestId('phone-settings-dock')).toBeNull()
+      expect(dock.querySelector('[data-nav-tab="home"]')).toBeTruthy()
+      const sections = within(screen.getByTestId('settings-sections'))
+      expect(sections.getByRole('button', { name: label, hidden: true }).getAttribute('aria-pressed')).toBe('true')
     }
   })
 
-  it('opening Settings from the Menu on the Library swaps the Dock and goes Back to Library', async () => {
+  it('opening Settings from the Menu on the Library opens General and goes Back to Library', async () => {
     const { hook, navigate } = memoryLocation({ path: '/library', record: true })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
     act(() => navigate('/library'))
     const phoneBar = screen.getByTestId('phone-top-bar')
     fireEvent.click(within(phoneBar).getByTestId('site-menu-trigger'))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
-    const dock = screen.getByTestId('phone-bottom-bar')
     await waitFor(() => {
-      expect(dock.querySelector('[data-nav-tab="general"]')?.getAttribute('aria-current')).toBe('page')
+      const sections = within(screen.getByTestId('settings-sections'))
+      expect(sections.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
     })
     expect(within(phoneBar).getByRole('button', { name: 'Back to Library' })).toBeTruthy()
   })
@@ -84,7 +86,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
         expect(phoneBar.querySelector('input[type="search"]')).toBeTruthy()
       } else {
         expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe(
-          path === '/settings' ? 'Settings' : 'Installed',
+          path === '/settings' ? 'Settings' : 'Courses',
         )
         expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
       }
@@ -162,16 +164,17 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     expect(homePane.className).toContain('sx-page-enter')
   })
 
-  it('uses an 18px back arrow and ui/action Button in DesktopBar settings nav (C47)', () => {
+  it('on a desk the tabs are the centred switch, as on Profile, each one an address (C47)', () => {
     mockMatchMedia({ phone: false })
-    const { hook } = memoryLocation({ path: '/settings' })
+    const { hook, history } = memoryLocation({ path: '/settings', record: true })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
-    const backBtn = screen.getByTestId('settings-back-bubble')
-    expect(backBtn.classList.contains('sx-action-btn')).toBe(true)
-    const arrowSvg = backBtn.querySelector('svg')
-    expect(arrowSvg?.getAttribute('width')).toBe('18')
-    expect(arrowSvg?.getAttribute('height')).toBe('18')
+    // The bar keeps no settings nav of its own; the page's switch is the one way between tabs.
+    expect(screen.queryByTestId('settings-back-bubble')).toBeNull()
+    const tabs = within(screen.getByTestId('settings-sections'))
+    expect(tabs.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Classes', 'Courses'])
+    fireEvent.click(tabs.getByRole('button', { name: 'Classes' }))
+    expect(history?.at(-1)).toBe('/settings/classes')
   })
 
   it('preserves reference equality in nextSettingsOrigin when unchanged (C60)', () => {

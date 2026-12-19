@@ -1,0 +1,120 @@
+import { officialCourses, type SiteCourse } from '../courses'
+import { getDemoTeacher } from '../v3/demoData'
+import { getUnitCircleStarterCourse } from '../v3/installCourse'
+import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
+import type { FilterGroup } from './FilterGroups'
+import { siteCourseToLibraryCourse } from './libraryData'
+import { getAvailableSubjects, matchesSearch, normalizeSearchText, type LibraryCourse } from './libraryModel'
+
+export type CommunityOrder = 'name' | 'longest' | 'shortest'
+
+export const COMMUNITY_ORDERS: ReadonlyArray<{ id: CommunityOrder; label: string }> = [
+  { id: 'name', label: 'Name' },
+  { id: 'longest', label: 'Most Lessons' },
+  { id: 'shortest', label: 'Fewest Lessons' },
+]
+
+const ORDER_KEY = 'syntax.library.community-order.v1'
+
+export function readCommunityOrder(): CommunityOrder {
+  try {
+    const saved = localStorage.getItem(ORDER_KEY)
+    return COMMUNITY_ORDERS.find(order => order.id === saved)?.id ?? 'name'
+  } catch {
+    return 'name'
+  }
+}
+
+export function saveCommunityOrder(order: CommunityOrder): void {
+  try {
+    localStorage.setItem(ORDER_KEY, order)
+  } catch {
+    // The order still holds until the page is left.
+  }
+}
+
+export interface CommunityLesson {
+  site: SiteCourse
+  course: LibraryCourse
+}
+
+/** Every lesson anyone can add. Today that is Syntax's own, which come with the website. */
+export function readCommunityLessons(): CommunityLesson[] {
+  return [...officialCourses(), getUnitCircleStarterCourse()].map(site => ({ site, course: siteCourseToLibraryCourse(site) }))
+}
+
+export function bundleMaker(bundle: Bundle): string {
+  return getDemoTeacher(bundle.makerId).name
+}
+
+export interface CommunityChoice {
+  subject: string | null
+  maker: string | null
+}
+
+/** Community, as Modrinth's discover pages arrange it: filters at the side, then sections of things to add. */
+export function arrangeCommunity(input: {
+  lessons: readonly CommunityLesson[]
+  inLibrary: ReadonlySet<string>
+  choice: CommunityChoice
+  query: string
+  order: CommunityOrder
+  onChoose: (patch: Partial<CommunityChoice>) => void
+}) {
+  const { lessons, inLibrary, query, order, onChoose } = input
+  const subjects = getAvailableSubjects(lessons.map(lesson => lesson.course))
+  const makers = [...new Set([...lessons.map(lesson => lesson.course.author), ...COMMUNITY_BUNDLES.map(bundleMaker)])].sort()
+  const subject = input.choice.subject && subjects.includes(input.choice.subject) ? input.choice.subject : null
+  const maker = input.choice.maker && makers.includes(input.choice.maker) ? input.choice.maker : null
+  const subjectById = new Map(lessons.map(lesson => [lesson.course.id, lesson.course.subject]))
+  const words = normalizeSearchText(query)
+
+  const lessonFits = (lesson: CommunityLesson, pick: CommunityChoice) =>
+    matchesSearch(lesson.course, query) &&
+    (!pick.subject || lesson.course.subject === pick.subject) &&
+    (!pick.maker || lesson.course.author === pick.maker)
+  const bundleFits = (bundle: Bundle, pick: CommunityChoice) =>
+    (!words || normalizeSearchText(`${bundle.name} ${bundle.description} ${bundleMaker(bundle)}`).includes(words)) &&
+    (!pick.subject || bundle.courseIds.some(id => subjectById.get(id) === pick.subject)) &&
+    (!pick.maker || bundleMaker(bundle) === pick.maker)
+  const countWith = (patch: Partial<CommunityChoice>) => {
+    const pick = { subject, maker, ...patch }
+    return lessons.filter(lesson => lessonFits(lesson, pick)).length + COMMUNITY_BUNDLES.filter(bundle => bundleFits(bundle, pick)).length
+  }
+
+  const byOrder = (a: CommunityLesson, b: CommunityLesson) => {
+    const size = a.course.totalLessons - b.course.totalLessons
+    const ranked = order === 'longest' ? -size : order === 'shortest' ? size : 0
+    return ranked || a.course.name.localeCompare(b.course.name)
+  }
+  const found = lessons.filter(lesson => lessonFits(lesson, { subject, maker })).sort(byOrder)
+  const bundles = COMMUNITY_BUNDLES.filter(bundle => bundleFits(bundle, { subject, maker }))
+
+  const groups: FilterGroup[] = [
+    {
+      key: 'subject',
+      active: subject ?? maker ? subject : 'all',
+      items: [
+        { key: 'all', label: 'Everything', count: countWith({ subject: null, maker: null }) },
+        ...subjects.map(name => ({ key: name, label: name, count: countWith({ subject: name }) })),
+      ],
+      onPick: key => onChoose(key === 'all' ? { subject: null, maker: null } : { subject: key === subject ? null : key }),
+    },
+    {
+      key: 'maker',
+      heading: 'Made By',
+      active: maker,
+      items: makers.map(name => ({ key: name, label: name, count: countWith({ maker: name }) })),
+      onPick: key => onChoose({ maker: key === maker ? null : key }),
+    },
+  ]
+
+  return {
+    groups,
+    filterCount: [subject, maker].filter(Boolean).length,
+    bundles,
+    newToYou: found.filter(lesson => !inLibrary.has(lesson.course.id)),
+    alreadyHere: found.filter(lesson => inLibrary.has(lesson.course.id)),
+    shown: found,
+  }
+}

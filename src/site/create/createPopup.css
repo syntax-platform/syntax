@@ -1,23 +1,20 @@
-/* Create's pop-up, page 1: Make Your Own Lesson. Page 2 is the approved Connect panel and keeps its own styles (create.css). */
-.sx-cp {
-  --cp-height: clamp(360px, 52dvh, 440px);
+/*
+ * Create's pop-up. Its own prefix, sx-make: the course page owns sx-cp, and sharing it once gave this pop-up the
+ * course page's grid and padding, which pushed everything off centre.
+ * Every page fills the pop-up's width, so its edges line up with the title above it.
+ */
+.sx-make {
+  width: 100%;
 }
 
-.sx-cp-page {
+.sx-make-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  width: min(520px, 100%);
-  min-width: min(440px, 100%);
-  min-height: var(--cp-height);
-  margin-inline: auto;
+  gap: var(--sx-space-4);
+  width: 100%;
 }
 
-.sx-cp-foot {
-  margin-top: auto;
-}
-
-.sx-cp-line {
+.sx-make-line {
   margin: 0;
   text-align: center;
   font-size: var(--sx-text-title);
@@ -26,26 +23,49 @@
   text-wrap: balance;
 }
 
-.sx-cp-topic {
-  margin: 0;
+.sx-make-topic {
+  margin: -8px 0 0;
   text-align: center;
   color: var(--sx-ink-muted);
 }
 
-/* The picture: a lesson written, checked and published. It plays forward once and rests on the finished lesson. */
-.sx-cp-picture {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 190px;
-  border-radius: 20px;
-  background:
-    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 60%),
-    color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
-  overflow: hidden;
+/* A quiet way from How to Connect Your AI to the AIs already connected. Only there when one is. */
+.sx-make-more {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.sx-cp-sheet {
+@media (hover: hover) {
+  .sx-make-more:hover {
+    color: var(--sx-ink);
+  }
+}
+
+/* The picture: a lesson written, checked and published, with the three words in a row below it. */
+.sx-make-picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 16px 18px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 60%),
+    color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
+}
+
+.sx-make-sheet {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -56,23 +76,23 @@
   border-radius: 16px;
   background: var(--sx-tile-face);
   box-shadow: 0 5px 0 var(--sx-tile-side);
-  animation: sx-cp-lift 0.55s cubic-bezier(0.22, 1, 0.36, 1) 3.2s both;
+  animation: sx-make-lift 0.55s cubic-bezier(0.22, 1, 0.36, 1) 3.2s both;
 }
 
-.sx-cp-sheet-top {
+.sx-make-sheet-top {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.sx-cp-dot {
+.sx-make-dot {
   width: 22px;
   height: 22px;
   border-radius: 7px;
   background: var(--sx-accent);
 }
 
-.sx-cp-title-bar {
+.sx-make-title-bar {
   height: 10px;
   width: 96px;
   border-radius: 5px;
@@ -80,24 +100,24 @@
   opacity: 0.85;
 }
 
-.sx-cp-row {
+.sx-make-row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.sx-cp-row-line {
+.sx-make-row-line {
   height: 8px;
   flex: 1;
   border-radius: 4px;
   background: color-mix(in srgb, var(--sx-ink) 28%, transparent);
   transform-origin: left center;
   transform: scaleX(0);
-  animation: sx-cp-write 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: sx-make-write 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
   animation-delay: calc(0.3s + var(--i) * 0.45s);
 }
 
-.sx-cp-row-check {
+.sx-make-row-check {
   display: grid;
   place-items: center;
   width: 18px;
@@ -106,11 +126,11 @@
   background: var(--sx-success, #1f9d55);
   color: #fff;
   transform: scale(0);
-  animation: sx-cp-check 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation: sx-make-check 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
   animation-delay: calc(1.7s + var(--i) * 0.35s);
 }
 
-.sx-cp-publish {
+.sx-make-publish {
   align-self: flex-end;
   padding: 4px 12px;
   border-radius: 10px;
@@ -120,89 +140,84 @@
   font-weight: 650;
   opacity: 0;
   transform: translateY(6px);
-  animation: sx-cp-publish 0.45s ease-out 2.85s both;
+  animation: sx-make-publish 0.45s ease-out 2.85s both;
 }
 
-.sx-cp-cursor {
+/* Sits at the start of the first line, measured from the card: 14px padding, a 22px top row, a 10px gap. */
+.sx-make-cursor {
   position: absolute;
+  left: 16px;
+  top: 48px;
   width: 3px;
   height: 14px;
   border-radius: 2px;
   background: var(--sx-accent);
-  left: calc(50% - 60px);
-  top: calc(50% - 22px);
-  animation: sx-cp-cursor 1.9s ease-in-out 0.2s both, sx-cp-blink 0.8s steps(1) 3;
+  animation: sx-make-cursor 1.6s linear 0.3s both;
 }
 
-.sx-cp-beats {
-  position: absolute;
-  inset: auto 12px 10px;
+.sx-make-beats {
   display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
+  justify-content: center;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 650;
   color: var(--sx-ink-muted);
 }
 
-.sx-cp-beats span {
-  opacity: 0.35;
-  animation: sx-cp-beat 0.35s ease-out 0.3s both;
+.sx-make-beats li {
+  opacity: 0.4;
+  animation: sx-make-beat 0.35s ease-out 0.3s both;
 }
 
-.sx-cp-beats span:nth-child(2) { animation-delay: 1.7s; }
-.sx-cp-beats span:nth-child(3) { animation-delay: 2.85s; }
+.sx-make-beats li:nth-child(2) { animation-delay: 1.7s; }
+.sx-make-beats li:nth-child(3) { animation-delay: 2.85s; }
 
-@keyframes sx-cp-write {
+@keyframes sx-make-write {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
 
-@keyframes sx-cp-check {
+@keyframes sx-make-check {
   from { transform: scale(0); }
   to { transform: scale(1); }
 }
 
-@keyframes sx-cp-publish {
+@keyframes sx-make-publish {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes sx-cp-lift {
+@keyframes sx-make-lift {
   from { transform: translateY(0); box-shadow: 0 5px 0 var(--sx-tile-side); }
   to { transform: translateY(-8px); box-shadow: 0 13px 0 var(--sx-tile-side); }
 }
 
-/* The cursor follows the three lines as they are written, then fades away and stays away. */
-@keyframes sx-cp-cursor {
+/* The cursor rides the end of each line as it is written (rows are 28px apart, lines 152px long), then fades. */
+@keyframes sx-make-cursor {
   0% { transform: translate(0, 0); opacity: 1; }
-  30% { transform: translate(40px, 18px); }
-  60% { transform: translate(90px, 36px); }
-  85% { transform: translate(110px, 54px); opacity: 1; }
-  100% { transform: translate(110px, 54px); opacity: 0; }
+  40% { transform: translate(152px, 0); }
+  40.1% { transform: translate(0, 28px); }
+  68% { transform: translate(152px, 28px); }
+  68.1% { transform: translate(0, 56px); }
+  95% { transform: translate(152px, 56px); opacity: 1; }
+  100% { transform: translate(152px, 56px); opacity: 0; }
 }
 
-@keyframes sx-cp-blink {
-  50% { visibility: hidden; }
-}
-
-@keyframes sx-cp-beat {
-  from { opacity: 0.35; }
+@keyframes sx-make-beat {
+  from { opacity: 0.4; }
   to { opacity: 1; color: var(--sx-ink); }
 }
 
 /* With reduced motion the lines, checks and words still appear in turn, but nothing travels. */
 @media (prefers-reduced-motion: reduce) {
-  .sx-cp-sheet {
+  .sx-make-sheet {
     animation: none;
   }
 
-  .sx-cp-cursor {
+  .sx-make-cursor {
     display: none;
-  }
-}
-
-@media (max-width: 479px) {
-  .sx-cp {
-    --cp-height: clamp(380px, 60dvh, 460px);
   }
 }

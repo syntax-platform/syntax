@@ -2,8 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * Whether the welcome is holding the screen. The site shows the welcome while nobody is signed in,
- * and keeps showing it after the account appears until the welcome has finished its last moments
- * (You're In, the age question, the first lesson card) and says where to go.
+ * and keeps showing it after the account appears until the welcome has said where to go.
  */
 let held = false
 const listeners = new Set<() => void>()

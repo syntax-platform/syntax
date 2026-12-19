@@ -5,7 +5,7 @@ export interface OfficialSealProps {
   kind?: 'syntax' | 'school'
   /** Ring label text when rendered at stamp size (default derived from kind and schoolName). */
   ringText?: string
-  /** School name used when kind === 'school' (e.g. 'Study Academy'). */
+  /** School name used when kind === 'school' (e.g. 'The Study Academy'). */
   schoolName?: string
   /** School monogram shown in the centre when kind === 'school' (e.g. 'SA'). */
   schoolMark?: string
@@ -21,7 +21,7 @@ export interface OfficialSealProps {
 export function OfficialSeal({
   kind = 'syntax',
   ringText,
-  schoolName = 'Study Academy',
+  schoolName = 'The Study Academy',
   schoolMark = 'SA',
   size = 120,
   className,

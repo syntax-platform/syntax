@@ -15,7 +15,7 @@ function wrap(node: React.ReactNode) {
   )
 }
 
-describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Installed capsule', () => {
+describe('The tab bar On My Own and With My School', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
@@ -32,80 +32,55 @@ describe('Syntax v3 Section 2: Modes and tab bar with school tabs and Installed 
     resetAccountStoreForTest()
   })
 
-  it('shows Home and Library with no Installed capsule in On My Own mode', () => {
-    resetStudentStoreForTest({ onboardingDone: true, mode: 'solo', joinedSchoolIds: [] })
-    const loc = memoryLocation({ path: '/' })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
+  const open = (path: string, samplesOverride?: boolean) => {
+    const loc = memoryLocation({ path, record: true })
+    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={samplesOverride} preloadLibraryOnIdle={false} />))
+    return { loc, nav: within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' }) }
+  }
+  const names = (nav: HTMLElement) => within(nav).getAllByRole('link').map(link => link.textContent)
 
-    const bar = screen.getByTestId('desktop-bar')
-    expect(within(bar).getByRole('link', { name: 'Home' })).toBeTruthy()
-    expect(within(bar).getByRole('link', { name: 'Library' })).toBeTruthy()
-    expect(within(bar).queryByTestId('installed-bubble')).toBeNull()
+  it('shows Home and Library On My Own', () => {
+    resetStudentStoreForTest({ onboardingDone: true, mode: 'solo', joinedSchoolIds: [] })
+    expect(names(open('/').nav)).toEqual(['Home', 'Library'])
   })
 
-  it('shows Home, each joined school tab, and the Installed capsule in With My School mode', () => {
+  it('shows Home, each school by name, and Library With My School', () => {
     resetStudentStoreForTest({
       onboardingDone: true,
       mode: 'school',
       joinedSchoolIds: ['study-academy', 'example-tutoring'],
       joinedClassIds: ['ea-math-10'],
     })
-    const loc = memoryLocation({ path: '/' })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-
-    const bar = screen.getByTestId('desktop-bar')
-    expect(within(bar).getByRole('link', { name: 'Home' })).toBeTruthy()
-    expect(within(bar).getByRole('link', { name: 'Study Academy' })).toBeTruthy()
-    expect(within(bar).getByRole('link', { name: 'Example Tutoring' })).toBeTruthy()
-    expect(within(bar).queryByRole('link', { name: 'Library' })).toBeNull()
-
-    const installed = within(bar).getByTestId('installed-bubble')
-    expect(installed.textContent).toBe('Installed')
-
-    // Pressing Installed marks Installed active and opens the Installed page
-    fireEvent.click(installed)
-    expect(installed.getAttribute('data-active')).toBe('true')
+    const { nav } = open('/')
+    expect(names(nav)).toEqual(['Home', 'The Study Academy', 'Example Tutoring', 'Library'])
   })
 
-  it('pops out the lesson tab behind Installed when opening a lesson from Installed', () => {
-    resetStudentStoreForTest({
-      onboardingDone: true,
-      mode: 'school',
-      joinedSchoolIds: ['study-academy'],
-      joinedClassIds: ['ea-math-10'],
-    })
-    const loc = memoryLocation({ path: '/installed' })
-    render(
-      wrap(
-        <SiteApp
-          channelOverride="dev"
-          routerHook={loc.hook}
-          samplesOverride={true}
-          preloadLibraryOnIdle={false}
-        />,
-      ),
-    )
+  it('keeps the school name while one of its classes is open', () => {
+    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
+    const { nav } = open('/school/study-academy/class/ea-math-10')
+    expect(names(nav)).toEqual(['Home', 'The Study Academy', 'Library'])
+    expect(within(nav).getByRole('link', { name: 'The Study Academy' }).getAttribute('aria-current')).toBe('page')
+  })
 
-    const bar = screen.getByTestId('desktop-bar')
-    const installed = within(bar).getByTestId('installed-bubble')
-    expect(installed.getAttribute('data-active')).toBe('true')
+  it('opens the Library from the old Installed address', () => {
+    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
+    const { loc, nav } = open('/installed')
+    expect(loc.history?.at(-1)).toBe('/library')
+    expect(within(nav).getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
+  })
 
-    // Open a lesson from Installed
-    const cards = screen.getAllByTestId('library-course-card')
-    fireEvent.click(cards[0]!)
+  it('keeps a lesson opened from the Library in the bar until it is closed', () => {
+    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
+    const { nav } = open('/library', true)
+    fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
+    expect(nav.querySelector('.sx-tab-item-course')).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Library' }).getAttribute('data-parent')).toBe('true')
 
-    // Installed slides behind while the popped-out lesson tab lives in Installed's capsule
-    expect(within(bar).getByTestId('installed-course-tab')).toBeTruthy()
-    expect(within(bar).getByTestId('installed-bubble').getAttribute('data-behind')).toBe('true')
+    fireEvent.click(within(nav).getByRole('link', { name: 'Home' }))
+    expect(nav.querySelector('.sx-tab-item-course')).toBeTruthy()
 
-    // R10: going Home keeps the lesson bubble in Installed until its × is pressed
-    fireEvent.click(within(bar).getByRole('link', { name: 'Home' }))
-    expect(within(bar).getByRole('link', { name: 'Home' }).getAttribute('data-active')).toBe('true')
-    expect(within(bar).getByTestId('installed-course-tab')).toBeTruthy()
-
-    // × closes it where you are: Home stays, the bubble slides shut
-    fireEvent.click(within(bar).getByTestId('installed-course-close'))
-    expect(within(bar).getByTestId('installed-course-tab').getAttribute('data-leaving')).toBe('true')
-    expect(within(bar).getByRole('link', { name: 'Home' }).getAttribute('data-active')).toBe('true')
+    fireEvent.click(within(nav).getByTestId('course-tab-close'))
+    expect(nav.querySelector('.sx-tab-item-course')?.getAttribute('data-leaving')).toBe('true')
+    expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page')
   })
 })

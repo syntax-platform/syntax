@@ -8,22 +8,17 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from 'react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
-import { LessonEngine, type LessonAction, type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
+import { type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
 import { readInstalledExtensions, SITE_COURSES_EVENT } from '../../courses/deviceStore'
 import { logInfo, logWarn } from '../../core/log'
-import { EMPTY_ANSWER, canDrawPage, pageContext, renderPage } from '../../course/pages'
-import { siteCourseKinds } from '../../course/kinds'
+import { EMPTY_ANSWER, canDrawPage, renderPage } from '../../course/pages'
 import type { PageContext } from '../../course/pageTypes'
 import { Button } from '../../ui/action'
 import type { Draft, Mark, MarkKind } from '../contract'
 import {
-  MARK_KINDS,
   MARK_LABEL,
   askLabel,
   changedPageIds,
@@ -38,10 +33,11 @@ import {
   nudgePage,
   pageCaption,
   pageCountLine,
-  wordsKey,
-  wordsLimit,
-  type WordsKey,
 } from './edits'
+import { LiveCard } from './LiveCard'
+import { MarkPanel } from './MarkPanel'
+import { NameControl } from './NameControl'
+import { Stage } from './Stage'
 import './flow.css'
 
 export interface CourseFlowProps {
@@ -78,38 +74,6 @@ function cardWords(page: PageDoc): string {
     return `This page is a "${page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.`
   }
   return pageCaption(page)
-}
-
-const LIVE_WIDTH = 640
-
-/** A page drawn at full lesson width, shrunk to fit its card. Measured, so every browser agrees. */
-function LiveCard({ pageId, children }: { pageId: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState(0.3)
-  useLayoutEffect(() => {
-    const frame = ref.current?.parentElement
-    if (!frame) return
-    const fit = () => {
-      const width = frame.clientWidth
-      if (width > 0) setScale(width / LIVE_WIDTH)
-    }
-    fit()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(fit)
-    watch.observe(frame)
-    return () => watch.disconnect()
-  }, [])
-  return (
-    <div
-      ref={ref}
-      className="sx-flow-card-live"
-      data-testid={`flow-live-${pageId}`}
-      aria-hidden="true"
-      style={{ width: LIVE_WIDTH, transform: `scale(${scale})` }}
-    >
-      {children}
-    </div>
-  )
 }
 
 function firstPageIds(course: CourseDoc | undefined, count: number): Set<string> {
@@ -977,316 +941,3 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     </LayoutGroup>
   )
 }
-
-function NameControl({
-  value,
-  label,
-  className,
-  inputClass,
-  testId,
-  onSave,
-  onRefuse,
-  suppress,
-  onPointerDown,
-  onKeyDown,
-}: {
-  value: string
-  label: string
-  className: string
-  inputClass: string
-  testId: string
-  onSave: (next: string) => void
-  onRefuse?: () => void
-  suppress?: { current: boolean }
-  onPointerDown?: (event: ReactPointerEvent<HTMLButtonElement>) => void
-  onKeyDown?: (event: ReactKeyboardEvent<HTMLButtonElement>) => void
-}) {
-  const [editing, setEditing] = useState(false)
-  const [text, setText] = useState(value)
-  const cancel = useRef(false)
-  useEffect(() => setText(value), [value])
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        className={className}
-        data-testid={testId}
-        aria-label={label}
-        onPointerDown={onPointerDown}
-        onKeyDown={onKeyDown}
-        onClick={() => {
-          if (suppress?.current) {
-            suppress.current = false
-            return
-          }
-          setEditing(true)
-        }}
-      >
-        {value}
-      </button>
-    )
-  }
-  return (
-    <input
-      className={inputClass}
-      data-testid={`${testId}-input`}
-      aria-label={label}
-      value={text}
-      maxLength={80}
-      autoFocus
-      onChange={event => setText(event.target.value)}
-      onBlur={() => {
-        setEditing(false)
-        if (cancel.current) {
-          cancel.current = false
-          setText(value)
-          return
-        }
-        const next = text.trim()
-        if (!next) {
-          setText(value)
-          onRefuse?.()
-          return
-        }
-        if (next !== value) onSave(next)
-      }}
-      onKeyDown={event => {
-        if (event.key === 'Enter') event.currentTarget.blur()
-        if (event.key === 'Escape') {
-          cancel.current = true
-          setText(value)
-          setEditing(false)
-        }
-      }}
-    />
-  )
-}
-
-function MarkPanel({
-  mark,
-  onPick,
-  onClear,
-}: {
-  mark: Mark | undefined
-  onPick: (kind: MarkKind, note?: string) => void
-  onClear: () => void
-}) {
-  const [note, setNote] = useState(mark?.note ?? '')
-  useEffect(() => setNote(mark?.note ?? ''), [mark?.kind, mark?.note])
-  return (
-    <div className="sx-flow-pop" role="dialog" aria-label="Mark this page" data-flow-panel="true" data-testid="flow-mark-panel">
-      {MARK_KINDS.map(kind => (
-        <button
-          key={kind}
-          type="button"
-          data-testid={`flow-mark-kind-${kind}`}
-          aria-pressed={mark?.kind === kind}
-          onClick={() => onPick(kind, note)}
-        >
-          {MARK_LABEL[kind]}
-        </button>
-      ))}
-      <label className="sx-flow-note">
-        A short note, if you want
-        <input
-          data-testid="flow-note"
-          value={note}
-          maxLength={240}
-          onChange={event => setNote(event.target.value)}
-          onBlur={() => {
-            if (mark && (note.trim() || '') !== (mark.note ?? '')) onPick(mark.kind, note)
-          }}
-        />
-      </label>
-      {mark ? (
-        <button type="button" onClick={onClear}>
-          Clear This Mark
-        </button>
-      ) : null}
-    </div>
-  )
-}
-
-function Stage({
-  spot,
-  index,
-  total,
-  mark,
-  fresh,
-  reduce,
-  transition,
-  onBack,
-  onStep,
-  onMark,
-  onClearMark,
-  onWords,
-}: {
-  spot: { lessonId: string; lessonName: string; page: PageDoc }
-  index: number
-  total: number
-  mark: Mark | undefined
-  fresh: boolean
-  reduce: boolean
-  transition: { duration: number } | { type: 'spring'; bounce: number; duration: number }
-  onBack: () => void
-  onStep: (delta: number) => void
-  onMark: (kind: MarkKind, note?: string) => void
-  onClearMark: () => void
-  onWords: (key: WordsKey, value: string) => void
-}) {
-  const page = spot.page
-  const engine = useMemo(() => new LessonEngine([page], siteCourseKinds), [page])
-  const [, redraw] = useState(0)
-  const state = engine.read()
-  const send = (action: LessonAction) => {
-    engine.send(action)
-    redraw(n => n + 1)
-  }
-  const [marking, setMarking] = useState(false)
-  const [words, setWords] = useState<{ key: WordsKey; value: string } | null>(null)
-  const backRef = useRef<HTMLButtonElement>(null)
-  const swipe = useRef<{ x: number; y: number } | null>(null)
-  const label = state.button === 'Check' || state.button === 'Try Again' ? state.button : null
-
-  useEffect(() => {
-    backRef.current?.focus()
-  }, [])
-
-  useEffect(() => {
-    setWords(null)
-    setMarking(false)
-  }, [page.id])
-
-  // The lesson says this in its bottom bar; the opened card says it under the page.
-  const result = state.phase === 'right' ? { tone: 'right', title: 'Right', body: state.why }
-    : state.phase === 'reveal' ? { tone: 'hint', title: state.rightWords, body: state.why }
-    : state.phase === 'hint' ? { tone: 'hint', title: 'Not quite', body: state.note || 'Have another look, then try again.' }
-    : state.note ? { tone: 'hint', title: 'Not counted', body: state.note } : null
-
-  function onPageClick(event: ReactMouseEvent) {
-    const target = event.target as HTMLElement
-    if (target.closest('button, a, input, textarea')) return
-    const node = target.closest('.sx-page-title, .sx-page-text p, .sx-page-prompt, .sx-prompt')
-    if (!node) return
-    const hit: WordsKey = node.matches('.sx-page-title') ? 'title' : node.closest('.sx-page-text') ? 'body' : 'prompt'
-    const key = wordsKey(page, hit)
-    if (!key) return
-    const input = page.input as Record<string, unknown>
-    setWords({ key, value: typeof input[key] === 'string' ? (input[key] as string) : '' })
-  }
-
-  function pressCheck() {
-    if (!label) return
-    send({ type: label === 'Check' ? 'check' : 'try-again' })
-    if (label === 'Check') logInfo('create', 'flow.checked', 'Checked a page.', { pageId: page.id })
-  }
-
-  return (
-    <div className="sx-flow-stage" data-testid="flow-stage" role="presentation">
-      <motion.div
-        className="sx-flow-stage-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label={pageCaption(page)}
-        layoutId={reduce ? undefined : `flow-card-${page.id}`}
-        transition={transition}
-        onPointerDown={event => {
-          const target = event.target as HTMLElement
-          if (target.closest('button, a, input, textarea, .sx-lesson-graph, .sx-keypad, .sx-part, .sx-page-choice')) return
-          swipe.current = { x: event.clientX, y: event.clientY }
-        }}
-        onPointerUp={event => {
-          const start = swipe.current
-          swipe.current = null
-          if (!start) return
-          const dx = event.clientX - start.x
-          const dy = event.clientY - start.y
-          if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)) return
-          onStep(dx < 0 ? 1 : -1)
-        }}
-      >
-        <div className="sx-flow-stage-bar">
-          <Button variant="quiet" data-testid="flow-back" ref={backRef} onClick={onBack}>
-            Back
-          </Button>
-          <p className="sx-flow-count">
-            {spot.lessonName}
-            {total > 0 ? ` · ${index + 1} of ${total}` : ''}
-          </p>
-          {fresh ? <span className="sx-flow-new" style={{ position: 'static' }}>New</span> : null}
-          <Button variant="outline" aria-expanded={marking} onClick={() => setMarking(open => !open)}>
-            {mark ? MARK_LABEL[mark.kind] : 'Mark'}
-          </Button>
-        </div>
-        {marking ? <MarkPanel mark={mark} onPick={onMark} onClear={onClearMark} /> : null}
-        {words ? (
-          <form
-            className="sx-flow-words"
-            data-testid="flow-words"
-            onSubmit={event => {
-              event.preventDefault()
-              onWords(words.key, words.value)
-              setWords(null)
-            }}
-          >
-            <p>Change the words, then save.</p>
-            <textarea
-              aria-label="Words"
-              value={words.value}
-              maxLength={wordsLimit(words.key)}
-              autoFocus
-              onChange={event => setWords({ ...words, value: event.target.value })}
-              onKeyDown={event => {
-                if (event.key === 'Escape') {
-                  event.preventDefault()
-                  setWords(null)
-                }
-              }}
-            />
-            <div className="sx-flow-stage-bar">
-              <Button variant="primary" type="submit" data-testid="flow-words-save">
-                Save
-              </Button>
-              <Button variant="quiet" type="button" onClick={() => setWords(null)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <div className="sx-flow-stage-page" data-testid="flow-stage-page" onClick={onPageClick}>
-            {renderPage(state.page ?? page, pageContext(state, send))}
-          </div>
-        )}
-        {result ? (
-          <div className="sx-flow-result" data-tone={result.tone} role="status" data-testid="flow-result">
-            <p className="sx-flow-result-title">{result.title}</p>
-            {result.body ? (
-              <p data-testid={result.tone === 'right' ? 'page-why' : 'page-hint'}>{result.body}</p>
-            ) : null}
-          </div>
-        ) : null}
-        <div className="sx-flow-stage-foot">
-          <Button variant="outline" data-testid="flow-prev" disabled={index <= 0} onClick={() => onStep(-1)}>
-            Previous
-          </Button>
-          {label ? (
-            <Button
-              variant="primary"
-              data-testid="flow-check"
-              disabled={label === 'Check' && !state.canCheck}
-              onClick={pressCheck}
-            >
-              {label}
-            </Button>
-          ) : (
-            <span />
-          )}
-          <Button variant="outline" data-testid="flow-next" disabled={index < 0 || index >= total - 1} onClick={() => onStep(1)}>
-            Next
-          </Button>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
-

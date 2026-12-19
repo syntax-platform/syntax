@@ -1,0 +1,117 @@
+import { useCallback, useRef, useState } from 'react'
+import { Award, Ellipsis, Info, PenLine, Trash2 } from 'lucide-react'
+import { Part } from '../slots/Part'
+import { CourseCard } from '../ui/card'
+import { MenuItem, MenuPanel } from '../ui/menu'
+import { formatCardAriaLabel, getCourseState } from './libraryModel'
+import type { YourLesson } from './yours'
+
+/** The menu's own width and the page's edge: nearer the left side than this, it opens to the right. */
+const MENU_ROOM = 226
+
+export interface LibraryItemActions {
+  onOpen: (lesson: YourLesson) => void
+  onDetails: (lesson: YourLesson) => void
+  onSeeCard: (lesson: YourLesson) => void
+  onChange: (lesson: YourLesson) => void
+  onRemove: (lesson: YourLesson) => void
+}
+
+function quietLine({ course, madeWithAi }: YourLesson, isOffline: boolean): string {
+  if (isOffline && course.needsConnection) return 'Needs a Connection'
+  if (course.disabled) return 'Turned Off'
+  if (madeWithAi) return 'Made With AI'
+  return course.subject ?? `By ${course.author}`
+}
+
+/** A cover in the Library. Pressing it opens the lesson; everything else is in its one menu. */
+export function LibraryItem({
+  lesson,
+  isOffline,
+  justAdded,
+  actions,
+}: {
+  lesson: YourLesson
+  isOffline: boolean
+  justAdded: boolean
+  actions: LibraryItemActions
+}) {
+  const { course, origin } = lesson
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [place, setPlace] = useState<{ align: 'start' | 'end'; focus: 'first' | 'panel' }>({ align: 'end', focus: 'first' })
+  const dotsRef = useRef<HTMLButtonElement>(null)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const pick = (action: (lesson: YourLesson) => void) => () => {
+    closeMenu()
+    action(lesson)
+  }
+
+  return (
+    <div className="sx-library-item">
+      {/* An extension may draw this card its own way; the menu beside it stays Syntax's. */}
+      <Part id="library.card.cover@1" model={{ course, isOffline, justAdded }}>
+      <CourseCard
+        course={course}
+        href={`#/course/${encodeURIComponent(course.id)}`}
+        meta={quietLine(lesson, isOffline)}
+        ariaLabel={formatCardAriaLabel(course, isOffline)}
+        isOffline={isOffline}
+        justAdded={justAdded}
+        showBadgeSlot
+        showProgressLine={getCourseState(course) === 'in-progress'}
+        testId="library-course-card"
+        data-course-id={course.id}
+        onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          actions.onOpen(lesson)
+        }}
+      />
+      </Part>
+      <div className="sx-library-item-more">
+        <button
+          ref={dotsRef}
+          type="button"
+          className="sx-library-dots"
+          aria-label={`More for ${course.name}`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          data-testid={`lesson-manage-${course.id}`}
+          onClick={event => {
+            const { right } = event.currentTarget.getBoundingClientRect()
+            setPlace({ align: right < MENU_ROOM ? 'start' : 'end', focus: event.detail === 0 ? 'first' : 'panel' })
+            setMenuOpen(!menuOpen)
+          }}
+        >
+          <Ellipsis size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
+        <MenuPanel
+          open={menuOpen}
+          onClose={closeMenu}
+          anchorRef={dotsRef}
+          align={place.align}
+          initialFocus={place.focus}
+          ariaLabel={`More for ${course.name}`}
+          testId={`lesson-menu-${course.id}`}
+        >
+          <MenuItem icon={<Info size={16} strokeWidth={2} />} testId={`lesson-details-${course.id}`} onSelect={pick(actions.onDetails)}>
+            Details
+          </MenuItem>
+          {getCourseState(course) === 'finished' && (
+            <MenuItem icon={<Award size={16} strokeWidth={2} />} testId={`lesson-card-${course.id}`} onSelect={pick(actions.onSeeCard)}>
+              See Your Card
+            </MenuItem>
+          )}
+          {origin === 'you' && (
+            <MenuItem icon={<PenLine size={16} strokeWidth={2} />} testId={`lesson-change-${course.id}`} onSelect={pick(actions.onChange)}>
+              Change in Create
+            </MenuItem>
+          )}
+          <MenuItem icon={<Trash2 size={16} strokeWidth={2} />} danger testId={`lesson-remove-${course.id}`} onSelect={pick(actions.onRemove)}>
+            Remove From Library
+          </MenuItem>
+        </MenuPanel>
+      </div>
+    </div>
+  )
+}

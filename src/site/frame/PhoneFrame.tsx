@@ -5,7 +5,6 @@ import type { SyntaxChannel } from '../core/channel'
 import { HomeTabIcon, LibraryTabIcon } from '../components/FrameIcons'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import type { SiteAccount } from '../account'
-import type { DemoSchool } from '../v3/demoData'
 import { closeOpenLesson, useOpenLesson, type OpenLesson } from './openLesson'
 import { ProfileButtonSema } from './DesktopBar'
 import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
@@ -15,12 +14,13 @@ import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
 import { profileTabOf, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
-import { SettingsTabs } from './SettingsTabs'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreatePhoneBar } from '../create/CreateBar'
+import { AiActivityButton } from '../ai/AiActivityButton'
 import { useTabIntent } from './tabIntent'
 import { SchoolCrest } from '../v3/TeacherAvatar'
-import { getJoinedSchools, useStudentState } from '../v3/studentStore'
+import { tabOfPath, useMainTabs, type MainTabKey } from './mainTabs'
+import { handleTabArrowKeys } from './tabKeys'
 
 export interface PhoneTopBarProps {
   route: RouteState
@@ -55,20 +55,6 @@ export interface PhoneBottomBarProps {
   onTabGo?: (path: string, onReselect?: () => void) => void
 }
 
-function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-nav-tab]'))
-  if (tabs.length < 2) return
-  const index = tabs.indexOf(document.activeElement as HTMLElement)
-  if (index === -1) return
-  event.preventDefault()
-  const nextIndex =
-    event.key === 'ArrowRight'
-      ? (index + 1) % tabs.length
-      : (index - 1 + tabs.length) % tabs.length
-  tabs[nextIndex]?.focus()
-}
-
 export const PhoneTopBar = memo(function PhoneTopBar({
   route,
   settingsOrigin,
@@ -96,7 +82,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     (route.cleanPath === '/' ||
       route.cleanPath === '/welcome' ||
       route.cleanPath === '/library' ||
-      route.cleanPath === '/installed' ||
       Boolean(route.schoolId) ||
       profileTabOf(route.cleanPath) !== null)
 
@@ -141,7 +126,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
             />
             <div
               className="sx-phone-search-slot"
-              data-search-away={route.cleanPath === '/library' || route.cleanPath === '/installed' || undefined}
+              data-search-away={route.cleanPath === '/library' || undefined}
             >
               <SearchField
                 inputRef={searchRef}
@@ -224,6 +209,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
             )}
           </>
         )}
+        <AiActivityButton onNavigate={onNavigate} placement="phone" />
       </header>
 
     </div>
@@ -283,25 +269,10 @@ function PhoneProfileButton({
   )
 }
 
-/** Where the phone bar's pill sits: a tab, the Installed pill, or nothing. */
-type PhoneBarKey = 'home' | 'library' | 'installed' | `school:${string}`
-
-function keyOfPath(path: string | null): PhoneBarKey | null {
-  if (!path) return null
-  const clean = path.split('?')[0] ?? path
-  if (clean === '/' || clean === '/welcome') return 'home'
-  if (clean === '/library') return 'library'
-  if (clean === '/installed' || clean === '/others') return 'installed'
-  const school = /^\/school\/([^/]+)/.exec(clean)
-  if (school) return `school:${decodeURIComponent(school[1]!)}`
-  return null
-}
-
 /**
- * The phone's bottom bar (AGREED.md R2): it never scrolls. Home and the school tab with its full
- * name, then Installed as its own pill after a gap. Profile lives in the top bar. With two or more
- * schools each school tab shows its crest and the short name the school set, never a cut name.
- * It slides away inside the lesson player and while the keyboard is up.
+ * The phone's bottom bar: the same tabs as the desktop bar, in equal columns, so it never scrolls and never
+ * pushes a tab off the screen. Profile lives in the top bar. It slides away inside the lesson player and
+ * while the keyboard is up.
  */
 export const PhoneBottomBar = memo(function PhoneBottomBar({
   route,
@@ -315,11 +286,9 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
-  const student = useStudentState()
+  const tabs = useMainTabs(route)
   const openLesson = useOpenLesson()
   const reducedMotion = useReducedMotion() ?? false
-  const joinedSchools = getJoinedSchools(student)
-  const isSchoolMode = student.mode === 'school' && joinedSchools.length > 0
   const rowRef = useRef<HTMLDivElement>(null)
 
   // Enable the pill's CSS transform transition only after the first paint so
@@ -334,39 +303,17 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  const tabs: Array<{ key: PhoneBarKey; label: string; path: string; school?: DemoSchool }> = isSchoolMode
-    ? [
-        { key: 'home', label: 'Home', path: '/' },
-        ...joinedSchools.map(school => ({
-          key: `school:${school.id}` as PhoneBarKey,
-          label: joinedSchools.length > 1 ? school.shortName ?? school.name : school.name,
-          path: `/school/${encodeURIComponent(school.id)}`,
-          school,
-        })),
-      ]
-    : [
-        { key: 'home', label: 'Home', path: '/' },
-        { key: 'library', label: 'Library', path: '/library' },
-      ]
-
   const inSettingsArea = route.area === 'settings'
   const inCreate = route.area === 'create'
   const onBubbleLesson = Boolean(openLesson && route.courseId === openLesson.courseId && (route.area === 'course' || route.area === 'lesson'))
-  const bubbleParent: PhoneBarKey | null = openLesson
-    ? isSchoolMode
-      ? (openLesson.parent === 'library' ? 'installed' : openLesson.parent)
-      : 'library'
-    : null
-  const routeKey: PhoneBarKey | null = route.isNotHere
+  const bubbleParent = openLesson?.parent ?? null
+  const routeKey: MainTabKey | null = route.isNotHere
     ? null
     : onBubbleLesson
       ? bubbleParent
-      : inSettingsArea
-        ? keyOfPath(settingsOrigin.path)
-        : keyOfPath(route.cleanPath) ?? (route.schoolId ? `school:${route.schoolId}` : null)
-  const activeKey: PhoneBarKey | null = inCreate ? null : keyOfPath(pendingPath) ?? routeKey
+      : tabOfPath(inSettingsArea ? settingsOrigin.path : route.cleanPath)
+  const activeKey: MainTabKey | null = inCreate ? null : tabOfPath(pendingPath) ?? routeKey
   const activeIndex = tabs.findIndex(tab => tab.key === activeKey)
-  const isInstalledActive = isSchoolMode && activeKey === 'installed'
 
   const dockSwap = reducedMotion
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.12 } }
@@ -386,13 +333,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
         className="sx-part-token-scope"
       >
         <AnimatePresence initial={false} mode="popLayout">
-        {inSettingsArea ? (
-          // Settings swaps the tab bar for its own sections (EXPERIENCE.md 9.1); Back swaps them back.
-          <m.div key="settings" className="sx-phone-settings-dock" data-testid="phone-settings-dock" {...dockSwap}>
-            <SettingsTabs active={route.settingsTab} onNavigate={onNavigate} />
-          </m.div>
-        ) : (
-        <m.div key="main" ref={rowRef} className={`sx-phone-bottom-row${isSchoolMode ? ' has-others' : ''}`} {...dockSwap}>
+        <m.div key="main" ref={rowRef} className="sx-phone-bottom-row" {...dockSwap}>
           <nav
             className="sx-phone-bottom-bar"
             aria-label="Main"
@@ -416,11 +357,10 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                 <a
                   key={tab.key}
                   href={`#${tab.path}`}
-                  data-nav-tab={tab.key === 'home' || tab.key === 'library' ? tab.key : 'library'}
+                  data-nav-tab={tab.key}
                   data-bar-key={tab.key}
                   data-active={active || undefined}
                   aria-current={active && !inSettingsArea && !onBubbleLesson ? 'page' : undefined}
-                  aria-label={tab.school && tab.label !== tab.school.name ? tab.school.name : undefined}
                   className="sx-phone-tab"
                   onClick={event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -432,30 +372,12 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                     <span className="sx-phone-tab-icon" aria-hidden="true">
                       {tab.school ? <SchoolCrest school={tab.school} size={20} /> : <Icon filled={active} />}
                     </span>
-                    <span className="sx-phone-tab-label" data-full={tab.school ? 'true' : undefined}>{tab.label}</span>
+                    <span className="sx-phone-tab-label">{tab.label}</span>
                   </span>
                 </a>
               )
             })}
           </nav>
-
-          {isSchoolMode && (
-            <a
-              href="#/installed"
-              className="sx-phone-others-bubble"
-              data-testid="phone-installed-bubble"
-              data-bar-key="installed"
-              data-active={isInstalledActive ? 'true' : undefined}
-              aria-current={isInstalledActive && !onBubbleLesson ? 'page' : undefined}
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                go('/installed', onTabScrollTop)
-              }}
-            >
-              Installed
-            </a>
-          )}
 
           <PhoneLessonBubble
             rowRef={rowRef}
@@ -473,7 +395,6 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
             }}
           />
         </m.div>
-        )}
         </AnimatePresence>
       </Part>
     </div>

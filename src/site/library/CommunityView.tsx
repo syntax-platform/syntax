@@ -1,285 +1,176 @@
-import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowUpRight, Check, Plus, Upload } from 'lucide-react'
-import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
+import { useState } from 'react'
+import { BadgeCheck, Check } from 'lucide-react'
+import { CourseCover } from '../components/CourseCover'
 import type { SiteCourse } from '../courses'
-import { useColorMode } from '../core/theme/colorMode'
-import { logInfo } from '../core/log'
-import { Key } from '../ui/key'
-import { DEMO_BUNDLES, bundleStandingLabel, getDemoTeacher } from '../v3/demoData'
+import { logInfo, logWarn } from '../core/log'
+import { CourseCard } from '../ui/card'
+import { CoverGrid, Row, RowList, Section } from '../ui/page'
 import { installOfficialCourseById } from '../v3/installCourse'
-import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
-import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
-import type { SyntaxHue } from '../v3/pixelCards/palette'
-import { TeacherAvatar } from '../v3/TeacherAvatar'
-import { BundleGlyph } from '../v3/V3Icons'
+import { addBundle, missingFrom, type Bundle } from './bundles'
+import { bundleCover, BundleSheet } from './BundleSheet'
+import { bundleMaker, type arrangeCommunity, type CommunityLesson } from './community'
+import { LessonSheet } from './LessonSheet'
 
-/** Where the community site will open (EXPERIENCE.md section 10). Empty until the site has its address. */
-export const COMMUNITY_SITE_URL = ''
-
-const SUBJECT_ORDER = ['Math', 'Science', 'Computing', 'Data']
-
-export interface CommunityViewProps {
-  allKnown: readonly SiteCourse[]
-  installedIds: ReadonlySet<string>
-  onOpenLesson: (courseId: string) => void
-  onAddFromFile: () => void
-  onNotice?: (message: string) => void
+function Official() {
+  return <BadgeCheck className="sx-community-official" size={15} strokeWidth={2.2} role="img" aria-label="Official" />
 }
 
-/**
- * Calm Community Page ("All Lessons"):
- * Straight into Featured Bundles (with real pixel-art thumbnails) and Official
- * Lessons filterable by subject. Already-installed lessons clearly say "Installed".
- */
+/** Things to add, as Modrinth's discover lists them: picture, name by maker, what it is about, and its facts. */
+function LessonRows({ lessons, inLibrary, onOpen }: { lessons: readonly CommunityLesson[]; inLibrary: ReadonlySet<string>; onOpen: (lesson: CommunityLesson) => void }) {
+  return (
+    <RowList className="sx-community-rows">
+      {lessons.map(lesson => {
+        const { course, site } = lesson
+        const added = inLibrary.has(course.id)
+        return (
+          <Row
+            key={course.id}
+            testId={`community-lesson-${course.id}`}
+            icon={
+              <span className="sx-community-thumb">
+                <CourseCover course={course} showBadgeSlot={false} showProgressLine={false} />
+              </span>
+            }
+            title={
+              <>
+                {course.name} <span className="sx-community-by">by {course.author}</span>
+                {course.author === 'Syntax' && <Official />}
+              </>
+            }
+            meta={site.quietLine}
+            end={
+              <>
+                <span className="sx-community-facts">
+                  {[course.subject, `${course.totalLessons} ${course.totalLessons === 1 ? 'Lesson' : 'Lessons'}`].filter(Boolean).join(' · ')}
+                </span>
+                {added && <span className="sx-community-added"><Check size={15} strokeWidth={2.4} aria-hidden="true" />Added</span>}
+              </>
+            }
+            onPress={() => onOpen(lesson)}
+          />
+        )
+      })}
+    </RowList>
+  )
+}
+
 export function CommunityView({
-  allKnown,
-  installedIds,
-  onOpenLesson,
-  onAddFromFile,
+  arranged,
+  lessons,
+  siteById,
+  isOffline,
+  onStart,
+  onSeeBundle,
   onNotice,
-}: CommunityViewProps) {
-  const { resolved } = useColorMode()
-  const dark = resolved === 'dark'
-  const [subjectFilter, setSubjectFilter] = useState<string>('all')
+}: {
+  arranged: ReturnType<typeof arrangeCommunity>
+  lessons: readonly CommunityLesson[]
+  /** The lessons in the Library, with the learner's place in each. */
+  siteById: ReadonlyMap<string, SiteCourse>
+  isOffline: boolean
+  onStart: (course: SiteCourse, lessonId?: string) => void
+  onSeeBundle: (bundle: Bundle) => void
+  onNotice?: (message: string) => void
+}) {
+  const inLibrary = new Set(siteById.keys())
+  // What is looked at stays set while its sheet closes, so the sheet never empties on the way out.
+  const [lesson, setLesson] = useState<SiteCourse | null>(null)
+  const [bundle, setBundle] = useState<Bundle | null>(null)
+  const [open, setOpen] = useState<'lesson' | 'bundle' | null>(null)
 
-  const allKnownById = useMemo(() => new Map(allKnown.map(c => [c.id, c])), [allKnown])
-
-  const subjects = useMemo(() => {
-    const found = new Set<string>()
-    for (const c of allKnown) {
-      if (c.subject?.trim()) found.add(c.subject.trim())
-    }
-    return [...found].sort((a, b) => {
-      const ia = SUBJECT_ORDER.indexOf(a)
-      const ib = SUBJECT_ORDER.indexOf(b)
-      return (ia >= 0 ? ia : 99) - (ib >= 0 ? ib : 99) || a.localeCompare(b)
-    })
-  }, [allKnown])
-
-  const filteredLessons = useMemo(() => {
-    if (subjectFilter === 'all') return allKnown
-    return allKnown.filter(c => c.subject?.trim() === subjectFilter)
-  }, [allKnown, subjectFilter])
-
-  const allOfficialInstalled = allKnown.length > 0 && allKnown.every(c => installedIds.has(c.id))
-
-  const handleInstallLesson = (course: SiteCourse) => {
-    if (installedIds.has(course.id)) {
-      onOpenLesson(course.id)
-      return
-    }
-    if (installOfficialCourseById(course.id)) {
-      logInfo('library', 'library.community_lesson_added', `Added "${course.name}" to Installed.`, {
-        courseId: course.id,
-      })
-      onNotice?.(`Added ${course.name} to Installed`)
-    } else {
-      onOpenLesson(course.id)
-    }
+  const couldNotAdd = (name: string, id: string) => {
+    logWarn('library', 'library.community_add_failed', `Could not add ${name}.`, { id })
+    onNotice?.(`${name} could not be added. This device may be full.`)
   }
 
-  const handleInstallBundle = (bundle: (typeof DEMO_BUNDLES)[number]) => {
-    let added = 0
-    for (const id of bundle.courseIds) {
-      if (!installedIds.has(id) && installOfficialCourseById(id)) {
-        added += 1
-      }
-    }
-    if (added > 0) {
-      onNotice?.(`Added ${added} ${added === 1 ? 'lesson' : 'lessons'} from ${bundle.name}`)
-    } else {
-      onNotice?.(`Every lesson in ${bundle.name} is already installed`)
-    }
+  const addLesson = (course: SiteCourse) => {
+    if (!installOfficialCourseById(course.id)) return couldNotAdd(course.name, course.id)
+    logInfo('library', 'library.community_lesson_added', `Added "${course.name}" to the Library.`, { courseId: course.id })
+    onNotice?.(`${course.name} added to your Library`)
+  }
+
+  const addWhole = (next: Bundle) => {
+    const adding = missingFrom(next, inLibrary).length
+    const failed = addBundle(next, inLibrary)
+    if (failed > 0) couldNotAdd(failed === 1 ? '1 lesson' : `${failed} lessons`, next.id)
+    logInfo('library', 'library.community_bundle_added', `Added ${adding - failed} lessons from "${next.name}".`, { bundleId: next.id })
+    if (adding - failed > 0) onNotice?.(`${adding - failed} lessons from ${next.name} added`)
+  }
+
+  const openLesson = ({ site }: CommunityLesson) => {
+    setLesson(site)
+    setOpen('lesson')
   }
 
   return (
-    <div className="sx-comm-page" data-testid="library-community">
-      {/* Featured Bundles + quiet community actions aligned right, no filler top copy */}
-      <section className="sx-comm-section" aria-label="Featured Bundles">
-        <div className="sx-comm-section-head">
-          <h2 className="sx-comm-section-title">Featured Bundles</h2>
-          <div className="sx-comm-header-actions">
-            <Key
-              size="small"
-              width="words"
-              data-testid="library-open-community"
-              onClick={() => {
-                if (COMMUNITY_SITE_URL) {
-                  window.open(COMMUNITY_SITE_URL, '_blank', 'noopener')
-                  return
+    <>
+      {arranged.bundles.length > 0 && (
+        <Section title="Bundles" testId="library-community-bundles">
+          <CoverGrid>
+            {arranged.bundles.map(item => (
+              <CourseCard
+                key={item.id}
+                course={{ ...bundleCover(item), name: item.name }}
+                showProgressLine={false}
+                meta={
+                  <span className="sx-library-made-by">
+                    <span>by {bundleMaker(item)} · {item.courseIds.length} Lessons</span>
+                    {item.standing === 'official' && <Official />}
+                  </span>
                 }
-                logInfo('library', 'library.community_not_ready', 'The community site has no address yet.')
-                onNotice?.('The community site opens soon. Add any lesson below for now.')
-              }}
-            >
-              <span>Open the Community Site</span>
-              <ArrowUpRight size={15} strokeWidth={2.3} aria-hidden="true" />
-            </Key>
-            <Key size="small" width="words" tone="quiet" data-testid="library-add-course" onClick={onAddFromFile}>
-              <Upload size={15} strokeWidth={2.2} aria-hidden="true" />
-              <span>Add a Lesson</span>
-            </Key>
-          </div>
-        </div>
+                testId={`community-bundle-${item.id}`}
+                onClick={() => {
+                  setBundle(item)
+                  setOpen('bundle')
+                }}
+              />
+            ))}
+          </CoverGrid>
+        </Section>
+      )}
 
-        <div className="sx-comm-bundle-grid">
-          {DEMO_BUNDLES.map(bundle => {
-            const maker = getDemoTeacher(bundle.makerId)
-            const pair = COURSE_HUE_LINE_COLORS[bundle.colour]
-            const allIn = bundle.courseIds.every(id => installedIds.has(id))
-            const previewCourses = bundle.courseIds
-              .map(id => allKnownById.get(id))
-              .filter((c): c is SiteCourse => Boolean(c))
-              .slice(0, 3)
+      {arranged.newToYou.length > 0 && (
+        <Section title="New to You" testId="library-community-lessons">
+          <LessonRows lessons={arranged.newToYou} inLibrary={inLibrary} onOpen={openLesson} />
+        </Section>
+      )}
 
-            return (
-              <article
-                key={bundle.id}
-                className="sx-comm-bundle-card"
-                data-testid={`community-bundle-${bundle.id}`}
-                style={{ '--bnd-l': pair.light, '--bnd-d': pair.dark } as CSSProperties}
-              >
-                <div className="sx-comm-bundle-top">
-                  <div className="sx-comm-bundle-thumbs" aria-hidden="true">
-                    {previewCourses.map(course => (
-                      <span key={course.id} className="sx-comm-bundle-thumb">
-                        <PixelSceneCanvas
-                          scene={sceneIdForCourse(course.id)}
-                          hue={course.cover.hue as SyntaxHue}
-                          dark={dark}
-                          staticOnly={true}
-                          className="sx-course-tile-canvas"
-                        />
-                      </span>
-                    ))}
-                  </div>
-                  <span className="sx-comm-bundle-maker">
-                    <TeacherAvatar avatar={maker.avatar} name={maker.name} size={24} />
-                    <span>
-                      {maker.name} · {bundleStandingLabel(bundle.standing)}
-                    </span>
-                  </span>
-                </div>
+      {arranged.alreadyHere.length > 0 && (
+        <Section title="In Your Library" testId="library-community-added">
+          <LessonRows lessons={arranged.alreadyHere} inLibrary={inLibrary} onOpen={openLesson} />
+        </Section>
+      )}
 
-                <div className="sx-comm-bundle-copy">
-                  <h3 className="sx-comm-bundle-name">{bundle.name}</h3>
-                  <p className="sx-comm-bundle-desc">{bundle.description}</p>
-                </div>
+      <p className="sx-library-note" data-testid="library-community-note">
+        {isOffline
+          ? 'You are offline. These come with Syntax, so you can still add them.'
+          : 'The bundles are samples for now. Lessons made by other people arrive when the community opens.'}
+      </p>
 
-                <div className="sx-comm-bundle-foot">
-                  <span className="sx-comm-bundle-count">
-                    <BundleGlyph size={14} />
-                    <span>{bundle.courseIds.length} Lessons</span>
-                  </span>
-                  <Key
-                    size="small"
-                    width="words"
-                    tone={allIn ? 'quiet' : 'ink'}
-                    onClick={() => handleInstallBundle(bundle)}
-                  >
-                    {allIn ? (
-                      <>
-                        <Check size={14} strokeWidth={2.6} aria-hidden="true" />
-                        <span>Installed</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus size={14} strokeWidth={2.6} aria-hidden="true" />
-                        <span>Add Bundle</span>
-                      </>
-                    )}
-                  </Key>
-                </div>
-              </article>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* Official Lessons filterable by subject */}
-      <section className="sx-comm-section" aria-label="All Lessons">
-        <div className="sx-comm-section-head sx-comm-browse-head">
-          <div className="sx-comm-title-group">
-            <h2 className="sx-comm-section-title">Official Lessons</h2>
-            {allOfficialInstalled && (
-              <span className="sx-comm-all-installed" data-testid="community-all-installed">
-                <Check size={13} strokeWidth={2.8} aria-hidden="true" />
-                <span>Installed</span>
-              </span>
-            )}
-          </div>
-          {subjects.length > 1 && (
-            <div className="sx-comm-subject-bar" role="group" aria-label="Filter Community Lessons by Subject">
-              <button
-                type="button"
-                className="sx-key-choice"
-                data-size="compact"
-                aria-pressed={subjectFilter === 'all'}
-                onClick={() => setSubjectFilter('all')}
-              >
-                All
-              </button>
-              {subjects.map(subj => (
-                <button
-                  key={subj}
-                  type="button"
-                  className="sx-key-choice"
-                  data-size="compact"
-                  aria-pressed={subjectFilter === subj}
-                  onClick={() => setSubjectFilter(subj)}
-                >
-                  {subj}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="sx-comm-lesson-grid">
-          {filteredLessons.map(course => {
-            const isAdded = installedIds.has(course.id)
-            return (
-              <article key={course.id} className="sx-comm-lesson-card" data-testid={`community-lesson-${course.id}`}>
-                <div className="sx-comm-lesson-art" aria-hidden="true">
-                  <PixelSceneCanvas
-                    scene={sceneIdForCourse(course.id)}
-                    hue={course.cover.hue as SyntaxHue}
-                    dark={dark}
-                    staticOnly={true}
-                    className="sx-course-tile-canvas"
-                  />
-                </div>
-                <div className="sx-comm-lesson-copy">
-                  <h3 className="sx-comm-lesson-name">{course.name}</h3>
-                  <span className="sx-comm-lesson-meta">
-                    {course.subject ?? 'General'} · {course.lessons.length} Steps
-                  </span>
-                </div>
-                <div className="sx-comm-lesson-actions">
-                  <Key
-                    size="small"
-                    width="words"
-                    tone={isAdded ? 'quiet' : 'ink'}
-                    onClick={() => handleInstallLesson(course)}
-                  >
-                    {isAdded ? (
-                      <>
-                        <Check size={14} strokeWidth={2.6} aria-hidden="true" />
-                        <span>Installed</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-                        <span>Add</span>
-                      </>
-                    )}
-                  </Key>
-                </div>
-              </article>
-            )
-          })}
-        </div>
-      </section>
-    </div>
+      {lesson && (
+        <LessonSheet
+          course={siteById.get(lesson.id) ?? lesson}
+          open={open === 'lesson'}
+          inLibrary={inLibrary.has(lesson.id)}
+          onClose={() => setOpen(null)}
+          onAdd={addLesson}
+          onStart={onStart}
+        />
+      )}
+      {bundle && (
+        <BundleSheet
+          bundle={bundle}
+          open={open === 'bundle'}
+          inLibrary={inLibrary}
+          nameOf={id => lessons.find(item => item.course.id === id)?.course.name ?? 'Lesson'}
+          onClose={() => setOpen(null)}
+          onAdd={addWhole}
+          onSee={next => {
+            setOpen(null)
+            onSeeBundle(next)
+          }}
+        />
+      )}
+    </>
   )
 }

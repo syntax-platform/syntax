@@ -169,7 +169,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(phoneRings).toBeLessThanOrEqual(480)
     expect(within(screen.getByTestId('profile-tabs')).getAllByRole('button').map(el => el.textContent)).toEqual([
       'Overview',
-      'Classes',
+      'School',
       'Statistics',
     ])
   }, 15000)

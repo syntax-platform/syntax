@@ -30,6 +30,16 @@ interface LazyUiState {
   load: Promise<ClerkUIConstructor> | null
 }
 
+const failureListeners = new Set<() => void>()
+
+/** Tells the sign-in screen at once when Clerk's form cannot load, instead of letting it wait. */
+export function onClerkUiFailed(listener: () => void): () => void {
+  failureListeners.add(listener)
+  return () => {
+    failureListeners.delete(listener)
+  }
+}
+
 const state: LazyUiState = { publishableKey: '', load: null }
 
 function loadRealClerkUi(reason: 'calm' | 'needed'): Promise<ClerkUIConstructor> {
@@ -53,6 +63,7 @@ function loadRealClerkUi(reason: 'calm' | 'needed'): Promise<ClerkUIConstructor>
         reason,
         error: err instanceof Error ? err.message : String(err),
       })
+      if (reason === 'needed') for (const listener of [...failureListeners]) listener()
       throw err
     })
   return state.load
@@ -95,10 +106,14 @@ class LazyClerkUi implements ClerkUIInstance {
     } as ComponentControls
     for (const name of FORWARDED) {
       ;(facade as unknown as Record<string, (...a: unknown[]) => void>)[name] = (...a: unknown[]) => {
-        void this.mountReal().then(controls => {
-          const fn = controls[name] as ((...b: unknown[]) => void) | undefined
-          fn?.apply(controls, a)
-        })
+        this.mountReal().then(
+          controls => {
+            const fn = controls[name] as ((...b: unknown[]) => void) | undefined
+            fn?.apply(controls, a)
+          },
+          // Already logged, and the sign-in screen has been told.
+          () => {},
+        )
       }
     }
     this.facade = facade

@@ -158,7 +158,7 @@ describe('States (inside the Agentation toolbar)', () => {
     expect(screen.queryByTestId('home-first-step')).toBeNull()
 
     await switchAndOpen('with-my-school')
-    expect(await screen.findByTestId('page-school')).toBeTruthy()
+    expect(await screen.findByTestId('page-class')).toBeTruthy()
     expect(getStudentState().mode).toBe('school')
 
     await switchAndOpen('on-my-own')

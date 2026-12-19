@@ -275,14 +275,15 @@ describe('F1 item 9: Course press logs one structured entry through the logging 
 })
 
 describe('F1 items 1, 2, 5, and 10: Welcome tab, pixel Sema, progress bar, and remake page', () => {
-  it('renders the Welcome back tab with pixel Sema and progress bars without rings', () => {
+  it('greets with pixel Sema beside the words, and shows progress as steps, not rings', () => {
     const loc = memoryLocation({ path: '/', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
-    const welcomeTab = screen.getByTestId('home-greeting')
-    expect(welcomeTab.className).toContain('sx-home-welcome-tab')
-    expect(welcomeTab.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-    expect(welcomeTab.querySelectorAll('canvas').length).toBe(3)
+    const greeting = screen.getByTestId('home-greeting')
+    expect(greeting.closest('h1')).toBeTruthy()
+    expect(greeting.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
+    expect(greeting.querySelectorAll('canvas').length).toBe(3)
     expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
+    expect(screen.queryByTestId('progress-donut')).toBeNull()
   })
 })

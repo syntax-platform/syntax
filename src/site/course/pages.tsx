@@ -2,6 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'rea
 import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Rich } from '../lesson/parts/core/Rich'
+import { AnswerTile, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
@@ -36,9 +37,7 @@ function Paragraphs({ text }: { text: string }) {
   return <>{text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index}><Rich text={line} /></p>)}</>
 }
 
-type ChoiceLook = 'picked' | 'again' | 'tried' | 'right' | 'shown' | 'quiet'
-
-function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageContext): ChoiceLook | undefined {
+function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageContext): TileLook | undefined {
   const { evaluation, value } = answer
   if (id === input.answer && evaluation === 'correct') return 'right'
   if (id === input.answer && evaluation === 'revealed') return 'shown'
@@ -46,14 +45,6 @@ function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageCo
   if (tried?.includes(id)) return 'tried'
   if (evaluation === 'correct' || evaluation === 'revealed') return 'quiet'
   return id === value ? 'picked' : undefined
-}
-
-/** Said after the answer, so colour and sign are never the only way to know. */
-const SAID: Partial<Record<ChoiceLook, string>> = {
-  again: ', not this one',
-  tried: ', already tried',
-  right: ', right answer',
-  shown: ', right answer',
 }
 
 function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; before: readonly PageContent[]; context: PageContext }) {
@@ -97,32 +88,23 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (
-            <button
+            <AnswerTile
               key={choice.id}
-              type="button"
               role="radio"
-              aria-checked={look === 'picked' || look === 'again' || look === 'right'}
-              aria-disabled={closed[index] || undefined}
+              look={look}
+              checked={look === 'picked' || look === 'again' || look === 'right'}
+              closed={closed[index]}
               tabIndex={index === stop ? 0 : -1}
-              className="sx-page-choice sx-key-tile"
-              data-look={look}
-              data-testid={`page-choice-${choice.id}`}
-              onClick={() => pick(index)}
+              testId={`page-choice-${choice.id}`}
+              onPress={() => pick(index)}
             >
               <Rich text={choice.label} />
-              {look && SAID[look] ? <span className="sx-page-said">{SAID[look]}</span> : null}
-              {look === 'right' || look === 'shown' ? <Sign d="M3 8.5l3.2 3.2L13 5" /> : null}
-              {look === 'again' || look === 'tried' ? <Sign d="M4 4l8 8M12 4l-8 8" /> : null}
-            </button>
+            </AnswerTile>
           )
         })}
       </div>
     </div>
   )
-}
-
-function Sign({ d }: { d: string }) {
-  return <span className="sx-key-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><path d={d} pathLength={1} /></svg></span>
 }
 
 export const sitePageViews = new ViewRegistry<PageRender>()

@@ -1,0 +1,70 @@
+/* A lesson or a bundle, looked at before it is added. */
+
+.sx-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-4);
+}
+
+.sx-detail-cover {
+  flex: none;
+  width: 124px;
+}
+
+.sx-detail-words {
+  min-width: 0;
+}
+
+.sx-detail-maker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 var(--sx-space-1);
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-detail-maker > svg {
+  flex: none;
+  color: var(--sx-accent);
+}
+
+.sx-detail-about {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink);
+}
+
+.sx-detail-inside .sx-row {
+  min-height: 48px;
+}
+
+.sx-detail-inside .sx-row-title {
+  font-weight: 500;
+  white-space: normal;
+}
+
+.sx-detail-inside .sx-row-end {
+  color: var(--sx-right-line);
+}
+
+.sx-detail-number {
+  min-width: 20px;
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-detail-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  min-height: 44px;
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-detail-ask > span:first-child {
+  flex: 1;
+}

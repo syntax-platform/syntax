@@ -1408,3 +1408,15 @@ The finish plan asks for one palette (step 4.6). The lesson parts kept their own
 Decided, in the owner's place while the owner was asleep: ink, muted and subtle ink, the hairline, the accent and the colour on it, the focus ring and the right-answer green now read the site's tokens through `var()`, so they can no longer drift. The see-through steps stay, so a part works on any surface. The wrong-answer red stays the lesson's own: the site's "try again" is amber and the lesson frame already uses it, so whether a wrong row turns red or amber is the owner's to judge, and nothing about it changed here. N84 is taken by the classes design in draft #424.
 
 Rejected: moving the site to the lesson's blue. The site's blue is on every other screen and on the lesson's own Check button already.
+
+## N86. One page shape, one list of tabs, and Installed is part of the Library (owner, 2026-12-18)
+
+The owner found the screens "extremely disappointing": each set its own widths, everything was the same raised card, and the stream layout with content on the side had been lost. Blueprint: [blueprints/page-layout.md](blueprints/page-layout.md).
+
+1. Every screen of the website uses `Page` from `src/site/ui/page`: a title, a wide main column and one quiet side column. No screen sets its own widths.
+2. One raised key per screen. Lists, filters, settings and posts are flat.
+3. The desktop and phone bars draw one list of tabs from `frame/mainTabs.ts`: Home, each school by its letters (SA, SA/Math inside a class), Library.
+4. Installed is the Library. Its old addresses open `/library`.
+5. Settings no longer replaces the site's tabs; it has its own section list down the side.
+
+Rejected: a side menu down the whole site (empty with two or three places, and it takes width from lessons); keeping Installed as a second capsule (two names for one page).

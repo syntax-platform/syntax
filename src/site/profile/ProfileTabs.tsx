@@ -4,7 +4,7 @@ import { CapsuleControl } from '../components/capsule/CapsuleControl'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
 import './profileTabs.css'
 
-const LABEL: Record<ProfileTab, string> = { overview: 'Overview', classes: 'Classes', statistics: 'Statistics', account: 'Account' }
+const LABEL: Record<ProfileTab, string> = { overview: 'Overview', classes: 'School', statistics: 'Statistics', account: 'Account' }
 /** The tabs on the switch. Account opens as a window over Overview. */
 const SWITCH_TABS = PROFILE_TABS.filter(t => t !== 'account')
 

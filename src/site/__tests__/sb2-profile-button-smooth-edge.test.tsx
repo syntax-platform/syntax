@@ -95,7 +95,6 @@ describe('SB2 profile button Sema', () => {
     render(
       <DesktopBar
         route={parseSiteRoute('/')}
-        settingsOrigin={DEFAULT_SETTINGS_ORIGIN}
         searchRef={createRef<HTMLInputElement>() as RefObject<HTMLInputElement | null>}
         searchValue=""
         onSearchChange={vi.fn()}

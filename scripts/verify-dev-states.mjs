@@ -64,7 +64,7 @@ const STATES = {
   'new-account-empty': visible('[data-testid="page-home"]', '[data-testid="home-first-step"]'),
   'first-visit-home': visible('[data-testid="page-home"]', '[data-testid="home-your-classes"]'),
   'home-with-lessons': homeWithLessons,
-  'with-my-school': visible('[data-testid="page-school"]'),
+  'with-my-school': visible('[data-testid="page-class"]'),
   'installed-lessons': visible('[data-testid="page-library"][data-place="installed"]', '[data-testid="library-installed-list"]'),
   'installed-empty': visible('[data-testid="page-library"][data-place="installed"]', '[data-testid="library-empty"]'),
   'on-my-own': visible('[data-testid="page-library"][data-place="library"]'),

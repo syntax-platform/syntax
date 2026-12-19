@@ -40,7 +40,9 @@ import {
 import { isDemoActive, leaveDemo } from '../../account/accountState'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
+import { WELCOME_TAB_EVENT } from '../dev/devStateFlags'
 import { logInfo, logWarn } from '../log'
+import { readFormAddress } from '../../welcome/returnPath'
 import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer } from '../../welcome/ageAnswer'
 import './clerkAppearance.css'
 
@@ -182,13 +184,13 @@ function hasPendingClerkHandshake(): boolean {
   return q.includes('__clerk_') || window.location.hash.includes('__clerk_')
 }
 
-/** Where Clerk sends the person after signing in or up: this page, without its hash route. */
 /**
  * How Clerk moves within this page: its form's steps, "done" after a sign-in or sign-up, and the
  * address after signing out. The address changes in place and Clerk carries on at once. Left to
  * itself, Clerk sets the address and waits for the page to unload before it switches the session
  * on, and an address that differs only after "#" never unloads: the sign-up stopped after its
- * code (2026-12-13). Another site (Google, Apple) is still a real page change.
+ * code (2026-12-13). "The sign-in page" and "the sign-up page" are the two forms of the sign-in
+ * screen, so those addresses open a form (returnPath.ts). Another site (Google, Apple) is still a real page change.
  */
 export function clerkRouter(replace: boolean) {
   return (to: string): void => {
@@ -196,6 +198,11 @@ export function clerkRouter(replace: boolean) {
     if (url.origin !== window.location.origin) {
       window.location.assign(url.href)
       return
+    }
+    const named = readFormAddress(url.hash)
+    if (named) {
+      window.dispatchEvent(new CustomEvent(WELCOME_TAB_EVENT, { detail: named.form }))
+      url.hash = named.hash
     }
     const before = window.location.href
     const next = `${url.pathname}${url.search}${url.hash}`
@@ -212,6 +219,7 @@ export function clerkRouter(replace: boolean) {
 const clerkRouterPush = clerkRouter(false)
 const clerkRouterReplace = clerkRouter(true)
 
+/** Where Clerk sends the person after signing in or up: this page, without its hash route. */
 export function resolveBaseRedirectUrl(): string {
   const basePath = import.meta.env.BASE_URL || '/'
   if (typeof window === 'undefined') return basePath
@@ -576,6 +584,9 @@ export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxA
   return (
     <ClerkProvider
       publishableKey={publishableKey}
+      // Without these two, a step Clerk cannot go on from opens its hosted page on another site.
+      signInUrl={`${redirectUrl}#/sign-in`}
+      signUpUrl={`${redirectUrl}#/sign-up`}
       signInFallbackRedirectUrl={redirectUrl}
       signUpFallbackRedirectUrl={redirectUrl}
       afterSignOutUrl={redirectUrl}

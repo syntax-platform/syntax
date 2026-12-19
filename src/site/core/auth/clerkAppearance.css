@@ -162,9 +162,10 @@
 }
 
 .sx-ck-input {
-  min-height: 44px;
+  min-height: 48px;
   padding-inline: 14px;
-  border: 1px solid var(--sx-control-border);
+  /* A field must read as a field on its own, with no box around the form. */
+  border: 1px solid var(--sx-border-strong);
   border-radius: var(--sx-radius-md);
   background: var(--sx-bg);
   box-shadow: none;
@@ -193,29 +194,6 @@
 
 .sx-ck-input[aria-invalid='true']:focus {
   outline-color: var(--sx-danger-line);
-}
-
-.sx-ck-code {
-  min-height: 48px;
-  border: 1px solid var(--sx-control-border);
-  border-radius: var(--sx-radius-sm);
-  background: var(--sx-bg);
-  box-shadow: none;
-  color: var(--sx-ink);
-  font-family: var(--sx-font-mono);
-  font-size: var(--sx-text-title);
-  font-weight: 500;
-}
-
-.sx-ck-code[data-focus-within='true'] {
-  border-color: var(--sx-accent);
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 0;
-  box-shadow: none;
-}
-
-.sx-ck-code[aria-invalid='true'] {
-  border-color: var(--sx-danger-line);
 }
 
 .sx-ck-eye {
@@ -247,7 +225,7 @@
 /* --- The main action: the raised pill ---------------------------------------- */
 
 .sx-ck-primary {
-  min-height: 44px;
+  min-height: 48px;
   border: 0;
   border-radius: var(--sx-radius-pill);
   background: var(--sx-accent);

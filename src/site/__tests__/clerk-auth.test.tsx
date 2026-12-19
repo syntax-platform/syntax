@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import type { ClerkProviderProps } from '@clerk/react'
+import type { ReactNode } from 'react'
 
 // Hoisted mock state for @clerk/react so tests can toggle signed-out / signed-in / sync failures.
 const clerkMock = vi.hoisted(() => ({
@@ -34,6 +35,8 @@ vi.mock('@clerk/react', () => ({
   useAuth: () => ({ isLoaded: clerkMock.isLoaded, isSignedIn: clerkMock.isSignedIn }),
   SignIn: (props: Record<string, unknown>) => {
     clerkMock.formProps('sign-in', props)
+    // Like Clerk's own: only its fallback until Clerk has loaded.
+    if (!clerkMock.isLoaded) return <>{props.fallback as ReactNode}</>
     return (
       <div className="sx-ck-root" data-testid="clerk-sign-in-form">
         <input name="identifier" aria-label="Email Address or Username" />
@@ -42,6 +45,7 @@ vi.mock('@clerk/react', () => ({
   },
   SignUp: (props: Record<string, unknown>) => {
     clerkMock.formProps('sign-up', props)
+    if (!clerkMock.isLoaded) return <>{props.fallback as ReactNode}</>
     return <div className="sx-ck-root" data-testid="clerk-sign-up-form" />
   },
   useClerk: () => ({
@@ -73,6 +77,8 @@ import {
   readCourseProgress,
   readInstalledExtensions,
 } from '../courses'
+import { readReturnRoute } from '../welcome/returnPath'
+import { FORM_TIMEOUT_MS } from '../welcome/ClerkForm'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
 import { SiteApp } from './site-app-warm'
 import { switchDevState } from './dev-states-util'
@@ -173,7 +179,6 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
           cardBox: 'sx-ck-card-box',
           header: 'sx-ck-header',
           formFieldInput: 'sx-ck-input',
-          otpCodeFieldInput: 'sx-ck-code',
           formButtonPrimary: 'sx-ck-primary',
           navbar: 'sx-ck-navbar',
           profilePage: 'sx-ck-profile',
@@ -537,9 +542,9 @@ describe('Account states with Clerk: edge cases', () => {
     fireEvent.click(screen.getByTestId('profile-sign-out'))
     await waitFor(() => expect(getLogEntries().some(e => e.event === 'auth.sign_out')).toBe(true))
     await waitFor(() => expect(screen.getByTestId('welcome')).toBeTruthy())
-    expect(
-      within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Sign In' }).getAttribute('aria-pressed'),
-    ).toBe('true')
+    // On Sign In: the line under the form offers the other one.
+    expect(screen.getByTestId('clerk-sign-in-form')).toBeTruthy()
+    within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Create Account' })
     expect(screen.queryByTestId('desktop-bar')).toBeNull()
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
   })
@@ -563,5 +568,90 @@ describe('Account states with Clerk: edge cases', () => {
     const pushed = JSON.stringify(update.mock.calls)
     expect(pushed).not.toContain('sample-')
     expect(getLogEntries().some(e => e.event === 'account.demo_left')).toBe(true)
+  })
+})
+
+// The owner saw the sign-in screen go blank. These are the causes found (Playwright, 2026-12-18).
+describe('The sign-in screen never goes blank or leaves Syntax', () => {
+  function renderSignedOut() {
+    const loc = memoryLocation({ path: '/', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+  }
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '#/')
+  })
+
+  it('gives Clerk this screen as its sign-in and sign-up page, so it never opens its own site', () => {
+    renderSignedOut()
+    expect(clerkMock.providerProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        signInUrl: expect.stringMatching(/#\/sign-in$/),
+        signUpUrl: expect.stringMatching(/#\/sign-up$/),
+      }),
+    )
+  })
+
+  it("an address Clerk's form does not know is kept for later and the form stays", () => {
+    window.history.replaceState(null, '', '#/library')
+    renderSignedOut()
+    expect(window.location.hash).toBe('#/')
+    expect(readReturnRoute()).toBe('/library')
+    expect(screen.getByTestId('clerk-sign-up-form')).toBeTruthy()
+    // The same while the form is up: Back, Forward or a typed address.
+    window.history.replaceState(null, '', '#/school/a')
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(window.location.hash).toBe('#/')
+    expect(readReturnRoute()).toBe('/school/a')
+    expect(screen.getByTestId('welcome-form')).toBeTruthy()
+  })
+
+  it("Clerk's own addresses for each page open that form, and a step opens the form it belongs to", () => {
+    window.history.replaceState(null, '', '#/sign-in')
+    renderSignedOut()
+    expect(screen.getByTestId('clerk-sign-in-form')).toBeTruthy()
+    expect(window.location.hash).toBe('#/')
+    window.history.replaceState(null, '', '#/verify-email-address')
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(screen.getByTestId('clerk-sign-up-form')).toBeTruthy()
+    expect(window.location.hash).toBe('#/verify-email-address')
+  })
+
+  it("draws without the motion library: nothing on it waits for a script to become visible", () => {
+    renderSignedOut()
+    const hidden = [...screen.getByTestId('welcome').querySelectorAll<HTMLElement>('[style]')].filter(
+      el => el.style.opacity === '0',
+    )
+    expect(hidden).toEqual([])
+    expect(screen.getByTestId('welcome-tabs').textContent).toContain('Have an account?')
+  })
+
+  it("a form that does not arrive in time turns into a message with Try Again", () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    clerkMock.isLoaded = false
+    renderSignedOut()
+    expect(screen.getByTestId('welcome-form-loading')).toBeTruthy()
+    act(() => {
+      vi.advanceTimersByTime(FORM_TIMEOUT_MS + 50)
+    })
+    expect(screen.getByTestId('welcome-problem')).toBeTruthy()
+    expect(screen.getByTestId('welcome-retry')).toBeTruthy()
+    expect(getLogEntries().some(e => e.event === 'welcome.form_timeout')).toBe(true)
+    vi.useRealTimers()
+  })
+})
+
+describe("Clerk's code boxes", () => {
+  it('are left to Clerk, so the six digits always show in light and dark', async () => {
+    const { clerkAppearance } = await import('../core/auth/clerkTheme')
+    expect(clerkAppearance.elements).not.toHaveProperty('otpCodeFieldInput')
   })
 })

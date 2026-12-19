@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { SiteApp } from './site-app-warm'
 import { add, defineMod, getModSystemSnapshot, registerMod, resetPartsRegistry } from '../slots/registry'
-import { markCourseLessonFinished, resetSiteExtensionsForTest } from '../courses'
+import { markCourseLessonFinished, readCourseProgress, resetSiteExtensionsForTest } from '../courses'
+import { AccoladesSheet } from '../school/AccoladesSheet'
 import { resetStudentStoreForTest } from '../v3/studentStore'
 import { LibraryPage, type LibraryPageProps } from '../library/LibraryPage'
 
@@ -58,138 +59,88 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Installed and Library v3: Bundles-first 340px rail, standing words, and Finished folder (R7, R8, R14)', () => {
-  it('shows Bundles first with maker faces and standing words, then Subjects and Everything, with no H1 heading', () => {
-    renderLibrary({}, '/installed')
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
-
-    const sidebar = screen.getByTestId('installed-sidebar')
-    const bundleMath = within(sidebar).getByTestId('sidebar-bundle-bundle-math-friday')
-    const bundleWaves = within(sidebar).getByTestId('sidebar-bundle-bundle-waves-motion')
-    const bundleAi = within(sidebar).getByTestId('sidebar-bundle-bundle-ai-practice')
-
-    expect(bundleMath.textContent).toContain("Study Kit for Friday's Math Test")
-    expect(bundleMath.textContent).toContain('Teacher A')
-    expect(bundleMath.textContent).toContain('Official')
-
-    expect(bundleWaves.textContent).toContain('Waves and Motion Lab Pack')
-    expect(bundleWaves.textContent).toContain('Student A')
-    expect(bundleWaves.textContent).toContain('Community')
-
-    expect(bundleAi.textContent).toContain('Quick Practice Draft')
-    expect(bundleAi.textContent).toContain('Made With AI')
-
-    // Bundles appear before Subjects, and Everything appears last
-    const subjectMath = within(sidebar).getByTestId('sidebar-subject-math')
-    const everything = within(sidebar).getByTestId('sidebar-group-all')
-    expect(bundleMath.compareDocumentPosition(subjectMath) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(subjectMath.compareDocumentPosition(everything) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-
-    // Arrival on /installed selects the first bundle with its hero and Start button
-    expect(screen.getByTestId('bundle-pane-bundle-math-friday')).toBeTruthy()
-    expect(screen.getByTestId('bundle-start-btn')).toBeTruthy()
-
-    // Swapping to Everything shows active lessons
-    fireEvent.click(everything)
-    const allCount = screen.getAllByTestId('library-course-card').length
-    expect(allCount).toBeGreaterThan(3)
-
-    // Swapping to a Subject with unfinished lessons (Science) narrows lessons
-    const subjectScience = within(sidebar).getByTestId('sidebar-subject-science')
-    fireEvent.click(subjectScience)
-    expect(screen.getAllByTestId('library-course-card').length).toBeLessThan(allCount)
-  })
-
-  it('opens AI lessons on Preview with Start Lesson and Not What I Wanted (Remove / Change It in Create)', () => {
-    const onNavigate = vi.fn()
-    renderLibrary({ onNavigate }, '/installed')
-
-    fireEvent.click(screen.getByTestId('sidebar-bundle-bundle-ai-practice'))
-    expect(screen.getByTestId('bundle-standing-pill').textContent).toContain('Made With AI')
-
-    const firstRow = screen.getAllByTestId('library-course-card')[0]!
-    expect(firstRow.textContent).toContain('Preview')
-    fireEvent.click(firstRow)
-
-    const sheet = screen.getByTestId('ai-preview-sheet')
-    expect(within(sheet).getByTestId('ai-preview-pill').textContent).toContain('Made With AI')
-    expect(within(sheet).getByTestId('ai-preview-start')).toBeTruthy()
-
-    // Not What I Wanted reveals Change It in Create and Remove
-    fireEvent.click(within(sheet).getByTestId('ai-preview-not-wanted'))
-    expect(within(sheet).getByTestId('ai-preview-edit-create')).toBeTruthy()
-    expect(within(sheet).getByTestId('ai-preview-remove')).toBeTruthy()
-
-    // Start Lesson launches the lesson
-    fireEvent.click(within(sheet).getByTestId('ai-preview-start'))
-    expect(onNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/course\//))
-  })
-
-  it('moves finished lessons into a closed Finished folder in Everything/Subjects, and shrinks finished rows in Bundles (R8)', () => {
-    // Finish all 4 lessons of Counting Arrangements
-    markCourseLessonFinished('sample-counting-arrangements', 'how-many-lunches', 4)
-    markCourseLessonFinished('sample-counting-arrangements', 'does-the-lineup-change', 4)
-    markCourseLessonFinished('sample-counting-arrangements', 'how-many-teams', 4)
-    markCourseLessonFinished('sample-counting-arrangements', 'paths-across-the-grid', 4)
-
-    renderLibrary({}, '/library')
-    // Active list should not contain the finished lesson; Finished folder sits closed at the bottom
-    const activeIds = screen.getAllByTestId('library-course-card').map(el => el.getAttribute('data-course-id'))
-    expect(activeIds).not.toContain('sample-counting-arrangements')
-
-    expect(screen.queryByTestId('installed-finished-list')).toBeNull()
-    fireEvent.click(screen.getByTestId('installed-finished-toggle'))
-    expect(screen.getByTestId('finished-row-sample-counting-arrangements')).toBeTruthy()
-
-    // Inside the bundle, Counting Arrangements stays in numbered position #1 as a compact done row
-    fireEvent.click(screen.getByTestId('sidebar-bundle-bundle-math-friday'))
-    expect(screen.getByTestId('finished-row-sample-counting-arrangements').textContent).toContain('1.')
-  })
-
-  it('renders an empty Library calmly with Add a Lesson and no Browse All in On My Own mode', () => {
-    const { onNavigate } = renderLibrary({ samplesOverride: false }, '/library')
-    const empty = screen.getByTestId('library-empty')
-    expect(within(empty).getByText('Nothing Installed Yet')).toBeTruthy()
-    expect(screen.queryByTestId('library-tab-switch')).toBeNull()
+describe('Library: one page of covers, filters behind one button, Yours and Community', () => {
+  it('shows the title, Add a Lesson, covers and the filters with counts, and the old Installed address is gone from the page', () => {
+    const { onNavigate } = renderLibrary()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Library')
+    expect(screen.getAllByTestId('library-course-card').length).toBe(7)
+    fireEvent.click(screen.getByTestId('library-filter-open'))
+    const progress = screen.getByTestId('library-filter-progress')
+    expect(within(progress).getByRole('button', { name: /All Lessons/ }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(within(screen.getByTestId('library-filter-subject')).getByRole('button', { name: /Science/ }))
+    expect(screen.getAllByTestId('library-course-card').length).toBe(3)
+    fireEvent.click(within(progress).getByRole('button', { name: /All Lessons/ }))
+    expect(screen.getAllByTestId('library-course-card').length).toBe(7)
     fireEvent.click(screen.getByTestId('library-add-course'))
     expect(onNavigate).toHaveBeenCalledWith('/add')
   })
-})
 
-describe('Installed and Library v3: search and Browse All (With My School only)', () => {
-  it('ignores case and accents, says when nothing matches, and clears back', () => {
-    renderLibrary({}, '/library')
-    fireEvent.click(screen.getByTestId('library-search-toggle'))
+  it('searches as you type, ignoring case and accents, and says when nothing matches', () => {
+    renderLibrary()
     const input = screen.getByTestId('library-search-input') as HTMLInputElement
-    expect(input.placeholder).toBe('Search Lessons')
-
     fireEvent.change(input, { target: { value: 'cÍrcuits' } })
     const shown = screen.getAllByTestId('library-course-card')
     expect(shown).toHaveLength(1)
     expect(shown[0]!.textContent).toContain('Circuits That Decide')
-
     fireEvent.change(input, { target: { value: 'zzzz no such lesson' } })
-    expect(screen.getByTestId('library-nothing-found').textContent).toContain('Nothing Called That')
+    expect(screen.getByTestId('library-nothing-found').textContent).toContain('No Lessons Match')
     fireEvent.click(screen.getByTestId('library-clear-filter'))
-    expect(screen.getAllByTestId('library-course-card').length).toBeGreaterThan(1)
+    expect(screen.getAllByTestId('library-course-card')).toHaveLength(7)
   })
 
-  it('shows Browse All only in With My School mode (/installed and /others), never in On My Own (/library)', () => {
-    const onNavigate = vi.fn()
+  it('remembers the sort, and keeps filters only for the visit', () => {
+    renderLibrary()
+    fireEvent.click(screen.getByTestId('library-sort'))
+    fireEvent.click(screen.getByTestId('library-sort-name'))
+    expect(localStorage.getItem('syntax.library.order.v1')).toBe('name')
+    const names = screen.getAllByTestId('library-course-card').map(card => card.textContent ?? '')
+    expect([...names].sort((a, b) => a.localeCompare(b))).toEqual(names)
+    fireEvent.click(screen.getByTestId('library-filter-open'))
+    fireEvent.click(within(screen.getByTestId('library-filter-subject')).getByRole('button', { name: /Math/ }))
+    expect(sessionStorage.getItem('syntax.library.visit.v1')).toContain('Math')
+  })
+
+  it('removes a lesson from its cover menu, keeps its progress, and Undo brings it back', () => {
+    markCourseLessonFinished('sample-boolean-circuits', 'flip-the-wire', 8)
     const onNotice = vi.fn()
-    renderLibrary({ onNavigate, onNotice }, '/others')
-
-    expect(screen.getByTestId('library-tab-switch')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Browse All' }))
-    expect(screen.getByTestId('library-community')).toBeTruthy()
-    expect(screen.queryByTestId('library-search-toggle')).toBeNull()
-    fireEvent.click(screen.getByTestId('library-open-community'))
-    expect(onNotice).toHaveBeenCalled()
-    fireEvent.click(screen.getByTestId('library-add-course'))
-    expect(onNavigate).toHaveBeenCalledWith('/add')
+    renderLibrary({ onNotice })
+    fireEvent.click(screen.getByTestId('lesson-manage-sample-boolean-circuits'))
+    fireEvent.click(screen.getByTestId('lesson-remove-sample-boolean-circuits'))
+    expect(screen.getAllByTestId('library-course-card')).toHaveLength(6)
+    const [message, undo] = onNotice.mock.calls[0]!
+    expect(message).toContain('Your progress is kept')
+    expect(readCourseProgress('sample-boolean-circuits').completedLessonIds).toContain('flip-the-wire')
+    act(() => undo())
+    expect(screen.getAllByTestId('library-course-card')).toHaveLength(7)
   })
 
-  it('opens the lesson page from a tile inside the site', () => {
+  it('opens details from the cover menu with the steps and one key', () => {
+    renderLibrary()
+    fireEvent.click(screen.getByTestId('lesson-manage-sample-orbits-and-gravity'))
+    fireEvent.click(screen.getByTestId('lesson-details-sample-orbits-and-gravity'))
+    const sheet = screen.getByTestId('library-lesson-sheet')
+    expect(within(sheet).getByTestId('library-sheet-start').textContent).toBe('Start')
+  })
+
+  it('shows an empty Library with one way forward, to Community', () => {
+    renderLibrary({ samplesOverride: false })
+    expect(within(screen.getByTestId('library-empty')).getByText('No Lessons Yet')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('library-browse-community'))
+    expect(screen.getByTestId('library-community-lessons')).toBeTruthy()
+  })
+
+  it('Community shows who made each lesson and adds one from its sheet', () => {
+    renderLibrary({ samplesOverride: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Community' }))
+    expect(screen.getByTestId('library-community-note').textContent).toContain('samples')
+    const card = screen.getByTestId('community-lesson-sample-boolean-circuits')
+    expect(card.textContent).toContain('by Syntax')
+    fireEvent.click(card.querySelector('button') as HTMLElement)
+    fireEvent.click(within(screen.getByTestId('library-lesson-sheet')).getByTestId('library-sheet-add'))
+    expect(screen.getByTestId('community-lesson-sample-boolean-circuits').textContent).toContain('Added')
+  })
+
+  it('opens the lesson page from a cover inside the site', () => {
     const { hook } = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
@@ -206,15 +157,8 @@ describe('Accolades v3: icon-only button (R6), pockets (R12), centred carousel, 
     markCourseLessonFinished('sample-counting-arrangements', 'how-many-teams', 4)
     markCourseLessonFinished('sample-counting-arrangements', 'paths-across-the-grid', 4)
 
-    const onNavigate = vi.fn()
-    renderLibrary({ onNavigate }, '/library')
-
-    const accBtn = screen.getByTestId('library-accolades')
-    // R6: icon key with no text or count inside
-    expect(accBtn.textContent?.trim()).toBe('')
-    expect(accBtn.getAttribute('title')).toBe('Accolades')
-
-    fireEvent.click(accBtn)
+    // The Library no longer has its own Accolades key; the sheet is the same wherever it opens.
+    render(<AccoladesSheet open={true} onClose={vi.fn()} onNavigate={vi.fn()} samplesOverride={true} />)
     const sheet = screen.getByTestId('accolades-sheet')
     expect(within(sheet).getByTestId('accolades-summary').textContent).toContain('2 of 8 Earned')
 
@@ -245,7 +189,7 @@ describe('Accolades v3: icon-only button (R6), pockets (R12), centred carousel, 
 })
 
 describe('Library v3: extension slots', () => {
-  it('isolates throwing entries in library.before-grid and library.card.badge without breaking Installed', () => {
+  it('isolates throwing entries in library.before-grid and library.card.badge without breaking the Library', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     function BrokenBanner(): never {
       throw new Error('broken before-grid banner')

@@ -21,7 +21,6 @@ function renderBar(account: SiteAccount | null, showSema: boolean) {
   render(
     <DesktopBar
       route={parseSiteRoute('/')}
-      settingsOrigin={DEFAULT_SETTINGS_ORIGIN}
       searchRef={createRef<HTMLInputElement>() as RefObject<HTMLInputElement | null>}
       searchValue=""
       onSearchChange={vi.fn()}

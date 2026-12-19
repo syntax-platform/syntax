@@ -1,97 +1,81 @@
-import { useEffect, useState } from 'react'
-import { Sheet } from '../ui/sheet'
+import { useState } from 'react'
 import { Key } from '../ui/key'
-import { DEMO_TEACHERS, getDemoSchool, type DemoClass } from '../v3/demoData'
+import { RowList, Section } from '../ui/page'
+import { Sheet } from '../ui/sheet'
+import { DEMO_TEACHERS, type DemoClass } from '../v3/demoData'
+import { editClassDetails, useStudentState } from '../v3/studentStore'
 import { TeacherAvatar } from '../v3/TeacherAvatar'
-import { editClassDetails } from '../v3/studentStore'
+import { schoolGrades } from './classFacts'
+import { PickRow } from './PickRow'
+import './school.css'
+import './classSheets.css'
 
-const TEACHER_OPTIONS = [
-  DEMO_TEACHERS['teacher-a']!,
-  DEMO_TEACHERS['teacher-b']!,
-  DEMO_TEACHERS['teacher-c']!,
-] as const
+const TEACHERS = Object.values(DEMO_TEACHERS).filter(teacher => teacher.role === 'teacher')
 
-/**
- * Edit This Class sheet (EXPERIENCE.md sections 5.2, 5.3, 9.2):
- * changing a class (another teacher, another grade) happens only here.
- */
-export function EditClassSheet({
-  cls,
-  open,
-  onClose,
-  onSaved,
-}: {
-  cls: DemoClass | null
+/** The only place a class's teacher or grade changes. */
+export function EditClassSheet({ cls, open, onClose, onSaved }: {
+  cls: DemoClass
   open: boolean
   onClose: () => void
-  onSaved?: (msg: string) => void
+  onSaved?: (message: string) => void
 }) {
-  const school = cls ? getDemoSchool(cls.schoolId) : null
-  const [teacherId, setTeacherId] = useState(cls?.teacherId ?? 'teacher-a')
-  const [grade, setGrade] = useState(cls?.grade ?? 'Grade 10')
+  return (
+    <Sheet open={open} onClose={onClose} title={`Edit ${cls.name}`} testId="edit-class-sheet">
+      <EditClassForm cls={cls} onSaved={message => { onSaved?.(message); onClose() }} />
+    </Sheet>
+  )
+}
 
-  useEffect(() => {
-    if (!cls) return
-    setTeacherId(cls.teacherId)
-    setGrade(cls.grade)
-  }, [cls])
-
-  if (!cls) return null
-
-  const grades = school?.grades ?? ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12']
-
-  const save = () => {
-    editClassDetails(cls.id, { teacherId, grade })
-    onSaved?.(`Updated ${cls.name}`)
-    onClose()
-  }
+function EditClassForm({ cls, onSaved }: { cls: DemoClass; onSaved: (message: string) => void }) {
+  const saved = { teacherId: cls.teacherId, grade: cls.grade, ...useStudentState().classOverrides[cls.id] }
+  const [teacherId, setTeacherId] = useState(saved.teacherId)
+  const [grade, setGrade] = useState(saved.grade)
 
   return (
-    <Sheet open={open} onClose={onClose} title="Edit This Class" description={cls.name} testId="edit-class-sheet">
-      <div className="sx-edit-cls-body">
-        <div className="sx-edit-cls-group">
-          <p className="sx-edit-cls-label">Teacher</p>
-          <div className="sx-edit-cls-choices">
-            {TEACHER_OPTIONS.map(t => (
-              <button
-                key={t.id}
-                type="button"
-                className="sx-key-choice sx-edit-cls-teacher"
-                aria-pressed={teacherId === t.id}
-                data-testid={`edit-class-teacher-${t.id}`}
-                onClick={() => setTeacherId(t.id)}
-              >
-                <TeacherAvatar avatar={t.avatar} name={t.name} size={26} />
-                <span>{t.name}</span>
-              </button>
-            ))}
-          </div>
+    <div className="sx-class-form">
+      <Section title="Teacher" size="small">
+        <RowList role="radiogroup" aria-label="Teacher">
+          {TEACHERS.map(teacher => (
+            <PickRow
+              key={teacher.id}
+              kind="radio"
+              icon={<TeacherAvatar avatar={teacher.avatar} name="" size={32} />}
+              title={teacher.name}
+              checked={teacherId === teacher.id}
+              testId={`edit-class-teacher-${teacher.id}`}
+              onPick={() => setTeacherId(teacher.id)}
+            />
+          ))}
+        </RowList>
+      </Section>
+      <Section title="Grade" size="small">
+        <div className="sx-class-grades" role="radiogroup" aria-label="Grade">
+          {schoolGrades(cls.schoolId).map(name => (
+            <button
+              key={name}
+              type="button"
+              role="radio"
+              className="sx-class-grade-pick"
+              aria-checked={grade === name}
+              aria-label={name}
+              data-testid={`edit-class-grade-${name.toLowerCase().replace(/\s+/g, '-')}`}
+              onClick={() => setGrade(name)}
+            >
+              {name.replace(/^Grade\s+/i, '')}
+            </button>
+          ))}
         </div>
-
-        <div className="sx-edit-cls-group">
-          <p className="sx-edit-cls-label">Grade</p>
-          <div className="sx-edit-cls-grades">
-            {grades.map(g => (
-              <button
-                key={g}
-                type="button"
-                className="sx-key-choice"
-                aria-pressed={grade === g}
-                data-testid={`edit-class-grade-${g.toLowerCase().replace(/\s+/g, '-')}`}
-                onClick={() => setGrade(g)}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sx-edit-cls-actions">
-          <Key width="full" data-testid="edit-class-save" onClick={save}>
-            Save Changes
-          </Key>
-        </div>
-      </div>
-    </Sheet>
+      </Section>
+      <Key
+        width="full"
+        data-testid="edit-class-save"
+        onClick={() => {
+          editClassDetails(cls.id, { teacherId, grade })
+          onSaved(`Saved ${cls.name}`)
+        }}
+      >
+        Save
+      </Key>
+    </div>
   )
 }

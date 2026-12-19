@@ -51,6 +51,6 @@ export function CourseObject({ courseId, className }: { courseId: string; classN
   if (!size) return null
   return (
     <img className={className} src={file(`object-${courseId}`)} alt="" width={size[0]} height={size[1]}
-      decoding="async" draggable={false} />
+      loading="lazy" decoding="async" draggable={false} />
   )
 }

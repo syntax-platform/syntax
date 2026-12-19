@@ -346,7 +346,6 @@ export function SiteFrame({
 
       <DesktopBar
         route={route}
-        settingsOrigin={settingsOrigin}
         courseOrigin={courseOrigin}
         searchRef={deskSearchRef}
         searchValue={searchValue}

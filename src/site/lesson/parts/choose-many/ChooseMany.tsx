@@ -1,74 +1,55 @@
-import type { PageDoc } from '@syntax-platform/course'
+import type { ChooseManyInput, PageDoc } from '@syntax-platform/course'
 import type { PageAnswer, PageContext } from '../../../course/pageTypes'
-import type { ChooseManyInput } from '@syntax-platform/course'
+import { AnswerTile, type TileLook } from '../core/AnswerTile'
 import { Rich } from '../core/Rich'
 import './choose-many.css'
 
-type Mark = 'right' | 'wrong' | 'missed'
-
-function markOf(id: string, input: ChooseManyInput, answer: PageAnswer, showing: boolean): Mark | 'chosen' | undefined {
-  const picked = (answer.value as string[] | undefined)?.includes(id) ?? false
+/**
+ * A miss marks only the wrong picks, as choose one does: the right picks stay chosen and unconfirmed,
+ * and nothing missed is given away while there are tries left. Once it is settled every answer says
+ * what it was.
+ */
+function lookOf(id: string, input: ChooseManyInput, { value, evaluation }: PageAnswer): TileLook | undefined {
+  const picked = (value as string[] | undefined)?.includes(id) ?? false
   const right = input.answers.includes(id)
-  if (!showing) return picked ? 'chosen' : undefined
-  if (right && (picked || answer.evaluation === 'revealed' || answer.evaluation === 'correct')) return 'right'
-  if (picked && !right) return 'wrong'
-  if (right && !picked) return 'missed'
-  return undefined
-}
-
-const WORD: Record<Mark, string> = {
-  right: 'Right',
-  wrong: 'Not This',
-  missed: 'Missed',
+  if (evaluation === 'correct') return picked ? 'right' : 'quiet'
+  if (evaluation === 'revealed') return right ? 'shown' : picked ? 'tried' : 'quiet'
+  if (evaluation === 'incorrect-retry' && picked && !right) return 'again'
+  return picked ? 'picked' : undefined
 }
 
 export function ChooseManyPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as ChooseManyInput
   const { answer, setAnswer } = context
-  const showing = answer.evaluation === 'correct' || answer.evaluation === 'incorrect-retry' || answer.evaluation === 'revealed'
-  const locked = showing
+  const settled = answer.evaluation === 'correct' || answer.evaluation === 'revealed'
+  const picked = (answer.value as string[] | undefined) ?? []
 
   const toggle = (id: string) => {
-    if (locked) return
-    const picked = (answer.value as string[] | undefined) ?? []
     const next = picked.includes(id) ? picked.filter(item => item !== id) : [...picked, id]
-    setAnswer({ ...answer, value: next, evaluation: 'unsubmitted' })
+    setAnswer({ value: next, evaluation: 'unsubmitted' })
   }
 
   return (
     <div className="sx-many" data-testid="page-choose-many">
-      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
-      <div className="sx-many-rows" role="group" aria-label="Choose all that apply">
+      <p className="sx-page-prompt" id={`${page.id}-prompt`}><Rich text={input.prompt} /></p>
+      <div className="sx-page-choices" role="group" aria-labelledby={`${page.id}-prompt`}>
         {input.choices.map(choice => {
-          const picked = (answer.value as string[] | undefined)?.includes(choice.id) ?? false
-          const mark = markOf(choice.id, input, answer, showing)
-          const ticked = mark === 'right' || mark === 'chosen' || (mark === undefined && picked)
+          const look = lookOf(choice.id, input, answer)
+          const on = picked.includes(choice.id)
           return (
-            <button
+            <AnswerTile
               key={choice.id}
-              type="button"
               role="checkbox"
-              aria-checked={ticked}
-              className="sx-many-row"
-              data-mark={mark ?? (picked ? 'chosen' : 'open')}
-              data-testid={`many-${choice.id}`}
-              disabled={locked}
-              onClick={() => toggle(choice.id)}
+              look={look}
+              checked={on}
+              closed={settled}
+              said={look === 'shown' && !on ? ', right answer, missed' : undefined}
+              lead={<span className="sx-many-box" data-on={on || undefined} aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg></span>}
+              testId={`many-${choice.id}`}
+              onPress={() => toggle(choice.id)}
             >
-              <span className="sx-many-box" data-on={ticked ? 'true' : 'false'} aria-hidden="true">
-                {mark === 'wrong' ? (
-                  <svg className="sx-many-mark" viewBox="0 0 16 16">
-                    <path d="M4 4 L12 12 M12 4 L4 12" />
-                  </svg>
-                ) : (
-                  <svg className="sx-many-mark sx-many-tick" viewBox="0 0 16 16">
-                    <path d="M3.5 8.5 L6.5 11.5 L12.5 4.5" />
-                  </svg>
-                )}
-              </span>
-              <span className="sx-many-label"><Rich text={choice.label} /></span>
-              {mark && mark !== 'chosen' ? <span className="sx-many-word">{WORD[mark]}</span> : null}
-            </button>
+              <Rich text={choice.label} />
+            </AnswerTile>
           )
         })}
       </div>

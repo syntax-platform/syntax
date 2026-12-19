@@ -1,0 +1,127 @@
+/* The circle join (CircleJoin.tsx): the school's ring closes around Sema. */
+
+.sx-cj-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  color: #ffffff;
+  flex: none;
+}
+
+.sx-cj-check.is-mini {
+  width: 15px;
+  height: 15px;
+}
+
+.sx-cj-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.sx-cj-stage.is-moving-on {
+  cursor: pointer;
+}
+
+.sx-cj-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.sx-cj-orbit {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+.sx-cj-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.sx-cj-ring-track {
+  fill: none;
+  stroke: var(--sx-tint-2);
+  stroke-width: 6;
+}
+
+.sx-cj-ring-arc {
+  fill: none;
+  stroke: var(--cj-light, var(--sx-accent));
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+:root[data-theme='dark'] .sx-cj-ring-arc {
+  stroke: var(--cj-dark, var(--sx-accent));
+}
+
+.sx-cj-crest-badge {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  margin-left: -22px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--sx-bg);
+  border: 2px solid var(--sx-border);
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.sx-cj-sema {
+  position: relative;
+  z-index: 1;
+}
+
+.sx-cj-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.sx-cj-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sx-cj-class-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--cls-light, var(--sx-accent));
+  background: var(--sx-tile-face);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sx-cj-class-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cls-light, var(--sx-accent));
+}
+
+.sx-cj-class-code {
+  font-family: var(--sx-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  color: var(--sx-ink-muted);
+}

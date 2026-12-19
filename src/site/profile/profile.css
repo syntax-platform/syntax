@@ -862,3 +862,83 @@ a.sx-profile-row-copy:focus-visible {
   margin-top: 18px;
   text-align: left;
 }
+
+/* School tab: how you learn, With My School first and recommended. */
+.sx-lm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sx-lm-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--sx-radius-md);
+  box-shadow: inset 0 0 0 1px var(--sx-border-strong);
+  cursor: pointer;
+}
+.sx-lm-choice:has(input:checked) {
+  background-color: var(--sx-pick-tint);
+  box-shadow: inset 0 0 0 2px var(--sx-accent);
+}
+.sx-lm-choice:has(input:focus-visible) {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .sx-lm-choice:not(:has(input:checked)):hover {
+    background-color: var(--sx-tint-1);
+  }
+}
+.sx-lm-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--sx-accent);
+}
+.sx-lm-choice input:focus-visible {
+  outline: none;
+}
+.sx-lm-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sx-lm-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink);
+}
+.sx-lm-tag {
+  padding: 2px 8px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+:root[data-theme='dark'] .sx-lm-tag {
+  color: #0b1430;
+}
+.sx-lm-line {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+}
+@media (max-width: 639px) {
+  .sx-lm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sx-island-header + .sx-lm {
+  margin-top: 14px;
+}
