@@ -19,7 +19,7 @@ export function AllSetStep({ draft, finish, showSema }: StepProps) {
         {school ? (
           <CircleJoin school={school} joinedClass={cls} showSema={showSema} />
         ) : (
-          showSema && <Sema variant="full" size={132} state="celebrate" expression="excited" shape="classic" skin="blueberry" showTail={true} interactive={false} followCursor={false} decorative={true} />
+          showSema && <Sema variant="full" size={132} state="celebrate" expression="excited" showTail={true} interactive={false} followCursor={false} decorative={true} />
         )}
       </div>
     </Step>

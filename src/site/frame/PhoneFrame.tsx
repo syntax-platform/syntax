@@ -6,8 +6,6 @@ import { HomeTabIcon, LibraryTabIcon } from '../components/FrameIcons'
 import type { SiteAccount } from '../account'
 import type { LessonTab } from './lessonTab'
 import { ProfileButtonSema } from './DesktopBar'
-import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
-import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
@@ -43,8 +41,6 @@ export interface PhoneTopBarProps {
   /** Profile sits at the right of the phone top bar (AGREED.md R2). */
   account?: SiteAccount | null
   isDemo?: boolean
-  semaShape?: SemaShapeName
-  semaExpression?: SemaExpressionName
 }
 
 export interface PhoneBottomBarProps {
@@ -75,8 +71,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   menu,
   account = null,
   isDemo = false,
-  semaShape = DEFAULT_SEMA_SHAPE,
-  semaExpression = DEFAULT_SEMA_EXPRESSION,
 }: PhoneTopBarProps) {
   const reducedMotion = useReducedMotion() ?? false
   // A course page shows its name big in its own panel: the bar's copy waits until that scrolls away.
@@ -121,8 +115,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
           <ProfileFace
             account={account}
             isDemo={isDemo}
-            shape={semaShape}
-            expression={semaExpression}
             reducedMotion={reducedMotion}
           />
         ),
@@ -134,8 +126,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     <PhoneProfileButton
       account={account}
       isDemo={isDemo}
-      shape={semaShape}
-      expression={semaExpression}
       reducedMotion={reducedMotion}
       active={profileTabOf(route.cleanPath) !== null}
       onNavigate={onNavigate}
@@ -252,16 +242,12 @@ export const PhoneTopBar = memo(function PhoneTopBar({
 function PhoneProfileButton({
   account,
   isDemo,
-  shape,
-  expression,
   reducedMotion,
   active,
   onNavigate,
 }: {
   account: SiteAccount | null
   isDemo: boolean
-  shape: SemaShapeName
-  expression: SemaExpressionName
   reducedMotion: boolean
   active: boolean
   onNavigate: (path: string) => void
@@ -283,8 +269,6 @@ function PhoneProfileButton({
       <ProfileFace
         account={account}
         isDemo={isDemo}
-        shape={shape}
-        expression={expression}
         reducedMotion={reducedMotion}
       />
     </a>
@@ -295,14 +279,10 @@ function PhoneProfileButton({
 function ProfileFace({
   account,
   isDemo,
-  shape,
-  expression,
   reducedMotion,
 }: {
   account: SiteAccount | null
   isDemo: boolean
-  shape: SemaShapeName
-  expression: SemaExpressionName
   reducedMotion: boolean
 }) {
   const signedOut = !account && !isDemo
@@ -317,7 +297,7 @@ function ProfileFace({
     ) : picture.kind === 'photo' ? (
       <img src={picture.url} alt="" className="sx-profile-avatar" />
     ) : (
-      <ProfileButtonSema reducedMotion={reducedMotion} shape={shape} expression={expression} />
+      <ProfileButtonSema reducedMotion={reducedMotion} />
     )}
     </>
   )

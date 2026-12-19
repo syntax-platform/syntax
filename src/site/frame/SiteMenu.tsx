@@ -7,7 +7,6 @@ import { IconButton } from '../ui/action'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { AI_CHOICES } from '../create/ai'
 import { openCreate } from '../create/createSheetState'
-import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { Sema } from '../sema/Sema'
 import { setHomeEditing } from '../home/homeEditing'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
@@ -27,7 +26,7 @@ export interface SiteMenuModel {
   showSema: boolean
   onShowSema: (on: boolean) => void
   /** Who is learning: the first row on a phone, where the profile button opens the page and not a dropdown. */
-  person?: { name: string; line: string; avatarUrl: string | null; semaShape: SemaShapeName; semaExpression: SemaExpressionName } | null
+  person?: { name: string; line: string; avatarUrl: string | null } | null
   /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
   showLogs?: boolean
   /** Sign Out, or Leave the Demo: the last row on a phone, where this menu is also the profile menu. */
@@ -292,7 +291,7 @@ export function SiteMenu({
               {person.avatarUrl ? (
                 <img src={person.avatarUrl} alt="" />
               ) : (
-                <Sema variant="face" size={46} edge="smooth" shape={person.semaShape} expression={person.semaExpression} interactive={false} followCursor={false} decorative animationPaused />
+                <Sema variant="face" size={46} edge="smooth" interactive={false} followCursor={false} decorative animationPaused />
               )}
             </span>
             <span className="sx-menu-item-label">

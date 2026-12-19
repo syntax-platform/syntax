@@ -6,6 +6,7 @@ import {
   type SemaShapeName,
   type SemaTailName,
 } from '../sema/bloub'
+import { SYNTAX_SEMA } from '../sema/semaLook'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { DEFAULT_COURSE_LAYOUT, readCourseLayout, type CourseLayout } from '../course/courseLayout'
 
@@ -28,9 +29,9 @@ export const DEFAULT_LOGO_TARGET: LogoClickTarget = 'home'
 export const DEFAULT_COLOR_MODE: ColorModePreference = 'system'
 export const DEFAULT_SOUND_ON = true
 export const DEFAULT_SHOW_SEMA = true
-export const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
-export const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
-export const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = 'neutral'
+export const DEFAULT_SEMA_SHAPE: SemaShapeName = SYNTAX_SEMA.shape
+export const DEFAULT_SEMA_TAIL: SemaTailName = SYNTAX_SEMA.tail
+export const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = SYNTAX_SEMA.expression
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
   logoClickTarget: DEFAULT_LOGO_TARGET,

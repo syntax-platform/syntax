@@ -79,6 +79,29 @@ export function cleanup(t: Int16Array, w: number, h: number, minNeighbors = 4, t
   }
 }
 
+/**
+ * Lays the edge lights (shade.ts, `edgeLight`) as seams: a body pixel on the edge takes its light only when a
+ * neighbour on the edge takes the same one, so the light runs as a line and never stands as a loose dot.
+ */
+export function seams(t: Int16Array, light: Int16Array, w: number, h: number) {
+  const full = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && t[y * w + x]! >= 0
+  const edge = new Uint8Array(w * h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x
+    if (light[i] && full(x, y) && (!full(x - 1, y) || !full(x + 1, y) || !full(x, y - 1) || !full(x, y + 1))) edge[i] = 1
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x
+    if (!edge[i]) continue
+    let paired = false
+    for (let j = -1; j <= 1 && !paired; j++) for (let k = -1; k <= 1; k++) {
+      const X = x + k, Y = y + j
+      if ((k || j) && X >= 0 && Y >= 0 && X < w && Y < h && edge[Y * w + X] && light[Y * w + X] === light[i]) { paired = true; break }
+    }
+    if (paired) t[i] = light[i]!
+  }
+}
+
 /** A one pixel line with doubled corners removed, so curves look drawn rather than traced. */
 export function pixelLine(points: { x: number; y: number }[]) {
   const out: [number, number][] = []

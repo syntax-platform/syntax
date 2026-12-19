@@ -1,16 +1,24 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
-import { DEFAULT_TAIL, type SemaTailName } from './bloub'
+import type { SemaExpressionName, SemaShapeName, SemaTailName } from './bloub'
 
 /**
- * The tail chosen in Settings. Every Sema that is not given its own tail reads it, so the choice shows everywhere Sema is
- * drawn. The head shape is not carried: each place keeps the shape it was designed with (Settings and Profile pass it).
+ * How the learner's Sema looks: the head shape, the tail and the resting face chosen in Settings. It is the one source
+ * for every Sema of the learner's (plan/design/sema.md, "Whose Sema"): `Sema` fills each of the three it is not given
+ * from here. A place that gives one keeps it, which is how a mood (curious, excited) shows for a moment.
  */
-export interface SemaLook { tail: SemaTailName }
+export interface SemaLook {
+  shape: SemaShapeName
+  tail: SemaTailName
+  expression: SemaExpressionName
+}
 
-const SemaLookContext = createContext<SemaLook>({ tail: DEFAULT_TAIL })
+/** Syntax's own Sema: what a learner has before choosing, and what stands in for someone with no picture. */
+export const SYNTAX_SEMA: SemaLook = { shape: 'jenson', tail: 'jenson', expression: 'neutral' }
 
-export function SemaLookProvider({ tail, children }: SemaLook & { children: ReactNode }) {
-  const value = useMemo(() => ({ tail }), [tail])
+const SemaLookContext = createContext<SemaLook>(SYNTAX_SEMA)
+
+export function SemaLookProvider({ shape, tail, expression, children }: SemaLook & { children: ReactNode }) {
+  const value = useMemo(() => ({ shape, tail, expression }), [shape, tail, expression])
   return <SemaLookContext.Provider value={value}>{children}</SemaLookContext.Provider>
 }
 
