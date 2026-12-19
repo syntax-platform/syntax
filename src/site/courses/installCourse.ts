@@ -1,5 +1,5 @@
 import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
-import { installSiteExtension, officialCourses, readInstalledExtensions, siteCourseFromDoc, type SiteCourse } from '../courses'
+import { installSiteExtension, officialCourses, readInstalledExtensions, siteCourseFromDoc, type SiteCourse } from '.'
 import { logInfo } from '../core/log'
 import { markHasHadCourse } from '../welcome/hadCourse'
 

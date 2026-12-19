@@ -18,7 +18,7 @@ import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreatePhoneBar } from '../create/CreateBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
 import { useTabIntent } from './tabIntent'
-import { SchoolCrest } from '../v3/TeacherAvatar'
+import { SchoolCrest } from '../student/TeacherAvatar'
 import { tabOfPath, useMainTabs, type MainTabKey } from './mainTabs'
 import { handleTabArrowKeys } from './tabKeys'
 

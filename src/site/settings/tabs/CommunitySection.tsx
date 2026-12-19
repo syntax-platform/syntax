@@ -2,10 +2,10 @@ import { ExternalLink } from 'lucide-react'
 import { CommunityBrowser } from '../../library/CommunityBrowser'
 import { openCommunityWindow } from '../../library/CommunityWindow'
 import { Key } from '../../ui/key'
-import type { SettingsV3Props } from './SettingsV3'
+import type { SettingsPageProps } from './SettingsPage'
 
 /** Community inside Settings, where Browse All on the Library leads, with a way out to its full window (N89). */
-export function CommunitySection({ onNavigate, onNotice, samples }: SettingsV3Props) {
+export function CommunitySection({ onNavigate, onNotice, samples }: SettingsPageProps) {
   return (
     <div className="sx-set-community" data-testid="settings-community">
       <div className="sx-set-community-head">

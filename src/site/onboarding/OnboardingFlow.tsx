@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { logInfo } from '../core/log'
-import { installOnboardingStarters } from '../v3/installCourse'
-import { completeOnboarding } from '../v3/studentStore'
+import { installOnboardingStarters } from '../courses/installCourse'
+import { completeOnboarding } from '../student/studentStore'
 import { clearFriendAfterLessonPending, parseOnboardingStepParam, type OnboardingEntry, type OnboardingStepParam } from './arrivalLink'
 import { CornerLink, OnboardingHeader } from './Frame'
 import { firstDraft, previewStart, resolveArrival, stepsOf, type Draft, type StepId, type StepProps } from './flow'
@@ -94,7 +94,7 @@ export function OnboardingFlow({
 
   const corner = cornerOf(step, props, goTo)
   return (
-    <div className="sx-onb" data-testid="v3-onboarding" data-path={arrival.kind === 'general' ? 'general' : arrival.kind} data-step={step} data-direction={direction}>
+    <div className="sx-onb" data-testid="onboarding" data-path={arrival.kind === 'general' ? 'general' : arrival.kind} data-step={step} data-direction={direction}>
       <OnboardingHeader onBack={previous ? () => back(previous) : null} progress={(index + 1) / steps.length} corner={corner} />
       {screenOf(step, props)}
     </div>

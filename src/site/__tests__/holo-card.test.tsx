@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { HoloCard } from '../v3/pixelCards/HoloCard'
-import { ALL_SCENES } from '../v3/pixelCards/scenes'
+import { HoloCard } from '../student/pixelCards/HoloCard'
+import { ALL_SCENES } from '../student/pixelCards/scenes'
 
 describe('Two-sided HoloCard component (AGREED.md R9)', () => {
   afterEach(() => {

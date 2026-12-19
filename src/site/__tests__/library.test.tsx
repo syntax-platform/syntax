@@ -6,7 +6,7 @@ import { SiteApp } from './site-app-warm'
 import { add, defineMod, getModSystemSnapshot, registerMod, resetPartsRegistry } from '../slots/registry'
 import { markCourseLessonFinished, readCourseProgress, resetSiteExtensionsForTest } from '../courses'
 import { AccoladesSheet } from '../school/AccoladesSheet'
-import { resetStudentStoreForTest } from '../v3/studentStore'
+import { resetStudentStoreForTest } from '../student/studentStore'
 import { CommunityBrowser } from '../library/CommunityBrowser'
 import { LibraryPage, type LibraryPageProps } from '../library/LibraryPage'
 
@@ -202,7 +202,7 @@ describe('Accolades v3: icon-only button (R6), pockets (R12), centred carousel, 
   })
 })
 
-describe('Library v3: extension slots', () => {
+describe('Library: extension slots', () => {
   it('isolates throwing entries in library.before-grid and library.card.badge without breaking the Library', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     function BrokenBanner(): never {

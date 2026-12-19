@@ -5,7 +5,7 @@ import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { resetAccountStateForTest } from '../account/accountState'
 import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
-import { getStudentState, resetStudentStoreForTest } from '../v3/studentStore'
+import { getStudentState, resetStudentStoreForTest } from '../student/studentStore'
 import { OnboardingFlow } from '../onboarding/OnboardingFlow'
 import { describeArrivalStrip } from '../onboarding/arrivalLink'
 import { SPLIT_PAGES, SiteApp } from '../SiteApp'
@@ -63,7 +63,7 @@ describe('Onboarding while School is put away (DECISIONS N87)', () => {
     syncClerkUser({ uid: 'u-class', displayName: 'Sam', firstName: 'Sam', provider: 'clerk' })
     const loc = memoryLocation({ path: '/join/study-academy/ea-math-10' })
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('general')
+    expect(screen.getByTestId('onboarding').getAttribute('data-path')).toBe('general')
     expect(screen.getByTestId('onboarding-welcome')).toBeTruthy()
     expect(screen.queryByTestId('desktop-bar')).toBeNull()
   })
@@ -181,7 +181,7 @@ describe('Onboarding with School on (AGREED.md section 1, R1, R3, R4, R5, R13, R
     syncClerkUser({ uid: 'u-class', displayName: 'Sam', firstName: 'Sam', provider: 'clerk' })
     const loc = memoryLocation({ path: '/join/study-academy/ea-math-10' })
     render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-    expect(screen.getByTestId('v3-onboarding').getAttribute('data-path')).toBe('class-link')
+    expect(screen.getByTestId('onboarding').getAttribute('data-path')).toBe('class-link')
     // Its own full screen: no site bar, no tabs.
     expect(screen.queryByTestId('desktop-bar')).toBeNull()
     fireEvent.click(screen.getByTestId('onboarding-join-class'))
@@ -232,7 +232,7 @@ describe('Onboarding with School on (AGREED.md section 1, R1, R3, R4, R5, R13, R
 
   it('shows every screen at once, even when the motion library never loads', () => {
     render(<OnboardingFlow entry={{ kind: 'general', initialStep: 'mode' }} showSema={false} onFinished={vi.fn()} />)
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-testid="v3-onboarding"] [style]')].filter(el => el.style.opacity === '0')
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-testid="onboarding"] [style]')].filter(el => el.style.opacity === '0')
     expect(hidden).toEqual([])
     expect(screen.getByTestId('onboarding-with-school')).toBeTruthy()
   })

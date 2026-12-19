@@ -4,8 +4,8 @@ import { Check } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { playSound } from '../core/sound'
 import { Sema } from '../sema/Sema'
-import type { DemoClass, DemoSchool } from '../v3/demoData'
-import { SchoolCrest } from '../v3/TeacherAvatar'
+import type { DemoClass, DemoSchool } from '../student/demoData'
+import { SchoolCrest } from '../student/TeacherAvatar'
 import './circleJoin.css'
 
 /**

@@ -1,11 +1,11 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Lock } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import { PixelSceneCanvas } from '../v3/pixelCards/PixelSceneCanvas'
-import { sceneIdForCourse } from '../v3/pixelCards/courseSceneMap'
-import type { SyntaxHue } from '../v3/pixelCards/palette'
-import { TeacherAvatar } from '../v3/TeacherAvatar'
-import { EverythingGlyph, SubjectGlyph } from '../v3/V3Icons'
+import { PixelSceneCanvas } from '../student/pixelCards/PixelSceneCanvas'
+import { sceneIdForCourse } from '../student/pixelCards/courseSceneMap'
+import type { SyntaxHue } from '../student/pixelCards/palette'
+import { TeacherAvatar } from '../student/TeacherAvatar'
+import { EverythingGlyph, SubjectGlyph } from '../student/Glyphs'
 import { isEarned, type AccoladePocket } from './accoladePockets'
 
 /** How many cards stand up out of a pocket. */

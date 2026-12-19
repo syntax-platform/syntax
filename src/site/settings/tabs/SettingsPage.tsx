@@ -7,11 +7,11 @@ import { ClassesSection } from './ClassesSection'
 import { CommunitySection } from './CommunitySection'
 import { CoursesSection } from './CoursesSection'
 import { GeneralSection } from './GeneralSection'
-import './settingsV3.css'
+import './settingsPage.css'
 
 export type SettingsSection = 'general' | 'classes' | 'courses' | 'community' | 'ai'
 
-export interface SettingsV3Props {
+export interface SettingsPageProps {
   section: SettingsSection
   colorMode: ColorModePreference
   onChangeColorMode: (next: ColorModePreference) => boolean | void
@@ -52,7 +52,7 @@ function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: stri
  * Settings in Profile's shape: the centred switch held under the site bar, each tab its own
  * address, and the tab's cards under it.
  */
-export function SettingsV3(props: SettingsV3Props) {
+export function SettingsPage(props: SettingsPageProps) {
   const { section, onNavigate } = props
   // AI moved to Create; an old link to it lands there.
   useEffect(() => {

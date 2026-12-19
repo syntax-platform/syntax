@@ -1,5 +1,5 @@
-import { DEMO_BUNDLES, type DemoBundle } from '../v3/demoData'
-import { installOfficialCourseById } from '../v3/installCourse'
+import { DEMO_BUNDLES, type DemoBundle } from '../student/demoData'
+import { installOfficialCourseById } from '../courses/installCourse'
 
 export type Bundle = DemoBundle
 

@@ -6,7 +6,7 @@ import {
   type DemoClass,
   type DemoFriendInvite,
   type DemoSchool,
-} from '../v3/demoData'
+} from '../student/demoData'
 import { schoolIsOn } from '../core/schoolSwitch'
 import type { OnboardingEntry, OnboardingStepParam } from './arrivalLink'
 

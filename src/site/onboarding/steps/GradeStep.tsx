@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { getDemoSchool } from '../../v3/demoData'
-import { SchoolCrest } from '../../v3/TeacherAvatar'
+import { getDemoSchool } from '../../student/demoData'
+import { SchoolCrest } from '../../student/TeacherAvatar'
 import { Choice, Choices } from '../Choice'
 import { Step } from '../Frame'
 import type { StepProps } from '../flow'

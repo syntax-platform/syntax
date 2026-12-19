@@ -4,7 +4,7 @@ import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { resetAccountStateForTest } from '../account/accountState'
-import { resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../v3/studentStore'
+import { resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../student/studentStore'
 import { SiteApp } from '../SiteApp'
 import { turnSchoolOn } from './schoolOn'
 

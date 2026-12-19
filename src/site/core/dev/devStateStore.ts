@@ -17,7 +17,7 @@ import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/clerkSync'
 import type { SyntaxChannel } from '../channel'
 import { logInfo, logWarn } from '../log'
 import { schoolIsOn } from '../schoolSwitch'
-import { rehydrateStudentStore, setStudentStateDirect, type StudentState } from '../../v3/studentStore'
+import { rehydrateStudentStore, setStudentStateDirect, type StudentState } from '../../student/studentStore'
 import { releaseWelcome } from '../../welcome/welcomeStore'
 import {
   DEV_ACCOLADES_OPEN_KEY,

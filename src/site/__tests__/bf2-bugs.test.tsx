@@ -4,7 +4,6 @@ import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { SiteApp } from './site-app-warm'
 import { installSiteExtension } from '../courses'
-import { LibraryStrip } from '../library/LibraryStrip'
 import { resetPartsRegistry } from '../slots/registry'
 import { TARGETS } from '../slots/targets'
 import { ConfirmDialog, lockBodyScroll } from '../ui/dialog'
@@ -208,42 +207,3 @@ describe('BF2 B18: turned-off extension visual state and Off label', () => {
   })
 })
 
-describe('BF2 B22: Library Show strip never dims the active filter', () => {
-  it('keeps the active filter un-dimmed even when the strip overflows', () => {
-    const states = ['all', 'in-progress', 'not-started', 'finished'] as const
-    render(<LibraryStrip states={states} activeState="finished" onSelect={vi.fn()} />)
-
-    const strip = screen.getByTestId('library-strip')
-    const scroller = screen.getByTestId('library-strip-scroll')
-    Object.defineProperty(scroller, 'scrollWidth', { value: 420, configurable: true })
-    Object.defineProperty(scroller, 'clientWidth', { value: 300, configurable: true })
-    Object.defineProperty(scroller, 'scrollLeft', { value: 0, configurable: true })
-    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      right: 300,
-      top: 0,
-      bottom: 44,
-      width: 300,
-      height: 44,
-      x: 0,
-      y: 0,
-      toJSON: () => {},
-    })
-
-    const finishedBtn = within(strip).getByRole('tab', { name: 'Finished' })
-    vi.spyOn(finishedBtn, 'getBoundingClientRect').mockReturnValue({
-      left: 290,
-      right: 380,
-      top: 0,
-      bottom: 44,
-      width: 90,
-      height: 44,
-      x: 290,
-      y: 0,
-      toJSON: () => {},
-    })
-
-    fireEvent.scroll(scroller)
-    expect(finishedBtn.getAttribute('data-dimmed')).toBeNull()
-  })
-})

@@ -2,8 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { finishedLessonCount, useSiteCourses } from '../courses'
 import { logInfo } from '../core/log'
 import type { CourseCoverHue } from '../library/libraryModel'
-import { getAllJoinedActiveClasses, getJoinedSchools, useStudentState, type StudentState } from '../v3/studentStore'
-import { allCourseIdsOfClass } from '../v3/demoData'
+import { getAllJoinedActiveClasses, getJoinedSchools, useStudentState, type StudentState } from '../student/studentStore'
+import { allCourseIdsOfClass } from '../student/demoData'
 import type { CourseOrigin, RouteState } from './routeState'
 
 /*

@@ -1,6 +1,6 @@
 import { describeArrivalStrip } from '../onboarding/arrivalLink'
-import { SchoolCrest } from '../v3/SchoolCrest'
-import { TeacherAvatar } from '../v3/TeacherAvatar'
+import { SchoolCrest } from '../student/SchoolCrest'
+import { TeacherAvatar } from '../student/TeacherAvatar'
 
 /** What the link this person opened leads to, above the form they have to fill in first. */
 export function ArrivalStrip({ route }: { route: string | null }) {

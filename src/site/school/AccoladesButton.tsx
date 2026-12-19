@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { finishedLessonCount, useSiteCourses } from '../courses'
-import { AccoladeGlyph } from '../v3/V3Icons'
+import { AccoladeGlyph } from '../student/Glyphs'
 
 const SEEN_COUNT_KEY = 'syntax.v3.accolades.seenCount.v1'
 const SEEN_EVENT = 'syntax:accolades-seen'

@@ -1,5 +1,5 @@
 import { schoolIsOn } from '../core/schoolSwitch'
-import { getDemoClass, getDemoSchool } from '../v3/demoData'
+import { getDemoClass, getDemoSchool } from '../student/demoData'
 
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 export type MainTab = 'home' | 'library' | `school:${string}`

@@ -9,9 +9,9 @@ import { MenuItem } from '../../ui/menu'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
 import { StateBlock } from '../../ui/state'
-import { getDemoTeacher, pastClassesForSchool, type DemoClass } from '../../v3/demoData'
-import { getJoinedSchools, getOrderedSchoolClasses, leaveClass, togglePinClass, useStudentState } from '../../v3/studentStore'
-import { TeacherAvatar } from '../../v3/TeacherAvatar'
+import { getDemoTeacher, pastClassesForSchool, type DemoClass } from '../../student/demoData'
+import { getJoinedSchools, getOrderedSchoolClasses, leaveClass, togglePinClass, useStudentState } from '../../student/studentStore'
+import { TeacherAvatar } from '../../student/TeacherAvatar'
 import { MoreMenu } from './RowControls'
 
 const classPath = (cls: DemoClass) => `/school/${encodeURIComponent(cls.schoolId)}/class/${encodeURIComponent(cls.id)}`

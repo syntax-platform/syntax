@@ -6,8 +6,8 @@ import {
   type DemoClass,
   type DemoSchool,
   type DemoTeacher,
-} from '../v3/demoData'
-import { getUnitCircleStarterCourse } from '../v3/installCourse'
+} from '../student/demoData'
+import { getUnitCircleStarterCourse } from '../courses/installCourse'
 import { realCourses } from '../courses/realCourses'
 
 export type OnboardingStepParam =

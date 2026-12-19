@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { TextInput } from '../ui/action'
 import { Row, RowList } from '../ui/page'
-import { DEMO_SCHOOLS, findDemoClassByCode, type DemoSchool } from '../v3/demoData'
-import { SchoolCrest } from '../v3/SchoolCrest'
+import { DEMO_SCHOOLS, findDemoClassByCode, type DemoSchool } from '../student/demoData'
+import { SchoolCrest } from '../student/SchoolCrest'
 import { gradesWords } from './classFacts'
 
 /** Finds a school by its name, or by a class code from one of its teachers. */

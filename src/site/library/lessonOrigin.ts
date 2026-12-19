@@ -1,6 +1,6 @@
 import type { SiteCourse, SiteExtensionRecord } from '../courses'
-import { allCourseIdsOfClass } from '../v3/demoData'
-import { getAllJoinedActiveClasses, type StudentState } from '../v3/studentStore'
+import { allCourseIdsOfClass } from '../student/demoData'
+import { getAllJoinedActiveClasses, type StudentState } from '../student/studentStore'
 
 /** Where a lesson in the Library came from. */
 export type LessonOrigin = 'class' | 'you' | 'community' | 'syntax'

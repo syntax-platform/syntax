@@ -2,7 +2,7 @@ import { Check } from 'lucide-react'
 import type { CourseCoverCourse } from '../components/CourseCover'
 import { Key } from '../ui/key'
 import { Row } from '../ui/page'
-import { getDemoTeacher } from '../v3/demoData'
+import { getDemoTeacher } from '../student/demoData'
 import { missingFrom, type Bundle } from './bundles'
 import { DetailSheet } from './DetailSheet'
 

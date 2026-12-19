@@ -1,5 +1,5 @@
 import type { SiteCourse, SiteExtensionRecord } from '../courses'
-import type { StudentState } from '../v3/studentStore'
+import type { StudentState } from '../student/studentStore'
 import { isMadeWithAi } from './aiLessons'
 import { bundlesInLibrary } from './bundles'
 import type { FilterGroup } from './FilterGroups'

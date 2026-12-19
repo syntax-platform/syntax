@@ -1,5 +1,5 @@
-import { getDemoTeacher } from '../../v3/demoData'
-import { SchoolCrest, TeacherAvatar } from '../../v3/TeacherAvatar'
+import { getDemoTeacher } from '../../student/demoData'
+import { SchoolCrest, TeacherAvatar } from '../../student/TeacherAvatar'
 import { Step } from '../Frame'
 import type { StepProps } from '../flow'
 

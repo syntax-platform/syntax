@@ -5,7 +5,7 @@ import { lazyPage, pageReload, reloadForNewVersion, RELOAD_FOR_NEW_VERSION_KEY }
 import { getLogEntries, clearLogEntries } from '../core/log'
 import { SiteApp } from './site-app-warm'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { getStudentState, resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../v3/studentStore'
+import { getStudentState, resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../student/studentStore'
 import { withSchoolOn } from './schoolOn'
 
 function mockReload() {
@@ -94,7 +94,7 @@ describe('School addresses and saved schools after a rename', () => {
       JSON.stringify({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['example-academy'], gradesBySchool: { 'example-academy': 'Grade 10' }, joinedClassIds: ['ea-math-10'] }),
     )
     vi.resetModules()
-    const store = await import('../v3/studentStore')
+    const store = await import('../student/studentStore')
     expect(store.getStudentState().joinedSchoolIds).toEqual(['study-academy'])
     expect(store.getStudentState().gradesBySchool).toEqual({ 'study-academy': 'Grade 10' })
   })

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearLogEntries, getLogEntries } from '../core/log'
-import { SettingsV3 } from '../settings/v3/SettingsV3'
+import { SettingsPage } from '../settings/tabs/SettingsPage'
 import { DEFAULT_SITE_PREFS, loadSitePrefs, PREFS_STORAGE_KEY, type SitePrefs } from '../settings/settingsModel'
 
 // The choice is closed for now (N78). These tests open it, so it still works when it comes back.
@@ -21,7 +21,7 @@ function renderSettings(initial: SitePrefs = DEFAULT_SITE_PREFS) {
   function Settings() {
     const [prefs, setPrefs] = useState(initial)
     return (
-      <SettingsV3
+      <SettingsPage
         section="general"
         colorMode="system"
         soundOn

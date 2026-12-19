@@ -1,4 +1,4 @@
-import { getDemoSchool, getDemoTeacher, type DemoClass } from '../v3/demoData'
+import { getDemoSchool, getDemoTeacher, type DemoClass } from '../student/demoData'
 
 /** The few facts about a class that several screens say the same way. */
 

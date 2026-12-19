@@ -1,7 +1,7 @@
 import '../components/courseCover.css'
 import { CourseObject, hasCourseObject } from '../course/pictures'
-import { ClassBannerPattern } from '../v3/V3Icons'
-import type { DemoClass } from '../v3/demoData'
+import { ClassBannerPattern } from '../student/Glyphs'
+import type { DemoClass } from '../student/demoData'
 
 /**
  * A class's picture: the object of the first lesson it set. It stays the same all year, so it is how you

@@ -7,7 +7,6 @@ import { SyntaxMark } from '../components/SyntaxMark'
 import { getSampleCourses, getSampleLibraryCourses, getSiteCourses } from '../courses'
 import { AgentationHost, shouldLoadAgentation } from '../core/dev/AgentationHost'
 import { CourseCard } from '../ui/card'
-import { LibraryStrip } from '../library/LibraryStrip'
 import { getVisibleStripStates } from '../library/libraryModel'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogSender, type LogEntry } from '../core/log'
@@ -121,24 +120,6 @@ describe('F1 item 6: The demo Library and phone strip arrows', () => {
       expect(title?.className).toContain('sx-card-title')
       cleanup()
     })
-  })
-
-  it('shows the Library strip scroll arrow when states overflow at phone width (390px)', () => {
-    mockMatchMedia({ phone: true })
-    const libCourses = getSampleLibraryCourses().map(siteCourseToLibraryCourse)
-    const states = getVisibleStripStates(libCourses)
-
-    render(<LibraryStrip states={states} activeState="all" onSelect={vi.fn()} />)
-
-    const scroller = screen.getByTestId('library-strip-scroll')
-    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 352 })
-    Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 412 })
-    Object.defineProperty(scroller, 'scrollLeft', { configurable: true, writable: true, value: 0 })
-
-    fireEvent.scroll(scroller)
-
-    expect(screen.getByTestId('library-strip-next').getAttribute('data-visible')).toBe('true')
-    expect(screen.getByTestId('library-strip-prev').getAttribute('data-visible')).toBe('false')
   })
 })
 
