@@ -21,7 +21,7 @@ import {
   toLocalDayKey,
   type LessonFinishRecord,
 } from '../../courses/activityStore'
-import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
+import { CapsuleControl, type CapsuleChoice } from '../tabs'
 import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
 import type { ActivityCourseInput } from './ActivityTimeline'
 import {

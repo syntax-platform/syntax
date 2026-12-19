@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { playSound } from '../sound'
 import { ChevronDown, Download, Settings, SlidersHorizontal, Trash2, X } from 'lucide-react'
-import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
+import { CapsuleControl, type CapsuleChoice } from '../../ui/tabs'
 import type { CourseCoverCourse } from '../../components/CourseCover'
 import { COURSE_HUE_LINE_COLORS } from '../../components/courseColors'
 import type { ColorModePreference } from '../theme/colorMode'
