@@ -61,11 +61,35 @@
     grid-column: 1 / -1;
   }
 
-  .sx-website-main {
-    padding-top: var(--sx-space-6);
+  /* The four places fill the row, each as wide as the others, so none is cut and nothing scrolls. */
+  .sx-website-places.sx-capsule,
+  .sx-website-places .sx-capsule-track {
+    width: 100%;
   }
 
+  .sx-website-places .sx-capsule-item {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 6px;
+  }
+
+  /* Beside the mark, the way back says only where it goes. */
+  .sx-website-app-open {
+    display: none;
+  }
+
+  .sx-website-main {
+    padding-top: var(--sx-space-5);
+  }
+
+  /* The place's name is already the chosen tab right above, so on a phone it is only read out. */
   .sx-website-title {
-    font-size: var(--sx-text-title);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 }

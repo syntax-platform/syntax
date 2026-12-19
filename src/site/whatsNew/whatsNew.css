@@ -165,3 +165,16 @@
     padding: 20px;
   }
 }
+
+/* On a phone the bar above already says What's New, so the page's own name is only read out. */
+@media (max-width: 639px) {
+  .sx-news-page .sx-page-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}

@@ -147,7 +147,7 @@ export function CommunityBrowser({ view }: { view: CommunityPlace }) {
         </>
       )}
 
-      <p className="sx-library-heard" role="status">
+      <p className="sx-sr-only" role="status">
         {narrowed ? `${found} ${found === 1 ? 'Result' : 'Results'}` : ''}
       </p>
 

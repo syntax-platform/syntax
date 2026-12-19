@@ -295,7 +295,7 @@
   }
   /* The cover stays out of the way of the dots here, so its picture fills it without being placed. */
   .sx-cp-cover > .sx-cp-picture {
-    position: static;
+    position: relative;
     width: 100%;
     height: 100%;
   }

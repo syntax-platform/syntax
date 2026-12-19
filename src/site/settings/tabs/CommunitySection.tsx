@@ -16,7 +16,6 @@ export function CommunitySection({ path = '/settings/community', onNavigate, onN
   return (
     <div className="sx-set-community" data-testid="settings-community">
       <div className="sx-set-community-head">
-        <p>Find something to learn, and add it to your Library.</p>
         <Key
           size="small"
           width="words"

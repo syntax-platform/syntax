@@ -175,7 +175,8 @@
   color: var(--sx-disabled-ink);
 }
 
-/* Shared boolean Switch with >= 3:1 off-track outline and defined thumb edge (C28) */
+/* The one on/off control, in Settings and the menus. On is ink, not the accent: the accent is never a fill (RULES.md
+   rule 1). The menus draw it inside a row that is the button, marking on with data-on. */
 .sx-switch {
   position: relative;
   display: inline-flex;
@@ -201,9 +202,9 @@
   inset: -11px -4px;
 }
 
-.sx-switch[aria-checked='true'] {
-  background-color: var(--sx-accent);
-  border-color: var(--sx-accent);
+.sx-switch:is([aria-checked='true'], [data-on]) {
+  background-color: var(--sx-ink);
+  border-color: var(--sx-ink);
 }
 
 .sx-switch-thumb {
@@ -218,7 +219,7 @@
   pointer-events: none;
 }
 
-.sx-switch[aria-checked='true'] .sx-switch-thumb {
+.sx-switch:is([aria-checked='true'], [data-on]) .sx-switch-thumb {
   border-color: transparent;
   transform: translateX(16px);
 }
@@ -292,5 +293,26 @@
   .sx-switch-thumb,
   .sx-input {
     transition: none;
+  }
+}
+
+/* On a phone the switch is a size a thumb finds and its row's other controls match. */
+@media (max-width: 639px) {
+  .sx-switch {
+    width: 50px;
+    height: 30px;
+  }
+
+  .sx-switch-thumb {
+    width: 23px;
+    height: 23px;
+  }
+
+  .sx-switch:is([aria-checked='true'], [data-on]) .sx-switch-thumb {
+    transform: translateX(22px);
+  }
+
+  .sx-switch::before {
+    inset: -7px -2px;
   }
 }

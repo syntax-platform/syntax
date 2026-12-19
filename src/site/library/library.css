@@ -23,35 +23,6 @@
   margin-inline-end: auto;
 }
 
-/* A filter or a sort beside a search: the same capsule, outlined, so it reads as something to press. */
-.sx-tool-menu .sx-filter-trigger {
-  height: 44px;
-  padding-inline: 15px 13px;
-  border-color: var(--sx-border);
-  border-radius: var(--sx-radius-pill);
-  color: var(--sx-ink);
-}
-
-.sx-tool-menu .sx-filter-trigger > svg {
-  color: var(--sx-ink-subtle);
-}
-
-.sx-tool-menu .sx-filter-trigger-label {
-  max-width: 180px;
-}
-
-.sx-tool-menu .sx-filter-trigger[aria-expanded='true'] {
-  background-color: var(--sx-tint-1);
-}
-
-.sx-tool-menu.sx-filter-menu.has-clear {
-  border-radius: var(--sx-radius-pill);
-}
-
-.sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
-  height: 42px;
-}
-
 /* New covers arrive together, quickly, so a press on a filter is seen to have worked. */
 .sx-library-shown {
   display: flex;
@@ -111,15 +82,6 @@
 }
 
 /* Read out, never seen: how many lessons a search or a filter left. */
-.sx-library-heard {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 .sx-library-slot:empty {
   display: none;
@@ -268,35 +230,5 @@
 
   .sx-library-search {
     flex: 1;
-  }
-
-  /* Only the icon on a phone, so the search keeps room for its words; its name is read out and in its sheet. */
-  .sx-tool-menu .sx-filter-trigger-label,
-  .sx-tool-menu .sx-filter-chev,
-  .sx-tool-menu .sx-filter-clear {
-    display: none;
-  }
-
-  .sx-tool-menu .sx-filter-trigger,
-  .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-
-  .sx-tool-menu.sx-filter-menu.has-clear {
-    border-color: transparent;
-    background: none;
-  }
-
-  /* Holding something back shows as a filled button. */
-  .sx-tool-menu .sx-filter-trigger.is-filtered {
-    border-color: var(--sx-ink);
-    background-color: var(--sx-ink);
-  }
-
-  .sx-tool-menu .sx-filter-trigger.is-filtered > svg {
-    color: var(--sx-bg);
   }
 }
