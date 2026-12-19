@@ -2,6 +2,7 @@ import { createElement, Fragment, useEffect, useState, type ComponentType } from
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError, logWarn } from './core/log'
 import { PageSkeleton, type PageShape } from './ui/loading'
+import { arrive } from './core/arrival'
 import { whenCalm } from './core/whenCalm'
 
 /**
@@ -109,6 +110,8 @@ export function lazyPage<P extends object>(
           // Storage unavailable: nothing to clear.
         }
         detachOnlineListener()
+        // Someone is looking at the outline: the page rises into its place instead of snapping.
+        if (listeners.size > 0) arrive()
         notify()
       },
       (error: unknown) => {

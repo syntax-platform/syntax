@@ -1589,7 +1589,7 @@ Rejected: Lessons to Add and In Your Library as two sections (the same lesson in
 
 ## N103. A wait looks like the page that is coming (owner, 2026-12-19)
 
-The owner asked for loading that is massively better and super smooth. Every wait, from starting Syntax to a page loading its file, now shows the shape of the page that is coming at its real sizes, appears only after 120ms, carries one soft sweep, and the start-up screen fades away above the finished page instead of being swapped out. `plan/blueprints/loading.md`.
+The owner asked for loading that is massively better and super smooth. Every wait, from starting Syntax to a page loading its file, now shows the shape of the page that is coming at its real sizes, appears only after 120ms, carries one soft sweep, and the page then settles in: its parts rise into place one after another and on a phone the tab bar slides up, while the bar stays exactly still. A first try faded the start-up screen out above the page; the owner saw it snap, so it was replaced the same day. `plan/blueprints/loading.md`.
 
 Rejected: a spinner or logo (says nothing about what is coming, and the page jumps); the old pulse on every block (reads as flicker, and its shapes no longer matched the pages).
 
