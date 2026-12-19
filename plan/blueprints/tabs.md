@@ -1,0 +1,86 @@
+# Blueprint: tabs
+
+## Purpose
+
+Every row of tabs on the website: the desk bar, the phone bar, and every outlined capsule (Profile, Settings, Community, the Library's progress, the switches on cards). One raised pill, one way of moving it, and one way for the lesson tab to come and go.
+
+It is not routing. Which tab an address belongs to stays in `frame/mainTabs.ts`, and what a press does before the page has changed stays in `frame/tabIntent.ts`.
+
+The owner, 2026-12-19: "making [tab nav] an extremely good library to use, way less buggy. Like when you go in a course, on a lesson or course, and then you go back, it shouldn't wait for you to click the X button. It should automatically just retract."
+
+## What the person sees
+
+- The same look as before: a raised pill in an outlined capsule, the same sizes, counts and overflow arrows.
+- A press moves the pill in 280 ms from where it is seen. Pressing again in the middle of a move turns it from that very point.
+- In a course, its tab is at the end of the desk bar. Leave it in any way (a tab, Back, the browser's Back, any other page) and it slides shut by itself while the capsule closes with it. There is no X, and nothing is left behind.
+- On a phone there is no lesson tab: the top bar names the course, and the tab it belongs to is lit. The lesson bubble above the phone's bar is gone, because it only existed after leaving.
+- With reduced motion everything changes at once.
+
+## Files
+
+| File | Why |
+|---|---|
+| `src/site/ui/tabs/Tabs.tsx` | `Tabs`, the row, and `Tab`, a link or a button in it. |
+| `src/site/ui/tabs/Plate.tsx` | The rounded shape that can change width without being stretched. The pill and the desk bar's outline are plates. |
+| `src/site/ui/tabs/glide.ts` | All the motion: one duration, one curve. |
+| `src/site/ui/tabs/usePassingTab.ts` | A tab at the end of a bar that is only there while you are somewhere. |
+| `src/site/ui/tabs/CapsuleControl.tsx`, `CapsuleArrows.tsx` | The segmented control and its overflow arrows, moved from `components/capsule/`. Same props. |
+| `src/site/ui/tabs/tabs.css` | The look, from `capsule.css`. |
+| `src/site/frame/lessonTab.ts` | `useLessonTab`: the course you are in, read from the address, and the tab it belongs to. |
+| `src/site/__tests__/tabs.test.tsx`, `scripts/check-tabs.mjs` | The tests. |
+
+Deleted: `frame/useCourseTab.ts` (the outline's own timer), `frame/tabKeys.ts` (now in `Tabs`), `frame/openLesson.ts` (the saved "open lesson", its X, its way back, its log lines) and the phone's lesson bubble. An old `syntax.frame.open-lesson.v1` on a device is never read. Lesson progress was never in it.
+
+Two leftovers, each for one reason: `components/capsule/CapsuleControl.tsx` is one line that passes the name on, until the pages that import it have moved; `components/capsule/useSlidingPill.ts` with `slidingPill.css` is the old measured pill, used only by `SiteMenu.tsx`, which was being changed by someone else. Both go when those files can be touched.
+
+## Exports
+
+- `Tabs({ active: string | null, as?: 'div' | 'nav', rowRef?, pillTestId?, ...html })`
+- `Tab({ value, href?, onPick, disabled?, ...html })`. With `href` it is a real link, and a press with a modifier key is the browser's.
+- `CapsuleControl`, `CapsuleChoice`, `CapsuleControlProps`, `CapsuleSize`: unchanged.
+- `Plate(span props)`. Its colours are `--plate-bg`, `--plate-line`, `--plate-shadow` and `--plate-radius`.
+- `usePassingTab<T>(here: T | null, outline): { tab: T | null, leaving, windowRef }`
+- `useLessonTab(route, origin): { path, name, hue?, parent } | null`
+
+## Key lines
+
+- **At rest nothing is measured.** Every `Tab` holds a plate that fills it, and only the active tab's shows. So the browser's own layout keeps the pill under its word through a resize, a zoom, a late font, a hidden page or a new tab beside it. There is no size observer, no "ready" flag and no first position to get wrong.
+- **A move is played in from the past.** When `active` changes, the new tab's pill is already in place. `movePill` reads where the old one is seen at that moment, even mid-move, stops it, and plays the new one from there with the Web Animations API. A pill has one move at a time.
+- **Never stretched.** A plate is a middle and two round ends. A move slides the ends and scales only the middle, which is the same all the way along. Only `transform` and `opacity` change (N41), so the browser runs it apart from the page's work, and it stays smooth while a page is built.
+- **Words are above the pill.** A tab makes no layer of its own, so a pill passing under a neighbour is under its word too. The press feedback is on the word, not the tab, so a press does not move the place the pill lands.
+- **The lesson tab.** On leaving, its tab is taken out of the row and stands just past its end, where it was, so the capsule has its final width at once and removing the tab later changes nothing. The outline glides in from the old width, and the tab's words are seen through a window that closes in step with it. When that move ends, the tab is removed. Coming back first turns everything around from where it is.
+
+## Edge cases
+
+| What | What happens |
+|---|---|
+| Fast presses, a press mid-move, browser Back straight after | Each move starts from what is on the screen. |
+| On no tab (Profile, Settings) | The pill fades out, or in, where it is. From the lesson tab it goes at once, because the bar is closing over it. |
+| Opened or reloaded on a course | The lesson tab is simply there. |
+| The page the tabs are on is hidden | The shapes have no width, so nothing moves; they are right when it shows. |
+| The window crosses 830 or 700 px in the middle of a move | The rest of that move is off by the change in padding, then right. |
+| No Web Animations, or reduced motion | Everything changes at once, and the lesson tab is gone at once. |
+| A press on the lesson tab as it leaves | It takes no presses, has no place in the keyboard order and is hidden from a screen reader. |
+
+## Depends on
+
+React and the tokens. `frame/`, the website's pages and `ui/activity` may use it. It knows nothing of routes or courses.
+
+## Tests
+
+- `tabs.test.tsx`: where the pill is, where a move starts, one move at a time, reduced motion, modifier presses, arrows with Home and End, the passing tab opening, closing, turning back.
+- `tabbar`, `home-tabbar`, `f4-nav-profile-logs`, `tab-switch`: the lesson tab in the app goes by itself.
+- `scripts/check-tabs.mjs`: Chrome, on every frame, in 15 ways of using the tabs. It fails when the pill is under the wrong tab, jumps farther than the curve allows, leaves the bar, has a stretched end, is off its tab at rest, when the outline and the lesson tab part by a pixel, or when a tab's scroll position is lost.
+
+## Other ways
+
+1. **framer-motion's shared layout (`layoutId`)**, as in the first version of the bar. It moves the pill from JavaScript on every frame, so it stutters exactly when a page is being built; it arrives after the first paint; and it measures against the page, so a bar that sticks while the page scrolls, and a page that is sliding in, need special settings to come out right. Closing the capsule would have needed every word in it to be corrected on every frame.
+2. **One pill in the row, measured and moved**, as until now. Every way a size can change must be noticed and measured again, and each one missed was a bug.
+3. **CSS anchor positioning.** It would keep the pill on its tab without measuring, but moving it animates `left` and `width`, not `transform`, and browsers without it would need a second way.
+4. **Scaling one rounded shape.** Less markup, but the round ends squash when a tab and the next differ in width.
+
+## Against the original
+
+The original has no such bar. The look is the one the owner likes, and is compared with the branch before this change.
+
+From the reference site named by the owner only an idea was taken, by looking at it running: its bar is drawn from the address alone, so nothing stays behind after leaving. No code, styles or text came from it.
