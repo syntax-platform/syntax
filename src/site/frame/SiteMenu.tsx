@@ -4,7 +4,7 @@ import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
-import { MenuGroupLabel, MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
+import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { CreateMenuKey } from '../create/CreateMenuKey'
 import { openCreate } from '../create/createSheetState'
 import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
@@ -14,8 +14,9 @@ import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 
 /**
  * The site menu that sits beside the profile button. It holds what a
- * learner reaches for from anywhere, under three headings: the places to go, what
- * is yours to manage, and the choices that change how Syntax looks and sounds. Built on the shared ui/menu shell, ui/action
+ * learner reaches for from anywhere, in three bands: the four places as big tiles, a short list
+ * of what is yours to manage, and the choices that change how Syntax looks and sounds, their
+ * switches one height and lined up on the right. The same on a desk and, larger, on a phone. Built on the shared ui/menu shell, ui/action
  * controls, and the shared Switch row so menu and Settings stay one family.
  */
 export interface SiteMenuModel {
@@ -79,7 +80,7 @@ function MenuModeSwitchRow({
   const pill = useSlidingPill<ColorModePreference>(colorMode, [capsuleRef, trackRef])
 
   return (
-    <div className="sx-site-menu-modes-wrap">
+    <>
       <div
         ref={capsuleRef}
         className="sx-capsule sx-site-menu-modes"
@@ -115,7 +116,7 @@ function MenuModeSwitchRow({
           })}
         </div>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -278,7 +279,6 @@ export function SiteMenu({
             }}
           />
         )}
-        <MenuGroupLabel>Go To</MenuGroupLabel>
         <div className="sx-site-menu-pairs is-places">
           {PLACES.map(place => (
             <MenuItem key={place.path} icon={<place.icon {...ICON} />} hint={place.path.startsWith('/') ? undefined : <ArrowUpRight {...ICON} />} onSelect={() => go(place.path)}>
@@ -292,7 +292,6 @@ export function SiteMenu({
 
         <MenuSeparator />
 
-        <MenuGroupLabel>Manage</MenuGroupLabel>
         <div className="sx-site-menu-pairs is-manage">
           {/* On a desk Settings is in the profile button's menu; on a phone that button opens Profile, so it is here. */}
           {MANAGE.filter(place => placement === 'phone' || place.path !== '/settings').map(place => (
@@ -337,17 +336,16 @@ export function SiteMenu({
 
         <MenuSeparator />
 
-        <div id={`${menuId}-mode`}>
-          <MenuGroupLabel>Appearance</MenuGroupLabel>
+        <div className="sx-site-menu-prefs">
+          <div className="sx-site-menu-switch-row">
+            <span id={`${menuId}-mode`} className="sx-menu-item-label">
+              Theme
+            </span>
+            <MenuModeSwitchRow colorMode={colorMode} onColorMode={onColorMode} labelledBy={`${menuId}-mode`} />
+          </div>
+          <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
+          <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
         </div>
-        <MenuModeSwitchRow
-          colorMode={colorMode}
-          onColorMode={onColorMode}
-          labelledBy={`${menuId}-mode`}
-        />
-
-        <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
-        <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
 
         {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
       </MenuPanel>
