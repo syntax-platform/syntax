@@ -9,6 +9,7 @@ import { chromium } from 'playwright-core'
 
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:5189'
 const COURSE = '/course/sample-modular-clocks'
+const OTHER = '/course/sample-boolean-circuits'
 const NEWEST = /id: '([^']+)'/.exec(readFileSync(new URL('../src/site/whatsNew/changes.ts', import.meta.url), 'utf8'))[1]
 const DESK = { viewport: { width: 1440, height: 900 } }
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
@@ -25,18 +26,18 @@ function watch(selector) {
       const pills = [...bar.querySelectorAll('.sx-tab-pill')].filter(pill => Number(getComputedStyle(pill).opacity) > 0)
       const active = bar.querySelector('[data-tab][data-active]')
       const outline = bar.querySelector('[data-testid="main-tabs-outline"]')
-      const view = bar.querySelector('.sx-tab-window')
+      const views = [...bar.querySelectorAll('.sx-tab-window')].map(view => view.getBoundingClientRect().right)
       const tabs = [...bar.querySelectorAll('[data-tab]:not([data-leaving])')]
       frames.push({
         at: document.timeline.currentTime,
-        active: active?.dataset.tab ?? null,
+        active: active?.dataset.navTab ?? active?.dataset.tab ?? null,
         tab: active && span(active),
         label: active && span(active.querySelector('.sx-capsule-label, .sx-phone-tab-content')),
-        pills: pills.map(pill => ({ tab: pill.parentElement.dataset.tab, seen: span(pill.children[1], pill.children[2]), ends: [1, 2].map(i => pill.children[i].getBoundingClientRect().width) })),
-        moving: bar.getAnimations({ subtree: true }).some(move => !(move instanceof CSSTransition)),
+        pills: pills.map(pill => ({ tab: pill.parentElement.dataset.navTab ?? pill.parentElement.dataset.tab, seen: span(pill.children[1], pill.children[2]), ends: [1, 2].map(i => pill.children[i].getBoundingClientRect().width) })),
+        moving: bar.getAnimations({ subtree: true }).some(move => move.id === 'sx-tab'),
         outline: outline && span(outline.children[1], outline.children[2]),
         tabs: [span(tabs[0])[0], span(tabs.at(-1))[1]],
-        view: view && span(view)[1],
+        view: views.length ? Math.max(...views) : null,
         size: innerWidth,
       })
     }
@@ -118,7 +119,8 @@ async function scenario(name, bar, device, path, act, { slowFonts = false, reduc
     press: key => page.evaluate(([sel, tab]) => document.querySelector(`${sel} [data-tab="${tab}"]`).click(), [bar, key]),
     to: address => page.evaluate(to => { location.hash = to }, address),
     on: async key => { const now = await last(); expect(now.active === key, `should end on ${key}, not ${now.active}`) },
-    noLesson: async () => expect((await page.locator(`${bar} [data-tab="course"]`).count()) === 0, 'the lesson tab is still there'),
+    noLesson: async () => expect((await page.locator(`${bar} :is([data-nav-tab="course"], [data-leaving])`).count()) === 0, 'the lesson tab is still there'),
+    lessons: () => page.locator(`${bar} .sx-tab-slot > *`).count(),
   }
   try {
     // The sample state sends the first visit Home, so the address asked for is a second step.
@@ -202,6 +204,36 @@ const jobs = [
     await go.noLesson()
     await go.on('home')
   }),
+  () => scenario('desk, straight from one course to another and back', DESK_BAR, DESK, '/', async go => {
+    for (const [to, wait] of [[COURSE, 420], [OTHER, 420], [COURSE, 90], [OTHER, 60], [COURSE, 30], [OTHER, 420]]) {
+      await go.to(to)
+      await go.page.waitForTimeout(wait)
+    }
+    await go.rest()
+    await go.on('course')
+    go.expect((await go.lessons()) === 1, `${await go.lessons()} lesson tabs are left`)
+    await go.tab('home')
+    await go.rest()
+    await go.noLesson()
+  }),
+  () => scenario('desk, keyboard focus on the lesson tab, then browser Back', DESK_BAR, DESK, '/library', async go => {
+    await go.to(COURSE)
+    await go.rest()
+    await go.page.locator(`${DESK_BAR} [data-nav-tab="course"]`).focus()
+    await go.page.goBack({ waitUntil: 'commit' })
+    await go.rest()
+    await go.noLesson()
+    const focus = await go.page.evaluate(sel => ({ inBar: Boolean(document.activeElement?.closest(sel)), active: document.activeElement?.hasAttribute('data-active') }), DESK_BAR)
+    go.expect(focus.inBar && focus.active, `focus went to ${focus.inBar ? 'a tab that is not on' : 'outside the bar'}`)
+    await go.page.keyboard.press('ArrowLeft')
+    go.expect(await go.page.evaluate(() => document.activeElement?.dataset.navTab === 'home'), 'the arrows stopped working after the lesson tab left')
+  }),
+  () => scenario('desk, high contrast', DESK_BAR, DESK, '/', async go => {
+    await go.page.emulateMedia({ forcedColors: 'active' })
+    await go.page.waitForTimeout(100)
+    const line = await go.page.evaluate(sel => getComputedStyle(document.querySelector(`${sel} [data-active] > .sx-tab-pill > span`)).borderTopWidth, DESK_BAR)
+    go.expect(parseFloat(line) >= 2, `in high contrast the pill has a ${line} line, so it cannot be seen`)
+  }),
   () => scenario('desk, the window changing size mid-move', DESK_BAR, DESK, '/library', async go => {
     for (const width of [820, 690, 1920, 641, 1440]) {
       await go.press(width % 20 ? 'home' : 'library')
@@ -218,7 +250,7 @@ const jobs = [
   }),
   () => scenario('desk, reload on a course, fonts late', DESK_BAR, DESK, COURSE, async go => {
     await go.page.reload({ waitUntil: 'domcontentloaded' })
-    await go.page.waitForSelector(`${DESK_BAR} [data-tab="course"]`)
+    await go.page.waitForSelector(`${DESK_BAR} [data-nav-tab="course"]`)
     await go.page.evaluate(watch, DESK_BAR)
     await go.page.waitForTimeout(900)
     await go.on('course')
