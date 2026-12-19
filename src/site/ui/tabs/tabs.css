@@ -61,8 +61,28 @@
   opacity: 1;
 }
 
-/* A tab that comes and goes (usePassingTab). On its way out it has no place in
-   the row any more; it stands just past the end, where it was. */
+/* No double-tap zoom to wait for: a tab answers the first touch. */
+[data-tab] {
+  touch-action: manipulation;
+}
+
+/* High contrast draws no fills or shadows, so the pill is drawn as a line. */
+@media (forced-colors: active) {
+  .sx-tab-pill {
+    --plate-line: 2px solid Highlight;
+  }
+}
+
+/* Tabs that come and go (usePassingTabs) stand in a slot at the end of the row.
+   One on its way out has no place in the row any more: it stands at the slot's
+   start, where it was, under the one coming in if there is one. */
+.sx-tab-slot {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+
 .sx-tab-window {
   position: relative;
   z-index: 1;
@@ -74,7 +94,7 @@
 [data-tab][data-leaving] {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: 100%;
+  inset-inline-start: 0;
   pointer-events: none;
 }
 

@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties } from 'react'
 import { m } from 'framer-motion'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import { Plate, Tab, Tabs, usePassingTab } from '../ui/tabs'
+import { Plate, Tab, Tabs, usePassingTabs } from '../ui/tabs'
 import type { LessonTab } from './lessonTab'
 import { tabOfPath, useMainTabs } from './mainTabs'
 import type { RouteState } from './routeState'
@@ -27,9 +27,8 @@ export function DesktopMainNav({
   const tabs = useMainTabs(route)
   const outline = useRef<HTMLSpanElement>(null)
   const inLesson = lesson !== null && (pendingPath === null || pendingPath === lesson.path)
-  const active = inLesson ? 'course' : pendingPath ? tabOfPath(pendingPath) : route.mainTab
-  const { tab: shown, leaving, windowRef } = usePassingTab(inLesson ? lesson : null, outline)
-  const hue = shown?.hue && COURSE_HUE_LINE_COLORS[shown.hue]
+  const active = inLesson ? lesson.path : pendingPath ? tabOfPath(pendingPath) : route.mainTab
+  const passing = usePassingTabs(inLesson ? lesson : null, outline)
 
   return (
     <m.div
@@ -57,28 +56,33 @@ export function DesktopMainNav({
               </span>
             </Tab>
           ))}
-          {shown && (
-            <Tab
-              value="course"
-              href={`#${shown.path}`}
-              title={shown.name}
-              data-nav-tab={leaving ? undefined : 'course'}
-              data-leaving={leaving || undefined}
-              aria-hidden={leaving || undefined}
-              tabIndex={leaving ? -1 : undefined}
-              className="sx-capsule-item sx-tab-item-course"
-              onPick={() => onTabClick(shown.path)}
-            >
-              <span ref={windowRef} className="sx-tab-window">
-                <span className="sx-tab-course-words">
-                  {hue && <span className="sx-tab-course-dot" aria-hidden="true" style={{ '--dot-l': hue.light, '--dot-d': hue.dark } as CSSProperties} />}
-                  <span className="sx-capsule-label sx-tab-label-course" data-label={shown.name}>
-                    {shown.name}
+          <span ref={passing.slotRef} className="sx-tab-slot">
+            {passing.tabs.map(({ tab, leaving }) => {
+              const hue = tab.hue && COURSE_HUE_LINE_COLORS[tab.hue]
+              return (
+                <Tab
+                  key={tab.id}
+                  value={tab.path}
+                  href={`#${tab.path}`}
+                  title={tab.name}
+                  data-nav-tab={leaving ? undefined : 'course'}
+                  data-leaving={leaving || undefined}
+                  inert={leaving || undefined}
+                  className="sx-capsule-item sx-tab-item-course"
+                  onPick={() => onTabClick(tab.path)}
+                >
+                  <span className="sx-tab-window">
+                    <span className="sx-tab-course-words">
+                      {hue && <span className="sx-tab-course-dot" aria-hidden="true" style={{ '--dot-l': hue.light, '--dot-d': hue.dark } as CSSProperties} />}
+                      <span className="sx-capsule-label sx-tab-label-course" data-label={tab.name}>
+                        {tab.name}
+                      </span>
+                    </span>
                   </span>
-                </span>
-              </span>
-            </Tab>
-          )}
+                </Tab>
+              )
+            })}
+          </span>
         </Tabs>
       </nav>
     </m.div>

@@ -13,12 +13,14 @@ export interface TabsProps extends HTMLAttributes<HTMLElement> {
   pillTestId?: string
 }
 
-/** Left, Right, Home and End move between the tabs of one row. */
+/** Left, Right, Home and End move between the tabs of one row. In a right-to-left page Left is onward. */
 function moveFocus(event: KeyboardEvent<HTMLElement>): void {
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-tab]:not(:disabled, [aria-hidden])'))
+  const row = event.currentTarget
+  const tabs = Array.from(row.querySelectorAll<HTMLElement>('[data-tab]:not(:disabled, [inert], [aria-disabled="true"])'))
   const at = tabs.indexOf(document.activeElement as HTMLElement)
-  const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: tabs.length - 1 }[event.key]
+  const on = getComputedStyle(row).direction === 'rtl' ? -1 : 1
+  const to = { ArrowLeft: at - on, ArrowRight: at + on, Home: 0, End: tabs.length - 1 }[event.key]
   if (at === -1 || to === undefined) return
   event.preventDefault()
   tabs[(to + tabs.length) % tabs.length]?.focus()
@@ -84,13 +86,22 @@ export function Tab({ value, href, onPick, disabled, children, ...rest }: TabPro
       </button>
     )
   }
+  // A press already handled, or with a modifier key or another button (open in a new tab), is not ours.
   const press = (event: MouseEvent) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    onPick()
+    if (!disabled) onPick()
   }
   return (
-    <a href={href} data-tab={value} data-active={on || undefined} aria-current={on ? 'page' : undefined} {...rest} onClick={press}>
+    <a
+      href={href}
+      data-tab={value}
+      data-active={on || undefined}
+      aria-current={on ? 'page' : undefined}
+      aria-disabled={disabled || undefined}
+      {...rest}
+      onClick={press}
+    >
       {inside}
     </a>
   )

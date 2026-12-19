@@ -82,7 +82,7 @@ describe('The tab bar On My Own and With My School', () => {
     resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
     const { nav } = open('/library', true)
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(nav.querySelector('[data-tab="course"]')?.getAttribute('aria-current')).toBe('page')
+    expect(nav.querySelector('[data-nav-tab="course"]')?.getAttribute('aria-current')).toBe('page')
     expect(within(nav).getByRole('link', { name: 'Library' }).getAttribute('data-parent')).toBe('true')
 
     fireEvent.click(within(nav).getByRole('link', { name: 'Home' }))

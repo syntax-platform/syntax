@@ -1,11 +1,15 @@
 /*
  * The one way anything in a tab bar moves. A shape is already where it belongs when its move starts, so a move only
- * plays it in from where it was last seen. Moves are transforms the browser runs by itself: they stay smooth while
- * a page is being built, and when one is cut short the next starts from exactly what is on the screen.
+ * plays it in from where it is seen at that moment. Moves are transforms the browser runs by itself: they stay smooth
+ * while a page is being built, and when one is cut short the next starts from exactly what is on the screen.
  */
 
-const CLOCK = { duration: 280, easing: 'cubic-bezier(0.28, 0.84, 0.14, 1)' }
-const FADE = { duration: 150, easing: 'ease-out' }
+/** Marks our moves, so stopping one never touches a word's own colour change or press. */
+const OURS = 'sx-tab'
+const CLOCK = { id: OURS, duration: 280, easing: 'cubic-bezier(0.28, 0.84, 0.14, 1)' }
+const FADE = { id: OURS, duration: 150, easing: 'ease-out' }
+/** Both round ends of a plate (tabs.css): the least a pill can shrink to. */
+const ENDS = 48
 
 /** Where a shape starts and ends across the screen. */
 export interface Span {
@@ -13,13 +17,50 @@ export interface Span {
   right: number
 }
 
-function canMove(el: HTMLElement): boolean {
+/** How much of a passing tab is seen, 0 to 1, and how strongly its words show. */
+export interface Opening {
+  shown: number
+  opacity: number
+}
+
+function canMove(el: Element): boolean {
   if (typeof el.animate !== 'function') return false
   return typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function stop(el: HTMLElement): void {
-  for (const move of el.getAnimations?.({ subtree: true }) ?? []) move.cancel()
+function ours(el: Element): Animation[] {
+  return el.getAnimations?.({ subtree: true }).filter(move => move.id === OURS) ?? []
+}
+
+function stop(el: Element): void {
+  for (const move of ours(el)) move.cancel()
+}
+
+let watching = false
+
+/**
+ * A window that changes width or a font that arrives moves where everything belongs, and a move already running would
+ * land in the old place. So every move then ends at once, where everything belongs now. Height alone (a phone's
+ * address bar) changes nothing in a row.
+ */
+function watchLayout(): void {
+  if (watching || typeof window === 'undefined') return
+  watching = true
+  let width = window.innerWidth
+  const settle = () => {
+    for (const move of document.getAnimations?.() ?? []) if (move.id === OURS) move.finish()
+  }
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return
+    width = window.innerWidth
+    settle()
+  })
+  document.fonts?.addEventListener?.('loadingdone', settle)
+}
+
+function play(el: Element, frames: Keyframe[], options: KeyframeAnimationOptions): Animation {
+  watchLayout()
+  return el.animate(frames, options)
 }
 
 /** Where a plate is seen right now, even in the middle of a move. */
@@ -28,45 +69,79 @@ function seen(plate: HTMLElement): Span {
   return { left: start!.getBoundingClientRect().left, right: end!.getBoundingClientRect().right }
 }
 
-/** Plays a plate in from where it was seen. */
-export function glide(plate: HTMLElement, from: Span): void {
+/**
+ * Moves a plate from one span to another: from where it was seen to where it rests, or, given `to`, away from where it
+ * rests. The ends slide and only the middle, the same all the way along, is scaled, so it is never stretched.
+ */
+export function glide(plate: HTMLElement, from: Span, to?: Span): void {
   stop(plate)
   const rest = plate.getBoundingClientRect()
+  // No width means it is on a page that is not showing; it is right when it shows.
+  if (!canMove(plate) || !rest.width || from.right <= from.left) return
   const [middle, start, end] = plate.children as unknown as [HTMLElement, HTMLElement, HTMLElement]
   const width = middle.getBoundingClientRect().width
-  // No width means it is on a page that is not showing.
-  if (!canMove(plate) || !width || from.right <= from.left) return
-  const left = from.left - rest.left
-  const right = from.right - rest.right
-  const scale = Math.max(0, (width + right - left) / width)
-  start.animate([{ transform: `translateX(${left}px)` }, { transform: 'none' }], CLOCK)
-  middle.animate([{ transform: `translateX(${left}px) scaleX(${scale})` }, { transform: 'none' }], CLOCK)
-  end.animate([{ transform: `translateX(${right}px)` }, { transform: 'none' }], CLOCK)
+  const at = (span?: Span) => {
+    if (!span) return { start: 'none', middle: 'none', end: 'none' }
+    const left = span.left - rest.left
+    const right = span.right - rest.right
+    return {
+      start: `translateX(${left}px)`,
+      middle: `translateX(${left}px) scaleX(${Math.max(0, (width + right - left) / width)})`,
+      end: `translateX(${right}px)`,
+    }
+  }
+  const [a, b] = [at(from), at(to)]
+  const options = { ...CLOCK, fill: to ? 'forwards' : 'none' } as const
+  play(start, [{ transform: a.start }, { transform: b.start }], options)
+  play(end, [{ transform: a.end }, { transform: b.end }], options)
+  // A tab narrower than its two ends has no middle to scale.
+  if (width > 0) play(middle, [{ transform: a.middle }, { transform: b.middle }], options)
 }
 
 /**
- * Moves the raised pill from one tab to another. With only one of them it fades in or out where it is, unless its tab
- * is sliding shut: then the bar is closing over it, and it is gone at once.
+ * Moves the raised pill from one tab to another. A pill still on its way starts from where it is seen. With no tab
+ * after, it fades where it is, or, if its tab is sliding shut, its right end goes with the closing tab's and it fades,
+ * so it never stands past the bar's end.
  */
 export function movePill(before: HTMLElement | undefined, after: HTMLElement | undefined): void {
-  const from = before && seen(before)
+  const coming = after && ours(after).length > 0
+  const from = before ? seen(before) : coming ? seen(after) : undefined
+  const opacity = coming ? Number(getComputedStyle(after).opacity) : before ? 1 : 0
   if (before) stop(before)
-  if (after) stop(after)
-  if (after && from) glide(after, from)
-  else if (after && canMove(after)) after.animate([{ opacity: 0 }, { opacity: 1 }], FADE)
-  else if (before && canMove(before) && !before.parentElement?.hasAttribute('data-leaving')) before.animate([{ opacity: 1 }, { opacity: 0 }], FADE)
+  if (after) {
+    if (from) glide(after, from)
+    else stop(after)
+    if (opacity < 1 && canMove(after)) play(after, [{ opacity }, { opacity: 1 }], FADE)
+    return
+  }
+  if (!before || !canMove(before)) return
+  if (before.parentElement?.hasAttribute('data-leaving')) {
+    glide(before, from!, { left: from!.left - ENDS, right: from!.left })
+    play(before, [{ opacity: 1 }, { opacity: 0 }], CLOCK)
+  } else {
+    play(before, [{ opacity: 1 }, { opacity: 0 }], FADE)
+  }
+}
+
+/** How much of a passing tab's window is seen. The window is the tab's child, and the tab itself never moves. */
+export function seenWindow(view: HTMLElement): Opening {
+  const tab = view.parentElement!.getBoundingClientRect()
+  const width = view.offsetWidth
+  const shown = width ? (view.getBoundingClientRect().right - tab.left) / width : 0
+  const words = view.firstElementChild
+  return { shown: Math.min(1, Math.max(0, shown)), opacity: words ? Number(getComputedStyle(words).opacity) : 1 }
 }
 
 /**
  * Slides the window a tab is seen through, while its words stay where they are, so the words are covered and not
- * squashed. `from` and `to` are how much of the tab is shown, 0 to 1, and the words fade by as much. They are shares
- * and not pixels, so a tab that changes size on the way still ends fully open or shut.
+ * squashed. The shares are of the tab's own width, so a tab that changes size on the way still ends where it should.
+ * A window left anything but fully open stays as it ends, until its tab is taken away.
  */
-export function slideWindow(view: HTMLElement, from: number, to: 0 | 1): Animation | null {
-  const words = view.firstElementChild as HTMLElement
+export function slideWindow(view: HTMLElement, from: Opening, to: Opening): Animation | null {
+  const words = view.firstElementChild!
   stop(view)
   if (!canMove(view) || !view.offsetWidth) return null
-  const timing: KeyframeAnimationOptions = { ...CLOCK, fill: to ? 'none' : 'forwards' }
-  words.animate([from, to].map(shown => ({ transform: `translateX(${100 - shown * 100}%)`, opacity: shown })), timing)
-  return view.animate([from, to].map(shown => ({ transform: `translateX(${shown * 100 - 100}%)` })), timing)
+  const options = { ...CLOCK, fill: to.shown < 1 || to.opacity < 1 ? 'forwards' : 'none' } as const
+  play(words, [from, to].map(at => ({ transform: `translateX(${100 - at.shown * 100}%)`, opacity: at.opacity })), options)
+  return play(view, [from, to].map(at => ({ transform: `translateX(${at.shown * 100 - 100}%)` })), options)
 }

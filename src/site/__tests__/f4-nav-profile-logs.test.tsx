@@ -72,7 +72,7 @@ describe('F4 item 1: the pill is inside the active tab, also after leaving a cou
     const loc = memoryLocation({ path: '/library', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
     const nav = within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
-    const pillTab = () => within(nav).getByTestId('active-tab-pill').closest('[data-tab]')!.getAttribute('data-tab')
+    const pillTab = () => within(nav).getByTestId('active-tab-pill').closest('[data-nav-tab]')!.getAttribute('data-nav-tab')
     expect(pillTab()).toBe('library')
 
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
@@ -81,7 +81,7 @@ describe('F4 item 1: the pill is inside the active tab, also after leaving a cou
 
     act(() => loc.navigate('/library'))
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(nav.querySelector('[data-tab="course"]')).toBeNull()
+    expect(nav.querySelector('[data-nav-tab="course"]')).toBeNull()
     expect(pillTab()).toBe('library')
   })
 })
