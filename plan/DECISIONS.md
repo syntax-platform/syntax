@@ -944,6 +944,8 @@ Rejected: editing `main` to add the forms (forbidden until `next` replaces it); 
 
 ## N44. Agentation keeps feedback per page; SP2 is not merged (2026-12-08)
 
+Agentation itself was removed on 2026-12-19 (N115). What this says about SP2's other changes still stands.
+
 Returning to Home from Profile on desktop stalled about 200 ms at 4x CPU slowdown on the Dev channel. SP2 (PR #163) found that the Dev and Beta feedback overlay, Agentation, rebuilds its whole toolbar on every hash change when `useHashLocation` is on, and removed the option. That option "separates feedback and sessions by pathname + hash". Syntax routes by hash, so without it every page's notes share one list and attach to the wrong page. Functionality ranks above speed, so the option stays. Agentation never runs on Stable.
 
 With the option kept, SP2's other changes (a cache of tab pill positions, a memoized Profile hero, a hoisted constant) measured no gain on Dev or Stable, six runs each: Stable `next` 85 to 104 ms, Stable SP2 89 to 119 ms. They are not merged (about 400 changed lines with no measured gain). The remaining Stable cost is Sema resuming and drawing on Home; SP3 takes that on.
@@ -1695,3 +1697,11 @@ Rejected: a learner-chosen skin colour (Settings never offered one, and it is a 
 Extends N113. The check stood after a lesson's name and took the name's room, so names were cut on Home, Profile and Community. It now leads the quiet line under the name, everywhere a lesson or a bundle is drawn, and a lesson with the check no longer also says "by Syntax". Only what Syntax made has it: a bundle by anybody else never does. In Settings, Open Community moved from a row of its own into the search's row. On a phone a raised key among round buttons is round. Add Tools or Files has one way back on a phone, the bar's arrow, and it leads to Your Courses. The line "Auto follows your device" is gone.
 
 Rejected: a smaller check after the name (it still pushes a long name to a third line); dropping the check on small tiles (the owner asked for it on the official ones).
+
+## N115. Agentation is removed (owner, 2026-12-19)
+
+The owner: "remove agentation completely, that's my decision, it's messing up the bottom tab nav". The feedback toolbar stood beside the phone's tabs on Dev, Beta and local builds, so the bar kept a fixed 56px gap for it, whether or not it was there, and Home and every page kept spare room for it on a desk. The package, its overlay, the gap and the spare room are gone, so those builds are laid out exactly as the public site is, and the tabs take the full width to the page's gutters. Ends N44.
+
+What Dev still needs has its own way in. The States panel opens from a States row in the menu, beside Logs, and with Ctrl and the full stop where there is no menu (sign-in, onboarding, a lesson). Report a Problem and Logs were in the menu already.
+
+Rejected: keeping it on a desk only (the owner said completely); another floating button for States (nothing floats over a page).

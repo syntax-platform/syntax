@@ -8,8 +8,6 @@
   background: var(--sx-bg);
   color: var(--sx-ink);
 }
-/* The Dev inspector's button would sit on the lesson's main button. */
-body:has(.sx-lesson) agentation-toolbar { display: none; }
 
 /* ---- The bar ---- */
 .sx-lesson-bar {

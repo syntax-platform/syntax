@@ -11,7 +11,7 @@ Not for: remote telemetry shipping, analytics, or user-visible notifications on 
 - `src/site/log.ts` (updated): Canonical `LogEntry` shape, session id, route resolution, ring buffer (`MAX_BUFFER = 250`), subscription API for the live log viewer, formatter for error reports and clipboard copy, and `log` / `logDebug` / `logInfo` / `logWarn` / `logError`.
 - `src/site/dev/LogViewer.tsx` (new): Small Dev/Beta/local-only floating toggle button and slide-up panel with level filter, area filter, text filter, entry list with expandable data, Clear, and Copy.
 - `src/site/dev/logViewer.css` (new): Calm neutral styles for the Dev/Beta log viewer using `--sx-*` tokens in light and dark themes.
-- `src/site/dev/AgentationHost.tsx` (updated): Renders `LogViewer` alongside `AgentationOverlay` when `shouldLoadDevTools(channel)` is true (Dev, Beta, local), and renders nothing on Stable. Also renders `LogViewer` at phone widths on Dev/Beta/local so mobile testing can inspect logs too.
+- `src/site/SiteApp.tsx` (updated): Renders `LogViewer` on Dev, Beta and local builds, at every width; on Stable it renders nothing. The feedback toolbar it once stood beside is gone (DECISIONS N115).
 - `src/site/components/ErrorScreen.tsx` (updated): Includes recent ring-buffer log entries in `formatErrorReport` when Copy Error is pressed.
 - Call sites updated across `SiteApp.tsx`, `SiteFrame.tsx`, `SiteRootErrorBoundary.tsx`, `SearchField.tsx`, `LibraryPage.tsx`, `HomePage.tsx`, `CourseRemakePage.tsx`, `Placeholders.tsx`, `SettingsPage.tsx`, `ExtensionsPage.tsx`, `AddPage.tsx`, `AddImportPanel.tsx`, `WelcomePage.tsx`, `colorMode.ts`, `channel.ts`, `profile/ProfilePage.tsx`.
 

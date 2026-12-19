@@ -6,7 +6,6 @@ import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest } from '../account/accountState'
 import { resetSiteExtensionsForTest } from '../courses'
 import { DevStatePanel } from '../core/dev/DevStatePanel'
-import { ensureStatesButton, fitToolbar, syncAgentationTabStops } from '../core/dev/AgentationOverlay'
 import {
   DEV_PENDING_STATE_KEY,
   applyPendingDevState,
@@ -53,7 +52,7 @@ function resetAll() {
   resetWelcomeHoldForTest()
 }
 
-describe('States (inside the Agentation toolbar)', () => {
+describe('States (opened from the menu)', () => {
   beforeEach(() => {
     resetAll()
     window.scrollTo = () => {}
@@ -73,12 +72,10 @@ describe('States (inside the Agentation toolbar)', () => {
 
     const loc = memoryLocation({ path: '/' })
     const { rerender } = render(wrap(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-    expect(screen.queryByTestId('agentation-host')).toBeNull()
     act(() => setDevStatesMenuOpen(true))
     expect(screen.queryByTestId('dev-states-panel')).toBeNull()
 
     rerender(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
-    expect(screen.getByTestId('agentation-host')).toBeTruthy()
     expect(screen.queryByTestId('dev-states-trigger')).toBeNull()
     expect(screen.getByTestId('dev-states-panel')).toBeTruthy()
     act(() => setDevStatesMenuOpen(false))
@@ -258,65 +255,17 @@ describe('States (inside the Agentation toolbar)', () => {
     expect(getDevStateSnapshot().customStates).toHaveLength(0)
   })
 
-  it('puts a States button into the toolbar row, once, and it opens the panel', () => {
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-    const shadow = host.attachShadow({ mode: 'open' })
-    shadow.innerHTML =
-      '<div class="row" aria-hidden="false">' +
-      '<div class="wrap"><button class="ctl" aria-label="Copy feedback"></button><span class="tip"></span></div>' +
-      '<div class="wrap"><button class="ctl" aria-label="Settings" aria-expanded="false"></button><span class="tip"></span></div>' +
-      '</div>'
-    const button = ensureStatesButton(shadow)!
-    expect(button.getAttribute('aria-label')).toBe('States')
-    expect(button.className).toBe('ctl')
-    expect(ensureStatesButton(shadow)).toBe(button)
-    expect(shadow.querySelectorAll('[data-testid="agentation-states-button"]')).toHaveLength(1)
-    // It sits just before Settings.
-    expect(button.parentElement!.nextElementSibling!.querySelector('button')!.getAttribute('aria-label')).toBe('Settings')
-    // The closed-toolbar rule leaves it alone.
-    syncAgentationTabStops(shadow)
-    expect(button.tabIndex).toBe(0)
-    button.click()
-    expect(isDevStatesMenuOpen()).toBe(true)
-    button.click()
-    expect(isDevStatesMenuOpen()).toBe(false)
-    host.remove()
-  })
+  it("opens from the menu's States row, and with Ctrl and the full stop where there is no menu", async () => {
+    await switchAndOpen('home-with-lessons')
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    fireEvent.click(screen.getAllByTestId('site-menu-states')[0]!)
+    expect(screen.getByTestId('dev-states-panel')).toBeTruthy()
+    fireEvent.keyDown(window, { key: '.', ctrlKey: true })
+    expect(screen.queryByTestId('dev-states-panel')).toBeNull()
 
-  it('widens the open toolbar for States, and scrolls its buttons only when the screen is too narrow', () => {
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-    const shadow = host.attachShadow({ mode: 'open' })
-    shadow.innerHTML =
-      '<div data-agentation-toolbar="true"><div class="styles-module__toolbarContainer___x styles-module__expanded___y">' +
-      '<div class="styles-module__controlsContent___z" aria-hidden="false">' +
-      '<div class="wrap"><button class="ctl" aria-label="Settings"></button><span class="tip"></span></div>' +
-      '</div></div></div>'
-    ensureStatesButton(shadow)
-    const statesWrapper = shadow.querySelector<HTMLElement>('[data-syntax-states]')!
-    Object.defineProperty(statesWrapper, 'offsetWidth', { value: 34 })
-    const width = window.innerWidth
-    try {
-      fitToolbar(shadow, { lift: true, states: true })
-      expect(shadow.querySelectorAll('style[data-syntax-toolbar-style]')).toHaveLength(1)
-      expect(host.style.getPropertyValue('--sx-extra')).toBe('40px')
-      expect(host.hasAttribute('data-sx-states')).toBe(true)
-      expect(host.hasAttribute('data-syntax-lift')).toBe(true)
-      expect(host.hasAttribute('data-sx-narrow')).toBe(false)
-      expect(shadow.querySelectorAll('[data-sx-bar-arrow]')).toHaveLength(2)
-
-      Object.defineProperty(window, 'innerWidth', { value: 340, configurable: true })
-      fitToolbar(shadow, { lift: false, states: true })
-      expect(host.hasAttribute('data-sx-narrow')).toBe(true)
-      expect(host.hasAttribute('data-syntax-lift')).toBe(false)
-      // Run again: nothing is added twice.
-      fitToolbar(shadow, { lift: false, states: true })
-      expect(shadow.querySelectorAll('[data-sx-bar-arrow]')).toHaveLength(2)
-      expect(shadow.querySelectorAll('style[data-syntax-toolbar-style]')).toHaveLength(1)
-    } finally {
-      Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
-      host.remove()
-    }
+    await switchAndOpen('signed-out')
+    expect(screen.queryByTestId('site-menu-trigger')).toBeNull()
+    fireEvent.keyDown(window, { key: '.', ctrlKey: true })
+    expect(screen.getByTestId('dev-states-panel')).toBeTruthy()
   })
 })

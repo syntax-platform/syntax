@@ -15,7 +15,6 @@ import type { SiteSearchContext } from '../components/SearchField'
 import { SiteToaster } from '../notice/SiteToaster'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { ModStatusBar } from '../slots/Part'
-import { shouldLoadAgentation } from '../core/dev/AgentationHost'
 import { DesktopBar } from './DesktopBar'
 import type { SiteMenuModel } from './SiteMenu'
 import type { ProfileMenuModel } from './ProfileMenu'
@@ -242,7 +241,8 @@ export function SiteFrame({
         (active instanceof HTMLElement && active.isContentEditable)
 
       const vv = window.visualViewport
-      const viewportShrunk = vv ? window.innerHeight - vv.height > 150 : false
+      // A page zoomed in with two fingers shows less of itself too; only the keyboard takes room on the screen.
+      const viewportShrunk = vv ? window.innerHeight - vv.height * vv.scale > 150 : false
       setKeyboardOpen(Boolean(isTextFocus && viewportShrunk))
     }
 
@@ -326,7 +326,6 @@ export function SiteFrame({
     <div
       className="sx-site-root"
       data-testid="site-frame"
-      data-dev-tools={shouldLoadAgentation(channel) ? 'true' : undefined}
     >
       <a
         href="#site-main-content"

@@ -14,41 +14,31 @@ import {
   useDevStateSnapshot,
   type DevStateRequest,
 } from './devStateStore'
-import { setDevStatesMenuOpen, useDevStatesMenuOpen } from './devStatesMenu'
+import { setDevStatesMenuOpen, toggleDevStatesMenu, useDevStatesMenuOpen } from './devStatesMenu'
 import './devStatePanel.css'
 
 export interface DevStatePanelProps {
   channel: SyntaxChannel
 }
 
-interface PanelPlace {
-  right: number
-  bottom: number
-  /** The room above the toolbar, so the panel never runs off the top of the screen. */
-  maxHeight: number
-}
-
-/** Where the panel sits: just above the Agentation toolbar, lined up with its right edge. */
-function placeAboveToolbar(): PanelPlace | null {
-  if (typeof document === 'undefined') return null
-  const shadow = document.querySelector('agentation-toolbar')?.shadowRoot
-  const bar = shadow?.querySelector<HTMLElement>('[data-agentation-toolbar]')?.firstElementChild as HTMLElement | null | undefined
-  if (!bar) return null
-  const rect = bar.getBoundingClientRect()
-  if (rect.width === 0 && rect.height === 0) return null
-  const right = Math.max(12, Math.round(window.innerWidth - rect.right))
-  const bottom = Math.max(12, Math.round(window.innerHeight - rect.top + 10))
-  return { right, bottom, maxHeight: Math.max(160, window.innerHeight - bottom - 12) }
-}
-
 /**
  * The States panel (Dev builds, previews and local dev; never Stable or Beta). It opens from
- * the States button in the Agentation toolbar and puts the whole site into any state in one
+ * the menu's States row, or with Ctrl and the full stop, and puts the whole site into any state in one
  * press: signed out, each welcome path and step, home, school, settings, saved states.
  */
 export function DevStatePanel({ channel }: DevStatePanelProps) {
   const open = useDevStatesMenuOpen()
   const enabled = isDevStatesEnabled(channel)
+  useEffect(() => {
+    if (!enabled) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.ctrlKey || event.key !== '.') return
+      event.preventDefault()
+      toggleDevStatesMenu()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [enabled])
   if (!enabled || !open || typeof document === 'undefined') return null
   return createPortal(<DevStatesPanelBody />, document.body)
 }
@@ -56,33 +46,11 @@ export function DevStatePanel({ channel }: DevStatePanelProps) {
 function DevStatesPanelBody() {
   const [customName, setCustomName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [place, setPlace] = useState(placeAboveToolbar)
   const [more, setMore] = useState({ up: false, down: false })
   const rootRef = useRef<HTMLElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const snapshot = useDevStateSnapshot()
   const auth = useAuthActions()
-
-  useLayoutEffect(() => {
-    const sync = () => {
-      const next = placeAboveToolbar()
-      setPlace(prev =>
-        prev && next && prev.right === next.right && prev.bottom === next.bottom && prev.maxHeight === next.maxHeight ? prev : next,
-      )
-    }
-    // The toolbar slides and resizes after the window does, so look again once it has settled.
-    const timers: number[] = []
-    const onResize = () => {
-      sync()
-      for (const ms of [120, 450]) timers.push(window.setTimeout(sync, ms))
-    }
-    sync()
-    window.addEventListener('resize', onResize)
-    return () => {
-      window.removeEventListener('resize', onResize)
-      for (const t of timers) window.clearTimeout(t)
-    }
-  }, [])
 
   // Arrows and fades show only at an end of the list that has more past it.
   useLayoutEffect(() => {
@@ -157,14 +125,12 @@ function DevStatesPanelBody() {
       role="dialog"
       aria-label="States"
       tabIndex={-1}
-      data-feedback-toolbar="true"
       data-syntax-dev-layer="true"
       data-testid="dev-states-panel"
       data-active-state={snapshot.active?.id ?? ''}
       aria-busy={busy || undefined}
       data-more-up={more.up || undefined}
       data-more-down={more.down || undefined}
-      style={place ? { right: place.right, bottom: place.bottom, maxHeight: `min(${place.maxHeight}px, 600px)` } : undefined}
     >
       <header className="sx-dev-states-head">
         <div className="sx-dev-states-head-copy">

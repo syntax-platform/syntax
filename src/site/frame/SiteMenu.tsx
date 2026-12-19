@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, DoorOpen, House, LayoutDashboard, LibraryBig, LogOut, Newspaper, PenLine, Plus, Terminal, User, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, DoorOpen, House, Layers, LayoutDashboard, LibraryBig, LogOut, Newspaper, PenLine, Plus, Terminal, User, type LucideIcon } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
+import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
@@ -29,6 +30,8 @@ export interface SiteMenuModel {
   person?: { name: string; line: string; avatarUrl: string | null } | null
   /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
   showLogs?: boolean
+  /** Dev and local: a "States" row opens the States panel. */
+  showStates?: boolean
   /** Sign Out, or Leave the Demo: the last row on a phone, where this menu is also the profile menu. */
   leave?: { demo: boolean; onSelect: () => void } | null
 }
@@ -135,6 +138,7 @@ export function SiteMenu({
   onShowSema,
   person,
   showLogs = false,
+  showStates = false,
   leave = null,
   onNavigate,
   path,
@@ -364,6 +368,18 @@ export function SiteMenu({
               }}
             >
               Report a Problem
+            </MenuItem>
+          )}
+          {showStates && (
+            <MenuItem
+              icon={<Layers {...ICON} />}
+              testId="site-menu-states"
+              onSelect={() => {
+                close(false)
+                setDevStatesMenuOpen(true)
+              }}
+            >
+              States
             </MenuItem>
           )}
           {showLogs && (
