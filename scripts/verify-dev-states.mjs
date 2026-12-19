@@ -1,4 +1,4 @@
-// Checks the States panel inside the Agentation toolbar, in Chromium and Firefox.
+// Checks the States panel, in Chromium and Firefox.
 // Every state is pressed twice in a shuffled order; each press must land on the right screen,
 // from whatever state came before, with no page errors. Saved states are saved, loaded and
 // deleted, and a state is switched while the Accolades sheet is open.
@@ -92,16 +92,8 @@ function shuffled(list, seed) {
 async function openStates(page) {
   const panel = page.locator('[data-testid="dev-states-panel"]')
   if (await panel.isVisible()) return panel
-  const statesButton = page.locator('[data-testid="agentation-states-button"]')
-  await page.locator('agentation-toolbar button[aria-label="Start feedback mode"], [data-testid="agentation-states-button"]').first().waitFor({ state: 'attached', timeout: 30000 })
-  const rowOpen = await page.evaluate(() => {
-    const shadow = document.querySelector('agentation-toolbar')?.shadowRoot
-    const row = shadow?.querySelector('button[aria-label="Settings"]')?.parentElement?.parentElement
-    return Boolean(row && row.getAttribute('aria-hidden') !== 'true')
-  })
-  if (!rowOpen) await page.locator('agentation-toolbar button[aria-label="Start feedback mode"]').click()
-  await statesButton.waitFor({ state: 'visible', timeout: 10000 })
-  await statesButton.click()
+  // The shortcut works on every screen; the menu's States row only where there is a menu.
+  await page.keyboard.press('Control+.')
   await panel.waitFor({ state: 'visible', timeout: 10000 })
   return panel
 }
@@ -121,93 +113,27 @@ const RESIZES = [
   { width: 1440, height: 900 },
 ]
 
-/** Where the toolbar, its button row and the panel are, measured in the page. */
-function measure(page) {
-  return page.evaluate(() => {
-    const shadow = document.querySelector('agentation-toolbar')?.shadowRoot
-    const bar = shadow?.querySelector('[data-agentation-toolbar] > [class*="toolbarContainer___"]')
-    const row = shadow?.querySelector('button[aria-label="Settings"]')?.parentElement?.parentElement
-    const panel = document.querySelector('[data-testid="dev-states-panel"]')
-    const box = el => {
-      if (!el) return null
-      const r = el.getBoundingClientRect()
-      return { left: r.left, top: r.top, right: innerWidth - r.right, bottom: innerHeight - r.bottom, width: r.width }
-    }
-    return {
-      bar: box(bar),
-      panel: box(panel),
-      expanded: Boolean(bar && /expanded___/.test(bar.className)),
-      rowOverflow: row ? row.scrollWidth - row.clientWidth : 0,
-      moreRight: Boolean(shadow?.host.hasAttribute('data-sx-more-right')),
-      bottomBar: Boolean(document.querySelector('[data-testid="phone-bottom-bar"]')),
-    }
-  })
-}
-
-/**
- * Resizes between desk and phone sizes with the toolbar closed, open, and open with the
- * States panel, then again after dragging it away. Each time the toolbar must sit in its
- * corner (20px from the right; 20px from the bottom, or 96px above a phone bottom bar), every
- * button must fit or scroll with an arrow, and the panel must stay on screen above it.
- */
+/** The open panel stays on the screen, and above the phone's tabs, at every size. */
 async function checkCorner(page, where) {
-  let checks = 0
   await pressAndWait(page, 'dev-state-home-with-lessons')
   await homeWithLessons(page)
-  await page.keyboard.press('Escape')
-  const toggle = page.locator('agentation-toolbar button[aria-label="Start feedback mode"]')
-  const settle = () => page.waitForTimeout(700)
-  // The toolbar arrives at the first calm moment after load and grows in.
-  await toggle.waitFor({ timeout: 30000 })
-  await page.waitForTimeout(1200)
-  const assertCorner = async (mode, size) => {
-    const m = await measure(page)
-    const label = `${where}: ${mode} at ${size.width}x${size.height}`
-    if (!m.bar) throw new Error(`${label}: no toolbar`)
-    const wantBottom = size.width <= 768 && m.bottomBar ? 96 : 20
-    if (Math.abs(m.bar.right - 20) > 1.5 || Math.abs(m.bar.bottom - wantBottom) > 1.5) {
-      throw new Error(`${label}: toolbar is ${Math.round(m.bar.right)}px from the right and ${Math.round(m.bar.bottom)}px from the bottom, not in its corner`)
-    }
-    if (m.bar.left < 0) throw new Error(`${label}: toolbar runs off the left edge`)
-    if (m.expanded && m.rowOverflow > 1 && !m.moreRight) {
-      // At the far end the right arrow hides; the row starts at its beginning after a resize.
-      throw new Error(`${label}: buttons do not fit and there is no arrow to reach them`)
-    }
-    if (mode === 'panel') {
-      if (!m.panel) throw new Error(`${label}: the panel closed`)
-      if (m.panel.top < 0 || m.panel.left < 0 || m.panel.bottom < m.bar.bottom) {
-        throw new Error(`${label}: the panel is off screen or over the toolbar`)
-      }
-    }
-    checks += 1
-  }
-  for (const mode of ['collapsed', 'expanded', 'panel']) {
-    if (mode === 'expanded') await toggle.click()
-    if (mode === 'panel') await openStates(page)
-    for (const size of RESIZES) {
-      await page.setViewportSize(size)
-      await settle()
-      await assertCorner(mode, size)
-    }
-  }
-  await page.keyboard.press('Escape')
-  // Close the toolbar, drag it away, and resize: it must come back to its corner.
-  if ((await measure(page)).expanded) await page.locator('agentation-toolbar [class*="toggleWrapper___"] > button').click()
-  await settle()
-  const start = await page.locator('agentation-toolbar [data-agentation-toolbar] > div').first().boundingBox()
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(start.x - 300, start.y - 250, { steps: 12 })
-  await page.mouse.up()
-  await settle()
-  const dragged = await measure(page)
-  if (Math.abs(dragged.bar.right - 20) < 2) throw new Error(`${where}: the drag did not move the toolbar, so the check proves nothing`)
-  for (const size of RESIZES.slice(1)) {
+  await openStates(page)
+  for (const size of RESIZES) {
     await page.setViewportSize(size)
-    await settle()
-    await assertCorner('after a drag', size)
+    await page.waitForTimeout(300)
+    const { panel, bar } = await page.evaluate(() => {
+      const box = el => {
+        const r = el?.getBoundingClientRect()
+        return r && r.height > 0 ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null
+      }
+      return { panel: box(document.querySelector('[data-testid="dev-states-panel"]')), bar: box(document.querySelector('.sx-phone-bottom-bar')) }
+    })
+    if (!panel || panel.left < 0 || panel.top < 0 || panel.right > size.width || panel.bottom > (bar?.top ?? size.height)) {
+      throw new Error(`${where}: the panel is off the screen or over the tabs at ${size.width}x${size.height}`)
+    }
   }
-  return checks
+  await page.keyboard.press('Escape')
+  return RESIZES.length
 }
 
 async function run(engineName, viewport) {

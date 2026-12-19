@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Whether the States panel is open. The panel opens from a States button inside the
- * Agentation toolbar (AgentationOverlay), so the two share this small store.
+ * Whether the States panel is open. It opens from the menu's States row, or with Ctrl and the full stop where there is
+ * no menu (sign-in, onboarding, a lesson), so they share this small store.
  */
 let open = false
 const listeners = new Set<() => void>()

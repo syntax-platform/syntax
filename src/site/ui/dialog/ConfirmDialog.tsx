@@ -34,8 +34,8 @@ function setBackgroundInert(portalEl: HTMLElement): () => void {
     (node): node is HTMLElement =>
       node instanceof HTMLElement &&
       node !== portalEl &&
-      // Dev tools (the feedback toolbar and its States panel) stay usable over a dialog.
-      !node.matches('agentation-toolbar, [data-syntax-dev-layer]'),
+      // Dev tools (the States panel) stay usable over a dialog.
+      !node.matches('[data-syntax-dev-layer]'),
   )
 
   const snapshots = siblings.map(el => ({

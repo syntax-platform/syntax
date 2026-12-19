@@ -16,9 +16,9 @@ import {
 } from './account/accountState'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
-import { AgentationHost } from './core/dev/AgentationHost'
-import { applyPendingDevState, closeDevAccolades, useDevStateSnapshot } from './core/dev/devStateStore'
-import { shouldShowLogViewer } from './core/dev/LogViewer'
+import { DevStatePanel } from './core/dev/DevStatePanel'
+import { applyPendingDevState, closeDevAccolades, isDevStatesEnabled, useDevStateSnapshot } from './core/dev/devStateStore'
+import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
 import { getDemoSchool, RENAMED_SCHOOL_IDS } from './student/demoData'
 import { schoolIsOn } from './core/schoolSwitch'
@@ -786,6 +786,7 @@ function SiteAppInner({
       showSema: prefs.showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
       showLogs: shouldShowLogViewer(channel),
+      showStates: isDevStatesEnabled(channel),
       person: accountMode !== 'signed-out' ? {
         name: account?.displayName?.trim() || 'Your Profile',
         line: accountMode === 'demo'
@@ -1276,12 +1277,8 @@ function SiteAppInner({
           <DevAccoladesSheet open={true} onClose={closeDevAccolades} />
         </Suspense>
       )}
-      <AgentationHost
-        channel={channel}
-        currentRoute={currentFullRoute}
-        fullscreen={false}
-        onNavigate={navigate}
-      />
+      <DevStatePanel channel={channel} />
+      <LogViewer channel={channel} />
     </SiteFrame>
     </SemaLookProvider>
   )
@@ -1372,9 +1369,6 @@ function SignedOutGateWithDevTools({
   channelLabel: string | null
   isClerkActive: boolean
 }) {
-  const [location, setLocation] = useLocation()
-  const searchString = useSearch()
-  const currentRoute = searchString ? `${location}?${searchString}` : location
   return (
     <>
       <WelcomeGate
@@ -1383,12 +1377,8 @@ function SignedOutGateWithDevTools({
         channelLabel={channelLabel}
         isClerkActive={isClerkActive}
       />
-      <AgentationHost
-        channel={channel}
-        currentRoute={currentRoute}
-        fullscreen={true}
-        onNavigate={path => setLocation(path)}
-      />
+      <DevStatePanel channel={channel} />
+      <LogViewer channel={channel} />
     </>
   )
 }

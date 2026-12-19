@@ -18,11 +18,6 @@
   overflow: clip;
 }
 
-.sx-site-root[data-dev-tools='true'] .sx-site-main.sx-site-main-home {
-  /* The feedback button floats at the bottom right; the Board ends above it. */
-  --home-bottom: 72px;
-}
-
 /* The grid itself comes from the saved layout (gridOf in homeLayout.ts); here is how wide the column of small
    cards is, and how tall the wide card's own row. */
 .sx-home-board {
@@ -1111,8 +1106,7 @@
 
 /* A phone: the welcome, the lead, then your lessons sliding sideways. Your Progress is on Profile. */
 @media (max-width: 639px) {
-  .sx-site-main.sx-site-main-home,
-  .sx-site-root[data-dev-tools='true'] .sx-site-main.sx-site-main-home {
+  .sx-site-main.sx-site-main-home {
     --home-top: var(--sx-space-4);
     --home-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   }
@@ -1167,11 +1161,6 @@
     border-radius: var(--sx-radius-lg);
     box-shadow: var(--sx-shadow-float);
     transform: none;
-  }
-
-  /* The feedback button of Dev, Beta and local builds stands beside it, as it does beside the tabs. */
-  .sx-site-root[data-dev-tools='true'] .sx-home-edit-bar {
-    right: calc(var(--sx-gutter) + 56px);
   }
 
   .sx-home-edit-bar > [data-testid='home-edit-reset'] {

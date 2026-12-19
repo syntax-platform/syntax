@@ -5,7 +5,6 @@ import { memoryLocation } from 'wouter/memory-location'
 import { ErrorScreen } from '../components/ErrorScreen'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { getSampleCourses, getSampleLibraryCourses, getSiteCourses } from '../courses'
-import { AgentationHost, shouldLoadAgentation } from '../core/dev/AgentationHost'
 import { CourseCard } from '../ui/card'
 import { getVisibleStripStates } from '../library/libraryModel'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
@@ -120,27 +119,6 @@ describe('F1 item 6: The demo Library and phone strip arrows', () => {
       expect(title?.className).toContain('sx-card-title')
       cleanup()
     })
-  })
-})
-
-describe('F1 item 7: Agentation loads only on Dev, Beta, and local dev', () => {
-  it('does not load Agentation on Stable', () => {
-    expect(shouldLoadAgentation('stable')).toBe(false)
-    expect(shouldLoadAgentation('dev')).toBe(true)
-    expect(shouldLoadAgentation('beta')).toBe(true)
-    expect(shouldLoadAgentation('local')).toBe(true)
-
-    const { container } = render(<AgentationHost channel="stable" />)
-    expect(container.firstChild).toBeNull()
-    expect(screen.queryByTestId('agentation-host')).toBeNull()
-  })
-
-  it('mounts the Agentation host on Dev and Beta', () => {
-    const { rerender } = render(<AgentationHost channel="dev" />)
-    expect(screen.getByTestId('agentation-host').getAttribute('data-channel')).toBe('dev')
-
-    rerender(<AgentationHost channel="beta" />)
-    expect(screen.getByTestId('agentation-host').getAttribute('data-channel')).toBe('beta')
   })
 })
 
