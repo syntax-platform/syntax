@@ -63,6 +63,8 @@ describe('the layout of the face', () => {
           if (!seat) expect.fail(`no face: ${tag}`)
           else if (![...seat.eyes.flat(), ...seat.mouth, ...seat.cheeks.flat()].every(([x, y]) => room.depth(x, y) >= 2)) expect.fail(`the face is on the outline: ${tag}`)
         }
+        const blink = seatFace({ ...pose, across: 26, eyes: pose.eyes.map(eye => ({ ...eye, shut: 1 })) }, { x: n / 2, y: n / 2 }, room)!
+        if (JSON.stringify([blink.mouth, blink.cheeks]) !== JSON.stringify([seats[0]!.mouth, seats[0]!.cheeks])) expect.fail(`a blink moves the face: ${tag}`)
         if (seats[0]!.size !== seats[2]!.size) expect.fail(`a glance changes the size of the face: ${tag}`)
       }
     }

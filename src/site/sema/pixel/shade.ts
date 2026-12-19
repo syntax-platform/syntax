@@ -46,11 +46,9 @@ const GREEN = ['#12524f', '#17776a', '#24a27a', '#4cc98a', '#8be8a5', '#cdf9cb']
 export const tinted = (skin: Skin, on: boolean): Skin => on ? { ...skin, ramp: GREEN, bounce: '#2f7f92', rim: '#a5f3d0' } : skin
 
 const KEY = norm([-.5, -.66, .68])
-const FILL = norm([.35, .75, .45])
-const RIM = norm([.86, -.1, -.28])
 /** A touch higher than the true mirror angle, which keeps the shine clear of the eyes. */
 const HALF = norm([-.46, -.6, .66])
-export const SPEC = 100, BOUNCE = 101, RIMTONE = 102
+export const SPEC = 100, BOUNCE = 101
 
 /**
  * One fixed light for the whole character. Returns a ramp step or a special tone.
@@ -68,15 +66,12 @@ export function tone(n: V3, ao: number, glossy: boolean, form: V3 = n): number {
 }
 
 /**
- * The light a point would catch if it sits on the body's edge: the rim light from behind on the right, or the light
- * thrown back from the ground underneath. It is drawn only as an unbroken seam one pixel inside the edge (art.ts,
+ * The light thrown back from the ground onto the body's shaded edge. It is drawn only as an unbroken seam one pixel inside the edge (art.ts,
  * `seams`), never as a patch or a loose dot. 0 is none.
  */
 export function edgeLight(n: V3, ao: number): number {
-  const d = dot(n, KEY)
-  if (d < -.05 && ao < .3) return BOUNCE
-  return 0
+  return dot(n, KEY) < -.05 && ao < .3 ? BOUNCE : 0
 }
 
 export const toneColor = (skin: Skin, t: number) =>
-  t === SPEC ? skin.spec : t === BOUNCE ? skin.bounce : t === RIMTONE ? skin.rim : skin.ramp[t]!
+  t === SPEC ? skin.spec : t === BOUNCE ? skin.bounce : skin.ramp[t]!
