@@ -1,5 +1,5 @@
-/** A part of Syntax with a name and a header of its own: Syntax Create and Syntax Community. */
-export type SubSite = 'create' | 'community'
+/** A part of Syntax with a name and a header of its own: Syntax Create. */
+export type SubSite = 'create'
 
 /** Where a sub-site's Back goes: the last screen outside it. */
 export interface ReturnPath {

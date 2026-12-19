@@ -1,8 +1,8 @@
 import { schoolIsOn } from '../core/schoolSwitch'
-import { COMMUNITY_PLACES, parseCommunityPath, type CommunityScreen } from '../community/communityPath'
+import { SETTINGS_COMMUNITY } from '../community/communityPath'
 import { getDemoClass, getDemoSchool } from '../student/demoData'
 
-export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create' | 'community'
+export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 export type MainTab = 'home' | 'library' | `school:${string}`
 export type PhoneTab = 'home' | 'library' | 'profile'
 export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses' | 'community' | 'ai'
@@ -95,15 +95,6 @@ export function defaultResolveCourseName(courseId: string): string {
     .filter(Boolean)
     .map(part => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ')
-}
-
-function communityTitle(screen: CommunityScreen): string {
-  if (screen.kind !== 'place') {
-    if (screen.kind === 'maker') return screen.id
-    return screen.kind === 'lesson' ? 'Lesson on Community' : 'Bundle on Community'
-  }
-  if (screen.view === 'discover') return 'Community'
-  return `Community ${COMMUNITY_PLACES.find(place => place.view === screen.view)!.label}`
 }
 
 export function parseSiteRoute(
@@ -244,7 +235,8 @@ export function parseSiteRoute(
     '/settings/extensions': { tab: 'courses', pageKey: 'extensions', title: 'Settings' },
     '/add': { tab: 'courses', pageKey: 'add', title: 'Add Lessons' },
   }
-  const section = settingsSections[cleanPath]
+  // Community inside Settings has a page for each of its places and for every lesson, bundle and maker on it.
+  const section = settingsSections[cleanPath] ?? (SETTINGS_COMMUNITY.parse(cleanPath) ? settingsSections['/settings/community'] : undefined)
   if (section) {
     return {
       cleanPath,
@@ -303,24 +295,6 @@ export function parseSiteRoute(
     }
   }
 
-  const community = parseCommunityPath(cleanPath)
-  if (community) {
-    return {
-      cleanPath,
-      area: 'community',
-      pageKey: `community:${cleanPath}`,
-      screenTitle: communityTitle(community),
-      mainTab: null,
-      phoneTab: 'library',
-      settingsTab: null,
-      courseId: null,
-      courseName: null,
-      lessonId: null,
-      isNotHere: false,
-      showSearchInPhoneTop: false,
-    }
-  }
-
   if (cleanPath === '/create' || cleanPath.startsWith('/create/')) {
     const waiting = /^\/create\/waiting\/[^/]+$/.test(cleanPath)
     const made = /^\/create\/course\/[^/]+$/.test(cleanPath)
@@ -355,6 +329,24 @@ export function parseSiteRoute(
       screenTitle,
       mainTab: null,
       phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
+  // Something handed over by the Community website, being added to the Library (GetPage.tsx).
+  if (/^\/get\/(lesson|bundle)\/[^/]+$/.test(cleanPath)) {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: `get:${cleanPath}`,
+      screenTitle: 'Adding to Your Library',
+      mainTab: null,
+      phoneTab: 'library',
       settingsTab: null,
       courseId: null,
       courseName: null,
@@ -449,7 +441,7 @@ export function parseSiteRoute(
 }
 
 export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): SettingsOrigin {
-  if (route.area === 'lesson' || route.area === 'settings' || route.area === 'create' || route.area === 'community' || route.isNotHere) {
+  if (route.area === 'lesson' || route.area === 'settings' || route.area === 'create' || route.isNotHere) {
     return prev
   }
   let next: SettingsOrigin
@@ -497,7 +489,7 @@ export function nextCourseOrigin(
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
     next = { path: fullPath, label: 'Courses', fromHistory: true }
-  } else if (route.cleanPath === '/settings/community' || route.area === 'community') {
+  } else if (route.settingsTab === 'community') {
     next = { path: fullPath, label: 'Community', fromHistory: true }
   } else if (route.cleanPath === '/settings/classes') {
     next = { path: fullPath, label: 'Classes', fromHistory: true }

@@ -3,6 +3,7 @@ import { ChevronRight, Link2 } from 'lucide-react'
 import { copyText } from '../core/copyText'
 import { IconButton } from '../ui/action'
 import { pressLink } from '../ui/page'
+import { useCommunity } from './communityHost'
 
 /**
  * The page of one thing on Community: where you are, its picture, name and one main key, then what is inside it on the
@@ -20,8 +21,6 @@ export function ItemPage({
   action,
   side,
   testId,
-  onNavigate,
-  onNotice,
   children,
 }: {
   /** The list it belongs to. */
@@ -37,20 +36,20 @@ export function ItemPage({
   action?: ReactNode
   side: ReactNode
   testId: string
-  onNavigate: (path: string) => void
-  onNotice?: (message: string) => void
   children: ReactNode
 }) {
+  const { paths, go, notice } = useCommunity()
+  const home = paths.place('discover')
   const copyLink = () =>
     void copyText(window.location.href, 'community').then(result =>
-      onNotice?.(result === 'copied' ? 'Link copied' : 'The link could not be copied. Copy it from the address bar.'),
+      notice(result === 'copied' ? 'Link copied' : 'The link could not be copied. Copy it from the address bar.'),
     )
   return (
     <article className="sx-community-item" data-testid={testId}>
       <nav className="sx-community-trail" aria-label="Where You Are">
-        <a href="#/community" onClick={event => pressLink(event, () => onNavigate('/community'))}>Community</a>
+        <a href={`#${home}`} onClick={event => pressLink(event, () => go(home))}>Community</a>
         <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
-        <a href={`#${trail.path}`} onClick={event => pressLink(event, () => onNavigate(trail.path))}>{trail.label}</a>
+        <a href={`#${trail.path}`} onClick={event => pressLink(event, () => go(trail.path))}>{trail.label}</a>
       </nav>
       <header className="sx-community-item-head" data-round={round || undefined}>
         <div className="sx-community-item-picture">{picture}</div>
@@ -63,7 +62,7 @@ export function ItemPage({
           <p className="sx-community-item-facts">
             {maker && (
               <span>
-                by <a href={`#${maker.path}`} onClick={event => pressLink(event, () => onNavigate(maker.path))}>{maker.name}</a>
+                by <a href={`#${maker.path}`} onClick={event => pressLink(event, () => go(maker.path))}>{maker.name}</a>
               </span>
             )}
             {facts.map(fact => <span key={fact}>{fact}</span>)}

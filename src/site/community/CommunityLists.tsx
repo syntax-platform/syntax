@@ -1,17 +1,15 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { BadgeCheck, Check } from 'lucide-react'
-import { CourseCover } from '../components/CourseCover'
+import { LessonPicture, LessonTile } from '../pixelCards/LessonTile'
+import { HUE_BASE_HEX } from '../pixelCards/palette'
 import { Sema } from '../sema/Sema'
 import { TeacherAvatar } from '../student/TeacherAvatar'
-import { CourseCard } from '../ui/card'
 import { CoverGrid, pressLink, Row, RowList } from '../ui/page'
-import { bundleCover, type Bundle } from './bundles'
+import type { Bundle } from './bundles'
 import { ARRIVED_ON, bundleMaker, countOf, dayOf, type CommunityLesson, type Maker } from './community'
-import { communityBundlePath, communityLessonPath, communityMakerPath } from './communityPath'
+import { useCommunity } from './communityHost'
 
 /** The ways Community draws what it holds. Everything here is a real link to that thing's own page. */
-
-type Go = (path: string) => void
 
 export function Official() {
   return <BadgeCheck className="sx-community-official" size={16} strokeWidth={2.2} role="img" aria-label="Official" />
@@ -26,32 +24,50 @@ function MarkedName({ name, official }: { name: string; official: boolean }) {
 
 export const lessonFacts = ({ course }: CommunityLesson) => [course.subject, countOf(course.totalLessons, 'Lesson')].filter(Boolean).join(' · ')
 
-/** Things to add: picture, name by maker, what it is about, and its facts. */
-export function LessonRows({
-  lessons,
-  inLibrary,
-  onNavigate,
-  showArrived = false,
-}: {
+/** Lessons to look through, as cards. */
+export function LessonTiles({ lessons, showArrived = false }: {
   lessons: readonly CommunityLesson[]
-  inLibrary: ReadonlySet<string>
-  onNavigate: Go
-  /** On New: each starts with the day it arrived. */
+  /** On New: the day it arrived instead of its facts. */
   showArrived?: boolean
 }) {
+  const { inLibrary, paths, go } = useCommunity()
+  return (
+    <CoverGrid>
+      {lessons.map(lesson => {
+        const { course } = lesson
+        const path = paths.lesson(course.id)
+        const day = showArrived ? ARRIVED_ON.get(course.id) : undefined
+        return (
+          <LessonTile
+            key={course.id}
+            lesson={course}
+            line={day ? `New on ${dayOf(day)}` : [`by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
+            corner={inLibrary.has(course.id) && <Added />}
+            href={`#${path}`}
+            testId={`community-lesson-${course.id}`}
+            onClick={event => pressLink(event, () => go(path))}
+          />
+        )
+      })}
+    </CoverGrid>
+  )
+}
+
+/** The same lessons in a list, where what each is about matters more than its picture. */
+export function LessonRows({ lessons }: { lessons: readonly CommunityLesson[] }) {
+  const { inLibrary, paths, go } = useCommunity()
   return (
     <RowList className="sx-community-rows">
       {lessons.map(lesson => {
         const { course, site } = lesson
-        const path = communityLessonPath(course.id)
-        const day = showArrived ? ARRIVED_ON.get(course.id) : undefined
+        const path = paths.lesson(course.id)
         return (
           <Row
             key={course.id}
             testId={`community-lesson-${course.id}`}
             icon={
               <span className="sx-community-thumb">
-                <CourseCover course={course} showBadgeSlot={false} showProgressLine={false} />
+                <LessonPicture lesson={course} />
               </span>
             }
             title={
@@ -61,7 +77,7 @@ export function LessonRows({
                 {course.author === 'Syntax' && <Official />}
               </>
             }
-            meta={day ? `New on ${dayOf(day)} · ${site.quietLine}` : site.quietLine}
+            meta={site.quietLine}
             end={
               <>
                 <span className="sx-community-facts">{lessonFacts(lesson)}</span>
@@ -69,7 +85,7 @@ export function LessonRows({
               </>
             }
             href={`#${path}`}
-            onPress={() => onNavigate(path)}
+            onPress={() => go(path)}
           />
         )
       })}
@@ -87,21 +103,22 @@ export function Added() {
 }
 
 /** The two picked by hand: a wide card each, its picture beside its words. */
-export function FeaturedCards({ lessons, inLibrary, onNavigate }: { lessons: readonly CommunityLesson[]; inLibrary: ReadonlySet<string>; onNavigate: Go }) {
+export function FeaturedCards({ lessons }: { lessons: readonly CommunityLesson[] }) {
+  const { inLibrary, paths, go } = useCommunity()
   return (
     <ul className="sx-community-featured">
       {lessons.map(item => {
-        const path = communityLessonPath(item.course.id)
+        const path = paths.lesson(item.course.id)
         return (
           <li key={item.course.id}>
             <a
               className="sx-community-feature"
               href={`#${path}`}
               data-testid={`community-featured-${item.course.id}`}
-              onClick={event => pressLink(event, () => onNavigate(path))}
+              onClick={event => pressLink(event, () => go(path))}
             >
-              <span className="sx-community-feature-cover">
-                <CourseCover course={item.course} showBadgeSlot={false} showProgressLine={false} />
+              <span className="sx-community-feature-stand" style={{ '--stand-l': HUE_BASE_HEX[item.course.hue].light } as CSSProperties}>
+                <LessonPicture lesson={item.course} size="large" />
               </span>
               <span className="sx-community-feature-words">
                 <span className="sx-community-feature-name">
@@ -121,30 +138,42 @@ export function FeaturedCards({ lessons, inLibrary, onNavigate }: { lessons: rea
   )
 }
 
-export function BundleGrid({ bundles, onNavigate }: { bundles: readonly Bundle[]; onNavigate: Go }) {
+/** A bundle's first lessons, held like a hand of cards. */
+export function BundleFan({ bundle }: { bundle: Bundle }) {
+  const { lessons } = useCommunity()
+  const inside = bundle.courseIds.flatMap(id => lessons.find(lesson => lesson.course.id === id)?.course ?? []).slice(0, 3)
   return (
-    <CoverGrid className="sx-community-bundles">
+    <span className="sx-community-fan" data-cards={inside.length} aria-hidden="true">
+      {inside.map(course => <LessonPicture key={course.id} lesson={course} />)}
+    </span>
+  )
+}
+
+export function BundleGrid({ bundles }: { bundles: readonly Bundle[] }) {
+  const { paths, go } = useCommunity()
+  return (
+    <ul className="sx-community-bundles">
       {bundles.map(item => {
-        const path = communityBundlePath(item.id)
+        const path = paths.bundle(item.id)
         return (
-          <div key={item.id} className="sx-community-pile">
-            <CourseCard
-              course={{ ...bundleCover(item), name: item.name }}
-              showProgressLine={false}
+          <li key={item.id}>
+            <a
+              className="sx-community-bundle"
               href={`#${path}`}
-              meta={
-                <span className="sx-library-made-by">
-                  <span>by {bundleMaker(item)} · {countOf(item.courseIds.length, 'Lesson')}</span>
-                  {item.standing === 'official' && <Official />}
-                </span>
-              }
-              testId={`community-bundle-${item.id}`}
-              onClick={event => pressLink(event, () => onNavigate(path))}
-            />
-          </div>
+              data-testid={`community-bundle-${item.id}`}
+              style={{ '--stand-l': HUE_BASE_HEX[item.colour].light } as CSSProperties}
+              onClick={event => pressLink(event, () => go(path))}
+            >
+              <BundleFan bundle={item} />
+              <span className="sx-community-bundle-words">
+                <span className="sx-community-bundle-name"><MarkedName name={item.name} official={item.standing === 'official'} /></span>
+                <span className="sx-community-bundle-facts">by {bundleMaker(item)} · {countOf(item.courseIds.length, 'Lesson')}</span>
+              </span>
+            </a>
+          </li>
         )
       })}
-    </CoverGrid>
+    </ul>
   )
 }
 
@@ -163,14 +192,15 @@ export function MakerPicture({ maker, size }: { maker: Maker; size: number }) {
 export const makerFacts = (maker: Maker): string =>
   [maker.lessons.length > 0 && countOf(maker.lessons.length, 'Lesson'), maker.bundles.length > 0 && countOf(maker.bundles.length, 'Bundle')].filter(Boolean).join(' · ')
 
-export function MakerCards({ makers, onNavigate }: { makers: readonly Maker[]; onNavigate: Go }) {
+export function MakerCards({ makers }: { makers: readonly Maker[] }) {
+  const { paths, go } = useCommunity()
   return (
     <ul className="sx-community-makers">
       {makers.map(maker => {
-        const path = communityMakerPath(maker.name)
+        const path = paths.maker(maker.name)
         return (
           <li key={maker.name}>
-            <a className="sx-community-maker" href={`#${path}`} data-testid={`community-maker-${maker.name}`} onClick={event => pressLink(event, () => onNavigate(path))}>
+            <a className="sx-community-maker" href={`#${path}`} data-testid={`community-maker-${maker.name}`} onClick={event => pressLink(event, () => go(path))}>
               <MakerPicture maker={maker} size={48} />
               <span className="sx-community-maker-words">
                 <span className="sx-community-maker-name">

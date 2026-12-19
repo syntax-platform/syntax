@@ -1,6 +1,6 @@
 import { withDoc } from './courses/fromDoc'
 import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
+import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
 import { useAuthActions } from './core/auth/clerkAuth'
@@ -91,6 +91,7 @@ import { LoadingBlock } from './ui/state'
 // frame. See lazyPage.ts.
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
+const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage(
   'Course',
@@ -100,7 +101,6 @@ const CourseRemakePage = lazyPage(
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
-const CommunitySite = lazyPage('Community', () => import('./community/CommunitySite').then(mod => mod.CommunitySite))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
@@ -579,8 +579,6 @@ function SiteAppInner({
 
   useEffect(() => {
     rememberReturn('create', route.cleanPath, route.screenTitle)
-    // A lesson opened from Community goes back to Community itself, so it is not where Community's own Back leads.
-    if (route.area !== 'course' && route.area !== 'lesson') rememberReturn('community', route.cleanPath, route.screenTitle)
   }, [route.cleanPath, route.screenTitle])
 
   // Sync document title with current screen and channel
@@ -1117,7 +1115,7 @@ function SiteAppInner({
                 </Route>
               ]}
 
-              <Route path={/^\/(settings(\/(classes|courses|community|ai|extensions))?|add)$/}>
+              <Route path={/^\/(settings(\/(classes|courses|ai|extensions|community(\/.*)?))?|add)$/}>
                 <SettingsPage
                   section={route.settingsTab === 'classes' || route.settingsTab === 'courses' || route.settingsTab === 'community' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
                   colorMode={colorMode}
@@ -1130,6 +1128,7 @@ function SiteAppInner({
                   onNotice={pushNotice}
                   onNavigate={navigate}
                   samples={samplesOverride}
+                  path={route.cleanPath}
                   addOpen={route.cleanPath === '/add'}
                   onAddOpen={open => navigate(open ? '/add' : '/settings/courses')}
                   addSheet={
@@ -1209,8 +1208,20 @@ function SiteAppInner({
                 </Route>
               )}
 
-              <Route path="/community/*?">
-                <CommunitySite path={route.cleanPath} onNavigate={navigate} onNotice={pushNotice} samples={samplesOverride} />
+              <Route path="/get/:kind/:id">
+                {params => (
+                  <GetPage
+                    kind={params.kind === 'bundle' ? 'bundle' : 'lesson'}
+                    id={decodeURIComponent(params.id)}
+                    samples={samplesOverride}
+                    onNavigate={navigate}
+                  />
+                )}
+              </Route>
+
+              {/* Community is its own website now. Its old addresses here open the same page inside Settings. */}
+              <Route path={/^\/community(\/.*)?$/}>
+                <Redirect to={`/settings${route.cleanPath}`} replace />
               </Route>
 
               <Route path="/create">

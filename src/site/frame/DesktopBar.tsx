@@ -236,7 +236,7 @@ export const DesktopBar = memo(function DesktopBar({
             <div className="sx-desk-nav-stage">
             <AnimatePresence mode="wait" initial={false}>
               {subSite ? (
-                <SubSiteDeskNav key={`desk-${subSite}-nav`} site={subSite} route={route} onNavigate={onNavigate} />
+                <SubSiteDeskNav key={`desk-${subSite}-nav`} site={subSite} onNavigate={onNavigate} />
               ) : (
                 <DesktopMainNav
                   key="desk-main-nav"
@@ -256,7 +256,7 @@ export const DesktopBar = memo(function DesktopBar({
           className="sx-desk-bar-right"
           ref={rightRef}
           // The Library and Community have their own search, so the bar's search steps aside there.
-          data-search-away={route.cleanPath === '/library' || subSite === 'community' || undefined}
+          data-search-away={route.cleanPath === '/library' || route.settingsTab === 'community' || undefined}
         >
           <SearchField
             inputRef={searchRef}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { Blocks, Bug, ChevronRight, Compass, House, LayoutDashboard, LibraryBig, Plus, Settings, Sparkles, Terminal, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, House, LayoutDashboard, LibraryBig, Plus, Settings, Sparkles, Terminal, type LucideIcon } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
@@ -11,6 +11,7 @@ import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
 import { Sema } from '../sema/Sema'
 import { setHomeEditing } from '../home/homeEditing'
 import { openWhatsNew } from '../whatsNew/whatsNewState'
+import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 
 /**
  * The site menu that sits beside the profile button. It holds what a
@@ -53,7 +54,8 @@ const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
 const PLACES: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
   { path: '/', label: 'Home', icon: House },
   { path: '/library', label: 'Library', icon: LibraryBig },
-  { path: '/community', label: 'Community', icon: Compass },
+  // Community is a website of its own, opened in its own tab.
+  { path: COMMUNITY_URL, label: 'Community', icon: Compass },
 ]
 
 const MANAGE: typeof PLACES = [
@@ -210,7 +212,8 @@ export function SiteMenu({
 
   const go = (to: string) => {
     close(false)
-    onNavigate(to)
+    if (to.startsWith('/')) onNavigate(to)
+    else openSite(to, COMMUNITY_TAB)
   }
 
   return (
@@ -279,7 +282,7 @@ export function SiteMenu({
         <MenuGroupLabel>Go To</MenuGroupLabel>
         <div className="sx-site-menu-pairs">
           {PLACES.map(place => (
-            <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
+            <MenuItem key={place.path} icon={<place.icon {...ICON} />} hint={place.path.startsWith('/') ? undefined : <ArrowUpRight {...ICON} />} onSelect={() => go(place.path)}>
               {place.label}
             </MenuItem>
           ))}

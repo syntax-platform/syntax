@@ -16,9 +16,10 @@ import {
   type CommunityChoice,
   type CommunityOrder,
 } from './community'
-import { BundleGrid, FeaturedCards, LessonRows, MakerCards } from './CommunityLists'
+import { BundleGrid, FeaturedCards, LessonTiles, MakerCards } from './CommunityLists'
+import { CommunityFailed } from './CommunityStates'
+import { useCommunity } from './communityHost'
 import type { CommunityPlace } from './communityPath'
-import { useCommunity, type CommunityProps } from './useCommunity'
 import './community.css'
 
 const EVERYONE = 'everyone'
@@ -32,11 +33,10 @@ const SEARCH_WORDS: Record<CommunityPlace, string> = {
 
 /**
  * Community's lists: search as you type, a row of subjects, who made it, and an order. Discover opens on what is
- * featured and new; Lessons, Bundles and Makers are each a full list. Settings holds Discover inside it (N89).
+ * featured and new; Lessons, Bundles and Makers are each a full list.
  */
-export function CommunityBrowser({ view = 'discover', ...props }: CommunityProps & { view?: CommunityPlace }) {
-  const { onNavigate } = props
-  const { lessons, failed, tryAgain, inLibrary } = useCommunity(props)
+export function CommunityBrowser({ view }: { view: CommunityPlace }) {
+  const { lessons, failed, inLibrary } = useCommunity()
   const isOffline = useOffline()
   const [query, setQuery] = useState('')
   const [choice, setChoice] = useState<CommunityChoice>({ subject: null, maker: null })
@@ -146,14 +146,7 @@ export function CommunityBrowser({ view = 'discover', ...props }: CommunityProps
       </p>
 
       {failed ? (
-        <StateBlock
-          art="failed"
-          title="Community Could Not Be Shown"
-          description="Your own lessons are safe. Try again, and if it still fails, reload the page."
-          primaryAction={{ label: 'Try Again', onClick: tryAgain, variant: 'outline', testId: 'community-try-again' }}
-          role="alert"
-          testId="community-failed"
-        />
+        <CommunityFailed />
       ) : lessons.length === 0 ? (
         <StateBlock
           art="empty"
@@ -173,32 +166,32 @@ export function CommunityBrowser({ view = 'discover', ...props }: CommunityProps
         <>
           {view === 'discover' && arranged.featured.length > 0 && (
             <Section title="Featured" testId="library-community-featured">
-              <FeaturedCards lessons={arranged.featured} inLibrary={inLibrary} onNavigate={onNavigate} />
+              <FeaturedCards lessons={arranged.featured} />
             </Section>
           )}
           {view === 'discover' && arranged.newest.length > 0 && (
             <Section title="New" testId="library-community-new">
-              <LessonRows lessons={arranged.newest.map(item => item.lesson)} inLibrary={inLibrary} onNavigate={onNavigate} showArrived />
+              <LessonTiles lessons={arranged.newest.map(item => item.lesson)} showArrived />
             </Section>
           )}
           {shows.bundles && arranged.bundles.length > 0 && (
             <Section title="Bundles" hideTitle={view === 'bundles'} testId="library-community-bundles">
-              <BundleGrid bundles={arranged.bundles} onNavigate={onNavigate} />
+              <BundleGrid bundles={arranged.bundles} />
             </Section>
           )}
           {shows.makers && shownMakers.length > 0 && (
             <Section title="Makers" hideTitle={view === 'makers'} testId="community-makers">
-              <MakerCards makers={shownMakers} onNavigate={onNavigate} />
+              <MakerCards makers={shownMakers} />
             </Section>
           )}
           {shows.lessons && arranged.newToYou.length > 0 && (
             <Section title="Lessons to Add" testId="library-community-lessons">
-              <LessonRows lessons={arranged.newToYou} inLibrary={inLibrary} onNavigate={onNavigate} />
+              <LessonTiles lessons={arranged.newToYou} />
             </Section>
           )}
           {shows.lessons && arranged.alreadyHere.length > 0 && (
             <Section title="In Your Library" testId="library-community-added">
-              <LessonRows lessons={arranged.alreadyHere} inLibrary={inLibrary} onNavigate={onNavigate} />
+              <LessonTiles lessons={arranged.alreadyHere} />
             </Section>
           )}
           <p className="sx-library-note" data-testid="library-community-note">

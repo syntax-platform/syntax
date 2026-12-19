@@ -1,19 +1,16 @@
 import { Check } from 'lucide-react'
-import { CourseCover } from '../components/CourseCover'
 import { getNextLessonForCourse } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { getCourseState } from '../library/libraryModel'
+import { LessonPicture } from '../pixelCards/LessonTile'
 import { Key } from '../ui/key'
 import { pressLink, Row, RowList, Section } from '../ui/page'
-import { StateBlock } from '../ui/state'
-import { bundleCover, COMMUNITY_BUNDLES, missingFrom } from './bundles'
+import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
 import { ARRIVED_ON, bundleMaker, countOf, dayOf, readMakers, type CommunityLesson } from './community'
-import { Added, BundleGrid, LessonRows, makerFacts, MakerPicture, Official, SideCard } from './CommunityLists'
-import { communityBundlePath, communityMakerPath } from './communityPath'
+import { Added, BundleFan, BundleGrid, LessonTiles, LessonRows, makerFacts, MakerPicture, Official, SideCard } from './CommunityLists'
+import { useCommunity } from './communityHost'
+import { CommunityMissing } from './CommunityStates'
 import { ItemPage } from './ItemPage'
-import type { CommunityProps, useCommunity } from './useCommunity'
-
-type ItemProps = Pick<CommunityProps, 'onNavigate' | 'onNotice'> & { id: string; community: ReturnType<typeof useCommunity> }
 
 const OPEN_WORDS = { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' } as const
 
@@ -28,10 +25,10 @@ const DOES: Record<string, string> = {
   plot: 'Move a Graph',
 }
 
-export function CommunityLessonPage({ id, community, onNavigate, onNotice }: ItemProps) {
-  const { lessons, mine, inLibrary } = community
+export function CommunityLessonPage({ id }: { id: string }) {
+  const { lessons, mine, paths, go, addLesson, start } = useCommunity()
   const item = lessons.find(lesson => lesson.course.id === id)
-  if (!item) return <NotOnCommunity what="Lesson" onNavigate={onNavigate} />
+  if (!item) return <CommunityMissing what="Lesson" />
 
   const { site } = item
   const added = mine.get(id)
@@ -42,28 +39,26 @@ export function CommunityLessonPage({ id, community, onNavigate, onNotice }: Ite
   const bundles = COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.includes(id))
   const arrived = ARRIVED_ON.get(id)
   const more = alike(item, lessons)
-  const maker = { name: site.author, path: communityMakerPath(site.author) }
+  const maker = { name: site.author, path: paths.maker(site.author) }
 
   return (
     <ItemPage
       testId="community-lesson-page"
-      trail={{ label: 'Lessons', path: '/community/lessons' }}
-      picture={<CourseCover course={item.course} size="lead" showBadgeSlot={false} showProgressLine={false} />}
+      trail={{ label: 'Lessons', path: paths.place('lessons') }}
+      picture={<LessonPicture lesson={item.course} size="large" />}
       name={site.name}
       badge={site.author === 'Syntax' && <Official />}
       maker={maker}
       about={site.quietLine}
       facts={[site.subject, countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
-      onNavigate={onNavigate}
-      onNotice={onNotice}
       action={
-        added ? (
-          <Key size="small" width="words" data-testid="community-start" onClick={() => community.start(added, getNextLessonForCourse(added).lessonId)}>
+        added && start ? (
+          <Key size="small" width="words" data-testid="community-start" onClick={() => start(added, getNextLessonForCourse(added).lessonId)}>
             {OPEN_WORDS[getCourseState(course)]}
           </Key>
         ) : (
-          <Key size="small" width="words" data-testid="community-add" onClick={() => community.addLesson(site)}>
-            Add to Library
+          <Key size="small" width="words" data-testid="community-add" onClick={() => addLesson.run(site)}>
+            {addLesson.label}
           </Key>
         )
       }
@@ -82,7 +77,7 @@ export function CommunityLessonPage({ id, community, onNavigate, onNotice }: Ite
                 ['Pages', pages > 0 ? String(pages) : null],
                 ['Made By', site.author],
                 ['New On', arrived ? dayOf(arrived) : null],
-                ['In Your Library', added ? 'Yes' : 'Not Yet'],
+                ['In Your Library', start ? (added ? 'Yes' : 'Not Yet') : null],
               ]}
             />
           </SideCard>
@@ -90,10 +85,10 @@ export function CommunityLessonPage({ id, community, onNavigate, onNotice }: Ite
             <SideCard title={bundles.length === 1 ? 'In This Bundle' : 'In These Bundles'}>
               <ul className="sx-community-side-links">
                 {bundles.map(bundle => {
-                  const path = communityBundlePath(bundle.id)
+                  const path = paths.bundle(bundle.id)
                   return (
                     <li key={bundle.id}>
-                      <a href={`#${path}`} onClick={event => pressLink(event, () => onNavigate(path))}>
+                      <a href={`#${path}`} onClick={event => pressLink(event, () => go(path))}>
                         <span>{bundle.name}</span>
                         <small>{countOf(bundle.courseIds.length, 'Lesson')} by {bundleMaker(bundle)}</small>
                       </a>
@@ -114,14 +109,14 @@ export function CommunityLessonPage({ id, community, onNavigate, onNotice }: Ite
               icon={<span className="sx-community-step-number" data-done={finished.has(step.id) || undefined}>{finished.has(step.id) ? <Check size={15} strokeWidth={3} role="img" aria-label="Finished" /> : index + 1}</span>}
               title={step.name}
               meta={step.pages?.length ? countOf(step.pages.length, 'Page') : undefined}
-              onPress={added ? () => community.start(added, step.id) : undefined}
+              onPress={added && start ? () => start(added, step.id) : undefined}
             />
           ))}
         </RowList>
       </Section>
       {more.length > 0 && (
         <Section title="More Like This" testId="community-more">
-          <LessonRows lessons={more} inLibrary={inLibrary} onNavigate={onNavigate} />
+          <LessonTiles lessons={more} />
         </Section>
       )}
     </ItemPage>
@@ -133,10 +128,10 @@ function alike(item: CommunityLesson, lessons: readonly CommunityLesson[]): Comm
   return lessons.filter(lesson => lesson !== item && lesson.course.subject === item.course.subject).slice(0, 3)
 }
 
-export function CommunityBundlePage({ id, community, onNavigate, onNotice }: ItemProps) {
-  const { lessons, inLibrary } = community
+export function CommunityBundlePage({ id }: { id: string }) {
+  const { lessons, inLibrary, paths, addBundle, seeBundle } = useCommunity()
   const bundle = COMMUNITY_BUNDLES.find(item => item.id === id)
-  if (!bundle) return <NotOnCommunity what="Bundle" onNavigate={onNavigate} />
+  if (!bundle) return <CommunityMissing what="Bundle" />
 
   const inside = bundle.courseIds.flatMap(courseId => lessons.find(lesson => lesson.course.id === courseId) ?? [])
   const subjects = [...new Set(inside.flatMap(lesson => lesson.course.subject ?? []))]
@@ -148,24 +143,24 @@ export function CommunityBundlePage({ id, community, onNavigate, onNotice }: Ite
   return (
     <ItemPage
       testId="community-bundle-page"
-      trail={{ label: 'Bundles', path: '/community/bundles' }}
-      picture={<span className="sx-community-pile"><CourseCover course={bundleCover(bundle)} size="lead" showBadgeSlot={false} showProgressLine={false} /></span>}
+      trail={{ label: 'Bundles', path: paths.place('bundles') }}
+      picture={<BundleFan bundle={bundle} />}
       name={bundle.name}
       badge={bundle.standing === 'official' && <Official />}
-      maker={{ name: maker, path: communityMakerPath(maker) }}
+      maker={{ name: maker, path: paths.maker(maker) }}
       about={bundle.description}
       facts={[countOf(total, 'Lesson'), ...(bundle.standing === 'ai' ? ['Made With AI'] : [])]}
-      onNavigate={onNavigate}
-      onNotice={onNotice}
       action={
         missing > 0 ? (
-          <Key size="small" width="words" data-testid="community-bundle-add" onClick={() => community.addWhole(bundle)}>
-            {missing === total ? `Add ${countOf(total, 'Lesson')}` : `Add ${missing} More`}
+          <Key size="small" width="words" data-testid="community-bundle-add" onClick={() => addBundle.run(bundle)}>
+            {addBundle.label(missing, total)}
           </Key>
         ) : (
-          <Key size="small" width="words" data-testid="community-bundle-see" onClick={() => onNavigate(`/library?bundle=${encodeURIComponent(bundle.id)}`)}>
-            See in Your Library
-          </Key>
+          seeBundle && (
+            <Key size="small" width="words" data-testid="community-bundle-see" onClick={() => seeBundle(bundle)}>
+              See in Your Library
+            </Key>
+          )
         )
       }
       side={
@@ -175,28 +170,28 @@ export function CommunityBundlePage({ id, community, onNavigate, onNotice }: Ite
               [subjects.length === 1 ? 'Subject' : 'Subjects', subjects.join(', ')],
               ['Lessons', String(total)],
               ['Made By', maker],
-              ['In Your Library', missing === 0 ? 'All of It' : missing === total ? 'Not Yet' : `${total - missing} of ${total}`],
+              ['In Your Library', !seeBundle ? null : missing === 0 ? 'All of It' : missing === total ? 'Not Yet' : `${total - missing} of ${total}`],
             ]}
           />
         </SideCard>
       }
     >
       <Section title="Inside This Bundle" testId="community-inside">
-        <LessonRows lessons={inside} inLibrary={inLibrary} onNavigate={onNavigate} />
+        <LessonRows lessons={inside} />
       </Section>
       {others.length > 0 && (
         <Section title="Other Bundles">
-          <BundleGrid bundles={others} onNavigate={onNavigate} />
+          <BundleGrid bundles={others} />
         </Section>
       )}
     </ItemPage>
   )
 }
 
-export function CommunityMakerPage({ id, community, onNavigate, onNotice }: ItemProps) {
-  const { lessons, inLibrary } = community
+export function CommunityMakerPage({ id }: { id: string }) {
+  const { lessons, inLibrary, paths } = useCommunity()
   const maker = readMakers(lessons).find(item => item.name === id)
-  if (!maker) return <NotOnCommunity what="Maker" onNavigate={onNavigate} />
+  if (!maker) return <CommunityMissing what="Maker" />
   const subjects = [...new Set([...maker.lessons.map(lesson => lesson.course.subject), ...maker.bundles.flatMap(bundle => bundle.courseIds.map(courseId => lessons.find(lesson => lesson.course.id === courseId)?.course.subject))])].filter(
     (subject): subject is string => Boolean(subject),
   )
@@ -204,15 +199,13 @@ export function CommunityMakerPage({ id, community, onNavigate, onNotice }: Item
   return (
     <ItemPage
       testId="community-maker-page"
-      trail={{ label: 'Makers', path: '/community/makers' }}
+      trail={{ label: 'Makers', path: paths.place('makers') }}
       round
       picture={<MakerPicture maker={maker} size={112} />}
       name={maker.name}
       badge={maker.name === 'Syntax' && <Official />}
       about={maker.name === 'Syntax' ? 'The lessons that come with Syntax, made by the people who build it.' : 'Shares lessons on Community.'}
       facts={[makerFacts(maker)]}
-      onNavigate={onNavigate}
-      onNotice={onNotice}
       action={owned > 0 && <Added />}
       side={
         <SideCard title="Teaches">
@@ -222,12 +215,12 @@ export function CommunityMakerPage({ id, community, onNavigate, onNotice }: Item
     >
       {maker.bundles.length > 0 && (
         <Section title="Bundles">
-          <BundleGrid bundles={maker.bundles} onNavigate={onNavigate} />
+          <BundleGrid bundles={maker.bundles} />
         </Section>
       )}
       {maker.lessons.length > 0 && (
         <Section title="Lessons">
-          <LessonRows lessons={maker.lessons} inLibrary={inLibrary} onNavigate={onNavigate} />
+          <LessonTiles lessons={maker.lessons} />
         </Section>
       )}
     </ItemPage>
@@ -239,17 +232,5 @@ function Facts({ rows }: { rows: ReadonlyArray<readonly [string, string | null]>
     <dl className="sx-community-details">
       {rows.map(([label, value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
-  )
-}
-
-function NotOnCommunity({ what, onNavigate }: { what: string; onNavigate: (path: string) => void }) {
-  return (
-    <StateBlock
-      art="not-found"
-      title={`This ${what} Is Not on Community`}
-      description="It may have been taken down, or the link may be wrong."
-      primaryAction={{ label: 'See Community', onClick: () => onNavigate('/community'), testId: 'community-missing-back' }}
-      testId="community-missing"
-    />
   )
 }

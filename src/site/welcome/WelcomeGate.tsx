@@ -42,7 +42,7 @@ const FRESH_ACCOUNT_MS = 5 * 60 * 1000
 
 /** A link to one thing (a class, a friend's lesson, a course), not just a tab of the site. It opens before any question. */
 function leadsSomewhere(route: string): boolean {
-  return /^\/(join|invite|course|school|create)\//.test(route)
+  return /^\/(join|invite|course|school|create|get)\//.test(route)
 }
 
 function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; channelLabel: string | null }) {

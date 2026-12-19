@@ -1,4 +1,3 @@
-import type { CourseCoverCourse } from '../components/CourseCover'
 import { DEMO_BUNDLES, type DemoBundle } from '../student/demoData'
 import { installOfficialCourseById } from '../courses/installCourse'
 
@@ -21,15 +20,3 @@ export function addBundle(bundle: Bundle, inLibrary: ReadonlySet<string>): numbe
   return missingFrom(bundle, inLibrary).filter(id => !installOfficialCourseById(id)).length
 }
 
-/** A bundle wears its first lesson's picture in its own colour. */
-export function bundleCover(bundle: Bundle): CourseCoverCourse {
-  return {
-    id: bundle.courseIds[0] ?? bundle.id,
-    name: bundle.name,
-    completedLessons: 0,
-    totalLessons: 0,
-    hasOpenedLesson: false,
-    hue: bundle.colour,
-    art: 'letter',
-  }
-}

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { getChannel, getChannelLabel, type SyntaxChannel } from '../core/channel'
+import './syntaxMark.css'
 
 export interface SyntaxMarkProps {
   channel?: SyntaxChannel
