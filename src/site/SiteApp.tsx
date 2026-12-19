@@ -754,7 +754,9 @@ function SiteAppInner({
       showLogs: shouldShowLogViewer(channel),
       person: accountMode !== 'signed-out' ? {
         name: account?.displayName?.trim() || 'Your Profile',
-        line: `${accountMode === 'demo' ? 'Demo Account · ' : ''}${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
+        line: accountMode === 'demo'
+          ? `Demo Account · ${learned.lessons} Finished`
+          : `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
         avatarUrl: account?.avatarUrl ?? null,
         semaShape: prefs.semaShape,
         semaExpression: prefs.semaExpression,
