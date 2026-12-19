@@ -49,7 +49,7 @@ describe('Site menu', () => {
     expect(screen.queryByTestId('menu-create')).toBeNull()
   })
 
-  it('opens from the trigger, focuses the first item, and navigates to Settings', async () => {
+  it('opens from the trigger, focuses the first item, and navigates to Your Courses', async () => {
     const { props } = setup()
     const trigger = screen.getByTestId('site-menu-trigger')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
@@ -57,8 +57,10 @@ describe('Site menu', () => {
     await flushFrame()
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Home' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }))
-    expect(props.onNavigate).toHaveBeenCalledWith('/settings')
+    // On a desk Settings is in the profile menu, not here.
+    expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Your Courses' }))
+    expect(props.onNavigate).toHaveBeenCalledWith('/settings/courses')
     expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
   })
 

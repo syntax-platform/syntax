@@ -91,6 +91,7 @@ import { PageSkeleton } from './ui/loading'
 // frame. See lazyPage.ts.
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
 const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
+const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
 const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage(
@@ -1196,6 +1197,10 @@ function SiteAppInner({
                   <FlowDevPage />
                 </Route>
               )}
+
+              <Route path="/whats-new">
+                <WhatsNewPage />
+              </Route>
 
               <Route path="/get/:kind/:id">
                 {params => (

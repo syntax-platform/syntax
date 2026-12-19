@@ -407,6 +407,23 @@ export function parseSiteRoute(
     }
   }
 
+  if (cleanPath === '/whats-new') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'whats-new',
+      screenTitle: "What's New",
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   if (allowDevRoutes && cleanPath === '/dev/flow') {
     return {
       cleanPath,
