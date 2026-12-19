@@ -1,22 +1,58 @@
-# Blueprint: speed
+# Performance: what was measured, what changed, and why
 
-The owner asked for a site "over 5 times faster, way smoother, no compromises on visuals" (2026-12-19). This is the plan the speed work follows, and what each kept change does. Decision N109.
+The owner asked for a site that loads and moves far more smoothly, above all on a phone, with no change to how anything looks (2026-12-19). This blueprint records how it was measured, what the measurements found, what changed, and what was found and left. The decision is N109.
 
-## The rules every change keeps
+## How it is measured
 
-- N41 holds: only `transform` and `opacity` move; nothing loops off screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops.
-- Nothing the person sees changes. A change that saves time by drawing less, or later, must look the same at rest.
-- A page's code is fetched when the person is likely to need it, never all at the start.
+- A production build with the six sample courses (`VITE_SYNTAX_SAMPLES=1`), served gzipped by a plain static server, as a real host would. Vite's own preview server does not compress, so it overstates every download.
+- Chrome through Playwright at 390x844 (device scale 3, touch), CPU slowed 4x, and a slow mobile network (150 ms round trip, 1.6 Mbit/s down). The address carries `?homePreview=forty-samples`, so the pages are full.
+- The Dev feedback tool (Agentation) is blocked in every run: it is never on the public site. It is blocked through the browser's own request blocking, because Playwright's request routing turns the browser cache off and makes every second visit look cold.
+- Per page: first paint, the moment the real page replaces the start-up screen, a second visit with the cache warm, bytes downloaded before the page shows and in the first 15 seconds, long tasks, the time from a tap to the next frame, canvas draws per second while the page sits still, a scroll trace, and screenshots at 1440x900 and 390x844 in light and dark with reduced motion on, compared pixel by pixel.
+- The scripts live in the planning folder (`perf-2026-12-19/`), not in the repository.
+- Wall-clock times on the shared laptop move with its load: during this work the load average went from about 5 to over 400. Before and after runs are therefore interleaved, and bytes, draws per second and pixel fingerprints, which do not depend on load, carry the weight.
 
-## Kept so far
+## What the measurements found
 
-| Change | Where | Why |
+1. **The first screen is mostly bytes.** About 490 KB of compressed JavaScript and 47 KB of CSS before Home shows. The largest parts: Syntax's own eight course files (46 KB), React (60 KB), the validation library (28 KB), the motion engine (38 KB), Sema (26 KB) and Clerk (25 KB).
+2. **Every visit downloaded 2.6 MB in its first 15 seconds.** The idle preload fetched Create, whose file holds the maths engine (1.8 MB compressed, 6 MB of code), and School's pages, which are switched off.
+3. **A page that only sits there keeps half of a slow phone's main thread busy**, almost all of it drawing canvases: the Sema face in the phone bar every frame, and the pixel pictures taking turns, one per frame. This is the designed motion. The cost of each frame was not: a box in a pixel picture painted every layer of its thickness in full before nearer layers painted over it.
+4. **Loading had three visible jumps.** The phone's start-up bar showed the menu's lines where the real bar now has the Settings gear. A visit that started on Profile or Settings showed a second, slightly different outline after the start-up screen, which first vanished for 120 ms. And on Profile and the Library the first content vanished and faded in again 900 ms after it arrived.
+5. **Smaller waste.** The Home board used the full motion component, which put the layout animation engine in the first download. A pixel picture alone on screen took a turn every frame, three times the rate of the picture being looked at (six times on a 120 Hz phone). The Profile orbit kept drawing after it was scrolled out of sight, and redrew with a style read while hidden when a lesson opened.
+6. **Scrolling itself is already smooth**: 1 to 8 frames missed in about 270 at 4x, Paint 85 to 180 ms over 4.5 s of fast flicks, no long tasks.
+
+## What changed
+
+| Change | Where | Why it is safe |
 |---|---|---|
-| Create's file is fetched when its pop-up opens, not in the first quiet moment of every visit | `src/site/SiteApp.tsx`, `pagesToPreload` | It holds the maths engine, about 1.8 MB compressed, and most visits never open Create. The pop-up's own opening gives it the time to arrive. |
-| Home's moving places use the lazily loaded motion engine (`m`, not `motion`) | `src/site/home/HomeBoard.tsx` | The engine is loaded after the first paint by `LazyMotion` in `src/main.tsx`; `motion` would pull it into the first screen. |
-| No pixel picture paints more often than the one being looked at | `src/site/pixelCards/pixelClock.ts` | The others took one turn every frame, so one or two cards alone on screen, or a 120 Hz phone, painted at the screen's full rate. Now each gets at most one turn every 50 ms. |
-| Profile's orbit stops when scrolled out of sight | `src/site/profile/ProfileOrbit.tsx` | N41: nothing loops off screen. It is drawn again the moment it returns. |
+| The calm-moment preload fetches only Profile, the lesson, Settings and Add (and School's pages only while School is on). Create's file starts loading as its pop-up opens. | `SiteApp.tsx` (`pagesToPreload`) | Create still opens; on a slow line its first opening shows its outline a moment longer. Every split page is still listed in `SPLIT_PAGES` for the tests. |
+| The Home board's places use `m.div`, the light motion component. | `home/HomeBoard.tsx` | `LazyMotion` already loads the full features (`domMax`) after the first paint, long before anyone arranges the board. |
+| A pixel picture takes at most one turn every 50 ms, the rate of the one being looked at, and still at most one a frame overall. | `pixelCards/pixelClock.ts` | On a 60 Hz screen three or more pictures are unchanged (each already had less than one turn in 50 ms); one or two alone now move at 20 frames a second, the rate the clock gives the picture being looked at, instead of 60 or 30. On a 120 Hz screen up to five pictures were faster than that and now move at 20. This is the one change to how fast something moves: it is the clock's own stated rate, and it can be undone alone. |
+| The Profile orbit stops when scrolled out of sight, and a hidden Profile does not draw it. | `profile/ProfileOrbit.tsx` | N41: nothing loops off screen. It draws the moment it is seen. |
+| A box's thickness is not shaded under its own nearer layers. | `pixelCards/stage.ts` | A pixel the next layer in, or the front face, will cover always ends up that layer's colour, because it is drawn later and nearer. `scenes.pixels.test.ts` holds every scene's fingerprint, taken before the change, in both themes, both shapes, bare and lit, at twelve moments; all fourteen are unchanged. |
+| A visit that starts on Profile, Settings or a lesson fetches that page's file at once, beside the site's own. For Profile and Settings the start-up screen waits for it, at most 2.5 s. | `SiteApp.tsx` (`startPageFile`), `main.tsx` | The start-up screen already shows the page's shape, so the page replaces it in one step. The lesson keeps its own wait (`CourseLoading`). |
+| The phone's start-up bar draws the Settings gear; a desk's keeps the menu. | `index.html` | Same icon, same place, as the real bar. |
+| Profile's first tab and the Library's first covers have no entrance of their own; only a tab switch or a filter change plays one. | `profile/ProfileTabs.tsx`, `library/LibraryPage.tsx` and their CSS | See the trap below. |
+| `tsc -b` is incremental, its record in `node_modules/.tmp`. | `tsconfig.json` | The same checks. A fresh checkout, like CI's, checks everything. |
 
-## Not done yet
+## A trap: an entrance under the arrival plays twice
 
-The first run stopped at a usage limit before it measured anything. Still owed: a before and after table (first paint, time until a tap answers, frames while scrolling at 4x CPU slowdown, the size of the first download), and the next changes that table points to.
+While the page arrives, `loading.css` gives the page's top-level parts the arrival's rise, which replaces any animation those parts have of their own. When the arrival ends, the browser sees their own animation appear and starts it. If it is an entrance (fade or slide in), the part vanishes and comes in a second time. A top-level part of Home, a page (`.sx-page-main > *`) or Profile must not carry an entrance that runs on its first mount; give it one only when it is replaced (a new tab, a new filter).
+
+## Before and after
+
+Still owed. The findings above are the "before"; the same measurements have not yet been repeated on the finished work.
+
+## Found and left
+
+- **Syntax's own course files are 46 KB of the first download**, and each is checked by the course core on start. A build step could ship each course's outline first and its pages with the lesson; it would change how the website reads courses (N101), so it needs its own blueprint.
+- **The sheet and notice libraries** (vaul, Radix Dialog, Sonner, about 20 KB) load with the first screen though no pop-up is open. Loading them on first open would touch every pop-up and the swipe-down rule (N93) for 4% of the first download.
+- **Clerk** stays loaded up front (N41, item 3).
+- **The Sema face in the phone bar** redraws every frame, 60 or 120 times a second. Capping it would change how it moves.
+- **Opening a lesson** is one synchronous render of about 250 ms at 4x: the router's address store forces it. Most of it is the lesson itself.
+- **Holding the start-up screen for Settings** shows the bar alone a little longer on a slow line (its start-up shape is the bar), and then Settings directly.
+
+## Rejected
+
+- Turning off Vite's compressed-size report: it costs about a third of a second a build.
+- Lowering the frame rate of the pixel pictures or of Sema when several are on screen: it changes the motion the owner tuned.
+- `content-visibility: auto` on the Library's covers: it needs a guessed height for each cover, and a wrong guess makes the page jump while scrolling.
