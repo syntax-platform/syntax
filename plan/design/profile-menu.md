@@ -41,7 +41,7 @@ Read on public pages only: Primer's ActionMenu and ActionList guidelines, the WA
 
 ## 4. Decided
 
-- **No sheet on a phone.** The menu is desktop only (the owner, 2026-12-13). On a phone the Profile tab at the bottom goes straight to Profile, as before.
+- **On a phone, one menu.** The owner merged the two on 2026-12-19 (DECISIONS N104): the phone's top bar has no menu button, and your picture opens the site menu's sheet, which is your profile menu too. It starts with you as a card (picture, name, Demo Account and lessons finished; press it for Profile), or Sign In when signed out, and ends with Leave the Demo or Sign Out. Settings is in it, because on a phone nothing else holds it.
 - **No raised key inside the menu.** A menu holds only menu rows, so focus always stays on rows (Primer); a key there would be a second kind of control.
 - **No library.** The shared menu already does the work. Radix Dropdown Menu was checked before (#384) and would need its own handling for the modifier-click that opens Profile in a new tab.
 - **Sign Out is not red.** Signing out loses nothing and can be undone by signing in, so it is not a destructive action.

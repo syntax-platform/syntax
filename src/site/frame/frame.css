@@ -1223,6 +1223,15 @@
   }
 }
 
+/* On a phone the menu is your profile menu too: you are its first card, as in the desk's profile menu. */
+.sx-menu-sheet .sx-site-menu-person {
+  width: auto;
+  margin: 0 12px 6px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background-color: var(--sx-tint-1);
+}
+
 .sx-site-menu-person b,
 .sx-site-menu-person small {
   display: block;

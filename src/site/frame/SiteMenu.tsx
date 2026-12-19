@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, House, LayoutDashboard, LibraryBig, Newspaper, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, DoorOpen, House, LayoutDashboard, LibraryBig, LogOut, Newspaper, Plus, Settings, Terminal, User, type LucideIcon } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
@@ -30,6 +30,8 @@ export interface SiteMenuModel {
   person?: { name: string; line: string; avatarUrl: string | null; semaShape: SemaShapeName; semaExpression: SemaExpressionName } | null
   /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
   showLogs?: boolean
+  /** Sign Out, or Leave the Demo: the last row on a phone, where this menu is also the profile menu. */
+  leave?: { demo: boolean; onSelect: () => void } | null
 }
 
 export interface SiteMenuProps extends SiteMenuModel {
@@ -38,6 +40,11 @@ export interface SiteMenuProps extends SiteMenuModel {
   path: string
   channelLabel?: string
   placement?: 'desk' | 'phone'
+  /**
+   * On a phone the menu opens from your picture, and is your profile menu too: the button shows `face`
+   * (your picture or Sema) instead of three lines. `active` rings it while you are on Profile.
+   */
+  face?: { content: ReactNode; label: string; active: boolean }
 }
 
 // Up and down stop once on each On/Off row (on its chosen word); left and
@@ -129,10 +136,12 @@ export function SiteMenu({
   onShowSema,
   person,
   showLogs = false,
+  leave = null,
   onNavigate,
   path,
   channelLabel,
   placement = 'desk',
+  face,
 }: SiteMenuProps) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -224,24 +233,43 @@ export function SiteMenu({
       data-testid="site-menu"
       onKeyDown={onWrapKeyDown}
     >
-      <IconButton
-        ref={triggerRef}
-        className="sx-site-menu-trigger"
-        aria-label="Menu"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        data-open={open || undefined}
-        data-testid="site-menu-trigger"
-        onClick={() => (open ? close(true) : openAt('first'))}
-        onKeyDown={onTriggerKeyDown}
-      >
-        <span className="sx-pancake" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-      </IconButton>
+      {face ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          className="sx-profile-btn sx-phone-profile-btn"
+          aria-label={face.label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          data-open={open || undefined}
+          data-active={face.active || undefined}
+          data-testid="phone-profile-button"
+          onClick={() => (open ? close(true) : openAt('first'))}
+          onKeyDown={onTriggerKeyDown}
+        >
+          {face.content}
+        </button>
+      ) : (
+        <IconButton
+          ref={triggerRef}
+          className="sx-site-menu-trigger"
+          aria-label="Menu"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          data-open={open || undefined}
+          data-testid="site-menu-trigger"
+          onClick={() => (open ? close(true) : openAt('first'))}
+          onKeyDown={onTriggerKeyDown}
+        >
+          <span className="sx-pancake" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </IconButton>
+      )}
 
       <MenuPanel
         open={open}
@@ -253,6 +281,11 @@ export function SiteMenu({
         testId="site-menu-dropdown"
         className="sx-site-dropdown"
       >
+        {placement === 'phone' && !person && (
+          <MenuItem icon={<User {...ICON} />} testId="site-menu-sign-in" onSelect={() => go('/profile')}>
+            Sign In
+          </MenuItem>
+        )}
         {placement === 'phone' && person && (
           <button type="button" role="menuitem" className="sx-menu-item sx-site-menu-person" data-testid="site-menu-person" onClick={() => go('/profile')}>
             <span className="sx-site-menu-face" aria-hidden="true">
@@ -346,6 +379,22 @@ export function SiteMenu({
           <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
           <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
         </div>
+
+        {placement === 'phone' && leave && (
+          <>
+            <MenuSeparator />
+            <MenuItem
+              icon={leave.demo ? <DoorOpen {...ICON} /> : <LogOut {...ICON} />}
+              testId="site-menu-leave"
+              onSelect={() => {
+                close(false)
+                leave.onSelect()
+              }}
+            >
+              {leave.demo ? 'Leave the Demo' : 'Sign Out'}
+            </MenuItem>
+          </>
+        )}
 
         {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
       </MenuPanel>

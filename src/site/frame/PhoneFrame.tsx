@@ -142,20 +142,41 @@ export const PhoneTopBar = memo(function PhoneTopBar({
                 searchContext={searchContext}
               />
             </div>
-            {menu && (
-              <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />
-            )}
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-            <PhoneProfileButton
-              account={account}
-              isDemo={isDemo}
-              showSema={menu?.showSema ?? true}
-              shape={semaShape}
-              expression={semaExpression}
-              reducedMotion={reducedMotion}
-              active={profileTabOf(route.cleanPath) !== null}
-              onNavigate={onNavigate}
-            />
+            {/* One button, your picture: it opens the menu, which is also your profile menu (DECISIONS N104). */}
+            {menu ? (
+              <SiteMenu
+                {...menu}
+                onNavigate={onNavigate}
+                path={route.cleanPath}
+                placement="phone"
+                face={{
+                  content: (
+                    <ProfileFace
+                      account={account}
+                      isDemo={isDemo}
+                      showSema={menu.showSema}
+                      shape={semaShape}
+                      expression={semaExpression}
+                      reducedMotion={reducedMotion}
+                    />
+                  ),
+                  label: isDemo ? 'Menu and profile, demo account' : account ? 'Menu and profile' : 'Menu, sign in',
+                  active: profileTabOf(route.cleanPath) !== null,
+                }}
+              />
+            ) : (
+              <PhoneProfileButton
+                account={account}
+                isDemo={isDemo}
+                showSema={true}
+                shape={semaShape}
+                expression={semaExpression}
+                reducedMotion={reducedMotion}
+                active={profileTabOf(route.cleanPath) !== null}
+                onNavigate={onNavigate}
+              />
+            )}
           </>
         ) : (
           <>
@@ -235,8 +256,6 @@ function PhoneProfileButton({
   active: boolean
   onNavigate: (path: string) => void
 }) {
-  const signedOut = !account && !isDemo
-  const initial = account?.displayName?.trim().charAt(0).toUpperCase() || null
   return (
     <a
       href="#/profile"
@@ -251,21 +270,53 @@ function PhoneProfileButton({
         onNavigate('/profile')
       }}
     >
-      {signedOut ? (
-        <>
-          <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
-          <span className="sx-profile-sign-in-dot" aria-hidden="true" />
-        </>
-      ) : account?.avatarUrl ? (
-        <img src={account.avatarUrl} alt="" className="sx-profile-avatar" />
-      ) : showSema ? (
-        <ProfileButtonSema reducedMotion={reducedMotion} shape={shape} expression={expression} />
-      ) : initial ? (
-        <span className="sx-profile-initial" aria-hidden="true">{initial}</span>
-      ) : (
-        <User size={18} strokeWidth={1.85} aria-hidden="true" />
-      )}
+      <ProfileFace
+        account={account}
+        isDemo={isDemo}
+        showSema={showSema}
+        shape={shape}
+        expression={expression}
+        reducedMotion={reducedMotion}
+      />
     </a>
+  )
+}
+
+/** What the phone's profile button shows: your picture, your Sema, your initial, or a sign-in mark. */
+function ProfileFace({
+  account,
+  isDemo,
+  showSema,
+  shape,
+  expression,
+  reducedMotion,
+}: {
+  account: SiteAccount | null
+  isDemo: boolean
+  showSema: boolean
+  shape: SemaShapeName
+  expression: SemaExpressionName
+  reducedMotion: boolean
+}) {
+  const signedOut = !account && !isDemo
+  const initial = account?.displayName?.trim().charAt(0).toUpperCase() || null
+  return (
+    <>
+    {signedOut ? (
+      <>
+        <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
+        <span className="sx-profile-sign-in-dot" aria-hidden="true" />
+      </>
+    ) : account?.avatarUrl ? (
+      <img src={account.avatarUrl} alt="" className="sx-profile-avatar" />
+    ) : showSema ? (
+      <ProfileButtonSema reducedMotion={reducedMotion} shape={shape} expression={expression} />
+    ) : initial ? (
+      <span className="sx-profile-initial" aria-hidden="true">{initial}</span>
+    ) : (
+      <User size={18} strokeWidth={1.85} aria-hidden="true" />
+    )}
+    </>
   )
 }
 

@@ -65,7 +65,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
     act(() => navigate('/library'))
     const phoneBar = screen.getByTestId('phone-top-bar')
-    fireEvent.click(within(phoneBar).getByTestId('site-menu-trigger'))
+    fireEvent.click(within(phoneBar).getByTestId('phone-profile-button'))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
     await waitFor(() => {
       const sections = within(screen.getByTestId('settings-sections'))

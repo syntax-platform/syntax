@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { SiteApp } from './site-app-warm'
 import { resetPartsRegistry } from '../slots/registry'
@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount', () => {
-  it('moves the Dock pill to the pressed tab immediately', () => {
+  it('moves the Dock pill to the pressed tab immediately', async () => {
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
@@ -53,8 +53,10 @@ describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount',
 
     // Profile is in the phone top bar now (AGREED.md R2), so the Dock holds Home and Library only.
     expect(within(dock).queryByRole('link', { name: 'Profile' })).toBeNull()
+    // The picture opens the menu, which is also the profile menu; its first row is you.
     fireEvent.click(screen.getByTestId('phone-profile-button'))
-    expect(screen.getByTestId('phone-profile-button').getAttribute('aria-current')).toBe('page')
+    fireEvent.click(await screen.findByTestId('site-menu-person'))
+    await waitFor(() => expect(screen.getByTestId('phone-profile-button').getAttribute('data-active')).toBe('true'))
     expect(within(dock).queryByTestId('phone-active-pill')).toBeNull()
   })
 
