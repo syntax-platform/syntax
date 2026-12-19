@@ -22,6 +22,7 @@ import {
   subscribePlanetClock,
   subscribeReducedMotion,
 } from '../ui/planet/scheduler'
+import { useInView } from '../home/HomeSema'
 import type { CourseCoverHue } from '../library/libraryModel'
 import {
   CAMERA_DISTANCE,
@@ -612,6 +613,8 @@ export function ProfileOrbitStage({
   const frameRef = useRef<() => void>(() => {})
 
   const pageVisible = usePageVisible()
+  // Scrolled out of sight, the orbit stops (DECISIONS N41): it is drawn again the moment it returns.
+  const onScreen = useInView(stageRef)
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
   const [themeRev, setThemeRev] = useState(0)
 
@@ -795,7 +798,7 @@ export function ProfileOrbitStage({
     frameRef.current = draw
     draw()
 
-    if (paused || !pageVisible) return
+    if (paused || !pageVisible || !onScreen) return
 
     return subscribePlanetClock((_phaseSec, dtSec) => {
       // Ease toward the slow drift (or back to full speed) so a highlight
@@ -811,7 +814,7 @@ export function ProfileOrbitStage({
       draw()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringsSize, placed, paused, reducedMotion, pageVisible, themeRev, grid, grey, hitMin, isPhone])
+  }, [ringsSize, placed, paused, reducedMotion, pageVisible, onScreen, themeRev, grid, grey, hitMin, isPhone])
 
   // Keep highlights drawn even while paused.
   useEffect(() => {
