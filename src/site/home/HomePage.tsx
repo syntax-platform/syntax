@@ -15,10 +15,9 @@ import { HomeLead } from './HomeLead'
 import { HomeSema } from './HomeSema'
 import { HomeInvite } from './HomeInvite'
 import { HomeMore } from './HomeMore'
-import { HomeSwitch } from './HomeSwitch'
 import { HomeStart } from './HomeStart'
-import { LessonPicker, PickLessons } from './LessonPicker'
-import { isCourseInProgress } from './homeData'
+import { LessonPicker } from './LessonPicker'
+import { isCourseInProgress, siteCourseToHomeItem } from './homeData'
 import { useHome, type HomeStateFixture } from './useHome'
 import { useOpenLesson } from './useOpenLesson'
 import './home.css'
@@ -38,7 +37,8 @@ export interface HomePageProps {
 /**
  * Home answers one question: what do I do now. The lesson to do next. With My School
  * the next lesson is your class's and what else is due stands beside it; On My Own it is the lesson you were in,
- * and School is mentioned once as the recommended way. The course picker at the top right changes the course.
+ * and School is mentioned once as the recommended way. A new account sees the same Home, filled with a first
+ * lesson to start and more beside it; pressing any of them adds it and opens it.
  */
 export function HomePage({
   firstName: accountName,
@@ -80,6 +80,10 @@ export function HomePage({
     ? known ? `Welcome, ${firstName}` : 'Welcome to Syntax'
     : known ? `Welcome Back, ${firstName}` : 'Welcome Back'
 
+  // A new account's Home: the first lesson to start where Next Up will be, and more to start with under it.
+  const starters = status === 'empty' && !schoolIsOn() ? home.lessonsToAdd.map(course => siteCourseToHomeItem(course, false)) : []
+  const firstLesson = starters[0] ?? null
+
   const due = school && status === 'ready' && plan.due.length > 0
   const going = status === 'ready' || status === 'finished'
   const invite = going && !school && schoolIsOn()
@@ -99,8 +103,8 @@ export function HomePage({
         />
       )
     }
-    if (status === 'empty' && !schoolIsOn()) {
-      return <PickLessons lessons={home.lessonsToAdd} onAdd={addLessons} onBrowseAll={() => onNavigate('/library')} />
+    if (firstLesson) {
+      return <HomeLead lead={{ course: firstLesson, assignment: null, unavailable: false }} eyebrow="Start Here" onOpen={() => openLesson(firstLesson)} onRetry={home.retry} />
     }
     if (status === 'empty') {
       return (
@@ -132,9 +136,7 @@ export function HomePage({
     <div data-testid="page-home" data-account={accountMode ?? (signedIn ? 'signed-in' : 'signed-out')} data-state={status}>
       <Page
         // Home is one screen: with lessons it fills the window and never scrolls (DECISIONS N87).
-        className={
-          status === 'ready' && plan.lead ? 'sx-home is-fit' : status === 'empty' && !schoolIsOn() ? 'sx-home is-fit is-pick' : 'sx-home'
-        }
+        className={(status === 'ready' && plan.lead) || firstLesson ? 'sx-home is-fit' : 'sx-home'}
         width={status === 'empty' && schoolIsOn() ? 'read' : 'full'}
         title={
           <Part id="home.welcome@1" model={model}>
@@ -146,21 +148,11 @@ export function HomePage({
         }
         lead={
           home.note ??
-          (status === 'empty' && !schoolIsOn()
-            ? 'Pick a few lessons to start. They wait for you here.'
+          (firstLesson
+            ? 'Start with any lesson. Your place is kept.'
             : plan.firstVisit && school
               ? school.name
               : undefined)
-        }
-        actions={
-          going && plan.courses.length > 0 ? (
-            <HomeSwitch
-              courses={plan.courses}
-              currentId={plan.lead?.course.id ?? null}
-              onChoose={home.choose}
-              onFindMore={() => onNavigate('/library')}
-            />
-          ) : undefined
         }
         sideAt="right"
         sideLabel={due ? 'Due Soon' : 'Learn With Your School'}
@@ -189,6 +181,14 @@ export function HomePage({
           <Slot id="home.after-lead@1" model={{}} />
         </div>
         <div className="sx-home-rest">
+          {firstLesson && (
+            <HomeMore
+              title="More to Start With"
+              courses={starters.slice(1)}
+              onOpen={openLesson}
+              onSeeAll={() => onNavigate('/library?view=community')}
+            />
+          )}
           {status === 'ready' && (
             <HomeMore
               courses={plan.courses.filter(course => course.id !== plan.lead?.course.id)}
