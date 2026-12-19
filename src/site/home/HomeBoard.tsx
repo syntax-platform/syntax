@@ -20,7 +20,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Eye, Minus, GripHorizontal } from 'lucide-react'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
-import { CARD_NAMES, HIDEABLE, PLACES, areasOf, type HomeCard, type useHomeLayout } from './homeLayout'
+import { CARD_NAMES, HIDEABLE, gridOf, sequenceOf, type HomeCard, type useHomeLayout } from './homeLayout'
 
 const nameOf = (id: string | number) => CARD_NAMES[id as HomeCard] ?? String(id)
 
@@ -82,7 +82,7 @@ function Place({ card, index, editing, onHide, children }: {
       className="sx-home-place"
       data-card={card}
       data-target={target || undefined}
-      style={{ '--place': PLACES[index], '--order': index } as CSSProperties}
+      style={{ '--place': card, '--order': index } as CSSProperties}
     >
       <div
         ref={drag.setNodeRef}
@@ -158,11 +158,13 @@ export function HomeBoard({ cards, home, editing, onDone }: {
     if (over && active.id !== over.id) swapCards(active.id as HomeCard, over.id as HomeCard)
   }
 
+  const grid = gridOf(layout)
+
   return (
     <>
       <DndContext sensors={sensors} collisionDetection={landing} onDragStart={() => (carrying.current = true)} onDragCancel={putDown} onDragEnd={onDragEnd} accessibility={{ announcements: ANNOUNCE }}>
-        <div className="sx-home-board" data-editing={editing || undefined} style={{ gridTemplateAreas: areasOf(layout) }}>
-          {layout.order.map((card, index) =>
+        <div className="sx-home-board" data-editing={editing || undefined} style={{ gridTemplateAreas: grid.areas, gridTemplateColumns: grid.columns, gridTemplateRows: grid.rows }}>
+          {sequenceOf(layout).map((card, index) =>
             layout.hidden.includes(card) ? null : (
               <Place key={card} card={card} index={index} editing={editing} onHide={() => setHidden(card, true)}>
                 {cards[card]}

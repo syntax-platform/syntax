@@ -21,11 +21,12 @@
   --home-bottom: 72px;
 }
 
+/* The grid itself comes from the saved layout (gridOf in homeLayout.ts); here is how wide the column of small
+   cards is, and how tall the wide card's own row. */
 .sx-home-board {
+  --home-column: minmax(280px, 340px);
+  --home-row: minmax(0, 0.9fr);
   display: grid;
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) minmax(0, 0.9fr);
-  grid-template-areas: 'w l' 'p l' 'n n';
   gap: var(--sx-space-6);
   height: calc(100dvh - var(--sx-bar-height) - var(--home-top) - var(--home-bottom));
   min-height: 480px;
@@ -347,6 +348,7 @@
   flex: 1;
   align-items: center;
   min-height: 0;
+  container-type: size;
 }
 
 .sx-home-progress-body > * {
@@ -369,10 +371,33 @@
   display: none;
 }
 
-.sx-home-progress .sx-donut-stage {
-  width: clamp(96px, 16dvh, 144px);
-  height: clamp(96px, 16dvh, 144px);
-  flex-basis: clamp(96px, 16dvh, 144px);
+/* The ring is never larger than the room its own card leaves it, so it is whole in every arrangement and window.
+   It may grow a little for a long name (ProgressDonut), so the room is a limit on that as well. */
+.sx-home-progress .sx-donut-wrap .sx-donut-stage {
+  --room: min(100cqh, 52cqw);
+  --ring: min(var(--room), 136px);
+  width: var(--ring);
+  height: var(--ring);
+  max-width: var(--room);
+  max-height: var(--room);
+  flex-basis: var(--ring);
+  container-type: size;
+}
+
+/* The number keeps to the ring's middle at every size; on a small ring it stands alone, as the card's title
+   already says what is counted. */
+.sx-home-progress .sx-donut-center-count {
+  font-size: min(var(--sx-text-display), 25cqw);
+}
+
+@container (max-width: 120px) {
+  .sx-home-progress .sx-donut-center-label {
+    display: none;
+  }
+}
+
+.sx-home-progress .sx-donut-wrap {
+  gap: var(--sx-space-4);
 }
 
 /* The school card, On My Own ----------------------------------------------- */
@@ -803,8 +828,8 @@
     height: calc(var(--u) * 792);
     min-height: 0;
     margin-inline: auto;
-    grid-template-columns: max(18rem, calc(var(--u) * 360)) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) calc(var(--u) * 360);
+    --home-column: max(18rem, calc(var(--u) * 360));
+    --home-row: calc(var(--u) * 360);
     gap: calc(var(--u) * 24);
   }
 
@@ -820,28 +845,54 @@
     font-size: max(1.0625rem, calc(var(--u) * 22));
   }
 
-  .sx-home-board:not(.is-alone) .sx-home-progress .sx-donut-stage {
-    width: max(80px, calc(var(--u) * 136));
-    height: max(80px, calc(var(--u) * 136));
-    flex-basis: max(80px, calc(var(--u) * 136));
-  }
-
   .sx-home-board:not(.is-alone) .sx-home-more-row {
     gap: calc(var(--u) * 20);
   }
 }
 
-/* A low window: Your Progress gives its line to the ring, which says the same. */
-@media (min-width: 960px) and (max-height: 760px) {
-  .sx-home-progress-sub {
-    display: none;
+/* These two shape themselves to the place they are in, so any arrangement in any window looks meant. */
+@media (min-width: 640px) {
+  .sx-home-place:is([data-card='progress'], [data-card='lessons']) {
+    container-type: size;
+  }
+
+  /* A card being carried passes over the others. */
+  .sx-home-place:has([data-carried]) {
+    z-index: 5;
+  }
+
+  /* Taller than it is wide: the ring, with its subjects under it, so their names have room. */
+  @container (max-aspect-ratio: 1) {
+    .sx-home-progress .sx-donut-wrap {
+      flex-direction: column;
+    }
+
+    .sx-home-progress .sx-donut-legend {
+      flex: none;
+      width: 100%;
+    }
+
+    .sx-home-progress .sx-donut-wrap .sx-donut-stage {
+      --room: min(100cqh - 110px, 100cqw);
+    }
+  }
+
+  /* A low card: Your Progress gives its line, and the room beside its button, to the ring. */
+  @container (max-height: 215px) {
+    .sx-home-progress-sub {
+      display: none;
+    }
+
+    .sx-home-progress-body {
+      margin-top: -16px;
+    }
   }
 }
 
 /* A tablet: the same Board, the left column narrower. */
 @media (max-width: 959px) {
   .sx-home-board {
-    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    --home-column: minmax(0, 260px);
   }
 
   .sx-home-more-row {
@@ -850,6 +901,14 @@
 
   .sx-home-more-row > li:nth-child(n + 5) {
     display: none;
+  }
+
+  /* Taller than it is wide: two rows of two, so a cover is never a thin strip. */
+  @container (max-aspect-ratio: 1) {
+    .sx-home-more-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
   }
 }
 
@@ -863,8 +922,6 @@
 
   .sx-home-board {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr);
-    grid-template-areas: 'w' 'l' 'n';
     gap: var(--sx-space-4);
     height: calc(100dvh - var(--sx-phone-bar-height) - var(--home-top) - var(--home-bottom));
     min-height: 0;
