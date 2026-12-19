@@ -18,13 +18,13 @@ import { clamp, createRng, loopNoise } from './math'
 type Vec3 = [number, number, number]
 
 /** Demi-ecart des yeux sur la sphere, en degres (separation totale ~31deg). */
-export const EYE_SPLIT = 15.46
+export const EYE_SPLIT = 22
 /** Taille de l'oeil au repos, en unites de rayon de boule. */
-export const EYE_W = 0.186
-export const EYE_H = 0.412
+export const EYE_W = 0.4
+export const EYE_H = 0.6
 
 /** Orientation de tete au repos, ajustee sur les frames de reference. */
-export const REST_GAZE: HeadGaze = { yaw: 28.49, pitch: 28.62, roll: -13 }
+export const REST_GAZE: HeadGaze = { yaw: 9, pitch: 0, roll: 0 }
 
 export interface EyePose {
   x: number
@@ -121,14 +121,14 @@ const BLINKS: number[] = (() => {
     t += 1.9 + BLINK_RNG() * 2.7
     if (BLINK_RNG() < 0.18) {
       out.push(t)
-      t += 0.24
+      t += 0.34
     }
   }
   return out
 })()
 
-/** Mesure : 1 a 2 frames a 10 fps. */
-const BLINK_DUR = 0.18
+/** A lid falls fast, rests shut a moment and opens a little slower, so a blink is seen rather than flickered. */
+const BLINK_DUR = 0.26
 
 function blinkLid(t: number): number {
   const tm = ((t % 900) + 900) % 900
@@ -137,8 +137,7 @@ function blinkLid(t: number): number {
     if (tm < start) break
     const k = (tm - start) / BLINK_DUR
     if (k >= 0 && k <= 1) {
-      // fermeture rapide, reouverture un peu plus lente
-      return k < 0.45 ? 1 - k / 0.45 : (k - 0.45) / 0.55
+      return k < 0.3 ? 1 - k / 0.3 : k < 0.55 ? 0 : (k - 0.55) / 0.45
     }
   }
   return 1

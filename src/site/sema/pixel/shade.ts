@@ -8,8 +8,8 @@ export interface Skin {
   /** Reflected ground light inside the shadow. */
   bounce: string
   rim: string
-  /** Cheek colors, one per ramp step, so cheeks take the same light as the skin. */
-  blush: string[]
+  /** The cheeks' one flat pink. */
+  blush: string
   eye: string
   iris: string
   glint: string
@@ -22,22 +22,22 @@ export const SKINS: Record<string, Skin> = {
   blueberry: {
     label: 'Blueberry',
     ramp: ['#352a6b', '#4545a0', '#5069ce', '#6593ec', '#8bbcf8', '#bfe3ff'],
-    spec: '#ffffff', bounce: '#7a5cc0', rim: '#8fd0f5',
-    blush: ['#6a3582', '#8f4aa8', '#bd62bb', '#e884bf', '#f7a3c9', '#ffc9dd'],
+    spec: '#ffffff', bounce: '#5069ce', rim: '#8fd0f5',
+    blush: '#f7a3c9',
     eye: '#211a48', iris: '#4a3f96', glint: '#ffffff', mouth: '#211a48', inside: '#3b1746', tongue: '#ff7f9c',
   },
   cream: {
     label: 'Cream',
     ramp: ['#7a6797', '#a08fbd', '#c6bbdc', '#e6deef', '#f8f2f4', '#fffaf0'],
     spec: '#ffffff', bounce: '#c79ab8', rim: '#d5e6ff',
-    blush: ['#a3628f', '#c97da2', '#e697b0', '#f6adbc', '#ffbec6', '#ffd3d6'],
+    blush: '#ffbec6',
     eye: '#2b2148', iris: '#5d4a91', glint: '#ffffff', mouth: '#2b2148', inside: '#4b1d45', tongue: '#ff7f9c',
   },
   ink: {
     label: 'Ink',
     ramp: ['#14122b', '#1f2044', '#2e3362', '#434d85', '#6674ad', '#97a9d8'],
     spec: '#e9f2ff', bounce: '#4a3670', rim: '#6fa3d8',
-    blush: ['#4a2350', '#683063', '#8c4277', '#b5588a', '#d5769f', '#eb9cb8'],
+    blush: '#d5769f',
     eye: '#fff4dc', iris: '#e3c9c4', glint: '#ffffff', mouth: '#fff4dc', inside: '#0e0b20', tongue: '#ff7f9c',
   },
 }
@@ -64,7 +64,7 @@ export function tone(n: V3, ao: number, glossy: boolean, form: V3 = n): number {
   // The shine is read off the whole form, so a body with points still has one shine, as a ball has.
   if (glossy && Math.pow(clamp(dot(form, HALF)), 70) > .52) return SPEC
   // One broad base tone with tighter steps around it. Even steps read as stripes.
-  return light > .885 ? 5 : light > .68 ? 4 : light > .29 ? 3 : light > .155 ? 2 : light > .05 ? 1 : 0
+  return light > .9 ? 5 : light > .72 ? 4 : light > .2 ? 3 : light > .1 ? 2 : 1
 }
 
 /**
@@ -74,8 +74,7 @@ export function tone(n: V3, ao: number, glossy: boolean, form: V3 = n): number {
  */
 export function edgeLight(n: V3, ao: number): number {
   const d = dot(n, KEY)
-  if (d < .2 && dot(n, RIM) > .6) return RIMTONE
-  if (d < -.05 && dot(n, FILL) > .62 && ao < .3) return BOUNCE
+  if (d < -.05 && ao < .3) return BOUNCE
   return 0
 }
 
