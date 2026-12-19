@@ -1,6 +1,7 @@
 import { createElement, Fragment, useEffect, useState, type ComponentType } from 'react'
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError, logWarn } from './core/log'
+import { PageSkeleton, type PageShape } from './ui/loading'
 import { whenCalm } from './core/whenCalm'
 
 /**
@@ -48,11 +49,18 @@ export interface LazyPage<P> {
   retry: () => Promise<void>
 }
 
+/**
+ * How a page waits for its file: in the shape of the page (PageSkeleton), or, for a page with a
+ * wait of its own, a component drawn beside it that is told whether the page is still pending.
+ */
+export type PageWait<P> = PageShape | ComponentType<P & { pending: boolean }>
+
 export function lazyPage<P extends object>(
   name: string,
   load: () => Promise<ComponentType<P>>,
-  Loading?: ComponentType<P & { pending: boolean }>,
+  wait: PageWait<P> = 'page',
 ): LazyPage<P> {
+  const Loading = typeof wait === 'string' ? null : wait
   let Loaded: ComponentType<P> | null = null
   let failure: Error | null = null
   let pending: Promise<void> | null = null
@@ -150,7 +158,7 @@ export function lazyPage<P extends object>(
     if (Loading) {
       return createElement(Fragment, null, page, createElement(Loading, { ...props, pending: page === null }))
     }
-    return page ?? createElement('div', { className: 'sx-page-loading', 'aria-busy': 'true' })
+    return page ?? createElement(PageSkeleton, { shape: wait as PageShape, label: `Loading ${name}` })
   }
 
   function renderError(failure: Error) {

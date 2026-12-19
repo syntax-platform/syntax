@@ -84,12 +84,12 @@ import { rememberReturn } from './frame/returnPath'
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { CreateSheetHost } from './create/CreateSheetHost'
 import { registerOfflineShell } from './core/offline/registerSw'
-import { LoadingBlock } from './ui/state'
+import { PageSkeleton } from './ui/loading'
 
 // Pages off the first screen load in their own chunks and are fetched while
 // the browser is idle, so the first paint carries only Home, Library and the
 // frame. See lazyPage.ts.
-const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
+const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
 const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
 const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
@@ -129,18 +129,7 @@ function ErrorPreviewThrower(): null {
 }
 
 function RouteLoadingFallback() {
-  return (
-    <div
-      className="sx-page-loading"
-      role="status"
-      aria-busy="true"
-      aria-label="Loading page"
-      data-testid="page-loading"
-    >
-      <LoadingBlock height={36} width="32%" label="Loading title" />
-      <LoadingBlock height={180} label="Loading content" />
-    </div>
-  )
+  return <PageSkeleton />
 }
 
 const useSiteHashLocation: BaseLocationHook = () => {
