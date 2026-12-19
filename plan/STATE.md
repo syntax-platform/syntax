@@ -6,6 +6,10 @@ Last updated 2026-12-19. This file says where things stand now. The history is i
 
 On `arch/data-layer`, for the orchestrator to merge. Every key saved in the browser is named once (`src/site/core/storage/saved.ts`); the course server's actions are written once (`packages/course/src/actions.ts`) and run through one door (`server/src/door.ts`) with a code on every refusal; the website has one client for the server (`src/site/core/server.ts`); the starter course is a course file. The board is [arch/BOARD.md](arch/BOARD.md), the hosting advice [arch/HOSTING.md](arch/HOSTING.md) (Railway and Neon; the owner ruled out Fly.io). Next: an independent council once Gemini Neon has quota, then hosting, then progress on the server.
 
+## Alongside (2026-12-19): loading and smoothness (N109)
+
+Merged into `feat/core-app`. A visit downloads 0.8 MB in its first 15 seconds instead of 2.6 MB, pages arrive once and in one step, and an unchanged type check takes about a second. The time to the first screen is about the same as before; the next step for it is shipping course outlines first ([blueprints/performance.md](blueprints/performance.md), "Found and left").
+
 ## Now (2026-12-19): the core app, with School put away (N87)
 
 The owner put School and classes away and asked for the core app to be refined until it is excellent: Home, the Library, Community, Profile, Settings, the Create pop-up, sign-in and onboarding. The work is on `feat/core-app` (made from `feat/v3-layout`), served on the owner's home network on port 5192.

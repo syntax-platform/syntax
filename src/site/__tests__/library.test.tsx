@@ -174,7 +174,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     fireEvent.click(within(browser).getByTestId('community-clear'))
     expect(screen.getByTestId('library-community-note').textContent).toContain('samples')
     const card = screen.getByTestId('community-lesson-sample-boolean-circuits')
-    expect(card.textContent).toContain('by Syntax')
+    expect(within(card).getByLabelText('Official')).toBeTruthy()
     fireEvent.click(card)
     expect(onNavigate).toHaveBeenCalledWith('/settings/community/lesson/sample-boolean-circuits')
   })
