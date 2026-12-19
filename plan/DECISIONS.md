@@ -1609,3 +1609,9 @@ The owner asked for loading that is massively better and super smooth. Every wai
 
 Rejected: a spinner or logo (says nothing about what is coming, and the page jumps); the old pulse on every block (reads as flicker, and its shapes no longer matched the pages).
 
+## N104. On a phone your picture opens the one menu (owner, 2026-12-19)
+
+The owner: merge the menu button and the profile button on a phone. The top bar keeps the mark, search and your picture; the picture opens the site menu's sheet, which now begins with you (or Sign In) and ends with Leave the Demo or Sign Out. Profile is one press further than before (the card at the top of the sheet), which the owner accepted for a freer bar and one place for everything. On a desk nothing changes: the menu button and the profile menu stay apart, and Settings is in the profile menu only. `plan/design/profile-menu.md`.
+
+Rejected: keeping both buttons (two round buttons side by side that each open part of the same things); the picture going straight to Profile with the menu moved elsewhere (nowhere on the phone has room for it).
+

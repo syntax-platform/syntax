@@ -754,13 +754,14 @@ function SiteAppInner({
       showLogs: shouldShowLogViewer(channel),
       person: accountMode !== 'signed-out' ? {
         name: account?.displayName?.trim() || 'Your Profile',
-        line: `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
+        line: `${accountMode === 'demo' ? 'Demo Account · ' : ''}${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
         avatarUrl: account?.avatarUrl ?? null,
         semaShape: prefs.semaShape,
         semaExpression: prefs.semaExpression,
       } : null,
+      leave: accountMode !== 'signed-out' ? { demo: accountMode === 'demo', onSelect: handleSignOut } : null,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, prefs.semaShape, prefs.semaExpression, patchPrefs, channel, account, accountMode, learned.lessons],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, prefs.semaShape, prefs.semaExpression, patchPrefs, channel, account, accountMode, learned.lessons, handleSignOut],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {

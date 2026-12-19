@@ -12,6 +12,8 @@
   padding: var(--sx-space-8) var(--sx-gutter);
   justify-content: center;
   text-align: center;
+  /* The glow grows past a phone's edge as it pulses; it is cut there, so the page never slides sideways. */
+  overflow-x: clip;
 }
 
 .sx-get-stage {
