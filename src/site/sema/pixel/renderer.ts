@@ -1,5 +1,5 @@
 import type { BotFrame } from '../bloub'
-import { Art, cleanup, dissolve, pixelLine, seams } from './art'
+import { Art, cleanup, shaveBumps, dissolve, pixelLine, seams } from './art'
 import { FaceRig } from './face'
 import { Room, seatFace, type FacePose, type SeatedFace } from './faceLayout'
 import type { Cell } from './faceSprites'
@@ -449,6 +449,7 @@ export class LitRenderer {
       lights[i] = edgeLight(n, ao)
     }
     cleanup(tones, W, H)
+    shaveBumps(tones, W, H)
     seams(tones, lights, W, H)
     // `solid` is the head as a whole shape, which the face sits in; `body` is what of it shows while it fades.
     const body = new Uint8Array(W * H), solid = new Uint8Array(W * H)

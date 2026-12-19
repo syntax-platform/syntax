@@ -82,6 +82,25 @@ export function cleanup(t: Int16Array, w: number, h: number, minNeighbors = 4, t
 }
 
 /**
+ * Shaves a bump off each side of a shape. A head caught between two sizes can keep two or three pixels outside a
+ * long straight side; a real point (a drop's tip, a star's arm) has a short line behind it and stays.
+ */
+export function shaveBumps(t: Int16Array, w: number, h: number) {
+  const shave = (lines: number, length: number, at: (line: number, k: number) => number) => {
+    const count = (line: number) => { let n = 0; for (let k = 0; k < length; k++) if (t[at(line, k)]! >= 0) n++; return n }
+    for (const step of [1, -1]) {
+      let line = step > 0 ? 0 : lines - 1
+      while (line >= 0 && line < lines && !count(line)) line += step
+      if (line + step < 0 || line + step >= lines) continue
+      const end = count(line)
+      if (end && end <= 3 && count(line + step) >= end + 4) for (let k = 0; k < length; k++) t[at(line, k)] = -1
+    }
+  }
+  shave(w, h, (x, y) => y * w + x)
+  shave(h, w, (y, x) => y * w + x)
+}
+
+/**
  * Lays the edge lights (shade.ts, `edgeLight`) as seams: a body pixel on the edge takes its light only when a
  * neighbour on the edge takes the same one, so the light runs as a line and never stands as a loose dot.
  */
