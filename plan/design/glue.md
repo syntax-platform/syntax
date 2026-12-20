@@ -69,9 +69,10 @@ an installed extension in Settings.
    server save. Draft, last-added JSON, installed document and remote document are separate *.
 2. Add reads a .syntax, .syntaxcourse or JSON file. Versioned courses go through upgrade and
    check with the site's kinds. Older descriptions become documents through docFromLegacy.
-   Tools also use this installer. Canvas protocol 1 accepts a saved course from its configured
-   frame, checks it and calls the installer. This bridge is separate from the server live room.
-   There is no website WebSocket client in this checkout.
+   Tools also use this installer. After a course from a file or a link is kept, Create's same
+   server save is asked. Canvas protocol 1 accepts a saved course from its configured
+   frame, checks it, calls the installer, and asks that same server save. This bridge is
+   separate from the server live room. There is no website WebSocket client in this checkout.
 3. Welcome, Add and the course page can install a catalogue course. An official copy uses the
    current bundled file ahead of its saved copy *. Demo has synthetic courses and activity.
    Installation normalises the id, replaces by id, preserves the original install time and

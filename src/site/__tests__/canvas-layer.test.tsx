@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CanvasLayer, CANVAS_READY_TIMEOUT_MS } from '../canvas/CanvasLayer'
 import { readCanvasMessage } from '../canvas/canvasLink'
 import { closeCanvas, openCanvas } from '../canvas/canvasState'
-import { getSiteCourses, resetSiteExtensionsForTest } from '../courses'
+import { setSessionTokenGetter } from '../core/auth/sessionToken'
+import { getSiteCourses, readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
 
 const CANVAS = 'http://canvas.test'
 
@@ -32,7 +33,9 @@ describe('the Syntax Canvas layer', () => {
     act(() => closeCanvas())
     cleanup()
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
+    setSessionTokenGetter(null)
   })
 
   it('hears only checked messages from Canvas’s own origin', () => {
@@ -119,5 +122,60 @@ describe('the Syntax Canvas layer', () => {
 
     fromCanvas({ type: 'course.saved', course: { schemaVersion: 1, kind: 'course', id: 'broken', name: 'Broken', lessons: [] } })
     expect(getSiteCourses().courses.some(course => course.id === 'broken')).toBe(false)
+  })
+
+  it('saves a course from Canvas to the signed-in account', async () => {
+    const calls: string[] = []
+    vi.stubEnv('VITE_SYNTAX_CANVAS_URL', `${CANVAS}/`)
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'http://server.test/')
+    setSessionTokenGetter(async () => 'token')
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      const path = String(url).replace('http://server.test', '')
+      calls.push(`${init.method} ${path}`)
+      if (init.method === 'POST' && path === '/api/courses') {
+        return new Response(JSON.stringify({ id: 'srv-1', version: 1 }), { status: 201 })
+      }
+      return new Response(JSON.stringify({ error: 'not found' }), { status: 404 })
+    }))
+    renderLayer()
+    act(() => openCanvas())
+    fromCanvas({ type: 'canvas.ready', protocol: 1 })
+    fromCanvas({
+      type: 'course.saved',
+      course: {
+        schemaVersion: 1,
+        kind: 'course',
+        id: 'made-in-canvas',
+        name: 'Made in Canvas',
+        lessons: [{ id: 'one', name: 'One', pages: [{ id: 'p', kind: 'text', input: { body: 'Hi.' } }] }],
+      },
+    })
+    await waitFor(() => {
+      expect(readInstalledExtensions().find(item => item.id === 'made-in-canvas')?.serverId).toBe('srv-1')
+    })
+    expect(calls).toContain('POST /api/courses')
+  })
+
+  it('keeps a Canvas course on this device when nobody is signed in', async () => {
+    const fetchMock = vi.fn()
+    vi.stubEnv('VITE_SYNTAX_CANVAS_URL', `${CANVAS}/`)
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'http://server.test/')
+    vi.stubGlobal('fetch', fetchMock)
+    renderLayer()
+    act(() => openCanvas())
+    fromCanvas({ type: 'canvas.ready', protocol: 1 })
+    fromCanvas({
+      type: 'course.saved',
+      course: {
+        schemaVersion: 1,
+        kind: 'course',
+        id: 'made-in-canvas',
+        name: 'Made in Canvas',
+        lessons: [{ id: 'one', name: 'One', pages: [{ id: 'p', kind: 'text', input: { body: 'Hi.' } }] }],
+      },
+    })
+    expect(getSiteCourses().courses.some(course => course.id === 'made-in-canvas')).toBe(true)
+    await Promise.resolve()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
