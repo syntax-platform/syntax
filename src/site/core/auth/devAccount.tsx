@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useState, type Context, type ReactNode } from 'react'
 import { syncClerkUser, type SiteAccount } from '../../account'
+import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
 import { syncCoursesWithServer } from '../../courses/serverCourses'
+import { claimDevice } from './deviceOwner'
 import { logInfo, logWarn } from '../log'
 import { clearAllLocalAccountData } from '../sync/clerkSync'
 import type { AuthActions } from './clerkAuth'
@@ -14,8 +16,9 @@ import { setSessionTokenGetter } from './sessionToken'
 const SIGNED_OUT_KEY = 'syntax.dev.signed-out.v1'
 const TOKEN_PATH = '/__syntax-dev/session-token'
 
+const DEV_UID = 'dev-account'
 const DEV_ACCOUNT: SiteAccount = {
-  uid: 'dev-account',
+  uid: DEV_UID,
   handle: 'dev',
   displayName: 'Dev Account',
   firstName: 'Dev',
@@ -52,12 +55,15 @@ export default function DevAccount({ context: AuthContext, children }: { context
 
   useLayoutEffect(() => {
     if (!signedIn) {
+      forgetLibraryConfirmation()
       syncClerkUser(null)
       return
     }
-    syncClerkUser(DEV_ACCOUNT)
+    // The same path as a real sign-in: the device is the dev account's, and its Library waits for the course server.
+    claimDevice(DEV_UID)
     setSessionTokenGetter(devToken)
-    void syncCoursesWithServer()
+    confirmLibraryAfter(DEV_UID, syncCoursesWithServer())
+    syncClerkUser(DEV_ACCOUNT)
     return () => setSessionTokenGetter(null)
   }, [signedIn])
 

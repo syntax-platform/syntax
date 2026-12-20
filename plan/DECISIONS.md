@@ -63,6 +63,8 @@ The full text of every decision up to N115, with the owner's words, the reasons 
 - **N139. The command line has no drawn view** (changes N131; `plan/blueprints/command-line.md`). The owner: a person will not use it, so focus on the core tool. A person tries a course in Syntax with Add from a file; the drawn terminal lesson is kept on the branch `put-away/terminal-view`. Rejected: keeping both, which split the effort and the tests.
 - **N82. A preview link on every pull request**, from GitHub Pages at `pr-<number>/` (`plan/blueprints/pr-preview.md`).
 
+- **N149. A signed-in person's Library is their account's**, on every device, and nothing from a device's copy shows before the account answers. The account holds the ids of Syntax's courses added; the course server holds made courses; the device copies both exactly, keeping all progress; a lesson of a course not in the Library offers Add It instead of playing (`plan/blueprints/data-second-pass.md`). Rejected: the Library on the course server (not in every build); a device's courses joining the account; drawing the device copy first.
+
 ## The website's screens
 
 - **N46, N47, N48. Signing in.** Sign In lives on Profile, prominent, and in the Sign In window (Sign In and Sign Up tabs with Clerk's form inside; the Demo is gone, N143). Signed out, the profile button is a grey outline with an accent dot.

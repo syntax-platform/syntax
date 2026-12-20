@@ -78,4 +78,6 @@ export interface SiteCourseSourceSnapshot {
   allKnown: SiteCourse[]
   /** Extensions installed through the new system on this device. */
   extensions: SiteExtensionRecord[]
+  /** The signed-in account has not yet said what is in its Library: screens show they are loading. */
+  waiting: boolean
 }

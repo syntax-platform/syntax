@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { SiteCourse } from '../courses'
+import { addCourseToLibrary } from '../courses/installCourse'
 import '../course/coursePage.css'
 import { CoursePage } from '../course/CoursePage'
 import { lessonToFinishFirst } from '../course/courseReading'
@@ -21,8 +22,11 @@ export interface CourseRemakePageProps {
   course: SiteCourse | null
   origin?: CourseOrigin
   openedLessonFromCourse?: boolean
-  /** True for a course on the list that this device does not have yet (map journey 3). */
-  isAvailableToAdd?: boolean
+  /**
+   * Whether the course is in this Library. One that is not opens only as its course page, a preview
+   * that leads with Add and Start; its lessons say it is not in the Library and offer to add it.
+   */
+  inLibrary?: boolean
   onGoBack?: () => void
   onNavigate: (path: string) => void
   onNotice?: (message: string, action?: CourseNoticeAction) => void
@@ -44,7 +48,7 @@ export function CourseRemakePage({
   course,
   origin = DEFAULT_COURSE_ORIGIN,
   openedLessonFromCourse = false,
-  isAvailableToAdd = false,
+  inLibrary = true,
   courseLayout = DEFAULT_COURSE_LAYOUT,
   onGoBack,
   onNavigate,
@@ -69,6 +73,11 @@ export function CourseRemakePage({
       { courseId: course.id, lessonId },
     )
   }, [isUnknownLesson, course, lessonId])
+
+  useEffect(() => {
+    if (!lessonId || !course || inLibrary) return
+    logInfo('course', 'course.lesson_not_in_library', 'A lesson of a course not in this Library was opened by its address.', { courseId: course.id, lessonId })
+  }, [lessonId, course, inLibrary])
 
   useEffect(() => {
     if (lockedBy === null) return
@@ -98,6 +107,32 @@ export function CourseRemakePage({
             onClick: () => onNavigate(coursePath),
             testId: 'lesson-not-found-back',
           }}
+          role="status"
+        />
+      </section>
+    )
+  }
+
+  // A lesson plays only for a course in this Library, so nothing is saved for a course the account does not have.
+  if (isLessonView && !inLibrary) {
+    const addAndOpen = () => {
+      const added = addCourseToLibrary(course)
+      if (!added.ok) {
+        logWarn('add', 'add.install_failed', `Could not add ${course.name}.`, { id: course.id, error: added.error, source: 'lesson-not-in-library' })
+        onNotice?.(`${course.name} didn't add. Try again`)
+        return
+      }
+      logInfo('add', 'add.item_added', `Added ${course.name}.`, { id: course.id, kind: 'course', source: 'lesson-not-in-library' })
+      onNavigate(finishFirst ? coursePath : `${coursePath}/lesson/${encodeURIComponent(lessonId!)}`)
+    }
+    return (
+      <section className="sx-cp-state" data-testid="page-lesson-not-in-library">
+        <StateBlock
+          art="not-found"
+          title="This course isn't in your Library."
+          description={`Add ${course.name.replace(/[.!]$/, '')} to start this lesson.`}
+          primaryAction={{ label: 'Add It', onClick: addAndOpen, testId: 'lesson-not-in-library-add' }}
+          secondaryAction={{ label: 'See the Course', onClick: () => onNavigate(coursePath), testId: 'lesson-not-in-library-course' }}
           role="status"
         />
       </section>
@@ -166,7 +201,7 @@ export function CourseRemakePage({
     <CoursePage
       course={course}
       layout={shownCourseLayout(courseLayout)}
-      owned={!isAvailableToAdd}
+      owned={inLibrary}
       cameFromLesson={lastLesson?.courseId === course.id}
       finishedLesson={lastLesson?.courseId === course.id && course.progress.completedLessonIds.includes(lastLesson.lessonId)}
       onSeen={() => {

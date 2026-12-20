@@ -12,10 +12,12 @@ export interface HomeView {
   lessonsToAdd: SiteCourse[]
   /** A short line under the greeting, when there is something to say. */
   note: string | null
+  /** The account has not yet said what is in its Library. */
+  waiting: boolean
 }
 
 export function useHome(signedIn: boolean): HomeView {
-  const { courses, available } = useSiteCourses()
+  const { courses, available, waiting } = useSiteCourses()
   const offline = !useOnline()
 
   const installed = useMemo(() => readInstalledHomeCourses(courses), [courses])
@@ -29,6 +31,7 @@ export function useHome(signedIn: boolean): HomeView {
 
   return {
     status: plan.state,
+    waiting,
     plan,
     offline,
     installed,

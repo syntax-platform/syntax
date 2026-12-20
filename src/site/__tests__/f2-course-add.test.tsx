@@ -242,7 +242,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
         courseId={course.id}
         lessonId={null}
         course={course}
-        isAvailableToAdd={true}
+        inLibrary={false}
         onNavigate={vi.fn()}
       />,
     )

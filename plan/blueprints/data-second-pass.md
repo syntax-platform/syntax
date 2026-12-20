@@ -106,6 +106,23 @@ The first download hardly moves: what goes is mostly server code and rarely used
 
 The saved-progress proof: the build before this pass was opened in a browser, a course was added, a lesson finished and the next one left on an answered page with a hint showing. The build after it was then opened in the same browser. Every saved key was the same on opening, the Library showed the course under Continue with its first lesson done, and the lesson opened on the same page with the same answer and hint.
 
+## A course is only where the account has it (N149)
+
+The owner kept seeing a course on an account that did not have it, once with no courses at all on the account. Every way in was walked:
+
+1. **A lesson's address played a course not in the Library**, and saved progress for it. A lesson of a course not in this account's Library now says "This course isn't in your Library." with Add It and See the Course (`CourseRemakePage`, `inLibrary` from `SiteApp`). The course page itself stays the separate preview before adding.
+2. **Another account's courses were cleared after the course sync had started.** The device is now claimed for the signed-in account first (`core/auth/deviceOwner.ts`, `claimDevice`), before anything is read or sent.
+3. **A server course its owner removed, or took this person off, stayed on the device for good.** The course sync treats `list_courses` as the whole truth: such a copy leaves the Library (`forgetCourseCopy`), its progress stays, and an unsaved change of the person's own is kept.
+4. **The account never held the Syntax courses added**, so each device had its own Library, and **while sign-in loaded the app drew the device's copy**: the flash the owner saw. The account's saved data now holds `library`, the ids of Syntax's courses in it (`cloudSchema.ts`). At sign-in the device copies it exactly (`courses/accountLibrary.ts`); an account saved before this takes the device's list; an id this build does not know is kept on the account. Until the account and the course server have answered on this page load, `getSiteCourses` gives no courses and says `waiting`: Home shows its loading state, the Library its shape, a course address a loading page and never "Not Here" (`courses/libraryGate.ts`). Nothing waits signed out, offline, with sign-in not in the build or failed to load, and never longer than 6 seconds (then the device copy shows, logged).
+
+The server's rule was already one place, `requireRole`: a course you may not see reads as missing.
+
+Rejected: keeping the Library on the course server (it is not in every build, and progress already lives on the account, so the two sync together); letting a device's own courses join the account at sign-in (signed-out people see only the welcome, so a device has nothing of its own to add); showing the device copy at once and correcting it (that is the flash).
+
+Cost: on opening Syntax signed in, Home shows its loading state until sign-in has loaded, where before it drew at once.
+
+Tested by `clerk-auth.test.tsx` (another account's courses gone on the first frame; sign out and in as someone else; a lesson not in the Library; a course the account lacks never shows, even while it answers; a course added on another device arrives; an older account takes the device's list) and `serverCourses.test.ts` (a course the account lost leaves and comes back with its progress; an unsaved change is kept).
+
 ## Found and left: Syntax's own courses arrive whole
 
 Syntax's eight course files are 46 KB (gzip) of the 478 KB first download. Their outlines (names, lessons, page ids and kinds) would be 5 KB. Shipping outlines first is left for its own change, because a course is promised to every screen as a whole document at once: the lesson screen, the demo and 19 test files read official courses' pages directly. The design, when it is done:
