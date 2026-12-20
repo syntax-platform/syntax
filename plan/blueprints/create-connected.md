@@ -16,7 +16,17 @@ Keep `src/site/create/drafts/` (`syntax.create.drafts.v1`) and `CourseFlow` inta
 
 When no AI is connected (and not connecting), pressing Create opens the existing `CreatePopup` onboarding (`Make Your Own Lesson` and `How to Connect Your AI`) untouched.
 
-Once an AI is connected (or while connecting, working, stopped partway, or disconnected after having connected), Create opens as **Create Space**: a full layer over Syntax on a desk (`>= 900px`) and a swipe-down `Sheet` (`vaul`) on a phone (`< 900px`), starting from the approved `trial/create-space` layout brought up to today's tokens and `src/site/ui/` controls (`Key`, `Button`, `CapsuleControl`, `ConfirmDialog`, `Dialog`, `Sheet`, `Row`, `RowList`, `StateBlock`, `LoadingBlock`).
+Once an AI is connected (or while connecting, working, stopped partway, or disconnected after having connected), Create opens as **Create Space**: a full layer over Syntax on a desk (`>= 900px`) and a swipe-down `Sheet` (`vaul`) on a phone (`< 900px`), built from Syntax's own `src/site/ui/` controls (`Key`, `Button`, `IconButton`, `CapsuleControl`, `Island`, `MenuPanel`, `ConfirmDialog`, `Dialog`, `Sheet`, `Row`, `RowList`, `StateBlock`, `LoadingBlock`).
+
+Module layout (one job per file):
+- `CreateSpace.tsx`: thin overlay / Sheet shell and `CreateSpaceBody` coordinator (course list, deep links, tab routing).
+- `YourCoursesTab.tsx`: courses grid, search when > 6 courses, empty/offline/connecting/signed-out states, and the calm `StatusLine`.
+- `CourseDetailView.tsx`: course Hero `Island`, `MenuPanel` overflow (Rename, Unpublish, Remove), `Lessons and Pages` `Island`, and Publish / Unpublish / Rename / Remove dialogs.
+- `CreateEdit.tsx`: two-Island direct words editor using the shared `PageWordsEditor` (`src/site/create/PageWordsEditor.tsx`).
+- `YourAiTab.tsx`: centred connected AIs list, `Show Address`, Disconnect confirmation, and recent AI jobs with `Undo`.
+- `ConnectTab.tsx`: Connect tab (`ConnectPanel` beside the Course Components overview).
+- `createClient.ts`: typed server client for courses, publish/unpublish, rename, remove/restore, and maker profiles (dev presets live separately in `src/site/core/dev/devCreatePresets.ts`, excluded from public builds by `scripts/check-build.mjs`).
+- `spaceHelpers.ts`: tiny shared helpers (`aiHrefForName`, `aiKeyForName`, `formatSince`, `formatChanged`).
 
 The header holds Back/Close, `Syntax Create`, and three `CapsuleControl` tabs: **Your Courses**, **Your AI**, and **Connect**.
 
