@@ -4,7 +4,7 @@ Written 2026-12-20 (N150). The owner: "When you hover over a course on Library, 
 
 ## What a person sees
 
-- **The title's row.** Library on the left. At its right end, Browse All: flat, on the soft grey plate of the profile menu, a compass and its name (the compass alone, round, on a phone). Before it, once there are tools, one grey plate holding the search (a white field), Filter, Sort and Official Only. Official Only is the check alone, as on every official cover, named under the pointer and read out.
+- **The title's row.** Library on the left. At its right end, Browse All: flat, on the soft grey plate of the profile menu, a compass and its name (on a phone, the compass and the one word Browse). Before it, once there are tools, one grey plate holding the search (a white field), Filter, Sort and Official Only. Official Only is the check alone, as on every official cover, named under the pointer and read out.
 - **A few courses (up to 6, `FEW_COURSES` in `yours.ts`).** No tools at all. If the covers fit on one row of the grid at this width (6 on a wide desk, 4 between 640 and 1099 pixels, 2 on a phone), every section (Continue, Not Started, Finished) sits side by side on that one row, each with its quiet name above it, all covers one size, a little more air between sections than between covers. The row is filled edge to edge, but one to three covers are never stretched past a third of a row each.
 - **More courses.** Each section has rows of its own, as before. Continue's covers are large for one row (three on a wide desk); more than that join the row below at the usual size. A phone swipes along one row of large ones.
 - **Section names** are quiet labels in muted ink, the way the Profile names what it counts: the covers are what you look at.
