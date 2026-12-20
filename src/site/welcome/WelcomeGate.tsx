@@ -3,7 +3,7 @@ import { useUser } from '@clerk/react'
 import { signInProblem, type SignInAvailability } from '../account/accountState'
 import { logInfo, logWarn } from '../core/log'
 import { Key } from '../ui/key'
-import { useAuthActions } from '../core/auth/clerkAuth'
+import { isSigningOut, useAuthActions } from '../core/auth/clerkAuth'
 import { ClerkForm } from './ClerkForm'
 import { clearReturnRoute, readReturnRoute, routeOfHash } from './returnPath'
 import { setHash, useSignInAddress } from './useSignInAddress'
@@ -98,7 +98,7 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
   }, [])
 
   useEffect(() => {
-    if (user) enter(Boolean(user.createdAt && Date.now() - user.createdAt.getTime() < FRESH_ACCOUNT_MS))
+    if (user && !isSigningOut(user.id)) enter(Boolean(user.createdAt && Date.now() - user.createdAt.getTime() < FRESH_ACCOUNT_MS))
   }, [user, enter])
 
   const problemKind: SignInAvailability | null = failed
@@ -113,7 +113,7 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
     if (problemKind) logWarn('welcome', 'welcome.cannot_sign_in', 'The sign-in screen explained why sign-in cannot start.', { kind: problemKind })
   }, [problemKind])
 
-  if (entering || user) {
+  if (entering || (user && !isSigningOut(user.id))) {
     return (
       <WelcomeLayout channelLabel={channelLabel} expression="excited">
         <WelcomeLoading title="Opening Syntax" />
