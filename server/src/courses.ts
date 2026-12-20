@@ -56,12 +56,42 @@ export type Fail = {
 export type Done<T> = ({ ok: true } & T) | Fail
 const fail = (status: Fail['status'], error: string, code?: ErrorCode): Fail => ({ ok: false, status, error, ...(code ? { code } : {}) })
 
+export type RunStatus = 'working' | 'finished' | 'stopped'
+
+export interface RunSummary {
+  id: string
+  actorId: string
+  actorKind: 'person' | 'ai' | 'cli'
+  connectionId: string | null
+  aiName: string | null
+  job: string | null
+  status: RunStatus
+  summary: string | null
+  courseId: string | null
+  lessonId: string | null
+  pageId: string | null
+  startedAt: number
+  updatedAt: number
+  endedAt: number | null
+}
+
+export interface CourseEvent {
+  userId: string
+  courseId: string
+  version: number
+  kind: string
+  status: 'draft' | 'published'
+  lastAi: string | null
+}
+
 /** Changes and access updates, sent after they commit. The live rooms listen here. */
 export const events = new EventEmitter<{
   change: [courseId: string, change: Change]
   access: [courseId: string]
   published: [courseId: string, version: number, number: number]
   unpublished: [courseId: string]
+  run: [run: RunSummary]
+  course: [update: CourseEvent]
   connection_revoked: [connectionId: string, userId: string]
 }>()
 
@@ -261,9 +291,19 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   const id = randomUUID()
   const now = Date.now()
   const course = checked.course
+  let runAfter: RunSummary | null = null
   const refused = await db.transaction(async tx => {
     if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
-    if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
+    if (actor.runId) {
+      const firstLesson = course.lessons[0]
+      const claimed = await claimRun(tx, actor, actor.runId, {
+        courseId: id,
+        lessonId: firstLesson?.id ?? null,
+        pageId: firstLesson?.pages[0]?.id ?? null,
+      })
+      if (!claimed) return wrongRun()
+      runAfter = claimed
+    }
     const clash = await shortIdTaken(tx, actor.id, course.id)
     if (clash) return clash
     const [created] = await tx.insert(courses)
@@ -278,6 +318,8 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   if (refused === null && requestId) return (await firstCreation(db, actor, requestId)) ?? taken()
   if (refused) return refused
   log('info', 'course.created', { courseId: id, slug: course.id, lessons: course.lessons.length, actor })
+  if (runAfter) events.emit('run', runAfter)
+  events.emit('course', { userId: actor.id, courseId: id, version: 1, kind: 'create', status: 'draft', lastAi: actor.kind === 'ai' ? (actor.aiName ?? null) : null })
   return { ok: true, id, version: 1 }
 }
 
@@ -324,7 +366,7 @@ async function commit(
       .where(and(eq(courseChanges.courseId, courseId), eq(courseChanges.requestId, requestId)))
     if (!row) return
     if (!mine(row, actor)) return taken()
-    return { ok: true as const, version: row.version, change: changeOf(row) }
+    return { ok: true as const, version: row.version, change: changeOf(row, actor.aiName) }
   }
   return serialize(courseId, async () => {
     const row = await readCourse(db, courseId)
@@ -340,9 +382,15 @@ async function commit(
     }
     const version = row.version + 1
     const now = Date.now()
+    let runAfter: RunSummary | null = null
     const saved = await db.transaction(async tx => {
       if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
-      if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
+      if (actor.runId) {
+        const place = placeFromOps(planned.ops)
+        const claimed = await claimRun(tx, actor, actor.runId, { courseId, ...place })
+        if (!claimed) return wrongRun()
+        runAfter = claimed
+      }
       const updated = await tx
         .update(courses)
         .set({ document: result.course, version, updatedAt: now, removedAt: planned.kind === 'remove' ? now : null })
@@ -368,8 +416,14 @@ async function commit(
     if ('ok' in saved) return saved
     const change = changeOf(saved, actor.aiName)
     log('info', 'course.changed', { courseId, version, kind: planned.kind, ops: planned.ops.length, actor })
+    if (runAfter) events.emit('run', runAfter)
     if (planned.kind === 'remove') events.emit('access', courseId)
     else events.emit('change', courseId, change)
+    events.emit('course', {
+      userId: row.ownerId, courseId, version, kind: planned.kind,
+      status: row.listed ? 'published' : 'draft',
+      lastAi: actor.kind === 'ai' ? (actor.aiName ?? null) : null,
+    })
     return { ok: true, version, change }
   })
 }
@@ -637,6 +691,7 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
     if (result.ok) {
       log('info', 'course.published', { courseId, number: result.number, version: result.publishedVersion })
       events.emit('published', courseId, result.publishedVersion, result.number)
+      events.emit('course', { userId, courseId, version: result.publishedVersion, kind: 'publish', status: 'published', lastAi: null })
     } else {
       log('warn', 'course.publish_refused', { courseId, status: result.status, code: result.problems?.[0]?.code })
     }
@@ -650,10 +705,11 @@ export function unpublishCourse(db: Db, courseId: string, userId: string): Promi
       .update(courses)
       .set({ listed: false, updatedAt: Date.now() })
       .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
-      .returning({ id: courses.id })
+      .returning({ id: courses.id, version: courses.version })
     if (!updated) return fail(404, 'This course is unavailable. Check your courses in Removed.')
     log('info', 'course.unpublished', { courseId, userId })
     events.emit('unpublished', courseId)
+    events.emit('course', { userId, courseId, version: updated.version, kind: 'unpublish', status: 'draft', lastAi: null })
     return { ok: true }
   })
 }
@@ -665,21 +721,36 @@ export function removeCourse(db: Db, courseId: string, userId: string): Promise<
       .update(courses)
       .set({ removedAt: now, updatedAt: now })
       .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
-      .returning({ id: courses.id })
+      .returning({ id: courses.id, version: courses.version, listed: courses.listed })
     if (!updated) return fail(404, 'This course is unavailable. Check your courses in Removed.')
     log('info', 'course.removed', { courseId, userId })
     events.emit('access', courseId)
+    events.emit('course', { userId, courseId, version: updated.version, kind: 'remove', status: updated.listed ? 'published' : 'draft', lastAi: null })
     return { ok: true }
   })
 }
 
 export async function stopRunsForConnection(db: Db, connectionId: string) {
   const now = Date.now()
-  return db
+  const stopped = await db
     .update(runs)
     .set({ status: 'stopped', endedAt: now, updatedAt: now })
     .where(and(eq(runs.connectionId, connectionId), inArray(runs.status, ['working', 'running'])))
     .returning()
+  for (const row of stopped) events.emit('run', runOf(row, 'ai'))
+  return stopped
+}
+
+/** Marks any run left working before a server restart as stopped partway. */
+export async function recoverRuns(db: Db): Promise<number> {
+  const now = Date.now()
+  const stopped = await db
+    .update(runs)
+    .set({ status: 'stopped', endedAt: now, updatedAt: now })
+    .where(inArray(runs.status, ['working', 'running']))
+    .returning({ id: runs.id })
+  if (stopped.length) log('info', 'runs.recovered', { stopped: stopped.length })
+  return stopped.length
 }
 
 export async function setMember(db: Db, courseId: string, userId: string, role: unknown): Promise<Done<object>> {
@@ -779,47 +850,151 @@ export function kindOf(name: string): Done<{ version: string }> {
 
 const wrongRun = () => fail(403, 'This job belongs to someone else. Start a new job.')
 
+const RUN_STATUSES: readonly RunStatus[] = ['working', 'finished', 'stopped']
+const normalizeRunStatus = (value: string): RunStatus =>
+  value === 'running' ? 'working' : value === 'ended' ? 'finished' : RUN_STATUSES.includes(value as RunStatus) ? (value as RunStatus) : 'stopped'
+
+type RunRow = typeof runs.$inferSelect
+const runOf = (row: RunRow, actorKind: Actor['kind'] = row.connectionId ? 'ai' : 'person'): RunSummary => ({
+  id: row.id,
+  actorId: row.userId,
+  actorKind,
+  connectionId: row.connectionId,
+  aiName: row.aiName,
+  job: row.job,
+  status: normalizeRunStatus(row.status),
+  summary: row.line,
+  courseId: row.courseId,
+  lessonId: row.lessonId,
+  pageId: row.pageId,
+  startedAt: row.startedAt,
+  updatedAt: row.updatedAt ?? row.endedAt ?? row.startedAt,
+  endedAt: row.endedAt,
+})
+
+function placeFromOps(ops: OpCall[]): { lessonId?: string | null; pageId?: string | null } {
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const call = ops[i]
+    if (!call || typeof call.args !== 'object' || !call.args) continue
+    const args = call.args as Record<string, any>
+    if (call.op === 'batch' && Array.isArray(args.calls)) {
+      const nested = placeFromOps(args.calls as OpCall[])
+      if (nested.lessonId !== undefined || nested.pageId !== undefined) return nested
+    } else if (call.op === 'page.add' && typeof args.lessonId === 'string') {
+      return { lessonId: args.lessonId, pageId: typeof args.page?.id === 'string' ? args.page.id : null }
+    } else if (call.op === 'page.set' || call.op === 'page.remove') {
+      if (typeof args.lessonId === 'string') return { lessonId: args.lessonId, pageId: typeof args.pageId === 'string' ? args.pageId : null }
+    } else if (call.op === 'page.move') {
+      const lessonId = typeof args.toLessonId === 'string' ? args.toLessonId : typeof args.lessonId === 'string' ? args.lessonId : null
+      if (lessonId) return { lessonId, pageId: typeof args.pageId === 'string' ? args.pageId : null }
+    } else if (call.op === 'lesson.add' && typeof args.id === 'string') {
+      return { lessonId: args.id, pageId: typeof args.firstPage?.id === 'string' ? args.firstPage.id : null }
+    } else if ((call.op === 'lesson.rename' || call.op === 'lesson.remove' || call.op === 'lesson.move') && typeof args.lessonId === 'string') {
+      return { lessonId: args.lessonId, pageId: null }
+    }
+  }
+  return {}
+}
+
 // A run id is visible in shared history. Knowing it never grants access to it.
-async function claimRun(db: Db, actor: Actor, id: string) {
+async function claimRun(
+  db: Db,
+  actor: Actor,
+  id: string,
+  place?: { courseId?: string; lessonId?: string | null; pageId?: string | null },
+): Promise<RunSummary | null> {
+  const now = Date.now()
   await db.insert(runs).values({
     id, userId: actor.id, connectionId: actor.connectionId, aiName: actor.aiName,
-    status: 'running', startedAt: Date.now(),
+    status: 'working', courseId: place?.courseId ?? null, lessonId: place?.lessonId ?? null, pageId: place?.pageId ?? null,
+    startedAt: now, updatedAt: now,
   }).onConflictDoNothing()
   const [run] = await db.select().from(runs).where(eq(runs.id, id))
-  return run?.userId === actor.id && run.connectionId === (actor.connectionId ?? null)
+  if (!run || run.userId !== actor.id || run.connectionId !== (actor.connectionId ?? null)) return null
+  if (place && (place.courseId !== undefined || place.lessonId !== undefined || place.pageId !== undefined)) {
+    const [updated] = await db.update(runs).set({
+      ...(place.courseId !== undefined ? { courseId: place.courseId } : {}),
+      ...(place.lessonId !== undefined ? { lessonId: place.lessonId } : {}),
+      ...(place.pageId !== undefined ? { pageId: place.pageId } : {}),
+      updatedAt: now,
+    }).where(eq(runs.id, id)).returning()
+    return runOf(updated ?? run, actor.kind)
+  }
+  return runOf(run, actor.kind)
 }
 
-export async function listRuns(db: Db, courseId: string) {
-  const changes = db.selectDistinctOn([courseChanges.runId], {
-    runId: courseChanges.runId, actorKind: courseChanges.actorKind,
-  }).from(courseChanges).where(eq(courseChanges.courseId, courseId))
-    .orderBy(courseChanges.runId, courseChanges.version).as('steps')
-  return db.select({
-    id: runs.id, actorId: runs.userId, actorKind: changes.actorKind,
-    aiName: runs.aiName, job: runs.job, status: runs.status, summary: runs.line,
-    startedAt: runs.startedAt, endedAt: runs.endedAt,
-  }).from(runs).innerJoin(changes, eq(changes.runId, runs.id)).orderBy(desc(runs.startedAt))
+export async function listRuns(db: Db, courseId: string): Promise<RunSummary[]> {
+  const touched = db.selectDistinct({ runId: courseChanges.runId })
+    .from(courseChanges)
+    .where(and(eq(courseChanges.courseId, courseId), sql`${courseChanges.runId} IS NOT NULL`))
+  const actorKinds = new Map(
+    (await db.selectDistinctOn([courseChanges.runId], { runId: courseChanges.runId, actorKind: courseChanges.actorKind })
+      .from(courseChanges)
+      .where(and(eq(courseChanges.courseId, courseId), sql`${courseChanges.runId} IS NOT NULL`))
+      .orderBy(courseChanges.runId, courseChanges.version))
+      .map(r => [r.runId!, r.actorKind as Actor['kind']]),
+  )
+  const rows = await db
+    .select()
+    .from(runs)
+    .where(or(eq(runs.courseId, courseId), inArray(runs.id, touched)))
+    .orderBy(desc(runs.startedAt))
+  return rows.map(row => runOf(row, actorKinds.get(row.id) ?? (row.connectionId ? 'ai' : 'person')))
 }
 
-export async function setRun(db: Db, actor: Actor, id: string, body: { status?: unknown; summary?: unknown; job?: unknown }): Promise<Done<object>> {
-  const status = body.status ?? 'running'
-  if (status !== 'running' && status !== 'ended') return fail(400, 'Choose running or ended.')
+export async function listAccountRuns(db: Db, userId: string, status?: RunStatus): Promise<RunSummary[]> {
+  const rows = await db
+    .select()
+    .from(runs)
+    .where(status ? and(eq(runs.userId, userId), eq(runs.status, status)) : eq(runs.userId, userId))
+    .orderBy(desc(runs.startedAt))
+    .limit(50)
+  return rows.map(row => runOf(row))
+}
+
+export async function setRun(
+  db: Db,
+  actor: Actor,
+  id: string,
+  body: { status?: unknown; summary?: unknown; job?: unknown; courseId?: unknown; lessonId?: unknown; pageId?: unknown },
+): Promise<Done<{ run: RunSummary }>> {
+  const rawStatus = body.status ?? 'working'
+  if (typeof rawStatus !== 'string' || !RUN_STATUSES.includes(rawStatus as RunStatus))
+    return fail(400, 'Choose working, finished or stopped.')
+  const status = rawStatus as RunStatus
   if (body.summary !== undefined && typeof body.summary !== 'string') return fail(400, 'Write a short summary.')
   if (body.job !== undefined && typeof body.job !== 'string') return fail(400, 'Give the job a short name.')
-  if (!await claimRun(db, actor, id)) return wrongRun()
-  await db.update(runs).set({
-    status, line: body.summary?.slice(0, 200), job: body.job?.slice(0, 100), endedAt: status === 'ended' ? Date.now() : null,
-  }).where(eq(runs.id, id))
-  log('info', 'course.run_set', { runId: id, status })
-  return { ok: true }
+  if (body.lessonId !== undefined && body.lessonId !== null && (typeof body.lessonId !== 'string' || body.lessonId.length > 64))
+    return fail(400, 'lessonId must be a short string or null.')
+  if (body.pageId !== undefined && body.pageId !== null && (typeof body.pageId !== 'string' || body.pageId.length > 64))
+    return fail(400, 'pageId must be a short string or null.')
+  if (actor.connectionId && !await connectionActive(db, actor.connectionId)) return connectionRevoked()
+  const claimed = await claimRun(db, actor, id, typeof body.courseId === 'string' ? { courseId: body.courseId } : undefined)
+  if (!claimed) return wrongRun()
+  const now = Date.now()
+  const [updated] = await db.update(runs).set({
+    status,
+    ...(body.summary !== undefined ? { line: body.summary.slice(0, 200) } : {}),
+    ...(body.job !== undefined ? { job: body.job.slice(0, 100) } : {}),
+    ...(typeof body.courseId === 'string' ? { courseId: body.courseId } : {}),
+    ...(body.lessonId !== undefined ? { lessonId: body.lessonId } : {}),
+    ...(body.pageId !== undefined ? { pageId: body.pageId } : {}),
+    updatedAt: now,
+    endedAt: status === 'working' ? null : now,
+  }).where(eq(runs.id, id)).returning()
+  const summary = runOf(updated!, actor.kind)
+  log('info', 'course.run_set', { runId: id, status, courseId: summary.courseId, lessonId: summary.lessonId, pageId: summary.pageId })
+  events.emit('run', summary)
+  return { ok: true, run: summary }
 }
 
 export async function restoreCourse(db: Db, id: string, userId: string): Promise<Done<{ id: string }>> {
   const [restored] = await db.update(courses).set({ removedAt: null, updatedAt: Date.now() })
     .where(and(eq(courses.id, id), eq(courses.ownerId, userId), gt(courses.removedAt, restoreAfter())))
-    .returning({ id: courses.id })
+    .returning({ id: courses.id, version: courses.version, listed: courses.listed })
   if (!restored) return fail(404, 'This course is unavailable. Check your courses in Removed from the last 30 days.')
   log('info', 'course.restored', { courseId: id, userId })
+  events.emit('course', { userId, courseId: id, version: restored.version, kind: 'restore', status: restored.listed ? 'published' : 'draft', lastAi: null })
   return { ok: true, id }
 }
 
