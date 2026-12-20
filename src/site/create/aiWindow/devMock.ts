@@ -6,7 +6,7 @@ import type { CardLocalPhase, DisplayMode, HostContext, McpAppBridge, RevealStag
 import { PROTOTYPE_COURSE_ID, PROTOTYPE_COURSE_NAME, PROTOTYPE_MAKER_NAME, PROTOTYPE_PAGES } from './prototypeCourse'
 
 export type DemoSpeed = 'slow' | 'normal' | 'fast'
-export type DemoScenario = 'live' | 'ready' | 'stopped' | 'problem' | 'disconnected' | 'offline'
+export type DemoScenario = 'live' | 'ready' | 'publish-prompt' | 'stopped' | 'problem' | 'disconnected' | 'offline'
 
 const SPEED_MS: Record<DemoSpeed, { stage: number; between: number; check: number }> = {
   slow: { stage: 900, between: 650, check: 1300 },
@@ -48,6 +48,7 @@ function makeOutline(pages: readonly CourseWindowPage[]) {
 export function createMockCourseApp(options?: {
   onOpenLink?: (url: string) => void
   onModelContext?: (text: string) => void
+  onSendMessage?: (text: string) => void
 }): MockCourseAppControls {
   let _ontoolinputpartial: McpAppBridge['ontoolinputpartial'] = null
   let _ontoolinput: McpAppBridge['ontoolinput'] = null
@@ -198,6 +199,13 @@ export function createMockCourseApp(options?: {
 
     async openLink({ url }) {
       options?.onOpenLink?.(url)
+      return {}
+    },
+
+    async sendMessage({ content }) {
+      const text = content.map(c => c.text).join('\n')
+      options?.onSendMessage?.(text)
+      return {}
     },
 
     async updateModelContext({ content }) {
@@ -288,6 +296,18 @@ export function createMockCourseApp(options?: {
           endedAt: Date.now(),
           line: `${allPages.length} pages ready`,
           pages: allPages,
+        }),
+      )
+      return
+    }
+    if (scenario === 'publish-prompt') {
+      emitResult(
+        makeSnapshot({
+          state: 'finished',
+          endedAt: Date.now(),
+          line: 'Ready to publish',
+          pages: allPages,
+          promptPublish: true,
         }),
       )
       return
