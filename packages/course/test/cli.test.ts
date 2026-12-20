@@ -21,7 +21,7 @@ const run = (args: string[], input = '') => {
 describe('for a pipe, CI or an AI', () => {
   it('makes, checks and edits a course in plain lines that say what to do next', () => {
     expect(run(['new', 'slopes', 'Slopes']).stdout).toBe('Made slopes.syntax. Next: write its lessons, then syntax-course check slopes.syntax\n')
-    expect(run(['check', 'slopes.syntax'])).toMatchObject({ status: 0, stdout: 'slopes.syntax: no problems. 1 lesson.\nFor the person: they can try it in their own terminal with: npx syntax-course play slopes.syntax\n' })
+    expect(run(['check', 'slopes.syntax'])).toMatchObject({ status: 0, stdout: 'slopes.syntax: no problems. 1 lesson.\nFor the person: they can try it in their own terminal with: npx @syntax-platform/course play slopes.syntax\n' })
     expect(run(['new', 'slopes', 'Again'])).toMatchObject({ status: 1, stderr: 'There is already a file called slopes.syntax. Choose another id.\n' })
     writeFileSync(join(dir, 'edits.json'), '[{"op":"course.rename","args":{"name":"Steeper"}}]')
     expect(run(['apply', 'slopes.syntax', 'edits.json']).stdout).toMatch(/^Made 1 edit in slopes\.syntax\.\nUndo: \{/)
@@ -48,6 +48,8 @@ describe('for a pipe, CI or an AI', () => {
     writeFileSync(join(dir, 'rename.json'), '[{"op":"course.rename","args":{"name":"Renamed"}}]')
     expect(JSON.parse(run(['apply', 'jsoned.syntax', 'rename.json', '--json']).stdout)).toMatchObject({ file: 'jsoned.syntax', applied: 1 })
     expect(run(['help']).stdout).toContain('(as check_course)')
+    expect(run(['kinds', 'choose-two', '--json'])).toMatchObject({ status: 2, stderr: '' })
+    expect(JSON.parse(run(['kinds', 'choose-two', '--json']).stdout)).toMatchObject({ code: 'bad_input', error: expect.stringContaining('The kinds are: ') })
   })
 
   it('says what was meant, what is missing and where, and leaves with 2', () => {
