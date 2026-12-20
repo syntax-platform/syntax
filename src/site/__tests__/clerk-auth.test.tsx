@@ -62,6 +62,7 @@ import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import {
   CLERK_LOAD_TIMEOUT_MS,
   resetMissingClerkKeyWarningForTest,
+  resetSigningOutForTest,
   SyntaxAuthProvider,
 } from '../core/auth/clerkAuth'
 import { resetCloudSyncStoreForTest } from '../core/sync/clerkSync'
@@ -103,6 +104,7 @@ beforeEach(() => {
   resetAccountStoreForTest()
   resetCloudSyncStoreForTest()
   resetMissingClerkKeyWarningForTest()
+  resetSigningOutForTest()
   clerkMock.user = null
   clerkMock.isLoaded = true
   clerkMock.isSignedIn = false
@@ -582,6 +584,22 @@ describe('Signing out stays signed out', () => {
     // The sign-in screen never took the old session for a new sign-in, which in a browser loads the page again.
     expect(finishes()).toBe(before)
     expect(getLogEntries().some(entry => entry.event === 'auth.sign_out')).toBe(true)
+  })
+
+  it('when Clerk says it is done a moment before the person is gone, the sign-in screen still never signs them back in', async () => {
+    let done!: () => void
+    clerkMock.signOut.mockImplementationOnce(() => new Promise<void>(resolve => { done = resolve }))
+    renderSignedIn()
+    const before = await pressSignOut()
+    // Clerk answers first, while its hooks still hold the old session for a moment.
+    await act(async () => done())
+    expect(finishes()).toBe(before)
+    await act(async () => {
+      clerkMock.user = null
+      clerkMock.isSignedIn = false
+    })
+    await waitFor(() => expect(screen.getByTestId('welcome')).toBeTruthy())
+    expect(finishes()).toBe(before)
   })
 
   it('when Clerk cannot sign out, stays signed in and says so', async () => {
