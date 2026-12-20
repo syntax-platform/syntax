@@ -994,6 +994,28 @@
   color: var(--sx-ink-muted);
 }
 
+.sx-words-editor {
+  display: grid;
+  gap: 16px;
+}
+
+.sx-words-editor.is-compact {
+  gap: 10px;
+}
+
+.sx-words-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.sx-edit-big-input.sx-edit-big-input {
+  font-size: var(--sx-text-title);
+  font-weight: 500;
+}
+
 .sx-edit-group {
   display: grid;
   gap: 6px;
