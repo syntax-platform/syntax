@@ -1,0 +1,58 @@
+# Puts the syntax-course command on npm as @syntax-platform/course
+# (plan/blueprints/publish-course.md). It runs on next and publishes only when
+# packages/course/package.json names a version npm does not have yet, so a new
+# version is a pull request that raises the number. No token is kept anywhere:
+# npm trusts this file, in the npm environment, through GitHub's sign-in (OIDC).
+name: Publish the course tool
+
+on:
+  push:
+    branches: [next]
+    paths: [packages/course/**]
+
+concurrency:
+  group: publish-course
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/course
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # No registry-url: it writes a token line, and npm must sign in through OIDC instead.
+          node-version: 26
+      - id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "@syntax-platform/course@$version" version >/dev/null 2>&1; then
+            echo "@syntax-platform/course@$version is already on npm. Raise the version in packages/course/package.json to publish."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.new == 'true'
+        run: node ../../scripts/courses.mjs
+      - if: steps.version.outputs.new == 'true'
+        run: npm ci
+      - if: steps.version.outputs.new == 'true'
+        run: npm run check
+      - if: steps.version.outputs.new == 'true'
+        run: |
+          if ! npm publish; then
+            echo "::error::npm refused. npm must trust .github/workflows/publish-course.yml in the npm environment for @syntax-platform/course (plan/blueprints/publish-course.md)." >&2
+            exit 1
+          fi
