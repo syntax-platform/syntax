@@ -1,6 +1,6 @@
 # The channel sky
 
-Status: built 2026-12-19 (DECISIONS N1xx).
+Status: built 2026-12-19 (DECISIONS N127).
 
 **For:** telling anyone at a glance that this is Dev or Beta. The top bar itself is painted as space. **Not for:** notices, buttons, or anything on the public site. The build's commit stays where it was, on the mark.
 
