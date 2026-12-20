@@ -6,11 +6,13 @@ import { logInfo } from '../core/log'
 export interface CreateSheetRequest {
   /** Which door opened it, for the logs. */
   from: string
-  /** The page it opens on: Make Your Own Lesson, How to Connect Your AI, or Connected AI. */
-  start: CreatePage
+  /** Where it opens: a pop-up page, or with an AI connected, the Create space's Your AI tab. */
+  start: CreateStart
 }
 
-export type CreatePage = 'make' | 'connect' | 'connected'
+/** The pop-up's pages, for a person with no AI connected yet. */
+export type CreatePage = 'make' | 'connect'
+export type CreateStart = CreatePage | 'ai'
 
 let current: CreateSheetRequest | null = null
 const listeners = new Set<() => void>()
@@ -19,7 +21,7 @@ function emit() {
   for (const listener of listeners) listener()
 }
 
-export function openCreate(from: string, start: CreatePage = 'make'): void {
+export function openCreate(from: string, start: CreateStart = 'make'): void {
   current = { from, start }
   logInfo('create', 'create.opened', 'Opened Create.', { from, start })
   emit()

@@ -13,8 +13,7 @@ import type { Draft, DraftStore } from './contract'
 import { draftStore as defaultStore } from './drafts'
 import { CourseFlow } from './flow'
 import { useAi } from '../ai/aiStore'
-import { ConnectPanel } from './connect/ConnectPanel'
-import { ConnectedAiPlace } from './ConnectedAiPlace'
+import { openCreate } from './createSheetState'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { readDevCreatePreset } from './space/createClient'
 import { CreateSpaceBody } from './space/CreateSpace'
@@ -75,6 +74,15 @@ export function CreateApp({
   useEffect(() => store.subscribe(() => setVersion(value => value + 1)), [store])
 
   const drafts = useMemo(() => store.list(), [store, version])
+
+  // With no AI connected, Create is its pop-up over Home: there is no Create page to show. Old links land there.
+  const toPopup = !showConnectedSpace && (screen.kind === 'new' || (screen.kind === 'courses' && drafts.length === 0))
+  useEffect(() => {
+    if (!toPopup) return
+    logInfo('create', 'create.page_to_popup', 'Opened the Create pop-up from an old Create link.')
+    onNavigate('/')
+    openCreate('address')
+  }, [toPopup, onNavigate])
   const draft = screen.kind === 'course' ? store.get(screen.id) : undefined
 
   /** The Library copy this draft made. Two drafts could once be saved over each other under one id. */
@@ -162,11 +170,12 @@ export function CreateApp({
               autoOpenPublish={Boolean(publishId)}
             />
           ) : (
-            <div className="sx-create-screen">
-              <ConnectPanel heading />
-              <ConnectedAiPlace />
-              <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
-            </div>
+            // Courses made on this device by the old copy-and-paste way, until Your Courses takes them in (Step 4).
+            screen.kind === 'courses' && (
+              <div className="sx-create-screen">
+                <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
+              </div>
+            )
           ))}
         {screen.kind === 'course' && draft?.course && (
           <>

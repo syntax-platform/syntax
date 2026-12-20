@@ -91,6 +91,10 @@ const TO_ONLY_YOU = ['@create', '[data-testid="space-course-grid"] > li:nth-chil
 /**
  * The pop-ups and parts of Create that have no address of their own. Each is a state of its own, reached by pressing
  * through the real app (`dev-state-switcher.test.tsx` checks every one).
+ *
+ * Two are left out because pressing cannot reach them: the Connect steps after the browser refused to copy (the address
+ * shown selected below, covered by `create-start.test.tsx`), and Publish while it is still on its way to the server
+ * (it lasts as long as one call).
  */
 export const CREATE_POPUP_STATES = [
   'make', 'choose-ai', 'claude', 'chatgpt', 'gemini', 'copy-menu',
@@ -159,7 +163,6 @@ export const DEV_STATES: readonly DevState[] = [
   popup('undo-run', 'Your AI: Undo a Run', connectedHome, [...TO_AI_TAB, '[data-testid^="space-undo-job-"]']),
   popup('address', 'Your AI: Show Address', connectedHome, [...TO_AI_TAB, 'space-show-address']),
   popup('connect-tab', 'Connect Tab, Claude Chosen', connectedHome, ['@create', '[data-testid="create-space-tabs"] [data-choice="connect"]', 'create-ai-claude']),
-  { group: 'Create', id: 'create-start', label: 'No AI Connected, Full Page', shows: 'create:new', open: () => (fresh(), setDevCreatePreset('none'), '/create') },
   { group: 'Create', id: 'create-connecting', label: 'Connecting AI', shows: 'create:connecting', open: () => createSpacePreset('connecting') },
   { group: 'Create', id: 'create-connected-empty', label: 'Connected, Nothing Made', shows: 'create:connected-empty', open: () => createSpacePreset('connected-empty') },
   { group: 'Create', id: 'create-connected-quiet', label: 'Connected and Quiet', shows: 'create:connected-quiet', open: () => createSpacePreset('connected-quiet') },

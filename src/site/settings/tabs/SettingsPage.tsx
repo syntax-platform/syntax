@@ -5,6 +5,7 @@ import { PageTitle } from '../../ui/page'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import type { SitePrefs } from '../settingsModel'
 import { CommunitySection } from './CommunitySection'
+import { openCreate } from '../../create/createSheetState'
 import { CoursesSection } from './CoursesSection'
 import { GeneralSection } from './GeneralSection'
 import './settingsPage.css'
@@ -52,9 +53,11 @@ function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: stri
  */
 export function SettingsPage(props: SettingsPageProps) {
   const { section, onNavigate } = props
-  // AI moved to Create; an old link to it lands there.
+  // AI moved to Create; an old link to it opens Create on Your AI, over Home.
   useEffect(() => {
-    if (section === 'ai') onNavigate('/create')
+    if (section !== 'ai') return
+    onNavigate('/')
+    openCreate('settings', 'ai')
   }, [section, onNavigate])
 
   // Once the switch is held under the bar, a hairline under it says so. A marker just above it

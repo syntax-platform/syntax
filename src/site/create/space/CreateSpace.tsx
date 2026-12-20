@@ -47,7 +47,7 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
   const backRef = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
   const initialTab: SpaceTab =
-    request?.start === 'connected' ? 'ai' : request?.start === 'connect' ? 'connect' : 'courses'
+    request?.start === 'ai' ? 'ai' : request?.start === 'connect' ? 'connect' : 'courses'
 
   useEffect(() => {
     if (phone) return

@@ -1,6 +1,7 @@
 // How a person connects each AI to Syntax, once: they add Syntax's link in their AI, sign in, and after
 // that they only ask. The steps use each company's own button names, read from its own help pages on
 // 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors).
+import { serverUrl } from '../../core/server'
 import type { AiName } from '../contract'
 
 export interface ConnectRoute {
@@ -44,10 +45,9 @@ export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
   },
 }
 
-/** Pre-filled Claude custom connector link when Syntax's MCP address is configured. */
-export function claudeConnectHref(link: string | null): string {
+/** Claude's add-a-connector page with Syntax's name and MCP address filled in. */
+export function claudeConnectHref(link: string): string {
   const base = CONNECT_ROUTES.claude.openHref
-  if (!link) return base
   const params = new URLSearchParams({
     modal: 'add-custom-connector',
     connectorName: 'Syntax',
@@ -56,8 +56,11 @@ export function claudeConnectHref(link: string | null): string {
   return `${base}?${params.toString()}`
 }
 
-/** Syntax's link for an AI, or null while this build has none to give. */
-export function connectLink(): string | null {
-  const raw = (import.meta.env.VITE_SYNTAX_CONNECT_URL as string | undefined)?.trim()
-  return raw || null
+/**
+ * Syntax's MCP address, the one link a person adds in their AI. It is always the course server's `/mcp`: the server
+ * this build talks to, or this site's own address when the server is served beside it, as on the public build and in
+ * Dev, where the dev server passes `/mcp` on to the course server. Show Address and Copy MCP URL both use it.
+ */
+export function mcpAddress(): string {
+  return `${serverUrl() ?? window.location.origin}/mcp`
 }
