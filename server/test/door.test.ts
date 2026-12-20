@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
+import { listOps } from '@syntax-platform/course'
 import { ACTIONS, ERROR_CODES, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
-import { kinds } from '../src/courses.ts'
 import { sampleCourse, setText, setup } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
@@ -25,12 +25,17 @@ it('names each action once, in snake_case, with every word of its path in its in
   }
 })
 
-it('shows an AI the real edits and the real course schema', () => {
-  const edit = inputJsonSchema('edit_course', kinds) as { properties: { ops: { items: { anyOf: { properties: { op: { const: string } } }[] } } }; required: string[] }
-  assert.ok(edit.properties.ops.items.anyOf.some(item => item.properties.op.const === 'lesson.rename'))
+it('shows an AI every tool in about 6 KB, with each edit by its arguments and a page by its fields', () => {
+  const tools = Object.entries(ACTIONS).map(([name, action]) => ({ name, description: action.does, inputSchema: inputJsonSchema(name as ActionName) }))
+  const size = JSON.stringify(tools).length
+  assert.ok(size < 6600, `the tool list is ${size} characters`)
+  const edit = inputJsonSchema('edit_course') as any
+  assert.deepEqual(edit.properties.ops.items.properties.op.enum, listOps().map(op => op.op))
+  assert.match(edit.properties.ops.items.properties.args.description, /page\.move \{ lessonId, pageId, toLessonId\?, to \}/)
   assert.ok(edit.required.includes('ops') && edit.required.includes('courseId'))
-  const create = inputJsonSchema('create_course', kinds) as { properties: { course: { $defs?: Record<string, unknown> } } }
-  assert.ok(create.properties.course.$defs?.['kind:choose-one'])
+  const page = (inputJsonSchema('create_course') as any).properties.course.properties.lessons.items.properties.pages.items
+  assert.deepEqual(Object.keys(page.properties).sort(), ['before', 'id', 'input', 'kind', 'task'])
+  assert.match(page.properties.input.description, /read_kind/)
 })
 
 it('answers every action in the shape the list says', async () => {
