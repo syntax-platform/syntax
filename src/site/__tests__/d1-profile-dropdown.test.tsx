@@ -133,7 +133,7 @@ const renderBar = (ui: ReactElement) => render(ui, { wrapper: Look })
 
 function profileModel(over: Partial<ProfileMenuModel> = {}): ProfileMenuModel {
   return {
-    stats: { lessons: 4, courses: 2 },
+    stats: { lessons: 4 },
     onSignOut: vi.fn(),
     ...over,
   }
@@ -208,15 +208,14 @@ describe('D1 profile dropdown', () => {
     }
   })
 
-  it('shows the Sema card: the large Sema, the name and email, the two numbers, and Title Case rows with no em dash', () => {
+  it('says who you are: your picture, the name and email, one line about your progress, and Title Case rows with no em dash', () => {
     renderBar(<DesktopBar {...barProps()} />)
     openByClick()
     const p = panel()!
     expect(within(p).getByTestId('profile-header-sema')).toBeTruthy()
     expect(within(p).getByTestId('profile-panel-name').textContent).toBe('Ada Lovelace')
     expect(within(p).getByTestId('profile-panel-sub').textContent).toBe('ada@example.com')
-    const stats = Array.from(within(p).getByTestId('profile-panel-stats').children).map(s => s.textContent)
-    expect(stats).toEqual(['4 Lessons', '2 Courses'])
+    expect(within(p).getByTestId('profile-panel-summary').textContent).toBe('4 lessons finished')
     const rows = within(p).getAllByRole('menuitem').map(r => r.textContent)
     expect(rows).toEqual(['Your Profile', 'Settings', 'Sign Out'])
     expect(p.textContent).not.toMatch(/—/)
@@ -224,34 +223,22 @@ describe('D1 profile dropdown', () => {
     expect(p.querySelector('[role="menuitemradio"]')).toBeNull()
   })
 
-  it('on Profile and in Create the menu is the compact form: a smaller Sema and one line, no card and no large numbers', () => {
+  it('is the same menu on every page', () => {
     const { rerender } = renderBar(<DesktopBar {...barProps({ route: parseSiteRoute('/profile') })} />)
     openByClick()
-    expect(screen.getByTestId('profile-panel-head').getAttribute('data-form')).toBe('compact')
-    expect(screen.getByTestId('profile-panel-summary').textContent).toBe('4 lessons finished in 2 courses')
-    expect(screen.queryByTestId('profile-panel-stats')).toBeNull()
-    expect(within(panel()!).getAllByRole('menuitem').map(r => r.textContent)).toEqual(['Your Profile', 'Settings', 'Sign Out'])
-    rerender(<DesktopBar {...barProps({ route: parseSiteRoute('/library') })} />)
-    openByClick()
-    expect(screen.getByTestId('profile-panel-head').getAttribute('data-form')).toBe('card')
+    expect(screen.getByTestId('profile-panel-summary').textContent).toBe('4 lessons finished')
     rerender(<DesktopBar {...barProps({ route: parseSiteRoute('/create') })} />)
     openByClick()
-    expect(screen.getByTestId('profile-panel-head').getAttribute('data-form')).toBe('compact')
+    expect(within(panel()!).getAllByRole('menuitem').map(r => r.textContent)).toEqual(['Your Profile', 'Settings', 'Sign Out'])
   })
 
-  it('the compact line counts lessons and courses in plain words', () => {
-    expect(profileSummary(0, 0)).toBe('No courses yet')
-    expect(profileSummary(1, 1)).toBe('1 lesson finished in 1 course')
-    expect(profileSummary(12, 3)).toBe('12 lessons finished in 3 courses')
-  })
-
-  it('the card says Lesson and Course for one, and shows no numbers when there are none to show', () => {
-    const { rerender } = renderBar(<DesktopBar {...barProps({ profileMenu: profileModel({ stats: { lessons: 1, courses: 1 } }) })} />)
+  it('the progress line counts lessons in plain words, and is left out when there is nothing to count', () => {
+    expect(profileSummary(0)).toBe('No lessons finished yet')
+    expect(profileSummary(1)).toBe('1 lesson finished')
+    expect(profileSummary(12)).toBe('12 lessons finished')
+    renderBar(<DesktopBar {...barProps({ profileMenu: profileModel({ stats: null }) })} />)
     openByClick()
-    const stats = Array.from(screen.getByTestId('profile-panel-stats').children).map(s => s.textContent)
-    expect(stats).toEqual(['1 Lesson', '1 Course'])
-    rerender(<DesktopBar {...barProps({ profileMenu: profileModel({ stats: null }) })} />)
-    expect(screen.queryByTestId('profile-panel-stats')).toBeNull()
+    expect(screen.queryByTestId('profile-panel-summary')).toBeNull()
   })
 
   it('closes on Escape and gives focus back to the button', async () => {
@@ -322,7 +309,7 @@ describe('D1 profile dropdown', () => {
     expect(panel()).toBeNull()
   })
 
-  it('keyboard: ArrowDown opens on the first row, arrows wrap, Home and End jump, Tab closes', () => {
+  it('keyboard: ArrowDown opens on the first row, arrows wrap, Home and End jump, Tab stays inside', () => {
     renderBar(<DesktopBar {...barProps()} />)
     act(() => {
       fireEvent.keyDown(button(), { key: 'ArrowDown' })
@@ -342,7 +329,13 @@ describe('D1 profile dropdown', () => {
     act(() => {
       fireEvent.keyDown(items[0]!, { key: 'Tab' })
     })
-    expect(panel()).toBeNull()
+    expect(document.activeElement).toBe(items[1])
+    act(() => {
+      fireEvent.keyDown(items[1]!, { key: 'Tab', shiftKey: true })
+      fireEvent.keyDown(items[0]!, { key: 'Tab', shiftKey: true })
+    })
+    expect(document.activeElement).toBe(items[2])
+    expect(panel()).not.toBeNull()
   })
 
   it('keyboard: ArrowUp opens on the last row; Enter and Space open too', () => {
@@ -477,9 +470,7 @@ describe('D1 profile dropdown in the app (demo)', () => {
     })
     const p = within(bar).getByTestId('profile-panel')
     expect(within(p).getByTestId('profile-panel-sub').textContent).toBe('Demo Account')
-    const stats = Array.from(within(p).getByTestId('profile-panel-stats').children).map(s => s.textContent)
-    expect(stats[0]).toMatch(/^\d+ Lessons?$/)
-    expect(stats[1]).toMatch(/^\d+ Courses?$/)
+    expect(within(p).getByTestId('profile-panel-summary').textContent).toMatch(/^(\d+ lessons? finished|No lessons finished yet)$/)
     const header = within(p).getByTestId('profile-header-sema').querySelector('[data-sema-renderer]')!
     expect(header.getAttribute('data-sema-shape')).toBe('squircle')
     expect(header.getAttribute('data-sema-tail')).toBe('bembo')
