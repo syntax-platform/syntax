@@ -70,10 +70,22 @@ export function PageSkeleton({ shape = 'page', label = 'Loading page' }: { shape
         </>
       ) : (
         <>
-          <span className="sx-skeleton-title">
-            <i className="is-icon" />
-            <i />
-          </span>
+          {shape === 'library' ? (
+            <>
+              <i className="sx-skeleton-cover is-head" />
+              <span className="sx-skeleton-who is-head">
+                <i />
+                <span className="sx-skeleton-words">
+                  <i />
+                </span>
+              </span>
+            </>
+          ) : (
+            <span className="sx-skeleton-title">
+              <i className="is-icon" />
+              <i />
+            </span>
+          )}
           {shape === 'page' ? (
             <span className="sx-skeleton-rows">{tiles(4)}</span>
           ) : (
