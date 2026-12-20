@@ -6,6 +6,7 @@
 import { z } from 'zod'
 import { DESIGNED_GRAPHS, type DesignedGraph } from './upgrade.js'
 import { Figure } from './parts/core/figure.js'
+import { SUBJECT_SHELVES } from './subjects.js'
 import { plotInput } from './kinds/plot.js'
 
 export const PageContent = z.union([
@@ -78,7 +79,7 @@ export const Course = z
     description: z.string().max(280, 'A description is at most 280 characters.').optional(),
     /** Up to three plain sentences on the back of the course card. */
     facts: z.array(Fact).max(3, 'A course has at most 3 facts.').optional(),
-    subject: z.string().max(40).optional(),
+    subject: z.string().max(40).optional().describe(`What it is about. Courses are found by it: ${SUBJECT_SHELVES.slice(0, -1).join(', ')}.`),
     author: z.string().max(80).optional(),
     /** The course's colour, one of COURSE_COLOURS. Left out, Syntax picks one from the id. */
     colour: z.enum(COURSE_COLOURS, { message: `"colour" is one of: ${COURSE_COLOURS.join(', ')}.` }).optional(),

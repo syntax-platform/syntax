@@ -30,6 +30,7 @@ Environment (names only; never commit values):
 | `SYNTAX_SERVER_URL` | This server's public address, used in the OAuth metadata. Default `http://localhost:<PORT>`. |
 | `SYNTAX_SITE_URL` | The website, which shows the approval screen at `/#/connect`. Default `http://localhost:5189`. |
 | `SYNTAX_ORIGINS` | Comma-separated website origins a token may be made for (`azp`). Default `http://localhost:5189`. |
+| `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids that may make an account official (`PUT /api/makers/<user id>/official`). Left out, nobody can. |
 | `SYNTAX_LOG_QUIET` | `1` hides info logs. |
 
 Checks: `npm run typecheck` and `npm test` (in-process with PGlite, a few seconds).

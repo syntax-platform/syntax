@@ -27,6 +27,8 @@ export const courses = pgTable(
 export const makers = pgTable('makers', {
   userId: text('user_id').primaryKey(),
   displayName: text('display_name').notNull(),
+  /** Gives everything this account makes the official check. Only an admin writes it (setOfficial). */
+  official: boolean('official').notNull().default(false),
 })
 
 export const releases = pgTable(

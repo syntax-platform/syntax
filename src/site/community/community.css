@@ -18,6 +18,33 @@
   flex: 1 1 auto;
 }
 
+/* The place's name, over its list, on the website. */
+.sx-community-title {
+  margin: 0 0 var(--sx-space-6);
+  font-size: var(--sx-text-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.sx-community-results {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+/* Choosing a subject, a maker or an order puts a new list in the old one's place. */
+.sx-community-results[data-swapped] {
+  animation: sx-community-swap 200ms var(--sx-ease-out);
+}
+
+@keyframes sx-community-swap {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The chips belong to the bar over them, so they stand closer to it than the lists do. */
 .sx-community-chips {
   display: flex;
@@ -384,32 +411,6 @@
   font-size: var(--sx-text-meta);
 }
 
-/* The site ------------------------------------------------------------------------------------------- */
-
-.sx-community-site {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-6);
-  min-width: 0;
-}
-
-.sx-community-site-head h1 {
-  margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 650;
-  line-height: var(--sx-leading-tight);
-  letter-spacing: -0.02em;
-}
-
-.sx-community-site-head p {
-  margin: 6px 0 0;
-  color: var(--sx-ink-muted);
-}
-
-.sx-community-places-phone {
-  display: none;
-}
-
 /* One thing on Community ----------------------------------------------------------------------------- */
 
 .sx-community-item {
@@ -669,6 +670,21 @@
     gap: 28px;
   }
 
+  .sx-community-results {
+    gap: 32px;
+  }
+
+  /* The place's name is already the chosen tab right above, so on a phone it is only read out. */
+  .sx-community-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
   /* On a phone the chips slide sideways in one row instead of piling up. */
   .sx-community-chips {
     flex-wrap: nowrap;
@@ -710,29 +726,6 @@
   .sx-community-feature-line {
     font-size: var(--sx-text-meta);
     -webkit-line-clamp: 2;
-  }
-
-  .sx-community-site {
-    gap: var(--sx-space-4);
-  }
-
-  .sx-community-places-phone {
-    display: flex;
-  }
-
-  .sx-community-places-phone .sx-capsule-scroll {
-    flex: 1;
-  }
-
-  .sx-community-places-phone .sx-capsule-track {
-    min-inline-size: max(100%, max-content);
-  }
-
-  .sx-community-places-phone .sx-capsule-item {
-    flex: 1 0 auto;
-    block-size: 40px;
-    padding-inline: 12px;
-    font-size: var(--sx-text-meta);
   }
 
   .sx-community-trail {
@@ -800,6 +793,10 @@
   .sx-community-maker,
   .sx-community .sx-lesson-picture {
     transition: none;
+  }
+
+  .sx-community-results[data-swapped] {
+    animation: none;
   }
 }
 

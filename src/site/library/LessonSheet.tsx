@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import { getNextLessonForCourse, type SiteCourse } from '../courses'
+import { byLine, getNextLessonForCourse, isOfficial, type SiteCourse } from '../courses'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
 import { Row } from '../ui/page'
@@ -35,8 +35,8 @@ export function LessonSheet({ course, open, madeWithAi = false, onClose, onStart
       onClose={onClose}
       name={course.name}
       cover={reading}
-      maker={madeWithAi ? 'Made With AI' : `By ${course.author}`}
-      official={course.author === 'Syntax'}
+      maker={madeWithAi ? 'Made With AI' : byLine(course.author)}
+      official={isOfficial(course)}
       about={course.quietLine}
       testId="library-lesson-sheet"
       inside={course.lessons.map((step, index) => (
@@ -97,7 +97,7 @@ function WasItRight({ courseId }: { courseId: string }) {
         <span>Thanks for Telling Us</span>
       ) : (
         <>
-          <span>Was This Lesson Right?</span>
+          <span>Was This Course Right?</span>
           <Button size="compact" data-testid="library-feedback-yes" onClick={() => give('yes')}>Yes</Button>
           <Button size="compact" data-testid="library-feedback-no" onClick={() => give('no')}>No</Button>
         </>

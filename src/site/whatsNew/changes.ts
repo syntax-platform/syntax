@@ -56,8 +56,8 @@ export const CHANGES: readonly Change[] = [
       {
         title: 'Community',
         points: [
-          { lead: 'A site of its own.', text: 'Discover, Lessons, Bundles and Makers each have a page.', to: '/community' },
-          { lead: 'Pages for everything.', text: 'Open a lesson, a bundle or a maker to see what is inside before you add it.', to: '/community/lessons' },
+          { lead: 'A site of its own.', text: 'Discover, Courses, Bundles and Makers each have a page.', to: '/community' },
+          { lead: 'Pages for everything.', text: 'Open a course, a bundle or a maker to see what is inside before you add it.', to: '/community/courses' },
         ],
       },
       {
@@ -93,7 +93,7 @@ export const CHANGES: readonly Change[] = [
     parts: [
       {
         title: 'New Lessons',
-        points: [{ lead: 'The Unit Circle.', text: 'Read sine and cosine straight off a circle.', to: '/community/lesson/sample-unit-circle' }],
+        points: [{ lead: 'The Unit Circle.', text: 'Read sine and cosine straight off a circle.', to: '/community/course/sample-unit-circle' }],
       },
     ],
   },
@@ -103,7 +103,7 @@ export const CHANGES: readonly Change[] = [
     parts: [
       {
         title: 'New Lessons',
-        points: [{ lead: 'Charts That Fool You.', text: 'Spot a chart that hides something.', to: '/community/lesson/sample-charts-that-tell-truth' }],
+        points: [{ lead: 'Charts That Fool You.', text: 'Spot a chart that hides something.', to: '/community/course/sample-charts-that-tell-truth' }],
       },
     ],
   },
@@ -113,7 +113,7 @@ export const CHANGES: readonly Change[] = [
     parts: [
       {
         title: 'New Lessons',
-        points: [{ lead: 'Clocks and Leftovers.', text: 'Add hours on a clock and name a day weeks from now.', to: '/community/lesson/sample-modular-clocks' }],
+        points: [{ lead: 'Clocks and Leftovers.', text: 'Add hours on a clock and name a day weeks from now.', to: '/community/course/sample-modular-clocks' }],
       },
     ],
   },

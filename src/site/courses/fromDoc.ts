@@ -5,6 +5,7 @@
 import { upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
+import { makerName, type Maker } from './maker'
 import type { SiteCourse, SiteCourseCover, SiteCourseLesson, SiteCourseProgress } from './types'
 
 const ARTS = new Set<CourseArtKind>([
@@ -37,6 +38,8 @@ export interface SiteCourseMeta {
   addedAt?: number
   enabled?: boolean
   isSample?: boolean
+  /** The account that made it, when a server or the website itself says so. */
+  maker?: Maker | null
   /** Who made it when the document does not say. */
   author?: string
   /** The line under the name when the document has no description. */
@@ -49,7 +52,8 @@ export function siteCourseFromDoc(doc: CourseDoc, meta: SiteCourseMeta = {}): Si
     id: doc.id,
     name: doc.name,
     subject: doc.subject?.trim() || null,
-    author: doc.author?.trim() || meta.author || 'Syntax',
+    author: makerName(meta.maker, doc.author || meta.author),
+    maker: meta.maker ?? null,
     quietLine: doc.description?.trim() || meta.quietLine || 'Interactive lessons.',
     cover: coverOfDoc(doc),
     lessons: lessonsOfDoc(doc),

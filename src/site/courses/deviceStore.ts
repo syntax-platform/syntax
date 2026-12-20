@@ -2,6 +2,7 @@ import { logWarn } from '../core/log'
 import { setAside } from '../core/storage/setAside'
 import { checkCourse, upgradeCourse, type CourseDoc } from '@syntax-platform/course'
 import { docFromLegacy } from './fromDoc'
+import { makerName, type Maker } from './maker'
 import { siteCourseKinds } from '../course/kinds'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
@@ -156,6 +157,8 @@ export interface InstallSiteExtensionInput {
   /** The course's id on the course server, when it came from there. */
   serverId?: string
   serverVersion?: number
+  /** The account the server says it belongs to. */
+  maker?: Maker | null
 }
 
 export function installSiteExtension(
@@ -184,7 +187,7 @@ export function installSiteExtension(
     kind: input.kind,
     name: doc?.name ?? name,
     subject: (doc ? doc.subject : input.subject)?.trim() || null,
-    author: (doc ? doc.author : input.author)?.trim() || input.author?.trim() || 'Syntax',
+    author: (doc ? doc.author : input.author)?.trim() || input.author?.trim() || '',
     quietLine:
       (doc ? doc.description : input.quietLine)?.trim() ||
       input.quietLine?.trim() ||
@@ -201,6 +204,7 @@ export function installSiteExtension(
         ? { serverId: prev.serverId, serverVersion: prev.serverVersion, pendingSave: true }
         : {}),
   }
+  if (nextRecord.serverId) nextRecord.maker = input.maker ?? prev?.maker ?? null
 
   const nextList = prev
     ? existing.map(item => (item.id === id ? nextRecord : item))
@@ -211,6 +215,15 @@ export function installSiteExtension(
   }
   clearLeftLibrary(id)
   return { ok: true, record: nextRecord }
+}
+
+/** Keeps what the course server says about who a course belongs to. */
+export function rememberMaker(serverId: string, maker: Maker | null): void {
+  const snapshot = installedSnapshot()
+  const item = snapshot?.records.find(record => record.serverId === serverId)
+  if (!snapshot || !item || JSON.stringify(item.maker ?? null) === JSON.stringify(maker)) return
+  item.maker = maker
+  writeInstalledExtensions(snapshot.records, snapshot.skipped)
 }
 
 /** Remembers the course server's id for a course saved to the person's account. */
@@ -599,7 +612,7 @@ export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
     if (!id || !name) return { ok: false, errors: [...(id ? [] : ['Missing id.']), ...(name ? [] : ['Missing name.'])] }
     return {
       ok: true,
-      draft: { id, kind: 'tool', name, subject: text(obj.subject), author: text(obj.author) ?? 'Syntax', quietLine: text(obj.description) ?? 'Tool for Syntax.' },
+      draft: { id, kind: 'tool', name, subject: text(obj.subject), author: makerName(null, text(obj.author)), quietLine: text(obj.description) ?? 'Tool for Syntax.' },
     }
   }
   const checked = checkCourse(upgradeCourse(obj).input, siteCourseKinds)
@@ -614,7 +627,7 @@ export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
       kind: 'course',
       name: doc.name,
       subject: doc.subject ?? null,
-      author: doc.author ?? 'Syntax',
+      author: makerName(null, doc.author),
       quietLine: doc.description ?? 'Interactive lessons on this device.',
       lessons: doc.lessons,
       doc,
