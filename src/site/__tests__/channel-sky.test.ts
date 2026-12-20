@@ -6,9 +6,10 @@ import { getChannelLabel, resolveChannel } from '../core/channel'
 /** Runs the page's own script for an address and returns the channel it names, or null. */
 function named(setting: string, hostname: string, pathname = '/'): string | null {
   const documentElement = { dataset: {} as Record<string, string> }
-  new Function('location', 'document', channelScript(setting))(
+  new Function('location', 'document', 'getComputedStyle', channelScript(setting))(
     { hostname, pathname },
-    { documentElement, querySelector: () => null },
+    { documentElement, querySelector: () => null, addEventListener: () => {}, hidden: false },
+    () => ({ getPropertyValue: () => '' }),
   )
   return documentElement.dataset.channel ?? null
 }
@@ -37,7 +38,9 @@ describe('the channel sky', () => {
   it('is in the page before the app, with a sky for each channel', () => {
     const page = writeChannelSky('<html><head></head><body></body></html>', ' Dev ')
     expect(page).toContain('var channel = "dev"')
-    for (const look of ['beta', 'dev']) expect(page).toContain(`html[data-channel='${look}']{--sky-pictures:url("data:image/svg+xml,`)
-    expect(page.indexOf('--sky-pictures:')).toBeLessThan(page.indexOf('</head>'))
+    for (const look of ["html[data-channel='beta']", "html[data-channel='beta'][data-theme='dark']", "html[data-channel='dev']", "html[data-channel='dev'][data-theme='dark']"]) {
+      expect(page).toContain(`${look}{--sky-clouds:url("data:image/svg+xml,`)
+    }
+    expect(page.indexOf('--sky-clouds:')).toBeLessThan(page.indexOf('</head>'))
   })
 })
