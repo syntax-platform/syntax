@@ -890,6 +890,13 @@
 .sx-edit-outline {
   display: grid;
   gap: 16px;
+  min-width: 0;
+}
+
+.sx-edit-outline section,
+.sx-edit-outline ol,
+.sx-edit-outline li {
+  min-width: 0;
 }
 
 .sx-edit-outline ol {
