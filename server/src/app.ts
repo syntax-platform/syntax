@@ -26,9 +26,9 @@ const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
 export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: readonly string[] = [], mcpOptions?: McpOptions) {
   const app = new Hono<Env>()
 
-  /** A route for one of the course actions: its input is the JSON body and the path's words. */
+  /** A route for one of the course actions: its input is the JSON body (or a GET's query) and the path's words. */
   const act = (name: ActionName, status: 200 | 201 = 200) => async (c: Context<Env>) => {
-    const body = ACTIONS[name].method === 'POST' ? await json(c) : {}
+    const body = ACTIONS[name].method === 'POST' ? await json(c) : c.req.query()
     const { id, ...words } = c.req.param() as Record<string, string>
     // The routes say :id; the action names it (courseId, runId).
     const idName = /:(\w+)/.exec(ACTIONS[name].path)?.[1]
@@ -177,7 +177,16 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   })
 
   app.post('/api/courses/:id/ops', act('edit_course'))
-  app.post('/api/courses/:id/prepare-publish', act('prepare_publish'))
+  app.post('/api/courses/:id/ask-to-publish', act('ask_to_publish'))
+  app.get('/api/courses/:id/session', act('read_session'))
+
+  // The person closed the Publish window without publishing (person-only, like publishing).
+  app.post('/api/courses/:id/publish-closed', async c => {
+    const refused = await gate(c, 'owner')
+    if (refused) return refused
+    const signInRequired = personOnly(c, 'Only the person closes the Publish window.')
+    return signInRequired ?? reply(c, await courses.closePublish(db, c.req.param('id'), c.get('caller').userId))
+  })
   app.post('/api/courses/:id/undo', act('undo'))
   app.post('/api/courses/:id/redo', act('redo'))
 

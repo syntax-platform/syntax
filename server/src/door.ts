@@ -7,6 +7,8 @@ import type { Actor, Done, Fail } from './courses.ts'
 import type { Caller } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { log } from './log.ts'
+import { noteAsked, readSession } from './notes.ts'
+import { askToPublish } from './releases.ts'
 
 type Answer = Record<string, unknown>
 /** An action's answer is kept apart from `ok`, because a course check's own answer has an `ok` of its own. */
@@ -48,9 +50,16 @@ const WORK: Record<ActionName, Work> = {
   list_kinds: () => answer(courses.kindList()),
   read_kind: (_db, _actor, { kind }) => settle(courses.kindOf(kind)),
   check_course: (_db, _actor, { course }) => answer(courses.checkWholeCourse(course)),
-  create_course: async (db, actor, { course, requestId }) => settle(await courses.createCourse(db, actor, course, requestId)),
-  edit_course: async (db, actor, { courseId, ops, baseVersion, summary, requestId }) =>
-    settle(await courses.applyCourseOps(db, courseId, actor, ops, baseVersion, summary, requestId)),
+  create_course: async (db, actor, { course, asked, requestId }) => {
+    const done = await courses.createCourse(db, actor, course, requestId)
+    if (done.ok) await noteAsked(db, done.id, actor, done.version, asked)
+    return settle(done)
+  },
+  edit_course: async (db, actor, { courseId, ops, baseVersion, summary, asked, requestId }) => {
+    const done = await courses.applyCourseOps(db, courseId, actor, ops, baseVersion, summary, requestId)
+    if (done.ok) await noteAsked(db, courseId, actor, done.version, asked)
+    return settle(done)
+  },
   person_edit: async (db, actor, { courseId, ops, baseVersion, summary, requestId }) => {
     // Only what the card can change: a page's words (never its kind) and a lesson's or the course's name.
     if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person can save an edit from the card.' }
@@ -65,7 +74,11 @@ const WORK: Record<ActionName, Work> = {
   undo: async (db, actor, { courseId, version, requestId }) => settle(await courses.undoChange(db, courseId, actor, version, requestId)),
   redo: async (db, actor, { courseId, requestId }) => settle(await courses.redoChange(db, courseId, actor, requestId)),
   undo_run: async (db, actor, { runId }) => settle(await courses.undoRun(db, actor, runId)),
-  prepare_publish: async (db, actor, { courseId }, _role, site) => settle(await courses.preparePublish(db, courseId, actor.id, site)),
+  ask_to_publish: async (db, actor, { courseId }, _role, site) => answer(await askToPublish(db, courseId, actor, site)),
+  read_session: async (db, _actor, { courseId, before }) => {
+    const session = await readSession(db, courseId, before)
+    return session ? answer(session) : removed()
+  },
 }
 
 /**
