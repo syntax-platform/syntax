@@ -76,7 +76,7 @@ export interface CourseJobSnapshot {
   outline?: CourseJobOutline | null
   pages?: readonly CourseWindowPage[]
   problems?: readonly { pageId?: string; message: string; fix?: string }[]
-  urls?: { publish: string; create: string; open?: string }
+  urls?: { publish: string; create: string; open?: string; ops?: string }
 }
 
 const CourseId = z.string().min(1).max(64).describe("The course's id on the server, from list_courses.")

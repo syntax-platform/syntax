@@ -37,7 +37,7 @@ export async function setup() {
   const app = createApp(db, auth, URLS, [ADMIN])
   /** Calls the app in-process. `as` is a user id (a Clerk token is made) or a raw bearer value. */
   const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
-    const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.split('.').length === 3 ? as : await token(as)
+    const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.startsWith('spe_') || as.split('.').length === 3 ? as : await token(as)
     const res = await app.request(path, {
       method,
       headers: { 'content-type': 'application/json', ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...headers },
@@ -83,7 +83,7 @@ export async function setupHttp(dbUrl?: string, mcpOptions?: McpOptions) {
     socket.on('close', () => handlers.closed())
   })
   const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
-    const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.split('.').length === 3 ? as : await token(as)
+    const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.startsWith('spe_') || as.split('.').length === 3 ? as : await token(as)
     const res = await fetch(base + path, {
       method,
       headers: { 'content-type': 'application/json', ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...headers },
