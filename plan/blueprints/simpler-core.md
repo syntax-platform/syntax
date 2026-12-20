@@ -17,3 +17,18 @@ New pieces:
 Other ways, rejected: a sample mode kept for builders only (a second way the app runs, which is what the owner called slop); fixtures passed into Home (Home then has two sources of truth, and tests prove the pretend one); a seed endpoint on the dev server (the browser's storage is what the app reads, so writing it directly is shorter and proves more).
 
 Deleted with no replacement: ten old Playwright scripts (`verify-site-*.mjs`, `verify-dev-states.mjs`, `verify-sema-fixes.mjs`) that pointed at another person's computer and at the removed previews, and their `npm run verify:*` lines.
+
+## 2. School, classes and the old canvas taken out (N1xxB)
+
+Removed: `src/site/deprecated/` (School, classes, the old canvas), `student/` (the made-up schools, teachers, classes and friend invites, and the student store), `core/schoolSwitch.ts` and `VITE_SYNTAX_SCHOOL`, Home's class work (`homeSchool.ts`, `HomeDue`, `HomeInvite`, `HomeStart`, `LessonPicker`), Settings' Classes tab, Profile's School tab, the welcome's school, friend and expired-link screens (`arrivalLink.ts`, `CircleJoin`), the sign-in screen's arrival strip, the school seal and teacher on Accolade cards, and the school tabs in the bar. The Accolade glyphs moved to `accolades/Glyphs.tsx`.
+
+New or changed pieces:
+
+- `src/site/welcome/welcomeDone.ts`: `isWelcomeDone()` and `markWelcomeDone()`. Whether the welcome after signing up was seen is `onboardingDone` in `syntax.v3.student.v1`, where it always was. Marking it keeps every other field of that key as it is (the old schools and classes), so nothing saved is ever rewritten into something else. An unreadable value reads as not seen, as before.
+- `src/site/onboarding/flow.ts`: `STEPS` (welcome, starters, all-set), `stepOf(raw)` for `/welcome?step=`, `Draft` (the starter lessons chosen) and `StepProps`. `OnboardingFlow` takes `initialStep` and keys its history place by it, so States can open any screen. Finishing marks the welcome seen, adds the lessons picked and opens Home.
+- `homePlan.ts`: `pickNextUp(installed, usable)` is the lesson you were in, else the newest one added and not started. `planHome` lost its class work.
+- `frame/routeState.ts`, `movedAddress(path)`: `/school/...`, `/join/...` and `/invite/...` open Home, `/settings/classes` opens Settings and `/profile/classes` opens Profile. `SiteApp` replaces the address before the page paints and logs `app.address_moved`. Tested for each address in `reload-and-renames.test.tsx`, with the saved schools left untouched.
+- `mainTabs.ts` is a fixed list, Home and Library; the lesson tab's parent is always the Library.
+- The old School keys stay named in `saved.ts`, marked as kept only so an older browser's copy is never mistaken for something else.
+
+Other ways, rejected: keeping School behind its switch (the owner asked for less code; git history keeps it); moving `onboardingDone` to a key of its own (a migration, for one field, that every older browser would need).

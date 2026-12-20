@@ -1,7 +1,7 @@
 import type { SyntaxChannel } from '../channel'
 import { logInfo } from '../log'
 import { clearAllLocalAccountData } from '../sync/clerkSync'
-import { completeOnboarding } from '../../student/studentStore'
+import { markWelcomeDone } from '../../welcome/welcomeDone'
 import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 
 /**
@@ -13,7 +13,7 @@ export const DEV_STATES = [
   { id: 'sign-up', label: 'Create Account', needs: 'nothing' },
   { id: 'welcome', label: 'Welcome', needs: 'account' },
   { id: 'starters', label: 'Pick a Few Lessons', needs: 'account' },
-  { id: 'all-set', label: "You're In", needs: 'account' },
+  { id: 'all-set', label: "You're All Set", needs: 'account' },
   { id: 'new-account', label: 'New Account', needs: 'test-account' },
 ] as const
 
@@ -47,7 +47,7 @@ export async function openDevState(id: DevStateId, signOut: () => Promise<void>)
   }
   if (id === 'new-account') {
     clearAllLocalAccountData()
-    completeOnboarding({ mode: 'solo' })
+    markWelcomeDone()
     return go('/')
   }
   go(`/welcome?step=${id}`)

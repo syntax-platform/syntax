@@ -11,8 +11,6 @@ import { DevStatePanel } from './core/dev/DevStatePanel'
 import { isDevStatesEnabled } from './core/dev/devStates'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
-import { getDemoSchool, RENAMED_SCHOOL_IDS } from './student/demoData'
-import { schoolIsOn } from './core/schoolSwitch'
 import type { SiteSearchContext } from './components/SearchField'
 import { lessonToFinishFirst } from './course/courseReading'
 import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
@@ -20,6 +18,7 @@ import {
   DEFAULT_COURSE_ORIGIN,
   DEFAULT_SETTINGS_ORIGIN,
   defaultResolveCourseName,
+  movedAddress,
   nextCourseOrigin,
   nextSettingsOrigin,
   settingsOriginWithoutTab,
@@ -59,16 +58,8 @@ import {
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
-import { OnboardingFlow, parseOnboardingStepParam, type OnboardingEntry } from './onboarding/OnboardingFlow'
-import {
-  clearFriendAfterLessonPending,
-  parseOnboardingEntry,
-  readFriendAfterLessonPending,
-} from './onboarding/arrivalLink'
-import { DEMO_FRIEND_INVITES } from './student/demoData'
-import { getUnitCircleStarterCourse, installOfficialCourseById } from './courses/installCourse'
-import { realCourses } from './courses/realCourses'
-import { getStudentState } from './student/studentStore'
+import { OnboardingFlow } from './onboarding/OnboardingFlow'
+import { stepOf } from './onboarding/flow'
 import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberReturn } from './frame/returnPath'
 
@@ -97,9 +88,7 @@ const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage'
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
-const SchoolPage = lazyPage('School', () => import('./deprecated/school/SchoolPage').then(mod => mod.SchoolPage))
-const ClassPage = lazyPage('Class', () => import('./deprecated/school/ClassPage').then(mod => mod.ClassPage))
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage] as const
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp] as const
 
 /**
  * The pages fetched in the first quiet moment: the ones a person opens next. Create is not one of
@@ -107,9 +96,7 @@ export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage
  * pop-up opens instead (plan/blueprints/performance.md).
  */
 function pagesToPreload() {
-  return schoolIsOn()
-    ? [ProfilePage, CourseRemakePage, SettingsPage, AddPage, SchoolPage, ClassPage]
-    : [ProfilePage, CourseRemakePage, SettingsPage, AddPage]
+  return [ProfilePage, CourseRemakePage, SettingsPage, AddPage]
 }
 
 /**
@@ -385,27 +372,13 @@ function SiteAppInner({
     }
   }, [location, searchString, setLocation])
 
-  // A school address from before a rename opens the school under its new name; an address for
-  // a school Syntax does not know goes to Home calmly instead of an error.
-  useEffect(() => {
-    const schoolId = route.schoolId
-    if (!schoolId) return
-    if (!schoolIsOn()) {
-      logInfo('app', 'app.school_put_away', 'Opened a school address while School is put away, so went Home.', { schoolId })
-      setLocation('/', { replace: true })
-      return
-    }
-    const renamed = RENAMED_SCHOOL_IDS[schoolId]
-    if (renamed) {
-      logInfo('app', 'app.school_address_renamed', 'Opened a school from its old address.', { from: schoolId, to: renamed })
-      setLocation(route.cleanPath.replace(`/school/${encodeURIComponent(schoolId)}`, `/school/${encodeURIComponent(renamed)}`), { replace: true })
-      return
-    }
-    if (!getDemoSchool(schoolId)) {
-      logWarn('app', 'app.school_unknown', 'Opened a school Syntax does not know, so went Home.', { schoolId })
-      setLocation('/', { replace: true })
-    }
-  }, [route.schoolId, route.cleanPath, setLocation])
+  // School and its links were taken out (DECISIONS N1xxB): their addresses open the nearest page still here.
+  useLayoutEffect(() => {
+    const moved = movedAddress(location)
+    if (!moved) return
+    logInfo('app', 'app.address_moved', 'Opened an address of something taken out of Syntax.', { from: location, to: moved })
+    setLocation(moved, { replace: true })
+  }, [location, setLocation])
 
 
   const searchIndex = useSearchIndex({
@@ -836,72 +809,23 @@ function SiteAppInner({
     [pushNotice],
   )
 
-  // Full-screen onboarding (AGREED.md section 1):
-  // - #/join/<schoolId>/<classId> -> Teacher's class link
-  // - #/join/<schoolId> -> School-wide link
-  // - #/invite/<inviteId> -> Friend's link (or expired recovery)
-  // - #/welcome -> Plain visit (from first sign-up or Settings -> Show the Welcome Again)
-  const onboardingStepParam = useMemo(() => {
+  // Setting up an account, after signing up, or opened again from States: #/welcome, with ?step= for one screen.
+  const welcomeStep = useMemo(() => {
     const qIdx = location.indexOf('?')
     const rawSearch = searchString || (qIdx >= 0 ? location.slice(qIdx + 1) : '')
-    const params = new URLSearchParams(rawSearch)
-    return parseOnboardingStepParam(params.get('step'))
+    return stepOf(new URLSearchParams(rawSearch).get('step'))
   }, [searchString, location])
-
-  const onboardingEntry: OnboardingEntry | null = useMemo(() => {
-    const entry = parseOnboardingEntry(route.cleanPath, onboardingStepParam)
-    // While School is put away (DECISIONS N87), a school or class link opens the plain welcome.
-    if (!schoolIsOn() && (entry?.kind === 'class-link' || entry?.kind === 'school')) return { kind: 'general' }
-    return entry
-  }, [route.cleanPath, onboardingStepParam])
-
-  // Skip onboarding for already-joined class links and already-onboarded school students opening friend links,
-  // and prompt once for school after leaving a friend-shared lesson with no school joined.
-  useEffect(() => {
-    if (onboardingEntry?.kind === 'class-link') {
-      const st = getStudentState()
-      if (st.onboardingDone && st.joinedClassIds.includes(onboardingEntry.classId)) {
-        navigate(`/school/${encodeURIComponent(onboardingEntry.schoolId)}/class/${encodeURIComponent(onboardingEntry.classId)}`)
-      }
-      return
-    }
-    if (onboardingEntry?.kind === 'friend') {
-      const st = getStudentState()
-      const invite = DEMO_FRIEND_INVITES[onboardingEntry.inviteId]
-      if (invite && st.onboardingDone && st.mode === 'school') {
-        installOfficialCourseById(invite.courseId)
-        const uc = getUnitCircleStarterCourse()
-        const firstLesson =
-          invite.courseId === uc.id ? uc.lessons[0]?.id : realCourses().get(invite.courseId)?.lessons[0]?.id
-        navigate(
-          firstLesson
-            ? `/course/${encodeURIComponent(invite.courseId)}/lesson/${encodeURIComponent(firstLesson)}`
-            : `/course/${encodeURIComponent(invite.courseId)}`,
-        )
-      }
-      return
-    }
-    if (!onboardingEntry && route.area !== 'lesson') {
-      const pendingFriendCourse = readFriendAfterLessonPending()
-      if (pendingFriendCourse) {
-        clearFriendAfterLessonPending()
-        if (schoolIsOn() && getStudentState().joinedSchoolIds.length === 0) {
-          navigate('/welcome?step=friend-after')
-        }
-      }
-    }
-  }, [onboardingEntry, route.area, navigate])
 
   const currentFullRoute = searchString ? `${route.cleanPath}?${searchString}` : route.cleanPath
 
-  if (onboardingEntry) {
+  if (route.cleanPath === '/welcome') {
     // Setting up an account is its own full-screen experience: no site bar, no tabs, nothing over it.
     return (
       <SemaLookProvider shape={prefs.semaShape} tail={prefs.semaTail} expression={prefs.semaExpression}>
         <OnboardingFlow
           // A new address or step starts cleanly on the requested onboarding screen.
-          key={`${route.cleanPath}?${onboardingStepParam ?? ''}`}
-          entry={onboardingEntry}
+          key={welcomeStep ?? ''}
+          initialStep={welcomeStep}
           showSema={prefs.showSema}
           onFinished={target => navigate(target)}
         />
@@ -995,33 +919,9 @@ function SiteAppInner({
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
 
-              {/* School and classes are put away for now (DECISIONS N87); their addresses go Home. */}
-              {schoolIsOn() && [
-                <Route key="school" path="/school/:schoolId">
-                  {params => (
-                    <SchoolPage
-                      schoolId={decodeURIComponent(params.schoolId)}
-                      showSema={prefs.showSema}
-                      onNavigate={navigate}
-                      onNotice={pushNotice}
-                    />
-                  )}
-                </Route>,
-                <Route key="class" path="/school/:schoolId/class/:classId">
-                  {params => (
-                    <ClassPage
-                      schoolId={decodeURIComponent(params.schoolId)}
-                      classId={decodeURIComponent(params.classId)}
-                      onNavigate={navigate}
-                      onNotice={pushNotice}
-                    />
-                  )}
-                </Route>
-              ]}
-
-              <Route path={/^\/(settings(\/(classes|courses|ai|extensions|community(\/.*)?))?|add)$/}>
+              <Route path={/^\/(settings(\/(courses|ai|extensions|community(\/.*)?))?|add)$/}>
                 <SettingsPage
-                  section={route.settingsTab === 'classes' || route.settingsTab === 'courses' || route.settingsTab === 'community' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
+                  section={route.settingsTab === 'courses' || route.settingsTab === 'community' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
                   colorMode={colorMode}
                   onChangeColorMode={setColorMode}
                   soundOn={soundOn}

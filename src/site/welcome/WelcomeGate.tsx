@@ -3,12 +3,11 @@ import { useUser } from '@clerk/react'
 import { signInProblem, type SignInAvailability } from '../account/accountState'
 import { logInfo, logWarn } from '../core/log'
 import { Key } from '../ui/key'
-import { getStudentState } from '../student/studentStore'
-import { ArrivalStrip } from './ArrivalStrip'
 import { ClerkForm } from './ClerkForm'
 import { clearReturnRoute, readReturnRoute, routeOfHash } from './returnPath'
 import { setHash, useSignInAddress } from './useSignInAddress'
 import { WelcomeLayout, WelcomeLoading, WelcomeMessage } from './WelcomeLayout'
+import { isWelcomeDone } from './welcomeDone'
 import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 
 export interface WelcomeGateProps {
@@ -25,13 +24,11 @@ export function WelcomeGate({ signIn, channelLabel, isClerkActive }: WelcomeGate
 
 /** This copy of Syntax has no account service (a fork, a local build), so there is nothing to press. */
 function NoSignInHere({ channelLabel }: { channelLabel: string | null }) {
-  const { arrival } = useSignInAddress()
   useEffect(() => {
     logInfo('welcome', 'welcome.shown', 'Showed the sign-in screen (sign-in unavailable).', { mode: 'not-configured' })
   }, [])
   return (
     <WelcomeLayout channelLabel={channelLabel}>
-      <ArrivalStrip route={arrival} />
       <WelcomeMessage {...signInProblem('not-configured')!} testId="welcome-not-available" />
     </WelcomeLayout>
   )
@@ -39,14 +36,14 @@ function NoSignInHere({ channelLabel }: { channelLabel: string | null }) {
 
 const FRESH_ACCOUNT_MS = 5 * 60 * 1000
 
-/** A link to one thing (a class, a friend's lesson, a course), not just a tab of the site. It opens before any question. */
+/** A link to one thing (a course, a lesson to make or get), not just a tab of the site. It opens before any question. */
 function leadsSomewhere(route: string): boolean {
-  return /^\/(join|invite|course|school|create|get)\//.test(route)
+  return /^\/(course|create|get)\//.test(route)
 }
 
 function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; channelLabel: string | null }) {
   const { user } = useUser()
-  const { form, choose, arrival } = useSignInAddress()
+  const { form, choose } = useSignInAddress()
   const [shown, setShown] = useState(false)
   const [failed, setFailed] = useState(false)
   const [entering, setEntering] = useState(false)
@@ -69,7 +66,7 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
     if (finished.current) return
     finished.current = true
     const kept = readReturnRoute()
-    const asksFirst = isNew && !getStudentState().onboardingDone && !(kept && leadsSomewhere(kept))
+    const asksFirst = isNew && !isWelcomeDone() && !(kept && leadsSomewhere(kept))
     const target = asksFirst ? '/welcome' : (kept ?? '/')
     clearReturnRoute()
     logInfo('welcome', 'welcome.finished', 'Sign-in complete.', { isNew, target, kept: Boolean(kept) })
@@ -125,7 +122,6 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
   const signingUp = form === 'sign-up'
   return (
     <WelcomeLayout channelLabel={channelLabel} lookAt={typing ? { x: 0, y: 0.8 } : null}>
-      <ArrivalStrip route={arrival} />
       {/* Sema looks at the field being typed in. */}
       <div
         className="sx-wel-form"

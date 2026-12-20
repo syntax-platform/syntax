@@ -182,7 +182,7 @@ export function SiteFrame({
   useStillPage()
 
   const hideFrame = route.area === 'lesson' || isFullscreenLesson
-  const lesson = useLessonTab(route, courseOrigin)
+  const lesson = useLessonTab(route)
 
   // Online / offline status strip with structured logging
   useEffect(() => {

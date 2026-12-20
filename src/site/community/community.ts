@@ -1,5 +1,4 @@
 import { officialCourses, type SiteCourse } from '../courses'
-import type { DemoTeacher } from '../student/demoData'
 import { getUnitCircleStarterCourse } from '../courses/installCourse'
 import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
 import type { ChoiceGroup } from '../library/choices'
@@ -61,20 +60,18 @@ export interface Maker {
   name: string
   lessons: CommunityLesson[]
   bundles: Bundle[]
-  /** The drawn picture of a maker who has one. Syntax itself wears Sema. */
-  avatar: DemoTeacher['avatar'] | null
 }
 
 /** Everyone who made something on Community, with what they made. Syntax first, then by how much they made. */
 export function readMakers(lessons: readonly CommunityLesson[]): Maker[] {
   const makers = new Map<string, Maker>()
-  const of = (name: string, avatar: Maker['avatar']) => {
-    const maker = makers.get(name) ?? { name, lessons: [], bundles: [], avatar }
+  const of = (name: string) => {
+    const maker = makers.get(name) ?? { name, lessons: [], bundles: [] }
     makers.set(name, maker)
     return maker
   }
-  for (const lesson of lessons) of(lesson.course.author, null).lessons.push(lesson)
-  for (const bundle of COMMUNITY_BUNDLES) of(bundleMaker(bundle), null).bundles.push(bundle)
+  for (const lesson of lessons) of(lesson.course.author).lessons.push(lesson)
+  for (const bundle of COMMUNITY_BUNDLES) of(bundleMaker(bundle)).bundles.push(bundle)
   const made = (maker: Maker) => maker.lessons.length + maker.bundles.length
   return [...makers.values()].sort((a, b) => made(b) - made(a) || a.name.localeCompare(b.name))
 }

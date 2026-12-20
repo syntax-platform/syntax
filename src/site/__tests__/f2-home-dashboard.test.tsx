@@ -24,7 +24,6 @@ import { HomePage } from '../home/HomePage'
 import { SiteApp } from './site-app-warm'
 import { finishLog, placedCourses, saveCourses, SiteWithCourses, threeItems, THREE_COURSES, TODAY } from './testCourses'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { turnSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -218,11 +217,9 @@ describe('F2 donut states: empty, loading, and failed', () => {
 describe('Home is the one page shape', () => {
   beforeEach(() => void saveCourses(THREE_COURSES))
 
-  it('greets, then leads with one lesson, then the school card, in that order', () => {
-    turnSchoolOn()
+  it('greets, then leads with one lesson, in that order', () => {
     render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} />)
 
-    expect(screen.getByTestId('home-school-invite')).toBeTruthy()
     const order = ['home-greeting', 'home-lead'].map(id => screen.getByTestId(id))
     for (let i = 1; i < order.length; i += 1) {
       const relation = order[i - 1]!.compareDocumentPosition(order[i]!)

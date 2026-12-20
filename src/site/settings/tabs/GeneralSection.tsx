@@ -9,9 +9,7 @@ import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
-import { schoolIsOn } from '../../core/schoolSwitch'
 import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
-import { useStudentState } from '../../student/studentStore'
 import { ChoiceMenu } from './RowControls'
 import { SemaSettings } from './SemaSettings'
 import type { SettingsPageProps } from './SettingsPage'
@@ -42,7 +40,6 @@ export function GeneralSection({
   onNavigate,
 }: SettingsPageProps) {
   const [askReset, setAskReset] = useState(false)
-  const { mode } = useStudentState()
   const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs })
 
   /** The control shows that a change was saved, so only a failure needs words. */
@@ -59,21 +56,6 @@ export function GeneralSection({
 
   return (
     <>
-      {schoolIsOn() && (
-        <Section title="How You Learn">
-          <RowList>
-            <Row
-              title={mode === 'school' ? 'With My School' : 'On My Own'}
-              meta="Change it in School, on your Profile"
-              href="#/profile/classes"
-              onPress={() => onNavigate('/profile/classes')}
-              end={openMark}
-              testId="settings-mode"
-            />
-          </RowList>
-        </Section>
-      )}
-
       <Section title="Look and Sound">
         <RowList>
           <Row

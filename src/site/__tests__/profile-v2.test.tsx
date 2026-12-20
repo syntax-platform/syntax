@@ -8,7 +8,6 @@ import { PROFILE_TABS, parseSiteRoute, profilePath, profileTabOf } from '../fram
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { registerCategory, resetModCategories } from '../ui/planet'
 import { getActivePlanetClockCount } from '../ui/planet/scheduler'
-import { turnSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { phone?: boolean; desktop?: boolean; reducedMotion?: boolean }) {
   const isPhone = Boolean(overrides?.phone)
@@ -158,15 +157,13 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
   }, 15000)
 
   it('each tab has one address, and only those addresses are Profile', () => {
-    expect(PROFILE_TABS.map(profilePath)).toEqual(['/profile', '/profile/classes', '/profile/statistics', '/profile/account'])
+    expect(PROFILE_TABS.map(profilePath)).toEqual(['/profile', '/profile/statistics', '/profile/account'])
     expect(profileTabOf('/profile')).toBe('overview')
     expect(profileTabOf('/profile/')).toBe('overview')
     expect(profileTabOf('/profile/account?x=1')).toBe('account')
     expect(profileTabOf('/profile/overview')).toBeNull()
-    // School is put away (DECISIONS N87): its address opens Overview until School is back.
-    expect(profileTabOf('/profile/classes')).toBe('overview')
-    turnSchoolOn()
-    expect(profileTabOf('/profile/classes')).toBe('classes')
+    // School was taken out (DECISIONS N1xxB): its old address is not a tab, and opens Overview (reload-and-renames).
+    expect(profileTabOf('/profile/classes')).toBeNull()
     expect(profileTabOf('/profile/settings')).toBeNull()
     expect(profileTabOf('/profiles')).toBeNull()
     expect(parseSiteRoute('/profile/statistics').pageKey).toBe('profile')

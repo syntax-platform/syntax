@@ -6,7 +6,6 @@ import { saveCourses, SiteWithCourses } from './testCourses'
 import { add, defineMod, getModSystemSnapshot, registerMod, resetPartsRegistry } from '../slots/registry'
 import { markCourseLessonFinished, readCourseProgress, resetSiteExtensionsForTest } from '../courses'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
-import { resetStudentStoreForTest } from '../student/studentStore'
 import { CommunitySection } from '../settings/tabs/CommunitySection'
 import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
 import { LibraryPage, type LibraryPageProps } from '../library/LibraryPage'
@@ -52,7 +51,6 @@ beforeEach(() => {
   window.scrollTo = vi.fn()
   resetPartsRegistry()
   resetSiteExtensionsForTest()
-  resetStudentStoreForTest()
 })
 
 afterEach(() => {

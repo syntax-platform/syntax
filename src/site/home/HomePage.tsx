@@ -1,27 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
-import { logInfo, logWarn } from '../core/log'
-import { schoolIsOn } from '../core/schoolSwitch'
-import { AddClassSheet } from '../deprecated/school/AddClassSheet'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
-import { Island } from '../ui/island'
 import { StateBlock } from '../ui/state'
-import { DEMO_SCHOOLS } from '../student/demoData'
-import { installOfficialCourseById } from '../courses/installCourse'
-import { setStudentMode } from '../student/studentStore'
-import { HomeDue } from './HomeDue'
 import { HomeLead } from './HomeLead'
 import { HomeWelcome } from './HomeWelcome'
 import { usePhone } from '../ui/useMedia'
-import { HomeInvite } from './HomeInvite'
 import { HomeBoard } from './HomeBoard'
 import { setHomeEditing, useHomeEditing } from './homeEditing'
 import { HomeMore } from './HomeMore'
 import { useHomeLayout, welcomeFills, type HomeCard } from './homeLayout'
 import { HomeProgress } from './HomeProgress'
-import { HomeStart } from './HomeStart'
-import { LessonPicker } from './LessonPicker'
 import { isCourseInProgress, siteCourseToHomeItem } from './homeData'
 import { useHome } from './useHome'
 import { useOpenLesson } from './useOpenLesson'
@@ -37,10 +26,8 @@ export interface HomePageProps {
 const stopEditing = () => setHomeEditing(false, 'home')
 
 /**
- * Home answers one question: what do I do now. The lesson to do next. With My School
- * the next lesson is your class's and what else is due stands beside it; On My Own it is the lesson you were in,
- * and School is mentioned once as the recommended way. A new account sees the same Home: a first lesson to
- * start where Next Up will be, and the ways to begin under it.
+ * Home answers one question: what do I do now. The lesson you were in, or a new account's first lesson to start,
+ * where Next Up will be.
  */
 export function HomePage({
   firstName,
@@ -50,7 +37,6 @@ export function HomePage({
 }: HomePageProps) {
   const home = useHome(signedIn)
   const openLesson = useOpenLesson(onNavigate)
-  const [sheet, setSheet] = useState<'join' | 'pick' | null>(null)
   const editing = useHomeEditing()
   const layout = useHomeLayout()
   const isPhone = usePhone()
@@ -59,7 +45,7 @@ export function HomePage({
   useEffect(() => {
     if (path !== '/') stopEditing()
   }, [path])
-  const { plan, status, school } = home
+  const { plan, status } = home
 
   const model = useMemo<HomeIslandModel>(
     () => ({
@@ -74,45 +60,24 @@ export function HomePage({
     [home.installed, signedIn, firstName, home.offline, onNavigate],
   )
 
-  const addLessons = (ids: string[]) => {
-    const missed = ids.filter(id => !installOfficialCourseById(id))
-    logInfo('home', 'home.lessons_picked', `Added ${ids.length - missed.length} lessons from Home.`, { courseIds: ids })
-    if (missed.length > 0) logWarn('home', 'home.lessons_not_added', 'Some lessons could not be added.', { courseIds: missed })
-  }
-
   const known = signedIn && firstName
   const greeting = plan.firstVisit
     ? known ? `Welcome, ${firstName}` : 'Welcome to Syntax'
     : known ? `Welcome Back, ${firstName}` : 'Welcome Back'
 
-  // A new account's Home: one lesson to start where Next Up will be, and the ways to begin under it.
-  const firstCourse = status === 'empty' && !schoolIsOn() ? home.lessonsToAdd[0] : undefined
+  // A new account's Home: one lesson to start where Next Up will be.
+  const firstCourse = status === 'empty' ? home.lessonsToAdd[0] : undefined
   const firstLesson = firstCourse ? siteCourseToHomeItem(firstCourse, false) : null
 
   // The whole Board shows once there is something to show, a new account's first lesson included.
   const board = status === 'ready' || status === 'finished' || Boolean(firstLesson)
   const quietLine =
     home.note ??
-    (firstLesson ? 'Your first lesson is ready when you are.' : plan.firstVisit && school ? school.name : 'Pick up where you left off.')
-
-  const due = school && status === 'ready' && plan.due.length > 0
-  const going = status === 'ready' || status === 'finished'
-  const invite = going && !school && schoolIsOn()
+    (firstLesson ? 'Your first lesson is ready when you are.' : 'Pick up where you left off.')
 
   const lead = () => {
     if (firstLesson) {
-      return <HomeLead lead={{ course: firstLesson, assignment: null, unavailable: false }} eyebrow="Start Here" onOpen={() => openLesson(firstLesson)} />
-    }
-    if (status === 'empty') {
-      return (
-        <HomeStart
-          mode={home.mode}
-          school={school ?? DEMO_SCHOOLS[0]!}
-          inSchool={school !== null}
-          onJoin={() => setSheet('join')}
-          onPick={() => setSheet('pick')}
-        />
-      )
+      return <HomeLead lead={{ course: firstLesson, unavailable: false }} eyebrow="Start Here" onOpen={() => openLesson(firstLesson)} />
     }
     if (!plan.lead) {
       return (
@@ -135,24 +100,7 @@ export function HomePage({
         <HomeWelcome greeting={greeting} line={quietLine} showSema={showSema} waiting={status !== 'ready'} fills={board && !isPhone && welcomeFills(layout.layout)} onEdit={board ? () => setHomeEditing(true, 'greeting') : undefined} />
       </Part>
     ),
-    progress: due ? (
-      <Island as="div" className="sx-home-side">
-        <HomeDue rows={plan.due} schoolPath={`/school/${encodeURIComponent(school.id)}`} onNavigate={onNavigate} onOpenLesson={openLesson} />
-      </Island>
-    ) : invite ? (
-      <Island className="sx-home-side" aria-label="Learn With Your School">
-        <HomeInvite
-          school={home.pausedSchool}
-          onJoin={() => {
-            if (!home.pausedSchool) return setSheet('join')
-            setStudentMode('school')
-            logInfo('home', 'home.school_resumed', 'Switched back to learning with a school from Home.')
-          }}
-        />
-      </Island>
-    ) : (
-      <HomeProgress onOpenProfile={() => onNavigate('/profile')} />
-    ),
+    progress: <HomeProgress onOpenProfile={() => onNavigate('/profile')} />,
     lead: (
       <div className="sx-home-first">
         <Part id="home.lead@1" model={model}>{lead()}</Part>
@@ -181,27 +129,6 @@ export function HomePage({
       )}
       <Slot id="home.islands@1" model={model} />
       <Slot id="home.end@1" model={{}} />
-
-      <AddClassSheet
-        open={sheet === 'join'}
-        initialSchoolId={school?.id ?? null}
-        showSema={showSema}
-        onClose={() => setSheet(null)}
-        onAdded={() => setSheet(null)}
-      />
-      <LessonPicker
-        open={sheet === 'pick'}
-        lessons={home.lessonsToAdd}
-        onClose={() => setSheet(null)}
-        onBrowseAll={() => {
-          setSheet(null)
-          onNavigate('/settings/community')
-        }}
-        onAdd={ids => {
-          setSheet(null)
-          addLessons(ids)
-        }}
-      />
     </div>
   )
 }

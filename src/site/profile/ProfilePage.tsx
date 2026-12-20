@@ -49,11 +49,10 @@ import { shownPicture } from './profilePicture'
 import { ProfileHead } from './ProfileHead'
 import { useAccount } from '../account'
 import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
-import { ProfileClasses } from './ProfileClasses'
 import { AccountWindow } from './AccountWindow'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { useAccoladeCount } from '../accolades/AccoladesButton'
-import { AccoladeGlyph } from '../student/Glyphs'
+import { AccoladeGlyph } from '../accolades/Glyphs'
 import { usePhone } from '../ui/useMedia'
 import './profile.css'
 
@@ -834,9 +833,7 @@ function ProfileAccountPage({
           }
         />
         <ProfilePanel tab={profileTab.tab} from={profileTab.from}>
-          {profileTab.tab === 'classes' ? (
-              <ProfileClasses onNavigate={onNavigate} showSema={prefs.showSema} />
-            ) : profileTab.tab === 'statistics' ? (
+          {profileTab.tab === 'statistics' ? (
               <div className="sx-pt-stack">
                 {activityIsland}
                 {chartPair}

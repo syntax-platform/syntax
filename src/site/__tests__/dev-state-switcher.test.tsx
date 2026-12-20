@@ -7,7 +7,6 @@ import { getSiteCourses } from '../courses'
 import { DevStatePanel } from '../core/dev/DevStatePanel'
 import { isDevStatesEnabled, setDevStateReloadForTest } from '../core/dev/devStates'
 import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
-import { resetStudentStoreForTest } from '../student/studentStore'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { SiteApp } from './site-app-warm'
 import { saveCourses, signInTestPerson } from './testCourses'
@@ -40,7 +39,6 @@ function resetAll() {
   localStorage.clear()
   sessionStorage.clear()
   resetDevStatesMenuForTest()
-  resetStudentStoreForTest()
   resetAccountStoreForTest()
   resetWelcomeHoldForTest()
   window.history.replaceState(null, '', '/')

@@ -24,7 +24,7 @@ export function DesktopMainNav({
   onTabClick: (path: string) => void
   reducedMotion: boolean
 }) {
-  const tabs = useMainTabs(route)
+  const tabs = useMainTabs()
   const outline = useRef<HTMLSpanElement>(null)
   const inLesson = lesson !== null && (pendingPath === null || pendingPath === lesson.path)
   const active = inLesson ? lesson.path : pendingPath ? tabOfPath(pendingPath) : route.mainTab

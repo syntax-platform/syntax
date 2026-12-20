@@ -9,7 +9,6 @@ interface ImportMetaEnv {
   /** The link a person adds in their AI to connect it to Syntax. */
   readonly VITE_SYNTAX_CONNECT_URL?: string
   /** "1" brings back School and classes, which are put away for now (DECISIONS N87). */
-  readonly VITE_SYNTAX_SCHOOL?: string
 }
 
 interface ImportMeta {

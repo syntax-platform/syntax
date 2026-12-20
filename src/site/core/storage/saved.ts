@@ -54,16 +54,20 @@ export const SAVED: readonly Saved[] = [
   // Read once at start-up, to give a browser left in the old demo account its own progress back (endOldDemo.ts).
   { key: 'syntax.demo.active.v1', group: 'device' },
   { key: 'syntax.demo.device-backup.v1', group: 'device' },
+  // Whether the welcome after signing up was seen, as `onboardingDone` (welcomeDone.ts). Its other fields are the
+  // schools and classes of before (DECISIONS N1xxB), kept and never read.
+  { key: 'syntax.v3.student.v1', group: 'device' },
+  // School is gone (DECISIONS N1xxB). Nothing reads or writes these; they stay named so an older browser's copy is
+  // never mistaken for something else.
+  { key: 'syntax.home.school-invite-hidden.v1', group: 'device' },
+  { key: 'syntax.school.last-class.v1', group: 'device' },
+  { key: 'syntax.v3.friend-after-lesson.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },
   { key: 'syntax.create.teased.v1', group: 'device' },
-  { key: 'syntax.home.school-invite-hidden.v1', group: 'device' },
   { key: 'syntax.library.visit.v1', group: 'device' },
-  { key: 'syntax.school.last-class.v1', group: 'device' },
-  { key: 'syntax.v3.student.v1', group: 'device' },
   { key: 'syntax.v3.accolades.seenCount.v1', group: 'device' },
-  { key: 'syntax.v3.friend-after-lesson.v1', group: 'device' },
   { key: 'syntax.welcome.tab.v1', group: 'device' },
   { key: 'syntax.search.preview-mode', group: 'device' },
   { key: 'syntax.settings.preview-mode', group: 'device' },

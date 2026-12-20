@@ -29,10 +29,7 @@ A raised key means "press this, it is the main thing here", so a screen has one.
 
 `mainTabs.ts` works the tabs out once. The desktop bar and the phone bar draw the same list.
 
-- On My Own: Home, Library.
-- With My School: Home, each school by its letters (SA), Library. Inside a class the tab says SA/Math.
-- The full name is always the tab's label for a screen reader and its tooltip.
-- `shortNames.ts` works the letters out from the name, so nobody types them.
+- Home and Library. (Each school had a tab of its own until School was taken out, DECISIONS N1xxB.)
 
 Installed is part of the Library. `/installed` and `/others` open `/library`.
 

@@ -12,8 +12,6 @@ import { SiteWithCourses } from './testCourses'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { getStudentState, resetStudentStoreForTest } from '../student/studentStore'
-import { turnSchoolOn, withSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -132,28 +130,6 @@ describe('Settings, General (/settings)', () => {
     expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-expression="happy"]')).toBeTruthy()
   })
 
-  it('while School is put away, has no How You Learn row, and the Classes address opens General', () => {
-    const loc = openSettings()
-    expect(screen.queryByTestId('settings-mode')).toBeNull()
-    act(() => loc.navigate('/settings/classes'))
-    expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('general')
-  })
-
-  it('shows how you learn and leads to School on Profile, where it is chosen', () => {
-    turnSchoolOn()
-    const loc = openSettings()
-    const row = screen.getByTestId('settings-mode')
-    expect(row.textContent).toContain(getStudentState().mode === 'school' ? 'With My School' : 'On My Own')
-    fireEvent.click(within(row).getByRole('link'))
-    expect(loc.history?.at(-1)).toBe('/profile/classes')
-    const modes = screen.getByTestId('learning-mode')
-    expect(within(modes).getAllByRole('radio')).toHaveLength(2)
-    expect(modes.textContent).toContain('Recommended')
-    const other = getStudentState().mode === 'school' ? 'solo' : 'school'
-    fireEvent.click(screen.getByTestId(`learning-mode-${other}`))
-    expect(getStudentState().mode).toBe(other)
-  })
-
   it('keeps Reset last, asks first, and restores the defaults on confirm', () => {
     openSettings()
     const rows = screen.getByTestId('page-settings').querySelectorAll('.sx-row')
@@ -173,60 +149,6 @@ describe('Settings, General (/settings)', () => {
     fireEvent.click(screen.getByTestId('settings-reset-dialog-confirm'))
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('true')
     expect(pressed('settings-color-mode')).toBe('Auto')
-  })
-})
-
-describe('Settings, Classes (/settings/classes)', () => {
-  withSchoolOn()
-  afterEach(() => resetStudentStoreForTest())
-
-  it('changes a class from its menu, and asks before leaving', () => {
-    resetStudentStoreForTest({
-      onboardingDone: true,
-      mode: 'school',
-      joinedSchoolIds: ['study-academy'],
-      gradesBySchool: { 'study-academy': 'Grade 10' },
-      joinedClassIds: ['ea-math-10', 'ea-science-10'],
-    })
-    openSettings('/settings/classes')
-    expect(screen.getByTestId('settings-school-study-academy')).toBeTruthy()
-
-    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
-    fireEvent.click(screen.getByTestId('settings-class-pin'))
-    expect(getStudentState().pinnedClassIds).toContain('ea-math-10')
-    expect(screen.getByTestId('settings-class-ea-math-10').textContent).toContain('Pinned')
-
-    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
-    fireEvent.click(screen.getByTestId('settings-class-edit'))
-    expect(screen.getByTestId('edit-class-sheet')).toBeTruthy()
-    fireEvent.keyDown(window, { key: 'Escape' })
-
-    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
-    fireEvent.click(screen.getByTestId('settings-class-leave'))
-    fireEvent.click(screen.getByTestId('settings-leave-dialog-cancel'))
-    expect(getStudentState().joinedClassIds).toContain('ea-math-10')
-    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
-    fireEvent.click(screen.getByTestId('settings-class-leave'))
-    fireEvent.click(screen.getByTestId('settings-leave-dialog-confirm'))
-    expect(getStudentState().joinedClassIds).not.toContain('ea-math-10')
-    expect(screen.queryByTestId('settings-class-ea-math-10')).toBeNull()
-  })
-
-  it('opens the Add a Class sheet, which joins by class code', () => {
-    resetStudentStoreForTest({
-      onboardingDone: true,
-      mode: 'school',
-      joinedSchoolIds: ['study-academy'],
-      gradesBySchool: { 'study-academy': 'Grade 10' },
-      joinedClassIds: ['ea-math-10'],
-    })
-    openSettings('/settings/classes')
-    fireEvent.click(screen.getByTestId('settings-add-class'))
-    expect(screen.getByTestId('add-class-sheet')).toBeTruthy()
-    fireEvent.change(screen.getByTestId('add-class-code-input'), { target: { value: 'WAVE-10B' } })
-    expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Science')
-    fireEvent.click(screen.getByTestId('add-class-code-join'))
-    expect(getStudentState().joinedClassIds).toContain('ea-science-10')
   })
 })
 
