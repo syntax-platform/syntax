@@ -147,7 +147,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
   })
 
   it('a few courses share one row with no tools; from seven, sections have rows and the tools come back', () => {
-    const saveCourses = (count: number) => {
+    const saveSome = (count: number) => {
       const courses = Array.from({ length: count }, (_, i) => ({
         id: `few-${i}`, kind: 'course', name: `Course ${i}`, enabled: true, installedAt: 1_700_000_000_000 - i,
         lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
@@ -156,8 +156,8 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
       localStorage.setItem('syntax.site.progress.v1', JSON.stringify({ 'few-0': { completedLessonIds: ['l1'], lastOpenedAt: 1_700_000_000_000 } }))
     }
 
-    saveCourses(2)
-    renderLibrary({ samplesOverride: false })
+    saveSome(2)
+    renderLibrary({}, '/library', false)
     expect(screen.getByTestId('library-installed-list').className).toContain('sx-library-together')
     expect(screen.getByTestId('library-group-in-progress')).toBeTruthy()
     expect(screen.getByTestId('library-group-not-started')).toBeTruthy()
@@ -167,8 +167,8 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     cleanup()
     resetSiteExtensionsForTest()
 
-    saveCourses(7)
-    renderLibrary({ samplesOverride: false })
+    saveSome(7)
+    renderLibrary({}, '/library', false)
     expect(screen.getByTestId('library-installed-list').className).not.toContain('sx-library-together')
     expect(screen.getByTestId('library-search-input')).toBeTruthy()
     expect(screen.getByTestId('library-official-only').getAttribute('aria-label')).toBe('Official Only')
