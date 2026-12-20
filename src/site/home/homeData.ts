@@ -23,8 +23,6 @@ export interface HomeCourseItem {
   lastOpenedAt: number
   installedAt: number
   inLibrary: boolean
-  needsConnection?: boolean
-  loadFailed?: boolean
   disabled?: boolean
   /** Syntax made it. */
   official?: boolean
@@ -62,7 +60,6 @@ export function siteCourseToHomeItem(
     lastOpenedAt,
     installedAt: course.addedAt,
     inLibrary,
-    needsConnection: course.needsConnection ?? false,
     disabled: !course.enabled,
     official: isOfficial(course),
   }

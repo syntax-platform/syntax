@@ -62,7 +62,7 @@ it('counts only current lessons across edits, removal, re-add and replay', () =>
       markCourseLessonFinished('test', id, ids.length)
       done.add(id)
     }
-    const courses = getSiteCourses({ samples: false }).courses
+    const courses = getSiteCourses().courses
     expect(courses).toHaveLength(Number(installed))
     expect(new Set(readAllCourseProgress().test?.completedLessonIds)).toEqual(done)
     if (!installed) continue

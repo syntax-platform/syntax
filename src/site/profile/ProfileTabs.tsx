@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { CapsuleControl } from '../ui/tabs'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
-import { schoolIsOn } from '../core/schoolSwitch'
 import './profileTabs.css'
 
-const LABEL: Record<ProfileTab, string> = { overview: 'Overview', classes: 'School', statistics: 'Statistics', account: 'Account' }
-/** The tabs on the switch. Account opens as a window over Overview; School shows only while it is on (N87). */
+const LABEL: Record<ProfileTab, string> = { overview: 'Overview', statistics: 'Statistics', account: 'Account' }
+/** The tabs on the switch. Account opens as a window over Overview. */
 function switchTabs(): ProfileTab[] {
-  return PROFILE_TABS.filter(t => t !== 'account' && (t !== 'classes' || schoolIsOn()))
+  return PROFILE_TABS.filter(t => t !== 'account')
 }
 
 /**

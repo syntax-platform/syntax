@@ -19,7 +19,6 @@ export interface LibraryItemActions {
 }
 
 function quietLine({ course, origin, madeWithAi }: YourLesson, isOffline: boolean): string {
-  if (isOffline && course.needsConnection) return 'Needs a Connection'
   if (course.disabled) return 'Turned Off'
   if (madeWithAi) return 'Made With AI'
   return course.subject ?? (origin === 'you' ? 'Made by You' : byLine(course.author))
@@ -68,7 +67,7 @@ export function LibraryItem({
         next={nextLine(lesson)}
         large={large}
         ariaLabel={formatCardAriaLabel(course, isOffline)}
-        muted={course.disabled || (isOffline && course.needsConnection)}
+        muted={course.disabled}
         justAdded={justAdded}
         progress
         official={origin === 'syntax'}

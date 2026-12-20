@@ -1,25 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
-  FIXED_PREVIEW_TODAY,
-  buildSampleActivityRecords,
   computeLearningStats,
   finishedLessonCount,
   finishedLessonRecords,
-  getSampleLibraryCourses,
   siteCoursesToStatInputs,
   type SiteCourse,
 } from '../courses'
+import { finishLog, placedCourses, TODAY } from './testCourses'
 import { buildActivityIndex, buildChartModel, buildSummaryModel } from '../ui/activity/activityModel'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 
 /**
  * J2 row 1: Profile's numbers must agree with each other and with Home and
- * the Library. Builds every Profile number from the forty samples the way
- * the page does and checks they count the same lessons.
+ * the Library. Builds every Profile number the way the
+ * page does and checks they count the same lessons.
  */
-function profileNumbers(courses: SiteCourse[], log = buildSampleActivityRecords(FIXED_PREVIEW_TODAY)) {
-  const todayKey = FIXED_PREVIEW_TODAY
+function profileNumbers(courses: SiteCourse[], log = finishLog(courses, TODAY)) {
+  const todayKey = TODAY
   const records = finishedLessonRecords({ courses, records: log, todayKey })
   const stats = computeLearningStats({ courses: siteCoursesToStatInputs(courses), activityRecords: records, todayKey })
   const hints = courses.map(c => ({ id: c.id, name: c.name, hue: c.cover.hue }))
@@ -31,18 +29,7 @@ function profileNumbers(courses: SiteCourse[], log = buildSampleActivityRecords(
 }
 
 describe('Profile numbers come from one source', () => {
-  const courses = getSampleLibraryCourses()
-
-  it('the sample activity log holds one finish per finished lesson', () => {
-    const log = buildSampleActivityRecords(FIXED_PREVIEW_TODAY)
-    const expected = courses.reduce((sum, c) => sum + finishedLessonCount(c), 0)
-    expect(log).toHaveLength(expected)
-    const keys = new Set(log.map(r => `${r.courseId}::${r.lessonId}`))
-    expect(keys.size).toBe(expected)
-    // A streak shows: finishes today and yesterday.
-    expect(log.some(r => r.localDay === FIXED_PREVIEW_TODAY)).toBe(true)
-    expect(log.some(r => r.localDay === '2026-12-06')).toBe(true)
-  })
+  const courses = placedCourses()
 
   it('Your progress, Learning summary, Lessons over time and Finishes by course agree', () => {
     const { stats, summary, chartTotal, index } = profileNumbers(courses)
@@ -84,11 +71,11 @@ describe('Profile numbers come from one source', () => {
       { courseId: 'gone-course', lessonId: 'l1', localDay: '2026-11-02' },
       { courseId: off.id, lessonId: off.progress.completedLessonIds[0]!, localDay: '2026-11-02' },
     ]
-    const records = finishedLessonRecords({ courses: [a!, off], records: log, todayKey: FIXED_PREVIEW_TODAY })
+    const records = finishedLessonRecords({ courses: [a!, off], records: log, todayKey: TODAY })
     expect(records).toHaveLength(finishedLessonCount(a!))
     // The first finish day wins.
     expect(records.find(r => r.lessonId === a!.progress.completedLessonIds[0])!.localDay).toBe('2026-11-01')
-    expect(records.every(r => r.localDay <= FIXED_PREVIEW_TODAY)).toBe(true)
+    expect(records.every(r => r.localDay <= TODAY)).toBe(true)
   })
 
   it('progress with ids that are not lessons counts only real lessons', () => {

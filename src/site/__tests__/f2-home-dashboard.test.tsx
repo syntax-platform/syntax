@@ -16,22 +16,14 @@ import { ProgressDonut } from '../components/ProgressDonut'
 import {
   computeIntegerPercentages,
   computeLearningStats,
-  buildSampleSiteCourses,
-  sampleFinishedLessonRecords,
   installSiteExtension,
   markCourseLessonFinished,
   siteCoursesToStatInputs,
 } from '../courses'
 import { HomePage } from '../home/HomePage'
-import {
-  FIXED_PREVIEW_TODAY,
-  SAMPLE_ACTIVITY_RECORDS,
-  SAMPLE_COURSES_THREE_IN_PROGRESS,
-  SAMPLE_TRY_NEXT_COURSES,
-} from '../home/homeFixtures'
 import { SiteApp } from './site-app-warm'
+import { finishLog, placedCourses, saveCourses, SiteWithCourses, threeItems, THREE_COURSES, TODAY } from './testCourses'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { turnSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -134,35 +126,35 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 
   it('groups by course when 5 or fewer courses have finishes and by subject when more than 5 do', () => {
     const threeStats = computeLearningStats({
-      courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-      activityRecords: SAMPLE_ACTIVITY_RECORDS,
-      todayKey: FIXED_PREVIEW_TODAY,
+      courses: threeItems(),
+      activityRecords: finishLog(placedCourses(THREE_COURSES), TODAY),
+      todayKey: TODAY,
     })
     expect(threeStats.donut.mode).toBe('course')
     expect(threeStats.donut.slices).toHaveLength(3)
     expect(threeStats.donut.slices.reduce((sum, s) => sum + s.percentage, 0)).toBe(100)
 
     // Enough courses that more than five of them have finishes.
-    const many = buildSampleSiteCourses(40)
-    const fortyCourses = siteCoursesToStatInputs(many)
-    const fortyStats = computeLearningStats({
-      courses: fortyCourses,
-      activityRecords: sampleFinishedLessonRecords(many, FIXED_PREVIEW_TODAY),
-      todayKey: FIXED_PREVIEW_TODAY,
+    const many = [1, 2].flatMap(copy => placedCourses().map(course => ({ ...course, id: `${course.id}-${copy}` })))
+    const manyInputs = siteCoursesToStatInputs(many)
+    const manyStats = computeLearningStats({
+      courses: manyInputs,
+      activityRecords: finishLog(many, TODAY),
+      todayKey: TODAY,
     })
-    expect(fortyStats.donut.mode).toBe('subject')
-    expect(fortyStats.donut.slices.length).toBeLessThanOrEqual(6)
-    expect(fortyStats.donut.slices.reduce((sum, s) => sum + s.percentage, 0)).toBe(100)
-    expect(fortyStats.donut.slices.reduce((sum, s) => sum + s.count, 0)).toBe(
-      fortyStats.lessonsFinished,
+    expect(manyStats.donut.mode).toBe('subject')
+    expect(manyStats.donut.slices.length).toBeLessThanOrEqual(6)
+    expect(manyStats.donut.slices.reduce((sum, s) => sum + s.percentage, 0)).toBe(100)
+    expect(manyStats.donut.slices.reduce((sum, s) => sum + s.count, 0)).toBe(
+      manyStats.lessonsFinished,
     )
   })
 
   it('renders legend counts that sum to the total and supports hover/tap highlight with centre readout', () => {
     const stats = computeLearningStats({
-      courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-      activityRecords: SAMPLE_ACTIVITY_RECORDS,
-      todayKey: FIXED_PREVIEW_TODAY,
+      courses: threeItems(),
+      activityRecords: finishLog(placedCourses(THREE_COURSES), TODAY),
+      todayKey: TODAY,
     })
     render(<ProgressDonut donut={stats.donut} />)
 
@@ -199,24 +191,8 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 
 describe('F2 donut states: empty, loading, and failed', () => {
   it('Home shows the ring of Your Progress beside the lead, on the Board (owner, 2026-12-19)', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS.map(c => ({
-            ...c,
-            completedLessons: 0,
-            hasOpenedLesson: true,
-          })),
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-        }}
-      />,
-    )
+    saveCourses(THREE_COURSES)
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} />)
 
     expect(screen.getByTestId('home-progress').textContent).toContain('Your Progress')
     expect(screen.getByTestId('home-lead')).toBeTruthy()
@@ -239,19 +215,11 @@ describe('F2 donut states: empty, loading, and failed', () => {
 })
 
 describe('Home is the one page shape', () => {
-  const fixture = {
-    firstName: 'Ada',
-    signedIn: true,
-    courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-    tryNext: SAMPLE_TRY_NEXT_COURSES,
-    todayKey: FIXED_PREVIEW_TODAY,
-  }
+  beforeEach(() => void saveCourses(THREE_COURSES))
 
-  it('greets, then leads with one lesson, then the school card, in that order', () => {
-    turnSchoolOn()
-    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} fixture={fixture} />)
+  it('greets, then leads with one lesson, in that order', () => {
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} />)
 
-    expect(screen.getByTestId('home-school-invite')).toBeTruthy()
     const order = ['home-greeting', 'home-lead'].map(id => screen.getByTestId(id))
     for (let i = 1; i < order.length; i += 1) {
       const relation = order[i - 1]!.compareDocumentPosition(order[i]!)
@@ -261,12 +229,12 @@ describe('Home is the one page shape', () => {
     expect(page.querySelectorAll('h1')).toHaveLength(1)
     expect(page.querySelector('.sx-home-board')).toBeTruthy()
     expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-lead-verb'))).toBe(true)
-    expect(page.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
+    expect(page.querySelector('[data-sema-renderer]')).toBeNull()
     expect(within(screen.getByTestId('home-lead')).getAllByTestId('home-lesson-steps')).toHaveLength(1)
   })
 
   it('leaves Sema out when Sema is off', () => {
-    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} fixture={fixture} showSema={false} />)
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} />)
     expect(screen.queryByTestId('home-sema')).toBeNull()
     expect(screen.getByTestId('home-greeting').textContent).toBe('Welcome Back, Ada')
   })
@@ -302,7 +270,7 @@ describe('F2 single data source: the ring and the numbers on Profile agree', () 
   it('shows the same total in the ring and the numbers with sample courses', () => {
     const profileLoc = memoryLocation({ path: '/profile' })
     const profileRender = render(
-      <SiteApp channelOverride="dev" routerHook={profileLoc.hook} samplesOverride={true} />,
+      <SiteWithCourses channelOverride="dev" routerHook={profileLoc.hook} />,
     )
     const profileStats = readDisplayedStats(profileRender.container)
 
@@ -355,7 +323,7 @@ describe('F2 single data source: the ring and the numbers on Profile agree', () 
 
     const profileLoc = memoryLocation({ path: '/profile' })
     const profileRender = render(
-      <SiteApp channelOverride="stable" routerHook={profileLoc.hook} samplesOverride={false} />,
+      <SiteApp channelOverride="stable" routerHook={profileLoc.hook} />,
     )
     const profileStats = readDisplayedStats(profileRender.container)
 
@@ -377,7 +345,7 @@ describe('F2 single data source: the ring and the numbers on Profile agree', () 
 describe('F3 owner fixes: calm greeting and restored course card selection effect', () => {
   it('omits Open Library and Quick Search buttons from the greeting, which is words and not a box', () => {
     const loc = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     const greeting = screen.getByTestId('home-greeting')
     expect(greeting.tagName).toBe('H1')
@@ -417,7 +385,7 @@ describe('F3 owner fixes: calm greeting and restored course card selection effec
 
     // Verify a rendered Library course card accepts keyboard focus and holds .sx-lib-cover + title
     const libLoc = memoryLocation({ path: '/library' })
-    render(<SiteApp channelOverride="dev" routerHook={libLoc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={libLoc.hook} />)
     const firstCard = screen.getAllByTestId('library-course-card')[0]!
     firstCard.focus()
     expect(document.activeElement).toBe(firstCard)
@@ -430,14 +398,8 @@ describe('F3 owner fixes: calm greeting and restored course card selection effec
 
 describe('Home keeps what the owner tuned', () => {
   it('holds no Sema on the lead and no counts beside headings', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{ signedIn: true, courses: SAMPLE_COURSES_THREE_IN_PROGRESS, tryNext: SAMPLE_TRY_NEXT_COURSES }}
-      />,
-    )
+    saveCourses(THREE_COURSES)
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('home-lead').querySelector('[data-sema-renderer]')).toBeNull()
     expect(screen.getByTestId('page-home').querySelector('.sx-count-mark')).toBeNull()
   })

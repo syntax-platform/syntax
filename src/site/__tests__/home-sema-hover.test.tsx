@@ -3,10 +3,11 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HOVER_IN_MS, HOVER_OUT_MS, HomeSema } from '../home/HomeSema'
+import { SEMA_ON } from '../semaSwitch'
 
 afterEach(() => vi.useRealTimers())
 
-describe('Home Sema hover', () => {
+describe.skipIf(!SEMA_ON)('Home Sema hover', () => {
   it('ignores a pass over Sema and follows only once the pointer rests on it', () => {
     vi.useFakeTimers()
     const { getByTestId, container } = render(<HomeSema />)

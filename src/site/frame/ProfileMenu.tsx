@@ -1,37 +1,30 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { DoorOpen, LogOut, Settings, User } from 'lucide-react'
+import { LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import { Sema } from '../sema/Sema'
-import { useSemaLook } from '../sema/semaLook'
-import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
-import { useProfileSema } from '../sema/pixel/useProfileSema'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
-import { useShownPicture } from '../profile/profilePicture'
 import { logInfo } from '../core/log'
 
 /**
- * The profile menu (plan/design/profile-menu.md). Signed in or in the demo, the round profile button opens it instead
+ * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
  * of going to Profile; a modifier-click still opens #/profile. Signed out, the button stays a plain link to Profile
  * (DesktopBar keeps that path). It is the shared menu (ui/menu) with a header that says who you are: your picture, your
- * name, your account and one line about your progress. Sema greets you once when it opens and does not react to the rows.
+ * name, your account and one line about your progress.
  */
 export interface ProfileMenuModel {
   /** Finished lessons, counted from the account's own data as Profile counts them. */
   stats?: { lessons: number } | null
-  /** Sign out, or leave the demo when in the demo (the app's existing paths). */
+  /** Sign out (the app's existing path). */
   onSignOut?: () => void
 }
 
 export interface ProfileMenuProps extends ProfileMenuModel {
   account: SiteAccount | null
-  isDemo: boolean
   /** The current path: a route change closes the menu. */
   path: string
   onNavigate: (path: string) => void
-  reducedMotion: boolean
   ariaLabel: string
-  /** What the round button shows (the picture, the Sema or the initial). */
-  renderButtonContent: (buttonCue: SemaCue, buttonBlink: number) => ReactNode
+  /** Your picture: the photo or your initial. The round button shows it, and the header larger. */
+  picture: ReactNode
 }
 
 type FocusOnOpen = 'first' | 'last' | 'panel'
@@ -41,22 +34,18 @@ const ICON = { size: 18, strokeWidth: 1.9, 'aria-hidden': true } as const
 
 export function ProfileMenu({
   account,
-  isDemo,
   path,
   onNavigate,
-  reducedMotion,
   ariaLabel,
   stats,
   onSignOut,
-  renderButtonContent,
+  picture,
 }: ProfileMenuProps) {
   const [open, setOpen] = useState(false)
   const [focusOnOpen, setFocusOnOpen] = useState<FocusOnOpen>('panel')
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLAnchorElement>(null)
   const menuId = useId()
-  const sema = useProfileSema(useSemaLook().expression)
-  const { react } = sema
 
   const close = useCallback(
     (reason: CloseReason, returnFocus: boolean) => {
@@ -67,7 +56,6 @@ export function ProfileMenu({
           })
         return false
       })
-      react('close')
       if (!returnFocus) return
       requestAnimationFrame(() => {
         const active = document.activeElement
@@ -77,16 +65,14 @@ export function ProfileMenu({
         }
       })
     },
-    [react],
+    [],
   )
 
   const openMenu = (focus: FocusOnOpen) => {
     setFocusOnOpen(focus)
     setOpen(true)
-    react('open')
     logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', {
       focus,
-      demo: isDemo,
     })
   }
 
@@ -115,10 +101,8 @@ export function ProfileMenu({
     else onNavigate(to)
   }
 
-  const name = account?.displayName?.trim() || (isDemo ? 'Demo Account' : 'Your Account')
-  const subline = isDemo ? 'Demo Account' : (account?.email ?? null)
-  const picture = useShownPicture(account)
-  const headerCue = sema.snapshot.cues.header
+  const name = account?.displayName?.trim() || 'Your Account'
+  const subline = account?.email ?? null
 
   return (
     <div ref={wrapRef} className="sx-profile-menu" data-testid="profile-menu" data-open={open || undefined}>
@@ -130,7 +114,6 @@ export function ProfileMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        data-demo={isDemo || undefined}
         data-open={open || undefined}
         data-testid="profile-button"
         onClick={event => {
@@ -142,7 +125,7 @@ export function ProfileMenu({
         }}
         onKeyDown={onButtonKeyDown}
       >
-        {renderButtonContent(sema.snapshot.cues.button, sema.snapshot.blinks.button)}
+        {picture}
       </a>
 
       <MenuPanel
@@ -157,23 +140,8 @@ export function ProfileMenu({
         className="sx-profile-panel"
       >
         <div className="sx-profile-menu-head" data-testid="profile-panel-head">
-          <span className="sx-profile-menu-head-sema" aria-hidden="true" data-testid="profile-header-sema">
-            {picture.kind === 'photo' ? (
-              <img src={picture.url} alt="" />
-            ) : (
-              <Sema
-                variant="full"
-                size={56}
-                expression={headerCue.expression}
-                state={headerCue.state}
-                lookAt={lookAtForGaze(headerCue.gaze)}
-                blinkKey={sema.snapshot.blinks.header}
-                followCursor={false}
-                interactive={false}
-                decorative={true}
-                animationPaused={reducedMotion}
-              />
-            )}
+          <span className="sx-profile-menu-head-picture" aria-hidden="true" data-testid="profile-header-picture">
+            {picture}
           </span>
           <span className="sx-profile-menu-head-who">
             <span className="sx-profile-menu-head-name" data-testid="profile-panel-name">
@@ -205,11 +173,11 @@ export function ProfileMenu({
             <MenuSeparator />
             <div className="sx-site-menu-group">
               <MenuItem
-                icon={isDemo ? <DoorOpen {...ICON} /> : <LogOut {...ICON} />}
+                icon={<LogOut {...ICON} />}
                 testId="profile-menu-sign-out"
                 onSelect={() => choose('leave')}
               >
-                {isDemo ? 'Leave the Demo' : 'Sign Out'}
+                Sign Out
               </MenuItem>
             </div>
           </>

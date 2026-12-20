@@ -15,7 +15,7 @@ The owner asked for loading that is "massively, truly, hugely" better and "super
 
 | Part | Where | Does |
 |---|---|---|
-| The start-up screen | `index.html` | Its own small stylesheet and markup inside `#root`, chosen by `data-boot-route` from the address before the first paint. It turns on `data-arriving="start"`. It has no tab bar: the real one slides up instead. |
+| The start-up screen | `index.html` | Its own small stylesheet and markup inside `#root`, chosen by `data-boot-route` from the address before the first paint. Signed out (no kept account, no demo, no sample Home) it is `sign-in`, the sign-in screen's shape (`plan/design/sign-in.md`). It turns on `data-arriving="start"`. It has no tab bar: the real one slides up instead. |
 | `arrive()`, `settle()` | `src/site/core/arrival.ts` | `data-arriving` on the page lets the parts drawn now rise in (rules in `loading.css`); 900ms later it is taken off, so nothing drawn later animates. `lazyPage` calls `arrive()` when someone was looking at an outline. |
 | `LoadingBlock` | `src/site/ui/loading/` | One block with its own sweep, paused off screen. |
 | `PageSkeleton` | `src/site/ui/loading/` | A whole page's shape (`library`, `profile`, `page`), one sweep across all of it. |

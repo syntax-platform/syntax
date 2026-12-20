@@ -4,7 +4,6 @@ import {
   BookOpen,
   Bug,
   Compass,
-  DoorOpen,
   HouseCog,
   Layers,
   LogOut,
@@ -26,7 +25,8 @@ import { IconButton } from '../ui/action'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { AI_CHOICES } from '../create/ai'
 import { openCreate } from '../create/createSheetState'
-import { Sema } from '../sema/Sema'
+import { SEMA_ON } from '../semaSwitch'
+import { InitialPicture } from '../profile/InitialPicture'
 import { setHomeEditing } from '../home/homeEditing'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 
@@ -49,8 +49,8 @@ export interface SiteMenuModel {
   showLogs?: boolean
   /** Dev and local: a "States" row opens the States panel. */
   showStates?: boolean
-  /** Sign Out, or Leave the Demo: the last row on a phone, where this menu is also the profile menu. */
-  leave?: { demo: boolean; onSelect: () => void } | null
+  /** Sign Out: the last row on a phone, where this menu is also the profile menu. */
+  onSignOut?: () => void
 }
 
 export interface SiteMenuProps extends SiteMenuModel {
@@ -61,7 +61,7 @@ export interface SiteMenuProps extends SiteMenuModel {
   placement?: 'desk' | 'phone'
   /**
    * On a phone the menu opens from your picture, and is your profile menu too: the button shows `face`
-   * (your picture or Sema) instead of three lines. `active` rings it while you are on Profile.
+   * (your picture) instead of three lines. `active` rings it while you are on Profile.
    */
   face?: { content: ReactNode; label: string; active: boolean }
 }
@@ -149,7 +149,7 @@ export function SiteMenu({
   person,
   showLogs = false,
   showStates = false,
-  leave = null,
+  onSignOut,
   onNavigate,
   path,
   channelLabel,
@@ -299,15 +299,7 @@ export function SiteMenu({
                 {person.avatarUrl ? (
                   <img src={person.avatarUrl} alt="" />
                 ) : (
-                  <Sema
-                    variant="face"
-                    size={44}
-                    edge="smooth"
-                    interactive={false}
-                    followCursor={false}
-                    decorative
-                    animationPaused
-                  />
+                  <InitialPicture name={person.name} />
                 )}
               </span>
               <span className="sx-menu-item-label">
@@ -383,22 +375,22 @@ export function SiteMenu({
             <MenuModeSwitchRow colorMode={colorMode} onColorMode={onColorMode} labelledBy={`${menuId}-mode`} />
           </div>
           <MenuSwitch icon={Volume2} label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
-          <MenuSwitch icon={Smile} label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
+          {SEMA_ON && <MenuSwitch icon={Smile} label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />}
         </div>
 
-        {placement === 'phone' && leave && (
+        {placement === 'phone' && onSignOut && (
           <>
             <MenuSeparator />
             <div className="sx-site-menu-group">
               <MenuItem
-                icon={leave.demo ? <DoorOpen {...ICON} /> : <LogOut {...ICON} />}
+                icon={<LogOut {...ICON} />}
                 testId="site-menu-leave"
                 onSelect={() => {
                   close(false)
-                  leave.onSelect()
+                  onSignOut()
                 }}
               >
-                {leave.demo ? 'Leave the Demo' : 'Sign Out'}
+                Sign Out
               </MenuItem>
             </div>
           </>

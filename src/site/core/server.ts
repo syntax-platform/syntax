@@ -6,10 +6,11 @@ import { getSessionToken, sessionGeneration } from './auth/sessionToken'
 
 const TIMEOUT_MS = 10_000
 
-/** The course server's address for this build, or null when this build has none. */
+/** The course server's address for this build, or null when this build has none. `/` is this site's own (Dev). */
 export function serverUrl(): string | null {
   const raw = (import.meta.env.VITE_SYNTAX_SERVER_URL as string | undefined)?.trim()
-  return raw ? raw.replace(/\/+$/, '') : null
+  if (!raw) return null
+  return (raw.startsWith('/') ? `${window.location.origin}${raw}` : raw).replace(/\/+$/, '')
 }
 
 /** Why a call gave nothing: no server in this build, nobody signed in, no network, or the server said no. */

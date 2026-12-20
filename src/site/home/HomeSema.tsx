@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { usePageVisible } from '../frame/pageVisibility'
-import { Sema, type SemaLookPoint } from '../sema/Sema'
+import { Sema, type SemaLookPoint } from '../semaSwitch'
 
 export interface HomeSemaProps {
   /** Home shows a choice or a message in the middle of the page instead of the lead. */

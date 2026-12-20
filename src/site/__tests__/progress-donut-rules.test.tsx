@@ -2,18 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ProgressDonut } from '../components/ProgressDonut'
 import { computeLearningStats } from '../courses/stats'
-import {
-  FIXED_PREVIEW_TODAY,
-  SAMPLE_ACTIVITY_RECORDS,
-  SAMPLE_COURSES_THREE_IN_PROGRESS,
-} from '../home/homeFixtures'
+import { finishLog, placedCourses, threeItems, THREE_COURSES, TODAY } from './testCourses'
 
 // The ring's rules, from the owner on 2026-12-13 (plan/design/profile.md section 6): the percent
 // lives in the middle and the lessons in the list, and a selection holds until it is cleared.
 const stats = computeLearningStats({
-  courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-  activityRecords: SAMPLE_ACTIVITY_RECORDS,
-  todayKey: FIXED_PREVIEW_TODAY,
+  courses: threeItems(),
+  activityRecords: finishLog(placedCourses(THREE_COURSES), TODAY),
+  todayKey: TODAY,
 })
 const [first, second] = stats.donut.slices
 const hinted = () =>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { realCourses, readCourseText } from '../courses/realCourses'
-import { getSampleCourses } from '../courses/samples'
+import { officialCourses } from '../courses'
 
 describe("Syntax's own course files", () => {
   it('all pass the checker, each with four full lessons', () => {
@@ -22,8 +22,8 @@ describe("Syntax's own course files", () => {
     }
   })
 
-  it('give the sample course of the same id its name, colour and pages', () => {
-    const circuits = getSampleCourses().find(course => course.id === 'sample-boolean-circuits')!
+  it('give the course of the same id its name, colour and pages', () => {
+    const circuits = officialCourses().find(course => course.id === 'sample-boolean-circuits')!
     expect(circuits.name).toBe('Circuits That Decide')
     expect(circuits.lessons).toHaveLength(4)
     expect(circuits.lessons.every(lesson => (lesson.pages?.length ?? 0) >= 7)).toBe(true)

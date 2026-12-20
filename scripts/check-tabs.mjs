@@ -2,10 +2,11 @@
 // Opens Syntax in Chrome on a desk and a phone, uses the tabs the way people do, and looks at the raised pill, the
 // bar's outline and the lesson tab on every frame. It takes well under a minute.
 //
-//   VITE_SYNTAX_SAMPLES=1 npx vite --port 5210
+//   npm run dev -- --port 5210
 //   BASE_URL=http://127.0.0.1:5210 node scripts/check-tabs.mjs
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
+import { openFilled } from './fill.mjs'
 
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:5189'
 const COURSE = '/course/sample-modular-clocks'
@@ -101,12 +102,7 @@ async function scenario(name, bar, device, path, act, { slowFonts = false, reduc
   const errors = []
   page.on('pageerror', error => errors.push(`error: ${error.message}`))
   if (slowFonts) await page.route(/\.woff2/, async route => (await new Promise(done => setTimeout(done, 700)), route.continue()))
-  await page.addInitScript(newest => {
-    localStorage.setItem('syntax.whats-new.seen.v1', newest)
-    if (sessionStorage.getItem('tabs.done')) return
-    sessionStorage.setItem('tabs.done', '1')
-    sessionStorage.setItem('syntax.dev.pending-state.v1', JSON.stringify({ kind: 'preset', id: 'home-with-lessons' }))
-  }, NEWEST)
+  await page.addInitScript(newest => localStorage.setItem('syntax.whats-new.seen.v1', newest), NEWEST)
   const found = []
   const expect = (ok, words) => ok || found.push(words)
   const last = () => page.evaluate(() => window.__frames.at(-1))
@@ -123,8 +119,8 @@ async function scenario(name, bar, device, path, act, { slowFonts = false, reduc
     lessons: () => page.locator(`${bar} .sx-tab-slot > *`).count(),
   }
   try {
-    // The sample state sends the first visit Home, so the address asked for is a second step.
-    await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' })
+    // Home first, so the address asked for is a second step.
+    await openFilled(page, BASE_URL)
     await page.waitForSelector(`${device.isMobile ? PHONE_BAR : DESK_BAR} [data-tab]`, { state: 'visible', timeout: 15000 })
     await page.waitForTimeout(500)
     if (path !== '/') await go.to(path)

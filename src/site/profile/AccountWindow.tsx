@@ -19,13 +19,11 @@ export function AccountWindow({
   picture,
   details,
   status,
-  isDemo,
   canManage,
   syncing,
   onManage,
   onSync,
   onSignOut,
-  onLeaveDemo,
   children,
 }: {
   open: boolean
@@ -35,13 +33,11 @@ export function AccountWindow({
   /** Sign-in details: the email or username the account signs in with. */
   details: string
   status: ReactNode
-  isDemo: boolean
   canManage: boolean
   syncing: boolean
   onManage: () => void
   onSync: () => void
   onSignOut: () => void
-  onLeaveDemo: () => void
   children?: ReactNode
 }) {
   const [closing, setClosing] = useState(false)
@@ -54,14 +50,13 @@ export function AccountWindow({
     if (timer.current !== null) window.clearTimeout(timer.current)
   }, [])
 
-  const leave = (kind: 'sign-out' | 'leave-demo') => {
+  const leave = () => {
     if (closing) return
     setClosing(true)
-    logInfo('account', 'account.circle_close', 'Closing the account with the circle.', { kind })
+    logInfo('account', 'account.circle_close', 'Closing the account with the circle.')
     timer.current = window.setTimeout(() => {
       timer.current = null
-      if (kind === 'sign-out') onSignOut()
-      else onLeaveDemo()
+      onSignOut()
     }, import.meta.env.MODE === 'test' ? 0 : SIGN_OUT_CIRCLE_MS)
   }
 
@@ -90,17 +85,10 @@ export function AccountWindow({
               </Key>
             </>
           )}
-          {isDemo ? (
-            <Key size="small" width="full" data-testid="profile-leave-demo" onClick={() => leave('leave-demo')}>
-              <LogOut strokeWidth={2} aria-hidden="true" />
-              Leave the Demo
-            </Key>
-          ) : (
-            <Key size="small" width="full" data-testid="profile-sign-out" onClick={() => leave('sign-out')}>
-              <LogOut strokeWidth={2} aria-hidden="true" />
-              Sign Out
-            </Key>
-          )}
+          <Key size="small" width="full" data-testid="profile-sign-out" onClick={leave}>
+            <LogOut strokeWidth={2} aria-hidden="true" />
+            Sign Out
+          </Key>
         </div>
         {children}
       </div>

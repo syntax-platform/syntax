@@ -17,9 +17,8 @@ import {
 } from '../profile/orbitPlanetArt'
 import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
-import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
+import { signInTestPerson } from './testCourses'
 import { SiteApp } from './site-app-warm'
-import { switchDevState } from './dev-states-util'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
 
@@ -175,50 +174,25 @@ describe('the identity piece and its main button', () => {
     sessionStorage.clear()
     window.scrollTo = vi.fn()
     resetAccountStoreForTest()
-    resetAccountStateForTest()
-    setAccountChannel('dev')
   })
   afterEach(() => {
     cleanup()
-    if (isDemoActive()) leaveDemo('test')
     resetAccountStoreForTest()
-    resetAccountStateForTest()
     vi.restoreAllMocks()
   })
 
-  it('signed out on a build without accounts: full-screen sign-in has no Open the Demo, Sign Up or Sign In, and Dev States enters demo', async () => {
-    const loc = memoryLocation({ path: '/profile' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
-    expect(screen.queryByTestId('welcome-demo')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Sign Up/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
-    await switchDevState('home-with-lessons')
-    expect(isDemoActive()).toBe(true)
-  })
-
-  it('in the demo: Demo Account under the name, and Leave the Demo on the Account tab, which works', async () => {
-    act(() => {
-      startDemo('test')
-    })
+  it('signed in: the name and where this is kept, with the buttons on the Account tab', async () => {
+    signInTestPerson()
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     // Overview: the name, then where this is kept. No buttons and no numbers under it.
     const name = await screen.findByTestId('profile-display-name')
     const status = screen.getByTestId('profile-status')
-    expect(status.textContent).toContain('Demo Account')
     expect(name.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(screen.getByTestId('profile-identity')).queryByRole('button')).toBeNull()
-    expect(screen.queryByTestId('profile-leave-demo')).toBeNull()
+    expect(screen.queryByTestId('profile-sign-out')).toBeNull()
 
     fireEvent.click(screen.getByTestId('profile-open-account'))
-    const leave = screen.getByTestId('profile-leave-demo')
-    expect(screen.getByTestId('profile-account-actions').contains(leave)).toBe(true)
-    expect(screen.getByTestId('account-window-status').textContent).toContain('Demo Account')
-    act(() => {
-      fireEvent.click(leave)
-    })
-    // The account closes once the line has run round the picture.
-    await waitFor(() => expect(isDemoActive()).toBe(false))
+    expect(screen.getByTestId('profile-account-actions').contains(screen.getByTestId('profile-sign-out'))).toBe(true)
   })
 })

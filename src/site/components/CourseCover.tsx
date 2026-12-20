@@ -34,8 +34,6 @@ export interface CourseCoverCourse {
   hue: CourseCoverHue
   art: CourseArtKind
   disabled?: boolean
-  needsConnection?: boolean
-  loadFailed?: boolean
 }
 
 export interface CourseCoverProps {
@@ -68,7 +66,7 @@ export function CourseCover({
   animateFromPercent = null,
 }: CourseCoverProps) {
   const state = getCoverState(course)
-  const mutedArt = Boolean(course.disabled || (isOffline && course.needsConnection))
+  const mutedArt = Boolean(course.disabled)
   const dark = useShownTheme() === 'dark'
 
   const shouldShowProgress =
@@ -121,7 +119,7 @@ export function CourseCover({
     >
       {/* The same pixel picture the Library's keys show, one still frame: a cover is small and often one of many. */}
       <PixelSceneCanvas
-        scene={sceneForLesson(course.id, course.loadFailed ? 'letter' : course.art)}
+        scene={sceneForLesson(course.id, course.art)}
         hue={course.hue}
         dark={dark}
         still
