@@ -401,7 +401,7 @@ export function parseSiteRoute(
   if (allowDevRoutes && cleanPath === '/dev/ai-window') {
     return {
       cleanPath,
-      area: 'lesson',
+      area: 'main',
       pageKey: 'dev-ai-window',
       screenTitle: 'AI Window',
       mainTab: null,

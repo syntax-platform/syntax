@@ -833,7 +833,7 @@ function SiteAppInner({
     )
   }
 
-  if (isDevBuild && route.pageKey === 'dev-ai-window') {
+  if (isDevBuild && (route.cleanPath === '/dev/ai-window' || route.pageKey === 'dev-ai-window')) {
     return (
       <AiWindowDevPage
         initialTheme={colorMode === 'dark' ? 'dark' : 'light'}
