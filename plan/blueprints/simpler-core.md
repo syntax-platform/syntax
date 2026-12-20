@@ -60,6 +60,7 @@ The cause, found by reading the code and proved by a test that failed before the
 
 - `AuthActions.signOut(): Promise<boolean>`. Clerk signs out first; only then the token, the signed-out note and the account go, and `auth.sign_out` is logged. Not loaded, or a failure: still signed in, `auth.sign_out_failed` logged, false returned.
 - Profile says "Signed out. Your progress stays on this device." only when it worked, and otherwise "Could not sign you out. Check your connection, then try again." The menus' Sign Out says the same on failure. States' Sign In and Create Account stop when signing out fails.
+- Clerk can answer a moment before its hooks stop holding the person. `isSigningOut(userId)` marks the person from pressing Sign Out until Clerk lets go (or a fresh page signs someone in), and the sign-in screen does not enter for them meanwhile.
 - Tests: the sign-out is held open with Clerk still holding the person, and the site must stay as it is, with no new sign-in from the welcome, until Clerk is done; and a failing sign-out keeps the person on Profile with the message.
 
 ## 6. Dead code found along the way

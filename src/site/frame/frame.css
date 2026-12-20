@@ -1559,3 +1559,25 @@ button.sx-site-menu-switch-row .sx-switch::before {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Scrolled down (useCompactBar.ts), a page's name in the phone's bar grows smaller. The bar keeps its height: its
+   buttons stay full size and clear of where it fades into the page. What sits under it (Settings' tabs) rises into
+   its spare room instead. Only transform moves; nothing in the page shifts.
+   ========================================================================== */
+.sx-phone-top-bar > .sx-phone-top-title {
+  transform-origin: left center;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms var(--sx-ease-out);
+}
+
+html[data-bar-compact] .sx-phone-top-bar > .sx-phone-top-title {
+  transform: scale(0.88);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-phone-top-bar > .sx-phone-top-title {
+    transition: opacity 160ms var(--sx-ease-out);
+  }
+}

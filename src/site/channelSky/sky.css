@@ -52,6 +52,8 @@ html[data-channel] .sx-phone-header-shell::after { display: none !important; }
 
 @media (max-width: 639px) {
   html[data-channel] .sx-boot::before { height: 56px; }
+  /* The phone's bar holds 44 pixel buttons in 56, so its foot softens in less, leaving them a little room above it. */
+  html[data-channel] .sx-phone-header-shell::before { --melt: 4px; }
 }
 
 /* To be read, quietly, as T3 Code's controls sit on its art: words straight on the sky are white, and every control
@@ -85,16 +87,20 @@ html[data-channel] .sx-phone-settings-btn[data-open] { color: var(--sky); }
 /* A lesson's pages still to come, which are drawn in the page's faint grey. */
 html[data-channel] .sx-lesson-bar .sx-key-pieces { --sx-tint-3: rgb(255 255 255 / 24%); }
 html[data-channel] .sx-boot .sx-boot-btn { background: rgb(2 4 12 / 38%); box-shadow: inset 0 0 0 1px var(--sky-line); }
-html[data-channel] .sx-boot .sx-boot-nav { background: rgb(2 4 12 / 38%); border-color: var(--sky-line); }
+html[data-channel] .sx-boot .sx-boot-nav { background: rgb(2 4 12 / 38%); border-color: transparent; }
+/* The tab group is glass with no line round it (the owner liked it so); its border stays, unseen, so nothing moves. */
+html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar) .sx-capsule { border-color: transparent; }
+html[data-channel] .sx-desk-bar .sx-main-capsule-outline { --sx-border: transparent; }
 
-/* The mark's second word: the rainbow's drift, in shades of the channel's one colour, sharp. */
+/* The mark's second word: the rainbow exactly (seven stops, 240% wide, 5.5s there and back, tokens.css), with six
+   distinct shades of the channel's colour in place of its six hues, from deep to bright and never white. */
 html[data-channel='beta'] {
-  --sky-word: linear-gradient(90deg, #9a6bff, #c4a2ff 20%, #f1e8ff 38%, #b089ff 58%, #8452f5 80%, #9a6bff);
+  --sky-word: linear-gradient(90deg, #8b5cf6 0%, #b57bff 18%, #e08cff 36%, #ff7fc8 54%, #c77dff 72%, #7c6cff 88%, #8b5cf6 100%);
   --sky-line: rgb(196 170 255 / 30%);
   --sky-line-strong: rgb(214 196 255 / 50%);
 }
 html[data-channel='dev'] {
-  --sky-word: linear-gradient(90deg, #1fd8bb, #6ff6df 20%, #dffff9 38%, #3ce8cb 58%, #10b99e 80%, #1fd8bb);
+  --sky-word: linear-gradient(90deg, #14b8a6 0%, #1fe0b8 18%, #5cf2d0 36%, #22d3ee 54%, #38a8ff 72%, #12c4c4 88%, #14b8a6 100%);
   --sky-line: rgb(110 235 225 / 28%);
   --sky-line-strong: rgb(150 245 238 / 48%);
 }

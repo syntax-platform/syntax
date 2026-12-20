@@ -79,6 +79,18 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
 
 const AuthActionsContext = createContext<AuthActions>(DEFAULT_AUTH_ACTIONS)
 
+/**
+ * The person signing out, from pressing Sign Out until Clerk's hooks no longer hold them. Clerk can say it is done a
+ * moment before then; the sign-in screen must not take that last glimpse of them for someone signing in, which would
+ * load the page again and sign them back in (DECISIONS N1xxE).
+ */
+let signingOutUserId: string | null = null
+export const isSigningOut = (userId: string | undefined): boolean => userId !== undefined && userId === signingOutUserId
+/** A page is loaded fresh between tests in a browser, never in one test file. */
+export function resetSigningOutForTest(): void {
+  signingOutUserId = null
+}
+
 // `npm run dev` signs in as the dev account (scripts/dev-server.mjs). A build has no such setting, so the build folds
 // this to null and drops devAccount.tsx; scripts/check-build.mjs proves it.
 const DevAccount = import.meta.env.VITE_SYNTAX_DEV_ACCOUNT === '1' ? lazy(() => import('./devAccount')) : null
@@ -306,6 +318,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     }
 
     if (user) {
+      // Someone signed in on a page that is not mid sign-out (a new page, or after Clerk let go): nobody is signing out.
+      if (!explicitSignOutRef.current) signingOutUserId = null
       explicitSignOutRef.current = false
       const email = user.primaryEmailAddress?.emailAddress
       const rawHandle =
@@ -333,6 +347,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
 
     signedInUserIdRef.current = null
     hydratedUserIdRef.current = null
+    // Clerk has let go of the person who signed out, so signing in again counts from here.
+    signingOutUserId = null
     lastPushedFingerprintRef.current = ''
     setCloudSyncState({ status: 'local-only', lastSyncedAt: null, lastError: null })
 
@@ -497,11 +513,13 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       signOut: async () => {
         const failed = (reason: string) => {
           explicitSignOutRef.current = false
+          signingOutUserId = null
           logWarn('auth', 'auth.sign_out_failed', 'Could not sign out, so you are still signed in. Check your connection, then try again.', { reason })
           return false
         }
         if (!clerk.loaded) return failed('sign-in has not loaded')
         explicitSignOutRef.current = true
+        signingOutUserId = user?.id ?? clerk.user?.id ?? null
         window.clearTimeout(signOutTimerRef.current)
         window.clearTimeout(syncTimerRef.current)
         try {
