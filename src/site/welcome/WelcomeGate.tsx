@@ -66,7 +66,7 @@ const FRESH_ACCOUNT_MS = 5 * 60 * 1000
 
 /** A link to one thing (a course, a lesson to make or get), not just a tab of the site. It opens before any question. */
 function leadsSomewhere(route: string): boolean {
-  return /^\/(course|create|get)\//.test(route)
+  return /^\/(course|create|get)(\/|\?|$)/.test(route)
 }
 
 function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; channelLabel: string | null }) {

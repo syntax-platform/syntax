@@ -18,7 +18,8 @@ The server, the chat card and Create were built side by side and first met on 20
 
 ## Agreed
 
-Nothing yet. One line each: what holds, where it is in the code, and who agreed.
+- **Publish and Create deep links (mismatch 5):** `#/create?publish=<courseId>` opens CreateSpace on that course with the Publish dialog open, and `#/create?course=<courseId>` opens CreateSpace on that course (`src/site/create/CreateApp.tsx`, `CreateSpace.tsx`, `createClient.ts`, `WelcomeGate.tsx`). Agreed by CREATE, CARD, and SERVER.
+- **One shared page words editor and preview (mismatch 6):** `src/site/create/PageWordsEditor.tsx` (owned by CREATE) edits `lessonName`, `title`, `prompt`, `body`, `choices`, `pairs`, `items`, `sliders`, and `why` (with `compact` mode for the chat card), and `src/site/create/pagePreview.tsx` holds `KIND_NAMES`, `kindName`, `previewLine`, and `PageMiniPreview`. Agreed by CREATE and CARD.
 
 ## Done together
 
