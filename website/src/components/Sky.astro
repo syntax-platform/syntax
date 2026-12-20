@@ -1,6 +1,10 @@
 ---
 // The space picture behind the blue: a ringed planet, two dotted orbits, sparkles and a paper plane on its trail.
 // Syntax's own line drawings, from the landing page of December 2026 (branch feat/landing-redesign, SkyArt.tsx).
+// The plane flies its dotted path once and lands; the dots show behind it and fade, so the trail never comes back.
+// The planets turn: the marks on their surface slide round under a light that stays put.
+import { stops } from '../lib/flight'
+
 interface Props {
   /** The small sky of the closing call has no plane. */
   plane?: boolean
@@ -8,8 +12,29 @@ interface Props {
 const { plane = false } = Astro.props
 const id = plane ? 'top' : 'end'
 const SPARK = 'M0 -18C2 -5 5 -2 18 0C5 2 2 5 0 18C-2 5 -5 2 -18 0C-5 -2 -2 -5 0 -18Z'
----
 
+const PATH = 'M6 206C96 214 176 196 236 160C284 131 300 84 268 74C236 64 214 112 252 140C300 176 368 160 424 130C452 115 462 100 476 84'
+/** When the flight starts and how long it takes, in seconds. */
+const START = 0.5
+const FLIGHT = 2.8
+/** Fast away, slowing to land: the share of the flight's time at which the plane is a share `at` of the way. */
+const timeAt = (at: number) => 1 - Math.pow(1 - at, 1 / 1.8)
+const course = stops(PATH, 90)
+const landing = course.at(-1)!
+const place = (s: { x: number; y: number; heading: number }) =>
+  `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) rotate(${s.heading.toFixed(1)}deg)`
+const flightCss = `@keyframes plane-fly {${course
+  .map(s => `${(timeAt(s.at) * 100).toFixed(2)}% { transform: ${place(s)}; }`)
+  .join(' ')}}`
+const dots = stops(PATH, 64).slice(0, -2).map(s => ({ ...s, delay: (START + timeAt(s.at) * FLIGHT).toFixed(2) }))
+/** The surface marks of one turn; the same marks follow a turn later, so the slide never jumps. */
+const MARKS = [
+  { x: -22, y: -6, r: 5.5 },
+  { x: 4, y: 14, r: 3.5 },
+  { x: 18, y: -16, r: 2.6 },
+  { x: -6, y: -24, r: 2 },
+]
+---
 <div class:list={['sky', { 'sky-end': !plane }]} data-live aria-hidden="true">
   <svg class="orbits" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 13">
     <ellipse cx="720" cy="430" rx="860" ry="250" transform="rotate(-9 720 430)"></ellipse>
@@ -31,6 +56,11 @@ const SPARK = 'M0 -18C2 -5 5 -2 18 0C5 2 2 5 0 18C-2 5 -5 2 -18 0C-5 -2 -2 -5 0 
           <rect x="-40" y="-40" width="80" height="80" fill={`url(#hatch-${id}${i})`}></rect>
           <circle cx="-9" cy="-11" r="35" fill="var(--blue)"></circle>
         </g>
+        <g clip-path={`url(#ball-${id}${i})`} stroke-width="2.4">
+          <g class="surface">
+            {[0, 80].map(dx => MARKS.map(m => <circle cx={m.x + dx} cy={m.y} r={m.r}></circle>))}
+          </g>
+        </g>
         <circle r="34"></circle>
         <path d="M-22 -18Q-15 -27 -4 -30"></path>
         {i === 0 && <path d="M-70 0A70 15 0 0 0 70 0"></path>}
@@ -41,14 +71,21 @@ const SPARK = 'M0 -18C2 -5 5 -2 18 0C5 2 2 5 0 18C-2 5 -5 2 -18 0C-5 -2 -2 -5 0 
 
   {plane && (
     <svg class="plane" viewBox="0 0 560 220" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-      <path class="trail" d="M6 206C96 214 176 196 236 160C284 131 300 84 268 74C236 64 214 112 252 140C300 176 368 160 424 130" stroke-width="3" stroke-dasharray="1 12"></path>
-      <g class="plane-body">
-        <g transform="translate(472 86) rotate(-14)" stroke-width="3.2">
-          <path d="M-58 -4L66 -44L-6 46L-17 15L-40 28L-33 2Z" fill="var(--blue)"></path>
-          <path d="M-40 28L-33 2L66 -44L-21 9Z" fill={`url(#hatch-${id}0)`}></path>
-          <path d="M-17 15L-21 9L66 -44"></path>
+      <path class="trail-still" d={PATH} stroke-width="3" stroke-dasharray="1 12"></path>
+      <g class="trail" fill="currentColor" stroke="none">
+        {dots.map(d => <circle cx={d.x.toFixed(1)} cy={d.y.toFixed(1)} r="1.7" style={`animation-delay: ${d.delay}s`}></circle>)}
+      </g>
+      <g class="flyer" transform={`translate(${landing.x.toFixed(1)} ${landing.y.toFixed(1)}) rotate(${landing.heading.toFixed(1)})`}>
+        <g class="bob">
+          <!-- Drawn with its nose pointing right, so the heading turns it. -->
+          <g transform="rotate(33.7) translate(-4 0)" stroke-width="3.2">
+            <path d="M-58 -4L66 -44L-6 46L-17 15L-40 28L-33 2Z" fill="var(--blue)"></path>
+            <path d="M-40 28L-33 2L66 -44L-21 9Z" fill={`url(#hatch-${id}0)`}></path>
+            <path d="M-17 15L-21 9L66 -44"></path>
+          </g>
         </g>
       </g>
+      <style is:inline set:html={flightCss}></style>
     </svg>
   )}
 
@@ -118,38 +155,55 @@ const SPARK = 'M0 -18C2 -5 5 -2 18 0C5 2 2 5 0 18C-2 5 -5 2 -18 0C-5 -2 -2 -5 0 
   .sky-end .spark-4 { top: 82%; }
   }
 
+  /* Nothing moves with reduced motion: the plane has landed and its trail stands still and faint. */
+  .trail circle {
+    opacity: 0;
+  }
+  .trail-still {
+    opacity: 0.5;
+  }
+
   /* The sky moves only while it is on screen (pageMotion.ts). */
   @media (prefers-reduced-motion: no-preference) {
-    .plane-body {
-      animation: plane-in 1.5s cubic-bezier(0.22, 0.9, 0.3, 1) 0.3s both;
+    .trail-still {
+      display: none;
     }
-    .trail {
-      animation: fade-in 0.9s ease 1s both;
+    .flyer {
+      animation: plane-fly 2.8s linear 0.5s both;
     }
-    .planet {
-      animation: drift 8s ease-in-out infinite;
+    /* Each dot shows as the plane passes it and fades behind it, once. */
+    .trail circle {
+      animation: dot 1.3s ease-out both;
     }
-    .planet-b {
-      animation-delay: -3s;
+    .bob {
+      animation: bob 4.5s ease-in-out 3.3s infinite;
+    }
+    .surface {
+      animation: turn 16s linear infinite;
+    }
+    .planet-b .surface {
+      animation-duration: 11s;
+      animation-direction: reverse;
     }
     .spark {
       animation: twinkle 3.4s ease-in-out infinite;
     }
     .spark-2, .spark-5 { animation-delay: -1.2s; }
     .spark-3 { animation-delay: -2.3s; }
-    .sky:not([data-live='on']) :is(.planet, .spark) {
+    .sky:not([data-live='on']) :is(.surface, .spark, .bob) {
       animation-play-state: paused;
     }
   }
-  @keyframes plane-in {
-    from { opacity: 0; transform: translate(-300px, 110px) rotate(18deg) scale(0.4); }
-    18% { opacity: 1; }
+  @keyframes dot {
+    0% { opacity: 0; }
+    8% { opacity: 1; }
+    100% { opacity: 0; }
   }
-  @keyframes fade-in {
-    from { opacity: 0; }
+  @keyframes bob {
+    50% { transform: translateY(-5px); }
   }
-  @keyframes drift {
-    50% { transform: translateY(-8px) rotate(-3deg); }
+  @keyframes turn {
+    to { transform: translateX(-80px); }
   }
   @keyframes twinkle {
     50% { opacity: 0.5; transform: scale(0.78) rotate(22deg); }
