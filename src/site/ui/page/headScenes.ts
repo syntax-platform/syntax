@@ -2,10 +2,10 @@ import { buildPixelPalette, mixRgb, type PixelPalette, type RGB, type SyntaxHue 
 import { bayer, clamp, PixelStage, type V3 } from '../../pixelCards/stage'
 
 /*
- * TRIAL (trial/page-heads): the pixel worlds behind a page's name and the pixel icon on its tile, drawn with the course
+ * The pixel worlds behind a page's name and the pixel icon on its tile (plan/design/page-heads.md), drawn with the course
  * pictures' own stage: the studio wall and floor, one key light from the upper left, chunky extruded bodies with a lit
- * top and a shaded side, glossy spheres, a dithered glow, a cast shadow and the selective outline. Two versions of each
- * so they can be compared. Never kept as is.
+ * top and a shaded side, glossy spheres, a dithered glow, a cast shadow and the selective outline. Each page has two or three, one
+ * shown each visit, and each has a full composition for a big screen and a compact one for every other.
  */
 
 export type HeadScene = 'library' | 'settings' | 'news'
@@ -86,23 +86,6 @@ function extrude(
       })
       s.plot3D(x, y, z, color, level, mat)
     }
-  }
-}
-
-/** A rectangle turned about its centre, for a leaning book or a lifted lid. */
-function turned(cx: number, cy: number, w: number, h: number, angle: number) {
-  const c = Math.cos(angle)
-  const sn = Math.sin(angle)
-  const r = Math.hypot(w, h) / 2 + 1
-  return {
-    inside: (x: number, y: number) => {
-      const dx = x - cx
-      const dy = y - cy
-      const lx = dx * c + dy * sn
-      const ly = -dx * sn + dy * c
-      return Math.abs(lx) <= w / 2 && Math.abs(ly) <= h / 2
-    },
-    box: [cx - r, cy - r, cx + r, cy + r] as [number, number, number, number],
   }
 }
 
@@ -239,101 +222,6 @@ function drawBook(
   }
 }
 
-/**
- * A big hardback standing with its cover to us: the back board, the block of pages showing on the top and the right,
- * the front board with a rounded hinge, gold corners, a gold framed emblem and a ribbon hanging out of the pages.
- */
-function drawHardback(
-  s: PixelStage,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  ramp: readonly RGB[],
-  pages: readonly RGB[],
-  gold: readonly RGB[],
-  ribbon: readonly RGB[],
-  z: number,
-  depth: number,
-  emblem: (cx: number, cy: number, z: number) => void,
-  deep = false,
-): void {
-  const r0 = ramp.slice(deep ? 0 : 1, deep ? 5 : 6)
-  const rounded = (px: number, py: number, ox: number, oy: number, ww: number, hh: number, r: number) => {
-    const lx = px - ox
-    const ly = py - oy
-    if (lx < 0 || ly < 0 || lx >= ww || ly >= hh) return false
-    const cx = lx < r ? r : lx > ww - 1 - r ? ww - 1 - r : lx
-    const cy = ly < r ? r : ly > hh - 1 - r ? hh - 1 - r : ly
-    return Math.hypot(lx - cx, ly - cy) <= r + 0.35
-  }
-  for (let d = depth; d >= 1; d--) {
-    const ox = x + d
-    const oy = y - Math.round(d * 0.75)
-    const back = d === depth
-    for (let py = oy - 1; py < oy + h + 1; py++) {
-      for (let px = ox - 1; px < ox + w + 1; px++) {
-        if (back) {
-          if (!rounded(px, py, ox, oy, w, h, 2)) continue
-          s.plot3D(px, py, z - d, r0[0]!, 1, 1)
-          continue
-        }
-        // The pages stand a pixel inside the boards.
-        if (!rounded(px, py, ox, oy + 1, w - 1, h - 2, 0)) continue
-        const onTop = py === oy + 1
-        const c = onTop ? (d % 2 ? pages[4]! : pages[3]!) : (py - oy) % 2 ? pages[3]! : pages[2]!
-        s.plot3D(px, py, z - d, c, onTop ? 6 : 4, 1)
-      }
-    }
-  }
-  // The front board.
-  for (let py = y; py < y + h; py++) {
-    for (let px = x; px < x + w; px++) {
-      if (!rounded(px, py, x, y, w, h, 2)) continue
-      const hinge = px - x
-      let nx = ((px - (x + w / 2)) / w) * 0.3
-      let ny = ((py - (y + h / 2)) / h) * 0.3
-      if (hinge < 4) nx = -0.8 + hinge * 0.32
-      if (py === y) ny -= 0.6
-      if (px === x + w - 1) nx += 0.5
-      if (py === y + h - 1) ny += 0.5
-      let { color, level } = s.shadeRamp(px, py, n3(nx, ny, 0.9), r0, { dither: 0.25, glossy: hinge === 1 && py < y + h * 0.35 })
-      if (hinge === 4) [color, level] = [r0[0]!, 1]
-      // Gold corners on the open edge.
-      const cx0 = x + w - 1 - px
-      if ((py - y) + cx0 < 6 || (y + h - 1 - py) + cx0 < 6) {
-        const t = s.shadeRamp(px, py, n3(0.2, -0.5, 0.85), gold, { glossy: true })
-        ;[color, level] = [t.color, t.level]
-      }
-      s.plot3D(px, py, z, color, level, 1)
-    }
-  }
-  // A frame of gold around the emblem.
-  const ex = x + 4 + Math.round((w - 4) / 2)
-  const ey = y + Math.round(h * 0.42)
-  const fr = Math.round(Math.min(w - 10, h) * 0.32)
-  for (let py = ey - fr - 1; py <= ey + fr + 1; py++) {
-    for (let px = ex - fr - 1; px <= ex + fr + 1; px++) {
-      const edge = Math.max(Math.abs(px - ex), Math.abs(py - ey))
-      if (edge === fr + 1) s.plot3D(px, py, z + 1, py <= ey - fr || px <= ex - fr ? gold[3]! : gold[1]!, 5, 3)
-      else if (edge === fr) s.plot3D(px, py, z + 1, py <= ey - fr + 1 || px <= ex - fr + 1 ? gold[1]! : gold[3]!, 4, 3)
-    }
-  }
-  emblem(ex, ey, z + 4)
-  // Two lines of the title under it.
-  for (const [ly, lw] of [[ey + fr + 4, fr * 2], [ey + fr + 6, Math.round(fr * 1.3)]] as const) {
-    for (let px = ex - Math.round(lw / 2); px < ex + Math.round(lw / 2); px++) s.plot3D(px, ly, z + 1, gold[3]!, 5, 3)
-  }
-  // The ribbon hanging out of the foot of the pages.
-  for (let py = y + h - 2; py < y + h + 5; py++) {
-    for (let px = x + w - 9; px < x + w - 6; px++) {
-      if (py === y + h + 4 && px === x + w - 8) continue
-      const t = s.shadeRamp(px, py, n3(px === x + w - 9 ? -0.5 : 0.2, 0, 0.85), ribbon, {})
-      s.plot3D(px, py, z + 2, t.color, t.level, 1)
-    }
-  }
-}
-
 /** Stars drawn by hand, pixel by pixel: a formula gives lumpy stars at these sizes. */
 const STARS: Record<number, readonly string[]> = {
   5: ['..X..', '.XXX.', 'XXXXX', '.XXX.', 'X...X'],
@@ -373,31 +261,6 @@ function spriteStar(s: PixelStage, cx: number, cy: number, size: 5 | 7 | 9 | 11,
   }
 }
 
-/** A floating course tile: a chunky rounded square in its hue with a small gold mark on its face. */
-function courseTile(s: PixelStage, x: number, y: number, size: number, hue: SyntaxHue, dark: boolean, z: number, mark: number) {
-  const p = P(hue, dark)
-  const sz = Math.round(size)
-  const e = Math.max(1, Math.round(size / 5))
-  s.drawBevelBox3D(x, y, sz, sz, e, -e, z, p.ramp, { radius: Math.max(1, Math.round(size / 4)), rimColor: WHITE })
-  const cx = x + sz / 2 - 0.5
-  const cy = y + sz / 2 - 0.5
-  if (mark % 3 === 0) s.drawSphere3D(cx, cy, z + 6, Math.max(1.2, size * 0.2), p.gold, { glossy: true })
-  else if (mark % 3 === 1) s.drawTubeLine(cx - size * 0.22, cy + size * 0.12, cx + size * 0.22, cy - size * 0.12, Math.max(0.7, size * 0.08), p.ivory, z + 4, { glossy: true })
-  else s.drawRing3D(cx, cy, z + 4, size * 0.12, size * 0.26, 1, 0, p.gold)
-}
-
-/** Motes of light across the whole band, fewer where the words sit. */
-function motes(s: PixelStage, seed: number, colour: RGB, quietLeft: boolean) {
-  const count = Math.round(s.w / 18)
-  for (let i = 0; i < count; i++) {
-    const x = hash(seed + i) * s.w
-    const y = 4 + hash(seed + i * 7) * (s.h - 22)
-    if (quietLeft && x < s.w * 0.4 && y > s.h * 0.4) continue
-    if (hash(seed + i * 3) > 0.72) s.drawSparkle(x, y, 2, WHITE, colour)
-    else s.drawGlow(x, y, 2.6, colour, 0.7)
-  }
-}
-
 export interface HeadFrame {
   /** Where the focal object stands, as a share of the width. */
   focus: number
@@ -405,6 +268,8 @@ export interface HeadFrame {
   quietLeft: boolean
   /** Art pixels from the left that the page's tile stands over at the foot of the band: nothing stands there. */
   clear: number
+  /** The short strip for laptops, tablets and phones: each scene has its own, closer composition for it. */
+  compact: boolean
 }
 
 function base(s: PixelStage, hue: SyntaxHue, dark: boolean): { pal: PixelPalette; floor: number } {
@@ -660,8 +525,11 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   pool(s, cx, s.h * 0.4, 92, 40, pal.wallLit, 0.8)
   const at = surface(s, cx, dark)
   const foot = at(0.5)
-  if (cx - 68 > f.clear) plant(s, cx - 54, at(0.3), dark, 8)
-  const stack: [number, number, number, SyntaxHue][] = [[-32, 58, 11, 'blue'], [-28, 50, 10, 'rose']]
+  // The compact strip is the close view: the books under the lamp and the mug, with no plant behind.
+  if (!f.compact && cx - 68 > f.clear) plant(s, cx - 54, at(0.3), dark, 8)
+  const stack: [number, number, number, SyntaxHue][] = f.compact
+    ? [[-27, 50, 9, 'blue'], [-23, 43, 9, 'rose']]
+    : [[-32, 58, 11, 'blue'], [-28, 50, 10, 'rose']]
   let y = foot
   woodShadow(s, cx + 1, foot, 38, 3)
   stack.forEach(([dx, w, h, hue], i) => {
@@ -670,8 +538,9 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
     drawBook(s, cx + dx, y, w, h, ramp, pal.ivory, pal.gold, 14 + i, { lying: true, depth: 6, deep: true })
     for (let t = 0; t < 18; t++) if (t % 5 !== 4) s.plot3D(cx + dx + Math.round(w / 2) - 9 + t, y + Math.floor(h / 2), 15 + i, pal.gold[3]!, 5, 3)
   })
-  deskLamp(s, cx + 43, at(0.42), Math.min(39, at(0.42) - 5), dark, dark, [cx + 4, y + 2])
-  if (cx - 46 > f.clear) mug(s, cx - 46, at(0.82), pal.ivory, 60)
+  deskLamp(s, cx + (f.compact ? 36 : 43), at(0.42), Math.min(f.compact ? 34 : 39, at(0.42) - 5), dark, dark, [cx + 4, y + 2])
+  const mx = cx - (f.compact ? 40 : 46)
+  if (mx > f.clear) mug(s, mx, at(0.82), pal.ivory, 60)
   s.applySelOut(pal)
 }
 
@@ -679,7 +548,7 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
 function libraryShelf(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal } = base(s, 'violet', dark)
   bookcase(s, pal, Math.round(s.h * 0.62), dark)
-  const wide = s.w - f.clear > 190
+  const wide = !f.compact && s.w - f.clear > 190
   const books: { w: number; h: number; hue: SyntaxHue; label?: boolean }[] = [
     ...(wide ? ([{ w: 9, h: 30, hue: 'emerald' }, { w: 11, h: 36, hue: 'plum', label: true }] as const) : []),
     { w: 8, h: 29, hue: 'rose' },
@@ -700,7 +569,7 @@ function libraryShelf(s: PixelStage, dark: boolean, f: HeadFrame) {
   woodShadow(s, x + total / 2 + 6, foot, total / 2 + 12, 3)
   for (const b of books) {
     const gold = b.hue === 'amber'
-    const h = Math.min(b.h, foot - 7)
+    const h = Math.min(f.compact ? Math.round(b.h * 0.86) : b.h, foot - 7)
     if (gold) s.drawGlow(x + b.w / 2, foot - h + 4, 22, dark ? [255, 200, 90] : [255, 236, 170], 0.6)
     const ramp = gold ? [pal.gold[0]!, ...pal.gold, pal.gold[4]!] : P(b.hue, dark).ramp
     drawBook(s, x, foot - h, b.w, h, ramp, pal.ivory, gold ? pal.ivory : pal.gold, gold ? 22 : 12, { label: b.label, deep: !gold })
@@ -738,7 +607,7 @@ function libraryShelf(s: PixelStage, dark: boolean, f: HeadFrame) {
 /* ---------- Settings ---------- */
 
 /** A workshop wall: a board of pegs with quiet tools hanging on it, in the wall's own colours, behind everything. */
-function pegboard(s: PixelStage, pal: PixelPalette, floor: number, dark: boolean, cx: number, keep: number) {
+function pegboard(s: PixelStage, pal: PixelPalette, floor: number, dark: boolean, cx: number, keep: number, tools = 24) {
   const hole = mixRgb(pal.wallDeep, [0, 0, 0], dark ? 0.3 : 0.12)
   const tool = mixRgb(pal.wallDeep, [0, 0, 0], dark ? 0.2 : 0.08)
   const edge = mixRgb(pal.wallMid, WHITE, dark ? 0.1 : 0.16)
@@ -756,7 +625,7 @@ function pegboard(s: PixelStage, pal: PixelPalette, floor: number, dark: boolean
     (x, y) => x >= -13 && x <= 13 && y >= 6 && y <= 15 - (x + 13) * 0.2 - (x % 2 === 0 ? 1 : 0) && !(x < -7 && x > -11 && y > 8 && y < 12),
   ]
   // Hung in one even row, the same distance out on each side of what stands in the middle.
-  for (let n = 0; n < 24; n++) {
+  for (let n = 0; n < tools; n++) {
     const side = n % 2 ? 1 : -1
     const tx = Math.round(cx + side * (keep + 18 + Math.floor(n / 2) * 34))
     if (tx < 16 || tx > s.w - 16) continue
@@ -777,7 +646,7 @@ function settingsBoard(s: PixelStage, dark: boolean, f: HeadFrame) {
   const back = Math.round(s.h * 0.62)
   // The box and its bulb are one group, so the group is what sits in the middle.
   const cx = Math.round(clamp(s.w * f.focus, f.clear + 62, s.w - 62))
-  pegboard(s, pal, back, dark, cx, 60)
+  pegboard(s, pal, back, dark, cx, 60, f.compact ? 4 : 24)
   pool(s, cx, s.h * 0.4, 92, 40, pal.wallLit, 0.9)
   const at = surface(s, cx, dark)
   const rest = at(0.52)
@@ -873,7 +742,7 @@ function settingsCogs(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal } = base(s, 'blue', dark)
   const back = Math.round(s.h * 0.62)
   const cx = Math.round(clamp(s.w * f.focus, f.clear + 62, s.w - 62))
-  pegboard(s, pal, back, dark, cx, 64)
+  pegboard(s, pal, back, dark, cx, 64, f.compact ? 4 : 24)
   pool(s, cx, s.h * 0.36, 96, 42, pal.wallLit, 0.95)
   const TAU = Math.PI * 2
   const T = 5
@@ -933,7 +802,7 @@ function settingsCogs(s: PixelStage, dark: boolean, f: HeadFrame) {
     const here = (a / TAU) * n1 + p1
     return -((a + Math.PI) / TAU) * n + 0.5 - (here - Math.round(here))
   }
-  cog(c3[0], c3[1], R3, 8, meet(a3, 8), P('rose', dark).ramp.slice(0, 6), 6)
+  if (!f.compact) cog(c3[0], c3[1], R3, 8, meet(a3, 8), P('rose', dark).ramp.slice(0, 6), 6)
   cog(c2[0], c2[1], R2, 10, meet(a2, 10), pal.gold, 6)
   cog(c1[0], c1[1], R1, n1, p1, pal.ivory, 6)
   // The bench stands in front of them.
@@ -953,11 +822,11 @@ function settingsCogs(s: PixelStage, dark: boolean, f: HeadFrame) {
     }
   }
   s.drawTubeLine(ox, foot - 15, ox + 13, foot - 25, 1, pal.gold, 40, { glossy: true })
-  // A spanner lying on the bench on the other side.
+  // A spanner lying on the bench on the other side, where the strip is tall enough to show it.
   const sx = cx - 46
   const sf = at(0.7)
-  woodShadow(s, sx + 14, sf + 1, 19, 1.8)
-  for (let y = -4; y <= 4; y++) {
+  if (!f.compact) woodShadow(s, sx + 14, sf + 1, 19, 1.8)
+  for (let y = -4; y <= 4 && !f.compact; y++) {
     for (let x = -4; x <= 34; x++) {
       const bar = x > 2 && x < 28 && Math.abs(y) <= 1
       const open = Math.hypot(x - 29, y * 1.5) < 5.4 && !(x > 29 && Math.abs(y) < 1.4)
@@ -1062,6 +931,7 @@ function newsGift(s: PixelStage, dark: boolean, f: HeadFrame) {
     { rx: 130, ry: tall, at: [14, 34, 146, 166], size: 7 },
     { rx: 172, ry: tall, at: [5, 24, 156, 175], size: 5 },
   ]
+  if (f.compact) arcs.splice(2)
   const hues: (SyntaxHue | 'gold')[] = ['gold', 'rose', 'gold', 'violet', 'sky', 'gold']
   let n = 0
   for (const { rx, ry, at, size } of arcs) {
@@ -1076,7 +946,7 @@ function newsGift(s: PixelStage, dark: boolean, f: HeadFrame) {
     }
   }
   const bits: SyntaxHue[] = ['rose', 'amber', 'sky', 'violet', 'emerald']
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < (f.compact ? 14 : 26); i++) {
     const left = i % 2 === 0
     const far = 0.3 + 0.7 * ((i >> 1) / 13)
     const r = ((left ? 180 - (10 + hash(i + 500) * 56) : 10 + hash(i + 500) * 56) / 180) * Math.PI
@@ -1113,7 +983,7 @@ function newsStar(s: PixelStage, dark: boolean, f: HeadFrame) {
   s.drawGlow(starX, starY, 40, dark ? [255, 220, 130] : [255, 250, 225], 0.85)
 
   // Its tail: three ribbons streaming back and up to the right, thinning out and breaking up.
-  const tail = Math.min(96, s.w - starX - 4)
+  const tail = Math.min(f.compact ? 64 : 96, s.w - starX - 4)
   const hot: RGB[] = [pal.gold[4]!, WHITE, P('coral', dark).ramp[4]!]
   for (let i = 6; i < tail; i++) {
     const u = i / tail
@@ -1126,7 +996,7 @@ function newsStar(s: PixelStage, dark: boolean, f: HeadFrame) {
       }
     }
   }
-  const R = Math.min(19, starY - 4)
+  const R = Math.min(f.compact ? 15 : 19, starY - 4)
   extrude(s, starTest(starX, starY, R, R * 0.5, -0.16), [starX - R, starY - R, starX + R, starY + R], 3, pal.gold, 16, { rim: WHITE, glossy: true })
 
   hill(far, farC, mixRgb(farC, WHITE, 0.16))
@@ -1193,11 +1063,13 @@ function newsRing(s: PixelStage, dark: boolean, f: HeadFrame) {
   s.drawCastShadow(cx + 4, by + 2, 22, 4, pal, 0.85)
   s.drawGlow(cx, cy, 42, dark ? [255, 220, 130] : [255, 250, 225], 0.8)
   const ring = P('violet', dark)
-  s.drawRing3D(cx, cy + 1, 15, 27, 34, 0.3, -0.16, ring.ramp.slice(0, 5))
-  extrude(s, starTest(cx, cy, 23, 10, 0.1), [cx - 23, cy - 23, cx + 23, cy + 23], 5, pal.gold, 16, { rim: WHITE, glossy: true })
+  // The compact strip has a smaller star, its ring drawn in to it.
+  const R = f.compact ? 19 : 23
+  s.drawRing3D(cx, cy + 1, 15, R + 4, R + 11, 0.3, -0.16, ring.ramp.slice(0, 5))
+  extrude(s, starTest(cx, cy, R, R * 0.44, 0.1), [cx - R, cy - R, cx + R, cy + R], 5, pal.gold, 16, { rim: WHITE, glossy: true })
   // Two small planets riding the ring.
-  s.drawSphere3D(cx - 30, cy + 6, 24, 3, P('sky', dark).ramp, { glossy: true })
-  s.drawSphere3D(cx + 29, cy - 5, 6, 2.4, P('rose', dark).ramp, { glossy: true })
+  s.drawSphere3D(cx - R - 7, cy + 6, 24, 3, P('sky', dark).ramp, { glossy: true })
+  s.drawSphere3D(cx + R + 6, cy - 5, 6, 2.4, P('rose', dark).ramp, { glossy: true })
   const count = Math.round(s.w / 30)
   for (let i = 0; i < count; i++) {
     const px = 6 + ((i + 0.25 + hash(200 + i) * 0.5) / count) * (s.w - 12)
@@ -1213,16 +1085,24 @@ function newsRing(s: PixelStage, dark: boolean, f: HeadFrame) {
   s.applySelOut(pal)
 }
 
-const SCENES: Record<HeadScene, Record<HeadVersion, (s: PixelStage, dark: boolean, f: HeadFrame) => void>> = {
-  library: { a: libraryOpenBook, b: libraryShelf, c: libraryOpenBook },
-  settings: { a: settingsBoard, b: settingsCogs, c: settingsBoard },
+type Scene = (s: PixelStage, dark: boolean, f: HeadFrame) => void
+const SCENES: Record<HeadScene, Partial<Record<HeadVersion, Scene>> & { a: Scene }> = {
+  library: { a: libraryOpenBook, b: libraryShelf },
+  settings: { a: settingsBoard, b: settingsCogs },
   news: { a: newsGift, b: newsStar, c: newsRing },
+}
+
+/** The pictures each page has, shown in turn, one each visit. */
+export const HEAD_VERSIONS: Record<HeadScene, readonly HeadVersion[]> = {
+  library: ['a', 'b'],
+  settings: ['a', 'b'],
+  news: ['a', 'b', 'c'],
 }
 
 export function renderHeadScene(s: PixelStage, scene: HeadScene, dark: boolean, version: HeadVersion, frame: HeadFrame): void {
   s.clear()
   s.oy = 0
-  SCENES[scene][version](s, dark, frame)
+  ;(SCENES[scene][version] ?? SCENES[scene].a)(s, dark, frame)
 }
 
 /* ---------- Icons: 28 art pixels square, a small cover of their own ---------- */
@@ -1254,12 +1134,6 @@ function iconOpenBook(s: PixelStage, dark: boolean, room: boolean) {
   drawBook(s, 18, 7, 6, 16, P('teal', dark).ramp, pal.ivory, pal.gold, 8, { depth: 3, lean: 0.3, deep: dark })
   s.drawSparkle(24, 3, 1, WHITE, pal.gold[3])
   s.applySelOut(pal)
-}
-
-function courseTileIcon(s: PixelStage, x: number, y: number, size: number, hue: SyntaxHue, dark: boolean) {
-  const p = P(hue, dark)
-  s.drawBevelBox3D(x, y, size, size, 1, -1, 20, p.ramp, { radius: 2, rimColor: WHITE })
-  s.drawSphere3D(x + size / 2 - 0.5, y + size / 2 - 0.5, 24, 1.3, p.gold, { glossy: true })
 }
 
 function iconCog(s: PixelStage, dark: boolean, room: boolean) {
@@ -1314,9 +1188,10 @@ function iconStar(s: PixelStage, dark: boolean, room: boolean) {
   s.applySelOut(pal)
 }
 
-const ICONS: Record<HeadScene, Record<HeadVersion, (s: PixelStage, dark: boolean, room: boolean) => void>> = {
-  library: { a: iconBooks, b: iconOpenBook, c: iconBooks },
-  settings: { a: iconCog, b: iconPanel, c: iconCog },
+type Icon = (s: PixelStage, dark: boolean, room: boolean) => void
+const ICONS: Record<HeadScene, Partial<Record<HeadVersion, Icon>> & { a: Icon }> = {
+  library: { a: iconBooks, b: iconOpenBook },
+  settings: { a: iconCog, b: iconPanel },
   news: { a: iconGift, b: iconStar, c: iconStar },
 }
 
@@ -1324,7 +1199,7 @@ const ICONS: Record<HeadScene, Record<HeadVersion, (s: PixelStage, dark: boolean
 export function renderHeadIcon(s: PixelStage, scene: HeadScene, dark: boolean, version: HeadVersion, room: boolean): void {
   s.clear()
   s.oy = 0
-  ICONS[scene][version](s, dark, room)
+  ;(ICONS[scene][version] ?? ICONS[scene].a)(s, dark, room)
 }
 
 /** The scene's deep ground and the lighter wall, for the plate around the picture. */

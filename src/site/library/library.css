@@ -1,11 +1,7 @@
 /* The Library. The page's shape, its covers and its side column are the shared ones (ui/page). */
 
-/* The title's row: Library on the left; at its right end the tools on one soft plate, then Browse All. The row is a
-   little taller than it looks, so the pointer finds it (the tools rest out of sight on a desk until it does). */
-.sx-library .sx-page-head {
-  margin-block: -10px;
-  padding-block: 10px;
-}
+/* The title's row: Library on the left; at its right end the tools on one soft plate, then Browse All. The head with
+   its picture is what the pointer finds (the tools rest out of sight on a desk until it does). */
 
 .sx-library .sx-page-main {
   gap: var(--sx-space-6);
@@ -148,8 +144,8 @@
 /* On a desk the tools rest out of sight, and Browse All alone marks the corner. They come in when the pointer reaches
    the title's row, when the keyboard reaches them, while one of their menus is open, and while a search or a filter
    is at work. They leave a moment after the pointer does, so passing by does not make them flicker. Touch screens
-   always show them. */
-@media (hover: hover) and (pointer: fine) {
+   always show them, and so does a narrow window, where they have a line of their own. */
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
   .sx-library-tools {
     opacity: 0;
     transform: translateX(8px);
@@ -406,10 +402,16 @@
     gap: var(--sx-space-4);
   }
 
-  /* A phone: Library and Browse All on the first line, the tools across the whole second line. */
-  .sx-library .sx-page-head {
-    flex-wrap: wrap;
-    row-gap: var(--sx-space-3);
+  /* A phone: the picture, then Library and Browse All on one line, then the tools across the whole line under them. */
+  .sx-library .sx-page-head[data-scene] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'art art' 'words browse' 'tools tools';
+  }
+
+  .sx-library .sx-browse-all {
+    grid-area: browse;
+    align-self: end;
+    margin-bottom: 4px;
   }
 
   .sx-library .sx-page-actions {
@@ -417,8 +419,7 @@
   }
 
   .sx-library-tools {
-    order: 1;
-    flex: 1 1 100%;
+    grid-area: tools;
   }
 
   .sx-library-search {
@@ -446,4 +447,16 @@
   .sx-browse-all-go {
     display: none;
   }
+}
+
+/* Empty Library: the three small cards sit in the middle of a 144x100 art
+   slot, which left an empty band under the head. Trim the slot's blank top
+   and bottom so "No Courses Yet" and Browse All sit where the eye lands
+   (owner 2026-12-20, plan/design/page-heads.md). */
+.sx-library-empty {
+  padding-top: var(--sx-space-4);
+}
+
+.sx-library-empty .sx-state-art {
+  margin-block: -28px -32px;
 }

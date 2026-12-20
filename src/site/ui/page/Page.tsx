@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode, type CSSProperties } from 'react'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { PixelStage } from '../../pixelCards/stage'
-import { headColours, headPx, ICON_SIZE, renderHeadIcon, renderHeadScene, type HeadScene, type HeadVersion } from './headScenes'
+import { HEAD_VERSIONS, headColours, headPx, ICON_SIZE, renderHeadIcon, renderHeadScene, type HeadScene, type HeadVersion } from './headScenes'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { CourseCoverHue } from '../../library/libraryModel'
 import './page.css'
-import './headLooks.css'
 
 /*
  * The one shape every screen of the website has (plan/blueprints/page-layout.md): a title, a wide main
@@ -22,6 +21,7 @@ export interface PageProps {
   actions?: ReactNode
   /** The page's own icon, on a raised tile at the start of its title. */
   icon?: LucideIcon
+  /** The pixel picture across the top of the page (PageTitle). */
   scene?: HeadScene
   /** The title plate's colour, one of the course covers' (Profile's banner is one too). */
   hue?: CourseCoverHue
@@ -81,75 +81,71 @@ export interface PageTitleProps {
   icon?: LucideIcon
   hue?: CourseCoverHue
   className?: string
-  /** TRIAL: the pixel world behind the name. */
+  /** The pixel picture across the top. Without one the name stands on its plain plate. */
   scene?: HeadScene
+  /** The tile and the name in the middle under the picture, instead of the tile standing over its left foot. */
+  centred?: boolean
 }
 
-/** TRIAL: the page's pixel world, at one art pixel to every HEAD_PX CSS pixels, redrawn when its box changes size. */
-/** TRIAL: which drawing and which icon to show, read from html[data-headv] and html[data-headicon], for comparing. */
-function useTrialChoice(): { version: HeadVersion; icon: 'line' | HeadVersion; look: string } {
-  const read = () => {
-    const d = document.documentElement.dataset
-    return { version: (d.headv as HeadVersion) ?? 'a', icon: (d.headicon as 'line' | HeadVersion) ?? 'line', look: d.look ?? '' }
-  }
-  const [choice, setChoice] = useState(read)
-  useEffect(() => {
-    const watch = new MutationObserver(() => setChoice(old => {
-      const next = read()
-      return old.version === next.version && old.icon === next.icon && old.look === next.look ? old : next
-    }))
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-headv', 'data-headicon', 'data-look'] })
-    return () => watch.disconnect()
-  }, [])
-  return choice
+/** Each visit to a page shows the next of its pictures, starting from a random one. */
+const nextVisit = new Map<HeadScene, number>()
+function useVisitVersion(scene: HeadScene | undefined): HeadVersion {
+  const [version] = useState<HeadVersion>(() => {
+    if (!scene) return 'a'
+    const all = HEAD_VERSIONS[scene]
+    const n = nextVisit.get(scene) ?? Math.floor(Math.random() * all.length)
+    nextVisit.set(scene, n + 1)
+    return all[n % all.length]!
+  })
+  return version
 }
 
-function HeadArt({ scene }: { scene: HeadScene }) {
+/**
+ * A page's pixel picture. Its height is set by the screen alone (page.css): the full picture on a big screen, the
+ * compact one everywhere else, so it never changes while the page scrolls. It is drawn for the shape it is given, in
+ * whole pixels, clear of the page's tile where the tile stands over it.
+ */
+export function PageArt({ scene, version = 'a', compact = false }: { scene: HeadScene; version?: HeadVersion; compact?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const dark = useShownTheme() === 'dark'
-  const { version, look } = useTrialChoice()
-  const [size, setSize] = useState<{ w: number; h: number; px: number } | null>(null)
+  const [size, setSize] = useState<{ w: number; h: number; px: number; clear: number } | null>(null)
   useEffect(() => {
     const node = box.current
     if (!node || typeof ResizeObserver === 'undefined') return
     const measure = () => {
       const r = node.getBoundingClientRect()
+      if (r.width < 1 || r.height < 1) return
       const px = headPx(r.height)
       const w = Math.ceil(r.width / px)
       const h = Math.ceil(r.height / px)
-      setSize(old => (old && old.w === w && old.h === h && old.px === px ? old : { w, h, px }))
+      // The tile standing over the picture's foot: what is drawn keeps to the right of it.
+      const tile = node.parentElement?.querySelector('.sx-page-icon')?.getBoundingClientRect()
+      const over = tile && tile.top < r.bottom && tile.left < r.left + r.width / 3
+      const clear = over ? Math.ceil((tile.right - r.left + 8) / px) : 0
+      setSize(old => (old && old.w === w && old.h === h && old.px === px && old.clear === clear ? old : { w, h, px, clear }))
     }
-    // Measured now as well: the box was hidden until a look was chosen, and a hidden box is not always reported.
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(node)
-    // A page kept in the background is measured as nothing wide; it is measured again when it comes into view.
+    // A page kept in the background is measured as nothing; it is measured again when it comes into view.
     const seen = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(measure)
     seen?.observe(node)
     return () => {
       watch.disconnect()
       seen?.disconnect()
     }
-  }, [look])
+  }, [])
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx || !size || size.w < 8 || size.h < 8) return
     const stage = new PixelStage(size.w, size.h)
-    const phone = size.w * size.px < 600
-    // The words sit on the lower left of the osu! card, so the picture stands to the right there.
-    // The tile stands over the foot of the picture at its left (except on Settings, where it sits below), so the
-    // picture is composed in the room to the right of it.
-    const tileAbove = look === 'banner' && !box.current?.closest('.sx-set-bar')
-    const clear = tileAbove ? Math.ceil((phone ? 16 + 84 + 8 : 24 + 112 + 8) / size.px) : 0
-    const frame = look === 'osu'
-      ? { focus: phone ? 0.68 : 0.66, quietLeft: true, clear: 0 }
-      : { focus: (clear + (size.w - clear) / 2) / size.w, quietLeft: tileAbove, clear }
-    renderHeadScene(stage, scene, dark, version, frame)
+    const focus = (size.clear + (size.w - size.clear) / 2) / size.w
+    renderHeadScene(stage, scene, dark, version, { focus, quietLeft: size.clear > 0, clear: size.clear, compact: size.px < 3 })
     stage.blit(ctx, ctx.createImageData(size.w, size.h))
-  }, [scene, dark, size, version, look])
+  }, [scene, dark, size, version])
   return (
-    <div ref={box} className="sx-ph-art" aria-hidden="true">
+    <div ref={box} className="sx-ph-art" data-compact={compact || undefined} aria-hidden="true">
       {size && <canvas ref={canvas} width={size.w} height={size.h} className="sx-pixels" style={{ width: size.w * size.px, height: size.h * size.px }} />}
     </div>
   )
@@ -169,25 +165,26 @@ function HeadIcon({ scene, version }: { scene: HeadScene; version: HeadVersion }
 }
 
 /**
- * A page's name on its plate: a soft ground in one of the covers' colours, the page's icon on a raised tile, the name,
- * one line under it, and the actions at the end. Every screen's title is this one, so they are one family with Profile.
+ * A page's name. With a scene: its pixel picture across the top, the page's icon as a small picture on a raised tile
+ * standing over the picture's foot, the name beside it and the actions at the end of that row. Without one: the name on
+ * a soft plate in one of the covers' colours, the icon on a raised tile.
  */
-export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene }: PageTitleProps) {
+export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene, centred = false }: PageTitleProps) {
   const dark = useShownTheme() === 'dark'
-  const trial = useTrialChoice()
-  const pixelIcon = scene && trial.look && trial.icon !== 'line' ? trial.icon : null
+  const version = useVisitVersion(scene)
   const colours = headColours(hue, dark)
   return (
     <header
       className={`sx-page-head sx-lib-hue-${hue}${className ? ` ${className}` : ''}`}
       data-scene={scene}
-      style={{ '--ph-deep': colours.deep, '--ph-mid': colours.mid, '--ph-lit': colours.lit } as CSSProperties}
+      data-centred={centred || undefined}
+      style={scene ? ({ '--ph-deep': colours.deep } as CSSProperties) : undefined}
     >
-      {scene && <HeadArt scene={scene} />}
+      {scene && <PageArt scene={scene} version={version} />}
       <div className="sx-page-head-words">
         {Icon && (
-          <span className="sx-page-icon" aria-hidden="true" data-pixel={pixelIcon ? '' : undefined}>
-            {pixelIcon && scene ? <HeadIcon scene={scene} version={pixelIcon} /> : <Icon size={24} strokeWidth={2} />}
+          <span className="sx-page-icon" aria-hidden="true" data-pixel={scene ? '' : undefined}>
+            {scene ? <HeadIcon scene={scene} version={version} /> : <Icon size={24} strokeWidth={2} />}
           </span>
         )}
         <div className="sx-page-head-text">
