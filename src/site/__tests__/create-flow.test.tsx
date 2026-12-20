@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { newCourse, type CourseDoc } from '@syntax-platform/course'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { parseSiteRoute } from '../frame/routeState'
 import { CourseFlow } from '../create/flow/CourseFlow'
 import { changedPageIds, nudgeLesson, nudgePage } from '../create/flow/edits'
@@ -324,7 +324,7 @@ describe('the dev route', () => {
 
   it('mounts on #/dev/flow', async () => {
     const { hook } = memoryLocation({ path: '/dev/flow' })
-    render(<SiteApp routerHook={hook} channelOverride="dev" samplesOverride={true} />)
+    render(<SiteWithCourses routerHook={hook} channelOverride="dev" />)
     expect(await screen.findByTestId('flow-dev')).toBeTruthy()
     expect(screen.getByTestId('flow-course-name').textContent).toBe(LONG_NAME)
   })

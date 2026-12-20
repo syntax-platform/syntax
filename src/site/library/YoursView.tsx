@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react'
-import { getDemoTeacher } from '../student/demoData'
 import { CoverGrid, Section } from '../ui/page'
 import { useMedia } from '../ui/useMedia'
 import { LibraryItem, type LibraryItemActions } from './LibraryItem'
@@ -38,7 +37,7 @@ export function YoursView({
     return (
       <Section
         title={bundle.name}
-        control={<span className="sx-library-maker">By {getDemoTeacher(bundle.makerId).name}</span>}
+        control={<span className="sx-library-maker">By {bundle.maker}</span>}
         testId="library-bundle"
       >
         {covers(shown, 'library-installed-list')}

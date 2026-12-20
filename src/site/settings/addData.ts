@@ -41,33 +41,6 @@ export interface AddCatalogToolSource {
   isSample: boolean
 }
 
-const SAMPLE_AVAILABLE_TOOLS: readonly AddCatalogToolSource[] = [
-  {
-    id: 'sample-formula-playbook',
-    name: 'Formula Playbook',
-    author: 'Syntax',
-    quietLine: 'Tool, by Syntax',
-    description: 'Keeps the formulas from your lessons in one place to look back at.',
-    appearsIn: 'It shows up inside the courses that use formulas.',
-    cover: { hue: 'indigo', art: 'formula', description: 'Two formula cards joined by an arrow' },
-    isSample: true,
-  },
-  {
-    id: 'sample-pen-studio',
-    name: 'Pen Studio',
-    author: 'Syntax',
-    quietLine: 'Tool, by Syntax',
-    description: 'A drawing space for working a problem out by hand.',
-    appearsIn: 'It shows up inside lessons where you draw or write.',
-    cover: { hue: 'coral', art: 'pen', description: 'A pen drawing a wavy line' },
-    isSample: true,
-  },
-]
-
-export function getSampleAvailableTools(): readonly AddCatalogToolSource[] {
-  return SAMPLE_AVAILABLE_TOOLS
-}
-
 export function buildAddCatalogEntries(
   availableCourses: readonly SiteCourse[],
   hiddenInstalledIds: ReadonlySet<string>,

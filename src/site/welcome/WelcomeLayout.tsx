@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Sema, type SemaExpressionName, type SemaLookPoint } from '../sema/Sema'
+import { Sema, type SemaExpressionName, type SemaLookPoint, SEMA_ON } from '../semaSwitch'
 import { loadSitePrefs } from '../settings/settingsModel'
 import { WEBSITE_URL } from '../core/addresses'
 import { useShownTheme } from '../core/theme/colorMode'
@@ -26,11 +26,11 @@ export function WelcomeLayout({
     <main className="sx-wel" data-testid="welcome">
       <a className="sx-wel-back" href={WEBSITE_URL} data-testid="welcome-back">
         <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-        Back to Website
+        Back to Landing
       </a>
       <div className="sx-wel-column">
         <div className="sx-wel-mark">
-          {loadSitePrefs().showSema && (
+          {SEMA_ON && loadSitePrefs().showSema && (
             <Sema
               size={72}
               expression={expression}

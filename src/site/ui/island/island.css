@@ -156,12 +156,6 @@
 }
 
 /* Stack spacing helper for vertical columns of Thick tabs */
-.sx-island-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-}
 
 @media (max-width: 639px) {
   .sx-island {
@@ -174,10 +168,6 @@
 
   .sx-notched-island {
     padding: 18px;
-  }
-
-  .sx-island-stack {
-    gap: 16px;
   }
 }
 

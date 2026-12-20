@@ -9,9 +9,9 @@ import { Island } from '../ui/island'
  * Your Progress on Home: the Profile's ring of lessons finished by subject (the Board, owner 2026-12-13). A new
  * account sees it empty, and it fills in lesson by lesson (owner, 2026-12-19).
  */
-export function HomeProgress({ samples, onOpenProfile }: { samples?: boolean; onOpenProfile: () => void }) {
+export function HomeProgress({ onOpenProfile }: { onOpenProfile: () => void }) {
   const headingId = useId()
-  const { courses } = useSiteCourses({ samples })
+  const { courses } = useSiteCourses()
   const stats = useMemo(() => computeLearningStats({ courses: siteCoursesToStatInputs(courses), groupBy: 'subject' }), [courses])
   const empty = stats.lessonsFinished === 0
 

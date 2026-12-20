@@ -8,6 +8,7 @@ import react from '@vitejs/plugin-react'
 import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator'
 import { buildAddresses } from './address'
 import { writeChannelSky } from './src/site/channelSky/channelSky'
+import { devCourseServer } from './scripts/dev-server.mjs'
 
 // Syntax's own courses come from the official course repository; `npm ci` puts them in courses/. Without
 // them the app would open with an empty Library and no error, so the build, Dev and the tests stop here.
@@ -151,6 +152,8 @@ export default defineConfig(({ command }) => {
       generateOfflineServiceWorker(),
       buildCommitMeta(commit),
       channelSky(),
+      // Dev only: the course server in memory and the dev account (scripts/dev-server.mjs). Never in a build.
+      ...(command === 'serve' ? [devCourseServer({ root })] : []),
     ],
     // Two pages from one build: Syntax, and Syntax Community beside it (DECISIONS N99).
     // The website (website/) builds into dist/ first; the app goes in dist/app/ beside it.

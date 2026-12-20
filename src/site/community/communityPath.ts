@@ -1,8 +1,8 @@
 export const COMMUNITY_PLACES = [
-  { view: 'discover', path: '', label: 'Discover', title: 'Find Something to Learn' },
-  { view: 'courses', path: '/courses', label: 'Courses', title: 'Courses' },
-  { view: 'bundles', path: '/bundles', label: 'Bundles', title: 'Bundles' },
-  { view: 'makers', path: '/makers', label: 'Makers', title: 'Makers' },
+  { view: 'discover', path: '', label: 'Discover', title: 'Find Something to Learn', lead: 'Courses picked by hand, bundles to add in one go, and every course by subject.' },
+  { view: 'courses', path: '/courses', label: 'Courses', title: 'Courses', lead: 'Every course anyone can add to Syntax, and each subject on its own shelf.' },
+  { view: 'bundles', path: '/bundles', label: 'Bundles', title: 'Bundles', lead: 'A few courses put together, added in one go.' },
+  { view: 'makers', path: '/makers', label: 'Makers', title: 'Makers', lead: 'The people and schools who make the courses.' },
 ] as const
 
 const KINDS = { course: 'course', lesson: 'course', bundle: 'bundle', by: 'maker' } as const

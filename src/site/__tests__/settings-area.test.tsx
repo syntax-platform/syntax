@@ -8,11 +8,10 @@ import {
 } from '../courses'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { getStudentState, resetStudentStoreForTest } from '../student/studentStore'
-import { turnSchoolOn, withSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -67,12 +66,6 @@ function pick(control: string, word: string) {
   fireEvent.click(within(screen.getByTestId(control)).getByRole('button', { name: new RegExp(`^${word}`) }))
 }
 
-/** Picks a choice in a row's menu (Sema's shape, tail and expression). */
-function choose(menu: string, value: string) {
-  fireEvent.click(screen.getByTestId(menu))
-  fireEvent.click(screen.getByTestId(`${menu}-${value}`))
-}
-
 const pressed = (control: string) =>
   within(screen.getByTestId(control)).getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
 
@@ -115,9 +108,6 @@ describe('Settings, General (/settings)', () => {
     fireEvent.click(screen.getByTestId('settings-sound'))
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
-    choose('settings-sema-shape', 'cloud')
-    choose('settings-sema-tail', 'palatino')
-    choose('settings-sema-expression', 'happy')
     pick('settings-logo-target', 'Library')
 
     cleanup()
@@ -125,32 +115,8 @@ describe('Settings, General (/settings)', () => {
     expect(pressed('settings-color-mode')).toBe('Dark')
     expect(screen.getByTestId('settings-sound').getAttribute('aria-checked')).toBe('false')
     expect(pressed('settings-logo-target')).toBe('Library')
-    expect(screen.getByTestId('settings-sema-shape').textContent).toBe('Cloud')
-    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-shape="cloud"]')).toBeTruthy()
-    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-tail="palatino"]')).toBeTruthy()
-    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-expression="happy"]')).toBeTruthy()
-  })
-
-  it('while School is put away, has no How You Learn row, and the Classes address opens General', () => {
-    const loc = openSettings()
-    expect(screen.queryByTestId('settings-mode')).toBeNull()
-    act(() => loc.navigate('/settings/classes'))
-    expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('general')
-  })
-
-  it('shows how you learn and leads to School on Profile, where it is chosen', () => {
-    turnSchoolOn()
-    const loc = openSettings()
-    const row = screen.getByTestId('settings-mode')
-    expect(row.textContent).toContain(getStudentState().mode === 'school' ? 'With My School' : 'On My Own')
-    fireEvent.click(within(row).getByRole('link'))
-    expect(loc.history?.at(-1)).toBe('/profile/classes')
-    const modes = screen.getByTestId('learning-mode')
-    expect(within(modes).getAllByRole('radio')).toHaveLength(2)
-    expect(modes.textContent).toContain('Recommended')
-    const other = getStudentState().mode === 'school' ? 'solo' : 'school'
-    fireEvent.click(screen.getByTestId(`learning-mode-${other}`))
-    expect(getStudentState().mode).toBe(other)
+    // Sema is put away (semaSwitch.tsx), so Settings has no Sema rows.
+    expect(screen.queryByTestId('settings-sema-shape')).toBeNull()
   })
 
   it('keeps Reset last, asks first, and restores the defaults on confirm', () => {
@@ -172,60 +138,6 @@ describe('Settings, General (/settings)', () => {
     fireEvent.click(screen.getByTestId('settings-reset-dialog-confirm'))
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('true')
     expect(pressed('settings-color-mode')).toBe('Auto')
-  })
-})
-
-describe('Settings, Classes (/settings/classes)', () => {
-  withSchoolOn()
-  afterEach(() => resetStudentStoreForTest())
-
-  it('changes a class from its menu, and asks before leaving', () => {
-    resetStudentStoreForTest({
-      onboardingDone: true,
-      mode: 'school',
-      joinedSchoolIds: ['study-academy'],
-      gradesBySchool: { 'study-academy': 'Grade 10' },
-      joinedClassIds: ['ea-math-10', 'ea-science-10'],
-    })
-    openSettings('/settings/classes')
-    expect(screen.getByTestId('settings-school-study-academy')).toBeTruthy()
-
-    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
-    fireEvent.click(screen.getByTestId('settings-class-pin'))
-    expect(getStudentState().pinnedClassIds).toContain('ea-math-10')
-    expect(screen.getByTestId('settings-class-ea-math-10').textContent).toContain('Pinned')
-
-    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
-    fireEvent.click(screen.getByTestId('settings-class-edit'))
-    expect(screen.getByTestId('edit-class-sheet')).toBeTruthy()
-    fireEvent.keyDown(window, { key: 'Escape' })
-
-    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
-    fireEvent.click(screen.getByTestId('settings-class-leave'))
-    fireEvent.click(screen.getByTestId('settings-leave-dialog-cancel'))
-    expect(getStudentState().joinedClassIds).toContain('ea-math-10')
-    fireEvent.click(screen.getByTestId('settings-class-more-ea-math-10'))
-    fireEvent.click(screen.getByTestId('settings-class-leave'))
-    fireEvent.click(screen.getByTestId('settings-leave-dialog-confirm'))
-    expect(getStudentState().joinedClassIds).not.toContain('ea-math-10')
-    expect(screen.queryByTestId('settings-class-ea-math-10')).toBeNull()
-  })
-
-  it('opens the Add a Class sheet, which joins by class code', () => {
-    resetStudentStoreForTest({
-      onboardingDone: true,
-      mode: 'school',
-      joinedSchoolIds: ['study-academy'],
-      gradesBySchool: { 'study-academy': 'Grade 10' },
-      joinedClassIds: ['ea-math-10'],
-    })
-    openSettings('/settings/classes')
-    fireEvent.click(screen.getByTestId('settings-add-class'))
-    expect(screen.getByTestId('add-class-sheet')).toBeTruthy()
-    fireEvent.change(screen.getByTestId('add-class-code-input'), { target: { value: 'WAVE-10B' } })
-    expect(screen.getByTestId('add-class-code-preview').textContent).toContain('Science')
-    fireEvent.click(screen.getByTestId('add-class-code-join'))
-    expect(getStudentState().joinedClassIds).toContain('ea-science-10')
   })
 })
 
@@ -255,7 +167,7 @@ describe('Settings, Courses (/settings/courses)', () => {
   it('lists the demo Library courses too, and removing one takes it out of the Library', () => {
     cleanup()
     const loc = memoryLocation({ path: '/settings/courses' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
     const row = screen.getByTestId('extension-row-sample-boolean-circuits')
     expect(row).toBeTruthy()
     fireEvent.click(screen.getByTestId('extension-open-sample-boolean-circuits'))
@@ -357,43 +269,16 @@ describe('Settings, Courses (/settings/courses)', () => {
 })
 
 describe('Add screen (/add)', () => {
-  it('lists tools only, points to Community for lessons, and narrows in place from the top search field', () => {
+  it('lists no lessons, offers a file or a link, and points to Community for lessons', () => {
     const loc = memoryLocation({ path: '/add', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    const rows = () => within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
-    expect(rows()).toHaveLength(2)
+    expect(screen.getByTestId('add-state-empty')).toBeTruthy()
     expect(screen.queryByTestId('add-kind-filter')).toBeNull()
     expect(screen.queryByTestId('add-card-sample-charts-that-tell-truth')).toBeNull()
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'pen' } })
-    expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
-    expect(rows()).toHaveLength(1)
-
     fireEvent.click(screen.getByTestId('add-browse-community'))
     expect(screen.getByTestId('settings-community')).toBeTruthy()
-  })
-
-  it('opens a tool in a look-before-adding sheet with a real cover, and adds it with a notice', async () => {
-    const loc = memoryLocation({ path: '/add', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
-
-    const toolCard = screen.getByTestId('add-card-sample-pen-studio')
-    expect(toolCard.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(toolCard.querySelector('[data-testid="plain-letter-cover"]')).toBeNull()
-    fireEvent.click(toolCard)
-    expect(screen.getByTestId('add-tool-sheet')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('add-tool-add'))
-    expect(readInstalledExtensions().some(r => r.id === 'sample-pen-studio')).toBe(true)
-    expect((await screen.findByTestId('site-notice')).textContent).toContain('See it')
-    // It keeps its place on Add, marked Added (map section 3)
-    expect(screen.getByTestId('add-row-sample-pen-studio').getAttribute('data-added')).toBe('true')
-    expect(screen.getByTestId('add-card-sample-pen-studio').textContent).toContain('Added')
-
   })
 
   it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {

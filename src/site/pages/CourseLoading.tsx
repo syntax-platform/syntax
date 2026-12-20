@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sema } from '../sema/Sema'
+import { Sema, SEMA_ON } from '../semaSwitch'
 import { Button } from '../ui/action'
 import type { CourseRemakePageProps } from './CourseRemakePage'
 import './courseLoading.css'
@@ -8,8 +8,10 @@ const SHOW_AFTER_MS = 200
 const FADE_MS = 200
 
 export function CourseLoading({
-  pending, courseId, lessonId, origin, openedLessonFromCourse, onGoBack, onNavigate, showSema,
+  pending, courseId, lessonId, origin, openedLessonFromCourse, onGoBack, onNavigate, showSema: semaWanted,
 }: CourseRemakePageProps & { pending: boolean }) {
+  // Sema shows here only when its switch is on and the person has not turned it off (semaSwitch.tsx).
+  const showSema = SEMA_ON && semaWanted !== false
   const [shown, setShown] = useState(false)
   const [skipped, setSkipped] = useState(false)
   const back = useRef<HTMLButtonElement>(null)

@@ -252,7 +252,7 @@ export function CommunityBrowser({ view, end, kept = {} }: { view: CommunityPlac
           <p className="sx-library-note" data-testid="library-community-note">
             {isOffline
               ? 'You are offline. These come with Syntax, so you can still add them.'
-              : 'The bundles are samples for now. Courses made by other people arrive when the community opens.'}
+              : 'Syntax made these. Courses made by other people arrive when the community opens.'}
           </p>
         </div>
       )}

@@ -31,7 +31,7 @@ describe('older saved shapes', () => {
     localStorage.setItem('syntax.site.progress.v1', JSON.stringify({
       'old-course': { completedLessonIds: ['first'], lastOpenedLessonId: 'first', lastOpenedAt: 1000, finishedAt: null },
     }))
-    const course = getSiteCourses({ samples: false }).courses.find(item => item.id === 'old-course')!
+    const course = getSiteCourses().courses.find(item => item.id === 'old-course')!
     expect(course.lessons.map(lesson => lesson.id)).toEqual(['first', 'second'])
     expect(course.progress.completedLessonIds).toEqual(['first'])
     expect(course.progress.lastOpenedAt).toBe(1000)
@@ -43,7 +43,7 @@ describe('older saved shapes', () => {
       id: file.id, kind: 'course', name: 'An Older Name', subject: null, author: 'Syntax', quietLine: 'Old words.',
       enabled: true, installedAt: 5, source: 'device', isSample: false, doc: { ...file, name: 'An Older Name' },
     }]))
-    const course = getSiteCourses({ samples: false }).courses.find(item => item.id === file.id)!
+    const course = getSiteCourses().courses.find(item => item.id === file.id)!
     expect(course.name).toBe(file.name)
     expect(course.isSample).toBe(true)
   })

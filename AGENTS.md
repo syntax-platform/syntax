@@ -69,7 +69,7 @@ The most common failure here is a change that is right where its author looked a
 ## Verifying
 
 - `npm ci`, then `npx tsc -b` and `npm test`. While you work, `npm run test:changed` runs only the tests your change reaches; leave the full run for the end, CI runs it on every pull request. `npm run build` must pass before a pull request.
-- `npm run dev` serves the app on 5189 (`VITE_SYNTAX_SAMPLES=1` shows six sample courses; add `?homePreview=forty-samples` to the address for Home and Profile full of sample progress). `npm run dev:website` and `npm run dev:docs` serve the website and docs. `npm run preview` serves the built `dist/` as it will be hosted ([docs/running/development.md](docs/running/development.md)).
+- `npm run dev` serves the app on 5189, signed in as the dev account with the course server beside it in memory (`scripts/dev-server.mjs`); States in the menu (or Ctrl and the full stop) opens the screens you cannot reach by using it, and tests save real courses with `src/site/__tests__/savedCourses.ts`. `npm run dev:website` and `npm run dev:docs` serve the website and docs. `npm run preview` serves the built `dist/` as it will be hosted ([docs/running/development.md](docs/running/development.md)).
 - Every slice ends with screenshots at 1440x900 and 390x844, light and dark. A change to a page shows a scroll trace at 4x CPU slowdown with Paint near 0 while scrolling.
 - A picture opened as a file may reach you as nothing, with no error. Judge a look only as [plan/PROCESS.md](plan/PROCESS.md) section 7 says.
 - Say what you checked and what you did not. "Not run" is an acceptable answer; a guess presented as a result is not.
@@ -102,7 +102,7 @@ The most common failure here is a change that is right where its author looked a
 
 | Path | What it is |
 |---|---|
-| `src/site/` | The app: its screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared controls (`ui/`, all shown at `#/dev/ui`, listed in `ui/README.md`), Sema (`sema/`, every size at `#/dev/sema`), accounts, courses, Accolades and the places extensions plug into (`slots/`). Code put away for later is in `deprecated/`, with its own README. |
+| `src/site/` | The app: its screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared controls (`ui/`, all shown at `#/dev/ui`, listed in `ui/README.md`), Sema (`sema/`, put away behind one switch in `semaSwitch.tsx`; every size at `#/dev/sema` while it is on), accounts, courses, Accolades and the places extensions plug into (`slots/`). |
 | `packages/course/` | The course core: the document, the checker, the edits, the page kinds, the server's actions and the `syntax-course` command. |
 | `server/` | The course server. |
 | `website/` | The landing page, the changelog (Astro) and the docs build (blume, from `docs/`). |

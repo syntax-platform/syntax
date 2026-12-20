@@ -1,14 +1,12 @@
-import { realCourses } from '../courses/realCourses'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
-  areSamplesEnabled,
   getSiteCourses,
   resetSiteExtensionsForTest,
-  setSamplesEnabledForTest,
 } from '../courses'
 import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
@@ -55,7 +53,6 @@ beforeEach(() => {
   sessionStorage.clear()
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
-  setSamplesEnabledForTest(null)
   window.scrollTo = vi.fn()
   resetPartsRegistry()
 })
@@ -63,7 +60,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   resetPartsRegistry()
-  setSamplesEnabledForTest(null)
   vi.restoreAllMocks()
 })
 
@@ -93,13 +89,11 @@ describe('Clean slate isolation: no import in src/site/ reaches outside it', () 
   })
 })
 
-describe('Real build without samples shows each screen empty state', () => {
-  it('keeps samples off by default: only the demo account turns them on', () => {
-    expect(areSamplesEnabled()).toBe(false)
+describe("A new account shows each screen's empty state", () => {
+  it("starts with no courses, and Syntax's own waiting to be added", () => {
     const snapshot = getSiteCourses()
-    expect(snapshot.samplesEnabled).toBe(false)
     expect(snapshot.courses).toEqual([])
-    // Syntax's own courses are there to add for everyone, demo or not.
+    // Syntax's own courses are there to add for everyone.
     expect(snapshot.available.length).toBeGreaterThan(0)
     expect(snapshot.available.every(course => course.isSample)).toBe(true)
     expect(snapshot.extensions).toEqual([])
@@ -142,40 +136,10 @@ describe('Real build without samples shows each screen empty state', () => {
   })
 })
 
-describe('Samples appear only with the flag and every sample is marked', () => {
-  it('puts courses in the Library only in the demo, and every course is a real one', () => {
-    const withoutSamples = getSiteCourses({ samples: false })
-    expect(withoutSamples.courses).toHaveLength(0)
-
-    const withSamples = getSiteCourses({ samples: true })
-    expect(withSamples.samplesEnabled).toBe(true)
-    expect(withSamples.allKnown.map(course => course.id).sort()).toEqual([...realCourses().keys()].sort())
-
-    const forbiddenOldNames = [
-      'Analytic Geometry',
-      'Thinking in Code',
-      'MPM2D',
-      'Scientific Thinking',
-      'Winning with Probability',
-    ]
-
-    for (const course of withSamples.allKnown) {
-      expect(course.isSample).toBe(true)
-      expect(course.lessons.length).toBeGreaterThan(0)
-      expect(course.quietLine.length).toBeGreaterThan(0)
-      expect(course.cover.description.length).toBeGreaterThan(0)
-      for (const oldName of forbiddenOldNames) {
-        expect(course.name).not.toContain(oldName)
-      }
-    }
-
-    // Extensions stays empty even when samples are enabled until something is added on this device
-    expect(withSamples.extensions).toEqual([])
-  })
-
+describe('Courses and lessons open and close', () => {
   it('opens the quiet remake page for courses and lessons with working links back', () => {
     const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     const card = screen.getAllByTestId('library-course-card').find(c => c.dataset.courseId === 'sample-boolean-circuits')!
     fireEvent.click(card)

@@ -1,12 +1,13 @@
 // Home must never scroll (DECISIONS N87, the owner: "it's not supposed to scroll") down to the least its cards can
-// stand in, and below that it scrolls rather than cut a card's words (N117). Opens Home in every sample state at
+// stand in, and below that it scrolls rather than cut a card's words (N117). Opens Home with lessons and new, at
 // five sizes, light and dark, and fails if the page is taller than the window or a card cuts anything; then in low
 // windows, where it may scroll, and fails if anything is cut.
 // Then it tries every arrangement Edit Home can make, and every line pulled as far as it goes, and fails if any
 // card's words run out of the card. The views are shared out between a few windows, so it ends in about a minute.
 //
-//   BASE_URL=http://127.0.0.1:5192 node scripts/check-home-fits.mjs
+//   npm run dev -- --port 5192, then BASE_URL=http://127.0.0.1:5192 node scripts/check-home-fits.mjs
 import { chromium } from 'playwright-core'
+import { openFilled } from './fill.mjs'
 
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:5189'
 const WORKERS = Number(process.env.WORKERS) || 8
@@ -34,16 +35,16 @@ const ARRANGEMENTS = times(
 const PULLED = times(pick(0.22, 0.5), pick(0.34, 0.56), pick(0.3, 0.7)).map(([column, row, split]) => ({ column, row, split }))
 
 const jobs = []
-for (const state of pick('home-with-lessons', 'first-visit-home', 'new-account-empty'))
+for (const state of pick('with-lessons', 'new'))
   for (const size of [[1440, 900], [1280, 720], PHONE, XR, [360, 740]])
     for (const theme of pick('light', 'dark')) jobs.push({ state, size, theme, layouts: [null] })
-for (const state of pick('home-with-lessons', 'new-account-empty'))
+for (const state of pick('with-lessons', 'new'))
   for (const size of LOW) jobs.push({ state, size, theme: 'dark', layouts: [null], mayScroll: true })
 const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n))
-for (const state of pick('home-with-lessons', 'new-account-empty'))
+for (const state of pick('with-lessons', 'new'))
   for (const size of [...DESKS, PHONE]) for (const layouts of chunks(ARRANGEMENTS, 32)) jobs.push({ state, size, theme: 'light', layouts })
 const whole = ARRANGEMENTS.filter(layout => layout.hidden.length === 0)
-for (const size of DESKS) for (const layouts of chunks(whole.flatMap(layout => PULLED.map(sizes => ({ ...layout, sizes }))), 32)) jobs.push({ state: 'home-with-lessons', size, theme: 'light', layouts })
+for (const size of DESKS) for (const layouts of chunks(whole.flatMap(layout => PULLED.map(sizes => ({ ...layout, sizes }))), 32)) jobs.push({ state: 'with-lessons', size, theme: 'light', layouts })
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const failures = []
@@ -52,12 +53,7 @@ let checks = 0
 async function check({ state, size: [width, height], theme, layouts, mayScroll = false }) {
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, isMobile: width < 500, hasTouch: width < 500 })
   const page = await context.newPage()
-  await page.addInitScript(id => {
-    if (sessionStorage.getItem('fits.done')) return
-    sessionStorage.setItem('fits.done', '1')
-    sessionStorage.setItem('syntax.dev.pending-state.v1', JSON.stringify({ kind: 'preset', id }))
-  }, state)
-  await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' })
+  await openFilled(page, BASE_URL, { courses: state === 'with-lessons' })
   await page.waitForSelector('.sx-home-place[data-card="lead"]', { timeout: 30000 })
   await page.waitForTimeout(900)
   for (const layout of layouts) {
