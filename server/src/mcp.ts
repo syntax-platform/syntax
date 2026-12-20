@@ -328,7 +328,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       runId: session.runId,
       aiName,
       connected: true,
-      state: run?.status ?? 'working',
+      state: run?.status ?? 'finished',
       line: run?.summary ?? (typeof args.summary === 'string' ? args.summary : null),
       startedAt: run?.startedAt ?? session.startedAt,
       updatedAt: run?.updatedAt ?? now,
@@ -434,17 +434,12 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       // A person's edit in the card is theirs, outside the AI's run, so undo_run never takes it back.
       const actor: Actor = name === 'person_edit' ? { kind: 'person', id: session.userId } : session.actor
       const callArgs = name === 'person_edit' && !args.summary ? { ...args, summary: `Edited in the card in ${session.aiName ?? 'an AI app'}` } : args
-      // The run is Working only while a write is being made, and settles when the call settles.
-      const writes = WRITE_ACTIONS.has(name)
-      if (writes) {
+      const done = await runAction(db, session.caller, actor, name, callArgs, urls.site)
+      // A run is Working only while its write is made, and settles with the call: a host keeps its
+      // session open long after the AI stopped, so an open session says nothing about working.
+      if (done.ok && WRITE_ACTIONS.has(name)) {
         session.touchedRun = true
-        await setRun(db, session.actor, session.runId, { status: 'working' }).catch(() => undefined)
-      }
-      let done: Awaited<ReturnType<typeof runAction>>
-      try {
-        done = await runAction(db, session.caller, actor, name, callArgs, urls.site)
-      } finally {
-        if (writes) await setRun(db, session.actor, session.runId, { status: 'finished' }).catch(() => undefined)
+        await setRun(db, session.actor, session.runId, { status: 'finished' }).catch(() => undefined)
       }
       if (!done.ok) {
         log('warn', 'mcp.tool_refused', { tool: name, code: done.code, status: done.status, runId: session.runId })
