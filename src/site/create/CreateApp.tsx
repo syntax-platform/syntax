@@ -13,7 +13,7 @@ import type { Draft, DraftStore } from './contract'
 import { draftStore as defaultStore } from './drafts'
 import { CourseFlow } from './flow'
 import { useAi } from '../ai/aiStore'
-import { openCreate } from './createSheetState'
+import { openCreateAfterMove } from './createSheetState'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { readDevCreatePreset } from './space/createClient'
 import { CreateSpaceBody } from './space/CreateSpace'
@@ -80,8 +80,8 @@ export function CreateApp({
   useEffect(() => {
     if (!toPopup) return
     logInfo('create', 'create.page_to_popup', 'Opened the Create pop-up from an old Create link.')
+    openCreateAfterMove('address', 'make', '/')
     onNavigate('/')
-    openCreate('address')
   }, [toPopup, onNavigate])
   const draft = screen.kind === 'course' ? store.get(screen.id) : undefined
 

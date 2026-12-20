@@ -6,6 +6,7 @@ import {
   readInstalledExtensions,
   resetSiteExtensionsForTest,
 } from '../courses'
+import { closeCreate } from '../create/createSheetState'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
 import { SiteWithCourses } from './testCourses'
@@ -49,6 +50,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  // The Create pop-up's store outlives a render; one test opens it.
+  closeCreate()
   resetAccountStoreForTest()
   resetPartsRegistry()
   vi.restoreAllMocks()
@@ -70,16 +73,24 @@ const pressed = (control: string) =>
   within(screen.getByTestId(control)).getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
 
 describe('Settings, General (/settings)', () => {
-  it('has the centred switch, like Profile, with each tab at its own address and no AI', () => {
+  it('has the centred switch, like Profile, with each tab at its own address and no AI', async () => {
     const loc = openSettings()
     const nav = within(screen.getByTestId('settings-sections'))
     expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Courses', 'Community'])
     expect(nav.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(nav.getByRole('button', { name: 'Courses' }))
     expect(loc.history?.at(-1)).toBe('/settings/courses')
-    // AI lives in Create now: its old address lands there.
+    // AI lives in Create now: its old address opens Create on Your AI, over Home.
     act(() => loc.navigate('/settings/ai'))
-    expect(loc.history?.at(-1)).toBe('/create')
+    expect(loc.history?.at(-1)).toBe('/')
+    // No AI is connected here, so it shows how to connect one.
+    expect(await screen.findByTestId('create-page-connect')).toBeTruthy()
+  })
+
+  it('an old Create address, with no AI connected, opens the Create pop-up over Home', async () => {
+    const loc = openSettings('/create')
+    expect(await screen.findByTestId('create-page-make')).toBeTruthy()
+    expect(loc.history?.at(-1)).toBe('/')
   })
 
   it('tells the person when a change or a reset could not be saved', async () => {
