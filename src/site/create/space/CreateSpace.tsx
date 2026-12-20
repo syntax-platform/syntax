@@ -27,7 +27,6 @@ import {
 } from './createClient'
 import { ConnectTab } from './ConnectTab'
 import { CourseDetailView } from './CourseDetailView'
-import { CreateEdit } from './CreateEdit'
 import { YourAiTab } from './YourAiTab'
 import { YourCoursesTab } from './YourCoursesTab'
 import './createSpace.css'
@@ -135,7 +134,6 @@ export function CreateSpaceBody({
   const [directLoading, setDirectLoading] = useState(Boolean(initialCourseId))
   const [directError, setDirectError] = useState<string | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<CourseDoc | null>(null)
-  const [editingStart, setEditingStart] = useState<string | null>(null)
   const [removedUndo, setRemovedUndo] = useState<{ name: string; undo: () => Promise<unknown> } | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
 
@@ -163,12 +161,11 @@ export function CreateSpaceBody({
     if (!initialCourseId) return
     setTab('courses')
     setSelectedId(initialCourseId)
-    setEditingStart(null)
   }, [initialCourseId])
 
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0
-  }, [tab, selectedId, editingStart])
+  }, [tab, selectedId])
 
   const selectedFromList = useMemo(
     () => (selectedId ? courses.find(item => item.id === selectedId) ?? null : null),
@@ -259,13 +256,11 @@ export function CreateSpaceBody({
     setFromIdx(atIdx)
     setTab(next)
     setSelectedId(null)
-    setEditingStart(null)
   }
 
   const openCourseById = (id: string) => {
     setTab('courses')
     setSelectedId(id)
-    setEditingStart(null)
   }
 
   const handleOpenInSyntax = async (course: MadeCourse) => {
@@ -285,7 +280,6 @@ export function CreateSpaceBody({
       return
     }
     setSelectedId(null)
-    setEditingStart(null)
     setRemovedUndo({ name: course.name, undo: reply.value.undo })
     void loadCourses()
   }
@@ -361,7 +355,7 @@ export function CreateSpaceBody({
         </div>
       )}
 
-      <div ref={bodyRef} className="sx-space-body">
+      <div ref={bodyRef} className={selectedCourse ? 'sx-space-body is-studio' : 'sx-space-body'}>
         {removedUndo && (
           <div className="sx-space-undo-bar" role="status" data-testid="create-remove-undo">
             <span>Removed "{removedUndo.name}".</span>
@@ -383,8 +377,8 @@ export function CreateSpaceBody({
 
         <AnimatePresence mode="wait" initial={false}>
           <m.div
-            key={editingStart !== null && selectedCourse ? `edit-${selectedCourse.id}` : selectedCourse ? `course-${selectedCourse.id}` : tab}
-            className={editingStart !== null ? 'sx-space-page is-wide' : 'sx-space-page'}
+            key={selectedCourse ? `course-${selectedCourse.id}` : tab}
+            className={selectedCourse ? 'sx-space-page is-studio' : 'sx-space-page'}
             {...slide}
           >
             {tab === 'courses' && !selectedCourse && selectedId && directLoading && (
@@ -433,7 +427,7 @@ export function CreateSpaceBody({
               />
             )}
 
-            {tab === 'courses' && selectedCourse && editingStart === null && (
+            {tab === 'courses' && selectedCourse && (
               <CourseDetailView
                 course={selectedCourse}
                 doc={selectedDoc}
@@ -443,30 +437,19 @@ export function CreateSpaceBody({
                   setDirectCourse(null)
                 }}
                 onOpen={() => void handleOpenInSyntax(selectedCourse)}
-                onEditWords={start => setEditingStart(start)}
                 onUpdated={next => {
                   setCourses(all => all.map(item => (item.id === next.id ? next : item)))
                   if (directCourse?.id === next.id) setDirectCourse(next)
+                  if (next.doc) {
+                    loadedDocKeyRef.current = `${next.id}:${next.version ?? ''}`
+                    setSelectedDoc(next.doc)
+                  }
                 }}
                 onRemove={() => void handleRemove(selectedCourse)}
                 onViewProfile={path => {
                   onClose?.()
                   navigate(path)
                 }}
-              />
-            )}
-
-            {tab === 'courses' && selectedCourse && editingStart !== null && selectedDoc && (
-              <CreateEdit
-                course={selectedCourse}
-                doc={selectedDoc}
-                startKey={editingStart || null}
-                onSaved={next => {
-                  setCourses(all => all.map(item => (item.id === next.id ? next : item)))
-                  if (next.doc) setSelectedDoc(next.doc)
-                }}
-                onOpen={() => void handleOpenInSyntax(selectedCourse)}
-                onBack={() => setEditingStart(null)}
               />
             )}
 

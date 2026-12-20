@@ -1158,6 +1158,439 @@
   border-radius: 2px;
 }
 
+/* Paper-style 3-column interactive Course Studio (shared CanvasStage + CourseArtboard) */
+.sx-space-body.is-studio {
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-space-page.is-studio {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-studio {
+  --pc-line: var(--sx-border);
+  --pc-surface: var(--sx-bg);
+  --pc-ground: color-mix(in srgb, var(--sx-ink) 7%, var(--sx-bg));
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(100dvh - 64px);
+  min-height: 560px;
+  background: var(--pc-surface);
+  color: var(--sx-ink);
+  border-top: 1px solid var(--pc-line);
+}
+
+.sx-studio-bar {
+  flex: none;
+  height: 54px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--pc-surface);
+  border-bottom: 1px solid var(--pc-line);
+}
+
+.sx-studio-bar-left,
+.sx-studio-bar-mid,
+.sx-studio-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sx-studio-bar-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--pc-line);
+  flex: none;
+}
+
+.sx-studio-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+.sx-studio-tool-group,
+.sx-studio-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--pc-line);
+  background: var(--sx-tint-1);
+}
+
+.sx-studio-tool {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+
+.sx-studio-tool:hover {
+  color: var(--sx-ink);
+}
+
+.sx-studio-tool.is-on {
+  background: var(--pc-surface);
+  color: var(--sx-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.sx-studio-zoom-pct {
+  min-width: 40px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-studio-workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 316px;
+}
+
+/* Left rail (Paper Layers) */
+.sx-studio-rail {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--pc-surface);
+  border-right: 1px solid var(--pc-line);
+}
+
+.sx-studio-rail-head {
+  flex: none;
+  padding: 12px 14px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sx-ink-muted);
+}
+
+.sx-studio-rail-pad {
+  padding: 12px;
+}
+
+.sx-studio-rail-empty {
+  padding: 12px 14px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-studio-rail-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 10px 16px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.sx-studio-rail-lesson-title {
+  margin: 0 0 6px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sx-studio-rail-lesson-title span {
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sx-ink-muted);
+}
+
+.sx-studio-rail-lesson ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.sx-studio-rail-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sx-studio-rail-row:hover {
+  background: var(--sx-tint-1);
+}
+
+.sx-studio-rail-row.is-on {
+  background: color-mix(in srgb, #5b8def 12%, transparent);
+  border-color: color-mix(in srgb, #5b8def 35%, transparent);
+}
+
+.sx-studio-rail-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--sx-tint-2);
+  color: var(--sx-ink-muted);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  flex: none;
+  margin-top: 1px;
+}
+
+.sx-studio-rail-row.is-on .sx-studio-rail-num {
+  background: #5b8def;
+  color: #fff;
+}
+
+.sx-studio-rail-words {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sx-studio-rail-kind {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-studio-rail-preview {
+  font-size: 11px;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Center: Flat Paper canvas */
+.sx-studio-canvas-wrap {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  background: var(--pc-ground);
+  overflow: hidden;
+}
+
+.sx-studio-canvas-wrap .sx-paper-viewport {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  cursor: default;
+  touch-action: none;
+}
+
+.sx-studio-canvas-wrap .sx-paper-viewport.is-pan-tool {
+  cursor: grab;
+}
+
+.sx-studio-canvas-wrap .sx-paper-viewport.is-pan-tool:active {
+  cursor: grabbing;
+}
+
+.sx-studio-canvas-loading {
+  margin: auto;
+  width: 320px;
+}
+
+/* Right: Paper Properties / Live Words Inspector */
+.sx-studio-inspector {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--pc-surface);
+  border-left: 1px solid var(--pc-line);
+}
+
+.sx-studio-inspector-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-studio-inspector-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--pc-line);
+}
+
+.sx-studio-itab {
+  flex: 1;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-studio-itab.is-on {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.sx-studio-inspector-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.sx-studio-prop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sx-studio-prop-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-studio-prop-kind {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+}
+
+.sx-studio-course-cover {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--pc-line);
+}
+
+.sx-studio-prop-section {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pc-line);
+}
+
+.sx-studio-prop-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sx-ink-muted);
+}
+
+.sx-studio-prop-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-studio-prop-muted {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sx-ink-muted);
+}
+
+.sx-studio-prop-actions {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pc-line);
+}
+
+.sx-studio-save-bar {
+  flex: none;
+  padding: 12px 14px;
+  border-top: 1px solid var(--pc-line);
+  background: var(--pc-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sx-studio-dirty-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--sx-ink-muted);
+}
+
+@media (max-width: 899px) {
+  .sx-studio {
+    height: calc(100dvh - 56px);
+  }
+
+  .sx-studio-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-studio-title {
+    max-width: 120px;
+  }
+}
+
 @media (max-width: 899px) {
   .sx-space-page,
   .sx-space-page.is-wide {

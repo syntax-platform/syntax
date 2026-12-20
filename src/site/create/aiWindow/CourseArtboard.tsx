@@ -26,6 +26,28 @@ export interface CourseArtboardProps {
   onFocusBoard: () => void
 }
 
+function safeBegin(question: { begin: (input: unknown) => unknown } | undefined, input: unknown): PageAnswer {
+  if (!question) return EMPTY_ANSWER
+  try {
+    return { value: question.begin(input), evaluation: 'unsubmitted' }
+  } catch {
+    return EMPTY_ANSWER
+  }
+}
+
+function safeCanCheck(
+  question: { canCheck: (input: unknown, value: unknown) => boolean } | undefined,
+  input: unknown,
+  value: unknown,
+): boolean {
+  if (!question) return false
+  try {
+    return question.canCheck(input, value)
+  } catch {
+    return false
+  }
+}
+
 export function CourseArtboard({
   item,
   pageNumber,
@@ -50,9 +72,7 @@ export function CourseArtboard({
   const question = kindDecl?.question
   const isGraded = Boolean(question && (question.graded ? question.graded(effectivePage.input) : true))
 
-  const [answer, setAnswer] = useState<PageAnswer>(() =>
-    question ? { value: question.begin(effectivePage.input), evaluation: 'unsubmitted' } : EMPTY_ANSWER,
-  )
+  const [answer, setAnswer] = useState<PageAnswer>(() => safeBegin(question, effectivePage.input))
   const [tried, setTried] = useState<unknown[]>([])
   const [feedback, setFeedback] = useState<{ outcome: 'right' | 'wrong'; text: string } | null>(null)
   const [editing, setEditing] = useState(false)
@@ -62,7 +82,7 @@ export function CourseArtboard({
   const pageId = item.page.id
   useEffect(() => {
     const q = siteCourseKinds.get(item.page.kind)?.question
-    setAnswer(q ? { value: q.begin(item.page.input), evaluation: 'unsubmitted' } : EMPTY_ANSWER)
+    setAnswer(safeBegin(q, item.page.input))
     setTried([])
     setFeedback(null)
     setEditing(false)
@@ -96,7 +116,7 @@ export function CourseArtboard({
   )
 
   const canCheck = Boolean(
-    isGraded && question && answer.evaluation === 'unsubmitted' && question.canCheck(effectivePage.input, answer.value),
+    isGraded && question && answer.evaluation === 'unsubmitted' && safeCanCheck(question, effectivePage.input, answer.value),
   )
 
   const handleCheck = () => {
