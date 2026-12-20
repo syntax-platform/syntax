@@ -398,6 +398,23 @@ export function parseSiteRoute(
     }
   }
 
+  if (allowDevRoutes && cleanPath === '/dev/ai-window') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'dev-ai-window',
+      screenTitle: 'AI Window',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   return {
     cleanPath,
     area: 'main',
