@@ -497,15 +497,25 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
 
   // A tall stack of fat books, each a little out of line with the next.
   const stack: [number, number, number, SyntaxHue][] = [
-    [-30, 58, 9, 'blue'],
-    [-25, 50, 8, 'teal'],
-    [-28, 54, 8, 'rose'],
+    [-31, 60, 11, 'blue'],
+    [-24, 48, 6, 'teal'],
+    [-29, 55, 9, 'rose'],
   ]
   let y = by
   stack.forEach(([dx, w, h, hue], i) => {
     y -= h
     drawBook(s, cx + dx, y, w, h, P(hue, dark).ramp, iv, pal.gold, 8 + i, { lying: true, depth: 6, deep: dark })
+    // A title stamped in gold along the middle of each spine.
+    if (h >= 8) for (let t = 0; t < Math.round(w * 0.3); t++) s.plot3D(cx + dx + Math.round(w * 0.35) + t, y + Math.floor(h / 2), 8 + i + 0.5, t % 4 === 3 ? P(hue, dark).ramp[2]! : pal.gold[3]!, 5, 3)
   })
+  // A ribbon bookmark hanging out of the middle book.
+  const rib = P('amber', dark).ramp
+  for (let t = 0; t < 8; t++) {
+    const rx = cx + 14 + (t > 5 ? 1 : 0)
+    const ry = by - 17 + t
+    s.plot3D(rx, ry, 14, t % 3 === 0 ? rib[5]! : rib[3]!, 5, 1)
+    s.plot3D(rx + 1, ry, 14, rib[2]!, 3, 1)
+  }
   // A mug on top of the stack, still steaming.
   const mx = cx - 16
   const mug = P('rose', dark).ramp.slice(0, dark ? 5 : 6)
@@ -524,16 +534,18 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   // the books, its light pouring out of its mouth along the way it points.
   const fx = cx + 42
   const lamp = P('teal', dark).ramp.slice(0, 6)
-  const jx = cx + 22
-  const jy = by - 46
+  // By night the lamp is on and bent over the books; by day it is off, pushed back with its head hanging down.
+  const on = dark
+  const jx = on ? cx + 22 : fx - 3
+  const jy = on ? by - 46 : by - 33
   s.drawCastShadow(fx + 2, by + 1, 9, 2.2, pal, 0.8)
   s.drawBevelBox3D(fx - 6, by - 3, 13, 4, 2, -2, 10, lamp, { radius: 2, rimColor: WHITE })
   s.drawTubeLine(fx, by - 3, fx + 5, by - 27, 1.3, iv, 12, { glossy: true })
   s.drawTubeLine(fx + 5, by - 27, jx + 2, jy - 1, 1.3, iv, 12, { glossy: true })
   s.drawSphere3D(fx + 5, by - 27, 14, 2, pal.gold, { glossy: true })
   // Where the shade points: the middle of the top book.
-  const aimX = cx - 4
-  const aimY = y + 2
+  const aimX = on ? cx - 4 : jx + 5
+  const aimY = on ? y + 2 : jy + 12
   const len = Math.hypot(aimX - jx, aimY - jy)
   const dx = (aimX - jx) / len
   const dy = (aimY - jy) / len
@@ -541,7 +553,7 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   const mxp = jx + dx * Ls
   const myp = jy + dy * Ls
   // The light first, so it falls on the books, the mug and the floor, then the shade over it.
-  for (let py = Math.floor(myp); py < by + 4; py++) {
+  if (on) for (let py = Math.floor(myp); py < by + 4; py++) {
     for (let px = Math.floor(mxp - 50); px < mxp + 50; px++) {
       const rx = px - mxp
       const ry = py - myp
@@ -564,14 +576,16 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
     const v = Math.abs(rx * dy - ry * dx)
     return v <= 2.5 + (4.5 * Math.max(0, u)) / Ls
   }
-  extrude(s, shadeIn, [jx - 14, jy - 8, jx + 8, jy + 14], 2, lamp, 22, {
+  extrude(s, shadeIn, [jx - 14, jy - 14, jx + 14, jy + 14], 2, lamp, 22, {
     rim: WHITE,
     glossy: true,
     // The lip of the shade, lit from the bulb inside it.
-    face: (x, yy) => ((x - jx) * dx + (yy - jy) * dy > Ls - 1.2 ? pal.gold[4]! : null),
+    face: (x, yy) => ((x - jx) * dx + (yy - jy) * dy > Ls - 1.2 ? (on ? pal.gold[4]! : iv[2]!) : null),
   })
-  s.drawGlow(mxp, myp, 10, warm, 0.95)
-  s.drawSphere3D(mxp - dx * 1.2, myp - dy * 1.2, 24, 1.8, pal.gold, { glossy: true, specColor: WHITE })
+  if (on) {
+    s.drawGlow(mxp, myp, 10, warm, 0.95)
+    s.drawSphere3D(mxp - dx * 1.2, myp - dy * 1.2, 24, 1.8, pal.gold, { glossy: true, specColor: WHITE })
+  }
   // A little plant on the left, for life.
   const px = cx - 56
   if (px > 6) {
