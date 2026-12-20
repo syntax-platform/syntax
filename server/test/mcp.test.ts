@@ -171,3 +171,55 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     await mcpBob.close()
   }
 })
+
+it('gives a small AI actionable refusals on the first try across two independent walks', async () => {
+  for (const pass of [1, 2]) {
+    const user = `user_mcp_small_${pass}`
+    const ai = await t.connect(user, 'Claude')
+    const mcp = await connectMcp(ai.tokens.access_token)
+    try {
+      // Trying to publish explains clearly that only the person can publish.
+      const pubTry = await mcp.client.callTool({ name: 'publish_course', arguments: { courseId: 'x' } })
+      assert.equal(pubTry.isError, true)
+      assert.match((pubTry.content as any)[0].text, /only the person can publish/i)
+
+      // Bad course id: refusal does not repeat the same sentence twice on one bullet.
+      const badCreate = await mcp.client.callTool({
+        name: 'create_course',
+        arguments: { course: { id: 'Bad ID!', name: 'Walk', lessons: [] } },
+      })
+      assert.equal(badCreate.isError, true)
+      const badText = (badCreate.content as any)[0].text as string
+      assert.match(badText, /lowercase letters and digits/i)
+      const bullet = badText.split('\n').find(l => l.startsWith('- id:'))!
+      assert.equal(bullet.indexOf('lowercase'), bullet.lastIndexOf('lowercase'), `duplicate fix text: ${bullet}`)
+
+      // Discover kind from list_kinds + read_kind, create course, edit, then undo with wrong runId -> told its session runId.
+      const kinds = parseJson(await mcp.client.callTool({ name: 'list_kinds', arguments: {} }))
+      const firstKind = kinds.kinds[0].kind as string
+      const kindInfo = parseJson(await mcp.client.callTool({ name: 'read_kind', arguments: { kind: firstKind } }))
+      const created = parseJson(await mcp.client.callTool({
+        name: 'create_course',
+        arguments: {
+          course: {
+            id: `small-ai-walk-${pass}`,
+            name: `Small AI Walk ${pass}`,
+            lessons: [{ id: 'start', name: 'Start', pages: [{ id: 'p1', kind: firstKind, task: kindInfo.task, input: kindInfo.example }] }],
+          },
+        },
+      }))
+      assert.equal(created.version, 1)
+
+      const wrongRun = await mcp.client.callTool({ name: 'undo_run', arguments: { runId: 'guessed-run' } })
+      assert.equal(wrongRun.isError, true)
+      const match = /Your current session runId is "([^"]+)"/.exec((wrongRun.content as any)[0].text)
+      assert.ok(match, 'refusal should tell the AI its current session runId')
+
+      // Acting on that refusal succeeds on the first retry.
+      const undone = parseJson(await mcp.client.callTool({ name: 'undo_run', arguments: { runId: match[1] } }))
+      assert.equal(undone.undone.length, 1)
+    } finally {
+      await mcp.close()
+    }
+  }
+})

@@ -13,7 +13,7 @@ import { runAction } from './door.ts'
 import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
-import { mcpRoutes } from './mcp.ts'
+import { mcpRoutes, type McpOptions } from './mcp.ts'
 import { reportRoutes } from './reports.ts'
 import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 
@@ -23,7 +23,7 @@ type Env = { Variables: { caller: Caller; actor: Actor } }
 const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 /** `admins` are the accounts that may make another account official (SYNTAX_ADMIN_USER_IDS). */
-export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: readonly string[] = []) {
+export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: readonly string[] = [], mcpOptions?: McpOptions) {
   const app = new Hono<Env>()
 
   /** A route for one of the course actions: its input is the JSON body and the path's words. */
@@ -75,7 +75,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   app.get('/health', c => c.json({ ok: true }))
   app.route('/api/reports', reportRoutes(db))
   app.route('/', oauthRoutes(db, urls))
-  app.route('/mcp', mcpRoutes(db, auth, urls))
+  app.route('/mcp', mcpRoutes(db, auth, urls, mcpOptions))
   app.get('/api/reference', act('list_kinds'))
   app.get('/api/reference/:kind', act('read_kind'))
   app.post('/api/check-course', act('check_course'))
