@@ -115,7 +115,18 @@ const restoreAfter = () => Date.now() - 30 * 24 * 60 * 60 * 1000
 export async function listCourses(db: Db, userId: string, removed = false) {
   const memberOf = db.select({ id: courseMembers.courseId }).from(courseMembers).where(eq(courseMembers.userId, userId))
   const rows = await db
-    .select()
+    .select({
+      id: courses.id,
+      ownerId: courses.ownerId,
+      removedAt: courses.removedAt,
+      name: sql<string>`${courses.document} ->> 'name'`,
+      description: sql<string | null>`${courses.document} ->> 'description'`,
+      lessons: sql<number>`coalesce(jsonb_array_length(${courses.document} -> 'lessons'), 0)::int`,
+      version: courses.version,
+      listed: courses.listed,
+      publishedVersion: courses.publishedVersion,
+      updatedAt: courses.updatedAt,
+    })
     .from(courses)
     .where(removed
       ? and(eq(courses.ownerId, userId), gt(courses.removedAt, restoreAfter()))
@@ -129,9 +140,9 @@ export async function listCourses(db: Db, userId: string, removed = false) {
     id: row.id,
     maker: makerByOwner.get(row.ownerId) ?? null,
     ...(removed ? { removedAt: row.removedAt } : {}),
-    name: row.document.name,
-    description: row.document.description ?? null,
-    lessons: row.document.lessons.length,
+    name: row.name,
+    description: row.description ?? null,
+    lessons: Number(row.lessons),
     role: row.ownerId === userId ? 'owner' : roles.get(row.id),
     version: row.version,
     listed: row.listed,
@@ -530,7 +541,7 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
         docType: 'course', docId: courseId, number, version: row.version, document: checked.course,
         note, publishedAt: now, publishedBy: userId,
       })
-      await tx.update(courses).set({ listed: true, publishedVersion: row.version, publishedDocument: checked.course })
+      await tx.update(courses).set({ listed: true, publishedVersion: row.version })
         .where(eq(courses.id, courseId))
       return { ok: true, number, publishedVersion: row.version }
     })
