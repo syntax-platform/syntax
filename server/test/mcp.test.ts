@@ -49,6 +49,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
+    assert.match(mcpAnn.client.getInstructions() ?? '', /list_kinds.*read_kind.*prepare_publish/s)
     // 1. Tool list: unique names matching ACTIONS, under 6.8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
