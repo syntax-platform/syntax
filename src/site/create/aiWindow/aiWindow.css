@@ -1,0 +1,870 @@
+/* Syntax MCP course card and Paper-inspired Full Screen canvas.
+ * Only transform and opacity are animated (N41). Uses Syntax's theme tokens for light and dark. */
+
+.sx-aiw {
+  --aiw-line: var(--sx-tab-line, var(--sx-border));
+  --aiw-surface: var(--sx-bg);
+  --aiw-ground: var(--sx-tint-1);
+  display: grid;
+  grid-template-rows: auto auto auto;
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  border: 1.5px solid var(--aiw-line);
+  border-radius: 22px;
+  background: var(--aiw-surface);
+  color: var(--sx-ink);
+  overflow: hidden;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--sx-ink) 4%, transparent);
+}
+
+/* Header: calm, single row, AI mark + course name + one quiet status line + Full Screen & Publish */
+.sx-aiw-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  min-width: 0;
+}
+
+.sx-aiw-brand {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--aiw-ground);
+  border: 1px solid var(--aiw-line);
+}
+
+.sx-aiw-ai-mark {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+.sx-aiw-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.sx-aiw-name {
+  margin: 0;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-aiw-status {
+  margin: 1px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-aiw-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  animation: sx-aiw-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes sx-aiw-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
+}
+
+.sx-aiw[data-phase='published'] .sx-aiw-status {
+  color: var(--sx-ink);
+}
+
+.sx-aiw-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.sx-aiw-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1.5px solid var(--aiw-line);
+  background: var(--aiw-surface);
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+@media (hover: hover) {
+  .sx-aiw-icon-btn:hover {
+    color: var(--sx-ink);
+    border-color: color-mix(in srgb, var(--sx-ink) 26%, transparent);
+  }
+}
+
+.sx-aiw-icon-btn:active {
+  transform: scale(0.95);
+}
+
+.sx-aiw-icon-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+/* Problem / offline / stopped / disconnected banner */
+.sx-aiw-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 14px 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  background: color-mix(in srgb, var(--sx-ink) 5%, transparent);
+  color: var(--sx-ink);
+}
+
+.sx-aiw-banner.is-problem {
+  background: color-mix(in srgb, #d93829 10%, transparent);
+  color: var(--sx-ink);
+}
+
+.sx-aiw-banner-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sx-aiw-banner-action {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1.5px solid var(--aiw-line);
+  background: var(--aiw-surface);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-aiw-open-toast {
+  margin: 0 14px 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--sx-accent) 12%, transparent);
+  color: var(--sx-ink);
+}
+
+/* Inline stage: calm studio ground holding the live artboard without clipping */
+.sx-aiw-stage {
+  position: relative;
+  margin: 0 14px;
+  padding: 18px 16px 16px;
+  border-radius: 16px;
+  background: var(--aiw-ground);
+  min-height: 220px;
+  overflow: visible;
+}
+
+.sx-aiw-artboard.is-compact .sx-plot-canvas {
+  max-height: 230px;
+}
+
+.sx-aiw-artboard.is-compact .sx-plot-stage {
+  gap: 8px;
+}
+
+.sx-aiw-artboard.is-compact .sx-page-prompt p {
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+
+.sx-aiw-stage-inner {
+  width: 100%;
+}
+
+/* One Paper-style artboard holding a real, interactive Syntax lesson page */
+.sx-aiw-artboard {
+  position: relative;
+  border-radius: 14px;
+  background: var(--aiw-surface);
+  border: 1.5px solid var(--aiw-line);
+  padding: 16px 18px 18px;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+/* Paper's quiet outline on the page currently being written */
+.sx-aiw-artboard.is-building {
+  border-color: var(--sx-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sx-accent) 14%, transparent);
+}
+
+.sx-aiw-active-tag {
+  position: absolute;
+  top: -10px;
+  left: 14px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--sx-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 15px;
+  pointer-events: none;
+}
+
+.sx-aiw-artboard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sx-aiw-lesson-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-aiw-page-num {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.sx-aiw-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 160ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+@media (hover: hover) {
+  .sx-aiw-edit-btn {
+    opacity: 0;
+  }
+  .sx-aiw-artboard:hover .sx-aiw-edit-btn,
+  .sx-aiw-artboard:focus-within .sx-aiw-edit-btn {
+    opacity: 0.78;
+  }
+  .sx-aiw-edit-btn:hover {
+    opacity: 1;
+    color: var(--sx-ink);
+    background: var(--aiw-ground);
+  }
+}
+
+.sx-aiw-inline-edit {
+  margin: 0 0 12px;
+}
+
+.sx-aiw-inline-input {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--sx-accent);
+  background: var(--aiw-surface);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+/* Real Syntax lesson page rendered live inside the artboard */
+.sx-aiw-live-page {
+  min-width: 0;
+}
+
+.sx-aiw-live-page .sx-page-text,
+.sx-aiw-live-page .sx-page-choose,
+.sx-aiw-live-page .sx-plot-page,
+.sx-aiw-live-page .sx-order-page {
+  max-width: 100%;
+}
+
+.sx-aiw-live-page .sx-page-title {
+  margin-top: 0;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.sx-aiw-live-page .sx-page-prompt p {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* Staged arrival while the AI writes: Stage 1 = words, Stage 2 = graph/figure, Stage 3 = choices/controls.
+ * Only opacity and transform animate (N41). */
+.sx-aiw-artboard[data-reveal='1'] .sx-aiw-live-page .sx-page-figure,
+.sx-aiw-artboard[data-reveal='1'] .sx-aiw-live-page .sx-plot-stage,
+.sx-aiw-artboard[data-reveal='1'] .sx-aiw-live-page .sx-plot-sliders,
+.sx-aiw-artboard[data-reveal='1'] .sx-aiw-live-page .sx-page-choices,
+.sx-aiw-artboard[data-reveal='1'] .sx-aiw-live-page .sx-order-list,
+.sx-aiw-artboard[data-reveal='1'] .sx-aiw-live-page .sx-page-text p {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.sx-aiw-artboard[data-reveal='2'] .sx-aiw-live-page .sx-page-choices,
+.sx-aiw-artboard[data-reveal='2'] .sx-aiw-live-page .sx-order-list,
+.sx-aiw-artboard[data-reveal='2'] .sx-aiw-live-page .sx-plot-sliders {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.sx-aiw-live-page .sx-page-figure,
+.sx-aiw-live-page .sx-plot-stage,
+.sx-aiw-live-page .sx-plot-sliders,
+.sx-aiw-live-page .sx-page-choices,
+.sx-aiw-live-page .sx-order-list,
+.sx-aiw-live-page .sx-page-text p {
+  transition: opacity 280ms ease, transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Playable check bar inside each question artboard */
+.sx-aiw-play-bar {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--aiw-line);
+}
+
+.sx-aiw-play-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sx-aiw-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sx-aiw-feedback-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sx-aiw-feedback.is-right .sx-aiw-feedback-badge {
+  background: color-mix(in srgb, #1f9d55 16%, transparent);
+  color: #1f9d55;
+}
+
+.sx-aiw-feedback.is-wrong .sx-aiw-feedback-badge {
+  background: color-mix(in srgb, #d93829 14%, transparent);
+  color: #c83324;
+}
+
+.sx-aiw-feedback-text {
+  flex: 1;
+  min-width: 160px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-aiw-text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Quiet Follow AI button when the person is exploring another page while the AI works */
+.sx-aiw-follow-btn {
+  position: sticky;
+  bottom: 0;
+  margin-left: auto;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sx-accent);
+  background: var(--aiw-surface);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sx-ink) 10%, transparent);
+}
+
+/* Quiet planning skeleton */
+.sx-aiw-planning {
+  width: 100%;
+}
+
+.sx-aiw-artboard.is-planning {
+  display: grid;
+  gap: 12px;
+  min-height: 180px;
+  align-content: start;
+  padding-top: 24px;
+}
+
+.sx-aiw-ghost-line {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--aiw-line);
+  opacity: 0.45;
+}
+
+.sx-aiw-ghost-line.is-short {
+  width: 56%;
+}
+
+.sx-aiw-ghost-line.is-tall {
+  height: 76px;
+  border-radius: 12px;
+  opacity: 0.28;
+}
+
+/* Page strip: Syntax's raised tactile keys */
+.sx-aiw-strip {
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px 14px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sx-aiw-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.sx-aiw-strip > li {
+  flex: none;
+}
+
+.sx-aiw-chip {
+  all: unset;
+  display: block;
+  padding-bottom: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-aiw-chip-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--sx-tile-face, var(--aiw-surface));
+  color: var(--sx-ink);
+  box-shadow: 0 4px 0 var(--sx-tile-side, var(--aiw-line)), inset 0 0 0 1.5px var(--sx-tile-line, var(--aiw-line));
+  transition: transform 180ms cubic-bezier(0.2, 1.3, 0.36, 1), box-shadow 180ms ease;
+}
+
+@media (hover: hover) {
+  .sx-aiw-chip:not(.is-waiting):hover .sx-aiw-chip-face {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--sx-tile-side, var(--aiw-line)), inset 0 0 0 1.5px var(--sx-tile-line, var(--aiw-line));
+  }
+}
+
+.sx-aiw-chip:not(.is-waiting):active .sx-aiw-chip-face,
+.sx-aiw-chip.is-on .sx-aiw-chip-face {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--sx-tile-side, var(--aiw-line)), inset 0 0 0 2px var(--sx-ink);
+  transition-duration: 70ms;
+}
+
+.sx-aiw-chip.is-ai .sx-aiw-chip-face {
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--sx-accent) 40%, var(--aiw-line)), inset 0 0 0 2px var(--sx-accent);
+}
+
+.sx-aiw-chip.is-ai.is-on .sx-aiw-chip-face {
+  box-shadow: 0 0 0 transparent, inset 0 0 0 2px var(--sx-accent);
+}
+
+.sx-aiw-chip.is-problem .sx-aiw-chip-face {
+  box-shadow: 0 4px 0 color-mix(in srgb, #d93829 35%, var(--aiw-line)), inset 0 0 0 2px #d93829;
+}
+
+.sx-aiw-chip.is-waiting {
+  cursor: default;
+}
+
+.sx-aiw-chip.is-waiting .sx-aiw-chip-face {
+  background: transparent;
+  color: var(--sx-ink-muted);
+  opacity: 0.55;
+  box-shadow: inset 0 0 0 1.5px var(--aiw-line);
+  transform: translateY(4px);
+}
+
+.sx-aiw-chip:focus-visible .sx-aiw-chip-face {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+/* Full Screen in Paper's spirit: calm full-bleed canvas, minimal floating header, artboards laid out */
+.sx-aiw-fs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: var(--sx-tint-1);
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-aiw-fs-surface {
+  --aiw-line: var(--sx-tab-line, var(--sx-border));
+  --aiw-surface: var(--sx-bg);
+  --aiw-ground: var(--sx-tint-1);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--aiw-ground);
+  color: var(--sx-ink);
+}
+
+.sx-aiw-fs-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 22px;
+  background: var(--aiw-surface);
+  border-bottom: 1px solid var(--aiw-line);
+}
+
+.sx-aiw-fs-left,
+.sx-aiw-fs-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sx-aiw-fs-canvas {
+  flex: 1;
+  overflow: auto;
+  padding: 32px;
+}
+
+.sx-aiw-canvas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+  gap: 28px;
+  max-width: 1360px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.sx-aiw-canvas-cell.is-problem .sx-aiw-artboard {
+  border-color: #d93829;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #d93829 14%, transparent);
+}
+
+.sx-aiw-canvas-ghost {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-height: 220px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--aiw-line);
+  color: var(--sx-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sx-aiw-phone-spread .sx-aiw-canvas-grid {
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.sx-aiw-phone-spread .sx-aiw-artboard {
+  background: var(--sx-tint-1);
+  border-color: var(--sx-border);
+}
+
+/* Publish Sheet body */
+.sx-aiw-publish-body {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.sx-aiw-publish-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--sx-tint-1);
+  font-size: 14px;
+}
+
+.sx-aiw-publish-label {
+  color: var(--sx-ink-muted);
+}
+
+.sx-aiw-publish-value {
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+.sx-aiw-publish-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-aiw-publish-ai-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.sx-aiw-publish-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Prototype host page (pretend chat + unobtrusive control bar outside the chat) */
+.sx-aiw-proto {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 20px 18px 64px;
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.sx-aiw-proto-controls {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.sx-aiw-proto-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.sx-aiw-proto-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sx-ink-muted);
+}
+
+.sx-aiw-proto-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sx-aiw-proto-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--sx-bg);
+  border: 1px solid var(--sx-border);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.sx-aiw-pill {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.sx-aiw-pill.is-active {
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+@media (hover: hover) {
+  .sx-aiw-pill:not(.is-active):hover {
+    color: var(--sx-ink);
+  }
+}
+
+.sx-aiw-chat {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sx-aiw-bubble {
+  max-width: 82%;
+  padding: 11px 16px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.sx-aiw-bubble.is-you {
+  justify-self: end;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.sx-aiw-bubble.is-ai {
+  justify-self: start;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 2px 0;
+  max-width: 100%;
+}
+
+.sx-aiw-chat-avatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border-radius: 7px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  display: grid;
+  place-items: center;
+}
+
+.sx-aiw-chat-avatar img {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 540px) {
+  .sx-aiw-proto {
+    padding: 12px 12px 48px;
+    gap: 14px;
+  }
+  .sx-aiw-head {
+    padding: 12px 12px 10px;
+    gap: 8px;
+  }
+  .sx-aiw-brand {
+    width: 32px;
+    height: 32px;
+  }
+  .sx-aiw-name {
+    font-size: 14px;
+  }
+  .sx-aiw-status {
+    font-size: 12px;
+  }
+  .sx-aiw-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .sx-aiw-stage {
+    margin: 0 10px;
+    padding: 14px 10px 12px;
+  }
+  .sx-aiw-artboard {
+    padding: 12px;
+  }
+  .sx-aiw-fs-canvas {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-aiw-dot {
+    animation: none;
+  }
+  .sx-aiw-live-page .sx-page-figure,
+  .sx-aiw-live-page .sx-plot-stage,
+  .sx-aiw-live-page .sx-plot-sliders,
+  .sx-aiw-live-page .sx-page-choices,
+  .sx-aiw-live-page .sx-order-list,
+  .sx-aiw-live-page .sx-page-text p {
+    transition: opacity 120ms ease;
+    transform: none !important;
+  }
+}

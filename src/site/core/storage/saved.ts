@@ -36,6 +36,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.v3.aiPreviewed.v1', group: 'learning' },
   { key: 'syntax.v3.aiFeedback.v1', group: 'learning' },
   { key: 'syntax-flow-added:', group: 'learning', family: true },
+  { key: 'syntax.aiWindow.edits.v1:', group: 'learning', family: true },
   // Older builds kept extensions under this start; Delete Everything always removed them.
   { key: 'syntax.extensions', group: 'learning', family: true },
 
