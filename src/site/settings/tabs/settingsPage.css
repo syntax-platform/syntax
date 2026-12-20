@@ -1,5 +1,6 @@
-/* Settings, in Profile's shape: the centred switch held under the site bar, then thick cards
-   (ui/island) holding the shared rows (ui/page). Only transform and opacity move. */
+/* Settings, in Profile's shape: the page's picture and name, which scroll away with the page, then the centred tabs,
+   held under the site bar at one height, then thick cards (ui/island) holding the shared rows (ui/page). Nothing
+   changes size while the page scrolls. */
 
 .sx-settings {
   --set-top: var(--sx-bar-height);
@@ -8,6 +9,11 @@
   gap: 24px;
   width: 100%;
   padding-bottom: 16px;
+}
+
+/* The tabs come close under the name, so the cards start in the top half of a big screen. */
+.sx-set-head {
+  margin-bottom: -12px;
 }
 
 .sx-set-edge {
@@ -26,21 +32,10 @@
   /* Its ground reaches the screen's sides and a little above it, under the soft foot of the site bar, so no card shows
      beside it or over it. Painted outside its box, so nothing is laid out wider. */
   border-image: linear-gradient(var(--sx-bg), var(--sx-bg)) fill 0 / 0 / 8px 100vmax 0;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Scrolled down, the held switch rises into the site bar's spare room, clear of its fade, and its name grows smaller. */
-.sx-set-bar .sx-page-head-words {
-  transform-origin: left center;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-html[data-bar-compact] .sx-set-bar[data-stuck] {
-  transform: translateY(-3px);
-}
-
-html[data-bar-compact] .sx-set-bar[data-stuck] .sx-page-head-words {
-  transform: scale(0.86);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 /* Held under the site bar, the page slides away under a short fade instead of being cut in a hard line. */
@@ -83,11 +78,6 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-page-head-words {
 @media (prefers-reduced-motion: reduce) {
   .sx-set-panel {
     animation: none;
-  }
-
-  .sx-set-bar,
-  .sx-set-bar .sx-page-head-words {
-    transition: none;
   }
 
   .sx-set-bar::after {
@@ -227,8 +217,8 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-page-head-words {
     gap: 16px;
   }
 
-  /* The phone's top bar says Settings, at the size of a page's name. */
-  .sx-set-bar .sx-page-name {
+  /* The phone's top bar says Settings, so under the picture the page's name and tile are only read out. */
+  .sx-set-head .sx-page-head-words {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -237,21 +227,8 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-page-head-words {
     white-space: nowrap;
   }
 
-  /* On a phone the plate holds only the tabs, so it is no plate. */
-  .sx-set-bar .sx-page-head {
-    min-height: 0;
-    padding: 0;
-    gap: 0;
-    background: none;
-  }
-
-  .sx-set-bar .sx-page-icon {
-    display: none;
-  }
-
-  .sx-set-bar .sx-page-actions {
-    flex: 1;
-    min-width: 0;
+  .sx-set-bar {
+    align-items: stretch;
   }
 
   /* The tabs share the width of the screen equally, as on Profile. */
