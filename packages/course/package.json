@@ -44,7 +44,7 @@
     }
   },
   "bin": {
-    "syntax-course": "./dist/cli.js"
+    "syntax-course": "dist/cli.js"
   },
   "files": [
     "dist",
