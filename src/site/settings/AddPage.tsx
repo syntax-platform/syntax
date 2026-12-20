@@ -6,6 +6,7 @@ import {
   type ParsedExtensionDraft,
 } from '../courses'
 import { courseIdToAdd } from '../courses/courseIds'
+import { saveCourseOnServer } from '../courses/serverCourses'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { SearchField } from '../components/SearchField'
 import { truncateSearchQuote } from '../library/libraryModel'
@@ -197,6 +198,8 @@ export function AddPage({
 
       if (draft.kind === 'course') {
         markHasHadCourse()
+        // Saved to the person's account too when they are signed in; this never holds up the screen.
+        void saveCourseOnServer(result.record)
       }
       setSessionAddedIds(prev => {
         const next = new Set(prev)

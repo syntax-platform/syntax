@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { installSiteExtension, validateExtensionPayload } from '../courses'
+import { saveCourseOnServer } from '../courses/serverCourses'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
 import { Sema } from '../sema/Sema'
@@ -99,6 +100,8 @@ function CanvasFrame({ intent, url }: { intent: CanvasIntent; url: string | null
         }
         logInfo('canvas', 'canvas.course_saved', `Saved ${draft.name} from Syntax Canvas.`, { id: draft.id })
         notify(`${draft.name} is in your Library`, { tone: 'success' })
+        // Saved to the person's account too when they are signed in; this never holds up the screen.
+        void saveCourseOnServer(installed.record)
       }
     }
     window.addEventListener('message', onMessage)
