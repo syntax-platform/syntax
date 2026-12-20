@@ -30,7 +30,7 @@ The server, the chat card and Create were built side by side and first met on 20
 
 | | What is shown working, with no pretend part between | Passed |
 |---|---|---|
-| A | One type for what the card and Create are told, in `packages/course`, imported by the server, the card and Create, so a mismatch fails the build | |
+| A | One type for what the card and Create are told, in `packages/course`, imported by the server, the card and Create, so a mismatch fails the build | Passed (`e9d331577`: `CourseJobSnapshot`, `JobState`, `CourseStatus`, `JobPlace` in `packages/course/src/actions.ts`, imported by `server/src/courses.ts`, `server/src/mcp.ts`, `src/site/create/aiWindow/mcpBridge.ts`, and `src/site/ai/types.ts`; `npx tsc -b`, `server` typecheck and `row-b.test.ts` green) |
 | B | A real MCP client makes a course on the real server, and the real card draws it from those answers alone, while Create, open beside it, shows the same course and the same status | |
 | C | A person changes words in the card while the AI works: saved at once, seen in Create, kept by the AI's next edit, and still there after the AI's run is undone | |
 | D | Publish in the card opens Create's Publish window on that course, one press publishes, and it is on the profile | |
