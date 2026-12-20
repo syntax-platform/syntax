@@ -1,25 +1,37 @@
-/* States panel. It opens from the menu, stands in the bottom right corner (over the tabs on a phone), and is gone
-   when closed. Dev builds, previews and local dev only. */
+/* States panel. It stands in the bottom right corner (over the tabs on a phone), shows one screen's states at a time so
+   it covers little of the page, and stays until its X is pressed. Dev builds, previews and local dev only. */
 
 .sx-dev-states-panel {
   position: fixed;
   right: 20px;
   bottom: 20px;
   z-index: 100003;
-  width: min(340px, calc(100vw - 24px));
-  max-height: min(calc(100dvh - 96px), 600px);
   display: flex;
   flex-direction: column;
-  border: 2px solid var(--sx-tab-line);
-  border-radius: 20px;
+  width: 344px;
+  max-height: min(calc(100dvh - 96px), 660px);
+  overflow: hidden;
+  border: 1px solid var(--sx-border);
+  border-radius: 22px;
   background: var(--sx-bg);
   color: var(--sx-ink);
   font-family: var(--sx-font-sans);
-  box-shadow: 0 6px 0 var(--sx-tile-side), 0 22px 48px rgba(0, 0, 0, 0.22);
-  overflow-y: auto;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%), 0 18px 44px rgb(0 0 0 / 22%);
   /* An open sheet turns off pointer input on the page body; this panel keeps it. */
   pointer-events: auto;
   animation: sx-dev-states-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-dev-states-panel:focus {
+  outline: none;
+}
+
+.sx-dev-states-panel[data-carried] {
+  animation: none;
+}
+
+.sx-dev-states-panel [hidden] {
+  display: none;
 }
 
 @keyframes sx-dev-states-in {
@@ -31,44 +43,164 @@
 
 .sx-dev-states-head {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1.5px solid var(--sx-border);
-  background: var(--sx-tint-1);
+  gap: 6px;
+  min-height: 56px;
+  padding: 8px 10px 8px 18px;
+}
+
+.sx-dev-states-name {
+  flex: 1;
+  min-width: 0;
 }
 
 .sx-dev-states-title {
   margin: 0;
-  font-size: 14px;
-  font-weight: 750;
-  letter-spacing: -0.01em;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
-.sx-dev-states-close {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1.5px solid var(--sx-tab-line);
-  border-radius: 10px;
-  background: var(--sx-tile-face);
+.sx-dev-states-now {
+  margin: 0;
+  overflow: hidden;
   color: var(--sx-ink-muted);
-  cursor: pointer;
-  flex: none;
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sx-dev-states-close:hover {
+.sx-dev-states-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sx-tint-1);
   color: var(--sx-ink);
-  border-color: var(--sx-accent);
+  cursor: pointer;
+}
+
+.sx-dev-states-round.is-fold svg {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-dev-states-panel[data-folded] .is-fold svg {
+  transform: rotate(180deg);
+}
+
+.sx-dev-states-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sx-dev-states-list {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sx-dev-states-tabs {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin: 2px 12px 10px;
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--sx-tint-1);
+}
+
+.sx-dev-states-tab {
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+
+.sx-dev-states-tab[aria-pressed='true'] {
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+}
+
+:root[data-theme='dark'] .sx-dev-states-tab[aria-pressed='true'] {
+  background: var(--sx-tint-2);
+  box-shadow: none;
+}
+
+.sx-dev-states-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.sx-dev-states-btn {
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 80ms ease;
+}
+
+@media (hover: hover) {
+  .sx-dev-states-btn:hover:not(:disabled, [aria-current]),
+  .sx-dev-states-round:hover {
+    background: var(--sx-tint-2);
+  }
+
+  .sx-dev-states-tab:hover {
+    color: var(--sx-ink);
+  }
+}
+
+.sx-dev-states-btn:active {
+  transform: scale(0.98);
+}
+
+.sx-dev-states-btn[aria-current],
+.sx-dev-states-btn[data-opening] {
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-dev-states-btn:disabled {
+  cursor: default;
+}
+
+.sx-dev-states-panel button:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
 }
 
 .sx-dev-states-whose {
   margin: 0;
-  padding: 12px 14px 0;
+  padding: 14px 18px 16px;
   color: var(--sx-ink-muted);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
@@ -85,75 +217,37 @@
   cursor: pointer;
 }
 
-.sx-dev-states-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px 14px 14px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.sx-dev-states-group-title {
-  margin: 0 0 6px;
-  color: var(--sx-ink-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.sx-dev-states-group-items {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-}
-
-.sx-dev-states-btn {
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 10px;
-  border: 1.5px solid var(--sx-tab-line);
-  border-radius: 11px;
-  background: var(--sx-tile-face);
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 2px 0 var(--sx-tile-side);
-  transition: transform 80ms ease, box-shadow 80ms ease, border-color 120ms ease;
-}
-
-.sx-dev-states-btn:hover:not(:disabled) {
-  border-color: var(--sx-accent);
-}
-
-.sx-dev-states-btn:active {
-  transform: translateY(1.5px);
-  box-shadow: 0 0.5px 0 var(--sx-tile-side);
-}
-
-.sx-dev-states-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sx-dev-states-panel {
     animation: none;
   }
 
-  .sx-dev-states-btn {
+  .sx-dev-states-btn,
+  .sx-dev-states-round.is-fold svg {
     transition: none;
   }
 }
 
+/* Over the tabs on a phone, and never more than half the screen, so the state it opened can be seen above it. */
 @media (max-width: 639px) {
   .sx-dev-states-panel {
     right: 12px;
     bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-    max-height: min(calc(100dvh - 180px), 600px);
+    left: 12px;
+    width: auto;
+    max-height: 46dvh;
+  }
+
+  .sx-dev-states-round {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sx-dev-states-tab {
+    min-height: 38px;
+  }
+
+  .sx-dev-states-btn {
+    min-height: 44px;
   }
 }

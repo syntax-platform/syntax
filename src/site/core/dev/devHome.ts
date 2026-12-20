@@ -24,6 +24,9 @@ export const inDevHome = (): boolean => home()?.real === false
 /** A real account was chosen in this tab, to test signing in. */
 export const usingRealAccount = (): boolean => home()?.real === true
 
+/** The tab's real session storage, outside Dev's home: for the few things a change of state or of home must not clear. */
+export const tabSession = (): Storage | undefined => home()?.session
+
 /** For the page load that follows: a real account, with what it saved at this address. Only ever a person's own press. */
 export function chooseRealAccount(): void {
   home()?.session.setItem(REAL_ACCOUNT_KEY, '1')

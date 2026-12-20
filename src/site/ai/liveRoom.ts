@@ -2,7 +2,7 @@
 // saved, keeps its sign-in fresh, and joins again by itself when the link drops.
 import { getSessionToken } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
-import { liveRoomUrl, type RoomMessage } from './wire'
+import { liveRoomUrl, type AccountRoomMessage, type RoomMessage } from './wire'
 
 const FIRST_WAIT_MS = 1_000
 const LONGEST_WAIT_MS = 30_000
@@ -86,6 +86,85 @@ export function openLiveRoom(
       socket?.close()
       socket = null
     },
+  }
+}
+
+/** Account-wide live room (server/src/live.ts): announces runs, course changes, and revoked connections without polling. */
+export function openAccountLiveRoom(on: {
+  message: (message: AccountRoomMessage) => void
+  live?: (live: boolean) => void
+}): LiveRoom {
+  let socket: WebSocket | null = null
+  let closed = false
+  let tries = 0
+  let retry = 0
+  let refresh = 0
+
+  async function join() {
+    window.clearTimeout(retry)
+    const url = liveRoomUrl()
+    const token = url ? await getSessionToken() : null
+    if (closed || socket) return
+    if (!url || !token) return again()
+    const next = new WebSocket(url)
+    socket = next
+    next.onopen = () => next.send(JSON.stringify({ type: 'hello', token, scope: 'account' }))
+    next.onmessage = event => {
+      const message = parseAccount(event.data)
+      if (!message) return
+      if (message.type === 'ready') {
+        tries = 0
+        on.live?.(true)
+        refresh = window.setInterval(() => void sendFreshToken(next), FRESH_TOKEN_MS)
+      }
+      on.message(message)
+    }
+    next.onclose = event => {
+      window.clearInterval(refresh)
+      if (socket === next) socket = null
+      if (closed) return
+      if (NO_ACCESS.has(event.code)) {
+        closed = true
+        return
+      }
+      on.live?.(false)
+      again()
+    }
+  }
+
+  function again() {
+    if (closed) return
+    const wait = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** tries) * (0.75 + Math.random() / 2)
+    tries += 1
+    retry = window.setTimeout(() => void join(), wait)
+  }
+
+  const onOnline = () => {
+    tries = 0
+    if (!socket) void join()
+  }
+  window.addEventListener('online', onOnline)
+  void join()
+
+  return {
+    close() {
+      closed = true
+      window.clearTimeout(retry)
+      window.clearInterval(refresh)
+      window.removeEventListener('online', onOnline)
+      socket?.close()
+      socket = null
+    },
+  }
+}
+
+function parseAccount(raw: unknown): AccountRoomMessage | null {
+  if (typeof raw !== 'string') return null
+  try {
+    const value = JSON.parse(raw) as AccountRoomMessage
+    return value && typeof value.type === 'string' ? value : null
+  } catch {
+    return null
   }
 }
 

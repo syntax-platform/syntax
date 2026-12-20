@@ -47,6 +47,7 @@ import { EditProfile } from './EditProfile'
 import { useProfileCard } from './profileCard'
 import { shownPicture } from './profilePicture'
 import { ProfileHead } from './ProfileHead'
+import { MadeCoursesIsland } from './MadeCoursesIsland'
 import { useAccount } from '../account'
 import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
 import { AccountWindow } from './AccountWindow'
@@ -823,6 +824,12 @@ function ProfileAccountPage({
                   {weekIsland}
                 </div>
                 {finishedIsland}
+                <MadeCoursesIsland
+                  userId={account?.uid ?? 'me'}
+                  isOwner
+                  makerName={displayName}
+                  onNavigate={onNavigate}
+                />
               </div>
             )}
         </ProfilePanel>

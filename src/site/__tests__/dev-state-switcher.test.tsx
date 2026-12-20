@@ -11,6 +11,7 @@ import type { StepId } from '../onboarding/flow'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
 import { parseCreateLocation } from '../create/CreateApp'
+import type { DevCreatePreset } from '../create/space/createClient'
 import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { SiteApp } from './site-app-warm'
@@ -94,8 +95,45 @@ describe('States', () => {
     fireEvent.keyDown(window, { key: '.', ctrlKey: true })
     expect(screen.queryByTestId('dev-states-panel')).toBeNull()
     fireEvent.keyDown(window, { key: '.', ctrlKey: true })
+    expect(isDevStatesMenuOpen()).toBe(true)
+  })
+
+  it('stays open on the state it opened, until its X is pressed', async () => {
+    await openPanel()
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('dev-state-library-full'))
+    })
+    expect(reloads).toBe(1)
+    const route = window.location.hash.slice(1)
+    // The page load: what was in memory is gone, and the tab's own storage is what is left.
+    cleanup()
+    close()
+    close = openDevHome()
+    resetDevStatesMenuForTest()
+    resetAccountStoreForTest()
+    openSite(route)
+    await screen.findByTestId('dev-states-panel')
+    expect(screen.getByTestId('dev-states-now').textContent).toBe('Library · Full')
+    expect(screen.getByTestId('dev-state-library-full').getAttribute('aria-current')).toBe('true')
+    expect(screen.getByTestId('dev-states-group-Library').hidden).toBe(false)
+    expect(screen.getByTestId('dev-states-group-Home').hidden).toBe(true)
+
     fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.pointerDown(document.body)
+    expect(screen.getByTestId('dev-states-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('dev-states-close'))
+    expect(screen.queryByTestId('dev-states-panel')).toBeNull()
+    // And it stays shut on the next page.
+    resetDevStatesMenuForTest()
     expect(isDevStatesMenuOpen()).toBe(false)
+  })
+
+  it('folds to its name and opens out again', async () => {
+    await openPanel()
+    fireEvent.click(screen.getByTestId('dev-states-fold'))
+    expect(screen.getByTestId('dev-states-tab-Home').closest('[hidden]')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('dev-states-fold'))
+    expect(screen.getByTestId('dev-states-tab-Home').closest('[hidden]')).toBeNull()
   })
 
   it.each(['welcome', 'sign-in', 'lesson', 'create-start'])('opens over the %s state too, where there may be no menu', async id => {
@@ -143,13 +181,33 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
-  create: { new: true, courses: true, waiting: true, course: true, 'course-no-answer': true, missing: true } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | 'course-no-answer', true>,
+  create: {
+    new: true,
+    connecting: true,
+    'connected-empty': true,
+    'connected-quiet': true,
+    working: true,
+    stopped: true,
+    offline: true,
+    disconnected: true,
+    'signed-out': true,
+    'two-ais': true,
+    'many-courses': true,
+    courses: true,
+    course: true,
+    'course-no-answer': true,
+    missing: true,
+  } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
   community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
 
 const findId = (id: string) => screen.findByTestId(id, {}, { timeout: 10_000 })
-const attr = async (id: string, name: string, value: string) => expect((await findId(id)).getAttribute(name)).toBe(value)
+const attr = async (id: string, name: string, value: string) => {
+  await findId(id)
+  // A screen that lists courses says so once they are read.
+  await waitFor(() => expect(screen.getByTestId(id).getAttribute(name)).toBe(value), { timeout: 10_000 })
+}
 const REACHED: Record<string, () => Promise<unknown>> = {
   'sign-in:sign-in': () => findId('welcome-dev'),
   'sign-in:sign-up': () => findId('welcome-dev'),
@@ -169,13 +227,22 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'course:no-lessons': () => attr('page-course', 'data-standing', 'no-lessons'),
   'course:lesson': () => findId('page-lesson-remake'),
   'create:new': () => attr('create-app', 'data-screen', 'new'),
+  'create:connecting': () => attr('create-space-body', 'data-state', 'connecting'),
+  'create:connected-empty': () => attr('create-space-body', 'data-state', 'connected-empty'),
+  'create:connected-quiet': () => attr('create-space-body', 'data-state', 'connected-quiet'),
+  'create:working': () => attr('create-space-body', 'data-state', 'working'),
+  'create:stopped': () => attr('create-space-body', 'data-state', 'stopped'),
+  'create:offline': () => attr('create-space-body', 'data-state', 'offline'),
+  'create:disconnected': () => attr('create-space-body', 'data-state', 'disconnected'),
+  'create:signed-out': () => attr('create-space-body', 'data-state', 'signed-out'),
+  'create:two-ais': () => attr('create-space-body', 'data-state', 'connected-quiet'),
+  'create:many-courses': () => findId('space-course-search'),
   'create:courses': () => attr('create-app', 'data-screen', 'courses'),
-  'create:waiting': () => attr('create-app', 'data-screen', 'waiting'),
   'create:course': async () => {
     await attr('create-app', 'data-screen', 'course')
-    expect(screen.queryByText('The answer is not here yet.')).toBeNull()
+    expect(screen.queryByText('This draft has no pages yet.')).toBeNull()
   },
-  'create:course-no-answer': () => screen.findByText('The answer is not here yet.', {}, { timeout: 10_000 }),
+  'create:course-no-answer': () => screen.findByText('This draft has no pages yet.', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText("That course isn't on this device.", {}, { timeout: 10_000 }),
   'community:nothing-added': async () => expect((await findId('community-discover')).querySelector('[data-added]')).toBeNull(),
   // The Library shows once the account has answered, so what is added settles a moment after the page.

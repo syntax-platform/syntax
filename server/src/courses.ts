@@ -15,7 +15,7 @@ import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
 import type { Db } from './db/index.ts'
-import { courseChanges, courseMembers, courses, makers, releases, runs } from './db/schema.ts'
+import { aiConnections, courseChanges, courseMembers, courses, makers, oauthClients, releases, runs } from './db/schema.ts'
 import { log } from './log.ts'
 
 export const kinds = courseKinds()
@@ -56,11 +56,43 @@ export type Fail = {
 export type Done<T> = ({ ok: true } & T) | Fail
 const fail = (status: Fail['status'], error: string, code?: ErrorCode): Fail => ({ ok: false, status, error, ...(code ? { code } : {}) })
 
+export type RunStatus = 'working' | 'finished' | 'stopped'
+
+export interface RunSummary {
+  id: string
+  actorId: string
+  actorKind: 'person' | 'ai' | 'cli'
+  connectionId: string | null
+  aiName: string | null
+  job: string | null
+  status: RunStatus
+  summary: string | null
+  courseId: string | null
+  lessonId: string | null
+  pageId: string | null
+  startedAt: number
+  updatedAt: number
+  endedAt: number | null
+}
+
+export interface CourseEvent {
+  userId: string
+  courseId: string
+  version: number
+  kind: string
+  status: 'draft' | 'published'
+  lastAi: string | null
+}
+
 /** Changes and access updates, sent after they commit. The live rooms listen here. */
 export const events = new EventEmitter<{
   change: [courseId: string, change: Change]
   access: [courseId: string]
-  published: [courseId: string, version: number]
+  published: [courseId: string, version: number, number: number]
+  unpublished: [courseId: string]
+  run: [run: RunSummary]
+  course: [update: CourseEvent]
+  connection_revoked: [connectionId: string, userId: string]
 }>()
 
 /** One change at a time per course, in the order they arrived. The SQL version check below still
@@ -76,11 +108,17 @@ function serialize<T>(courseId: string, work: () => Promise<T>): Promise<T> {
 
 // History and undo need the operations, never a copy of every resulting course.
 type Row = typeof courseChanges.$inferSelect
-const changeOf = (row: Row): Change => ({
+const changeOf = (row: Row, aiName?: string | null): Change => ({
   version: row.version,
   kind: row.kind as Change['kind'],
   undoes: row.undoes,
-  actor: { kind: row.actorKind as Actor['kind'], id: row.actorId, ...(row.runId ? { runId: row.runId } : {}) },
+  actor: {
+    kind: row.actorKind as Actor['kind'],
+    id: row.actorId,
+    ...(row.connectionId ? { connectionId: row.connectionId } : {}),
+    ...(aiName ? { aiName } : {}),
+    ...(row.runId ? { runId: row.runId } : {}),
+  },
   summary: row.summary,
   ops: row.ops,
   createdAt: row.createdAt,
@@ -112,30 +150,68 @@ export async function requireRole(db: Db, courseId: string, userId: string, need
 
 const restoreAfter = () => Date.now() - 30 * 24 * 60 * 60 * 1000
 
+async function lastAiByCourse(db: Db, courseIds: string[]): Promise<Map<string, string>> {
+  if (!courseIds.length) return new Map()
+  const rows = await db
+    .selectDistinctOn([courseChanges.courseId], {
+      courseId: courseChanges.courseId,
+      aiName: sql<string | null>`coalesce(${oauthClients.name}, ${runs.aiName})`,
+    })
+    .from(courseChanges)
+    .leftJoin(aiConnections, eq(aiConnections.id, courseChanges.connectionId))
+    .leftJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
+    .leftJoin(runs, eq(runs.id, courseChanges.runId))
+    .where(and(inArray(courseChanges.courseId, courseIds), eq(courseChanges.actorKind, 'ai')))
+    .orderBy(courseChanges.courseId, desc(courseChanges.version))
+  const map = new Map<string, string>()
+  for (const row of rows) if (row.aiName) map.set(row.courseId, row.aiName)
+  return map
+}
+
 export async function listCourses(db: Db, userId: string, removed = false) {
   const memberOf = db.select({ id: courseMembers.courseId }).from(courseMembers).where(eq(courseMembers.userId, userId))
   const rows = await db
-    .select()
+    .select({
+      id: courses.id,
+      ownerId: courses.ownerId,
+      removedAt: courses.removedAt,
+      name: sql<string>`${courses.document} ->> 'name'`,
+      description: sql<string | null>`${courses.document} ->> 'description'`,
+      colour: sql<string | null>`${courses.document} ->> 'colour'`,
+      picture: sql<string | null>`${courses.document} ->> 'picture'`,
+      lessons: sql<number>`coalesce(jsonb_array_length(${courses.document} -> 'lessons'), 0)::int`,
+      version: courses.version,
+      listed: courses.listed,
+      publishedVersion: courses.publishedVersion,
+      updatedAt: courses.updatedAt,
+    })
     .from(courses)
     .where(removed
       ? and(eq(courses.ownerId, userId), gt(courses.removedAt, restoreAfter()))
       : and(isNull(courses.removedAt), or(eq(courses.ownerId, userId), inArray(courses.id, memberOf))))
     .orderBy(desc(courses.updatedAt))
-  const roles = new Map(
-    (await db.select().from(courseMembers).where(eq(courseMembers.userId, userId))).map(m => [m.courseId, m.role]),
-  )
-  const makerByOwner = await makersOf(db, [...new Set(rows.map(row => row.ownerId))])
+  const courseIds = rows.map(row => row.id)
+  const [memberRows, makerByOwner, lastAi] = await Promise.all([
+    db.select().from(courseMembers).where(eq(courseMembers.userId, userId)),
+    makersOf(db, [...new Set(rows.map(row => row.ownerId))]),
+    lastAiByCourse(db, courseIds),
+  ])
+  const roles = new Map(memberRows.map(m => [m.courseId, m.role]))
   return rows.map(row => ({
     id: row.id,
     maker: makerByOwner.get(row.ownerId) ?? null,
     ...(removed ? { removedAt: row.removedAt } : {}),
-    name: row.document.name,
-    description: row.document.description ?? null,
-    lessons: row.document.lessons.length,
+    name: row.name,
+    description: row.description ?? null,
+    colour: row.colour ?? null,
+    picture: row.picture ?? null,
+    lessons: Number(row.lessons),
     role: row.ownerId === userId ? 'owner' : roles.get(row.id),
     version: row.version,
+    status: (row.listed ? 'published' : 'draft') as 'draft' | 'published',
     listed: row.listed,
     publishedVersion: row.publishedVersion,
+    lastAi: lastAi.get(row.id) ?? null,
     updatedAt: row.updatedAt,
   }))
 }
@@ -193,6 +269,16 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
   return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
 }
 
+const connectionRevoked = () => fail(401, 'This connection was removed; connect the AI again.', 'not_signed_in')
+
+async function connectionActive(db: Pick<Db, 'select'>, connectionId: string): Promise<boolean> {
+  const [conn] = await db
+    .select({ revokedAt: aiConnections.revokedAt })
+    .from(aiConnections)
+    .where(eq(aiConnections.id, connectionId))
+  return !!conn && conn.revokedAt === null
+}
+
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
 export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
@@ -209,8 +295,19 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   const id = randomUUID()
   const now = Date.now()
   const course = checked.course
+  let runAfter: RunSummary | null = null
   const refused = await db.transaction(async tx => {
-    if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
+    if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
+    if (actor.runId) {
+      const firstLesson = course.lessons[0]
+      const claimed = await claimRun(tx, actor, actor.runId, {
+        courseId: id,
+        lessonId: firstLesson?.id ?? null,
+        pageId: firstLesson?.pages[0]?.id ?? null,
+      })
+      if (!claimed) return wrongRun()
+      runAfter = claimed
+    }
     const clash = await shortIdTaken(tx, actor.id, course.id)
     if (clash) return clash
     const [created] = await tx.insert(courses)
@@ -225,6 +322,8 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   if (refused === null && requestId) return (await firstCreation(db, actor, requestId)) ?? taken()
   if (refused) return refused
   log('info', 'course.created', { courseId: id, slug: course.id, lessons: course.lessons.length, actor })
+  if (runAfter) events.emit('run', runAfter)
+  events.emit('course', { userId: actor.id, courseId: id, version: 1, kind: 'create', status: 'draft', lastAi: actor.kind === 'ai' ? (actor.aiName ?? null) : null })
   return { ok: true, id, version: 1 }
 }
 
@@ -271,7 +370,7 @@ async function commit(
       .where(and(eq(courseChanges.courseId, courseId), eq(courseChanges.requestId, requestId)))
     if (!row) return
     if (!mine(row, actor)) return taken()
-    return { ok: true as const, version: row.version, change: changeOf(row) }
+    return { ok: true as const, version: row.version, change: changeOf(row, actor.aiName) }
   }
   return serialize(courseId, async () => {
     const row = await readCourse(db, courseId)
@@ -287,8 +386,15 @@ async function commit(
     }
     const version = row.version + 1
     const now = Date.now()
+    let runAfter: RunSummary | null = null
     const saved = await db.transaction(async tx => {
-      if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
+      if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
+      if (actor.runId) {
+        const place = placeFromOps(planned.ops)
+        const claimed = await claimRun(tx, actor, actor.runId, { courseId, ...place })
+        if (!claimed) return wrongRun()
+        runAfter = claimed
+      }
       const updated = await tx
         .update(courses)
         .set({ document: result.course, version, updatedAt: now, removedAt: planned.kind === 'remove' ? now : null })
@@ -312,10 +418,16 @@ async function commit(
       return fail(409, 'The course changed while this change was saved. Read it again and resend.')
     }
     if ('ok' in saved) return saved
-    const change = changeOf(saved)
+    const change = changeOf(saved, actor.aiName)
     log('info', 'course.changed', { courseId, version, kind: planned.kind, ops: planned.ops.length, actor })
+    if (runAfter) events.emit('run', runAfter)
     if (planned.kind === 'remove') events.emit('access', courseId)
     else events.emit('change', courseId, change)
+    events.emit('course', {
+      userId: row.ownerId, courseId, version, kind: planned.kind,
+      status: row.listed ? 'published' : 'draft',
+      lastAi: actor.kind === 'ai' ? (actor.aiName ?? null) : null,
+    })
     return { ok: true, version, change }
   })
 }
@@ -435,12 +547,17 @@ export async function changesAfter(db: Db, courseId: string, after: number): Pro
     .from(courseChanges)
     .where(and(eq(courseChanges.courseId, courseId), gt(courseChanges.version, after)))
     .orderBy(asc(courseChanges.version))
-  return rows.map(changeOf)
+  return rows.map(row => changeOf(row))
 }
 
 /** An account's id as others see it, so the sign-in id itself is never public. */
-const publicMakerId = (userId: string) => createHash('sha256').update(userId).digest('base64url').slice(0, 16)
-const makerOf = (row: typeof makers.$inferSelect): Maker => ({ id: publicMakerId(row.userId), name: row.displayName, official: row.official })
+export const publicMakerId = (userId: string) => createHash('sha256').update(userId).digest('base64url').slice(0, 16)
+const makerOf = (row: typeof makers.$inferSelect): Maker => ({ id: row.publicId ?? publicMakerId(row.userId), name: row.displayName, official: row.official })
+
+export async function makerForOwner(db: Db, userId: string): Promise<Maker | null> {
+  const [row] = await db.select().from(makers).where(eq(makers.userId, userId))
+  return row ? makerOf(row) : null
+}
 
 async function makersOf(db: Db, userIds: string[]): Promise<Map<string, Maker>> {
   const rows = userIds.length ? await db.select().from(makers).where(inArray(makers.userId, userIds)) : []
@@ -450,15 +567,15 @@ async function makersOf(db: Db, userIds: string[]): Promise<Map<string, Maker>> 
 /** Gives an account the official check, or takes it away. The route lets only an admin this far. */
 export async function setOfficial(db: Db, adminId: string, userId: string, official: unknown): Promise<Done<{ maker: Maker }>> {
   if (typeof official !== 'boolean') return fail(400, 'Send { official: true } or { official: false }.')
-  const [row] = await db.update(makers).set({ official }).where(eq(makers.userId, userId)).returning()
+  const [row] = await db.update(makers).set({ official, publicId: publicMakerId(userId) }).where(eq(makers.userId, userId)).returning()
   if (!row) return fail(404, 'This account has no maker name yet. Choose one first, then try again.')
   log('info', 'maker.official_changed', { adminId, userId, official })
   return { ok: true, maker: makerOf(row) }
 }
 
-export async function makerName(db: Db, userId: string) {
+export async function makerInfo(db: Db, userId: string) {
   const [maker] = await db.select().from(makers).where(eq(makers.userId, userId))
-  return maker?.displayName ?? null
+  return { id: maker?.publicId ?? publicMakerId(userId), displayName: maker?.displayName ?? null, official: maker?.official ?? false }
 }
 
 function publicRefusal(problems: Problem[]): Fail {
@@ -466,7 +583,7 @@ function publicRefusal(problems: Problem[]): Fail {
   return { ok: false, status: 422, error: first.message + ' ' + first.fix, problems }
 }
 
-export async function setMakerName(db: Db, userId: string, name: unknown): Promise<Done<{ displayName: string }>> {
+export async function setMakerName(db: Db, userId: string, name: unknown): Promise<Done<{ id: string; displayName: string; official: boolean }>> {
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 80 || /[\r\n]/.test(name))
     return fail(422, 'Enter a maker name on one line, up to 80 characters.')
   const displayName = name.trim()
@@ -476,8 +593,49 @@ export async function setMakerName(db: Db, userId: string, name: unknown): Promi
     const [maker] = await db.select({ official: makers.official }).from(makers).where(eq(makers.userId, userId))
     if (!maker?.official) return fail(422, 'Syntax is the name of the people who make Syntax. Choose another name.')
   }
-  await db.insert(makers).values({ userId, displayName }).onConflictDoUpdate({ target: makers.userId, set: { displayName } })
-  return { ok: true, displayName }
+  const publicId = publicMakerId(userId)
+  const [saved] = await db
+    .insert(makers)
+    .values({ userId, publicId, displayName })
+    .onConflictDoUpdate({ target: makers.userId, set: { displayName, publicId } })
+    .returning()
+  return { ok: true, id: publicId, displayName, official: saved?.official ?? false }
+}
+
+export async function readPublicProfile(db: Db, makerId: string) {
+  const [maker] = await db.select().from(makers).where(eq(makers.publicId, makerId))
+  if (!maker) return null
+  const latest = await db
+    .selectDistinctOn([releases.docId], {
+      id: releases.docId,
+      name: sql<string>`${releases.document} ->> 'name'`,
+      description: sql<string | null>`${releases.document} ->> 'description'`,
+      lessons: sql<number>`coalesce(jsonb_array_length(${releases.document} -> 'lessons'), 0)::int`,
+      picture: sql<string | null>`${releases.document} ->> 'picture'`,
+      colour: sql<string | null>`${releases.document} ->> 'colour'`,
+      subject: sql<string | null>`${releases.document} ->> 'subject'`,
+      number: releases.number,
+      publishedAt: releases.publishedAt,
+    })
+    .from(releases)
+    .innerJoin(courses, eq(courses.id, releases.docId))
+    .where(and(eq(releases.docType, 'course'), eq(courses.ownerId, maker.userId), eq(courses.listed, true), isNull(courses.removedAt)))
+    .orderBy(releases.docId, desc(releases.number))
+  latest.sort((a, b) => b.publishedAt - a.publishedAt)
+  return {
+    maker: makerOf(maker),
+    courses: latest.map(row => ({
+      id: row.id,
+      name: row.name,
+      description: row.description ?? null,
+      lessons: Number(row.lessons),
+      picture: row.picture ?? null,
+      colour: row.colour ?? null,
+      subject: row.subject ?? null,
+      number: row.number,
+      publishedAt: row.publishedAt,
+    })),
+  }
 }
 
 const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(releases.docId, id))
@@ -530,18 +688,73 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
         docType: 'course', docId: courseId, number, version: row.version, document: checked.course,
         note, publishedAt: now, publishedBy: userId,
       })
-      await tx.update(courses).set({ listed: true, publishedVersion: row.version, publishedDocument: checked.course })
+      await tx.update(courses).set({ listed: true, publishedVersion: row.version })
         .where(eq(courses.id, courseId))
       return { ok: true, number, publishedVersion: row.version }
     })
     if (result.ok) {
       log('info', 'course.published', { courseId, number: result.number, version: result.publishedVersion })
-      events.emit('published', courseId, result.publishedVersion)
+      events.emit('published', courseId, result.publishedVersion, result.number)
+      events.emit('course', { userId, courseId, version: result.publishedVersion, kind: 'publish', status: 'published', lastAi: null })
     } else {
       log('warn', 'course.publish_refused', { courseId, status: result.status, code: result.problems?.[0]?.code })
     }
     return result
   })
+}
+
+export function unpublishCourse(db: Db, courseId: string, userId: string): Promise<Done<object>> {
+  return serialize(courseId, async () => {
+    const [updated] = await db
+      .update(courses)
+      .set({ listed: false, updatedAt: Date.now() })
+      .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
+      .returning({ id: courses.id, version: courses.version })
+    if (!updated) return fail(404, 'This course is unavailable. Check your courses in Removed.')
+    log('info', 'course.unpublished', { courseId, userId })
+    events.emit('unpublished', courseId)
+    events.emit('course', { userId, courseId, version: updated.version, kind: 'unpublish', status: 'draft', lastAi: null })
+    return { ok: true }
+  })
+}
+
+export function removeCourse(db: Db, courseId: string, userId: string): Promise<Done<object>> {
+  return serialize(courseId, async () => {
+    const now = Date.now()
+    const [updated] = await db
+      .update(courses)
+      .set({ removedAt: now, updatedAt: now })
+      .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
+      .returning({ id: courses.id, version: courses.version, listed: courses.listed })
+    if (!updated) return fail(404, 'This course is unavailable. Check your courses in Removed.')
+    log('info', 'course.removed', { courseId, userId })
+    events.emit('access', courseId)
+    events.emit('course', { userId, courseId, version: updated.version, kind: 'remove', status: updated.listed ? 'published' : 'draft', lastAi: null })
+    return { ok: true }
+  })
+}
+
+export async function stopRunsForConnection(db: Db, connectionId: string) {
+  const now = Date.now()
+  const stopped = await db
+    .update(runs)
+    .set({ status: 'stopped', endedAt: now, updatedAt: now })
+    .where(and(eq(runs.connectionId, connectionId), inArray(runs.status, ['working', 'running'])))
+    .returning()
+  for (const row of stopped) events.emit('run', runOf(row, 'ai'))
+  return stopped
+}
+
+/** Marks any run left working before a server restart as stopped partway. */
+export async function recoverRuns(db: Db): Promise<number> {
+  const now = Date.now()
+  const stopped = await db
+    .update(runs)
+    .set({ status: 'stopped', endedAt: now, updatedAt: now })
+    .where(inArray(runs.status, ['working', 'running']))
+    .returning({ id: runs.id })
+  if (stopped.length) log('info', 'runs.recovered', { stopped: stopped.length })
+  return stopped.length
 }
 
 export async function setMember(db: Db, courseId: string, userId: string, role: unknown): Promise<Done<object>> {
@@ -641,47 +854,151 @@ export function kindOf(name: string): Done<{ version: string }> {
 
 const wrongRun = () => fail(403, 'This job belongs to someone else. Start a new job.')
 
+const RUN_STATUSES: readonly RunStatus[] = ['working', 'finished', 'stopped']
+const normalizeRunStatus = (value: string): RunStatus =>
+  value === 'running' ? 'working' : value === 'ended' ? 'finished' : RUN_STATUSES.includes(value as RunStatus) ? (value as RunStatus) : 'stopped'
+
+type RunRow = typeof runs.$inferSelect
+const runOf = (row: RunRow, actorKind: Actor['kind'] = row.connectionId ? 'ai' : 'person'): RunSummary => ({
+  id: row.id,
+  actorId: row.userId,
+  actorKind,
+  connectionId: row.connectionId,
+  aiName: row.aiName,
+  job: row.job,
+  status: normalizeRunStatus(row.status),
+  summary: row.line,
+  courseId: row.courseId,
+  lessonId: row.lessonId,
+  pageId: row.pageId,
+  startedAt: row.startedAt,
+  updatedAt: row.updatedAt ?? row.endedAt ?? row.startedAt,
+  endedAt: row.endedAt,
+})
+
+function placeFromOps(ops: OpCall[]): { lessonId?: string | null; pageId?: string | null } {
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const call = ops[i]
+    if (!call || typeof call.args !== 'object' || !call.args) continue
+    const args = call.args as Record<string, any>
+    if (call.op === 'batch' && Array.isArray(args.calls)) {
+      const nested = placeFromOps(args.calls as OpCall[])
+      if (nested.lessonId !== undefined || nested.pageId !== undefined) return nested
+    } else if (call.op === 'page.add' && typeof args.lessonId === 'string') {
+      return { lessonId: args.lessonId, pageId: typeof args.page?.id === 'string' ? args.page.id : null }
+    } else if (call.op === 'page.set' || call.op === 'page.remove') {
+      if (typeof args.lessonId === 'string') return { lessonId: args.lessonId, pageId: typeof args.pageId === 'string' ? args.pageId : null }
+    } else if (call.op === 'page.move') {
+      const lessonId = typeof args.toLessonId === 'string' ? args.toLessonId : typeof args.lessonId === 'string' ? args.lessonId : null
+      if (lessonId) return { lessonId, pageId: typeof args.pageId === 'string' ? args.pageId : null }
+    } else if (call.op === 'lesson.add' && typeof args.id === 'string') {
+      return { lessonId: args.id, pageId: typeof args.firstPage?.id === 'string' ? args.firstPage.id : null }
+    } else if ((call.op === 'lesson.rename' || call.op === 'lesson.remove' || call.op === 'lesson.move') && typeof args.lessonId === 'string') {
+      return { lessonId: args.lessonId, pageId: null }
+    }
+  }
+  return {}
+}
+
 // A run id is visible in shared history. Knowing it never grants access to it.
-async function claimRun(db: Db, actor: Actor, id: string) {
+async function claimRun(
+  db: Db,
+  actor: Actor,
+  id: string,
+  place?: { courseId?: string; lessonId?: string | null; pageId?: string | null },
+): Promise<RunSummary | null> {
+  const now = Date.now()
   await db.insert(runs).values({
     id, userId: actor.id, connectionId: actor.connectionId, aiName: actor.aiName,
-    status: 'running', startedAt: Date.now(),
+    status: 'working', courseId: place?.courseId ?? null, lessonId: place?.lessonId ?? null, pageId: place?.pageId ?? null,
+    startedAt: now, updatedAt: now,
   }).onConflictDoNothing()
   const [run] = await db.select().from(runs).where(eq(runs.id, id))
-  return run?.userId === actor.id && run.connectionId === (actor.connectionId ?? null)
+  if (!run || run.userId !== actor.id || run.connectionId !== (actor.connectionId ?? null)) return null
+  if (place && (place.courseId !== undefined || place.lessonId !== undefined || place.pageId !== undefined)) {
+    const [updated] = await db.update(runs).set({
+      ...(place.courseId !== undefined ? { courseId: place.courseId } : {}),
+      ...(place.lessonId !== undefined ? { lessonId: place.lessonId } : {}),
+      ...(place.pageId !== undefined ? { pageId: place.pageId } : {}),
+      updatedAt: now,
+    }).where(eq(runs.id, id)).returning()
+    return runOf(updated ?? run, actor.kind)
+  }
+  return runOf(run, actor.kind)
 }
 
-export async function listRuns(db: Db, courseId: string) {
-  const changes = db.selectDistinctOn([courseChanges.runId], {
-    runId: courseChanges.runId, actorKind: courseChanges.actorKind,
-  }).from(courseChanges).where(eq(courseChanges.courseId, courseId))
-    .orderBy(courseChanges.runId, courseChanges.version).as('steps')
-  return db.select({
-    id: runs.id, actorId: runs.userId, actorKind: changes.actorKind,
-    aiName: runs.aiName, job: runs.job, status: runs.status, summary: runs.line,
-    startedAt: runs.startedAt, endedAt: runs.endedAt,
-  }).from(runs).innerJoin(changes, eq(changes.runId, runs.id)).orderBy(desc(runs.startedAt))
+export async function listRuns(db: Db, courseId: string): Promise<RunSummary[]> {
+  const touched = db.selectDistinct({ runId: courseChanges.runId })
+    .from(courseChanges)
+    .where(and(eq(courseChanges.courseId, courseId), sql`${courseChanges.runId} IS NOT NULL`))
+  const actorKinds = new Map(
+    (await db.selectDistinctOn([courseChanges.runId], { runId: courseChanges.runId, actorKind: courseChanges.actorKind })
+      .from(courseChanges)
+      .where(and(eq(courseChanges.courseId, courseId), sql`${courseChanges.runId} IS NOT NULL`))
+      .orderBy(courseChanges.runId, courseChanges.version))
+      .map(r => [r.runId!, r.actorKind as Actor['kind']]),
+  )
+  const rows = await db
+    .select()
+    .from(runs)
+    .where(or(eq(runs.courseId, courseId), inArray(runs.id, touched)))
+    .orderBy(desc(runs.startedAt))
+  return rows.map(row => runOf(row, actorKinds.get(row.id) ?? (row.connectionId ? 'ai' : 'person')))
 }
 
-export async function setRun(db: Db, actor: Actor, id: string, body: { status?: unknown; summary?: unknown; job?: unknown }): Promise<Done<object>> {
-  const status = body.status ?? 'running'
-  if (status !== 'running' && status !== 'ended') return fail(400, 'Choose running or ended.')
+export async function listAccountRuns(db: Db, userId: string, status?: RunStatus): Promise<RunSummary[]> {
+  const rows = await db
+    .select()
+    .from(runs)
+    .where(status ? and(eq(runs.userId, userId), eq(runs.status, status)) : eq(runs.userId, userId))
+    .orderBy(desc(runs.startedAt))
+    .limit(50)
+  return rows.map(row => runOf(row))
+}
+
+export async function setRun(
+  db: Db,
+  actor: Actor,
+  id: string,
+  body: { status?: unknown; summary?: unknown; job?: unknown; courseId?: unknown; lessonId?: unknown; pageId?: unknown },
+): Promise<Done<{ run: RunSummary }>> {
+  const rawStatus = body.status ?? 'working'
+  if (typeof rawStatus !== 'string' || !RUN_STATUSES.includes(rawStatus as RunStatus))
+    return fail(400, 'Choose working, finished or stopped.')
+  const status = rawStatus as RunStatus
   if (body.summary !== undefined && typeof body.summary !== 'string') return fail(400, 'Write a short summary.')
   if (body.job !== undefined && typeof body.job !== 'string') return fail(400, 'Give the job a short name.')
-  if (!await claimRun(db, actor, id)) return wrongRun()
-  await db.update(runs).set({
-    status, line: body.summary?.slice(0, 200), job: body.job?.slice(0, 100), endedAt: status === 'ended' ? Date.now() : null,
-  }).where(eq(runs.id, id))
-  log('info', 'course.run_set', { runId: id, status })
-  return { ok: true }
+  if (body.lessonId !== undefined && body.lessonId !== null && (typeof body.lessonId !== 'string' || body.lessonId.length > 64))
+    return fail(400, 'lessonId must be a short string or null.')
+  if (body.pageId !== undefined && body.pageId !== null && (typeof body.pageId !== 'string' || body.pageId.length > 64))
+    return fail(400, 'pageId must be a short string or null.')
+  if (actor.connectionId && !await connectionActive(db, actor.connectionId)) return connectionRevoked()
+  const claimed = await claimRun(db, actor, id, typeof body.courseId === 'string' ? { courseId: body.courseId } : undefined)
+  if (!claimed) return wrongRun()
+  const now = Date.now()
+  const [updated] = await db.update(runs).set({
+    status,
+    ...(body.summary !== undefined ? { line: body.summary.slice(0, 200) } : {}),
+    ...(body.job !== undefined ? { job: body.job.slice(0, 100) } : {}),
+    ...(typeof body.courseId === 'string' ? { courseId: body.courseId } : {}),
+    ...(body.lessonId !== undefined ? { lessonId: body.lessonId } : {}),
+    ...(body.pageId !== undefined ? { pageId: body.pageId } : {}),
+    updatedAt: now,
+    endedAt: status === 'working' ? null : now,
+  }).where(eq(runs.id, id)).returning()
+  const summary = runOf(updated!, actor.kind)
+  log('info', 'course.run_set', { runId: id, status, courseId: summary.courseId, lessonId: summary.lessonId, pageId: summary.pageId })
+  events.emit('run', summary)
+  return { ok: true, run: summary }
 }
 
 export async function restoreCourse(db: Db, id: string, userId: string): Promise<Done<{ id: string }>> {
   const [restored] = await db.update(courses).set({ removedAt: null, updatedAt: Date.now() })
     .where(and(eq(courses.id, id), eq(courses.ownerId, userId), gt(courses.removedAt, restoreAfter())))
-    .returning({ id: courses.id })
+    .returning({ id: courses.id, version: courses.version, listed: courses.listed })
   if (!restored) return fail(404, 'This course is unavailable. Check your courses in Removed from the last 30 days.')
   log('info', 'course.restored', { courseId: id, userId })
+  events.emit('course', { userId, courseId: id, version: restored.version, kind: 'restore', status: restored.listed ? 'published' : 'draft', lastAi: null })
   return { ok: true, id }
 }
 

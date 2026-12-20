@@ -83,6 +83,10 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     const release = await courses.readRelease(db, c.req.param('id'), raw === undefined ? undefined : Number(raw))
     return release ? c.json(release) : refuse(c, 404, 'This release is unavailable. Ask the maker for a current link.')
   })
+  app.get('/api/makers/:makerId', async c => {
+    const profile = await courses.readPublicProfile(db, c.req.param('makerId'))
+    return profile ? c.json(profile) : refuse(c, 404, 'There is no maker with that id.')
+  })
 
   /* everything below needs a signed-in caller */
   app.use('/api/*', async (c, next) => {
@@ -120,7 +124,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
 
   app.get('/api/maker', async c => {
     const refused = personOnly(c, 'Sign in to Syntax to see your maker name.')
-    return refused ?? c.json({ displayName: await courses.makerName(db, c.get('caller').userId) })
+    return refused ?? c.json(await courses.makerInfo(db, c.get('caller').userId))
   })
 
   app.put('/api/maker', async c => {
@@ -141,6 +145,13 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
 
   app.get('/api/courses', act('list_courses'))
   app.get('/api/removed', async c => c.json({ courses: await courses.listCourses(db, c.get('caller').userId, true) }))
+
+  app.get('/api/runs', async c => {
+    const status = c.req.query('status')
+    if (status !== undefined && status !== 'working' && status !== 'finished' && status !== 'stopped')
+      return refuse(c, 400, 'status must be working, finished or stopped.')
+    return c.json({ runs: await courses.listAccountRuns(db, c.get('caller').userId, status as courses.RunStatus | undefined) })
+  })
 
   app.post('/api/runs/:id/undo', act('undo_run'))
 
@@ -179,6 +190,20 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     return reply(c, await courses.publishCourse(db, courseId, c.get('caller').userId, (await json(c)).note, urls.site))
   })
 
+  app.post('/api/courses/:id/unpublish', async c => {
+    const refused = await gate(c, 'owner')
+    if (refused) return refused
+    const signInRequired = personOnly(c, 'Only the person can unpublish. Ask them to do it in Syntax.')
+    return signInRequired ?? reply(c, await courses.unpublishCourse(db, c.req.param('id'), c.get('caller').userId))
+  })
+
+  app.delete('/api/courses/:id', async c => {
+    const refused = await gate(c, 'owner')
+    if (refused) return refused
+    const signInRequired = personOnly(c, 'Only the person can remove a course. Ask them to do it in Syntax.')
+    return signInRequired ?? reply(c, await courses.removeCourse(db, c.req.param('id'), c.get('caller').userId))
+  })
+
   app.get('/api/courses/:id/members', async c => {
     const refused = await gate(c, 'viewer')
     return refused ?? c.json({ members: await courses.listMembers(db, c.req.param('id')) })
@@ -205,7 +230,8 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     const refused = await gate(c, 'editor')
     if (refused) return refused
     if (!RUN_ID.test(c.req.param('runId'))) return refuse(c, 400, 'A run id is letters, digits, - and _, at most 64.')
-    return reply(c, await courses.setRun(db, c.get('actor'), c.req.param('runId'), await json(c)))
+    const body = await json(c)
+    return reply(c, await courses.setRun(db, c.get('actor'), c.req.param('runId'), { ...body, courseId: c.req.param('id') }))
   })
 
   app.put('/api/courses/:id/link', async c => {

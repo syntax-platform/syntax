@@ -24,7 +24,7 @@ function open(start: CreatePage = 'make') {
   render(
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="always">
-        <CreateSheet request={{ topic: '', from: 'test', start }} />
+        <CreateSheet request={{ from: 'test', start }} />
       </MotionConfig>
     </LazyMotion>,
   )
