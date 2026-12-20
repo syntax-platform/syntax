@@ -34,9 +34,9 @@ export function MakerProfilePage({
   return (
     <section className="sx-profile-page" aria-label={`${displayName}'s Profile`} data-testid="page-maker-profile">
       <div style={{ marginBottom: 14 }}>
-        <Button variant="outline" className="sx-back-bubble" onClick={() => onNavigate('/')} data-testid="maker-profile-back">
+        <Button variant="quiet" className="sx-set-add-back" onClick={() => onNavigate('/')} data-testid="maker-profile-back">
           <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-          <span className="sx-back-bubble-label">Back</span>
+          Back
         </Button>
       </div>
 

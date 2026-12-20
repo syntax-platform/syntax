@@ -10,11 +10,17 @@ export type WireOutline = ActionAnswer<'read_outline'>
 export interface WireRun {
   id: string
   actorId: string
+  actorKind?: string
+  connectionId?: string | null
   aiName: string | null
   job: string | null
-  status: string
+  status: 'working' | 'finished' | 'stopped' | string
   summary: string | null
+  courseId?: string | null
+  lessonId?: string | null
+  pageId?: string | null
   startedAt: number
+  updatedAt?: number
   endedAt: number | null
 }
 
@@ -24,10 +30,18 @@ export interface WirePerson {
 }
 
 export type RoomMessage =
-  | { type: 'ready'; clientId: string; version: number; people: WirePerson[] }
+  | { type: 'ready'; clientId: string; version: number; people: WirePerson[]; runs?: WireRun[] }
   | ({ type: 'change' } & WireChange)
   | { type: 'people'; joined?: WirePerson; moved?: WirePerson; left?: string }
-  | { type: 'published' | 'role' | 'error' }
+  | { type: 'run'; run: WireRun }
+  | { type: 'published' | 'unpublished' | 'role' | 'error' }
+
+export type AccountRoomMessage =
+  | { type: 'ready'; clientId: string; runs: WireRun[] }
+  | { type: 'run'; run: WireRun }
+  | { type: 'course'; courseId: string; version: number; kind: string; status: 'draft' | 'published'; lastAi: string | null }
+  | { type: 'connection_revoked'; connectionId: string }
+  | { type: 'error' }
 
 export function liveRoomUrl(): string | null {
   const base = serverUrl()

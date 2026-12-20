@@ -1,9 +1,9 @@
 // One typed client for Create once connected: listing, reading, renaming, editing words, publishing,
-// unpublishing, removing with undo, and reading a maker's published courses for Profile.
-// Where the course server does not offer an endpoint yet, a typed stand-in runs only for the dev account
-// (VITE_SYNTAX_DEV_ACCOUNT), so swapping in the real server call is one line.
+// unpublishing, removing with undo, and reading a maker's public profile from the real course server
+// (plan/blueprints/create-data.md). Dev presets in sessionStorage exist only for States.
 import type { CourseDoc } from '@syntax-platform/course'
 import { getSiteAccount } from '../../account'
+import { openAccountLiveRoom, type LiveRoom } from '../../ai/liveRoom'
 import { logInfo, logWarn } from '../../core/log'
 import { callAction, callServer, serverUrl } from '../../core/server'
 import { installSiteExtension, readInstalledExtensions, removeSiteExtension } from '../../courses/deviceStore'
@@ -65,16 +65,35 @@ export type DevCreatePreset =
   | 'two-ais'
   | 'many-courses'
 
-const isDevAccount = () => import.meta.env.VITE_SYNTAX_DEV_ACCOUNT === '1'
-
 const listeners = new Set<() => void>()
+let accountRoom: LiveRoom | null = null
+
 function emit() {
   for (const listener of listeners) listener()
 }
 
+function startAccountRoomIfNeeded() {
+  if (accountRoom || readDevCreatePreset() || !serverUrl() || !getSiteAccount()) return
+  if (typeof WebSocket === 'undefined') return
+  accountRoom = openAccountLiveRoom({
+    message: message => {
+      if (message.type === 'course' || message.type === 'run' || message.type === 'connection_revoked') {
+        emit()
+      }
+    },
+  })
+}
+
 export function subscribeMadeCourses(listener: () => void): () => void {
   listeners.add(listener)
-  return () => listeners.delete(listener)
+  if (listeners.size === 1) startAccountRoomIfNeeded()
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size === 0 && accountRoom) {
+      accountRoom.close()
+      accountRoom = null
+    }
+  }
 }
 
 export function readDevCreatePreset(): DevCreatePreset | null {
@@ -99,10 +118,6 @@ export function setDevCreatePreset(preset: DevCreatePreset | null): void {
     // Ignore storage errors in restricted contexts.
   }
   emit()
-}
-
-function devStandInAllowed(): boolean {
-  return isDevAccount() || readDevCreatePreset() !== null
 }
 
 function nowMinus(ms: number): number {
@@ -433,6 +448,7 @@ export async function listMadeCourses(): Promise<Result<MadeCourse[]>> {
 
   const serverItems: MadeCourse[] = reply.value.courses.map(item => {
     const localCopy = readInstalledExtensions().find(ext => ext.serverId === item.id)
+    const listed = item.status === 'published' || item.listed
     return {
       id: item.id,
       serverId: item.id,
@@ -442,10 +458,11 @@ export async function listMadeCourses(): Promise<Result<MadeCourse[]>> {
       lessons: item.lessons,
       version: item.version,
       updatedAt: item.updatedAt,
-      listed: item.listed,
+      listed,
       publishedVersion: item.publishedVersion,
       maker: item.maker ?? null,
       doc: localCopy?.doc,
+      aiName: item.lastAi ?? undefined,
     }
   })
 
@@ -610,10 +627,7 @@ export async function publishMadeCourse(course: MadeCourse): Promise<Result<Publ
   }
 }
 
-/**
- * Unpublishes a course, returning it to Only You.
- * NEEDED FROM DATA HELPER: POST /api/courses/:id/unpublish -> { ok: true, listed: false }
- */
+/** Unpublishes a course via POST /api/courses/:id/unpublish, returning it to Only You. */
 export async function unpublishMadeCourse(course: MadeCourse): Promise<Result<MadeCourse>> {
   if (readDevCreatePreset()) {
     const list = getDevCourses()
@@ -626,27 +640,21 @@ export async function unpublishMadeCourse(course: MadeCourse): Promise<Result<Ma
   }
 
   if (course.serverId) {
-    const reply = await callServer<{ ok: true; listed: false }>('POST', `/api/courses/${encodeURIComponent(course.serverId)}/unpublish`)
-    if (reply.ok) {
-      void syncCoursesWithServer()
-      emit()
-      return { ok: true, value: { ...course, listed: false, updatedAt: Date.now() } }
+    const reply = await callServer<{ ok: true }>('POST', `/api/courses/${encodeURIComponent(course.serverId)}/unpublish`)
+    if (!reply.ok) {
+      logWarn('create', 'create.unpublish_failed', reply.say, { id: course.id })
+      return { ok: false, why: reply.why, say: reply.say }
     }
-    if (devStandInAllowed() && reply.status === 404) {
-      logInfo('create', 'create.unpublish_standin', 'Used dev stand-in for unpublish until server route lands.', { id: course.id })
-      emit()
-      return { ok: true, value: { ...course, listed: false, updatedAt: Date.now() } }
-    }
-    return { ok: false, why: reply.why, say: reply.say }
+    void syncCoursesWithServer()
+    emit()
+    logInfo('create', 'create.course_unpublished', `Unpublished "${course.name}".`, { id: course.id })
+    return { ok: true, value: { ...course, listed: false, updatedAt: Date.now() } }
   }
 
   return { ok: false, why: 'failed', say: 'This course is not published.' }
 }
 
-/**
- * Soft-removes a course, returning an Undo handler that restores it.
- * NEEDED FROM DATA HELPER: DELETE /api/courses/:id -> { ok: true, id: string } (reversible via POST /api/courses/:id/restore)
- */
+/** Soft-removes a course via DELETE /api/courses/:id, reversible via POST /api/courses/:id/restore. */
 export async function removeMadeCourse(course: MadeCourse): Promise<Result<{ undo: () => Promise<Result<null>> }>> {
   if (readDevCreatePreset()) {
     const before = getDevCourses()
@@ -681,26 +689,27 @@ export async function removeMadeCourse(course: MadeCourse): Promise<Result<{ und
 
   if (course.serverId) {
     const reply = await callServer<{ ok: true }>('DELETE', `/api/courses/${encodeURIComponent(course.serverId)}`)
-    if (reply.ok || (devStandInAllowed() && reply.status === 404)) {
-      const localCopy = readInstalledExtensions().find(ext => ext.serverId === course.serverId)
-      if (localCopy) removeSiteExtension(localCopy.id)
-      emit()
-      return {
-        ok: true,
-        value: {
-          async undo() {
-            const restored = await callServer<{ ok: true }>('POST', `/api/courses/${encodeURIComponent(course.serverId!)}/restore`)
-            if (restored.ok || devStandInAllowed()) {
-              void syncCoursesWithServer()
-              emit()
-              return { ok: true, value: null }
-            }
-            return { ok: false, why: restored.why, say: restored.say }
-          },
-        },
-      }
+    if (!reply.ok) {
+      logWarn('create', 'create.remove_failed', reply.say, { id: course.id })
+      return { ok: false, why: reply.why, say: reply.say }
     }
-    return { ok: false, why: reply.why, say: reply.say }
+    const localCopy = readInstalledExtensions().find(ext => ext.serverId === course.serverId)
+    if (localCopy) removeSiteExtension(localCopy.id)
+    emit()
+    logInfo('create', 'create.course_removed', `Removed "${course.name}".`, { id: course.id })
+    return {
+      ok: true,
+      value: {
+        async undo() {
+          const restored = await callServer<{ id: string }>('POST', `/api/courses/${encodeURIComponent(course.serverId!)}/restore`)
+          if (!restored.ok) return { ok: false, why: restored.why, say: restored.say }
+          void syncCoursesWithServer()
+          emit()
+          logInfo('create', 'create.course_restored', `Restored "${course.name}".`, { id: course.id })
+          return { ok: true, value: null }
+        },
+      },
+    }
   }
 
   return { ok: false, why: 'failed', say: 'This course could not be removed.' }
@@ -733,10 +742,22 @@ export async function ensureCourseOpenable(course: MadeCourse): Promise<Result<s
   return { ok: true, value: saved.record.id }
 }
 
-/**
- * Lists published courses for a maker's profile (own profile or visitor viewing another maker).
- * NEEDED FROM DATA HELPER: GET /api/published/maker/:userId -> { maker: { id, name, official }, courses: [...] }
- */
+interface PublicMakerReply {
+  maker: MakerInfo
+  courses: Array<{
+    id: string
+    name: string
+    description: string | null
+    lessons: number
+    picture?: string | null
+    colour?: string | null
+    subject: string | null
+    number: number
+    publishedAt: number
+  }>
+}
+
+/** Lists published courses for a maker's profile via GET /api/makers/:makerId (public) or own courses. */
 export async function listMakerPublishedCourses(userId: string): Promise<Result<MakerProfileData>> {
   const account = getSiteAccount()
   const isOwn = Boolean(account && (userId === account.uid || userId === 'me'))
@@ -756,30 +777,57 @@ export async function listMakerPublishedCourses(userId: string): Promise<Result<
   }
 
   if (isOwn) {
-    const mine = await listMadeCourses()
+    const [mine, makerReply] = await Promise.all([
+      listMadeCourses(),
+      serverUrl() ? callServer<{ id: string; displayName: string | null; official: boolean }>('GET', '/api/maker') : Promise.resolve(null),
+    ])
     if (!mine.ok) return mine
+    const maker: MakerInfo =
+      makerReply && makerReply.ok
+        ? { id: makerReply.value.id, name: makerReply.value.displayName || account!.displayName || 'You', official: makerReply.value.official }
+        : { id: account!.uid ?? 'me', name: account!.displayName || 'You', official: false }
     return {
       ok: true,
       value: {
-        maker: { id: account!.uid ?? 'me', name: account!.displayName || 'You', official: false },
+        maker,
         courses: mine.value.filter(item => item.listed),
       },
     }
   }
 
-  if (serverUrl()) {
-    const reply = await callServer<MakerProfileData>('GET', `/api/published/maker/${encodeURIComponent(userId)}`)
-    if (reply.ok) return { ok: true, value: reply.value }
-    if (devStandInAllowed() && reply.status === 404) {
-      return {
-        ok: true,
-        value: {
-          maker: { id: userId, name: userId === 'empty-maker' ? 'Alex Rivera' : userId, official: false },
-          courses: [],
-        },
+  const base = serverUrl()
+  if (base) {
+    try {
+      const response = await fetch(`${base}/api/makers/${encodeURIComponent(userId)}`, {
+        signal: AbortSignal.timeout(10_000),
+      })
+      const data = (await response.json().catch(() => null)) as PublicMakerReply | { error?: string } | null
+      if (response.ok && data && 'maker' in data) {
+        return {
+          ok: true,
+          value: {
+            maker: data.maker,
+            courses: data.courses.map(item => ({
+              id: item.id,
+              serverId: item.id,
+              name: item.name,
+              description: item.description,
+              subject: item.subject,
+              lessons: item.lessons,
+              version: item.number,
+              updatedAt: item.publishedAt,
+              listed: true,
+              publishedVersion: item.number,
+              maker: data.maker,
+            })),
+          },
+        }
       }
+      const say = data && 'error' in data && typeof data.error === 'string' ? data.error : 'That maker profile could not be found.'
+      return { ok: false, why: 'failed', say }
+    } catch {
+      return { ok: false, why: 'offline', say: 'Could not reach Syntax. Check your connection and try again.' }
     }
-    return { ok: false, why: reply.why, say: reply.say }
   }
 
   return { ok: false, why: 'not-set-up', say: 'Maker profiles are not switched on yet.' }
