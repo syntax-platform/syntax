@@ -2,6 +2,7 @@
   "name": "@syntax-platform/course",
   "version": "0.1.0",
   "description": "Make, check and play Syntax courses: the syntax-course command for AIs and people, and the course core it runs on.",
+  "license": "MIT",
   "keywords": [
     "syntax",
     "course",

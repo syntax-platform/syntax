@@ -4,7 +4,7 @@ So an AI anywhere can make a Syntax course with one line, `npx -y @syntax-platfo
 
 ## What is published
 
-One package, `@syntax-platform/course`, from `packages/course`: the course core (the library the app and server import) and the `syntax-course` command (its only bin, so `npx` runs it). It also ships `skills/make-a-syntax-course/SKILL.md`, the skill an AI reads first, beside the code it describes so the two always match. A `skills/` folder of `SKILL.md` files at the package root is the convention the skill tools read ([skills-npm proposal](https://github.com/antfu/skills-npm/blob/main/PROPOSAL.md)). T3 Code does the same for a tool its app uses: its repository skill only says where the installed package keeps the real one.
+One package, `@syntax-platform/course`, from `packages/course`: the course core (the library the app and server import) and the `syntax-course` command (its only bin, so `npx` runs it). It is MIT licensed (the owner's choice for the tool alone; the rest of Syntax has no licence yet), with `LICENSE` beside it. It also ships `skills/make-a-syntax-course/SKILL.md`, the skill an AI reads first, beside the code it describes so the two always match. A `skills/` folder of `SKILL.md` files at the package root is the convention the skill tools read ([skills-npm proposal](https://github.com/antfu/skills-npm/blob/main/PROPOSAL.md)). T3 Code does the same for a tool its app uses: its repository skill only says where the installed package keeps the real one.
 
 The scope is the GitHub organisation's name, so the name on npm and the repository match and nobody can take a look-alike inside it.
 
@@ -20,12 +20,11 @@ npm will only trust a workflow for a package that exists, so the first version g
 
 1. The owner signs in to npm (`npm login`, in a browser) with two-step sign-in on, and makes the free organisation `syntax-platform` on npmjs.com.
 2. `npm publish` in `packages/course`, from a clean build, confirmed in the browser.
-3. `npm trust github @syntax-platform/course --file publish-course.yml --repo syntax-platform/syntax --env npm --allow-publish`. The first publish through the workflow must come within two days, or the trust lapses and is made again.
-4. In GitHub, the `npm` environment, limited to `next`.
+3. When the pull request that first raises the version is ready to merge: `npm trust github @syntax-platform/course --file publish-course.yml --repo syntax-platform/syntax --env npm --allow-publish`, confirmed in the browser. A trust that has not published within two days lapses and is made again, so it is made then, not before.
+4. In GitHub, the `npm` environment, limited to `next` (made 2026-12-19).
 
 ## Edge cases
 
-- The package has no licence until the owner chooses one; npm shows it as unlicensed and others may not reuse it.
 - `npm view` failing for a network reason reads as "not published", and `npm publish` then refuses the existing version loudly. Nothing is published twice.
 - An older `dist/` could hold files whose source is gone, so the first publish is from a fresh build; the workflow always starts fresh.
 
