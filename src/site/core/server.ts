@@ -2,15 +2,19 @@
 // server and the MCP use (packages/course/src/actions.ts). Every answer is a value or a refusal in
 // words the person can act on; an answer for someone who has since signed out is nobody's.
 import { ACTIONS, type ActionAnswer, type ActionInput, type ActionName, type ErrorCode } from '@syntax-platform/course/actions'
+import { inDevHome } from './dev/devHome'
 import { getSessionToken, sessionGeneration } from './auth/sessionToken'
 
 const TIMEOUT_MS = 10_000
 
-/** The course server's address for this build, or null when this build has none. `/` is this site's own (Dev). */
+/**
+ * The course server's address, or null when there is none. Dev's own account only ever uses the server `npm run dev`
+ * starts beside the app, at the app's own address: never a real one.
+ */
 export function serverUrl(): string | null {
+  if (inDevHome()) return import.meta.env.VITE_SYNTAX_DEV_SERVER === '1' ? window.location.origin : null
   const raw = (import.meta.env.VITE_SYNTAX_SERVER_URL as string | undefined)?.trim()
-  if (!raw) return null
-  return (raw.startsWith('/') ? `${window.location.origin}${raw}` : raw).replace(/\/+$/, '')
+  return raw ? raw.replace(/\/+$/, '') : null
 }
 
 /** Why a call gave nothing: no server in this build, nobody signed in, no network, or the server said no. */

@@ -20,12 +20,15 @@ const NODE_UNIT_TESTS = [
   'src/site/__tests__/sema-renderer.test.ts',
   'src/site/pixelCards/scenes.pixels.test.ts',
   'address.test.ts',
+  'scripts/dev-home.test.ts',
+  'scripts/feature-clip.test.ts',
   'website/src/lib/signedIn.test.ts',
   'website/src/lib/flight.test.ts',
 ]
 
 export default defineConfig(({ mode }) => {
-  const env = { SEMA_SWEEP: mode === 'full' ? 'full' : 'quick' }
+  // As in a Dev build: a test that wants Dev's home opens it (__tests__/devHome.ts); without that nothing differs.
+  const env = { SEMA_SWEEP: mode === 'full' ? 'full' : 'quick', VITE_SYNTAX_DEV_HOME: '1' }
   return {
     // A developer's local sign-in settings must not change account tests.
     envDir: false,
