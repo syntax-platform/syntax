@@ -32,9 +32,10 @@ import { logInfo, logWarn } from '../../core/log'
 import { notify } from '../../notice/notify'
 import { Button, TextInput } from '../../ui/action'
 import { ConfirmDialog, Dialog } from '../../ui/dialog'
+import { Island, IslandHeader } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { LoadingBlock } from '../../ui/loading'
-import { Row, RowList, Section } from '../../ui/page'
+import { Row, RowList } from '../../ui/page'
 import { Sheet } from '../../ui/sheet'
 import { StateBlock } from '../../ui/state'
 import { CapsuleControl } from '../../ui/tabs'
@@ -333,7 +334,6 @@ export function CreateSpaceBody({
             <Button
               ref={backRef}
               variant="quiet"
-              className="sx-space-back-btn"
               aria-label="Back to Syntax"
               data-testid="create-space-back"
               onClick={onClose}
@@ -341,6 +341,7 @@ export function CreateSpaceBody({
               <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
               Back
             </Button>
+            <span className="sx-space-bar-sep" aria-hidden="true" />
             <span className="sx-space-brand">Syntax Create</span>
           </div>
           <div className="sx-space-bar-mid">{tabsControl}</div>
@@ -531,21 +532,22 @@ function YourCoursesTab({
 
   return (
     <div className="sx-space-courses" data-testid="space-your-courses">
-      <StatusLine
-        connected={connected}
-        workingJob={workingJob}
-        stoppedJob={stoppedJob}
-        isConnecting={isConnecting}
-        isOffline={isOffline}
-        isDisconnected={isDisconnected}
-        onOpenCourse={onOpenCourse}
-        onGoConnect={onGoConnect}
-        onGoAi={onGoAi}
-      />
-
-      <div className="sx-space-head-row">
-        <div className="sx-space-head-words">
-          <h1 className="sx-space-title">Your Courses</h1>
+      <div className="sx-space-plate">
+        <div className="sx-space-plate-main">
+          <div className="sx-space-plate-top">
+            <h1 className="sx-space-title">Your Courses</h1>
+            <StatusLine
+              connected={connected}
+              workingJob={workingJob}
+              stoppedJob={stoppedJob}
+              isConnecting={isConnecting}
+              isOffline={isOffline}
+              isDisconnected={isDisconnected}
+              onOpenCourse={onOpenCourse}
+              onGoConnect={onGoConnect}
+              onGoAi={onGoAi}
+            />
+          </div>
           <p className="sx-space-lead">
             {courses.length === 0
               ? 'Courses you make with your AI appear here.'
@@ -929,8 +931,10 @@ function CourseDetailView({
                 Publish
               </Key>
             )}
-            <Button
-              variant="outline"
+            <Key
+              tone="quiet"
+              size="small"
+              width="words"
               onClick={() => {
                 setRenameValue(course.name)
                 setRenameOpen(true)
@@ -938,11 +942,11 @@ function CourseDetailView({
               data-testid="space-course-rename"
             >
               Rename
-            </Button>
-            <Button variant="quiet" onClick={() => setRemoveOpen(true)} data-testid="space-course-remove">
+            </Key>
+            <Key tone="danger" size="small" width="words" onClick={() => setRemoveOpen(true)} data-testid="space-course-remove">
               <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
               Remove
-            </Button>
+            </Key>
           </div>
         </div>
       </div>
@@ -1243,56 +1247,59 @@ function YourAiTab({
         <p className="sx-space-lead">The AIs that can make courses for you, and what they did.</p>
       </div>
 
-      {isConnecting ? (
-        <LoadingBlock height={120} label="Finding your connected AI" />
-      ) : connections.length === 0 ? (
-        <StateBlock
-          compact
-          title="No AI Connected"
-          description="Connect Claude, ChatGPT, or Gemini to make and edit courses. Everything already made stays in Your Courses."
-          primaryAction={{ label: 'Connect an AI', onClick: onConnect }}
-        />
-      ) : (
-        <RowList data-testid="space-ai-list">
-          {connections.map(connection => {
-            const working = jobs.some(job => job.state === 'working' && job.aiName === connection.name)
-            return (
-              <Row
-                key={connection.id}
-                testId={`space-ai-${connection.id}`}
-                icon={<AiMark name={connection.name} size={36} live={working} />}
-                title={connection.name}
-                meta={`Connected ${formatSince(connection.allowedAt)}${connection.lastUsedAt ? ` · Used ${whenWords(connection.lastUsedAt).toLowerCase()}` : ' · Not used yet'}`}
-                end={
-                  <span className="sx-space-device-actions">
-                    <Key
-                      tone="quiet"
-                      size="small"
-                      width="words"
-                      href={aiHrefForName(connection.name)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open {connection.name}
-                      <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
-                    </Key>
-                    <Button
-                      size="compact"
-                      variant="danger-outline"
-                      onClick={() => setLeaving(connection)}
-                      data-testid={`space-disconnect-${connection.id}`}
-                    >
-                      Disconnect
-                    </Button>
-                  </span>
-                }
-              />
-            )
-          })}
-        </RowList>
-      )}
+      <Island as="section" className="sx-space-island" aria-label="Connected AIs">
+        {isConnecting ? (
+          <LoadingBlock height={120} label="Finding your connected AI" />
+        ) : connections.length === 0 ? (
+          <StateBlock
+            compact
+            title="No AI Connected"
+            description="Connect Claude, ChatGPT, or Gemini to make and edit courses. Everything already made stays in Your Courses."
+            primaryAction={{ label: 'Connect an AI', onClick: onConnect }}
+          />
+        ) : (
+          <RowList data-testid="space-ai-list">
+            {connections.map(connection => {
+              const working = jobs.some(job => job.state === 'working' && job.aiName === connection.name)
+              return (
+                <Row
+                  key={connection.id}
+                  testId={`space-ai-${connection.id}`}
+                  icon={<AiMark name={connection.name} size={38} live={working} />}
+                  title={connection.name}
+                  meta={`Connected ${formatSince(connection.allowedAt)}${connection.lastUsedAt ? ` · Used ${whenWords(connection.lastUsedAt).toLowerCase()}` : ' · Not used yet'}`}
+                  end={
+                    <span className="sx-space-device-actions">
+                      <Key
+                        tone="quiet"
+                        size="small"
+                        width="words"
+                        href={aiHrefForName(connection.name)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Open {connection.name}
+                        <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
+                      </Key>
+                      <Key
+                        tone="danger"
+                        size="small"
+                        width="words"
+                        onClick={() => setLeaving(connection)}
+                        data-testid={`space-disconnect-${connection.id}`}
+                      >
+                        Disconnect
+                      </Key>
+                    </span>
+                  }
+                />
+              )
+            })}
+          </RowList>
+        )}
 
-      <div className="sx-space-add-wrap">
+        <div className="sx-space-island-divider" />
+
         <RowList>
           <Row
             testId="space-connect-another"
@@ -1306,7 +1313,7 @@ function YourAiTab({
             onPress={onConnect}
           />
         </RowList>
-      </div>
+      </Island>
 
       <div className="sx-space-address-row">
         {!showAddress ? (
@@ -1335,62 +1342,62 @@ function YourAiTab({
         )}
       </div>
 
-      <div className="sx-space-history-section">
-        <Section title={historyHeading} testId="space-job-list">
-          {jobs.length === 0 ? (
-            <p className="sx-space-empty-line">Nothing yet. Ask your AI for a course and each change appears here.</p>
-          ) : (
-            <RowList>
-              {jobs.map(job => {
-                const firstStep = job.steps[0]
-                const title = job.undone
-                  ? `Undid ${firstStep?.words ?? `work on ${job.aiName}`}`
-                  : firstStep?.words ?? `${job.aiName} worked on a course`
-                const when =
-                  job.state === 'working'
-                    ? 'Working now'
-                    : job.state === 'stopped'
-                      ? `Stopped partway · ${whenWords(job.lastAt)}`
-                      : whenWords(job.lastAt)
-                return (
-                  <Row
-                    key={job.id}
-                    title={title}
-                    meta={`${connections.length > 1 ? `${job.aiName} · ` : ''}${when}`}
-                    onPress={
-                      firstStep
-                        ? () => {
-                            if (firstStep.place.courseId.startsWith('dev-made-')) {
-                              onOpenCourse(firstStep.place.courseId)
-                            } else {
-                              void openPlace(firstStep.place, onNavigate)
-                            }
+      <Island as="section" className="sx-space-island sx-space-history-section" aria-labelledby="space-history-heading" data-testid="space-job-list">
+        <IslandHeader title={historyHeading} titleId="space-history-heading" />
+        {jobs.length === 0 ? (
+          <p className="sx-space-empty-line sx-space-empty-left">Nothing yet. Ask your AI for a course and each change appears here.</p>
+        ) : (
+          <RowList>
+            {jobs.map(job => {
+              const firstStep = job.steps[0]
+              const title = job.undone
+                ? `Undid ${firstStep?.words ?? `work on ${job.aiName}`}`
+                : firstStep?.words ?? `${job.aiName} worked on a course`
+              const when =
+                job.state === 'working'
+                  ? 'Working now'
+                  : job.state === 'stopped'
+                    ? `Stopped partway · ${whenWords(job.lastAt)}`
+                    : whenWords(job.lastAt)
+              return (
+                <Row
+                  key={job.id}
+                  title={title}
+                  meta={`${connections.length > 1 ? `${job.aiName} · ` : ''}${when}`}
+                  onPress={
+                    firstStep
+                      ? () => {
+                          if (firstStep.place.courseId.startsWith('dev-made-')) {
+                            onOpenCourse(firstStep.place.courseId)
+                          } else {
+                            void openPlace(firstStep.place, onNavigate)
                           }
-                        : undefined
-                    }
-                    end={
-                      job.canUndo && !job.undone ? (
-                        <Button
-                          size="compact"
-                          variant="outline"
-                          onClick={event => {
-                            event.stopPropagation()
-                            setUndoing(job)
-                          }}
-                          data-testid={`space-undo-job-${job.id}`}
-                        >
-                          <Undo2 size={14} strokeWidth={2} aria-hidden="true" />
-                          Undo
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                )
-              })}
-            </RowList>
-          )}
-        </Section>
-      </div>
+                        }
+                      : undefined
+                  }
+                  end={
+                    job.canUndo && !job.undone ? (
+                      <Key
+                        tone="quiet"
+                        size="small"
+                        width="words"
+                        onClick={event => {
+                          event.stopPropagation()
+                          setUndoing(job)
+                        }}
+                        data-testid={`space-undo-job-${job.id}`}
+                      >
+                        <Undo2 size={14} strokeWidth={2} aria-hidden="true" />
+                        Undo
+                      </Key>
+                    ) : undefined
+                  }
+                />
+              )
+            })}
+          </RowList>
+        )}
+      </Island>
 
       {connections[0] && aiKeyForName(connections[0].name) && (
         <p className="sx-connect-rules">{CONNECT_ROUTES[aiKeyForName(connections[0].name)!].ask}</p>
