@@ -60,7 +60,9 @@ const fail = (status: Fail['status'], error: string, code?: ErrorCode): Fail => 
 export const events = new EventEmitter<{
   change: [courseId: string, change: Change]
   access: [courseId: string]
-  published: [courseId: string, version: number]
+  published: [courseId: string, version: number, number: number]
+  unpublished: [courseId: string]
+  connection_revoked: [connectionId: string, userId: string]
 }>()
 
 /** One change at a time per course, in the order they arrived. The SQL version check below still
@@ -233,6 +235,16 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
   return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
 }
 
+const connectionRevoked = () => fail(401, 'This connection was removed; connect the AI again.', 'not_signed_in')
+
+async function connectionActive(db: Pick<Db, 'select'>, connectionId: string): Promise<boolean> {
+  const [conn] = await db
+    .select({ revokedAt: aiConnections.revokedAt })
+    .from(aiConnections)
+    .where(eq(aiConnections.id, connectionId))
+  return !!conn && conn.revokedAt === null
+}
+
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
 export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
@@ -250,6 +262,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   const now = Date.now()
   const course = checked.course
   const refused = await db.transaction(async tx => {
+    if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
     if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
     const clash = await shortIdTaken(tx, actor.id, course.id)
     if (clash) return clash
@@ -328,6 +341,7 @@ async function commit(
     const version = row.version + 1
     const now = Date.now()
     const saved = await db.transaction(async tx => {
+      if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
       if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
       const updated = await tx
         .update(courses)
@@ -622,12 +636,50 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
     })
     if (result.ok) {
       log('info', 'course.published', { courseId, number: result.number, version: result.publishedVersion })
-      events.emit('published', courseId, result.publishedVersion)
+      events.emit('published', courseId, result.publishedVersion, result.number)
     } else {
       log('warn', 'course.publish_refused', { courseId, status: result.status, code: result.problems?.[0]?.code })
     }
     return result
   })
+}
+
+export function unpublishCourse(db: Db, courseId: string, userId: string): Promise<Done<object>> {
+  return serialize(courseId, async () => {
+    const [updated] = await db
+      .update(courses)
+      .set({ listed: false, updatedAt: Date.now() })
+      .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
+      .returning({ id: courses.id })
+    if (!updated) return fail(404, 'This course is unavailable. Check your courses in Removed.')
+    log('info', 'course.unpublished', { courseId, userId })
+    events.emit('unpublished', courseId)
+    return { ok: true }
+  })
+}
+
+export function removeCourse(db: Db, courseId: string, userId: string): Promise<Done<object>> {
+  return serialize(courseId, async () => {
+    const now = Date.now()
+    const [updated] = await db
+      .update(courses)
+      .set({ removedAt: now, updatedAt: now })
+      .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
+      .returning({ id: courses.id })
+    if (!updated) return fail(404, 'This course is unavailable. Check your courses in Removed.')
+    log('info', 'course.removed', { courseId, userId })
+    events.emit('access', courseId)
+    return { ok: true }
+  })
+}
+
+export async function stopRunsForConnection(db: Db, connectionId: string) {
+  const now = Date.now()
+  return db
+    .update(runs)
+    .set({ status: 'stopped', endedAt: now, updatedAt: now })
+    .where(and(eq(runs.connectionId, connectionId), inArray(runs.status, ['working', 'running'])))
+    .returning()
 }
 
 export async function setMember(db: Db, courseId: string, userId: string, role: unknown): Promise<Done<object>> {

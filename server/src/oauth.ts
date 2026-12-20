@@ -11,6 +11,7 @@ import { and, desc, eq, isNull, lt } from 'drizzle-orm'
 import type { AuthResult } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
+import { events, stopRunsForConnection } from './courses.ts'
 import { log } from './log.ts'
 
 export const ACCESS_PREFIX = 'sat_'
@@ -176,6 +177,8 @@ export async function revokeConnection(db: Db, userId: string, id: string): Prom
     .returning({ id: aiConnections.id })
   if (done.length !== 1) return false
   await db.delete(oauthTokens).where(eq(oauthTokens.connectionId, id))
+  await stopRunsForConnection(db, id)
+  events.emit('connection_revoked', id, userId)
   log('info', 'connection.revoked', { userId, connectionId: id })
   return true
 }
