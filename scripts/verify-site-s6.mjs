@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 
 const CHROME_PATH =
   process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const DIST_DIR = path.resolve(process.cwd(), process.env.DIST_DIR || 'dist')
+const DIST_DIR = path.resolve(process.cwd(), process.env.DIST_DIR || 'dist/app')
 const OUT_DIR =
   process.env.SCREENSHOT_DIR || 'C:/Users/thetj/syntax-next-planning/scratch/S6'
 

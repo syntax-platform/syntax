@@ -15,17 +15,18 @@ Mark a finding Important when any of these is true:
 - Someone else's material, or material of unknown origin, is added: code or stylesheets in any form (as shipped, reformatted, renamed or translated, or reproduced rule for rule or field for field), another product's names for messages, fields, classes or tokens, text (lesson text and interface wording), images, sounds, fonts, name or branding. Openly licensed work that `plan/DECISIONS.md` N10 allows is the exception.
 - A blueprint takes code from the private product study and does not give the study's commit, the path of the piece's entry in the study's code origin list, and the thread of the agent that checked it. Or a blueprint cites the study, and the pull request does not say which study agent compared its names and wording with the product's (`plan/DECISIONS.md` N32). You cannot open the study, so check that these are present and say that is all you checked.
 - A decision in `plan/DECISIONS.md` is contradicted without a new decision recording why.
-- A file listed under "Editing the original" in `AGENTS.md` is edited. It is the reference and must not change.
+- The original is changed: the tag `baseline-original` or `main` (`AGENTS.md`, "The ways to hurt the project"). It is the reference and must not change.
+- Code that reads saved data stops reading an older shape a learner's browser may hold, or a browser key is missing from `src/site/core/storage/saved.ts`.
 - A pop-up of any kind does not close with a swipe down on a phone, or is drawn outside the shared `Sheet`, `MenuPanel`, `Dialog` and `ConfirmDialog` (`plan/DECISIONS.md` N93).
 - An unusual situation is handled silently: no message for the person, no next step, or no log entry.
 
 ## Always check
 
 - Names: is each one clear, short and hard to confuse with another?
-- Is everything in the right place? Once the layout of the codebase is recorded in `plan/design/` (milestone 4 of `plan/ROADMAP.md`), check against it.
+- Is everything in the right place? Check against "Where code lives" and "Where data lives" in `AGENTS.md`.
 - Could anything be deleted with no loss?
 - Is the writing plain English, with no em dashes, in comments, messages and documents?
-- For changes under `plan/`: is it consistent with `plan/VISION.md`, and does `plan/STATE.md` still describe reality?
+- For changes under `plan/` or `docs/`: is it consistent with `plan/VISION.md`, and do `plan/STATE.md` and `docs/` still describe reality?
 - Does the pull request say what was checked and what was not?
 
 ## How to report

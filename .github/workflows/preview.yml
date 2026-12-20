@@ -139,7 +139,7 @@ jobs:
           marker='<!-- syntax-preview -->'
           body="${marker}
           **Preview:** ${url}"
-          for page in landing courses make open-source changelog; do
+          for page in app docs changelog; do
             if [[ -f "dist/${page}/index.html" ]]; then
               body="${body}
           - ${page}: ${url}${page}/"

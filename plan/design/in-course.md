@@ -2,7 +2,7 @@
 
 Written 2026-12-12 to be built exactly. Where this file gives a number, a word or a colour, use it. Where the file and a picture disagree, the file wins; say so in the pull request.
 
-**The pictures to aim at** are in `plan/design/in-course/`:
+**The pictures to aim at** are in the planning folder (`../syntax-next-planning/plan-archive-2026-12-19/design/in-course/`; they were in `plan/design/in-course/` until 2026-12-19):
 
 | Picture | Live file | States |
 |---|---|---|
@@ -437,7 +437,7 @@ Needs `feat/lesson-core` and its website half on `next`, with the gaps of sectio
 | All six standings in 3.1 | pictures | |
 
 ### PR 4. Mods
-**Files:** `slots/targets.ts`, `slots/demoMods.tsx`, `slots/demoMods.css`, the new screens (wrapping in `Part` and `Slot`), `plan/design/extension-system.md` (the list).
+**Files:** `slots/targets.ts`, `slots/demoMods.tsx`, `slots/demoMods.css`, the new screens (wrapping in `Part` and `Slot`), the extension system's list (archived at `../syntax-next-planning/plan-archive-2026-12-19/design/extension-system.md`).
 
 | Check | Plan | Measured |
 |---|---|---|
