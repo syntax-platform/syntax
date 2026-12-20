@@ -2,6 +2,8 @@
 import { serve } from '@hono/node-server'
 import { WebSocketServer } from 'ws'
 import type { Server } from 'node:http'
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 import { createApp } from './app.ts'
 import { recoverRuns } from './courses.ts'
 import { openDb } from './db/index.ts'
@@ -18,7 +20,7 @@ const auth = {
 }
 if (!auth.jwtKey && !auth.secretKey) log('warn', 'boot.no_clerk_key', { hint: 'Set CLERK_JWT_KEY or CLERK_SECRET_KEY; every signed-in call is refused until then.' })
 
-const { db, close } = await openDb(env.DATABASE_URL || './data/pg')
+const { db, close, dump } = await openDb(env.DATABASE_URL || './data/pg')
 await recoverRuns(db)
 const port = Number(env.PORT ?? 8787)
 const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site: env.SYNTAX_SITE_URL ?? 'http://localhost:5189' }
@@ -29,6 +31,23 @@ purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()
 setInterval(() => void sweepTokens(db).catch(error => log('error', 'oauth.sweep_failed', { error: String(error) })), 60 * 60_000).unref()
 const live = new Live(db, auth)
+
+// SYNTAX_BACKUP_DIR: a copy of a PGlite database once a day (and at start), the newest 14 kept.
+const backupDir = env.SYNTAX_BACKUP_DIR
+async function backUp() {
+  if (!backupDir || !dump) return
+  await mkdir(backupDir, { recursive: true })
+  const file = path.join(backupDir, `syntax-${new Date().toISOString().replace(/[:.]/g, '-')}.tar.gz`)
+  await writeFile(file, Buffer.from(await (await dump()).arrayBuffer()))
+  const old = (await readdir(backupDir)).filter(name => name.startsWith('syntax-')).sort().slice(0, -14)
+  for (const name of old) await rm(path.join(backupDir, name))
+  log('info', 'db.backed_up', { file })
+}
+const backUpLogged = () => void backUp().catch(error => log('error', 'db.backup_failed', { error: String(error) }))
+if (backupDir) {
+  backUpLogged()
+  setInterval(backUpLogged, 24 * 60 * 60_000).unref()
+}
 
 // HOST keeps the server on one address (127.0.0.1 behind a proxy). Left out, it listens on every address.
 const server = serve({ fetch: app.fetch, port, ...(env.HOST ? { hostname: env.HOST } : {}) }, info =>

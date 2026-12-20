@@ -1046,8 +1046,19 @@ html[data-community-bar] {
   top: 76px;
   overflow: hidden;
   padding: 0 24px 24px;
-  border: 2px solid var(--sx-border);
   border-radius: var(--sx-radius-lg);
+}
+
+/* The card's edge is drawn on its own layer, so on arrival it can come in softly while the picture and name that were
+   pressed fly into it (carry.ts). */
+.cp-about::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 2px solid var(--sx-border);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .cp-about-head {
@@ -1071,8 +1082,10 @@ html[data-community-bar] {
   line-height: 1.2;
 }
 
-.cp-about h1 > span {
-  display: inline-block;
+.cp-about-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .cp-about p {
@@ -1109,8 +1122,14 @@ html[data-community-bar] {
 }
 
 /* Arrived from a pressed name: the picture and name move in (carry.ts); the rest comes up softly around them. */
-.sx-community-screen[data-carried] :is(.cp-about-head, .cp-about p, .cp-figures, .cp-made) {
+.sx-community-screen[data-carried] :is(.cp-about-head, .cp-about p, .cp-figures, .cp-made),
+.sx-community-screen[data-carried] .cp-about::before {
   animation: cp-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* What they made follows a moment after the card, so the eye lands on the person first. */
+.sx-community-screen[data-carried] .cp-made {
+  animation-delay: 70ms;
 }
 
 @keyframes cp-arrive {
@@ -1270,6 +1289,13 @@ html[data-community-bar] {
   }
 
   .sx-community-screen[data-carried] :is(.cp-about-head, .cp-about p, .cp-figures, .cp-made) {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-community-screen[data-carried] :is(.cp-about-head, .cp-about p, .cp-figures, .cp-made),
+  .sx-community-screen[data-carried] .cp-about::before {
     animation: none;
   }
 }

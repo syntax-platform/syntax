@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Settings as SettingsIcon } from 'lucide-react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
 import { PageTitle } from '../../ui/page'
@@ -77,8 +77,11 @@ export function SettingsPage(props: SettingsPageProps) {
   }, [])
 
   const tab = section === 'ai' ? 'general' : section
+  const artAway = tab === 'community'
+  const root = useRef<HTMLElement>(null)
+  useArtAway(root, artAway)
   return (
-    <section className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab}>
+    <section ref={root} className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab} data-art-away={artAway || undefined}>
       <PageTitle title="Settings" icon={SettingsIcon} hue="blue" scene="settings" centred className="sx-set-head" />
       <span ref={edge} className="sx-set-edge" aria-hidden="true" />
       {/* Only the tabs are held under the site bar, at one height; Community's own row of tabs will join them here. */}
@@ -106,4 +109,40 @@ export function SettingsPage(props: SettingsPageProps) {
       </div>
     </section>
   )
+}
+
+/**
+ * Community needs the room, so on its tab the picture fades away and what is under it slides up into its place; on the
+ * other tabs it comes back the same way. Each tab is its own page, so where the tabs stood is kept here for the next
+ * one. Only a tab change is measured, never a scroll, and everything moves by transform and opacity (N41).
+ */
+let lastArt: { away: boolean; top: number; at: number } | null = null
+
+function useArtAway(root: RefObject<HTMLElement | null>, away: boolean) {
+  useLayoutEffect(() => {
+    const page = root.current
+    const bar = page?.querySelector<HTMLElement>('.sx-set-bar')
+    if (!page || !bar) return
+    const top = bar.getBoundingClientRect().top + window.scrollY
+    const before = lastArt
+    lastArt = { away, top, at: performance.now() }
+    // Leaving keeps where the tabs stood in this state; by the time this runs the page may already show the next one.
+    const leave = () => {
+      if (lastArt) lastArt = { ...lastArt, at: performance.now() }
+    }
+    if (!before || before.away === away || performance.now() - before.at > 1000) return leave
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof bar.animate !== 'function') return leave
+    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)'
+    const shift = before.top - top
+    if (Math.abs(shift) >= 1) {
+      for (const part of page.querySelectorAll<HTMLElement>('.sx-set-head .sx-page-head-words, .sx-set-bar, .sx-set-panel')) {
+        part.animate([{ transform: `translateY(${shift}px)` }, { transform: 'translateY(0)' }], { duration: 420, easing: ease, composite: 'add' })
+      }
+    }
+    const art = page.querySelector<HTMLElement>('.sx-set-head .sx-ph-art')
+    const shown = { opacity: 1, transform: 'none', visibility: 'visible' }
+    const gone = { opacity: 0, transform: 'translateY(-16px) scale(0.98)', visibility: 'visible' }
+    art?.animate(away ? [shown, gone] : [gone, shown], { duration: away ? 300 : 420, easing: ease })
+    return leave
+  }, [root, away])
 }

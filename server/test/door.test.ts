@@ -37,7 +37,8 @@ it('names each action once, in snake_case, with every word of its path in its in
 })
 
 it('shows an AI every tool in about 6 KB, with each edit by its arguments and a page by its fields', () => {
-  const tools = Object.entries(ACTIONS).map(([name, action]) => ({ name, description: action.does, inputSchema: inputJsonSchema(name as ActionName) }))
+  // An app-only tool is never shown to a model.
+  const tools = Object.entries(ACTIONS).filter(([, action]) => !('appOnly' in action)).map(([name, action]) => ({ name, description: action.does, inputSchema: inputJsonSchema(name as ActionName) }))
   const size = JSON.stringify(tools).length
   assert.ok(size < 6600, `the tool list is ${size} characters`)
   const edit = inputJsonSchema('edit_course') as any
@@ -62,7 +63,8 @@ it('answers every action in the shape the list says', async () => {
   answers('read_outline', (await t.call('GET', url + '/outline', ann)).body)
   answers('read_lesson', (await t.call('GET', url + '/lessons/steeper', ann)).body)
   answers('edit_course', (await t.call('POST', url + '/ops', ann, { ops: [setText('steeper', 'compare', 'Now')] })).body)
-  answers('prepare_publish', (await t.call('POST', url + '/prepare-publish', ann)).body)
+  answers('ask_to_publish', (await t.call('POST', url + '/ask-to-publish', ann)).body)
+  answers('read_session', (await t.call('GET', url + '/session', ann)).body)
   answers('undo', (await t.call('POST', url + '/undo', ann)).body)
   answers('redo', (await t.call('POST', url + '/redo', ann)).body)
   const ai = await t.connect(ann)

@@ -6,7 +6,7 @@ import { HTTPException } from 'hono/http-exception'
 import { cors } from 'hono/cors'
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
-import { authenticate, mintPersonEditToken, type AuthConfig, type Caller } from './auth.ts'
+import { authenticate, type AuthConfig, type Caller } from './auth.ts'
 import * as courses from './courses.ts'
 import { ACTIONS, codeOf, type ActionName } from '@syntax-platform/course/actions'
 import { runAction } from './door.ts'
@@ -26,9 +26,9 @@ const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
 export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: readonly string[] = [], mcpOptions?: McpOptions) {
   const app = new Hono<Env>()
 
-  /** A route for one of the course actions: its input is the JSON body and the path's words. */
+  /** A route for one of the course actions: its input is the JSON body (or a GET's query) and the path's words. */
   const act = (name: ActionName, status: 200 | 201 = 200) => async (c: Context<Env>) => {
-    const body = ACTIONS[name].method === 'POST' ? await json(c) : {}
+    const body = ACTIONS[name].method === 'POST' ? await json(c) : c.req.query()
     const { id, ...words } = c.req.param() as Record<string, string>
     // The routes say :id; the action names it (courseId, runId).
     const idName = /:(\w+)/.exec(ACTIONS[name].path)?.[1]
@@ -54,18 +54,6 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     log('error', 'http.error', { path: c.req.path, error: error instanceof Error ? error.stack : String(error) })
     return c.json({ code: 'server_error', error: 'Something went wrong on the server. It was logged; try again.' }, 500)
   })
-
-  // Sandboxed MCP App iframes (origin null or host sandbox) save person edits with a bearer spe_ token, never cookies.
-  app.use(
-    '/api/courses/:id/ops',
-    cors({
-      origin: '*',
-      allowHeaders: ['Authorization', 'Content-Type', 'x-request-id'],
-      allowMethods: ['POST', 'OPTIONS'],
-      exposeHeaders: ['x-request-id'],
-      maxAge: 600,
-    }),
-  )
 
   // The website calls from its own address: only the origins a sign-in token may be made for are allowed.
   app.use(
@@ -112,12 +100,6 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
       return c.json({ code: 'not_signed_in', error: `Not signed in: ${checked.reason}.` }, 401)
     }
     const { caller } = checked
-    if (caller.via === 'person-edit') {
-      const expectedPath = `/api/courses/${encodeURIComponent(caller.courseId)}/ops`
-      if (c.req.method !== 'POST' || c.req.path !== expectedPath) {
-        return refuse(c, 403, 'This edit token is only for saving edits to its course.')
-      }
-    }
     /* A person is a person. A connection is an AI, with an optional run id, unless it says it is the CLI. */
     let actor: Actor = { kind: 'person', id: caller.userId }
     if (caller.via === 'connection') {
@@ -194,18 +176,17 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     return c.json({ changes: await courses.changesAfter(db, c.req.param('id'), Number(raw)) })
   })
 
-  app.post('/api/courses/:id/edit-token', async c => {
-    const refused = await gate(c, 'editor')
-    if (refused) return refused
-    const signInRequired = personOnly(c, 'Only the signed-in person can mint a course edit token.')
-    if (signInRequired) return signInRequired
-    const courseId = c.req.param('id')
-    const { token, expiresAt } = mintPersonEditToken(c.get('caller').userId, courseId)
-    return c.json({ token, expiresAt, opsUrl: `${urls.server}/api/courses/${encodeURIComponent(courseId)}/ops` })
-  })
-
   app.post('/api/courses/:id/ops', act('edit_course'))
-  app.post('/api/courses/:id/prepare-publish', act('prepare_publish'))
+  app.post('/api/courses/:id/ask-to-publish', act('ask_to_publish'))
+  app.get('/api/courses/:id/session', act('read_session'))
+
+  // The person closed the Publish window without publishing (person-only, like publishing).
+  app.post('/api/courses/:id/publish-closed', async c => {
+    const refused = await gate(c, 'owner')
+    if (refused) return refused
+    const signInRequired = personOnly(c, 'Only the person closes the Publish window.')
+    return signInRequired ?? reply(c, await courses.closePublish(db, c.req.param('id'), c.get('caller').userId))
+  })
   app.post('/api/courses/:id/undo', act('undo'))
   app.post('/api/courses/:id/redo', act('redo'))
 

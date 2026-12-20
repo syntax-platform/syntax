@@ -22,3 +22,4 @@ These pages are for three kinds of reader. A **learner** takes courses. An **aut
 
 - [Working on Syntax](./running/development.md): run it, test it and build it on your own computer.
 - [Addresses](./running/addresses.md): where the website and the app live, and moving to a domain without losing anyone's progress.
+- [The Public Build](./running/public-build.md): Syntax on the owner's iMac at a public address, so a real AI app can connect.

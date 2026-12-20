@@ -61,7 +61,7 @@ async function connectMcp(accessToken: string) {
   return { client, transport }
 }
 
-it('Row E: disconnect stops AI immediately, idle stop notifies both rooms, and offline reconnect catches up', async () => {
+it('Row E: disconnect cuts the AI off at once, a settled run stays finished, and offline reconnect catches up', async () => {
   const ann = 'user_row_e_ann'
   await t.call('PUT', '/api/maker', ann, { displayName: 'Ann' })
   const jwt = await token(ann)
@@ -69,18 +69,16 @@ it('Row E: disconnect stops AI immediately, idle stop notifies both rooms, and o
   await accountWs.send({ type: 'hello', token: jwt, scope: 'account' })
   await accountWs.next(m => m.type === 'ready', 'account ready')
 
-  // 1. Disconnect in Create while Claude is working.
+  // 1. Disconnect in Create after Claude's call settled.
   const ai1 = await t.connect(ann, 'Claude')
   const connId1 = (await t.call('GET', '/api/connections', ann)).body.connections[0].id as string
   const mcp1 = await connectMcp(ai1.tokens.access_token)
   const create1 = await mcp1.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('row-e-1') } })
   const snap1 = snapshotFromPayload(create1).snapshot!
-  assert.equal(snap1.state, 'working')
+  assert.equal(snap1.state, 'finished')
 
   // Create disconnects Claude.
   assert.equal((await t.call('DELETE', `/api/connections/${connId1}`, ann)).status, 200)
-  const stoppedOnDisconnect = await accountWs.next(m => m.type === 'run' && m.run.id === snap1.runId && m.run.status === 'stopped', 'run stopped on disconnect')
-  assert.equal(stoppedOnDisconnect.run.status, 'stopped')
   const revokedMsg = await accountWs.next(m => m.type === 'connection_revoked' && m.connectionId === connId1, 'connection_revoked')
   assert.equal(revokedMsg.connectionId, connId1)
 
@@ -89,7 +87,7 @@ it('Row E: disconnect stops AI immediately, idle stop notifies both rooms, and o
   assert.equal((await t.call('GET', `/api/courses/${snap1.courseId}`, ann)).status, 200)
   await mcp1.client.close().catch(() => undefined)
 
-  // 2. AI goes quiet mid-run -> server marks run `stopped` after idleMs with no polling and announces to both rooms.
+  // 2. AI goes quiet: its session closes after idleMs, and its settled run stays finished.
   const ai2 = await t.connect(ann, 'ChatGPT')
   const mcp2 = await connectMcp(ai2.tokens.access_token)
   const create2 = await mcp2.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('row-e-2') } })
@@ -99,11 +97,9 @@ it('Row E: disconnect stops AI immediately, idle stop notifies both rooms, and o
   await courseWs.next(m => m.type === 'ready', 'course ready')
 
   // Wait past idleMs (150ms) without closing mcp2.
-  const stoppedCourse = await courseWs.next(m => m.type === 'run' && m.run.id === snap2.runId && m.run.status === 'stopped', 'course room idle stop')
-  const stoppedAccount = await accountWs.next(m => m.type === 'run' && m.run.id === snap2.runId && m.run.status === 'stopped', 'account room idle stop')
-  assert.equal(stoppedCourse.run.status, 'stopped')
-  assert.equal(stoppedAccount.run.status, 'stopped')
-  assert.equal((await t.call('GET', `/api/courses/${snap2.courseId}/runs`, ann)).body.runs[0].status, 'stopped')
+  await new Promise(r => setTimeout(r, 300))
+  await assert.rejects(() => mcp2.client.callTool({ name: 'list_courses', arguments: {} }))
+  assert.equal((await t.call('GET', `/api/courses/${snap2.courseId}/runs`, ann)).body.runs[0].status, 'finished')
   await mcp2.client.close().catch(() => undefined)
 
   // 3. Offline and recover: course room drops while a new MCP session edits, then reconnects with since: 1.

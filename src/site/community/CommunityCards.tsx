@@ -191,8 +191,9 @@ export function People({ makers }: { makers: readonly CommunityMaker[] }) {
           <a className="cp-person" {...makerLink(maker.name)} data-testid={`community-maker-${maker.name}`}>
             <Face name={maker.name} size={56} />
             <span className="cp-person-words">
-              <span className="cp-person-name">
-                <span data-carry="name">{maker.name}</span>
+              {/* The name and its mark move as one, so the mark never comes loose on the way (carry.ts). */}
+              <span className="cp-person-name" data-carry="name">
+                <span>{maker.name}</span>
                 {maker.official && <OfficialMark size={15} />}
               </span>
               <span className="cp-person-facts">{countOf(maker.courses.length, 'Course')} · {subjectsOf(maker).join(', ')}</span>
