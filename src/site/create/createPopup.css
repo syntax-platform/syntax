@@ -100,15 +100,42 @@
   gap: 8px;
 }
 
-.sx-make-row-line {
-  height: 8px;
+.sx-make-row-track {
+  position: relative;
   flex: 1;
+  height: 8px;
+}
+
+.sx-make-row-line {
+  position: absolute;
+  inset: 0;
   border-radius: 4px;
   background: color-mix(in srgb, var(--sx-ink) 28%, transparent);
   transform-origin: left center;
-  transform: scaleX(0);
-  animation: sx-make-write 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
-  animation-delay: calc(0.3s + var(--i) * 0.45s);
+  animation: sx-make-write 0.48s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: calc(0.3s + var(--i) * 0.48s);
+}
+
+/* As wide as the line, and slid in with the line's own timing, so the blue mark on its right edge is always exactly at the line's end. */
+.sx-make-tip {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation:
+    sx-make-tip 0.48s cubic-bezier(0.4, 0, 0.2, 1) both,
+    sx-make-tip-show 0.6s linear;
+  animation-delay: calc(0.3s + var(--i) * 0.48s);
+}
+
+.sx-make-tip::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--sx-accent);
 }
 
 .sx-make-row-check {
@@ -124,29 +151,23 @@
   animation-delay: calc(1.7s + var(--i) * 0.35s);
 }
 
+/* A raised key: the darker side shows under the face until the press, when the face goes down onto it and stays. */
 .sx-make-publish {
   align-self: flex-end;
-  padding: 4px 12px;
+  margin-top: 3px;
   border-radius: 10px;
-  background: var(--sx-ink);
-  color: var(--sx-bg);
-  font-size: 12px;
-  font-weight: 650;
-  opacity: 0;
-  transform: translateY(6px);
-  animation: sx-make-publish 0.45s ease-out 2.85s both;
+  background: color-mix(in srgb, var(--sx-accent) 62%, #000);
 }
 
-/* Sits at the start of the first line, measured from the card: 14px padding, a 22px top row, a 10px gap. */
-.sx-make-cursor {
-  position: absolute;
-  left: 16px;
-  top: 48px;
-  width: 3px;
-  height: 14px;
-  border-radius: 2px;
+.sx-make-publish-face {
+  display: block;
+  padding: 4px 12px;
+  border-radius: 10px;
   background: var(--sx-accent);
-  animation: sx-make-cursor 1.6s linear 0.3s both;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  animation: sx-make-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
 }
 
 .sx-make-beats {
@@ -179,9 +200,9 @@
   to { transform: scale(1); }
 }
 
-@keyframes sx-make-publish {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes sx-make-press {
+  from { transform: translateY(-4px); }
+  to { transform: translateY(0); }
 }
 
 @keyframes sx-make-lift {
@@ -189,15 +210,14 @@
   to { transform: translateY(-8px); box-shadow: 0 13px 0 var(--sx-tile-side); }
 }
 
-/* The cursor rides the end of each line as it is written (rows are 28px apart, lines 152px long), then fades. */
-@keyframes sx-make-cursor {
-  0% { transform: translate(0, 0); opacity: 1; }
-  40% { transform: translate(152px, 0); }
-  40.1% { transform: translate(0, 28px); }
-  68% { transform: translate(152px, 28px); }
-  68.1% { transform: translate(0, 56px); }
-  95% { transform: translate(152px, 56px); opacity: 1; }
-  100% { transform: translate(152px, 56px); opacity: 0; }
+@keyframes sx-make-tip {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes sx-make-tip-show {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 @keyframes sx-make-beat {
@@ -211,7 +231,7 @@
     animation: none;
   }
 
-  .sx-make-cursor {
+  .sx-make-tip {
     display: none;
   }
 }
