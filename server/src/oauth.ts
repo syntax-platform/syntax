@@ -191,6 +191,9 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
   app.get('/.well-known/oauth-protected-resource', c =>
     c.json({ resource: urls.server, authorization_servers: [urls.server], bearer_methods_supported: ['header'] }),
   )
+  app.get('/.well-known/oauth-protected-resource/mcp', c =>
+    c.json({ resource: `${urls.server}/mcp`, authorization_servers: [urls.server], bearer_methods_supported: ['header'] }),
+  )
   app.get('/.well-known/oauth-authorization-server', c =>
     c.json({
       issuer: urls.server,
