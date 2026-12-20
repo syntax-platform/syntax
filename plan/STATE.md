@@ -31,7 +31,7 @@ Nothing blocks work.
 - Whether "stuff WILL be copied" reaches further than our own rebuilt code after an origin check (N32).
 - Buying a domain; until then the GitHub address is used (N115).
 - Merging syntax-official-extensions pull request 11, then `npm run courses -- --update` here.
-- Putting the course tool on npm: signing in to npm, making the `syntax-platform` organisation there, the first publish and its trust (`plan/blueprints/publish-course.md`). A licence for it decides whether others may reuse it.
+- Putting the course tool on npm: signing in to npm, making the `syntax-platform` organisation there, the first publish and its trust (`plan/blueprints/publish-course.md`).
 - Which old repositories to archive: syntax-mcp (replaced by the MCP planned inside the course server), syntax-community and the extensions folders of syntax-official-extensions (the original app's catalogue), syntax-sdks (already archived).
 
 ## Where things live
