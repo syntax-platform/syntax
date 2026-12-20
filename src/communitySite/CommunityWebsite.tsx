@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { useCompactBar } from '../site/frame/useCompactBar'
 import { useEffect, useSyncExternalStore } from 'react'
 import { CommunityHostProvider } from '../site/community/communityHost'
 import { CommunityPlaces } from '../site/community/CommunityPlaces'
@@ -25,6 +26,7 @@ function go(path: string) {
 /** Syntax Community, the website: the mark, its four places, the way to Syntax, and the screen for the address. */
 export function CommunityWebsite() {
   useColorMode()
+  useCompactBar()
   const path = useSyncExternalStore(watchPath, readPath)
   const screen = WEBSITE_COMMUNITY.parse(path)
   const host = useWebsiteHost(go)
