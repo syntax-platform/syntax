@@ -146,6 +146,34 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     expect(onNavigate).toHaveBeenCalledWith('/settings/community')
   })
 
+  it('a few courses share one row with no tools; from seven, sections have rows and the tools come back', () => {
+    const saveSome = (count: number) => {
+      const courses = Array.from({ length: count }, (_, i) => ({
+        id: `few-${i}`, kind: 'course', name: `Course ${i}`, enabled: true, installedAt: 1_700_000_000_000 - i,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
+      }))
+      localStorage.setItem('syntax.site.extensions.v1', JSON.stringify(courses))
+      localStorage.setItem('syntax.site.progress.v1', JSON.stringify({ 'few-0': { completedLessonIds: ['l1'], lastOpenedAt: 1_700_000_000_000 } }))
+    }
+
+    saveSome(2)
+    renderLibrary({}, '/library', false)
+    expect(screen.getByTestId('library-installed-list').className).toContain('sx-library-together')
+    expect(screen.getByTestId('library-group-in-progress')).toBeTruthy()
+    expect(screen.getByTestId('library-group-not-started')).toBeTruthy()
+    expect(screen.queryByTestId('library-search-input')).toBeNull()
+    expect(screen.queryByTestId('library-filter')).toBeNull()
+    expect(screen.getByTestId('library-browse-all')).toBeTruthy()
+    cleanup()
+    resetSiteExtensionsForTest()
+
+    saveSome(7)
+    renderLibrary({}, '/library', false)
+    expect(screen.getByTestId('library-installed-list').className).not.toContain('sx-library-together')
+    expect(screen.getByTestId('library-search-input')).toBeTruthy()
+    expect(screen.getByTestId('library-official-only').getAttribute('aria-label')).toBe('Official Only')
+  })
+
   it('an old Community link on the Library opens Community in Settings', () => {
     const { hook } = memoryLocation({ path: '/library?view=community' })
     render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)

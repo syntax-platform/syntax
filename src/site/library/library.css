@@ -1,70 +1,182 @@
 /* The Library. The page's shape, its covers and its side column are the shared ones (ui/page). */
 
-/* One row: the search on the left, then what narrows and orders the list at the right end. */
-.sx-library-bar {
-  display: flex;
-  min-width: 0;
+/* The title's row: Library on the left; at its right end the tools on one soft plate, then Browse All. The row is a
+   little taller than it looks, so the pointer finds it (the tools rest out of sight on a desk until it does). */
+.sx-library .sx-page-head {
+  margin-block: -10px;
+  padding-block: 10px;
 }
 
 .sx-library .sx-page-main {
   gap: var(--sx-space-6);
 }
 
+/* The plate, the profile menu's grey: inside it the search is a white field and the rest are quiet buttons that turn
+   one step darker under the pointer, at once. */
 .sx-library-tools {
   display: flex;
-  flex: 1;
   align-items: center;
-  gap: var(--sx-space-2);
+  gap: 2px;
   min-width: 0;
+  padding: 3px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
 }
 
 .sx-library-search {
-  flex: 0 1 360px;
-  margin-inline-end: auto;
+  flex: 0 1 236px;
+  margin-inline-end: 2px;
 }
 
-/* Official Only: a pill like the filter beside it, filled in ink while only Syntax's lessons show. */
+.sx-library-tools .sx-searchbox .sx-input {
+  height: 38px;
+  background-color: var(--sx-bg);
+}
+
+.sx-library-tools .sx-searchbox > svg {
+  left: 13px;
+}
+
+.sx-library-tools .sx-searchbox-clear {
+  width: 38px;
+  height: 38px;
+}
+
+.sx-library-tools .sx-tool-menu .sx-filter-trigger,
+.sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+  height: 38px;
+  padding-inline: 12px 10px;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear {
+  border-color: transparent;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-library-tools .sx-tool-menu .sx-filter-trigger[aria-expanded='true'] {
+  background-color: var(--sx-tint-2);
+}
+
+/* Official Only: the check alone, filled in ink while only Syntax's courses show. */
 .sx-library-official {
-  display: inline-flex;
+  display: grid;
   flex: none;
-  align-items: center;
-  gap: 7px;
-  height: 44px;
-  padding-inline: 14px 16px;
-  border: 1px solid var(--sx-border);
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  padding: 0;
+  border: 0;
   border-radius: var(--sx-radius-pill);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out), color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-library-official > svg {
+  background: none;
   color: var(--sx-accent);
-  transition: color var(--sx-dur-fast) var(--sx-ease-out);
+  cursor: pointer;
 }
 
 .sx-library-official[aria-pressed='true'] {
-  border-color: var(--sx-ink);
-  background: var(--sx-ink);
+  background-color: var(--sx-ink);
   color: var(--sx-bg);
 }
 
-.sx-library-official[aria-pressed='true'] > svg {
-  color: var(--sx-bg);
-}
-
-.sx-library-official:focus-visible {
+.sx-library-official:focus-visible,
+.sx-browse-all:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
 }
 
+/* Browse All: flat, on the same grey. A compass, its name and a way-on arrow. */
+.sx-browse-all {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding-inline: 15px 11px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sx-browse-all-sign,
+.sx-browse-all-go {
+  flex: none;
+  transition: transform var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-browse-all-sign {
+  color: var(--sx-accent);
+}
+
+.sx-browse-all-go {
+  margin-left: -2px;
+  color: var(--sx-ink-subtle);
+}
+
 @media (hover: hover) {
+  .sx-library-official[aria-pressed='false']:hover,
+  .sx-library-tools .sx-tool-menu .sx-filter-trigger:not(:disabled):hover,
+  .sx-browse-all:hover {
+    background-color: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+
   .sx-library-official[aria-pressed='false']:hover {
-    background: var(--sx-tint-1);
+    color: var(--sx-accent);
+  }
+
+  .sx-browse-all:hover .sx-browse-all-sign {
+    transform: rotate(45deg);
+  }
+
+  .sx-browse-all:hover .sx-browse-all-go {
+    transform: translateX(2px);
+  }
+}
+
+.sx-browse-all:active,
+.sx-library-official[aria-pressed='false']:active {
+  background-color: var(--sx-tint-3);
+}
+
+/* On a desk the tools rest out of sight, and Browse All alone marks the corner. They come in when the pointer reaches
+   the title's row, when the keyboard reaches them, while one of their menus is open, and while a search or a filter
+   is at work. They leave a moment after the pointer does, so passing by does not make them flicker. Touch screens
+   always show them. */
+@media (hover: hover) and (pointer: fine) {
+  .sx-library-tools {
+    opacity: 0;
+    transform: translateX(8px);
+    transition:
+      opacity 180ms var(--sx-ease-out) 400ms,
+      transform 220ms var(--sx-ease-out) 400ms;
+  }
+
+  .sx-library .sx-page-head:hover .sx-library-tools,
+  .sx-library-tools:focus-within,
+  .sx-library-tools:has([aria-expanded='true']),
+  .sx-library-tools[data-in-use] {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-library-tools {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .sx-browse-all-sign,
+  .sx-browse-all-go {
+    transition: none;
   }
 }
 
@@ -91,47 +203,50 @@
   }
 }
 
-/* Browse All: a compass, its name and a way-on arrow. Under the pointer the compass turns and the arrow steps on. */
-.sx-browse-all .sx-key-face {
-  gap: 8px;
-  padding-inline: 14px 10px;
-}
-
-.sx-browse-all-sign,
-.sx-browse-all-go {
-  transition: transform var(--sx-dur-base) var(--sx-ease-out);
-}
-
-.sx-browse-all-sign {
-  color: var(--sx-accent);
-}
-
-.sx-browse-all-go {
-  margin-left: -2px;
-  color: var(--sx-ink-subtle);
-}
-
-@media (hover: hover) {
-  .sx-browse-all:hover .sx-browse-all-sign {
-    transform: rotate(45deg);
-  }
-
-  .sx-browse-all:hover .sx-browse-all-go {
-    transform: translateX(2px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-browse-all-sign,
-  .sx-browse-all-go {
-    transition: none;
-  }
-}
-
 /* Read out, never seen: how many lessons a search or a filter left. */
 
 .sx-library-slot:empty {
   display: none;
+}
+
+/* Each section's name is a quiet label, as the Profile names what it counts: the covers are what you look at. */
+.sx-library .sx-section {
+  gap: var(--sx-space-3);
+}
+
+.sx-library .sx-section-head {
+  min-height: 24px;
+}
+
+.sx-library .sx-section-title {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--sx-ink-muted);
+}
+
+/* A few courses: every section side by side on one row, all the covers one size, a little more air between sections
+   than between covers. A cover's width is the row's columns' width, so it is the size it would be in a full row. */
+.sx-library-together {
+  --cover: calc((100cqw - (var(--library-columns) - 1) * 16px - (var(--library-sets) - 1) * 16px) / var(--library-columns));
+  display: flex;
+  gap: 32px;
+  container-type: inline-size;
+}
+
+.sx-library-together > .sx-section {
+  flex: none;
+}
+
+.sx-library-set {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+}
+
+.sx-library-set > .sx-library-item {
+  flex: none;
+  width: var(--cover);
 }
 
 /* Everything, in sections: Continue large, then the rest. */
@@ -148,7 +263,7 @@
   grid-template-columns: repeat(var(--library-columns), minmax(0, 1fr));
 }
 
-.sx-library-continue > * {
+.sx-library-continue > :has(.sx-lesson-tile[data-large]) {
   grid-column: span 2;
 }
 
@@ -181,7 +296,8 @@
     display: none;
   }
 
-  .sx-library-continue > * {
+  .sx-library-continue > *,
+  .sx-library-continue > :has(.sx-lesson-tile[data-large]) {
     grid-column: auto;
     scroll-snap-align: start;
   }
@@ -197,7 +313,7 @@
   min-width: 0;
 }
 
-.sx-library-item .sx-lesson-tile-line {
+.sx-library-item :is(.sx-lesson-tile-line, .sx-lesson-tile-next) {
   padding-right: 30px;
 }
 
@@ -238,6 +354,21 @@
   }
 }
 
+/* On a desk a card's menu button shows when the card is pointed at or reached with the keyboard, so a wall of covers
+   is not a wall of dots. Touch screens always show it. */
+@media (hover: hover) and (pointer: fine) {
+  .sx-library-dots {
+    opacity: 0;
+    transition: opacity 160ms var(--sx-ease-out);
+  }
+
+  .sx-library-item:hover .sx-library-dots,
+  .sx-library-item:focus-within .sx-library-dots,
+  .sx-library-dots[aria-expanded='true'] {
+    opacity: 1;
+  }
+}
+
 .sx-library-dots:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: -2px;
@@ -275,35 +406,45 @@
     gap: var(--sx-space-4);
   }
 
+  /* A phone: Library and Browse All on the first line, the tools across the whole second line. */
+  .sx-library .sx-page-head {
+    flex-wrap: wrap;
+    row-gap: var(--sx-space-3);
+  }
+
+  .sx-library .sx-page-actions {
+    display: contents;
+  }
+
+  .sx-library-tools {
+    order: 1;
+    flex: 1 1 100%;
+  }
+
   .sx-library-search {
     flex: 1;
   }
 
-  /* Icons only on a phone, so the search keeps room for its words. Their names are read out. */
-  .sx-library-official {
+  .sx-library-tools .sx-tool-menu .sx-filter-trigger,
+  .sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+    width: 38px;
+    padding: 0;
+  }
+
+  .sx-library-tools .sx-tool-menu .sx-filter-trigger.is-filtered {
+    background-color: var(--sx-ink);
+    color: var(--sx-bg);
+  }
+
+  /* Browse All is its compass alone, round. Its name is read out. */
+  .sx-browse-all {
     justify-content: center;
     width: 44px;
     padding: 0;
   }
 
-  .sx-library-official-words,
-  .sx-library-tools .sx-browse-all-words,
-  .sx-library-tools .sx-browse-all-go {
+  .sx-browse-all-words,
+  .sx-browse-all-go {
     display: none;
-  }
-
-  .sx-library-tools .sx-browse-all {
-    width: 44px;
-  }
-
-  .sx-library-tools .sx-browse-all .sx-key-face {
-    padding: 0;
-    justify-content: center;
-  }
-
-  /* Round, like the three buttons beside it. */
-  .sx-library-tools .sx-browse-all,
-  .sx-library-tools .sx-browse-all .sx-key-face {
-    border-radius: var(--sx-radius-pill);
   }
 }
