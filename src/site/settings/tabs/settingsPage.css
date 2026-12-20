@@ -100,12 +100,6 @@
   min-width: 0;
 }
 
-.sx-set-none {
-  margin: 0;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-}
-
 .sx-set-slot:empty {
   display: none;
 }

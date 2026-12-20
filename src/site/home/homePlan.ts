@@ -4,8 +4,6 @@ import { isCourseFinished, isCourseInProgress, type HomeCourseItem } from './hom
 
 export interface HomeLeadPlan {
   course: HomeCourseItem
-  /** Offline, and no lesson on this device opens without a connection. */
-  unavailable: boolean
 }
 
 export interface HomePlan {
@@ -21,14 +19,13 @@ export interface HomePlan {
  * The one thing to do now: the lesson you last opened and did not finish, otherwise the newest one you added and
  * have not started.
  */
-export function pickNextUp(installed: readonly HomeCourseItem[], usable: (course: HomeCourseItem) => boolean = () => true): HomeCourseItem | null {
-  const open = installed.filter(course => !isCourseFinished(course) && usable(course))
+export function pickNextUp(installed: readonly HomeCourseItem[]): HomeCourseItem | null {
+  const open = installed.filter(course => !isCourseFinished(course))
   const opened = open.filter(isCourseInProgress).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt || b.installedAt - a.installedAt)[0]
   return opened ?? open.sort((a, b) => b.installedAt - a.installedAt)[0] ?? null
 }
 
-export function planHome(input: { installed: readonly HomeCourseItem[]; offline: boolean }): HomePlan {
-  const { installed, offline } = input
+export function planHome(installed: readonly HomeCourseItem[]): HomePlan {
   if (installed.length === 0) return { state: 'empty', lead: null, courses: [], firstVisit: true }
 
   const courses = [
@@ -39,8 +36,7 @@ export function planHome(input: { installed: readonly HomeCourseItem[]; offline:
       ].map(course => [course.id, course]),
     ).values(),
   ]
-  const ready = pickNextUp(installed, course => !(offline && course.needsConnection))
-  const pick = ready ?? pickNextUp(installed)
-  const lead = pick && { course: pick, unavailable: !ready }
+  const pick = pickNextUp(installed)
+  const lead = pick && { course: pick }
   return { state: lead ? 'ready' : 'finished', lead, courses, firstVisit: false }
 }

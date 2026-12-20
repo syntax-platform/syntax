@@ -93,11 +93,6 @@
 }
 
 /* ---- Account: Your Account and This Device side by side, then Saved Progress, then Delete Everything ---- */
-.sx-pt-account {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
 .sx-pt-actions {
   display: flex;
   flex-wrap: wrap;
@@ -248,16 +243,9 @@
   }
 }
 
-@media (max-width: 799px) {
-  .sx-pt-account {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 639px) {
   .sx-pt-stack,
-  .sx-pt-overview,
-  .sx-pt-account {
+  .sx-pt-overview {
     gap: 16px;
   }
   .sx-pt-head,

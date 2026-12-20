@@ -25,7 +25,7 @@ export function useHome(signedIn: boolean): HomeView {
     [available, installed],
   )
 
-  const plan = useMemo(() => planHome({ installed, offline }), [installed, offline])
+  const plan = useMemo(() => planHome(installed), [installed])
 
   return {
     status: plan.state,

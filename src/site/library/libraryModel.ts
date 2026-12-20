@@ -50,8 +50,6 @@ export interface LibraryCourse {
   hue: CourseCoverHue
   art: CourseArtKind
   disabled?: boolean
-  needsConnection?: boolean
-  loadFailed?: boolean
 }
 
 export const LIBRARY_ORDER_STORAGE_KEY = 'syntax.library.order.v1'
@@ -228,14 +226,8 @@ export function truncateSearchQuote(rawQuery: string, maxChars = 20): string {
 }
 
 export function formatCardAriaLabel(course: LibraryCourse, isOffline: boolean): string {
-  if (isOffline && course.needsConnection) {
-    return `${course.name}. Needs a connection.`
-  }
   if (course.disabled) {
     return `${course.name}. Turned off.`
-  }
-  if (course.loadFailed) {
-    return `${course.name}. Didn't load.`
   }
   const state = getCourseState(course)
   if (state === 'finished') {

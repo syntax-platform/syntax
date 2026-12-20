@@ -61,7 +61,6 @@ export function siteCourseFromDoc(doc: CourseDoc, meta: SiteCourseMeta = {}): Si
     addedAt: meta.addedAt ?? 0,
     enabled: meta.enabled ?? true,
     isSample: meta.isSample ?? false,
-    needsConnection: false,
     doc,
   }
 }

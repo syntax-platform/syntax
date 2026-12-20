@@ -39,7 +39,6 @@ export interface SiteCourse {
   addedAt: number
   enabled: boolean
   isSample: boolean
-  needsConnection?: boolean
   /** The course document every other field is worked out from (courses/fromDoc.ts). */
   doc: CourseDoc
 }
