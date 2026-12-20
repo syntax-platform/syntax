@@ -100,8 +100,10 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
         },
       },
     })
-    const created = parseJson(createRes)
-    const courseId = created.id as string
+    assert.notEqual(createRes.isError, true)
+    assert.match((createRes.content as any)[0].text, /Created "All Kinds Course"/)
+    const created = createRes.structuredContent as { courseId: string; version: number; runId: string }
+    const courseId = created.courseId
     assert.equal(created.version, 1)
 
     // Tool result _meta.syntax carries full CourseJobSnapshot for the chat card.
@@ -137,9 +139,11 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
         ],
       },
     })
-    const edited = parseJson(editRes)
+    assert.notEqual(editRes.isError, true)
+    assert.match((editRes.content as any)[0].text, /Saved version 2 of "All Kinds Course"/)
+    const edited = editRes.structuredContent as { courseId: string; version: number; runId: string }
     assert.equal(edited.version, 2)
-    assert.equal(edited.change.actor.runId, runId)
+    assert.equal(edited.runId, runId)
     const editMeta = (editRes._meta as any)?.syntax as CourseJobSnapshot
     assert.equal(editMeta.courseId, courseId)
     assert.equal(editMeta.active?.lessonId, 'lesson-all')
@@ -154,7 +158,9 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
 
     // 3b. prepare_publish checks the course without publishing and sets promptPublish: true for the card.
     const prepRes = await mcpAnn.client.callTool({ name: 'prepare_publish', arguments: { courseId } })
-    const prep = parseJson(prepRes)
+    assert.notEqual(prepRes.isError, true)
+    assert.match((prepRes.content as any)[0].text, /Opened the Publish window/i)
+    const prep = prepRes.structuredContent as { courseId: string; ready: boolean; publishUrl: string }
     assert.equal(prep.courseId, courseId)
     assert.equal(prep.ready, false) // Ann has no maker name yet
     assert.match(prep.publishUrl, new RegExp(`#/create\\?publish=${courseId}$`))
@@ -190,9 +196,12 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     assert.equal(bobEdit.isError, true)
 
     // 6. Undo the entire MCP run -> course moves to Removed.
-    const undoRes = parseJson(await mcpAnn.client.callTool({ name: 'undo_run', arguments: { runId } }))
+    const undoToolRes = await mcpAnn.client.callTool({ name: 'undo_run', arguments: { runId } })
+    assert.notEqual(undoToolRes.isError, true)
+    assert.match((undoToolRes.content as any)[0].text, /Undid 1 course/)
+    const undoRes = undoToolRes.structuredContent as { undone: { id: string }[]; kept: unknown[] }
     assert.equal(undoRes.undone.length, 1)
-    assert.equal(undoRes.undone[0].id, courseId)
+    assert.equal(undoRes.undone[0]!.id, courseId)
     assert.deepEqual(undoRes.kept, [])
     const afterUndo = await mcpAnn.client.callTool({ name: 'read_course', arguments: { courseId } })
     assert.equal(afterUndo.isError, true)
@@ -233,7 +242,7 @@ it('gives a small AI actionable refusals on the first try across two independent
       const kinds = parseJson(await mcp.client.callTool({ name: 'list_kinds', arguments: {} }))
       const firstKind = kinds.kinds[0].kind as string
       const kindInfo = parseJson(await mcp.client.callTool({ name: 'read_kind', arguments: { kind: firstKind } }))
-      const created = parseJson(await mcp.client.callTool({
+      const createdRes = await mcp.client.callTool({
         name: 'create_course',
         arguments: {
           course: {
@@ -242,8 +251,9 @@ it('gives a small AI actionable refusals on the first try across two independent
             lessons: [{ id: 'start', name: 'Start', pages: [{ id: 'p1', kind: firstKind, task: kindInfo.task, input: kindInfo.example }] }],
           },
         },
-      }))
-      assert.equal(created.version, 1)
+      })
+      assert.notEqual(createdRes.isError, true)
+      assert.equal((createdRes.structuredContent as { version: number }).version, 1)
 
       const wrongRun = await mcp.client.callTool({ name: 'undo_run', arguments: { runId: 'guessed-run' } })
       assert.equal(wrongRun.isError, true)
@@ -251,8 +261,9 @@ it('gives a small AI actionable refusals on the first try across two independent
       assert.ok(match, 'refusal should tell the AI its current session runId')
 
       // Acting on that refusal succeeds on the first retry.
-      const undone = parseJson(await mcp.client.callTool({ name: 'undo_run', arguments: { runId: match[1] } }))
-      assert.equal(undone.undone.length, 1)
+      const undoneRes = await mcp.client.callTool({ name: 'undo_run', arguments: { runId: match[1] } })
+      assert.notEqual(undoneRes.isError, true)
+      assert.equal((undoneRes.structuredContent as { undone: unknown[] }).undone.length, 1)
     } finally {
       await mcp.close()
     }
