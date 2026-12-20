@@ -698,15 +698,8 @@
         align-items: center;
         gap: 8px;
       }
-      .sx-boot-sema {
-        width: 64px;
-        height: 92px;
-      }
-      html[data-boot-sema='off'] .sx-boot-sema {
-        display: none;
-      }
       .sx-boot-word {
-        font-size: 22px;
+        font-size: 28px;
         font-weight: 700;
         line-height: 1;
         letter-spacing: -0.045em;
@@ -945,11 +938,6 @@
             } catch (e2) {}
             if (!hadCourse && onb !== 'done' && onb !== 'skipped') bootRoute = 'welcome'
           }
-          var prefs = {}
-          try {
-            prefs = JSON.parse(localStorage.getItem('syntax.site.prefs.v1') || '{}') || {}
-          } catch (e3) {}
-          if (prefs.showSema === false) document.documentElement.dataset.bootSema = 'off'
           // Signed out, the app opens on the sign-in screen (SiteApp.tsx), so this draws its shape, never the app's
           // inside: no account kept on this device, no demo, no sample Home. The form is the one useSignInAddress.ts opens.
           var signedOut =
@@ -1038,7 +1026,7 @@
       <div class="sx-boot-in" aria-hidden="true">
         <span class="sx-boot-back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Back to Landing</span>
         <div class="sx-boot-col">
-          <span class="sx-boot-in-mark"><i class="sx-boot-sema"></i><span class="sx-boot-word">Syntax<b class="sx-boot-word-ch"></b></span></span>
+          <span class="sx-boot-in-mark"><span class="sx-boot-word">Syntax<b class="sx-boot-word-ch"></b></span></span>
           <span class="sx-boot-form">
             <b class="sx-boot-ttl is-up">Create Your Account</b>
             <b class="sx-boot-ttl is-in">Welcome Back</b>
