@@ -17,6 +17,8 @@ const MOST_COURSES = 8
 const MOST_ROOMS = 3
 /** Enough of a course's history to cover a long job. */
 const HISTORY = 120
+/** A live link that drops and comes straight back (a proxy's idle timeout) is not Offline: it says so only after this. */
+export const DOWN_GRACE_MS = 8_000
 
 export function createServerSource(): AiSource {
   const logs = new Map<string, CourseLog>()
@@ -29,6 +31,25 @@ export function createServerSource(): AiSource {
   let timer = 0
 
   const jobsNow = () => buildJobs([...logs.values()], getSiteAccount()?.uid ?? null, undone, Date.now())
+
+  const grace = new Map<string, number>()
+  /** Marks a live link up or down. Down counts only once it has stayed down a while, so a quick reconnect never flickers. */
+  function setLive(key: string, live: boolean, then?: () => void) {
+    window.clearTimeout(grace.get(key))
+    grace.delete(key)
+    if (live) {
+      down.delete(key)
+      publish()
+      then?.()
+      return
+    }
+    if (down.has(key)) return
+    grace.set(key, window.setTimeout(() => {
+      grace.delete(key)
+      down.add(key)
+      publish()
+    }, DOWN_GRACE_MS))
+  }
 
   function publish() {
     const here: Activity['people'] = {}
@@ -91,16 +112,14 @@ export function createServerSource(): AiSource {
       rooms.delete(id)
       people.delete(id)
       down.delete(id)
+      window.clearTimeout(grace.get(id))
+      grace.delete(id)
     }
     for (const id of wanted) {
       if (rooms.has(id)) continue
       rooms.set(id, openLiveRoom(id, {
         message: message => hear(id, message),
-        live: live => {
-          if (live) down.delete(id)
-          else down.add(id)
-          publish()
-        },
+        live: live => setLive(id, live),
       }))
     }
   }
@@ -168,14 +187,12 @@ export function createServerSource(): AiSource {
                 }
               },
               live: live => {
-                const wasDown = down.has('__account__')
-                if (live) down.delete('__account__')
-                else down.add('__account__')
-                publish()
-                if (live && wasDown) {
+                const wasDown = down.has('__account__') || grace.has('__account__')
+                // Coming back after any drop, something may have changed meanwhile: look again.
+                setLive('__account__', live, wasDown ? () => {
                   window.dispatchEvent(new Event('syntax:ai-connections-changed'))
                   void look()
-                }
+                } : undefined)
               },
             })
       const onOffline = () => {
@@ -199,6 +216,8 @@ export function createServerSource(): AiSource {
         window.clearTimeout(timer)
         window.clearTimeout(home)
         accountRoom?.close()
+        for (const wait of grace.values()) window.clearTimeout(wait)
+        grace.clear()
         document.removeEventListener('visibilitychange', seen)
         window.removeEventListener('offline', onOffline)
         window.removeEventListener('online', onOnline)
