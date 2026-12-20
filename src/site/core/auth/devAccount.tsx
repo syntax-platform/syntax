@@ -72,6 +72,7 @@ export default function DevAccount({ context: AuthContext, children }: { context
         setSessionTokenGetter(null)
         setSignedIn(false)
         logInfo('auth', 'auth.sign_out', 'Signed out of the dev account.')
+        return true
       },
       signInAsDev: () => {
         keepSignedIn(true)

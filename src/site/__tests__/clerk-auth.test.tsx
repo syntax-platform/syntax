@@ -536,6 +536,65 @@ describe('Account states with Clerk: edge cases', () => {
   })
 })
 
+// The owner: signing out "signs me back in". The account was dropped before Clerk had signed out, so the sign-in
+// screen opened while Clerk still had the person, took them for someone signing in and loaded the page again, which
+// stopped the sign-out half way (2026-12-20).
+describe('Signing out stays signed out', () => {
+  function adaUser() {
+    return { id: 'user_out_1', fullName: 'Ada Lovelace', firstName: 'Ada', username: 'ada', imageUrl: '', unsafeMetadata: {}, update: vi.fn().mockResolvedValue(undefined) }
+  }
+  function renderSignedIn() {
+    clerkMock.user = adaUser()
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: '/profile/account', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
+      </SyntaxAuthProvider>,
+    )
+  }
+  // The sign-in screen also passes by while the page first loads; only a new one after signing out counts.
+  const finishes = () => getLogEntries().filter(entry => entry.event === 'welcome.finished').length
+  const pressSignOut = async () => {
+    await waitFor(() => expect(screen.getByTestId('profile-sign-out')).toBeTruthy())
+    const before = finishes()
+    fireEvent.click(screen.getByTestId('profile-sign-out'))
+    // The line runs round the picture first (AccountWindow), then Syntax asks Clerk to sign out.
+    await waitFor(() => expect(clerkMock.signOut).toHaveBeenCalled(), { timeout: 5000 })
+    return before
+  }
+
+  it('keeps the site until Clerk has signed out, so the sign-in screen never sees the old session', async () => {
+    let done!: () => void
+    clerkMock.signOut.mockImplementationOnce(() => new Promise<void>(resolve => { done = resolve }))
+    renderSignedIn()
+    const before = await pressSignOut()
+    // Clerk is still signing out and still has the person: nothing has changed yet.
+    await act(async () => {})
+    expect(screen.queryByTestId('welcome')).toBeNull()
+    expect(finishes()).toBe(before)
+    await act(async () => {
+      clerkMock.user = null
+      clerkMock.isSignedIn = false
+      done()
+    })
+    await waitFor(() => expect(screen.getByTestId('welcome')).toBeTruthy())
+    // The sign-in screen never took the old session for a new sign-in, which in a browser loads the page again.
+    expect(finishes()).toBe(before)
+    expect(getLogEntries().some(entry => entry.event === 'auth.sign_out')).toBe(true)
+  })
+
+  it('when Clerk cannot sign out, stays signed in and says so', async () => {
+    clerkMock.signOut.mockImplementationOnce(async () => { throw new Error('Network down') })
+    renderSignedIn()
+    await pressSignOut()
+    await waitFor(() => expect(getLogEntries().some(entry => entry.event === 'auth.sign_out_failed')).toBe(true))
+    expect(screen.queryByTestId('welcome')).toBeNull()
+    expect(screen.getByTestId('page-profile')).toBeTruthy()
+    expect((await screen.findByTestId('site-notice')).textContent).toContain('Could not sign you out')
+  })
+})
+
 // The owner saw the sign-in screen go blank. These are the causes found (Playwright, 2026-12-18).
 describe('The sign-in screen never goes blank or leaves Syntax', () => {
   function renderSignedOut() {

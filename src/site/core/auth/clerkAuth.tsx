@@ -53,7 +53,8 @@ export interface AuthActions {
   isSignedIn: boolean
   /** Clerk's own account window, for someone signed in. */
   openAccount: () => void
-  signOut: () => Promise<void>
+  /** True once signed out; false when it could not be done, and the person is still signed in. */
+  signOut: () => Promise<boolean>
   /** The dev account only (`npm run dev`): signs back in, from the sign-in screen. */
   signInAsDev?: () => void
   syncNow: () => Promise<void>
@@ -66,7 +67,7 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
   isSignedIn: false,
   // No account service in this copy of Syntax: there is no account to open.
   openAccount: () => logWarn('auth', 'auth.account_unavailable', 'There is no account service in this copy of Syntax.'),
-  signOut: async () => {},
+  signOut: async () => false,
   syncNow: async () => {},
   deleteAccountData: async () => {
     clearAllLocalAccountData()
@@ -490,27 +491,33 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         }
         clerk.openUserProfile()
       },
+      // Clerk signs out first, and only then does Syntax let go of the account. Letting go first opened the sign-in
+      // screen while Clerk still had the person: it took them for someone signing in and loaded the page again, which
+      // stopped the sign-out half way, so the next page was signed in (the owner: "signs me back in").
       signOut: async () => {
-        setSessionTokenGetter(null)
+        const failed = (reason: string) => {
+          explicitSignOutRef.current = false
+          logWarn('auth', 'auth.sign_out_failed', 'Could not sign out, so you are still signed in. Check your connection, then try again.', { reason })
+          return false
+        }
+        if (!clerk.loaded) return failed('sign-in has not loaded')
         explicitSignOutRef.current = true
         window.clearTimeout(signOutTimerRef.current)
         window.clearTimeout(syncTimerRef.current)
-        logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        try {
+          await clerk.signOut({ redirectUrl: resolveBaseRedirectUrl() })
+        } catch (err) {
+          return failed(err instanceof Error ? err.message : String(err))
+        }
+        setSessionTokenGetter(null)
         try {
           sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
         } catch {
           // The welcome says Welcome Back instead.
         }
         syncClerkUser(null)
-        try {
-          if (clerk.loaded) {
-            await clerk.signOut({ redirectUrl: resolveBaseRedirectUrl() })
-          }
-        } catch (err) {
-          logWarn('auth', 'auth.sign_out_warning', 'Clerk sign-out finished with a warning.', {
-            reason: err instanceof Error ? err.message : String(err),
-          })
-        }
+        logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        return true
       },
       syncNow: async () => {
         await runCloudPush(true)
