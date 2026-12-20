@@ -5,6 +5,7 @@ import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
 import type { ChoiceGroup } from '../library/choices'
 import { FEATURED_IDS, NEW_ARRIVALS } from './communityShelves'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
+import { trialExtra } from './trial/trial'
 import { matchesSearch, normalizeSearchText, type LibraryCourse } from '../library/libraryModel'
 
 export type CommunityOrder = 'name' | 'newest' | 'longest' | 'shortest'
@@ -42,7 +43,8 @@ export interface CommunityCourse {
 
 /** Every course anyone can add. Today that is Syntax's own, which come with the website. */
 export function readCommunityCourses(): CommunityCourse[] {
-  return [...officialCourses(), getUnitCircleStarterCourse()].map(site => ({ site, course: siteCourseToLibraryCourse(site) }))
+  const own = [...officialCourses(), getUnitCircleStarterCourse()]
+  return [...own.map(site => ({ site, course: siteCourseToLibraryCourse(site) })), ...trialExtra(own)]
 }
 
 export function bundleMaker(bundle: Bundle): string {
