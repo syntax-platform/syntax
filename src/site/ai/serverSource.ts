@@ -159,6 +159,9 @@ export function createServerSource(): AiSource {
           ? null
           : openAccountLiveRoom({
               message: message => {
+                if (message.type === 'connection_revoked') {
+                  window.dispatchEvent(new Event('syntax:ai-connections-changed'))
+                }
                 if (message.type === 'run' || message.type === 'course' || message.type === 'connection_revoked') {
                   window.clearTimeout(timer)
                   timer = window.setTimeout(() => void look(), 200)

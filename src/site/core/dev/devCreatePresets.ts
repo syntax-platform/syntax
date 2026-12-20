@@ -205,7 +205,7 @@ function readDevAiOverride(): {
         {
           id: 'run-1',
           aiName: 'Claude',
-          state: 'done',
+          state: 'finished',
           line: null,
           startedAt: nowMinus(35 * 60_000),
           lastAt: nowMinus(25 * 60_000),
@@ -226,7 +226,7 @@ function readDevAiOverride(): {
               {
                 id: 'run-2',
                 aiName: preset === 'two-ais' ? 'ChatGPT' : 'Claude',
-                state: 'done' as const,
+                state: 'finished' as const,
                 line: null,
                 startedAt: nowMinus(DAY + HOUR),
                 lastAt: nowMinus(DAY),
