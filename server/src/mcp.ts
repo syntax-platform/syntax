@@ -50,6 +50,14 @@ const TOOLS = ACTION_NAMES.map(name => ({
   ...(UI_ACTIONS.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI } } } : {}),
 }))
 
+const MCP_INSTRUCTIONS = [
+  'Syntax lets learners learn by doing. Build interactive courses using these tools:',
+  '1. Call list_kinds once to see available page kinds and edit operations, then read_kind for each kind you plan to use.',
+  '2. Create a course with create_course, or inspect an existing one with read_outline and read_lesson before calling edit_course with baseVersion.',
+  '3. If a tool returns stale_version, call read_outline and resend with the new baseVersion so you keep edits the person made.',
+  '4. Only the person can publish. When they ask to publish (or when a course is ready), call prepare_publish to check it and open the Publish window for them.',
+].join('\n')
+
 export interface McpOptions {
   /** Idle timeout before an abandoned session closes itself and stops its run. Default 15 minutes. */
   idleMs?: number
@@ -311,7 +319,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     const actor = actorFrom(caller, runId)
     const server = new Server(
       { name: 'syntax-course-server', version: '0.1.0' },
-      { capabilities: { tools: {}, resources: {} } },
+      { capabilities: { tools: {}, resources: {} }, instructions: MCP_INSTRUCTIONS },
     )
 
     const session: Session = {
