@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Sema, type SemaExpressionName, type SemaLookPoint, SEMA_ON } from '../semaSwitch'
-import { loadSitePrefs } from '../settings/settingsModel'
 import { WEBSITE_URL } from '../core/addresses'
 import { useShownTheme } from '../core/theme/colorMode'
 import { useWideDesk } from '../ui/useMedia'
@@ -9,17 +7,7 @@ import { SignInArt } from './SignInArt'
 import './welcome.css'
 
 /** The one calm column every sign-in state is drawn in, so nothing moves when the state changes. On a desk one picture stands beside it. */
-export function WelcomeLayout({
-  channelLabel,
-  expression = 'happy',
-  lookAt = null,
-  children,
-}: {
-  channelLabel: string | null
-  expression?: SemaExpressionName
-  lookAt?: SemaLookPoint | null
-  children: ReactNode
-}) {
+export function WelcomeLayout({ channelLabel, children }: { channelLabel: string | null; children: ReactNode }) {
   const dark = useShownTheme() === 'dark'
   const wide = useWideDesk()
   return (
@@ -30,16 +18,6 @@ export function WelcomeLayout({
       </a>
       <div className="sx-wel-column">
         <div className="sx-wel-mark">
-          {SEMA_ON && loadSitePrefs().showSema && (
-            <Sema
-              size={72}
-              expression={expression}
-              interactive={true}
-              followCursor={false}
-              lookAt={lookAt}
-              decorative={true}
-            />
-          )}
           <p className="sx-wel-wordmark">
             Syntax{channelLabel && <span className="sx-mark-channel sx-mark-rainbow">{channelLabel}</span>}
           </p>

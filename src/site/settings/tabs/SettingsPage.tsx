@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Settings as SettingsIcon } from 'lucide-react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
+import { PageTitle } from '../../ui/page'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import type { SitePrefs } from '../settingsModel'
 import { CommunitySection } from './CommunitySection'
@@ -76,17 +78,22 @@ export function SettingsPage(props: SettingsPageProps) {
     <section className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab}>
       <span ref={edge} className="sx-set-edge" aria-hidden="true" />
       <div className="sx-set-bar" data-stuck={stuck || undefined}>
-        <h1 className="sx-set-title">Settings</h1>
-        <CapsuleControl
-          choices={tabsOf()}
-          value={tab}
-          onChange={next => {
-            if (next === tab) return
-            onNavigate(PATHS[next])
-            window.scrollTo(0, 0)
-          }}
-          ariaLabel="Settings"
-          testId="settings-sections"
+        <PageTitle
+          title="Settings"
+          icon={SettingsIcon}
+          actions={
+            <CapsuleControl
+              choices={tabsOf()}
+              value={tab}
+              onChange={next => {
+                if (next === tab) return
+                onNavigate(PATHS[next])
+                window.scrollTo(0, 0)
+              }}
+              ariaLabel="Settings"
+              testId="settings-sections"
+            />
+          }
         />
       </div>
       <div key={tab} className="sx-set-panel" data-tab={tab} data-testid={`settings-tab-${tab}`}>
