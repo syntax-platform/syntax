@@ -40,8 +40,8 @@ export interface WorkedCourse {
   problems: Problem[]
 }
 
-/** Work out every keypad and tiles page of a course document, read as plain data. */
-export function workCourse(input: unknown): WorkedCourse {
+/** Work out every keypad and tiles page of a course document, read as plain data. `each` hears how far it is. */
+export function workCourse(input: unknown, each?: (done: number, all: number) => void): WorkedCourse {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { course: input, worked: 0, problems: [{ at: '(the course)', code: 'shape-invalid-type', fix: 'Send a course object with an id, a name and lessons, each lesson with pages.', message: 'A course is one JSON object.' }] }
   }
@@ -49,12 +49,16 @@ export function workCourse(input: unknown): WorkedCourse {
   const problems: Problem[] = []
   let worked = 0
   const lessons = Array.isArray(course.lessons) ? course.lessons : []
+  const pagesOf = (lesson: unknown) => (lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : [])
+  const all = lessons.flatMap(pagesOf).filter(page => WORKED_KINDS.includes((page as { kind?: string } | null)?.kind ?? '')).length
+  let done = 0
   lessons.forEach((lesson, li) => {
-    const pages = lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : []
+    const pages = pagesOf(lesson)
     pages.forEach((page, pi) => {
       if (!page || typeof page !== 'object') return
       const { kind, input: pageInput } = page as { kind?: unknown; input?: unknown }
       if (typeof kind !== 'string' || !WORKED_KINDS.includes(kind)) return
+      each?.(done++, all)
       const result = workPage(kind, pageInput)
       if (result.ok) {
         ;(page as { input: unknown }).input = result.input

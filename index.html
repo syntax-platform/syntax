@@ -81,11 +81,11 @@
         letter-spacing: -0.045em;
         line-height: 1;
       }
-      /* The second word of the mark (core/channel.ts), so the bar beside it does not move. */
+      /* The second word of the mark (core/channel.ts, named on the page by channelSky.ts), so the bar beside it does not move. */
       .sx-boot-channel {
         display: none;
       }
-      html[data-boot-channel] .sx-boot .sx-boot-channel {
+      html[data-channel] .sx-boot .sx-boot-channel {
         display: inline;
         margin-left: 5px;
         font-weight: 800;
@@ -95,10 +95,10 @@
         background-clip: text;
         color: transparent;
       }
-      html[data-boot-channel='beta'] .sx-boot-channel::after {
+      html[data-channel='beta'] .sx-boot-channel::after {
         content: 'Beta';
       }
-      html[data-boot-channel='dev'] .sx-boot-channel::after {
+      html[data-channel='dev'] .sx-boot-channel::after {
         content: 'Dev';
       }
       .sx-boot-nav {
@@ -447,7 +447,7 @@
           margin-right: 0;
           font-size: 28px;
         }
-        html[data-boot-channel] .sx-boot-mark {
+        html[data-channel] .sx-boot-mark {
           width: 149px;
         }
         .sx-boot-nav {
@@ -683,17 +683,6 @@
             if (!hadCourse && onb !== 'done' && onb !== 'skipped') bootRoute = 'welcome'
           }
           document.documentElement.dataset.bootRoute = bootRoute
-          // The mark's second word, by the rule in src/site/core/channel.ts.
-          var host = location.hostname.toLowerCase()
-          var where = location.pathname.toLowerCase()
-          var channel =
-            /^(localhost|127\.0\.0\.1|::1|\[::1\])$|\.local$|^10\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.168\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
-            host.indexOf('dev.') === 0 || host.indexOf('-dev.') >= 0 || /^\/(syntax-)?dev(\/|$)/.test(where)
-              ? 'dev'
-              : host.indexOf('beta.') === 0 || host.indexOf('-beta.') >= 0 || /^\/(syntax-)?beta(\/|$)/.test(where)
-                ? 'beta'
-                : ''
-          if (channel) document.documentElement.dataset.bootChannel = channel
           // The first page settles in as it replaces this screen (src/site/core/arrival.ts).
           document.documentElement.dataset.arriving = 'start'
         } catch (e) {}

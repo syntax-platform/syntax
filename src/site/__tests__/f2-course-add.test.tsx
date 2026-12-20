@@ -1,4 +1,5 @@
 import { withDoc } from '../courses/fromDoc'
+import { SYNTAX_MAKER } from '../courses'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -20,6 +21,7 @@ function makeCourse(progress: Partial<SiteCourse['progress']> = {}): SiteCourse 
     name: 'Curves in Motion',
     subject: 'Math',
     author: 'Syntax',
+    maker: SYNTAX_MAKER,
     quietLine: 'Motion as curves.',
     cover: { hue: 'blue', art: 'arc', description: 'An arc' },
     lessons: [
@@ -103,7 +105,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
   })
 
   it('names who made a course when someone other than Syntax did', () => {
-    const course = { ...makeCourse(), subject: null, author: 'Ada' }
+    const course = { ...makeCourse(), subject: null, author: 'Ada', maker: { id: 'ada', name: 'Ada', official: false } }
     render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('course-subject-author').textContent).toBe('5 lessons · by Ada')
   })

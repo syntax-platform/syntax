@@ -18,37 +18,37 @@ afterEach(() => {
 const inLibrary = (id: string) => getSiteCourses().courses.some(course => course.id === id)
 
 describe('Community, the website (N99)', () => {
-  it('opens on Discover, and a lesson page hands the lesson to Syntax in its own tab', () => {
+  it('opens on Discover, and a course page hands the course to Syntax in its own tab', () => {
     vi.spyOn(window, 'open').mockReturnValue(null)
     render(<CommunityWebsite />)
     expect(screen.getByTestId('community-website')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Find Something to Learn')
     fireEvent.click(screen.getByTestId('community-featured-sample-boolean-circuits'))
-    expect(window.location.hash).toBe('#/lesson/sample-boolean-circuits')
+    expect(window.location.hash).toBe('#/course/sample-boolean-circuits')
   })
 
   it('says Add to Syntax, and adding opens Syntax at the arrival screen without touching the Library here', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
-    window.location.hash = '#/lesson/sample-orbits-and-gravity'
+    window.location.hash = '#/course/sample-orbits-and-gravity'
     render(<CommunityWebsite />)
     const add = screen.getByTestId('community-add')
     expect(add.textContent).toContain('Add to Syntax')
     fireEvent.click(add)
-    expect(open).toHaveBeenCalledWith(expect.stringMatching(/#\/get\/lesson\/sample-orbits-and-gravity$/), 'syntax-app')
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/#\/get\/course\/sample-orbits-and-gravity$/), 'syntax-app')
     expect(inLibrary('sample-orbits-and-gravity')).toBe(false)
   })
 })
 
 describe('The arrival screen in Syntax', () => {
-  it('adds the lesson once, says so, and offers Start and the Library', () => {
+  it('adds the course once, says so, and offers Start and the Library', () => {
     const onNavigate = vi.fn()
-    const { unmount } = render(<GetPage kind="lesson" id="sample-modular-clocks" onNavigate={onNavigate} />)
+    const { unmount } = render(<GetPage kind="course" id="sample-modular-clocks" onNavigate={onNavigate} />)
     expect(screen.getByTestId('get-page').dataset.outcome).toBe('added')
     expect(screen.getByRole('status').textContent).toBe('Added to Your Library')
     expect(inLibrary('sample-modular-clocks')).toBe(true)
     // Drawn again straight away, it still says what it just did.
     unmount()
-    render(<GetPage kind="lesson" id="sample-modular-clocks" onNavigate={onNavigate} />)
+    render(<GetPage kind="course" id="sample-modular-clocks" onNavigate={onNavigate} />)
     expect(screen.getByTestId('get-page').dataset.outcome).toBe('added')
     fireEvent.click(screen.getByTestId('get-start'))
     expect(onNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/course\/sample-modular-clocks\/lesson\//))
@@ -56,28 +56,28 @@ describe('The arrival screen in Syntax', () => {
     expect(onNavigate).toHaveBeenCalledWith('/library')
   })
 
-  it('says when a lesson is already there, and leaves its progress alone', () => {
-    render(<GetPage kind="lesson" id="sample-patterns-in-sound" onNavigate={vi.fn()} />)
+  it('says when a course is already there, and leaves its progress alone', () => {
+    render(<GetPage kind="course" id="sample-patterns-in-sound" onNavigate={vi.fn()} />)
     cleanup()
     // A link opened a second time, much later.
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
-    render(<GetPage kind="lesson" id="sample-patterns-in-sound" onNavigate={vi.fn()} />)
+    render(<GetPage kind="course" id="sample-patterns-in-sound" onNavigate={vi.fn()} />)
     expect(screen.getByTestId('get-page').dataset.outcome).toBe('had')
     expect(screen.getByRole('status').textContent).toBe('Already in Your Library')
   })
 
   it('says when the link names nothing on Community, with the way to the Library', () => {
     const onNavigate = vi.fn()
-    render(<GetPage kind="lesson" id="no-such-lesson" onNavigate={onNavigate} />)
-    expect(screen.getByTestId('get-missing').textContent).toContain('This Lesson Is Not on Community')
+    render(<GetPage kind="course" id="no-such-course" onNavigate={onNavigate} />)
+    expect(screen.getByTestId('get-missing').textContent).toContain('This Course Is Not on Community')
     fireEvent.click(screen.getByText('Go to Your Library'))
     expect(onNavigate).toHaveBeenCalledWith('/library')
   })
 
-  it('adds every lesson of a bundle, and an unknown bundle says so', () => {
+  it('adds every course of a bundle, and an unknown bundle says so', () => {
     render(<GetPage kind="bundle" id="bundle-math-friday" onNavigate={vi.fn()} />)
     expect(screen.getByTestId('get-page').dataset.outcome).toBe('added')
-    expect(screen.getByRole('status').textContent).toMatch(/^\d+ Lessons Added$/)
+    expect(screen.getByRole('status').textContent).toMatch(/^\d+ Courses Added$/)
     expect(inLibrary('sample-counting-arrangements')).toBe(true)
     cleanup()
     render(<GetPage kind="bundle" id="no-such-bundle" onNavigate={vi.fn()} />)

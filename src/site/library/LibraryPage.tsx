@@ -5,7 +5,7 @@ import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
 import { Page } from '../ui/page'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
-import { readCommunityLessons } from '../community/community'
+import { readCommunityCourses } from '../community/community'
 import { LessonSheet } from './LessonSheet'
 import { canReadSavedLessons } from './libraryData'
 import type { LibraryItemActions } from './LibraryItem'
@@ -27,7 +27,7 @@ export interface LibraryPageProps {
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
-/** Every lesson on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
+/** Every course on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
 export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
   const { courses, extensions, refresh } = useSiteCourses()
   const isOffline = useOffline()
@@ -47,7 +47,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const lessons = useMemo(() => readYourLessons(courses, extensions), [courses, extensions])
   const siteById = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
   const inLibrary = useMemo(() => new Set(siteById.keys()), [siteById])
-  const communityLessons = useMemo(readCommunityLessons, [])
+  const communityCourses = useMemo(readCommunityCourses, [])
 
   const yours = useMemo(
     () => arrangeYours({ lessons, filters, query, order, now: Date.now(), onChoose: choose }),
@@ -118,7 +118,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
         </Part>
       )}
       <p className="sx-sr-only" role="status">
-        {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Lesson' : 'Lessons'}` : ''}
+        {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Course' : 'Courses'}` : ''}
       </p>
 
       <Slot
@@ -132,7 +132,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
       ) : nothingFound ? (
         <NothingFound
           query={query}
-          communityMatches={query.trim() ? communityLessons.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
+          communityMatches={query.trim() ? communityCourses.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
           onSeeCommunity={browseAll}
           onClear={clearAll}
         />

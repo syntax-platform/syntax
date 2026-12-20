@@ -31,7 +31,7 @@ export const COMMUNITY_BUNDLES: readonly Bundle[] = [
   },
 ]
 
-/** A bundle is in the Library once every lesson in it is. */
+/** A bundle is in the Library once every course in it is. */
 export function bundlesInLibrary(inLibrary: ReadonlySet<string>): readonly Bundle[] {
   return COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.every(id => inLibrary.has(id)))
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { ArrowLeft, ChevronLeft, ChevronRight, Lock, RotateCw } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { logDebug } from '../core/log'
-import type { SiteCourse } from '../courses'
+import { isOfficial, type SiteCourse } from '../courses'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
 import { sceneForLesson } from '../pixelCards/courseSceneMap'
@@ -199,7 +199,7 @@ function AccoladeCard({
       subject={course.subject ?? 'General'}
       facts={course.doc.facts ?? []}
       earnedDate={earnedLabel(course.progress.finishedAt)}
-      official={course.isSample}
+      official={isOfficial(course)}
       hue={course.cover.hue}
       dark={dark}
       hero={middle}

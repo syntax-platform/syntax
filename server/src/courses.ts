@@ -9,12 +9,11 @@ import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, courseJsonSchema, listOps, publicCheck, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
-import { ROLES, type ErrorCode, type Role } from '@syntax-platform/course/actions'
+import { applyOps, checkCourse, listKinds, listOps, publicCheck, readKind, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
+import { ROLES, type ErrorCode, type Maker, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
-import { z } from 'zod'
 import type { Db } from './db/index.ts'
 import { courseChanges, courseMembers, courses, makers, releases, runs } from './db/schema.ts'
 import { log } from './log.ts'
@@ -126,8 +125,10 @@ export async function listCourses(db: Db, userId: string, removed = false) {
   const roles = new Map(
     (await db.select().from(courseMembers).where(eq(courseMembers.userId, userId))).map(m => [m.courseId, m.role]),
   )
+  const makerByOwner = await makersOf(db, [...new Set(rows.map(row => row.ownerId))])
   return rows.map(row => ({
     id: row.id,
+    maker: makerByOwner.get(row.ownerId) ?? null,
     ...(removed ? { removedAt: row.removedAt } : {}),
     name: row.document.name,
     description: row.document.description ?? null,
@@ -438,6 +439,24 @@ export async function changesAfter(db: Db, courseId: string, after: number): Pro
   return rows.map(changeOf)
 }
 
+/** An account's id as others see it, so the sign-in id itself is never public. */
+const publicMakerId = (userId: string) => createHash('sha256').update(userId).digest('base64url').slice(0, 16)
+const makerOf = (row: typeof makers.$inferSelect): Maker => ({ id: publicMakerId(row.userId), name: row.displayName, official: row.official })
+
+async function makersOf(db: Db, userIds: string[]): Promise<Map<string, Maker>> {
+  const rows = userIds.length ? await db.select().from(makers).where(inArray(makers.userId, userIds)) : []
+  return new Map(rows.map(row => [row.userId, makerOf(row)]))
+}
+
+/** Gives an account the official check, or takes it away. The route lets only an admin this far. */
+export async function setOfficial(db: Db, adminId: string, userId: string, official: unknown): Promise<Done<{ maker: Maker }>> {
+  if (typeof official !== 'boolean') return fail(400, 'Send { official: true } or { official: false }.')
+  const [row] = await db.update(makers).set({ official }).where(eq(makers.userId, userId)).returning()
+  if (!row) return fail(404, 'This account has no maker name yet. Choose one first, then try again.')
+  log('info', 'maker.official_changed', { adminId, userId, official })
+  return { ok: true, maker: makerOf(row) }
+}
+
 export async function makerName(db: Db, userId: string) {
   const [maker] = await db.select().from(makers).where(eq(makers.userId, userId))
   return maker?.displayName ?? null
@@ -454,6 +473,10 @@ export async function setMakerName(db: Db, userId: string, name: unknown): Promi
   const displayName = name.trim()
   const problems = publicCheck({ displayName })
   if (problems.length) return publicRefusal(problems)
+  if (/^syntax$/i.test(displayName.normalize('NFKC'))) {
+    const [maker] = await db.select({ official: makers.official }).from(makers).where(eq(makers.userId, userId))
+    if (!maker?.official) return fail(422, 'Syntax is the name of the people who make Syntax. Choose another name.')
+  }
   await db.insert(makers).values({ userId, displayName }).onConflictDoUpdate({ target: makers.userId, set: { displayName } })
   return { ok: true, displayName }
 }
@@ -463,13 +486,13 @@ const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(re
 export async function readRelease(db: Db, id: string, number?: number) {
   const [release] = await db.select({
     number: releases.number, version: releases.version, course: releases.document, note: releases.note,
-    publishedAt: releases.publishedAt, maker: makers.displayName,
+    publishedAt: releases.publishedAt, maker: makers,
   }).from(releases)
     .innerJoin(courses, eq(courses.id, releases.docId))
     .leftJoin(makers, eq(makers.userId, releases.publishedBy))
     .where(and(courseReleases(id), eq(courses.listed, true), number === undefined ? undefined : eq(releases.number, number)))
     .orderBy(desc(releases.number)).limit(1)
-  return release
+  return release && { ...release, maker: release.maker && makerOf(release.maker) }
 }
 
 type Publication = { number: number; publishedVersion: number }
@@ -616,31 +639,18 @@ export function checkWholeCourse(input: unknown) {
 
 // What a course may be made of. A short list first, so a small AI reads it whole; each kind in full on asking.
 // `version` changes whenever any kind or edit does.
-const answers = (courseJsonSchema(kinds).$defs ?? {}) as Record<string, { 'x-answer'?: unknown }>
-const kindDetails = new Map(kinds.list().map(k => {
-  const answer = answers[`kind:${k.kind}`]?.['x-answer']
-  return [k.kind, {
-    kind: k.kind, purpose: k.purpose, task: k.task,
-    input: z.toJSONSchema(k.input as z.ZodType, { unrepresentable: 'any' }),
-    ...(answer ? { answer } : {}),
-    example: k.example, advice: k.advice,
-  }]
-}))
-const referenceVersion = createHash('sha256').update(JSON.stringify([listOps(), [...kindDetails.values()]])).digest('hex').slice(0, 12)
+const referenceVersion = createHash('sha256')
+  .update(JSON.stringify([listOps(), kinds.names().map(name => readKind(kinds, name))]))
+  .digest('hex')
+  .slice(0, 12)
 
 /** Every kind and every edit, a line each. */
-export function kindList() {
-  return {
-    version: referenceVersion,
-    kinds: [...kindDetails.values()].map(({ kind, purpose, task }) => ({ kind, purpose, task })),
-    ops: listOps().map(({ op, purpose }) => ({ op, purpose })),
-  }
-}
+export const kindList = () => ({ version: referenceVersion, ...listKinds(kinds) })
 
-/** One kind whole: its input schema, answer shape, an example that passes the checker, and advice. */
+/** One kind whole, or a refusal that lists the kinds there are. */
 export function kindOf(name: string): Done<{ version: string }> {
-  const kind = kindDetails.get(name)
-  if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${[...kindDetails.keys()].join(', ')}.`)
+  const kind = readKind(kinds, name)
+  if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kinds.names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }
 }
 
