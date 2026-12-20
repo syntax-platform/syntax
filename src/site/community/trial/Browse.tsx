@@ -35,6 +35,9 @@ import './trial.css'
 
 type Have = 'all' | 'to-add' | 'added'
 
+/** Each course name once: copies of the same course make a shelf look broken. */
+const oncePerName = (list: readonly CommunityCourse[]) => list.filter((item, i) => list.findIndex(other => other.course.name === item.course.name) === i)
+
 const subjectsOf = (maker: CommunityMaker) => [...new Set(maker.courses.map(item => shelfOf(item.course.subject)))]
 const lessonsOf = (maker: CommunityMaker) => maker.courses.reduce((sum, item) => sum + item.course.totalLessons, 0)
 
@@ -739,6 +742,9 @@ export function MakerPageB({ id }: { id: string }) {
       <Trail here="Makers" />
       <div className="cx-split cx-split-maker">
         <aside className={`cx-mcard sx-lib-hue-${hueOf(maker.name)}`} aria-label="About">
+          <span className="cx-mcard-band" aria-hidden="true">
+            {oncePerName(maker.courses).slice(0, 3).map(item => <LessonPicture key={item.course.id} lesson={item.course} />)}
+          </span>
           <span className="cx-mcard-face">
             <InitialPicture name={maker.name} colour={hueOf(maker.name)} />
           </span>
@@ -765,10 +771,161 @@ export function MakerPageB({ id }: { id: string }) {
               </button>
             </div>
           )}
-          {tab === 'bundles' && maker.bundles.length > 0 ? <BundleGrid bundles={maker.bundles} /> : <CourseLines courses={maker.courses} wide byline={false} />}
+          {tab === 'bundles' && maker.bundles.length > 0 ? (
+            <BundleGrid bundles={maker.bundles} />
+          ) : (
+            subjectsOf(maker).map(subject => {
+              const group = maker.courses.filter(item => shelfOf(item.course.subject) === subject)
+              return (
+                <section key={subject} className="cx-mgroup" aria-label={subject}>
+                  <h2 className="cx-mgroup-head">
+                    {subject}
+                    <span className="cx-pill">{group.length}</span>
+                  </h2>
+                  <CourseLines courses={group} wide byline={false} />
+                </section>
+              )
+            })
+          )}
         </div>
       </div>
     </article>
   )
 }
 
+
+/* ------------------------------------------------------------------------------------------------------------------ */
+/* Direction C: the main page, rethought. A search with the way into everything beside it, two featured courses big    */
+/* and in colour, the subjects as doors, what is new, then bundles and makers. Short, picture led, one idea per band.   */
+/* ------------------------------------------------------------------------------------------------------------------ */
+
+export function DiscoverC({ end }: { end?: ReactNode }) {
+  const { courses, paths, inLibrary } = useCommunity()
+  const makers = useMakers()
+  const [query, setQuery] = useState('')
+  const isPhone = usePhone()
+  const link = useGo()
+  const arranged = useMemo(
+    () => arrangeCommunity({ courses, inLibrary, choice: { subject: null, maker: null }, query, order: 'newest', onChoose: () => {} }),
+    [courses, inLibrary, query],
+  )
+  const words = query.trim().toLowerCase()
+  const foundMakers = makers.filter(maker => maker.name.toLowerCase().includes(words))
+  const newest = oncePerName(mixMakers([...arranged.shown].reverse())).slice(0, 10)
+  const all = paths.place('courses')
+  const bundleCovers = COMMUNITY_BUNDLES.flatMap(bundle => courses.find(item => item.course.id === bundle.courseIds[1]) ?? [])
+  return (
+    <div className="cx-page cx-front" data-look="c" data-testid="community-discover">
+      <div className="cx-front-bar">
+        <SearchBox className="cx-front-search" value={query} onChange={setQuery} label={isPhone ? 'Search' : 'Search Courses and Makers'} testId="community-search" />
+        {end}
+      </div>
+      {words ? (
+        <SearchResults courses={arranged.shown} makers={foundMakers} onClear={() => setQuery('')} />
+      ) : (
+        <>
+          <ul className="cx-ways">
+            <li>
+              <a className="cx-way sx-lib-hue-blue" {...link(all)} data-testid="community-see-all">
+                <span className="cx-way-art cx-way-fan" aria-hidden="true">
+                  {oncePerName(courses).slice(0, 3).map(item => <LessonPicture key={item.course.id} lesson={item.course} />)}
+                </span>
+                <span className="cx-way-name">All Courses</span>
+                <span className="cx-way-count">{courses.length}</span>
+              </a>
+            </li>
+            <li>
+              <a className="cx-way sx-lib-hue-orange" {...link(paths.place('bundles'))}>
+                <span className="cx-way-art cx-way-fan" aria-hidden="true">
+                  {bundleCovers.map(item => <LessonPicture key={item.course.id} lesson={item.course} />)}
+                </span>
+                <span className="cx-way-name">Bundles</span>
+                <span className="cx-way-count">{COMMUNITY_BUNDLES.length}</span>
+              </a>
+            </li>
+            <li>
+              <a className="cx-way sx-lib-hue-violet" {...link(paths.place('makers'))}>
+                <span className="cx-way-art cx-way-faces" aria-hidden="true">
+                  {makers.slice(0, 4).map(maker => <MakerFace key={maker.name} name={maker.name} size={isPhone ? 34 : 48} />)}
+                </span>
+                <span className="cx-way-name">Makers</span>
+                <span className="cx-way-count">{makers.length}</span>
+              </a>
+            </li>
+          </ul>
+          {arranged.featured.length > 0 && (
+            <Section title="Featured" testId="library-community-featured">
+              <ul className="cx-spots">
+                {arranged.featured.map(item => <li key={item.course.id}><Spotlight item={item} /></li>)}
+              </ul>
+            </Section>
+          )}
+          <Section title="Subjects" testId="community-subjects">
+            <ul className="cx-doors">
+              {arranged.shelves.map(shelf => {
+                const path = `${all}?subject=${encodeURIComponent(shelf.subject)}`
+                const shown = oncePerName(shelf.courses)
+                return (
+                  <li key={shelf.subject}>
+                    <a className={`cx-door sx-lib-hue-${shown[0]?.course.hue ?? 'neutral'}`} {...link(path)}>
+                      <span className="cx-door-fan" aria-hidden="true">
+                        {shown.slice(0, 3).map(item => <LessonPicture key={item.course.id} lesson={item.course} />)}
+                      </span>
+                      <span className="cx-door-name">{shelf.subject}</span>
+                      <span className="cx-door-count">{countOf(shelf.courses.length, 'Course')}</span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </Section>
+          <Section title="New on Community" testId="community-new">
+            <ShelfRow courses={newest} />
+          </Section>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** One featured course, big and in its own colour: its picture moving, what it is, who made it, and the key to add it. */
+function Spotlight({ item }: { item: CommunityCourse }) {
+  const { paths, inLibrary, addCourse } = useCommunity()
+  const link = useGo()
+  const { course, site } = item
+  const added = inLibrary.has(course.id)
+  return (
+    <article className={`cx-spot sx-lib-hue-${course.hue}`} data-added={added || undefined}>
+      <a className="cx-spot-pic" {...link(paths.course(course.id))} tabIndex={-1} aria-hidden="true">
+        <LessonPicture lesson={course} size="large" />
+      </a>
+      <div className="cx-spot-words">
+        <h2 className="cx-spot-name">
+          <a {...link(paths.course(course.id))}>{course.name}</a>
+        </h2>
+        <p className="cx-spot-line">{site.quietLine}</p>
+        <p className="cx-spot-facts">
+          {course.author && (
+            <span>
+              by <a className="cx-maker-link" {...link(paths.maker(course.author))}>{course.author}</a>
+              {isOfficial(site) && <OfficialMark size={14} />}
+            </span>
+          )}
+          <span>{countOf(course.totalLessons, 'Lesson')}</span>
+        </p>
+        <div className="cx-spot-act">
+          {added ? (
+            <span className="cx-added">
+              <Check size={15} strokeWidth={2.6} aria-hidden="true" />
+              In Your Library
+            </span>
+          ) : (
+            <Key size="small" width="words" onClick={() => addCourse.run(site)}>
+              {addCourse.label}
+            </Key>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
