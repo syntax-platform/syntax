@@ -381,6 +381,24 @@ export function parseSiteRoute(
     }
   }
 
+  // The screen an AI's sign-in opens to ask the person (connect/ConnectPage.tsx).
+  if (cleanPath === '/connect') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'connect',
+      screenTitle: 'Connect an AI',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   if (allowDevRoutes && cleanPath === '/dev/flow') {
     return {
       cleanPath,

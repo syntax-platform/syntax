@@ -64,6 +64,13 @@
       "when": 1797791290820,
       "tag": "0008_create_data",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797807209593,
+      "tag": "0009_course_notes",
+      "breakpoints": true
     }
   ]
 }

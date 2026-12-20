@@ -1,4 +1,4 @@
-// Human-in-the-loop Publish Confirmation Window (opened by Publish click OR by AI's `prepare_publish`).
+// Human-in-the-loop Publish Confirmation Window (opened by Publish click OR by AI's `ask_to_publish`).
 // AI can NEVER publish on its own (N81); only the person's press opens Syntax's Publish window.
 import { AlertCircle, Check } from 'lucide-react'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'

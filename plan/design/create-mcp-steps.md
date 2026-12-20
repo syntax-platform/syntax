@@ -51,6 +51,19 @@ Build what step 1 decided: the session record, `read_session`, the always-succee
 
 **Gate:** server, course core and app tests pass; the orchestrator runs a pretend AI session end to end.
 
+### Step 3a. A public build Claude can use (MCP, first, before the rest of Step 3)
+
+The owner wants to paste Syntax's MCP address into Claude (claude.ai, Settings, Connectors, Add Custom Connector) and have Claude make courses in Syntax for real, soon. So the first thing MCP does is host what already works, then keep it updated as Step 3 lands:
+
+1. One build of the site (landing at `/`, the app at `/app/`) and the course server with its `/mcp` address, on this iMac, reachable from the internet over HTTPS through Tailscale Funnel. Funnel is already allowed for this machine (`tjninjas-imac.javanese-mercat.ts.net`, public ports 443, 8443 and 10000). Leave the machine's other Tailscale serves alone.
+2. Sign-in works for a real person: the site's Clerk publishable key is in `.env.local`; the server's `CLERK_JWT_KEY` is Clerk's public key, read from the instance's JWKS, so no secret is needed. If something only the owner can give is needed, ask the orchestrator; never ask the owner.
+3. The data lives in a lasting database on disk (`DATABASE_URL` or the server's own PGlite folder), outside the checkout, with a backup copy each day.
+4. It restarts by itself if the machine restarts or the process stops, and its logs go to one file.
+5. `docs/running/` says how it runs, in a few lines.
+6. Proved end to end: a real MCP client connects to the public address, signs in through OAuth, calls `create_course`, the course appears in Create on the public site, and the person publishes it there.
+
+**Gate:** the orchestrator connects Claude to the public address and makes a course; then the owner gets the address.
+
 ### Step 4. Your own courses (STUDIO)
 
 A course you make need not be published. Create lists your drafts and private courses; you can open one, play it yourself, edit it and publish it later. The Library shows the courses you made in their own place. Pictures first, from a trial.

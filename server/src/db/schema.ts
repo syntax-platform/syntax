@@ -164,3 +164,27 @@ export const problemReports = pgTable('problem_reports', {
   kind: text('kind').notNull(),
   body: jsonb('body').notNull(),
 }, table => [index('problem_reports_received').on(table.received)])
+
+/**
+ * What happened around a course that is not a change to it: what the person asked an AI for (in
+ * the AI's words), an AI asking the person to publish, the person closing that ask, and unpublishing.
+ * Append-only. read_session merges it with course_changes, releases and runs (blueprint mcp.md 1a).
+ */
+export const courseNotes = pgTable(
+  'course_notes',
+  {
+    id: text('id').primaryKey(),
+    courseId: text('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+    /** asked, publish_asked, publish_closed or unpublished. */
+    kind: text('kind').notNull(),
+    actorKind: text('actor_kind').notNull(),
+    actorId: text('actor_id').notNull(),
+    connectionId: text('connection_id'),
+    runId: text('run_id'),
+    /** The course version the note is about. */
+    version: integer('version').notNull(),
+    text: text('text'),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+  },
+  table => [index('course_notes_course').on(table.courseId, table.createdAt), index('course_notes_run').on(table.runId)],
+)
