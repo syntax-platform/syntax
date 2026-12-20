@@ -34,4 +34,4 @@ Not brought over from T3 Code: seeding a new worktree from the live data (it wou
 - IndexedDB or a separate address for Dev: the first changes every read, the second gives the owner another link.
 - Asking "this clears your progress, go on?": the question is why Dev could reach it.
 
-Known limit: the landing page is not part of the app, so it still reads the browser's own storage. It may say Start or Continue, or wear light or dark, by the real account and not Dev's.
+The landing page (`website/src/layouts/Layout.astro`) runs the same script first in its head, by the same rule, so on Dev it says Start or Continue, and wears light or dark, by Dev's own account, as the app does.
