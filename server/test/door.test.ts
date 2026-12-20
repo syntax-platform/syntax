@@ -92,6 +92,23 @@ it('gives every refusal a code from the one list', async () => {
   }
   const bad = await t.call('POST', url + '/undo', ann, { version: 'last' })
   assert.match(bad.body.error, /^version: /)
+  // Every problem is named at once.
+  const two = await t.call('POST', url + '/undo', ann, { version: 'last', requestId: 'a b' })
+  assert.match(two.body.error, /version: .*; requestId: |requestId: .*; version: /)
+  // The addresses that are not actions refuse in the same shape.
+  const written: [() => Promise<{ status: number; body: any }>, string][] = [
+    [() => t.call('GET', url + '/changes?after=soon', ann), 'bad_input'],
+    [() => t.call('PUT', url + '/members', ann, {}), 'bad_input'],
+    [() => t.call('PUT', url + '/runs/a%20b', ann, {}), 'bad_input'],
+    [() => t.call('GET', '/api/published/course/nowhere'), 'not_found'],
+    [() => t.call('PUT', '/api/makers/someone/official', ann, { official: true }), 'not_allowed'],
+    [() => t.call('DELETE', '/api/connections/nowhere', ann), 'not_found'],
+  ]
+  for (const [send, code] of written) {
+    const { body } = await send()
+    assert.equal(body.code, code, body.error)
+    assert.equal(typeof body.error, 'string')
+  }
 })
 
 it('makes a course that leaves out schemaVersion and kind, and answers changes without the whole course', async () => {
