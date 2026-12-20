@@ -37,7 +37,7 @@ import type { OAuthUrls } from './oauth.ts'
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
 const WRITE_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'undo', 'redo'])
 const UI_ACTIONS = new Set<ActionName>([
-  'create_course', 'edit_course', 'check_course', 'read_course', 'read_lesson', 'undo', 'redo', 'undo_run',
+  'create_course', 'edit_course', 'check_course', 'read_course', 'read_lesson', 'undo', 'redo', 'undo_run', 'prepare_publish',
 ])
 /** Small courses ship every page in `_meta.syntax`; larger courses send touched pages + full outline. */
 const FULL_PAGES_LIMIT = 12
@@ -291,6 +291,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       outline,
       ...(pages ? { pages } : {}),
       ...(problems?.length ? { problems } : {}),
+      ...(name === 'prepare_publish' ? { promptPublish: true } : {}),
       ...(encodedId
         ? {
             urls: {
@@ -366,7 +367,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       const name = request.params.name as ActionName
       if (!(name in ACTIONS)) {
         const publishHint = /publish/i.test(request.params.name)
-          ? ' Only the person can publish a course; ask them to press Publish in Syntax.'
+          ? ' Only the person can publish a course. Call "prepare_publish" to check the course and open the Publish window for them.'
           : ''
         return {
           isError: true,
@@ -375,7 +376,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       }
       const rawArgs = (request.params.arguments ?? {}) as Record<string, unknown>
       const args = name === 'undo_run' && !rawArgs.runId ? { ...rawArgs, runId: session.runId } : rawArgs
-      const done = await runAction(db, session.caller, session.actor, name, args)
+      const done = await runAction(db, session.caller, session.actor, name, args, urls.site)
       if (!done.ok) {
         log('warn', 'mcp.tool_refused', { tool: name, code: done.code, status: done.status, runId: session.runId })
         const courseId = typeof args.courseId === 'string' ? args.courseId : null

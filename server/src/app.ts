@@ -33,7 +33,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     // The routes say :id; the action names it (courseId, runId).
     const idName = /:(\w+)/.exec(ACTIONS[name].path)?.[1]
     const input = { ...body, ...words, ...(id !== undefined && idName ? { [idName]: id } : {}) }
-    const done = await runAction(db, c.get('caller') ?? null, c.get('actor') ?? null, name, input)
+    const done = await runAction(db, c.get('caller') ?? null, c.get('actor') ?? null, name, input, urls.site)
     return done.ok ? c.json(done.answer, status) : reply(c, done)
   }
 
@@ -54,6 +54,18 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     log('error', 'http.error', { path: c.req.path, error: error instanceof Error ? error.stack : String(error) })
     return c.json({ code: 'server_error', error: 'Something went wrong on the server. It was logged; try again.' }, 500)
   })
+
+  // Sandboxed MCP App iframes (origin null or host sandbox) save person edits with a bearer spe_ token, never cookies.
+  app.use(
+    '/api/courses/:id/ops',
+    cors({
+      origin: '*',
+      allowHeaders: ['Authorization', 'Content-Type', 'x-request-id'],
+      allowMethods: ['POST', 'OPTIONS'],
+      exposeHeaders: ['x-request-id'],
+      maxAge: 600,
+    }),
+  )
 
   // The website calls from its own address: only the origins a sign-in token may be made for are allowed.
   app.use(
@@ -193,6 +205,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   })
 
   app.post('/api/courses/:id/ops', act('edit_course'))
+  app.post('/api/courses/:id/prepare-publish', act('prepare_publish'))
   app.post('/api/courses/:id/undo', act('undo'))
   app.post('/api/courses/:id/redo', act('redo'))
 
