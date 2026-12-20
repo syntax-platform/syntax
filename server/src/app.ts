@@ -83,6 +83,10 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     const release = await courses.readRelease(db, c.req.param('id'), raw === undefined ? undefined : Number(raw))
     return release ? c.json(release) : refuse(c, 404, 'This release is unavailable. Ask the maker for a current link.')
   })
+  app.get('/api/makers/:makerId', async c => {
+    const profile = await courses.readPublicProfile(db, c.req.param('makerId'))
+    return profile ? c.json(profile) : refuse(c, 404, 'There is no maker with that id.')
+  })
 
   /* everything below needs a signed-in caller */
   app.use('/api/*', async (c, next) => {
@@ -120,7 +124,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
 
   app.get('/api/maker', async c => {
     const refused = personOnly(c, 'Sign in to Syntax to see your maker name.')
-    return refused ?? c.json({ displayName: await courses.makerName(db, c.get('caller').userId) })
+    return refused ?? c.json(await courses.makerInfo(db, c.get('caller').userId))
   })
 
   app.put('/api/maker', async c => {
