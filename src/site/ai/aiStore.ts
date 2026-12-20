@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { getSessionStatus, getSiteAccount, subscribeAccount } from '../account'
 import { logWarn } from '../core/log'
 import { serverUrl } from '../core/server'
-import { readDevAiOverride, readDevCreatePreset } from '../create/space/createClient'
+import { readDevAiOverride, readDevCreatePreset, subscribeMadeCourses } from '../create/space/createClient'
 import { createServerSource } from './serverSource'
 import type { Activity, AiConnection, AiJob, AiSource, ProblemKind, Result, UndoOutcome } from './types'
 
@@ -118,7 +118,7 @@ let unwire: (() => void)[] = []
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) {
-    unwire = [subscribeAccount(restartNow)]
+    unwire = [subscribeAccount(restartNow), subscribeMadeCourses(restartNow)]
     const onFocus = () => document.visibilityState === 'visible' && void refreshConnections()
     document.addEventListener('visibilitychange', onFocus)
     window.addEventListener('online', onFocus)

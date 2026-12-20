@@ -73,6 +73,7 @@ import { PageSkeleton } from './ui/loading'
 // is listed for the tests; pagesToPreload says which are fetched when calm.
 // Builders' States, on a Dev page only: a Beta or public build folds this to null and has none of it.
 const DevStatePanel = import.meta.env.VITE_SYNTAX_DEV_HOME === '1' ? lazy(() => import('./core/dev/DevStatePanel')) : null
+if (import.meta.env.VITE_SYNTAX_DEV_HOME === '1') void import('./core/dev/devCreatePresets')
 const States = () =>
   DevStatePanel && hasDevHome() ? (
     <Suspense fallback={null}>

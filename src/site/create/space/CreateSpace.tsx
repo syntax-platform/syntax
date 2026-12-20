@@ -51,6 +51,7 @@ import {
   listMadeCourses,
   publishMadeCourse,
   readDevAiOverride,
+  readDevCreatePreset,
   readMadeCourseDoc,
   removeMadeCourse,
   renameMadeCourse,
@@ -1369,7 +1370,7 @@ function YourAiTab({
                   onPress={
                     firstStep
                       ? () => {
-                          if (firstStep.place.courseId.startsWith('dev-made-')) {
+                          if (readDevCreatePreset()) {
                             onOpenCourse(firstStep.place.courseId)
                           } else {
                             void openPlace(firstStep.place, onNavigate)
