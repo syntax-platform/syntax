@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Star } from 'lucide-react'
 import { isOfficial } from '../courses'
 import { OfficialMark } from '../components/OfficialMark'
 import { LessonPicture, LessonTile } from '../pixelCards/LessonTile'
@@ -11,16 +11,17 @@ import { CoverGrid, pressLink, Row, RowList } from '../ui/page'
 import type { Bundle } from './bundles'
 import { bundleMaker, countOf, type CommunityCourse, type CommunityMaker } from './community'
 import { useCommunity } from './communityHost'
+import { FEATURED_IDS } from './communityShelves'
 
 /** The ways Community draws what it holds. Everything here is a real link to that thing's own page. */
 
 export const courseFacts = ({ course }: CommunityCourse) => [course.subject, countOf(course.totalLessons, 'Lesson')].filter(Boolean).join(' · ')
 
-/** Courses to look through, as cards. */
-export function CourseTiles({ courses }: { courses: readonly CommunityCourse[] }) {
+/** Courses to look through, as cards: featured ones say so on the card, and those already added are greyed. `row` is one line that scrolls sideways. */
+export function CourseTiles({ courses, row = false }: { courses: readonly CommunityCourse[]; row?: boolean }) {
   const { inLibrary, paths, go } = useCommunity()
   return (
-    <CoverGrid>
+    <CoverGrid className={row ? 'sx-community-row' : undefined}>
       {courses.map(({ course, site }) => {
         const path = paths.course(course.id)
         return (
@@ -29,6 +30,8 @@ export function CourseTiles({ courses }: { courses: readonly CommunityCourse[] }
             lesson={course}
             line={[!isOfficial(site) && course.author && `by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
             corner={inLibrary.has(course.id) && <Added />}
+            added={inLibrary.has(course.id)}
+            badge={FEATURED_IDS.includes(course.id) && <Featured />}
             official={isOfficial(site)}
             href={`#${path}`}
             testId={`community-course-${course.id}`}
@@ -80,6 +83,16 @@ export function CourseRows({ courses }: { courses: readonly CommunityCourse[] })
   )
 }
 
+/** Picked by hand for Community's front. The same mark wherever the course's card is. */
+export function Featured() {
+  return (
+    <span className="sx-community-featured-mark" title="Featured">
+      <Star size={13} strokeWidth={2.6} aria-hidden="true" />
+      <span className="sx-community-featured-word">Featured</span>
+    </span>
+  )
+}
+
 export function Added() {
   return (
     <span className="sx-community-added">
@@ -102,6 +115,7 @@ export function FeaturedCards({ courses }: { courses: readonly CommunityCourse[]
               className="sx-community-feature"
               href={`#${path}`}
               data-testid={`community-featured-${item.course.id}`}
+              data-added={inLibrary.has(item.course.id) || undefined}
               onClick={event => pressLink(event, () => go(path))}
             >
               <span className="sx-community-feature-stand" style={{ '--stand-l': HUE_BASE_HEX[item.course.hue].light } as CSSProperties}>

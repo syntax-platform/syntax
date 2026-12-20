@@ -294,3 +294,30 @@
     transition: none;
   }
 }
+
+/* A mark at the picture's top left, such as Featured: solid, so it reads on every picture. */
+.sx-lesson-tile-mark {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+}
+
+/* Already in the Library, where the page is about what to add: grey all through and quiet, but still readable. The
+   corner's mark keeps its colour, so what it says stands out. */
+.sx-lesson-tile[data-added] {
+  --course-l: #8d929c !important;
+}
+
+:root[data-theme='dark'] .sx-lesson-tile[data-added] {
+  --course-l: #6b707a !important;
+}
+
+.sx-lesson-tile[data-added] .sx-lesson-tile-scene {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.sx-lesson-tile[data-added] .sx-lesson-tile-words {
+  opacity: 0.8;
+}

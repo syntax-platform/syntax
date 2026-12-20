@@ -20,6 +20,18 @@ A course document's `subject` is free text, shown as it is written, so no old co
 
 Rejected: a fixed list in the document (it would refuse courses that exist); a shelf for each word anyone types.
 
+## The page
+
+Discover and Courses keep their whole page: Featured (Discover), Bundles (Discover), All Courses with its order and its All, To Add and Added switch, and under all of it **By Subject**, one sideways row per subject that has courses. The shelves add a way to look; they replace nothing, and they hide once a search, a subject or a maker is chosen, because the one list is then the answer.
+
+Every course card says its state in the same places, on every list (learned from osu!'s beatmap cards, whose status plate sits in one spot on every card and whose Featured Artist mark is on the card itself):
+
+- **Featured**, a warm solid plate at the picture's top left. On an added card it keeps only its star, so it never meets Added.
+- **Added**, a solid green plate at the top right. The rest of the card is greyed through, picture still: plainly done with, still readable and still pressable.
+- **Order:** courses to add come first in every list and shelf, then the added ones, each part in the order chosen.
+
+On the website the Library cannot be seen, so nothing there is greyed.
+
 ## Moving around
 
 `CommunityScreens` owns the move between any two screens, on the website and in Settings.

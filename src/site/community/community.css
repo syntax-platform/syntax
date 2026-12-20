@@ -151,6 +151,86 @@
   white-space: nowrap;
 }
 
+/* On a card, Added is a solid green plate with its tick, so it is the first thing seen on a greyed card. */
+.sx-lesson-tile-corner:has(> .sx-community-added) {
+  padding: 4px 10px 4px 8px;
+  background-color: var(--sx-right-face);
+}
+
+.sx-lesson-tile .sx-lesson-tile-corner > .sx-community-added {
+  color: var(--sx-right-ink);
+  font-weight: 700;
+}
+
+/* Featured, on the card itself: the same warm plate wherever the card stands. */
+.sx-community-featured-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--sx-radius-pill);
+  background-color: #ffcf3f;
+  color: #2a1e00;
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgb(8 12 24 / 0.25);
+}
+
+.sx-community-featured-mark > svg {
+  fill: currentColor;
+}
+
+/* An added card says Added first; its Featured mark keeps only its star, so the two never meet. */
+.sx-lesson-tile[data-added] .sx-community-featured-mark {
+  padding: 5px;
+}
+
+.sx-lesson-tile[data-added] .sx-community-featured-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A featured course already added: its picture greys and its words quieten, and Added stays green. */
+.sx-community-feature[data-added] .sx-community-feature-stand {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.sx-community-feature[data-added] :is(.sx-community-feature-name, .sx-community-feature-line) {
+  opacity: 0.7;
+}
+
+/* A subject's shelf: one line of cards that scrolls sideways, the next one peeking in. */
+.sx-cover-grid.sx-community-row {
+  grid-auto-columns: minmax(min(168px, calc(50% - 8px)), 196px);
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  overflow-x: auto;
+  margin-inline: -4px;
+  padding: 4px 4px 8px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.sx-community-row > * {
+  scroll-snap-align: start;
+}
+
+@media (max-width: 639px) {
+  .sx-cover-grid.sx-community-row {
+    grid-auto-columns: 42%;
+    margin-inline: calc(-1 * var(--sx-gutter));
+    padding-inline: var(--sx-gutter);
+    scroll-padding-inline: var(--sx-gutter);
+    scrollbar-width: none;
+  }
+}
+
 /* Featured: two wide panels, the card standing beside its name, what it is about and its facts. --------------- */
 
 .sx-community-featured,
