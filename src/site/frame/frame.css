@@ -241,7 +241,6 @@ html[data-fits] {
   max-width: 19ch;
 }
 
-
 .sx-profile-control {
   position: relative;
   display: flex;
@@ -296,35 +295,8 @@ html[data-fits] {
   }
 }
 
-.sx-profile-sema {
-  /* The whole pixel Sema sits centred in the round button with an even margin.
-     Its head edge is drawn smooth (PixelSema edge="smooth"), so the button needs
-     no clipping and no ring of its own around Sema. */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  line-height: 0;
-  pointer-events: none;
-  user-select: none;
-}
-
-.sx-profile-sema > * {
-  flex: none;
-  pointer-events: none;
-}
-
-:is(.sx-profile-sema, .sx-site-menu-face) .sx-pixel-sema-face {
-  background: transparent;
-}
-
 .sx-site-menu-face .sx-pixel-sema-face {
   overflow: visible;
-}
-
-:is(.sx-profile-sema, .sx-site-menu-face) .sx-pixel-sema-face::after {
-  display: none;
 }
 
 /* The profile menu (plan/design/profile-menu.md). The panel, rows, hover and
@@ -429,12 +401,6 @@ html[data-fits] {
   object-fit: cover;
 }
 
-.sx-profile-initial {
-  font-size: var(--sx-text-body);
-  font-weight: 600;
-  line-height: 1;
-}
-
 /* --------------------------------------------------------------------------
    Search Field + Stub Results
    -------------------------------------------------------------------------- */
@@ -512,29 +478,6 @@ html[data-fits] {
   display: inline-flex;
   align-items: center;
   gap: var(--sx-space-2);
-}
-
-.sx-slot-error {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  padding: 4px 10px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  white-space: nowrap;
-}
-
-.sx-slot-retry {
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  padding: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -640,17 +583,6 @@ html[data-fits] {
   .sx-phone-search-slot .sx-site-search-clear > svg {
     position: relative;
     z-index: 1;
-  }
-
-  .sx-phone-top-action {
-    display: inline-flex;
-    align-items: center;
-    height: 44px;
-    padding-inline: var(--sx-space-2);
-    font-size: var(--sx-text-body);
-    font-weight: 500;
-    color: var(--sx-ink);
-    flex-shrink: 0;
   }
 
   .sx-phone-back-btn {
@@ -922,13 +854,6 @@ html[data-fits] {
 }
 
 /* Shared page title row */
-.sx-page-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sx-space-4);
-  margin-bottom: var(--sx-space-6);
-}
 
 .sx-page-title {
   font-size: var(--sx-text-display);
@@ -938,60 +863,7 @@ html[data-fits] {
   color: var(--sx-ink);
 }
 
-.sx-page-action-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 var(--sx-space-3);
-  border-radius: var(--sx-radius-pill);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  color: var(--sx-ink);
-}
-
-@media (hover: hover) {
-  .sx-page-action-link:hover {
-    background-color: var(--sx-tint-1);
-  }
-}
-
-@media (max-width: 639px) {
-  .sx-desk-only-action {
-    display: none;
-  }
-}
-
 /* Placeholder & State Blocks (no boxes, generous space, calm hierarchy) */
-.sx-placeholder-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-6);
-  width: 100%;
-}
-
-.sx-placeholder-lead {
-  font-size: var(--sx-text-title);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
-}
-
-.sx-placeholder-copy {
-  font-size: var(--sx-text-body);
-  color: var(--sx-ink-muted);
-  max-width: 48ch;
-}
-
-.sx-state-block {
-  min-height: 48vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: var(--sx-space-3);
-  padding: var(--sx-space-8) 0;
-}
 
 .sx-error-screen .sx-state-title,
 .sx-state-heading {
@@ -1080,34 +952,8 @@ html[data-fits] {
 }
 
 /* Quick course links on slice 1 placeholders */
-.sx-course-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sx-space-3);
-}
 
 /* Color mode selector on Settings */
-.sx-setting-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
-  padding-top: var(--sx-space-2);
-}
-
-.sx-setting-label {
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-setting-help {
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
-.sx-setting-capsule {
-  width: fit-content;
-}
 
 /* --------------------------------------------------------------------------
    Site menu (SiteMenu.tsx). Built on ui/menu (MenuPanel, MenuItem,

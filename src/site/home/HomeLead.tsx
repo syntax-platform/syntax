@@ -18,31 +18,26 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
   eyebrow?: string
   onOpen: () => void
 }) {
-  const { course, unavailable } = lead
+  const { course } = lead
   const verb = isCourseInProgress(course) ? 'Continue' : 'Start'
   const finished = useFinishedLesson(course.id)
   const rolling = finished !== null
 
-  const label = unavailable
-    ? `${course.nextLessonTitle}. ${course.name}. Needs a connection.`
-    : `${verb} ${course.nextLessonTitle}. ${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}.`
+  const label = `${verb} ${course.nextLessonTitle}. ${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}.`
 
-  const press = () => {
-    if (!unavailable) onOpen()
-  }
+  const press = onOpen
 
   return (
     <PressFace
       feel="lean"
-      href={unavailable ? undefined : `#${lessonPath(course)}`}
+      href={`#${lessonPath(course)}`}
       className="sx-home-lead"
       style={courseColorVars(course.hue)}
       aria-label={label}
-      aria-disabled={unavailable || undefined}
       data-skip-target="true"
       data-testid="home-lead"
       onClick={(event: MouseEvent) => {
-        if (!unavailable && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
         press()
       }}
@@ -58,7 +53,7 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
 
       <span className="sx-home-lead-words">
         <span className="sx-home-lead-top">
-          <span data-testid="home-lead-verb" data-unavailable={unavailable || undefined}>{eyebrow ?? verb}</span>
+          <span data-testid="home-lead-verb">{eyebrow ?? verb}</span>
         </span>
         <span className="sx-home-lead-stage">
           {rolling && <span className="sx-home-lead-title is-leaving" aria-hidden="true">{finished.prevLessonTitle}</span>}
@@ -67,7 +62,7 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
           </h2>
         </span>
         <span className="sx-home-lead-course" data-testid="home-lead-meta">
-          {unavailable ? 'Needs a connection' : course.name}
+          {course.name}
         </span>
         <span className="sx-home-lead-foot">
           <span className="sx-home-lead-place">

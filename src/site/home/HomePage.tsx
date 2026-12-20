@@ -78,7 +78,7 @@ export function HomePage({
 
   const lead = () => {
     if (firstLesson) {
-      return <HomeLead lead={{ course: firstLesson, unavailable: false }} eyebrow="Start Here" onOpen={() => openLesson(firstLesson)} />
+      return <HomeLead lead={{ course: firstLesson }} eyebrow="Start Here" onOpen={() => openLesson(firstLesson)} />
     }
     if (!plan.lead) {
       return (

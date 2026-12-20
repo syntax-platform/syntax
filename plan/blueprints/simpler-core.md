@@ -61,3 +61,8 @@ The cause, found by reading the code and proved by a test that failed before the
 - `AuthActions.signOut(): Promise<boolean>`. Clerk signs out first; only then the token, the signed-out note and the account go, and `auth.sign_out` is logged. Not loaded, or a failure: still signed in, `auth.sign_out_failed` logged, false returned.
 - Profile says "Signed out. Your progress stays on this device." only when it worked, and otherwise "Could not sign you out. Check your connection, then try again." The menus' Sign Out says the same on failure. States' Sign In and Create Account stop when signing out fails.
 - Tests: the sign-out is held open with Clerk still holding the person, and the site must stay as it is, with no new sign-in from the welcome, until Clerk is done; and a failing sign-out keeps the person on Profile with the message.
+
+## 6. Dead code found along the way
+
+- `needsConnection`, `loadFailed` and the Home lead's `unavailable` state: nothing set them once every course lives on the device, so the "Needs a connection" and "Didn't load" branches of Home, the Library and the covers went with them. `planHome(installed)` and `pickNextUp(installed)` take only the courses.
+- About 260 style rules whose classes no code uses any more (School cards, the Home invite and picker, the profile Sema button, old placeholders, an unused select and switch). Found with a throwaway script that lists rules whose `sx-` classes appear in no source file, counting classes built from parts (`sx-lib-hue-${hue}`); Sema's own dev page was left alone.

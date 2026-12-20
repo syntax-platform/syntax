@@ -41,11 +41,10 @@ function course(id: string, over: Partial<HomeCourseItem> = {}): HomeCourseItem 
 
 describe('What Home shows', () => {
   const going = (id: string, at: number) => course(id, { hasOpenedLesson: true, completedLessons: 1, lastOpenedAt: at })
-  const plan = (over: Partial<Parameters<typeof planHome>[0]>) => planHome({ installed: [], offline: false, ...over })
   const ids = (p: ReturnType<typeof planHome>) => p.courses.map(c => c.id)
 
   it('leads with the lesson you were in, then lists the rest from the newest added', () => {
-    const p = plan({ installed: [course('fresh', { installedAt: 99 }), going('was-in', 10), going('newer', 20)] })
+    const p = planHome([course('fresh', { installedAt: 99 }), going('was-in', 10), going('newer', 20)])
     expect(p.lead?.course.id).toBe('newer')
     expect(ids(p)).toEqual(['newer', 'was-in', 'fresh'])
   })
@@ -55,16 +54,9 @@ describe('What Home shows', () => {
     expect(pickNextUp([course('done', { completedLessons: 4 })])).toBeNull()
   })
 
-  it('says what it cannot open offline, and finds one it can', () => {
-    const far = going('far', 90)
-    const p = plan({ installed: [{ ...far, needsConnection: true }, going('near', 10)], offline: true })
-    expect(p.lead).toMatchObject({ course: { id: 'near' }, unavailable: false })
-    expect(plan({ installed: [{ ...far, needsConnection: true }], offline: true }).lead?.unavailable).toBe(true)
-  })
-
   it('tells nothing yet from everything finished', () => {
-    expect(plan({}).state).toBe('empty')
-    expect(plan({ installed: [course('done', { completedLessons: 4 })] }).state).toBe('finished')
+    expect(planHome([]).state).toBe('empty')
+    expect(planHome([course('done', { completedLessons: 4 })]).state).toBe('finished')
   })
 })
 

@@ -27,7 +27,6 @@ export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
     hue: course.cover.hue,
     art: course.cover.art,
     disabled: !course.enabled,
-    needsConnection: course.needsConnection,
   }
 }
 

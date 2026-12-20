@@ -79,11 +79,6 @@
   color: var(--sx-accent);
 }
 
-.sx-lib-cover-slot-frame {
-  position: relative;
-  width: 100%;
-}
-
 .sx-part-token-scope {
   display: contents;
 }

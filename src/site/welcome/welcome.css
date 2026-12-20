@@ -50,15 +50,6 @@
   text-wrap: balance;
 }
 
-.sx-wel-arrival {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 0;
-  font-weight: 500;
-}
-
 .sx-wel-message {
   display: flex;
   flex-direction: column;
