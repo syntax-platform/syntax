@@ -22,30 +22,33 @@ Rejected: a fixed list in the document (it would refuse courses that exist); a s
 
 ## The page
 
-Discover and Courses keep their whole page: Featured (Discover), Bundles (Discover), All Courses with its order and its All, To Add and Added switch, and under all of it **By Subject**, one sideways row per subject that has courses. The shelves add a way to look; they replace nothing, and they hide once a search, a subject or a maker is chosen, because the one list is then the answer.
+Community has its own tabs, like Profile's (N158): **Discover**, **Courses**, **Bundles** and **Makers** (`CommunityTabs.tsx`). Each is its own address, and so is each subject on Courses (`/courses/<subject>`), each course, bundle and maker.
 
-Every course card says its state in the same places, on every list (learned from osu!'s beatmap cards, whose status plate sits in one spot on every card and whose Featured Artist mark is on the card itself):
+- **Discover** shows a little of each, each with the way to all of it: Featured (two big cards in the course's colour, with the key to add), Subjects (a coloured card each, opening Courses at that subject), New, Bundles and Makers. Searching shows what matches, in those kinds.
+- **Courses** is every course as rows, subject chips and the order on one line, the makers under them: five, then All N Makers, which opens the Makers tab. Never a dropdown.
+- **Bundles** and **Makers** are the full lists.
+- **A maker's page** is their profile as a visitor sees it: who they are on the left, held in view on a desk, and what they made on the right, by subject, then their bundles. The top of the left card is the place for their compact header picture (drawn by the page heads, not here); until then it is their colour.
 
-- **Featured**, a warm solid plate at the picture's top left. On an added card it keeps only its star, so it never meets Added.
-- **Added**, a solid green plate at the top right. The rest of the card is greyed through, picture still: plainly done with, still readable and still pressable.
-- **Order:** courses to add come first in every list and shelf, then the added ones, each part in the order chosen.
+Every card says its state in the same places (learned from osu!'s beatmap cards): **Featured** is a warm star by the name; **Added** greys the card through, picture still, says Added, and waits at the end of every list. On the website the Library cannot be seen, so nothing there is greyed. A name is always a link to that person's profile, underlined under the pointer.
 
-On the website the Library cannot be seen, so nothing there is greyed.
+The cards are `CommunityCards.tsx`; a course's own page and a bundle's (`CommunityItems.tsx`, `ItemPage.tsx`) use the same rows.
 
 ## Moving around
 
 `CommunityScreens` owns the move between any two screens, on the website and in Settings.
 
 - The old screen fades out where it stands (90 ms), then the new one fades in (240 ms, rising 8 px). Reduced motion keeps the fades and drops the rise.
-- What you press opens at its top. Back, and a list you return to, open where you left them, with what you had typed and chosen. The page is put in place before its first paint.
-- A card's picture is drawn before its first paint too, so a card never shows an empty window.
-- The site bar's search fades by opacity alone where a page has its own. Hiding it by `visibility` made its icon and its circle return at different times.
+- **Pressed to**, a screen opens at the top of its own content with the bar still held: the page goes up to the bar's place if it was further down, and stays where it is if it was not. A tab change is the same.
+- **Back** opens a screen exactly where it was left, with what was typed and chosen on it. The page is put in place before its first paint.
+- **A pressed name** opens that person's profile at once, drawn from what Community already holds. The picture and the name that were pressed move into their places on the profile (`carry.ts`, transform only, measured once at the press and once at the arrival, never while scrolling); the rest of the profile comes up softly around them. Learned from Atsumaru, where a pressed name opens the person's card in place at once and the full profile keeps the list's place for Back.
 
 ## Layout and the bars
 
-One centred column. Each place opens with its name and a line about it, in the shared page title's classes (`sx-page-name`, `sx-page-lead` from `ui/page`), so a change to page titles reaches Community too; on a phone the tab above names the place, so only the line shows. The search row is at most 820 px wide and centred, the subjects are centred on a desk, each section's heading stands centred over its cards, and on a desk the cards stand as a centred block (fixed columns, `auto-fit`).
+Inside Syntax, Community's own bar is the only one held at the top while the page scrolls (N158): the site's bar and Settings' head go up with the page. On a desk the whole row is held (search, the tabs, Open Community); on a tablet and a phone only the tabs are, across the width, and search scrolls away under them. The bar never changes height when it is held; a short fade under it appears instead. `scroll-padding-top` keeps a heading jumped to, or a control reached by Tab, clear of it. The bar marks the page with `data-community-bar` while it is shown, and the CSS that lets the other bars go is in `community.css`, so Settings and the frame do not know about Community.
 
-When the page is scrolled, `useCompactBar` marks the page and the bars answer in CSS with transforms only: see N141 in `plan/DECISIONS.md`.
+On the website its own bar holds the tabs and stays; Community's row there is only the search, centred under the place's name and its line.
+
+What shows without scrolling: at 1440 by 900, the tabs, search, Featured and Subjects, and the top of New; at 390 by 844, the tabs, search and the first featured course. A maker's profile shows who they are and their first courses at both.
 
 ## Not built yet
 

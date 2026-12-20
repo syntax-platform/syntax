@@ -6,6 +6,8 @@ import '../../../src/site/core/theme/tokens.css'
 import StartKey from '../components/StartKey.astro'
 import { signedIn } from '../lib/signedIn'
 import { APP, COMMIT, GITHUB, page } from '../lib/site'
+import { devHomeScript } from '../../../src/site/core/dev/devHomeScript'
+import { holdsDevHome } from '../../../scripts/dev-home.mjs'
 
 interface Props {
   title?: string
@@ -21,6 +23,10 @@ const {
   onBlue = false,
   current,
 } = Astro.props
+
+// On Dev the website reads what Dev's own account saved, as the app does (plan/blueprints/dev-home.md): first in the
+// head, before the colour and the start buttons ask. A build for Beta or the public site has none of it.
+const devHome = holdsDevHome(process.env) ? devHomeScript((process.env.VITE_SYNTAX_CHANNEL ?? '').trim().toLowerCase()) : null
 
 // Says Start or Continue before the first paint. Coming back with the browser's Back button asks again, as someone may
 // have signed in since. The buttons always open the app at Home.
@@ -40,6 +46,7 @@ const startScript = `(function () {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {devHome && <script is:inline set:html={devHome} />}
     <script is:inline>
       // The app's own colour setting, so the website and the app always match.
       try {

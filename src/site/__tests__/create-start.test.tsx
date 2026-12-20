@@ -34,7 +34,7 @@ async function choose(ai: string) {
 
 function Probe() {
   const request = useCreateSheet()
-  return <output data-testid="probe">{request ? `${request.from}:${request.topic}` : 'closed'}</output>
+  return <output data-testid="probe">{request ? request.from : 'closed'}</output>
 }
 
 beforeEach(() => {
@@ -57,7 +57,7 @@ afterEach(() => {
 
 describe('how to connect your AI', () => {
   it('lists the three AIs, and choosing one shows its steps without opening it', async () => {
-    wrap(<ConnectPanel topic="" />)
+    wrap(<ConnectPanel />)
     expect(screen.getByTestId('create-ai-gemini')).toBeTruthy()
     expect(screen.getByTestId('create-ai-claude')).toBeTruthy()
     await choose('chatgpt')
@@ -70,7 +70,7 @@ describe('how to connect your AI', () => {
     ['gemini', 'https://gemini.google.com/apps'],
     ['claude', 'https://claude.ai/customize/connectors'],
   ])('opens %s from its own button, where the link is added', async (ai, href) => {
-    wrap(<ConnectPanel topic="" />)
+    wrap(<ConnectPanel />)
     await choose(ai)
     const open = screen.getByTestId('create-open-ai')
     expect(open.getAttribute('href')).toBe(href)
@@ -80,7 +80,7 @@ describe('how to connect your AI', () => {
   it("copies Syntax's link and nothing else", async () => {
     vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/connect')
     vi.stubGlobal('isSecureContext', true)
-    wrap(<ConnectPanel topic="How loans really work" />)
+    wrap(<ConnectPanel />)
     await choose('claude')
     fireEvent.click(screen.getByTestId('create-copy-link'))
     await screen.findByText('Copied')
@@ -89,7 +89,7 @@ describe('how to connect your AI', () => {
 
   it('shows the link to copy by hand when the browser will not copy', async () => {
     vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/connect')
-    wrap(<ConnectPanel topic="" />)
+    wrap(<ConnectPanel />)
     await choose('chatgpt')
     fireEvent.click(screen.getByTestId('create-copy-link'))
     await screen.findByText('The browser did not copy it, so it is selected below.')
@@ -97,20 +97,14 @@ describe('how to connect your AI', () => {
 
   it('says the link is not switched on when this build has none', async () => {
     vi.stubEnv('VITE_SYNTAX_CONNECT_URL', '')
-    wrap(<ConnectPanel topic="" />)
+    wrap(<ConnectPanel />)
     await choose('gemini')
     expect(screen.getByText('It is not switched on yet. You can read the steps now.')).toBeTruthy()
     expect((screen.getByTestId('create-copy-link') as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('says what to ask for when a door brought words in', async () => {
-    wrap(<ConnectPanel topic="How loans really work" />)
-    await choose('chatgpt')
-    expect(screen.getByText('In a new chat, type @ and choose Syntax. Then ask for: How loans really work')).toBeTruthy()
-  })
-
   it('goes back to all the AIs, with the keyboard on the one it came from', async () => {
-    wrap(<ConnectPanel topic="" />)
+    wrap(<ConnectPanel />)
     await choose('claude')
     fireEvent.click(screen.getByRole('button', { name: 'All AIs' }))
     const claude = await screen.findByTestId('create-ai-claude')
@@ -143,7 +137,7 @@ describe('the Create button in the top bar', () => {
       </>,
     )
     fireEvent.click(screen.getByTestId('create-open'))
-    expect(screen.getByTestId('probe').textContent).toBe('top-bar:')
+    expect(screen.getByTestId('probe').textContent).toBe('top-bar')
   })
 
   it('plays by itself once a visit, then stays still', async () => {

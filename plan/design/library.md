@@ -8,10 +8,10 @@ Written 2026-12-20 (N150). The owner: "When you hover over a course on Library, 
 - **A few courses (up to 6, `FEW_COURSES` in `yours.ts`).** No tools at all. If the covers fit on one row of the grid at this width (6 on a wide desk, 4 between 640 and 1099 pixels, 2 on a phone), every section (Continue, Not Started, Finished) sits side by side on that one row, each with its quiet name above it, all covers one size, a little more air between sections than between covers. The row is filled edge to edge, but one to three covers are never stretched past a third of a row each.
 - **More courses.** Each section has rows of its own, as before. Continue's covers are large for one row (three on a wide desk); more than that join the row below at the usual size. A phone swipes along one row of large ones.
 - **Section names** are quiet labels in muted ink, the way the Profile names what it counts: the covers are what you look at.
-- **The tools on a desk rest out of sight**, leaving Browse All to mark the corner. They come in (a fade and an 8 pixel slide) when the pointer reaches the title's row, when the keyboard reaches them, while one of their menus is open, and while a search or a filter is at work. They go 400 ms after the pointer leaves, so passing by does not flicker. A touch screen always shows them, on their own line under the title. A screen reader always finds them.
+- **The tools on a desk rest out of sight**, leaving Browse All to mark the corner. They come in (a fade and an 8 pixel slide) when the pointer reaches the title's row, when the keyboard reaches them, while one of their menus is open, and while a search or a filter is at work. They go 400 ms after the pointer leaves, so passing by does not flicker. A touch screen, or any window under 640 pixels wide, always shows them, on their own line under the title. A screen reader always finds them.
 - **A card's menu button** (the three dots) shows on a desk when its card is pointed at or reached with the keyboard; a touch screen always shows it.
 - **Changes that reshape the page** (removing a course, Undo) cross-fade from the old page to the new with the browser's view transition, which moves only opacity. Without it, or with reduced motion, the page simply changes.
-- The empty state is unchanged.
+- The empty state sits right under the page's head, with no empty band (`page-heads.md`).
 
 ## Why the rule is "fits on one row"
 

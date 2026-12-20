@@ -5,7 +5,7 @@ import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
 import type { ChoiceGroup } from '../library/choices'
 import { FEATURED_IDS, NEW_ARRIVALS } from './communityShelves'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { matchesSearch, normalizeSearchText, type LibraryCourse } from '../library/libraryModel'
+import { matchesSearch, normalizeSearchText, type CourseCoverHue, type LibraryCourse } from '../library/libraryModel'
 
 export type CommunityOrder = 'name' | 'newest' | 'longest' | 'shortest'
 
@@ -42,7 +42,8 @@ export interface CommunityCourse {
 
 /** Every course anyone can add. Today that is Syntax's own, which come with the website. */
 export function readCommunityCourses(): CommunityCourse[] {
-  return [...officialCourses(), getUnitCircleStarterCourse()].map(site => ({ site, course: siteCourseToLibraryCourse(site) }))
+  const own = [...officialCourses(), getUnitCircleStarterCourse()]
+  return own.map(site => ({ site, course: siteCourseToLibraryCourse(site) }))
 }
 
 export function bundleMaker(bundle: Bundle): string {
@@ -77,6 +78,19 @@ export function readMakers(courses: readonly CommunityCourse[]): CommunityMaker[
   for (const bundle of COMMUNITY_BUNDLES) of(bundleMaker(bundle), true).bundles.push(bundle)
   const made = (maker: CommunityMaker) => maker.courses.length + maker.bundles.length
   return [...makers.values()].sort((a, b) => Number(b.official) - Number(a.official) || made(b) - made(a) || a.name.localeCompare(b.name))
+}
+
+/** The subjects someone has made courses in, by name. */
+export const subjectsOf = (maker: CommunityMaker): string[] => [...new Set(maker.courses.map(item => shelfOf(item.course.subject)))].sort()
+
+const MAKER_HUES: readonly CourseCoverHue[] = ['blue', 'violet', 'amber', 'rose', 'green', 'teal', 'indigo', 'emerald', 'sky', 'orange', 'coral', 'plum']
+
+/** A maker's own colour, the same wherever they appear: worked out from their name, so it never needs saving. */
+export function makerHue(name: string): CourseCoverHue {
+  if (name === 'Syntax') return 'blue'
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return MAKER_HUES[h % MAKER_HUES.length]!
 }
 
 export interface CommunityChoice {

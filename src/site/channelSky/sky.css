@@ -162,7 +162,7 @@ html[data-channel] .sx-phone-header-shell :is(.sx-mark, .sx-phone-top-title),
 html[data-channel] .sx-website-bar .sx-mark,
 html[data-channel] .sx-boot-mark { color: var(--sky-ink); }
 html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar)
-  :is(.sx-capsule, .sx-icon-btn, .sx-profile-btn, .sx-create-open, .sx-search-field-shell:not(:has(.is-open)), .sx-website-app):not(.sx-menu-panel *),
+  :is(.sx-capsule, .sx-icon-btn, .sx-profile-btn, .sx-back-bubble, .sx-create-open, .sx-search-field-shell:not(:has(.is-open)), .sx-website-app):not(.sx-menu-panel *),
 html[data-channel] .sx-lesson-bar .sx-key-tool {
   --sx-tint-1: var(--sky-fill);
   --sx-acrylic: var(--sky-fill);
@@ -185,6 +185,8 @@ html[data-channel] :is(.sx-desk-bar, .sx-website-bar) .sx-create-open::before,
 html[data-channel] .sx-desk-bar .sx-search-field-shell.is-desk:not(:has(.is-open))::before {
   box-shadow: var(--sky-shade);
 }
+/* The way back from Create is words, so it has the same fill and shade drawn behind it. */
+html[data-channel] .sx-desk-bar .sx-back-bubble { background-color: var(--sky-fill); box-shadow: var(--sky-shade); }
 /* The tab group has the round buttons' light, drawn from its very edge: from inside its unseen border it would repeat
    there as a line. */
 html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar) .sx-capsule:not(.sx-menu-panel *) {
@@ -205,6 +207,7 @@ html[data-channel] .sx-boot .sx-boot-nav { --boot-bg: var(--sky-pill); backgroun
 
 /* The mark's second word: the rainbow exactly (seven stops, 240% wide, 5.5s there and back, tokens.css), with six
    distinct shades of the channel's colour in place of its six hues, never white. */
+html[data-channel] .sx-phone-header-shell .sx-create-trail.sx-mark-rainbow,
 html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar) .sx-mark .sx-mark-channel.sx-mark-rainbow,
 html[data-channel] .sx-boot .sx-boot-channel {
   background-image: var(--sky-word);

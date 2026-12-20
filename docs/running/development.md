@@ -17,11 +17,15 @@ npm ci
 
 | Command | What opens |
 |---|---|
-| `npm run dev` | The app, on port 5189, already signed in as the dev account, with the course server beside it in memory. States, in the menu (or Ctrl and the full stop), opens any state a screen can be in, with real courses. |
+| `npm run dev` | The app, on port 5189 (a git worktree gets a port of its own), already signed in as Dev's own account, with the course server beside it. States, in the menu (or Ctrl and the full stop), opens any state a screen can be in, with real courses. |
 | `npm run dev:website` | This website and its pages, on port 5194. |
 | `npm run dev:docs` | These docs, on port 5196. They are not published for now. |
 
-Dev starts the course server for you, with an in-memory database that starts empty each time, and signs the app in as the dev account: no Clerk, no Postgres. The dev account takes the same path as a real sign-in: the device becomes its own, and the Library waits for the course server before it shows (N149). The first run installs the server's packages (`npm ci --prefix server`). Signing out stays signed out until you press Sign In as the Dev Account. `VITE_SYNTAX_DEV_ACCOUNT=0 npm run dev` uses the real sign-in and whatever server `VITE_SYNTAX_SERVER_URL` names instead. None of this can reach a build: `npm run build` ends by checking that the built app holds no trace of the dev account (`scripts/check-build.mjs`).
+Dev has an account and saved data of its own, in the browser and on its course server, apart from any real account: no Clerk, no Postgres. That is true of a build you make on your own computer too. The course server keeps its data in `.syntax-dev/`; delete that folder to start again. The first run installs the server's packages (`npm ci --prefix server`). Signing out stays signed out until you press Sign In as the Dev Account.
+
+To test signing in, press Use a Real Account in States. It lasts for that tab, and needs `VITE_CLERK_PUBLISHABLE_KEY`. Pressing any state goes back to Dev's own account and leaves the real one as it is.
+
+None of this is in a Beta or public build, which `npm run build` checks as it ends (`scripts/check-build.mjs`). A build made for a site must say its channel, below.
 
 The full course server, with Postgres and Clerk, is for the released sites; `server/README.md` says how to run it on its own.
 

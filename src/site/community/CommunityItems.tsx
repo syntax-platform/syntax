@@ -7,9 +7,9 @@ import { LessonPicture } from '../pixelCards/LessonTile'
 import { Key } from '../ui/key'
 import { pressLink, Row, RowList, Section } from '../ui/page'
 import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
-import { ARRIVED_ON, bundleMaker, countOf, dayOf, readMakers, type CommunityCourse } from './community'
+import { ARRIVED_ON, bundleMaker, countOf, dayOf, type CommunityCourse } from './community'
 import { OfficialMark } from '../components/OfficialMark'
-import { Added, BundleFan, BundleGrid, CourseTiles, CourseRows, makerFacts, MakerPicture, SideCard } from './CommunityLists'
+import { BundleCards, BundlePics, CourseRows, SideCard } from './CommunityCards'
 import { useCommunity } from './communityHost'
 import { CommunityMissing } from './CommunityStates'
 import { ItemPage } from './ItemPage'
@@ -118,7 +118,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
       </Section>
       {more.length > 0 && (
         <Section title="More Like This" testId="community-more">
-          <CourseTiles courses={more} />
+          <CourseRows courses={more} />
         </Section>
       )}
     </ItemPage>
@@ -146,7 +146,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
     <ItemPage
       testId="community-bundle-page"
       trail={{ label: 'Bundles', path: paths.place('bundles') }}
-      picture={<BundleFan bundle={bundle} />}
+      picture={<BundlePics bundle={bundle} />}
       name={bundle.name}
       maker={{ name: maker, path: paths.maker(maker) }}
       about={bundle.description}
@@ -178,50 +178,11 @@ export function CommunityBundlePage({ id }: { id: string }) {
       }
     >
       <Section title="Inside This Bundle" testId="community-inside">
-        <CourseRows courses={inside} />
+        <CourseRows courses={inside} about byline={false} />
       </Section>
       {others.length > 0 && (
         <Section title="Other Bundles">
-          <BundleGrid bundles={others} />
-        </Section>
-      )}
-    </ItemPage>
-  )
-}
-
-export function CommunityMakerPage({ id }: { id: string }) {
-  const { courses, inLibrary, paths } = useCommunity()
-  const maker = readMakers(courses).find(item => item.name === id)
-  if (!maker) return <CommunityMissing what="Maker" />
-  const subjects = [...new Set([...maker.courses.map(other => other.course.subject), ...maker.bundles.flatMap(bundle => bundle.courseIds.map(courseId => courses.find(other => other.course.id === courseId)?.course.subject))])].filter(
-    (subject): subject is string => Boolean(subject),
-  )
-  const owned = maker.courses.filter(other => inLibrary.has(other.course.id)).length
-  return (
-    <ItemPage
-      testId="community-maker-page"
-      trail={{ label: 'Makers', path: paths.place('makers') }}
-      round
-      picture={<MakerPicture maker={maker} size={112} />}
-      name={maker.name}
-      badge={maker.official && <OfficialMark />}
-      about={maker.official ? 'The courses that come with Syntax, made by the people who build it.' : 'Shares courses on Community.'}
-      facts={[makerFacts(maker)]}
-      action={owned > 0 && <Added />}
-      side={
-        <SideCard title="Teaches">
-          <ul className="sx-community-tags">{subjects.map(subject => <li key={subject}>{subject}</li>)}</ul>
-        </SideCard>
-      }
-    >
-      {maker.bundles.length > 0 && (
-        <Section title="Bundles">
-          <BundleGrid bundles={maker.bundles} />
-        </Section>
-      )}
-      {maker.courses.length > 0 && (
-        <Section title="Courses">
-          <CourseTiles courses={maker.courses} />
+          <BundleCards bundles={others} />
         </Section>
       )}
     </ItemPage>

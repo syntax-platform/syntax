@@ -223,7 +223,8 @@ jobs:
       - name: Build production bundle
         env:
           VITE_BASE: ${{ needs.resolve.outputs.vite_base }}
-          VITE_CHANNEL: ${{ needs.resolve.outputs.vite_channel }}
+          # Read by the app and the build: the public site must say it is stable, so it holds nothing of Dev's (N1xxA).
+          VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.vite_channel }}
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
         run: npm run build

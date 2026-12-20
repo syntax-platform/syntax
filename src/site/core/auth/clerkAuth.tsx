@@ -45,6 +45,7 @@ import {
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
 import { WELCOME_TAB_EVENT } from '../../welcome/welcomeTab'
+import { chooseDevHome, inDevHome, usingRealAccount } from '../dev/devHome'
 import { logInfo, logWarn } from '../log'
 import { readFormAddress } from '../../welcome/returnPath'
 import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer } from '../../welcome/ageAnswer'
@@ -58,8 +59,10 @@ export interface AuthActions {
   openAccount: () => void
   /** True once signed out; false when it could not be done, and the person is still signed in. */
   signOut: () => Promise<boolean>
-  /** The dev account only (`npm run dev`): signs back in, from the sign-in screen. */
+  /** On Dev: signs in as Dev's own account, from the sign-in screen or from a real account. */
   signInAsDev?: () => void
+  /** On Dev, as the dev account: uses a real account in this tab instead, to test signing in. */
+  useRealAccount?: () => void
   syncNow: () => Promise<void>
   deleteAccountData: () => Promise<void>
 }
@@ -94,9 +97,9 @@ export function resetSigningOutForTest(): void {
   signingOutUserId = null
 }
 
-// `npm run dev` signs in as the dev account (scripts/dev-server.mjs). A build has no such setting, so the build folds
+// A Dev page opens as Dev's own account (core/dev/devHomeScript.ts). A Beta or public build has no Dev home, so it folds
 // this to null and drops devAccount.tsx; scripts/check-build.mjs proves it.
-const DevAccount = import.meta.env.VITE_SYNTAX_DEV_ACCOUNT === '1' ? lazy(() => import('./devAccount')) : null
+const DevAccount = import.meta.env.VITE_SYNTAX_DEV_HOME === '1' ? lazy(() => import('./devAccount')) : null
 
 const BASE_ALLOWED_REDIRECT_ORIGINS = [
   'https://syntax-platform.github.io',
@@ -522,6 +525,14 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
         return true
       },
+      ...(usingRealAccount()
+        ? {
+            signInAsDev: () => {
+              chooseDevHome()
+              window.location.reload()
+            },
+          }
+        : {}),
       syncNow: async () => {
         await runCloudPush(true)
       },
@@ -563,7 +574,7 @@ export interface SyntaxAuthProviderProps {
 }
 
 export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
-  if (DevAccount) {
+  if (DevAccount && inDevHome()) {
     setClerkActive(false)
     return (
       <Suspense fallback={null}>

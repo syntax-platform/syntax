@@ -5,6 +5,13 @@
   padding: var(--sx-space-12) var(--sx-gutter) calc(var(--sx-space-12) * 2);
 }
 
+/* Once an AI is connected the page holds a person's courses, so it has a page's full width, as the Library does. */
+.sx-create[data-space] {
+  width: 100%;
+  padding-inline: 0;
+  padding-top: 0;
+}
+
 /* Sema waits in the margin beside the column, never over the words box. */
 .sx-create-sema {
   position: absolute;
@@ -1041,7 +1048,7 @@
 }
 
 @media (max-width: 720px) {
-  .sx-create {
+  .sx-create:not([data-space]) {
     padding-top: var(--sx-space-8);
   }
 

@@ -73,6 +73,7 @@ export const ACTIONS = {
     answer: z.object({
       courses: z.array(z.object({
         id: z.string(), name: z.string(), description: z.string().nullable(), lessons: z.int(),
+        colour: z.string().nullable(), picture: z.string().nullable(),
         role: z.enum(ROLES).optional(), version: Version, updatedAt: z.number(),
         status: z.enum(['draft', 'published']),
         listed: z.boolean(), publishedVersion: Version.nullable(),

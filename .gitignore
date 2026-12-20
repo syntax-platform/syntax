@@ -17,3 +17,6 @@ website/.astro/
 
 # Syntax's own courses come from the official course repository (courses/official.json).
 /courses/**/*.syntax
+
+# What Dev's own course server keeps, per checkout (scripts/dev-home.mjs)
+.syntax-dev/
