@@ -1,5 +1,6 @@
 import { useId, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, type LucideIcon } from 'lucide-react'
+import type { CourseCoverHue } from '../../library/libraryModel'
 import './page.css'
 
 /*
@@ -15,6 +16,10 @@ export interface PageProps {
   lead?: ReactNode
   /** The page's one or two actions, at the right end of the title's row. */
   actions?: ReactNode
+  /** The page's own icon, on a raised tile at the start of its title. */
+  icon?: LucideIcon
+  /** The title plate's colour, one of the course covers' (Profile's banner is one too). */
+  hue?: CourseCoverHue
   /** The side column. It stays in view while the main column scrolls. */
   side?: ReactNode
   /** What the side column is, for a screen reader: "Filters", "Your Classes". */
@@ -33,6 +38,8 @@ export function Page({
   title,
   lead,
   actions,
+  icon,
+  hue,
   side,
   sideLabel,
   sideAt = 'left',
@@ -50,13 +57,7 @@ export function Page({
       data-side-narrow={side ? sideWhenNarrow : undefined}
       data-testid={testId}
     >
-      <header className="sx-page-head">
-        <div className="sx-page-head-words">
-          <h1 className="sx-page-name">{title}</h1>
-          {lead && <p className="sx-page-lead">{lead}</p>}
-        </div>
-        {actions && <div className="sx-page-actions">{actions}</div>}
-      </header>
+      <PageTitle title={title} lead={lead} actions={actions} icon={icon} hue={hue} />
       {side && (
         <aside className="sx-page-side" aria-label={sideLabel}>
           {side}
@@ -64,6 +65,38 @@ export function Page({
       )}
       <div className="sx-page-main">{children}</div>
     </div>
+  )
+}
+
+export interface PageTitleProps {
+  title: ReactNode
+  lead?: ReactNode
+  actions?: ReactNode
+  icon?: LucideIcon
+  hue?: CourseCoverHue
+  className?: string
+}
+
+/**
+ * A page's name on its plate: a soft ground in one of the covers' colours, the page's icon on a raised tile, the name,
+ * one line under it, and the actions at the end. Every screen's title is this one, so they are one family with Profile.
+ */
+export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className }: PageTitleProps) {
+  return (
+    <header className={`sx-page-head sx-lib-hue-${hue}${className ? ` ${className}` : ''}`}>
+      <div className="sx-page-head-words">
+        {Icon && (
+          <span className="sx-page-icon" aria-hidden="true">
+            <Icon size={24} strokeWidth={2} />
+          </span>
+        )}
+        <div className="sx-page-head-text">
+          <h1 className="sx-page-name">{title}</h1>
+          {lead && <p className="sx-page-lead">{lead}</p>}
+        </div>
+      </div>
+      {actions && <div className="sx-page-actions">{actions}</div>}
+    </header>
   )
 }
 
