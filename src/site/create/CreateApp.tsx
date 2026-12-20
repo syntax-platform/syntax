@@ -1,7 +1,7 @@
 import { saveCourseOnServer } from '../courses/serverCourses'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
-import { useLocation } from 'wouter'
+import { useLocation, useSearch } from 'wouter'
 import { newCourseId, sharesLesson } from '../courses/courseIds'
 import { installSiteExtension, readInstalledExtensions } from '../courses/deviceStore'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
@@ -56,14 +56,19 @@ export function CreateApp({
   store = defaultStore,
 }: CreateAppProps) {
   const [location] = useLocation()
+  const search = useSearch()
   const { connections } = useAi()
   const reduced = usePrefersReducedMotion()
   const phone = usePhone()
   const [version, setVersion] = useState(0)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
   const screen = parseCreateLocation(location)
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  const publishId = params.get('publish')?.trim() || null
+  const courseId = publishId || params.get('course')?.trim() || null
   const preset = readDevCreatePreset()
   const showConnectedSpace =
+    Boolean(courseId) ||
     (connections.status === 'ready' && connections.list.length > 0) ||
     (preset !== null && preset !== 'none')
 
@@ -150,7 +155,12 @@ export function CreateApp({
       <LayoutGroup id="create">
         {(screen.kind === 'new' || screen.kind === 'courses') &&
           (showConnectedSpace ? (
-            <CreateSpaceBody phone={phone} embedded />
+            <CreateSpaceBody
+              phone={phone}
+              embedded
+              initialCourseId={courseId}
+              autoOpenPublish={Boolean(publishId)}
+            />
           ) : (
             <div className="sx-create-screen">
               <ConnectPanel heading />

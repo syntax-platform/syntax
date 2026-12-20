@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest } from '../account'
-import { CreateSpace } from '../create/space/CreateSpace'
+import { CreateSpace, CreateSpaceBody } from '../create/space/CreateSpace'
+import { PageWordsEditor } from '../create/PageWordsEditor'
 import { resetDevCreateMemory, setDevCreatePreset } from '../core/dev/devCreatePresets'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
 import { openDevHome } from './devHome'
@@ -124,5 +125,41 @@ describe('Create once connected', () => {
     render(wrap(<MadeCoursesIsland userId="empty-maker" isOwner={false} makerName="Alex Rivera" onNavigate={vi.fn()} />))
     const empty = await screen.findByTestId('profile-made-visitor-empty')
     expect(empty.textContent).toContain('Alex Rivera has not published any courses yet.')
+  })
+
+  it('opens Publish directly via deep-link props (Row D: #/create?publish=<id>)', async () => {
+    setDevCreatePreset('connected-quiet')
+    render(wrap(<CreateSpaceBody phone={false} embedded initialCourseId="dev-made-sample-charts-that-tell-truth" autoOpenPublish />))
+
+    const dialog = await screen.findByTestId('space-publish-dialog')
+    expect(dialog.textContent).toContain("Ada's profile")
+    fireEvent.click(screen.getByTestId('space-publish-confirm'))
+    await screen.findByTestId('space-publish-view-profile')
+  })
+
+  it('shared PageWordsEditor edits title, items, sliders, and invokes Save Page in compact mode', () => {
+    const onChange = vi.fn()
+    const onSave = vi.fn()
+    render(
+      wrap(
+        <PageWordsEditor
+          compact
+          lessonName="Lesson 1"
+          onLessonNameChange={vi.fn()}
+          input={{
+            prompt: 'Order these slopes',
+            items: [{ id: 'a', label: 'Flat' }],
+            sliders: [{ name: 'm', label: 'Slope m' }],
+            why: 'Bigger slope is steeper.',
+          }}
+          onChange={onChange}
+          onSave={onSave}
+        />,
+      ),
+    )
+    fireEvent.change(screen.getByLabelText('Item 1'), { target: { value: 'Zero slope' } })
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ items: [{ id: 'a', label: 'Zero slope' }] }))
+    fireEvent.click(screen.getByTestId('page-words-save'))
+    expect(onSave).toHaveBeenCalledOnce()
   })
 })

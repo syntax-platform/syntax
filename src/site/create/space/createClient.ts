@@ -185,6 +185,64 @@ export async function listMadeCourses(): Promise<Result<MadeCourse[]>> {
   return { ok: true, value: merged }
 }
 
+/** Reads a single made course by id (works even if the course is not on this device yet, e.g. #/create?publish=<id>). */
+export async function readMadeCourseById(courseId: string): Promise<Result<MadeCourse>> {
+  if (devBridge?.active()) {
+    const listed = devBridge.listCourses()
+    if (!listed.ok) return listed
+    const found = listed.value.find(item => item.id === courseId)
+    return found ? { ok: true, value: found } : { ok: false, why: 'failed', say: 'That course could not be found.' }
+  }
+
+  const localDraft = draftStore.list().find(d => d.id === courseId || d.libraryId === courseId)
+  if (localDraft?.course) {
+    return {
+      ok: true,
+      value: {
+        id: localDraft.libraryId ?? localDraft.id,
+        draftId: localDraft.id,
+        name: localDraft.course.name,
+        description: localDraft.course.description ?? null,
+        subject: localDraft.course.subject ?? null,
+        lessons: localDraft.course.lessons.length,
+        version: 1,
+        updatedAt: localDraft.changedAt,
+        listed: false,
+        publishedVersion: null,
+        maker: null,
+        doc: localDraft.course,
+      },
+    }
+  }
+
+  if (!serverUrl()) return { ok: false, why: 'not-set-up', say: 'This copy of Syntax has no course server yet.' }
+  if (!getSiteAccount()) return { ok: false, why: 'signed-out', say: 'Sign in to open or publish this course.' }
+
+  const reply = await callAction('read_course', { courseId })
+  if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
+  const doc = reply.value.course as unknown as CourseDoc
+  const listed = reply.value.status === 'published' || reply.value.listed
+  return {
+    ok: true,
+    value: {
+      id: reply.value.id,
+      serverId: reply.value.id,
+      name: doc.name,
+      description: doc.description ?? null,
+      subject: doc.subject ?? null,
+      colour: doc.colour ?? null,
+      picture: doc.picture ?? null,
+      lessons: doc.lessons.length,
+      version: reply.value.version,
+      updatedAt: Date.now(),
+      listed,
+      publishedVersion: reply.value.publishedVersion,
+      maker: reply.value.maker ?? null,
+      doc,
+    },
+  }
+}
+
 /** Reads the full CourseDoc for a made course so its pages can be drawn really and edited. */
 export async function readMadeCourseDoc(course: MadeCourse): Promise<Result<CourseDoc>> {
   if (course.doc) return { ok: true, value: course.doc }

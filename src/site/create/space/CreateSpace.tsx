@@ -19,7 +19,7 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react'
-import type { CourseDoc, PageDoc } from '@syntax-platform/course'
+import type { CourseDoc } from '@syntax-platform/course'
 import { useAccount } from '../../account'
 import { AiMark } from '../../ai/AiMark'
 import { disconnectAi, refreshConnections, undoJob, useAi } from '../../ai/aiStore'
@@ -52,6 +52,7 @@ import {
   publishMadeCourse,
   readDevAiOverride,
   readDevCreatePreset,
+  readMadeCourseById,
   readMadeCourseDoc,
   removeMadeCourse,
   renameMadeCourse,
@@ -60,7 +61,8 @@ import {
   type MadeCourse,
   type PublishOutcome,
 } from './createClient'
-import { CreateEdit, KIND_NAMES, previewLine } from './CreateEdit'
+import { kindName, PageMiniPreview } from '../pagePreview'
+import { CreateEdit } from './CreateEdit'
 import './createSpace.css'
 
 export type SpaceTab = 'courses' | 'ai' | 'connect'
@@ -171,6 +173,8 @@ export function CreateSpaceBody({
   phone,
   initialTab = 'courses',
   embedded = false,
+  initialCourseId = null,
+  autoOpenPublish = false,
   backRef,
   onClose,
 }: {
@@ -178,6 +182,10 @@ export function CreateSpaceBody({
   initialTab?: SpaceTab
   /** True when rendered directly inside the /create page rather than the overlay layer. */
   embedded?: boolean
+  /** Deep-link course id (from #/create?course=<id> or #/create?publish=<id>). */
+  initialCourseId?: string | null
+  /** Open the Publish dialog immediately once the deep-linked course loads. */
+  autoOpenPublish?: boolean
   backRef?: React.RefObject<HTMLButtonElement | null>
   onClose?: () => void
 }) {
@@ -191,7 +199,10 @@ export function CreateSpaceBody({
   const [courses, setCourses] = useState<MadeCourse[]>([])
   const [coursesLoading, setCoursesLoading] = useState(true)
   const [coursesError, setCoursesError] = useState<string | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(initialCourseId)
+  const [directCourse, setDirectCourse] = useState<MadeCourse | null>(null)
+  const [directLoading, setDirectLoading] = useState(Boolean(initialCourseId))
+  const [directError, setDirectError] = useState<string | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<CourseDoc | null>(null)
   const [editingStart, setEditingStart] = useState<string | null>(null)
   const [removedUndo, setRemovedUndo] = useState<{ name: string; undo: () => Promise<unknown> } | null>(null)
@@ -218,13 +229,47 @@ export function CreateSpaceBody({
   }, [initialTab])
 
   useEffect(() => {
+    if (!initialCourseId) return
+    setTab('courses')
+    setSelectedId(initialCourseId)
+    setEditingStart(null)
+  }, [initialCourseId])
+
+  useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0
   }, [tab, selectedId, editingStart])
 
-  const selectedCourse = useMemo(
+  const selectedFromList = useMemo(
     () => (selectedId ? courses.find(item => item.id === selectedId) ?? null : null),
     [courses, selectedId],
   )
+  const selectedCourse = selectedFromList ?? (directCourse && directCourse.id === selectedId ? directCourse : null)
+
+  // Deep link to a course not yet in the local list: fetch it directly from the server.
+  useEffect(() => {
+    if (!selectedId || selectedFromList) {
+      setDirectLoading(false)
+      setDirectError(null)
+      return
+    }
+    let cancelled = false
+    setDirectLoading(true)
+    setDirectError(null)
+    void readMadeCourseById(selectedId).then(reply => {
+      if (cancelled) return
+      setDirectLoading(false)
+      if (reply.ok) {
+        setDirectCourse(reply.value)
+        if (reply.value.doc) setSelectedDoc(reply.value.doc)
+      } else {
+        setDirectCourse(null)
+        setDirectError(reply.say)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedId, selectedFromList])
 
   useEffect(() => {
     if (!selectedCourse) {
@@ -238,7 +283,7 @@ export function CreateSpaceBody({
     return () => {
       cancelled = true
     }
-  }, [selectedCourse])
+  }, [selectedCourse, selectedCourse?.version])
 
   const connectedList = aiState.connections.status === 'ready' ? aiState.connections.list : []
   const workingJob = aiState.activity.jobs.find(job => job.state === 'working') ?? null
@@ -384,7 +429,27 @@ export function CreateSpaceBody({
             className={editingStart !== null ? 'sx-space-page is-wide' : 'sx-space-page'}
             {...slide}
           >
-            {tab === 'courses' && !selectedCourse && (
+            {tab === 'courses' && !selectedCourse && selectedId && directLoading && (
+              <LoadingBlock height={180} label="Opening course" />
+            )}
+
+            {tab === 'courses' && !selectedCourse && selectedId && !directLoading && directError && (
+              <div className="sx-space-center" data-testid="space-course-missing">
+                <StateBlock
+                  title="Course Could Not Be Opened"
+                  description={directError}
+                  primaryAction={{
+                    label: 'Your Courses',
+                    onClick: () => {
+                      setSelectedId(null)
+                      setDirectError(null)
+                    },
+                  }}
+                />
+              </div>
+            )}
+
+            {tab === 'courses' && !selectedCourse && !selectedId && (
               <YourCoursesTab
                 courses={courses}
                 loading={coursesLoading}
@@ -414,11 +479,16 @@ export function CreateSpaceBody({
               <CourseDetailView
                 course={selectedCourse}
                 doc={selectedDoc}
-                onBack={() => setSelectedId(null)}
+                startPublishOpen={Boolean(autoOpenPublish && selectedCourse.id === initialCourseId)}
+                onBack={() => {
+                  setSelectedId(null)
+                  setDirectCourse(null)
+                }}
                 onOpen={() => void handleOpenInSyntax(selectedCourse)}
                 onEditWords={start => setEditingStart(start)}
                 onUpdated={next => {
                   setCourses(all => all.map(item => (item.id === next.id ? next : item)))
+                  if (directCourse?.id === next.id) setDirectCourse(next)
                 }}
                 onRemove={() => void handleRemove(selectedCourse)}
                 onViewProfile={path => {
@@ -789,6 +859,7 @@ function StatusLine({
 function CourseDetailView({
   course,
   doc,
+  startPublishOpen = false,
   onBack,
   onOpen,
   onEditWords,
@@ -798,6 +869,7 @@ function CourseDetailView({
 }: {
   course: MadeCourse
   doc: CourseDoc | null
+  startPublishOpen?: boolean
   onBack: () => void
   onOpen: () => void
   onEditWords: (startKey: string) => void
@@ -809,7 +881,7 @@ function CourseDetailView({
   const cover = coverOfMade(course)
   const profileName = account?.displayName || 'Your Profile'
 
-  const [publishOpen, setPublishOpen] = useState(false)
+  const [publishOpen, setPublishOpen] = useState(startPublishOpen)
   const [publishing, setPublishing] = useState(false)
   const [publishResult, setPublishResult] = useState<PublishOutcome | null>(null)
   const [unpublishOpen, setUnpublishOpen] = useState(false)
@@ -817,6 +889,13 @@ function CourseDetailView({
   const [renameValue, setRenameValue] = useState(course.name)
   const [renaming, setRenaming] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
+
+  useEffect(() => {
+    if (startPublishOpen) {
+      setPublishResult(null)
+      setPublishOpen(true)
+    }
+  }, [startPublishOpen, course.id])
 
   const pageTotal = useMemo(
     () => doc?.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0) ?? 0,
@@ -980,7 +1059,7 @@ function CourseDetailView({
                     >
                       <span className="sx-space-page-preview-top">
                         <span className="sx-space-page-num">{pageIndex + 1}</span>
-                        <span className="sx-space-page-kind">{KIND_NAMES[page.kind] ?? page.kind}</span>
+                        <span className="sx-space-page-kind">{kindName(page.kind)}</span>
                       </span>
                       <PageMiniPreview page={page} />
                     </button>
@@ -1088,54 +1167,6 @@ function CourseDetailView({
         testId="space-remove-dialog"
       />
     </div>
-  )
-}
-
-/** Real miniature preview of a page's actual content and kind. */
-function PageMiniPreview({ page }: { page: PageDoc }) {
-  const input = (page.input ?? {}) as Record<string, unknown>
-  const headline = previewLine(input, page.task ?? '')
-  const choices = Array.isArray(input.choices) ? (input.choices as { label?: string }[]) : []
-  const pairs = Array.isArray(input.pairs) ? (input.pairs as { left?: string; right?: string }[]) : []
-  const tiles = Array.isArray(input.tiles) ? (input.tiles as string[]) : []
-
-  return (
-    <span className="sx-space-mini">
-      <span className="sx-space-mini-text">{headline}</span>
-      {choices.length > 0 && (
-        <span className="sx-space-mini-choices" aria-hidden="true">
-          {choices.slice(0, 3).map((choice, idx) => (
-            <span key={idx} className="sx-space-mini-chip">
-              {choice.label ?? `Option ${idx + 1}`}
-            </span>
-          ))}
-        </span>
-      )}
-      {pairs.length > 0 && (
-        <span className="sx-space-mini-choices" aria-hidden="true">
-          {pairs.slice(0, 2).map((pair, idx) => (
-            <span key={idx} className="sx-space-mini-chip">
-              {pair.left ?? ''} = {pair.right ?? ''}
-            </span>
-          ))}
-        </span>
-      )}
-      {tiles.length > 0 && (
-        <span className="sx-space-mini-tiles" aria-hidden="true">
-          {tiles.slice(0, 5).map((tile, idx) => (
-            <span key={idx} className="sx-space-mini-tile">
-              {tile}
-            </span>
-          ))}
-        </span>
-      )}
-      {page.kind === 'plot' && (
-        <svg className="sx-space-mini-plot" viewBox="0 0 80 34" aria-hidden="true">
-          <path d="M6 4v24h68" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.35" />
-          <path d="M10 25C26 24 36 16 46 9s16-5 24-5" fill="none" stroke="var(--sx-accent)" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-      )}
-    </span>
   )
 }
 
