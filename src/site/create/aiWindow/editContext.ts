@@ -1,5 +1,8 @@
-// Local persistence and debounced model-context sync when a person edits a word in a page while
-// the AI is working. Adapted from excalidraw-mcp/src/edit-context.ts (MIT).
+// Person edits from the chat card: saves directly to the course server via `POST /api/courses/:id/ops`
+// using a person-only `spe_` edit token (Mismatch 4 / Row C) so edits count as `actor.kind = 'person'`,
+// appear live in Create, force `stale_version` if the AI doesn't re-read, and survive `undo_run`.
+// Also persists locally as a fallback and syncs `updateModelContext` (adapted from excalidraw-mcp, MIT).
+import type { OpCall } from '@syntax-platform/course'
 import type { McpAppBridge } from './mcpBridge'
 
 const DEBOUNCE_MS = 900
@@ -8,6 +11,20 @@ const STORAGE_PREFIX = 'syntax.aiWindow.edits.v1:'
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 export type PageWordEdits = Record<string, string>
+
+export interface SavePersonEditParams {
+  opsUrl: string
+  editToken: string
+  baseVersion?: number | null
+  ops: readonly OpCall[]
+  summary?: string
+}
+
+export interface SavePersonEditResult {
+  ok: boolean
+  version?: number
+  error?: string
+}
 
 export function loadWordEdits(courseId: string): PageWordEdits {
   try {
@@ -25,6 +42,41 @@ export function clearWordEdits(courseId: string): void {
     localStorage.removeItem(`${STORAGE_PREFIX}${courseId}`)
   } catch {
     // Ignore storage errors inside restricted sandboxes.
+  }
+}
+
+/**
+ * Persists a person's page edit directly to `POST /api/courses/:id/ops` with a person-only `spe_` token.
+ * The server attributes it to `actor: { kind: 'person', id: userId }` (never to the AI's `runId`),
+ * broadcasts live to Create, and keeps it intact if the AI's run is undone.
+ */
+export async function savePersonEditToServer({
+  opsUrl,
+  editToken,
+  baseVersion,
+  ops,
+  summary,
+}: SavePersonEditParams): Promise<SavePersonEditResult> {
+  try {
+    const res = await fetch(opsUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${editToken}`,
+      },
+      body: JSON.stringify({
+        ops,
+        ...(typeof baseVersion === 'number' ? { baseVersion } : {}),
+        ...(summary ? { summary } : {}),
+      }),
+    })
+    const body = (await res.json().catch(() => ({}))) as { version?: number; error?: string }
+    if (!res.ok) {
+      return { ok: false, error: body.error ?? `Save failed (${res.status}).` }
+    }
+    return { ok: true, version: body.version }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Network error while saving.' }
   }
 }
 
@@ -48,7 +100,7 @@ export function recordWordEdit(
 
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
-    const summary = `The author updated the wording on page ${pageNumber} (${pageId}) to: "${nextText}". Keep this edit when making further changes.`
+    const summary = `The author updated the wording on page ${pageNumber} (${pageId}) to: "${nextText}". Re-read the outline before further edits so this change is kept.`
     void app.updateModelContext({
       content: [{ type: 'text', text: summary }],
     }).catch(() => {})

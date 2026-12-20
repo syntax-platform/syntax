@@ -1,8 +1,8 @@
-// Mock MCP App host for standalone prototype & dev testing.
-// Adapted from excalidraw-mcp/src/dev-mock.ts (MIT): drives the exact same SyntaxCourseAppCore
-// through ontoolinputpartial, ontoolinput, ontoolresult, onhostcontextchanged and requestDisplayMode.
-import type { AiName } from '../contract'
-import type { AiWindowJob, AiWindowPage, DisplayMode, HostContext, McpAppBridge, RevealStage } from './mcpBridge'
+// Mock MCP App host for standalone prototype & dev testing (#/dev/ai-window).
+// Adapted from excalidraw-mcp/src/dev-mock.ts (MIT): emits the exact same `_meta.syntax`
+// `CourseJobSnapshot` shape that `server/src/mcp.ts` sends in production (Row A).
+import type { CourseJobSnapshot, CourseWindowPage } from '@syntax-platform/course/actions'
+import type { CardLocalPhase, DisplayMode, HostContext, McpAppBridge, RevealStage } from './mcpBridge'
 import { PROTOTYPE_COURSE_ID, PROTOTYPE_COURSE_NAME, PROTOTYPE_MAKER_NAME, PROTOTYPE_PAGES } from './prototypeCourse'
 
 export type DemoSpeed = 'slow' | 'normal' | 'fast'
@@ -16,17 +16,37 @@ const SPEED_MS: Record<DemoSpeed, { stage: number; between: number; check: numbe
 
 export interface MockCourseAppControls {
   app: McpAppBridge
-  startLiveBuild: (speed?: DemoSpeed, ai?: AiName) => void
+  startLiveBuild: (speed?: DemoSpeed, aiName?: string) => void
   setSpeed: (speed: DemoSpeed) => void
-  jumpTo: (scenario: DemoScenario, ai?: AiName) => void
+  jumpTo: (scenario: DemoScenario, aiName?: string) => void
   publishNow: () => void
   setHostTheme: (theme: 'light' | 'dark') => void
   dispose: () => void
 }
 
+function toWindowPages(count: number): CourseWindowPage[] {
+  return PROTOTYPE_PAGES.slice(0, count).map((item, idx) => ({
+    lessonId: `lesson-${Math.floor(idx / 2) + 1}`,
+    lessonName: item.lessonName,
+    page: item.page,
+  }))
+}
+
+function makeOutline(pages: readonly CourseWindowPage[]) {
+  const lessonsMap = new Map<string, { id: string; name: string; pages: { id: string; kind: string; task: string }[] }>()
+  for (const p of pages) {
+    let lesson = lessonsMap.get(p.lessonId)
+    if (!lesson) {
+      lesson = { id: p.lessonId, name: p.lessonName, pages: [] }
+      lessonsMap.set(p.lessonId, lesson)
+    }
+    lesson.pages.push({ id: p.page.id, kind: p.page.kind, task: p.page.task ?? '' })
+  }
+  return { lessons: [...lessonsMap.values()] }
+}
+
 export function createMockCourseApp(options?: {
-  onPublishLink?: (job: AiWindowJob) => void
-  onOpenCourse?: (url: string) => void
+  onOpenLink?: (url: string) => void
   onModelContext?: (text: string) => void
 }): MockCourseAppControls {
   let _ontoolinputpartial: McpAppBridge['ontoolinputpartial'] = null
@@ -38,17 +58,42 @@ export function createMockCourseApp(options?: {
   let currentTheme: 'light' | 'dark' =
     typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
   let currentSpeed: DemoSpeed = 'normal'
-  let currentAi: AiName = 'claude'
-  let currentJob: AiWindowJob = {
-    courseId: PROTOTYPE_COURSE_ID,
-    courseName: PROTOTYPE_COURSE_NAME,
-    makerName: PROTOTYPE_MAKER_NAME,
-    ai: currentAi,
-    phase: 'making',
-    pages: [],
-    activePageId: null,
-    plannedPages: PROTOTYPE_PAGES.length,
+  let currentAiName = 'Claude'
+  let version = 1
+  const startedAt = Date.now()
+
+  const makeSnapshot = (overrides: Partial<CourseJobSnapshot> & { pages?: CourseWindowPage[] }): CourseJobSnapshot => {
+    const pages = overrides.pages ?? []
+    const now = Date.now()
+    return {
+      runId: 'demo_run_slope_1',
+      aiName: currentAiName,
+      connected: true,
+      state: 'working',
+      line: null,
+      startedAt,
+      updatedAt: now,
+      endedAt: null,
+      courseId: PROTOTYPE_COURSE_ID,
+      courseName: PROTOTYPE_COURSE_NAME,
+      courseStatus: 'draft',
+      version,
+      publishedVersion: null,
+      maker: { id: 'dev-account', name: PROTOTYPE_MAKER_NAME, official: false },
+      active: null,
+      outline: makeOutline(pages),
+      pages,
+      problems: undefined,
+      urls: {
+        publish: `#/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+        create: `#/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+        open: `#/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      },
+      ...overrides,
+    }
   }
+
+  let currentSnapshot: CourseJobSnapshot = makeSnapshot({ pages: [] })
 
   let runToken = 0
   let timers: ReturnType<typeof setTimeout>[] = []
@@ -67,15 +112,27 @@ export function createMockCourseApp(options?: {
     timers.push(id)
   }
 
-  const emitPartial = (job: AiWindowJob) => {
-    currentJob = job
-    void _ontoolinputpartial?.({ arguments: { show: { window: job } } })
+  const emitPartial = (
+    snapshot: CourseJobSnapshot,
+    revealStages?: Record<string, RevealStage>,
+    localPhase: CardLocalPhase = null,
+  ) => {
+    currentSnapshot = snapshot
+    void _ontoolinputpartial?.({
+      arguments: { syntax: snapshot, revealStages, localPhase },
+    })
   }
 
-  const emitFinal = (job: AiWindowJob) => {
-    currentJob = job
-    void _ontoolinput?.({ arguments: { show: { window: job } } })
-    _ontoolresult?.({ structuredContent: { show: { window: job } } })
+  const emitResult = (
+    snapshot: CourseJobSnapshot,
+    revealStages?: Record<string, RevealStage>,
+    localPhase: CardLocalPhase = null,
+  ) => {
+    currentSnapshot = snapshot
+    _ontoolresult?.({
+      content: [{ type: 'text', text: JSON.stringify({ version: snapshot.version }) }],
+      _meta: { syntax: snapshot, revealStages, localPhase },
+    })
   }
 
   const app: McpAppBridge = {
@@ -140,11 +197,7 @@ export function createMockCourseApp(options?: {
     },
 
     async openLink({ url }) {
-      if (url.includes('#publish')) {
-        options?.onPublishLink?.(currentJob)
-        return
-      }
-      options?.onOpenCourse?.(url)
+      options?.onOpenLink?.(url)
     },
 
     async updateModelContext({ content }) {
@@ -155,38 +208,41 @@ export function createMockCourseApp(options?: {
     sendLog() {},
   }
 
-  const startLiveBuild = (speed: DemoSpeed = currentSpeed, ai: AiName = currentAi) => {
+  const startLiveBuild = (speed: DemoSpeed = currentSpeed, aiName: string = currentAiName) => {
     clearTimers()
     runToken += 1
     currentSpeed = speed
-    currentAi = ai
+    currentAiName = aiName
+    version = 1
 
-    const base = {
-      courseId: PROTOTYPE_COURSE_ID,
-      courseName: PROTOTYPE_COURSE_NAME,
-      makerName: PROTOTYPE_MAKER_NAME,
-      ai,
-      plannedPages: PROTOTYPE_PAGES.length,
-    }
-
-    // Brief planning moment before page 1 arrives.
-    emitPartial({ ...base, phase: 'making', pages: [], activePageId: null })
+    emitPartial(makeSnapshot({ state: 'working', line: 'Planning', pages: [] }))
 
     const stepPage = (pageIndex: number, stage: RevealStage) => {
       const timing = SPEED_MS[currentSpeed]
-      const target = PROTOTYPE_PAGES[pageIndex]!
-      const built: AiWindowPage[] = [
-        ...PROTOTYPE_PAGES.slice(0, pageIndex).map(p => ({ ...p, revealStage: 3 as RevealStage })),
-        { ...target, revealStage: stage },
-      ]
-      emitPartial({
-        ...base,
-        phase: 'making',
-        pages: built,
-        activePageId: target.id,
-      })
+      const pages = toWindowPages(pageIndex + 1)
+      const target = pages[pageIndex]!
+      const stages: Record<string, RevealStage> = {}
+      for (let i = 0; i < pageIndex; i++) stages[pages[i]!.page.id] = 3
+      stages[target.page.id] = stage
+      version += 1
 
-      // Text pages only need stages 1 -> 3; interactive pages stream 1 -> 2 -> 3.
+      emitPartial(
+        makeSnapshot({
+          state: 'working',
+          line: `Page ${pageIndex + 1} of ${PROTOTYPE_PAGES.length}`,
+          pages,
+          active: {
+            courseId: PROTOTYPE_COURSE_ID,
+            courseName: PROTOTYPE_COURSE_NAME,
+            lessonId: target.lessonId,
+            lessonName: target.lessonName,
+            pageId: target.page.id,
+            pageNumber: pageIndex + 1,
+          },
+        }),
+        stages,
+      )
+
       const nextStage: RevealStage | null =
         stage === 1 ? (target.page.kind === 'text' ? 3 : 2) : stage === 2 ? 3 : null
 
@@ -195,18 +251,18 @@ export function createMockCourseApp(options?: {
       } else if (pageIndex + 1 < PROTOTYPE_PAGES.length) {
         schedule(timing.between, () => stepPage(pageIndex + 1, 1))
       } else {
-        // All pages arrived -> quiet checking phase -> ready!
         schedule(timing.between, () => {
-          const allDone = PROTOTYPE_PAGES.map(p => ({ ...p, revealStage: 3 as RevealStage }))
-          emitPartial({ ...base, phase: 'checking', pages: allDone, activePageId: null })
+          const allPages = toWindowPages(PROTOTYPE_PAGES.length)
+          emitPartial(makeSnapshot({ state: 'working', line: 'Checking', pages: allPages }), undefined, 'checking')
           schedule(timing.check, () => {
-            emitFinal({
-              ...base,
-              phase: 'ready',
-              pages: allDone,
-              activePageId: null,
-              url: '#/course/slope-of-a-line#publish',
-            })
+            emitResult(
+              makeSnapshot({
+                state: 'finished',
+                endedAt: Date.now(),
+                line: `${allPages.length} pages ready`,
+                pages: allPages,
+              }),
+            )
           })
         })
       }
@@ -215,87 +271,94 @@ export function createMockCourseApp(options?: {
     schedule(SPEED_MS[currentSpeed].between, () => stepPage(0, 1))
   }
 
-  const jumpTo = (scenario: DemoScenario, ai: AiName = currentAi) => {
+  const jumpTo = (scenario: DemoScenario, aiName: string = currentAiName) => {
     clearTimers()
     runToken += 1
-    currentAi = ai
-    const aiLabel = ai === 'chatgpt' ? 'ChatGPT' : ai === 'gemini' ? 'Gemini' : 'Claude'
-    const base = {
-      courseId: PROTOTYPE_COURSE_ID,
-      courseName: PROTOTYPE_COURSE_NAME,
-      makerName: PROTOTYPE_MAKER_NAME,
-      ai,
-      plannedPages: PROTOTYPE_PAGES.length,
-    }
-    const allDone = PROTOTYPE_PAGES.map(p => ({ ...p, revealStage: 3 as RevealStage }))
+    currentAiName = aiName
+    const allPages = toWindowPages(PROTOTYPE_PAGES.length)
 
     if (scenario === 'live') {
-      startLiveBuild(currentSpeed, ai)
+      startLiveBuild(currentSpeed, aiName)
       return
     }
     if (scenario === 'ready') {
-      emitFinal({
-        ...base,
-        phase: 'ready',
-        pages: allDone,
-        activePageId: null,
-        url: '#/course/slope-of-a-line#publish',
-      })
+      emitResult(
+        makeSnapshot({
+          state: 'finished',
+          endedAt: Date.now(),
+          line: `${allPages.length} pages ready`,
+          pages: allPages,
+        }),
+      )
       return
     }
     if (scenario === 'stopped') {
-      const partial = PROTOTYPE_PAGES.slice(0, 3).map(p => ({ ...p, revealStage: 3 as RevealStage }))
-      emitFinal({
-        ...base,
-        phase: 'stopped',
-        pages: partial,
-        activePageId: null,
-        problem: `${aiLabel} stopped on page 4. Your first 3 pages are saved as a draft.`,
-      })
+      const partial = toWindowPages(3)
+      emitResult(
+        makeSnapshot({
+          state: 'stopped',
+          endedAt: Date.now(),
+          line: `${aiName} stopped on page 4. Your first 3 pages are saved as a draft.`,
+          pages: partial,
+        }),
+      )
       return
     }
     if (scenario === 'problem') {
-      emitFinal({
-        ...base,
-        phase: 'problem',
-        pages: allDone,
-        activePageId: null,
-        problemPageId: PROTOTYPE_PAGES[3]!.id,
-        problem: 'Page 4 has two choices with the same answer. Ask Claude to fix it before publishing.',
-      })
+      emitResult(
+        makeSnapshot({
+          state: 'finished',
+          endedAt: Date.now(),
+          line: 'Needs a fix',
+          pages: allPages,
+          problems: [
+            {
+              pageId: PROTOTYPE_PAGES[3]!.id,
+              message: `Page 4 has two choices with the same answer. Ask ${aiName} to fix it before publishing.`,
+            },
+          ],
+        }),
+      )
       return
     }
     if (scenario === 'disconnected') {
-      const partial = PROTOTYPE_PAGES.slice(0, 4).map(p => ({ ...p, revealStage: 3 as RevealStage }))
-      emitFinal({
-        ...base,
-        phase: 'disconnected',
-        pages: partial,
-        activePageId: null,
-        problem: `${aiLabel} is disconnected. Reconnect in Syntax Create to keep building. Your draft is safe.`,
-      })
+      const partial = toWindowPages(4)
+      emitResult(
+        makeSnapshot({
+          state: 'stopped',
+          connected: false,
+          endedAt: Date.now(),
+          line: `${aiName} is disconnected. Reconnect in Syntax Create to keep building. Your draft is safe.`,
+          pages: partial,
+        }),
+      )
       return
     }
     if (scenario === 'offline') {
-      const partial = PROTOTYPE_PAGES.slice(0, 3).map(p => ({ ...p, revealStage: 3 as RevealStage }))
-      emitFinal({
-        ...base,
-        phase: 'offline',
-        pages: partial,
-        activePageId: null,
-        problem: 'No internet connection. Your draft is saved here and will sync when you are back online.',
-      })
+      const partial = toWindowPages(3)
+      emitResult(
+        makeSnapshot({
+          state: 'stopped',
+          connected: false,
+          endedAt: Date.now(),
+          line: 'No internet connection. Your draft is saved here and will sync when you are back online.',
+          pages: partial,
+        }),
+        undefined,
+        'offline',
+      )
     }
   }
 
   const publishNow = () => {
-    const base = { ...currentJob }
-    emitPartial({ ...base, phase: 'publishing' })
+    const snap = currentSnapshot
+    emitPartial(snap, undefined, 'publishing')
     schedule(380, () => {
-      emitFinal({
-        ...base,
-        phase: 'published',
-        url: '#/course/slope-of-a-line',
+      emitResult({
+        ...snap,
+        courseStatus: 'published',
+        publishedVersion: snap.version ?? 1,
+        line: 'Live in Syntax',
       })
     })
   }

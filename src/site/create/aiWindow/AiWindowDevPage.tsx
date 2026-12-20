@@ -1,7 +1,7 @@
-// Frameless pretend AI chat hosting SyntaxCourseAppCore (adapted from excalidraw-mcp/src/dev.tsx, MIT).
+// Frameless pretend AI chat hosting SyntaxCourseAppCore (#/dev/ai-window).
+// Drives the exact same `_meta.syntax` `CourseJobSnapshot` payload as `server/src/mcp.ts`.
 import { useEffect, useMemo, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
-import type { AiName } from '../contract'
 import { aiChoice } from '../ai'
 import { SyntaxCourseAppCore, clearWordEdits } from './AiWindow'
 import { createMockCourseApp, type DemoScenario, type DemoSpeed } from './devMock'
@@ -22,7 +22,7 @@ const SPEEDS: readonly { id: DemoSpeed; label: string }[] = [
   { id: 'fast', label: '2x' },
 ]
 
-const AIS: readonly { id: AiName; label: string }[] = [
+const AIS: readonly { id: 'claude' | 'chatgpt' | 'gemini'; label: string }[] = [
   { id: 'claude', label: 'Claude' },
   { id: 'chatgpt', label: 'ChatGPT' },
   { id: 'gemini', label: 'Gemini' },
@@ -37,18 +37,26 @@ export interface AiWindowDevPageProps {
 export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChangeTheme }: AiWindowDevPageProps) {
   const [scenario, setScenario] = useState<DemoScenario>(initialScenario)
   const [speed, setSpeed] = useState<DemoSpeed>('normal')
-  const [ai, setAi] = useState<AiName>('claude')
+  const [ai, setAi] = useState<'claude' | 'chatgpt' | 'gemini'>('claude')
   const [theme, setTheme] = useState<'light' | 'dark'>(
     () =>
       initialTheme ??
       (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
   )
 
-  const mock = useMemo(() => createMockCourseApp(), [])
+  const mock = useMemo(
+    () =>
+      createMockCourseApp({
+        onOpenLink: url => {
+          if (url.startsWith('#/')) window.location.hash = url
+        },
+      }),
+    [],
+  )
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      mock.jumpTo(initialScenario, 'claude')
+      mock.jumpTo(initialScenario, aiChoice('claude').label)
     })
     return () => {
       cancelAnimationFrame(frame)
@@ -62,15 +70,17 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
     onChangeTheme?.(theme)
   }, [theme, mock, onChangeTheme])
 
+  const activeAi = aiChoice(ai)
+
   const handleStartOver = () => {
     clearWordEdits(PROTOTYPE_COURSE_ID)
     setScenario('live')
-    mock.startLiveBuild(speed, ai)
+    mock.startLiveBuild(speed, activeAi.label)
   }
 
   const handleScenario = (next: DemoScenario) => {
     setScenario(next)
-    mock.jumpTo(next, ai)
+    mock.jumpTo(next, activeAi.label)
   }
 
   const handleSpeed = (next: DemoSpeed) => {
@@ -78,12 +88,10 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
     mock.setSpeed(next)
   }
 
-  const handleAi = (next: AiName) => {
+  const handleAi = (next: 'claude' | 'chatgpt' | 'gemini') => {
     setAi(next)
-    mock.jumpTo(scenario, next)
+    mock.jumpTo(scenario, aiChoice(next).label)
   }
-
-  const activeAi = aiChoice(ai)
 
   return (
     <div className="sx-aiw-proto-page" data-testid="ai-window-prototype">
@@ -111,7 +119,6 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
           />
         </div>
 
-        {/* Quiet pretend-run controls cleanly below the chat, clearly separate from the card */}
         <aside className="sx-aiw-dock" aria-label="Prototype Controls">
           <button type="button" className="sx-aiw-dock-btn is-on" onClick={handleStartOver} data-testid="proto-start-over">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
