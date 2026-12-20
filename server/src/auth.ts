@@ -4,36 +4,9 @@
 //
 // The Clerk check is ported from canvas/server/clerkToken.ts (written for Syntax in the old fork,
 // 113ec4a5), now on @clerk/backend's verifyToken instead of a hand-made JWKS check.
-import { createHash, randomBytes } from 'node:crypto'
 import { verifyToken } from '@clerk/backend'
 import type { Db } from './db/index.ts'
 import { ACCESS_PREFIX, checkAccessToken } from './oauth.ts'
-
-export const PERSON_EDIT_PREFIX = 'spe_'
-const PERSON_EDIT_TTL_MS = 15 * 60_000
-const personEditTokens = new Map<string, { userId: string; courseId: string; expiresAt: number }>()
-const hashEditToken = (value: string) => createHash('sha256').update(value).digest('hex')
-
-/** Mints a short-lived token scoped to editing one course as the signed-in person (never an AI). */
-export function mintPersonEditToken(userId: string, courseId: string): { token: string; expiresAt: number } {
-  const now = Date.now()
-  for (const [hash, entry] of personEditTokens) if (entry.expiresAt <= now) personEditTokens.delete(hash)
-  const token = PERSON_EDIT_PREFIX + randomBytes(32).toString('base64url')
-  const expiresAt = now + PERSON_EDIT_TTL_MS
-  personEditTokens.set(hashEditToken(token), { userId, courseId, expiresAt })
-  return { token, expiresAt }
-}
-
-function checkPersonEditToken(token: string): AuthResult {
-  const hash = hashEditToken(token)
-  const entry = personEditTokens.get(hash)
-  if (!entry) return { ok: false, reason: 'this edit token is unknown or expired; open the course again' }
-  if (entry.expiresAt <= Date.now()) {
-    personEditTokens.delete(hash)
-    return { ok: false, reason: 'this edit token has expired; open the course again' }
-  }
-  return { ok: true, caller: { userId: entry.userId, via: 'person-edit', courseId: entry.courseId } }
-}
 
 export interface AuthConfig {
   /** CLERK_JWT_KEY: the PEM public key, so tokens are checked without a network call. */
@@ -47,7 +20,6 @@ export interface AuthConfig {
 export type Caller =
   | { userId: string; via: 'clerk'; expiresAt: number }
   | { userId: string; via: 'connection'; connectionId: string; app: string }
-  | { userId: string; via: 'person-edit'; courseId: string }
 export type AuthResult = { ok: true; caller: Caller } | { ok: false; reason: string }
 
 /** How far a token's expiry may disagree with this computer's clock. The live room uses the same allowance. */
@@ -96,10 +68,9 @@ async function verifyWithKey(token: unknown, config: AuthConfig): Promise<AuthRe
   }
 }
 
-/** A bearer value: a Clerk session token, an AI connection access token, or a person edit token. */
+/** A bearer value: a Clerk session token or an AI connection access token. */
 export async function authenticate(db: Db, config: AuthConfig, bearer: string | undefined): Promise<AuthResult> {
   if (!bearer) return { ok: false, reason: 'send Authorization: Bearer with a Clerk session token or a connection access token' }
   if (bearer.startsWith(ACCESS_PREFIX)) return checkAccessToken(db, bearer)
-  if (bearer.startsWith(PERSON_EDIT_PREFIX)) return checkPersonEditToken(bearer)
   return verifyClerkToken(bearer, config)
 }

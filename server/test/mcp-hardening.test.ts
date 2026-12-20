@@ -84,7 +84,7 @@ it('1. hides a session id from another account (404) and refuses another connect
   await fetch(`${t.base}/mcp`, { method: 'DELETE', headers: MCP_HEADERS(annAi1.tokens.access_token, { 'mcp-session-id': sessionId }) })
 })
 
-it('2. closes an abandoned session by itself and marks its active run stopped', async () => {
+it('2. closes an abandoned session by itself, leaving its settled run finished', async () => {
   const shortIdle = await setupHttp(undefined, { idleMs: 120 })
   try {
     const ann = 'user_hostile_idle'
@@ -98,16 +98,16 @@ it('2. closes an abandoned session by itself and marks its active run stopped', 
     const sessionId = mcp.transport.sessionId!
     assert.ok(sessionId)
 
-    // Verify run is working right now.
+    // The run settled when its call did.
     const before = await shortIdle.call('GET', `/api/courses/${courseId}/runs`, ann)
-    assert.equal(before.body.runs[0].status, 'working')
+    assert.equal(before.body.runs[0].status, 'finished')
 
     // Wait past idleMs without closing the client.
     await new Promise(r => setTimeout(r, 260))
 
-    // Run is now stopped, and the old session id returns 404.
+    // The run is still finished, and the old session id returns 404.
     const afterRuns = await shortIdle.call('GET', `/api/courses/${courseId}/runs`, ann)
-    assert.equal(afterRuns.body.runs[0].status, 'stopped')
+    assert.equal(afterRuns.body.runs[0].status, 'finished')
     assert.equal(typeof afterRuns.body.runs[0].endedAt, 'number')
 
     const retry = await fetch(`${shortIdle.base}/mcp`, {
@@ -224,7 +224,7 @@ it('6. handles two AIs editing one course simultaneously over /mcp', async () =>
   }
 })
 
-it('7. tells the client to re-initialize (404) and stops the interrupted run after a server restart', async () => {
+it('7. tells the client to re-initialize (404) after a server restart, with nothing left working', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'syntax-mcp-restart-'))
   try {
     const ann = 'user_hostile_restart'
@@ -240,7 +240,7 @@ it('7. tells the client to re-initialize (404) and stops the interrupted run aft
     // Restart server on the same PGlite directory and recover interrupted runs.
     const second = await setupHttp(dir)
     try {
-      assert.equal(await recoverRuns(second.db), 1)
+      assert.equal(await recoverRuns(second.db), 0)
       const oldCall = await fetch(`${second.base}/mcp`, {
         method: 'POST',
         headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': oldSessionId }),
@@ -251,9 +251,9 @@ it('7. tells the client to re-initialize (404) and stops the interrupted run aft
       assert.equal(oldBody.code, 'not_found')
       assert.match(oldBody.error, /start a new session/i)
 
-      // Interrupted run is stopped; client can start a fresh session and read its course.
+      // The run had settled; the client can start a fresh session and read its course.
       const runs = await second.call('GET', `/api/courses/${courseId}/runs`, ann)
-      assert.equal(runs.body.runs[0].status, 'stopped')
+      assert.equal(runs.body.runs[0].status, 'finished')
 
       const mcp2 = await connectMcp(second.base, ai.tokens.access_token)
       try {

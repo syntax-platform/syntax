@@ -51,6 +51,17 @@ const WORK: Record<ActionName, Work> = {
   create_course: async (db, actor, { course, requestId }) => settle(await courses.createCourse(db, actor, course, requestId)),
   edit_course: async (db, actor, { courseId, ops, baseVersion, summary, requestId }) =>
     settle(await courses.applyCourseOps(db, courseId, actor, ops, baseVersion, summary, requestId)),
+  person_edit: async (db, actor, { courseId, ops, baseVersion, summary, requestId }) => {
+    // Only what the card can change: a page's words (never its kind) and a lesson's or the course's name.
+    if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person can save an edit from the card.' }
+    const words = (call: any) =>
+      (call?.op === 'page.set' && call.args?.kind === undefined) || call?.op === 'lesson.rename' || call?.op === 'course.rename'
+    if (!Array.isArray(ops) || !ops.every(words)) {
+      log('warn', 'door.person_edit_refused', { courseId })
+      return { ok: false, status: 422, error: 'The card saves only page.set (without kind), lesson.rename and course.rename.' }
+    }
+    return settle(await courses.applyCourseOps(db, courseId, actor, ops, baseVersion, summary, requestId))
+  },
   undo: async (db, actor, { courseId, version, requestId }) => settle(await courses.undoChange(db, courseId, actor, version, requestId)),
   redo: async (db, actor, { courseId, requestId }) => settle(await courses.redoChange(db, courseId, actor, requestId)),
   undo_run: async (db, actor, { runId }) => settle(await courses.undoRun(db, actor, runId)),

@@ -37,7 +37,8 @@ it('names each action once, in snake_case, with every word of its path in its in
 })
 
 it('shows an AI every tool in about 6 KB, with each edit by its arguments and a page by its fields', () => {
-  const tools = Object.entries(ACTIONS).map(([name, action]) => ({ name, description: action.does, inputSchema: inputJsonSchema(name as ActionName) }))
+  // An app-only tool is never shown to a model.
+  const tools = Object.entries(ACTIONS).filter(([, action]) => !('appOnly' in action)).map(([name, action]) => ({ name, description: action.does, inputSchema: inputJsonSchema(name as ActionName) }))
   const size = JSON.stringify(tools).length
   assert.ok(size < 6600, `the tool list is ${size} characters`)
   const edit = inputJsonSchema('edit_course') as any
