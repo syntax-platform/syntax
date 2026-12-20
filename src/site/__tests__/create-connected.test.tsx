@@ -6,6 +6,7 @@ import { CreateSpace, CreateSpaceBody } from '../create/space/CreateSpace'
 import { PageWordsEditor } from '../create/PageWordsEditor'
 import { resetDevCreateMemory, setDevCreatePreset } from '../core/dev/devCreatePresets'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
+import { clearReturnRoute, keepArrivalRoute, readReturnRoute } from '../welcome/returnPath'
 import { openDevHome } from './devHome'
 import { signInTestPerson } from './testCourses'
 
@@ -90,21 +91,24 @@ describe('Create once connected', () => {
     fireEvent.click(within(publishDialog).getByRole('button', { name: 'Done' }))
     expect(screen.getByTestId('space-course-state').textContent).toContain('Published')
 
-    // Unpublish returns it to Only You.
-    fireEvent.click(screen.getByTestId('space-course-unpublish'))
+    // Unpublish returns it to Only You (via the More options menu).
+    fireEvent.click(screen.getByTestId('space-course-more'))
+    fireEvent.click(await screen.findByTestId('space-course-unpublish'))
     const unpubDialog = await screen.findByTestId('space-unpublish-dialog')
     fireEvent.click(within(unpubDialog).getByRole('button', { name: 'Unpublish' }))
     await vi.waitFor(() => expect(screen.getByTestId('space-course-state').textContent).toContain('Only You'), { timeout: 10_000 })
 
-    // Rename updates the title.
-    fireEvent.click(screen.getByTestId('space-course-rename'))
+    // Rename updates the title (via the More options menu).
+    fireEvent.click(screen.getByTestId('space-course-more'))
+    fireEvent.click(await screen.findByTestId('space-course-rename'))
     const input = await screen.findByTestId('space-rename-input')
     fireEvent.change(input, { target: { value: 'Renamed Course Title' } })
     fireEvent.click(screen.getByTestId('space-rename-save'))
     await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Renamed Course Title'), { timeout: 10_000 })
 
-    // Remove shows Undo and Undo puts it back.
-    fireEvent.click(screen.getByTestId('space-course-remove'))
+    // Remove shows Undo and Undo puts it back (via the More options menu).
+    fireEvent.click(screen.getByTestId('space-course-more'))
+    fireEvent.click(await screen.findByTestId('space-course-remove'))
     const removeDialog = await screen.findByTestId('space-remove-dialog')
     fireEvent.click(within(removeDialog).getByRole('button', { name: 'Remove' }))
     const undoBar = await screen.findByTestId('create-remove-undo')
@@ -161,5 +165,17 @@ describe('Create once connected', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ items: [{ id: 'a', label: 'Zero slope' }] }))
     fireEvent.click(screen.getByTestId('page-words-save'))
     expect(onSave).toHaveBeenCalledOnce()
+  })
+
+  it('preserves #/create?publish=<id> and #/create?course=<id> across signed-out arrival', () => {
+    clearReturnRoute()
+    const kept = keepArrivalRoute('#/create?publish=course-42')
+    expect(kept).toEqual({ route: '/create?publish=course-42', saved: true })
+    expect(readReturnRoute()).toBe('/create?publish=course-42')
+
+    const keptCourse = keepArrivalRoute('#/create?course=course-99')
+    expect(keptCourse).toEqual({ route: '/create?course=course-99', saved: true })
+    expect(readReturnRoute()).toBe('/create?course=course-99')
+    clearReturnRoute()
   })
 })

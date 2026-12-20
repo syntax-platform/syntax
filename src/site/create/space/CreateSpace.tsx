@@ -1,7 +1,7 @@
 // Syntax Create once an AI is connected (plan/blueprints/create-connected.md).
 // On a desk it is a full layer over Syntax with the same back button as Settings; on a phone it is the
 // shared swipe-down Sheet. Three tabs: Your Courses, Your AI (centred), and Connect.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { useLocation } from 'wouter'
 import {
@@ -12,6 +12,7 @@ import {
   Globe,
   Link2,
   Lock,
+  MoreHorizontal,
   Pencil,
   Play,
   Plus,
@@ -30,11 +31,12 @@ import { CourseCover } from '../../components/CourseCover'
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
 import { notify } from '../../notice/notify'
-import { Button, TextInput } from '../../ui/action'
+import { Button, IconButton, TextInput } from '../../ui/action'
 import { ConfirmDialog, Dialog } from '../../ui/dialog'
 import { Island, IslandHeader } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { LoadingBlock } from '../../ui/loading'
+import { MenuItem, MenuPanel, MenuSeparator } from '../../ui/menu'
 import { Row, RowList } from '../../ui/page'
 import { Sheet } from '../../ui/sheet'
 import { StateBlock } from '../../ui/state'
@@ -244,12 +246,19 @@ export function CreateSpaceBody({
     [courses, selectedId],
   )
   const selectedCourse = selectedFromList ?? (directCourse && directCourse.id === selectedId ? directCourse : null)
+  const selectedCourseRef = useRef<MadeCourse | null>(null)
+  selectedCourseRef.current = selectedCourse
+  const loadedDocKeyRef = useRef<string | null>(null)
 
-  // Deep link to a course not yet in the local list: fetch it directly from the server.
+  // Deep link to a course not yet in the local list: wait for the initial list, then fetch directly.
   useEffect(() => {
     if (!selectedId || selectedFromList) {
       setDirectLoading(false)
       setDirectError(null)
+      return
+    }
+    if (coursesLoading) {
+      setDirectLoading(true)
       return
     }
     let cancelled = false
@@ -260,7 +269,10 @@ export function CreateSpaceBody({
       setDirectLoading(false)
       if (reply.ok) {
         setDirectCourse(reply.value)
-        if (reply.value.doc) setSelectedDoc(reply.value.doc)
+        if (reply.value.doc) {
+          loadedDocKeyRef.current = `${reply.value.id}:${reply.value.version ?? ''}`
+          setSelectedDoc(reply.value.doc)
+        }
       } else {
         setDirectCourse(null)
         setDirectError(reply.say)
@@ -269,27 +281,45 @@ export function CreateSpaceBody({
     return () => {
       cancelled = true
     }
-  }, [selectedId, selectedFromList])
+  }, [selectedId, selectedFromList, coursesLoading])
+
+  const selectedCourseId = selectedCourse?.id ?? null
+  const selectedCourseVersion = selectedCourse?.version
 
   useEffect(() => {
-    if (!selectedCourse) {
+    const course = selectedCourseRef.current
+    if (!selectedCourseId || !course) {
+      loadedDocKeyRef.current = null
       setSelectedDoc(null)
       return
     }
+    const key = `${selectedCourseId}:${selectedCourseVersion ?? ''}`
+    if (course.doc) {
+      loadedDocKeyRef.current = key
+      setSelectedDoc(course.doc)
+      return
+    }
+    if (loadedDocKeyRef.current === key) return
     let cancelled = false
-    void readMadeCourseDoc(selectedCourse).then(reply => {
-      if (!cancelled && reply.ok) setSelectedDoc(reply.value)
+    void readMadeCourseDoc(course).then(reply => {
+      if (cancelled) return
+      if (reply.ok) {
+        loadedDocKeyRef.current = key
+        setSelectedDoc(reply.value)
+      }
     })
     return () => {
       cancelled = true
     }
-  }, [selectedCourse, selectedCourse?.version])
+  }, [selectedCourseId, selectedCourseVersion])
 
   const connectedList = aiState.connections.status === 'ready' ? aiState.connections.list : []
   const workingJob = aiState.activity.jobs.find(job => job.state === 'working') ?? null
   const stoppedJob = !workingJob ? aiState.activity.jobs.find(job => job.state === 'stopped') ?? null : null
   const primaryAi = connectedList[0] ?? null
-  const isOffline = aiState.connections.status === 'problem' && aiState.connections.why === 'offline'
+  const isOffline =
+    (aiState.connections.status === 'problem' && aiState.connections.why === 'offline') ||
+    (!devOverride && !aiState.activity.live)
   const isSignedOut = aiState.connections.status === 'problem' && aiState.connections.why === 'signed-out'
   const isConnecting = Boolean(devOverride?.connecting) || aiState.connections.status === 'loading'
   const isDisconnected = Boolean(devOverride?.disconnected) || (aiState.connections.status === 'ready' && connectedList.length === 0)
@@ -392,12 +422,12 @@ export function CreateSpaceBody({
             <span className="sx-space-bar-sep" aria-hidden="true" />
             <span className="sx-space-brand">Syntax Create</span>
           </div>
-          <div className="sx-space-bar-mid">{tabsControl}</div>
+          <div className="sx-space-bar-mid">{!selectedCourse && tabsControl}</div>
           <div className="sx-space-bar-right" aria-hidden="true" />
         </header>
       )}
 
-      {(phone || embedded) && (
+      {(phone || embedded) && !selectedCourse && (
         <div className={phone ? 'sx-space-phone-tabs' : 'sx-space-embedded-tabs'}>
           {tabsControl}
         </div>
@@ -889,6 +919,9 @@ function CourseDetailView({
   const [renameValue, setRenameValue] = useState(course.name)
   const [renaming, setRenaming] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const moreMenuId = useId()
 
   useEffect(() => {
     if (startPublishOpen) {
@@ -947,129 +980,193 @@ function CourseDetailView({
 
   return (
     <div className="sx-space-course-detail" data-testid="space-course-detail">
-      <Button variant="quiet" className="sx-space-back sx-space-back-btn" onClick={onBack} data-testid="space-course-back">
-        <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-        Your Courses
-      </Button>
-
-      <div className="sx-space-course-top">
-        <div className="sx-space-art-big">
-          <CourseCover
-            course={{
-              id: course.id,
-              name: course.name,
-              completedLessons: 0,
-              totalLessons: Math.max(course.lessons, 1),
-              hasOpenedLesson: false,
-              hue: cover.hue,
-              art: cover.art,
-            }}
-            showBadgeSlot={false}
-            showProgressLine={false}
-          />
-        </div>
-
-        <div className="sx-space-course-words">
-          <span className="sx-space-who sx-space-who-pill" data-published={course.listed || undefined} data-testid="space-course-state">
-            {course.listed ? <Globe size={14} strokeWidth={2} aria-hidden="true" /> : <Lock size={14} strokeWidth={2} aria-hidden="true" />}
-            {course.listed ? 'Published' : 'Only You'}
-          </span>
-          <h1 className="sx-space-title">{course.name}</h1>
-          <p className="sx-space-lead">
-            {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}
-            {pageTotal > 0 ? ` · ${pageTotal} ${pageTotal === 1 ? 'page' : 'pages'}` : ''}
-            {course.aiName ? ` · With ${course.aiName}` : ''}
-            {` · ${formatChanged(course.updatedAt)}`}
-          </p>
-
-          <div className="sx-space-actions">
-            <Key size="small" width="words" onClick={onOpen} data-testid="space-course-open">
-              <Play size={15} strokeWidth={2.2} aria-hidden="true" />
-              Open
-            </Key>
-            {doc && (
-              <Key tone="quiet" size="small" width="words" onClick={() => onEditWords('')} data-testid="space-course-edit">
-                <Pencil size={15} strokeWidth={2} aria-hidden="true" />
-                Edit Words
-              </Key>
-            )}
-            {course.listed ? (
-              <Key tone="quiet" size="small" width="words" onClick={() => setUnpublishOpen(true)} data-testid="space-course-unpublish">
-                <Lock size={15} strokeWidth={2} aria-hidden="true" />
-                Unpublish
-              </Key>
-            ) : (
-              <Key
-                tone="quiet"
-                size="small"
-                width="words"
-                onClick={() => {
-                  setPublishResult(null)
-                  setPublishOpen(true)
-                }}
-                data-testid="space-course-publish"
-              >
-                <Globe size={15} strokeWidth={2} aria-hidden="true" />
-                Publish
-              </Key>
-            )}
-            <Key
-              tone="quiet"
-              size="small"
-              width="words"
-              onClick={() => {
-                setRenameValue(course.name)
-                setRenameOpen(true)
-              }}
-              data-testid="space-course-rename"
-            >
-              Rename
-            </Key>
-            <Key tone="danger" size="small" width="words" onClick={() => setRemoveOpen(true)} data-testid="space-course-remove">
-              <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-              Remove
-            </Key>
-          </div>
-        </div>
+      <div className="sx-space-detail-nav">
+        <Button variant="quiet" className="sx-space-back-btn" onClick={onBack} data-testid="space-course-back">
+          <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
+          Your Courses
+        </Button>
       </div>
 
-      <h2 className="sx-space-label">Pages</h2>
-      {!doc ? (
-        <LoadingBlock height={120} label="Loading course pages" />
-      ) : doc.lessons.length === 0 ? (
-        <p className="sx-space-lead">No lessons yet.</p>
-      ) : (
-        <div className="sx-space-lessons-wrap">
-          {doc.lessons.map((lesson, lessonIndex) => (
-            <section key={lesson.id} className="sx-space-lesson-group">
-              <header className="sx-space-lesson-head">
-                <span className="sx-space-lessonnum">{lessonIndex + 1}</span>
-                <h3 className="sx-space-lesson-title">{lesson.name}</h3>
-                <span className="sx-space-card-meta">
-                  {lesson.pages.length} {lesson.pages.length === 1 ? 'page' : 'pages'}
-                </span>
-              </header>
-              <ol className="sx-space-pages-grid">
-                {lesson.pages.map((page, pageIndex) => (
-                  <li key={page.id}>
-                    <button
-                      type="button"
-                      className="sx-space-page-preview"
-                      onClick={() => onEditWords(`${lesson.id}/${page.id}`)}
+      <Island as="section" className="sx-space-course-hero">
+        <div className="sx-space-course-top">
+          <div className="sx-space-art-big">
+            <CourseCover
+              course={{
+                id: course.id,
+                name: course.name,
+                completedLessons: 0,
+                totalLessons: Math.max(course.lessons, 1),
+                hasOpenedLesson: false,
+                hue: cover.hue,
+                art: cover.art,
+              }}
+              showBadgeSlot={false}
+              showProgressLine={false}
+            />
+          </div>
+
+          <div className="sx-space-course-words">
+            <div className="sx-space-course-eyebrow">
+              <span className="sx-space-who sx-space-who-pill" data-published={course.listed || undefined} data-testid="space-course-state">
+                {course.listed ? <Globe size={14} strokeWidth={2} aria-hidden="true" /> : <Lock size={14} strokeWidth={2} aria-hidden="true" />}
+                {course.listed ? 'Published' : 'Only You'}
+              </span>
+              <div className="sx-space-more-wrap">
+                <IconButton
+                  ref={moreRef}
+                  aria-label="More options"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  aria-controls={moreOpen ? moreMenuId : undefined}
+                  data-testid="space-course-more"
+                  onClick={() => setMoreOpen(open => !open)}
+                >
+                  <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
+                </IconButton>
+                <MenuPanel
+                  open={moreOpen}
+                  onClose={restoreFocus => {
+                    setMoreOpen(false)
+                    if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
+                  }}
+                  id={moreMenuId}
+                  ariaLabel={`More options for ${course.name}`}
+                  align="end"
+                  anchorRef={moreRef}
+                  testId="space-course-more-menu"
+                >
+                  <MenuItem
+                    icon={<Pencil size={16} strokeWidth={2} />}
+                    onSelect={() => {
+                      setMoreOpen(false)
+                      setRenameValue(course.name)
+                      setRenameOpen(true)
+                    }}
+                    testId="space-course-rename"
+                  >
+                    Rename Course
+                  </MenuItem>
+                  {course.listed && (
+                    <MenuItem
+                      icon={<Lock size={16} strokeWidth={2} />}
+                      onSelect={() => {
+                        setMoreOpen(false)
+                        setUnpublishOpen(true)
+                      }}
+                      testId="space-course-unpublish"
                     >
-                      <span className="sx-space-page-preview-top">
-                        <span className="sx-space-page-num">{pageIndex + 1}</span>
-                        <span className="sx-space-page-kind">{kindName(page.kind)}</span>
-                      </span>
-                      <PageMiniPreview page={page} />
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
+                      Unpublish
+                    </MenuItem>
+                  )}
+                  <MenuSeparator />
+                  <MenuItem
+                    icon={<Trash2 size={16} strokeWidth={2} />}
+                    danger
+                    onSelect={() => {
+                      setMoreOpen(false)
+                      setRemoveOpen(true)
+                    }}
+                    testId="space-course-remove"
+                  >
+                    Remove Course
+                  </MenuItem>
+                </MenuPanel>
+              </div>
+            </div>
+
+            <h1 className="sx-space-title">{course.name}</h1>
+            {course.description && <p className="sx-space-course-desc">{course.description}</p>}
+            <p className="sx-space-lead">
+              {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}
+              {pageTotal > 0 ? ` · ${pageTotal} ${pageTotal === 1 ? 'page' : 'pages'}` : ''}
+              {course.aiName ? ` · With ${course.aiName}` : ''}
+              {` · ${formatChanged(course.updatedAt)}`}
+            </p>
+
+            <div className="sx-space-actions">
+              <Key size="small" width="words" onClick={onOpen} data-testid="space-course-open">
+                <Play size={15} strokeWidth={2.2} aria-hidden="true" />
+                Open
+              </Key>
+              {!course.listed ? (
+                <Key
+                  tone="quiet"
+                  size="small"
+                  width="words"
+                  onClick={() => {
+                    setPublishResult(null)
+                    setPublishOpen(true)
+                  }}
+                  data-testid="space-course-publish"
+                >
+                  <Globe size={15} strokeWidth={2} aria-hidden="true" />
+                  Publish
+                </Key>
+              ) : (
+                <Key
+                  tone="quiet"
+                  size="small"
+                  width="words"
+                  onClick={() => onViewProfile('/profile')}
+                  data-testid="space-course-view-profile"
+                >
+                  <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
+                  View on Profile
+                </Key>
+              )}
+              {doc && (
+                <Button variant="outline" onClick={() => onEditWords('')} data-testid="space-course-edit">
+                  <Pencil size={15} strokeWidth={2} aria-hidden="true" />
+                  Edit Words
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
-      )}
+      </Island>
+
+      <Island as="section" className="sx-space-lessons-island">
+        <IslandHeader
+          title="Lessons and Pages"
+          subtitle={doc && doc.lessons.length > 0 ? 'Select any page to edit its words directly.' : undefined}
+        />
+        {!doc ? (
+          <LoadingBlock height={120} label="Loading course pages" />
+        ) : doc.lessons.length === 0 ? (
+          <p className="sx-space-lead">No lessons yet.</p>
+        ) : (
+          <div className="sx-space-lessons-wrap">
+            {doc.lessons.map((lesson, lessonIndex) => (
+              <section key={lesson.id} className="sx-space-lesson-group">
+                <header className="sx-space-lesson-head">
+                  <span className="sx-space-lessonnum">{lessonIndex + 1}</span>
+                  <h3 className="sx-space-lesson-title">{lesson.name}</h3>
+                  <span className="sx-space-card-meta">
+                    {lesson.pages.length} {lesson.pages.length === 1 ? 'page' : 'pages'}
+                  </span>
+                </header>
+                <ol className="sx-space-pages-grid">
+                  {lesson.pages.map((page, pageIndex) => (
+                    <li key={page.id}>
+                      <button
+                        type="button"
+                        className="sx-space-page-preview"
+                        onClick={() => onEditWords(`${lesson.id}/${page.id}`)}
+                      >
+                        <span className="sx-space-page-preview-top">
+                          <span className="sx-space-page-num">Page {pageIndex + 1}</span>
+                          <span className="sx-space-page-kind">{kindName(page.kind)}</span>
+                        </span>
+                        <PageMiniPreview page={page} />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </div>
+        )}
+      </Island>
 
       <Dialog
         open={publishOpen}
