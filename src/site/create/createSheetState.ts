@@ -15,6 +15,8 @@ export type CreatePage = 'make' | 'connect'
 export type CreateStart = CreatePage | 'ai'
 
 let current: CreateSheetRequest | null = null
+/** A pop-up to open once the page has moved, for a door that leaves its own page first (an old Create link). */
+let pending: (CreateSheetRequest & { to: string }) | null = null
 const listeners = new Set<() => void>()
 
 function emit() {
@@ -25,6 +27,20 @@ export function openCreate(from: string, start: CreateStart = 'make'): void {
   current = { from, start }
   logInfo('create', 'create.opened', 'Opened Create.', { from, start })
   emit()
+}
+
+/** Opens Create once the page has moved to `to`: moving otherwise closes it (CreateSheetHost). Call before navigating. */
+export function openCreateAfterMove(from: string, start: CreateStart, to: string): void {
+  pending = { from, start, to }
+}
+
+/** After a move: opens the pop-up a door asked for on this page, and says whether there was one. */
+export function takePendingCreate(location: string): boolean {
+  if (!pending || pending.to !== location) return false
+  const { from, start } = pending
+  pending = null
+  openCreate(from, start)
+  return true
 }
 
 export function closeCreate(): void {

@@ -199,7 +199,7 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
     course: true,
     'course-no-answer': true,
     missing: true,
-  } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
+  } satisfies Record<Exclude<ReturnType<typeof parseCreateLocation>['kind'], 'new'> | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
   'create-popup': Object.fromEntries(CREATE_POPUP_STATES.map(state => [state, true])) as Record<CreatePopupState, true>,
   community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
