@@ -658,6 +658,33 @@ export async function readRelease(db: Db, id: string, number?: number) {
   return release && { ...release, maker: release.maker && makerOf(release.maker) }
 }
 
+/** Checks a saved course for publishing without writing anything, so an AI can open the human-only Publish window. */
+export async function preparePublish(db: Db, courseId: string, userId: string, site = ''): Promise<Done<{
+  ready: boolean
+  courseId: string
+  version: number
+  maker: Maker | null
+  problems: Problem[]
+  publishUrl: string
+}>> {
+  const row = await readCourse(db, courseId)
+  if (!row || row.removedAt !== null) return fail(404, 'This course is unavailable. Check your courses in Removed.')
+  const maker = await makerForOwner(db, userId)
+  const checked = checkCourse(row.document, kinds)
+  const problems: Problem[] = checked.ok ? [...publicCheck(checked.course, site)] : [...checked.problems]
+  if (maker) problems.push(...publicCheck({ displayName: maker.name }, site))
+  else problems.push({ code: 'missing-maker', at: 'maker', message: 'Choose a maker name before publishing.', fix: 'The person will choose a maker name in the Publish window.' })
+  return {
+    ok: true,
+    ready: Boolean(maker && problems.length === 0),
+    courseId,
+    version: row.version,
+    maker,
+    problems,
+    publishUrl: `${site}/#/create?publish=${encodeURIComponent(courseId)}`,
+  }
+}
+
 type Publication = { number: number; publishedVersion: number }
 
 /** The queue keeps edits ordered. Row locks also serialize submissions from other servers. */
