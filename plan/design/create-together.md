@@ -16,6 +16,28 @@ The server, the chat card and Create were built side by side and first met on 20
 | 8 | Server and Create | A chat rarely closes its session, so a job can say Working long after the AI stopped. Create and the card must both show Stopped from the same fact. | Server |
 | 9 | Server and card | Two blueprints for one thing: `blueprints/mcp.md` and `blueprints/mcp-server.md`. | Card |
 
+## The chats it must live in
+
+Read on 2026-12-20 from public pages, in the planning folder's `research/create-mcp/` (1 to 4, checked in 5). These decide the design; where they say "reported", build so that it works either way.
+
+1. **Claude is first.** It shows cards on the web, the desktop app and phones, for a connector added by address. ChatGPT shows them too, but adding a server by address is documented only for Business and Enterprise. The Gemini app shows none for a server of ours. So the card is designed and tested in Claude's sizes first.
+2. **There is no whole window.** In Claude, full screen is a side panel beside the chat, about half of it and as narrow as about 320 pixels, on the web and the desktop app, and nothing of the kind on a phone. The card has three real sizes: inline in a chat column (about 680 wide on a desk, the full width of a phone with its height capped), the side panel (320 to 720 wide, tall), and Syntax Create itself. The pretend chat at `#/dev/ai-window` shows exactly those, so nothing is judged in a size no one will see.
+3. **On a phone a drag on an inline card scrolls the chat.** Inline, nothing pans or zooms; the card shows a page and lets you play it. Panning and zooming belong to the side panel and to Create.
+4. **The model may read what the card is sent.** Claude reads `structuredContent` only when `content` has no text; ChatGPT reads it word for word; `_meta` reaches only the card. A tool's text says in a line or two what changed, and the pages go where the model does not pay for them. A result stays far below Claude's limit of about 150,000 characters, for a course of forty pages too.
+5. **Telling the AI is not reliable.** `updateModelContext` is reported not to reach the model in Claude's desktop app, and the stream of half-written input is optional. A person's edit is safe because the server keeps it and refuses an AI's edit made on an old version, never because the AI was told. Nothing depends on partial input.
+6. **Leaving the chat asks first.** Claude asks before `openLink` opens a page, and asks before `sendMessage` sends anything. Publish says plainly that it opens Syntax.
+7. **Connecting.** Claude takes one link that opens its form filled in with Syntax's address: Connect for Claude is that button. ChatGPT and Gemini get honest, short steps for the people who can use them, and say so for the people who cannot.
+8. **Syntax writes no prompts** (N74). Buttons in the card that send ready-made words to the AI, such as "Make simpler", are prompts written by Syntax. A person may type their own words to their AI; Syntax does not offer words for them.
+
+## Before more is added
+
+The owner, 2026-12-20: much planning and foundation work must be done before more is built. Rows D to F wait until these are true:
+
+- The three sizes in point 2 are what the pretend chat shows, and the card is right in each of them, light and dark.
+- The card and Create are made of small parts, each with one job, none of them hundreds of lines: `AiWindow.tsx` (about 1,760 lines) and `CreateSpace.tsx` (about 1,500) are split, and `plan/blueprints/mcp.md` and `create-connected.md` say what each part is.
+- Each row already marked Passed is proved again against points 4 and 5: what the model reads after each tool, the size of a forty page course's result, and a person's edit surviving with no `updateModelContext` at all.
+- No new feature goes in that this page does not name. A good idea goes under Agreed as a proposal first.
+
 ## Agreed
 
 - **Row A (mismatches 1, 3, 7):** `JobState` (`working | finished | stopped`), `CourseStatus` (`draft | published`), `JobPlace`, `CourseWindowPage`, `CourseJobSnapshot`, `MCP_APP_RESOURCE_URI` (`ui://syntax/course-window-1.html`), and `MCP_APP_MIME_TYPE` live in `packages/course/src/actions.ts`, imported by server, card and Create. `aiName` is the free-form OAuth connection name. Server sends `CourseJobSnapshot` in `_meta.syntax` (UI-only, never bloating model text; full pages for <=12-page courses, touched pages + full outline for larger courses). Agreed by SERVER, CARD and CREATE.
