@@ -2,14 +2,33 @@
 // One tool per action in packages/course/src/actions.ts, each running through server/src/door.ts.
 // One MCP session equals one run. Publishing, unpublishing, removing and restoring stay person-only.
 import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import { ACTIONS, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
+import {
+  CallToolRequestSchema,
+  ListResourcesRequestSchema,
+  ListToolsRequestSchema,
+  ReadResourceRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js'
+import type { CourseDoc, OpCall } from '@syntax-platform/course'
+import {
+  ACTIONS,
+  MCP_APP_MIME_TYPE,
+  MCP_APP_RESOURCE_URI,
+  inputJsonSchema,
+  type ActionName,
+  type CourseJobOutline,
+  type CourseJobSnapshot,
+  type CourseWindowPage,
+  type JobPlace,
+} from '@syntax-platform/course/actions'
 import { authenticate, type AuthConfig, type Caller } from './auth.ts'
-import { events, readRun, setRun, type Actor, type Fail } from './courses.ts'
+import { events, makerForOwner, outlineOf, readCourse, readRun, setRun, type Actor, type Fail } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { runAction } from './door.ts'
 import { log } from './log.ts'
@@ -17,11 +36,18 @@ import type { OAuthUrls } from './oauth.ts'
 
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
 const WRITE_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'undo', 'redo'])
+const UI_ACTIONS = new Set<ActionName>([
+  'create_course', 'edit_course', 'check_course', 'read_course', 'read_lesson', 'undo', 'redo', 'undo_run',
+])
+/** Small courses ship every page in `_meta.syntax`; larger courses send touched pages + full outline. */
+const FULL_PAGES_LIMIT = 12
+const DEFAULT_APP_HTML_PATH = fileURLToPath(new URL('../../dist/mcp-app/course-window-1.html', import.meta.url))
 
 const TOOLS = ACTION_NAMES.map(name => ({
   name,
   description: ACTIONS[name].does,
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
+  ...(UI_ACTIONS.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI } } } : {}),
 }))
 
 export interface McpOptions {
@@ -29,6 +55,8 @@ export interface McpOptions {
   idleMs?: number
   /** Maximum concurrent open MCP sessions per account. Default 16. */
   maxSessionsPerUser?: number
+  /** Built single-file HTML bundle for ui://syntax/course-window-1.html. */
+  appHtmlPath?: string
 }
 
 const DEFAULT_IDLE_MS = 15 * 60_000
@@ -43,6 +71,7 @@ interface Session {
   actor: Actor
   caller: Caller
   touchedRun: boolean
+  startedAt: number
   idleTimer: NodeJS.Timeout | null
   server: Server
   transport: WebStandardStreamableHTTPServerTransport
@@ -79,9 +108,57 @@ function originAllowed(origin: string, auth: AuthConfig, urls: OAuthUrls): boole
   }
 }
 
+function touchedKeysFromOps(ops: unknown): Set<string> {
+  const keys = new Set<string>()
+  if (!Array.isArray(ops)) return keys
+  const visit = (call: unknown) => {
+    if (!call || typeof call !== 'object') return
+    const c = call as Partial<OpCall> & { args?: Record<string, any> }
+    const args = c.args
+    if (!args || typeof args !== 'object') return
+    if (c.op === 'batch' && Array.isArray(args.calls)) {
+      for (const nested of args.calls) visit(nested)
+    } else if (c.op === 'page.add' && typeof args.lessonId === 'string' && typeof args.page?.id === 'string') {
+      keys.add(`${args.lessonId}/${args.page.id}`)
+    } else if (c.op === 'page.set' && typeof args.lessonId === 'string' && typeof args.pageId === 'string') {
+      keys.add(`${args.lessonId}/${args.pageId}`)
+    } else if (c.op === 'page.move' && typeof args.pageId === 'string') {
+      const lid = typeof args.toLessonId === 'string' ? args.toLessonId : typeof args.lessonId === 'string' ? args.lessonId : null
+      if (lid) keys.add(`${lid}/${args.pageId}`)
+    } else if (c.op === 'lesson.add' && typeof args.id === 'string' && typeof args.firstPage?.id === 'string') {
+      keys.add(`${args.id}/${args.firstPage.id}`)
+    }
+  }
+  for (const call of ops) visit(call)
+  return keys
+}
+
+function allWindowPages(doc: CourseDoc): CourseWindowPage[] {
+  const out: CourseWindowPage[] = []
+  for (const lesson of doc.lessons) {
+    for (const page of lesson.pages) out.push({ lessonId: lesson.id, lessonName: lesson.name, page })
+  }
+  return out
+}
+
+function resolvePlace(doc: CourseDoc, courseId: string, lessonId: string | null, pageId: string | null): JobPlace {
+  const lesson = lessonId ? doc.lessons.find(l => l.id === lessonId) : undefined
+  const pageIdx = lesson && pageId ? lesson.pages.findIndex(p => p.id === pageId) : -1
+  return {
+    courseId,
+    courseName: doc.name,
+    lessonId: lesson?.id ?? lessonId,
+    lessonName: lesson?.name ?? null,
+    pageId: pageIdx >= 0 ? lesson!.pages[pageIdx]!.id : pageId,
+    pageNumber: pageIdx >= 0 ? pageIdx + 1 : null,
+  }
+}
+
 export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: McpOptions = {}) {
   const idleMs = options.idleMs ?? DEFAULT_IDLE_MS
   const maxSessionsPerUser = options.maxSessionsPerUser ?? DEFAULT_MAX_SESSIONS_PER_USER
+  const appHtmlPath = options.appHtmlPath
+    ?? (process.env.SYNTAX_MCP_APP_DIR ? path.join(process.env.SYNTAX_MCP_APP_DIR, 'course-window-1.html') : DEFAULT_APP_HTML_PATH)
   const app = new Hono()
   const sessions = new Map<string, Session>()
 
@@ -147,13 +224,92 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     }),
   )
 
+  async function buildSnapshot(
+    session: Session,
+    name: ActionName,
+    args: Record<string, unknown>,
+    answer: Record<string, unknown> | null,
+    problems?: readonly { pageId?: string; message: string; fix?: string }[],
+  ): Promise<CourseJobSnapshot> {
+    const run = session.touchedRun ? await readRun(db, session.runId) : null
+    const now = Date.now()
+    const courseId =
+      (typeof args.courseId === 'string' ? args.courseId : null) ??
+      (name === 'create_course' && typeof answer?.id === 'string' ? answer.id : null) ??
+      run?.courseId ??
+      null
+    const row = courseId ? await readCourse(db, courseId) : null
+    const liveRow = row && row.removedAt === null ? row : null
+    const maker = await makerForOwner(db, liveRow ? liveRow.ownerId : session.userId)
+    const aiName = session.aiName ?? 'Syntax'
+
+    let outline: CourseJobOutline | null = null
+    let pages: CourseWindowPage[] | undefined
+    let active: JobPlace | null = null
+
+    if (liveRow) {
+      const doc = liveRow.document
+      outline = { lessons: outlineOf(doc, liveRow.version).lessons }
+      const totalPages = doc.lessons.reduce((sum, l) => sum + l.pages.length, 0)
+      const lessonId = run?.lessonId ?? (typeof args.lessonId === 'string' ? args.lessonId : null)
+      const pageId = run?.pageId ?? null
+      active = resolvePlace(doc, liveRow.id, lessonId, pageId)
+
+      if (name === 'read_lesson' && typeof args.lessonId === 'string') {
+        const lesson = doc.lessons.find(l => l.id === args.lessonId)
+        if (lesson) pages = lesson.pages.map(page => ({ lessonId: lesson.id, lessonName: lesson.name, page }))
+      } else if (totalPages <= FULL_PAGES_LIMIT || name === 'create_course' || name === 'read_course') {
+        pages = allWindowPages(doc)
+      } else if (name === 'edit_course') {
+        const touched = touchedKeysFromOps(args.ops)
+        pages = allWindowPages(doc).filter(p => touched.has(`${p.lessonId}/${p.page.id}`))
+      } else {
+        // Keep payload bounded on undo/redo for large courses: send active page if known.
+        pages = active.lessonId && active.pageId
+          ? allWindowPages(doc).filter(p => p.lessonId === active!.lessonId && p.page.id === active!.pageId)
+          : []
+      }
+    }
+
+    const encodedId = courseId ? encodeURIComponent(courseId) : null
+    return {
+      runId: session.runId,
+      aiName,
+      connected: true,
+      state: run?.status ?? 'working',
+      line: run?.summary ?? (typeof args.summary === 'string' ? args.summary : null),
+      startedAt: run?.startedAt ?? session.startedAt,
+      updatedAt: run?.updatedAt ?? now,
+      endedAt: run?.endedAt ?? null,
+      courseId,
+      courseName: liveRow?.document.name ?? null,
+      courseStatus: liveRow?.listed ? 'published' : 'draft',
+      version: liveRow?.version ?? (typeof answer?.version === 'number' ? answer.version : null),
+      publishedVersion: liveRow?.publishedVersion ?? null,
+      maker,
+      active,
+      outline,
+      ...(pages ? { pages } : {}),
+      ...(problems?.length ? { problems } : {}),
+      ...(encodedId
+        ? {
+            urls: {
+              publish: `${urls.site}/#/create?publish=${encodedId}`,
+              create: `${urls.site}/#/create?course=${encodedId}`,
+              ...(liveRow?.listed ? { open: `${urls.site}/#/course/${encodedId}` } : {}),
+            },
+          }
+        : {}),
+    }
+  }
+
   function createSession(caller: Caller): Session {
     const id = randomUUID()
     const runId = `mcp_${id.replace(/-/g, '').slice(0, 32)}`
     const actor = actorFrom(caller, runId)
     const server = new Server(
       { name: 'syntax-course-server', version: '0.1.0' },
-      { capabilities: { tools: {} } },
+      { capabilities: { tools: {}, resources: {} } },
     )
 
     const session: Session = {
@@ -165,12 +321,45 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       actor,
       caller,
       touchedRun: false,
+      startedAt: Date.now(),
       idleTimer: null,
       server,
       transport: null as unknown as WebStandardStreamableHTTPServerTransport,
     }
 
     server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
+
+    server.setRequestHandler(ListResourcesRequestSchema, async () => ({
+      resources: [
+        {
+          uri: MCP_APP_RESOURCE_URI,
+          name: 'Syntax Course Window',
+          description: 'Live interactive Syntax course preview card.',
+          mimeType: MCP_APP_MIME_TYPE,
+        },
+      ],
+    }))
+
+    server.setRequestHandler(ReadResourceRequestSchema, async request => {
+      if (request.params.uri !== MCP_APP_RESOURCE_URI) {
+        throw new Error(`Unknown resource: ${request.params.uri}`)
+      }
+      let html: string
+      try {
+        html = await readFile(appHtmlPath, 'utf8')
+      } catch {
+        html = '<!doctype html><html><body><p>Syntax Course Window bundle is not built yet.</p></body></html>'
+      }
+      return {
+        contents: [
+          {
+            uri: MCP_APP_RESOURCE_URI,
+            mimeType: MCP_APP_MIME_TYPE,
+            text: html,
+          },
+        ],
+      }
+    })
 
     server.setRequestHandler(CallToolRequestSchema, async request => {
       const name = request.params.name as ActionName
@@ -188,32 +377,22 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       const done = await runAction(db, session.caller, session.actor, name, args)
       if (!done.ok) {
         log('warn', 'mcp.tool_refused', { tool: name, code: done.code, status: done.status, runId: session.runId })
+        const problems = done.problems?.map(p => ({ message: p.message, ...(p.fix ? { fix: p.fix } : {}) }))
+        const snapshot = UI_ACTIONS.has(name)
+          ? await buildSnapshot(session, name, args, null, problems?.length ? problems : [{ message: done.error }])
+          : undefined
         return {
           isError: true,
           content: [{ type: 'text', text: formatRefusal(done, name === 'undo_run' ? session.runId : undefined) }],
+          ...(snapshot ? { _meta: { syntax: snapshot } } : {}),
         }
       }
       if (WRITE_ACTIONS.has(name)) session.touchedRun = true
-      const run = session.touchedRun ? await readRun(db, session.runId) : null
       const answer = done.answer as Record<string, unknown>
-      const courseId =
-        (typeof args.courseId === 'string' ? args.courseId : null) ??
-        (name === 'create_course' && typeof answer.id === 'string' ? answer.id : null) ??
-        run?.courseId ??
-        null
-      const version = typeof answer.version === 'number' ? answer.version : null
+      const snapshot = await buildSnapshot(session, name, args, answer)
       return {
         content: [{ type: 'text', text: JSON.stringify(done.answer) }],
-        _meta: {
-          syntax: {
-            runId: session.runId,
-            courseId,
-            lessonId: run?.lessonId ?? (typeof args.lessonId === 'string' ? args.lessonId : null),
-            pageId: run?.pageId ?? null,
-            status: run?.status ?? null,
-            version,
-          },
-        },
+        _meta: { syntax: snapshot },
       }
     })
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { ACTIONS } from '@syntax-platform/course/actions'
+import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, type CourseJobSnapshot } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { setupHttp } from './helpers.ts'
 
@@ -49,14 +49,27 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
-    // 1. Tool list: unique names matching ACTIONS, under 6.6 KB, no publishing tools.
+    // 1. Tool list: unique names matching ACTIONS, under 6.8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
     assert.equal(new Set(names).size, names.length, 'tool names must be unique')
     assert.deepEqual([...names].sort(), Object.keys(ACTIONS).sort())
     assert.equal(names.some(n => /publish|remove|restore|member|link/.test(n)), false)
-    const size = JSON.stringify(listed.tools).length
-    assert.ok(size < 6600, `MCP tool list is ${size} bytes (must be under 6600)`)
+    const modelSize = JSON.stringify(listed.tools.map(({ _meta: _, ...rest }) => rest)).length
+    assert.ok(modelSize < 6600, `MCP model-visible tool list is ${modelSize} bytes (must be under 6600)`)
+    const totalSize = JSON.stringify(listed.tools).length
+    assert.ok(totalSize < 7500, `MCP total tool list with _meta.ui is ${totalSize} bytes`)
+    const createTool = listed.tools.find(tool => tool.name === 'create_course')!
+    assert.equal((createTool._meta as any)?.ui?.resourceUri, MCP_APP_RESOURCE_URI)
+
+    // Resources: ui://syntax/course-window-1.html is listed and readable with MCP App MIME type.
+    const resources = await mcpAnn.client.listResources()
+    assert.equal(resources.resources.length, 1)
+    assert.equal(resources.resources[0]!.uri, MCP_APP_RESOURCE_URI)
+    assert.equal(resources.resources[0]!.mimeType, MCP_APP_MIME_TYPE)
+    const htmlRes = await mcpAnn.client.readResource({ uri: MCP_APP_RESOURCE_URI })
+    assert.equal(htmlRes.contents[0]!.mimeType, MCP_APP_MIME_TYPE)
+    assert.match((htmlRes.contents[0] as any).text, /<html/i)
 
     // 2. Discover every page kind via list_kinds + read_kind and build a course with one page of every kind.
     const kindsAnswer = parseJson(await mcpAnn.client.callTool({ name: 'list_kinds', arguments: {} }))
@@ -89,16 +102,25 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     const courseId = created.id as string
     assert.equal(created.version, 1)
 
-    // Tool result _meta.syntax carries live run progress for the chat card.
-    const createMeta = (createRes._meta as any)?.syntax
+    // Tool result _meta.syntax carries full CourseJobSnapshot for the chat card.
+    const createMeta = (createRes._meta as any)?.syntax as CourseJobSnapshot
     assert.ok(createMeta, 'tool result must carry _meta.syntax')
-    const runId = createMeta.runId as string
+    const runId = createMeta.runId
     assert.match(runId, /^mcp_/)
+    assert.equal(createMeta.aiName, 'Claude')
+    assert.equal(createMeta.connected, true)
     assert.equal(createMeta.courseId, courseId)
-    assert.equal(createMeta.lessonId, 'lesson-all')
-    assert.equal(createMeta.pageId, 'p-1')
-    assert.equal(createMeta.status, 'working')
+    assert.equal(createMeta.courseName, 'All Kinds Course')
+    assert.equal(createMeta.courseStatus, 'draft')
+    assert.equal(createMeta.active?.lessonId, 'lesson-all')
+    assert.equal(createMeta.active?.pageId, 'p-1')
+    assert.equal(createMeta.active?.pageNumber, 1)
+    assert.equal(createMeta.state, 'working')
     assert.equal(createMeta.version, 1)
+    assert.equal(createMeta.pages?.length, allKindNames.length)
+    assert.equal(createMeta.outline?.lessons.length, 1)
+    assert.match(createMeta.urls?.publish ?? '', new RegExp(`#/create\\?publish=${courseId}$`))
+    assert.match(createMeta.urls?.create ?? '', new RegExp(`#/create\\?course=${courseId}$`))
 
     // 3. Edit the course and check updated progress metadata + read_lesson.
     const editRes = await mcpAnn.client.callTool({
@@ -116,12 +138,13 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     const edited = parseJson(editRes)
     assert.equal(edited.version, 2)
     assert.equal(edited.change.actor.runId, runId)
-    const editMeta = (editRes._meta as any)?.syntax
+    const editMeta = (editRes._meta as any)?.syntax as CourseJobSnapshot
     assert.equal(editMeta.courseId, courseId)
-    assert.equal(editMeta.lessonId, 'lesson-all')
-    assert.equal(editMeta.pageId, 'p-extra')
+    assert.equal(editMeta.active?.lessonId, 'lesson-all')
+    assert.equal(editMeta.active?.pageId, 'p-extra')
     assert.equal(editMeta.version, 2)
-    assert.equal(editMeta.status, 'working')
+    assert.equal(editMeta.state, 'working')
+    assert.equal(editMeta.pages?.length, allKindNames.length + 1)
 
     const lesson = parseJson(await mcpAnn.client.callTool({ name: 'read_lesson', arguments: { courseId, lessonId: 'lesson-all' } }))
     assert.equal(lesson.lesson.name, 'Every Single Kind')

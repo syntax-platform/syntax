@@ -18,7 +18,10 @@ The server, the chat card and Create were built side by side and first met on 20
 
 ## Agreed
 
-Nothing yet. One line each: what holds, where it is in the code, and who agreed.
+- **Row A (mismatches 1, 3, 7):** `JobState` (`working | finished | stopped`), `CourseStatus` (`draft | published`), `JobPlace`, `CourseWindowPage`, `CourseJobSnapshot`, `MCP_APP_RESOURCE_URI` (`ui://syntax/course-window-1.html`), and `MCP_APP_MIME_TYPE` live in `packages/course/src/actions.ts`, imported by server, card and Create. `aiName` is the free-form OAuth connection name. Server sends `CourseJobSnapshot` in `_meta.syntax` (UI-only, never bloating model text; full pages for <=12-page courses, touched pages + full outline for larger courses). Agreed by SERVER, CARD and CREATE.
+- **Mismatch 2 (`ui://` resource):** `server/src/mcp.ts` serves `dist/mcp-app/course-window-1.html` at `ui://syntax/course-window-1.html` (`text/html;profile=mcp-app`) and links it via `_meta.ui.resourceUri` on the 8 course-touching tools. Agreed by SERVER and CARD.
+- **Mismatch 5 (deep links):** Publish opens `#/create?publish=<courseId>` and Manage opens `#/create?course=<courseId>`. Agreed by CREATE and SERVER.
+- **Mismatch 8 (idle/stopped runs):** `/mcp` closes abandoned sessions after `idleMs` (15 min default, unref'd timer, no polling) and broadcasts `status: 'stopped'` on `/api/live`; Create and the card read `stopped` from the server only. Agreed by SERVER and CREATE.
 
 ## Done together
 

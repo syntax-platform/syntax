@@ -2,7 +2,7 @@
 // door (server/src/door.ts), the website calls them by name, and the MCP lists them as its tools.
 // Inputs check the shape only: the course core checks courses and edits and says where and what to write.
 import { z } from 'zod'
-import { Course, PageContent, type CourseDoc, type LessonDoc } from './doc.js'
+import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { listOps, type OpCall } from './ops.js'
 
 export const ERROR_CODES = [
@@ -20,6 +20,64 @@ export function codeOf(status: number): ErrorCode {
 export const ROLES = ['viewer', 'commenter', 'editor', 'owner'] as const
 export const LINK_ACCESS = ['none', 'viewer', 'commenter', 'editor'] as const
 export type Role = (typeof ROLES)[number]
+
+export const JOB_STATES = ['working', 'finished', 'stopped'] as const
+export type JobState = (typeof JOB_STATES)[number]
+
+export const COURSE_STATUSES = ['draft', 'published'] as const
+export type CourseStatus = (typeof COURSE_STATUSES)[number]
+
+export const MCP_APP_RESOURCE_URI = 'ui://syntax/course-window-1.html'
+export const MCP_APP_MIME_TYPE = 'text/html;profile=mcp-app'
+
+export interface JobPlace {
+  courseId: string
+  courseName?: string
+  lessonId: string | null
+  lessonName?: string | null
+  pageId: string | null
+  pageNumber?: number | null
+}
+
+export interface CourseWindowPage {
+  lessonId: string
+  lessonName: string
+  page: PageDoc
+}
+
+export interface CourseJobOutline {
+  lessons: readonly {
+    id: string
+    name: string
+    pages: readonly { id: string; kind: string; task: string }[]
+  }[]
+}
+
+/**
+ * The one shared snapshot of a course being worked on by an AI, imported by the server,
+ * the chat card and Create. Sent to the card in `_meta.syntax` so model text stays small.
+ */
+export interface CourseJobSnapshot {
+  runId: string
+  aiName: string
+  connected: boolean
+  state: JobState
+  line: string | null
+  startedAt: number
+  updatedAt: number
+  endedAt: number | null
+  courseId: string | null
+  courseName: string | null
+  courseStatus: CourseStatus
+  version: number | null
+  publishedVersion: number | null
+  maker: Maker | null
+  active: JobPlace | null
+  outline?: CourseJobOutline | null
+  pages?: readonly CourseWindowPage[]
+  problems?: readonly { pageId?: string; message: string; fix?: string }[]
+  urls?: { publish: string; create: string; open?: string }
+}
 
 const CourseId = z.string().min(1).max(64).describe("The course's id on the server, from list_courses.")
 const RequestId = z
