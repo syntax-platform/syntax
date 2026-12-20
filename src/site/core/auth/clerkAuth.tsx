@@ -1,5 +1,7 @@
 import {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -52,6 +54,8 @@ export interface AuthActions {
   /** Clerk's own account window, for someone signed in. */
   openAccount: () => void
   signOut: () => Promise<void>
+  /** The dev account only (`npm run dev`): signs back in, from the sign-in screen. */
+  signInAsDev?: () => void
   syncNow: () => Promise<void>
   deleteAccountData: () => Promise<void>
 }
@@ -73,6 +77,10 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
 }
 
 const AuthActionsContext = createContext<AuthActions>(DEFAULT_AUTH_ACTIONS)
+
+// `npm run dev` signs in as the dev account (scripts/dev-server.mjs). A build has no such setting, so the build folds
+// this to null and drops devAccount.tsx; scripts/check-build.mjs proves it.
+const DevAccount = import.meta.env.VITE_SYNTAX_DEV_ACCOUNT === '1' ? lazy(() => import('./devAccount')) : null
 
 const BASE_ALLOWED_REDIRECT_ORIGINS = [
   'https://syntax-platform.github.io',
@@ -545,6 +553,18 @@ export interface SyntaxAuthProviderProps {
 }
 
 export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
+  if (DevAccount) {
+    setClerkActive(false)
+    return (
+      <Suspense fallback={null}>
+        <DevAccount context={AuthActionsContext}>{children}</DevAccount>
+      </Suspense>
+    )
+  }
+  return <ClerkAuthProvider publishableKeyOverride={publishableKeyOverride}>{children}</ClerkAuthProvider>
+}
+
+function ClerkAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
   const publishableKey = getClerkPublishableKey(publishableKeyOverride)
   const clerkEnabled = isClerkConfigured(publishableKeyOverride)
   // The account state reads this to tell "not set up here" from "loading".

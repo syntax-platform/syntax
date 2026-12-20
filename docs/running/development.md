@@ -17,11 +17,13 @@ npm ci
 
 | Command | What opens |
 |---|---|
-| `npm run dev` | The app, on port 5189. States, in the menu, opens the sign-in and welcome screens again and empties the account. |
+| `npm run dev` | The app, on port 5189, already signed in as the dev account, with the course server beside it in memory. States, in the menu, opens the sign-in and welcome screens again and empties the account. |
 | `npm run dev:website` | This website and its pages, on port 5194. |
 | `npm run dev:docs` | These docs, on port 5196. They are not published for now. |
 
-The course server runs on its own; `server/README.md` says how.
+Dev starts the course server for you, with an in-memory database that starts empty each time, and signs the app in as the dev account: no Clerk, no Postgres. The first run installs the server's packages (`npm ci --prefix server`). Signing out stays signed out until you press Sign In as the Dev Account. `VITE_SYNTAX_DEV_ACCOUNT=0 npm run dev` uses the real sign-in and whatever server `VITE_SYNTAX_SERVER_URL` names instead. None of this can reach a build: `npm run build` ends by checking that the built app holds no trace of the dev account (`scripts/check-build.mjs`).
+
+The full course server, with Postgres and Clerk, is for the released sites; `server/README.md` says how to run it on its own.
 
 ## Dev, Beta and the Public Site
 

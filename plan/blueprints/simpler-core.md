@@ -42,3 +42,14 @@ Other ways, rejected: keeping School behind its switch (the owner asked for less
 - Tests that are about Sema on a screen are `skipIf(!SEMA_ON)`, so they run again when it comes back; Sema's own drawing tests still run. `profile-button.test.tsx` covers the initial, the photo and that no Sema is drawn.
 
 Other ways, rejected: each screen importing Sema behind `SEMA_ON && ...` (the import would still put Sema in the build); deleting Sema (the owner wants it back).
+
+## 4. Dev signs in by itself, with a light course server (N1xxD)
+
+- `scripts/dev-server.mjs`, `devCourseServer({ root })`: a Vite plugin with `apply: 'serve'`, added only when Vite serves, so a build never holds it. It picks a free port, sets `VITE_SYNTAX_SERVER_URL=/` and `VITE_SYNTAX_DEV_ACCOUNT=1` for the app, and proxies `/api` (with the live websocket) to the server. When Vite listens it starts `server/src/main.ts`, unchanged, with `DATABASE_URL=memory://`, its own origin as the only allowed site, and the public half of an RSA key made for this run as `CLERK_JWT_KEY`. `GET /__syntax-dev/session-token` returns a Clerk-shaped RS256 token for `dev-account` that lasts a minute. The first run installs `server/node_modules`; a failed install or a server that stops says so in the terminal, and the app goes on without saving to the server. `VITE_SYNTAX_DEV_ACCOUNT=0` turns all of it off.
+- `src/site/core/server.ts`: an address that starts with `/` is this site's own.
+- `src/site/core/auth/devAccount.tsx` (default export `DevAccount`): the auth provider for Dev. It signs in the dev account (`syncClerkUser`), hands the course server its token, and brings courses from the server. Sign out keeps `syntax.dev.signed-out.v1`, so it stays signed out across reloads; `signInAsDev` (a new, optional `AuthActions` member) signs back in. `isClerkActive` is false, so States' New Account works for it. `SyntaxAuthProvider` loads it lazily when `VITE_SYNTAX_DEV_ACCOUNT === '1'`; a build replaces that with `undefined`, folds the test to false and drops the file.
+- The sign-in screen, where there is no Clerk, shows Sign In as the Dev Account when the provider offers it.
+- `scripts/check-build.mjs`, run at the end of `npm run build`: fails if any built script holds the dev token address, the dev account's email or, while Sema's switch is off, Sema's renderer. Proved both ways: a normal build passes; a build with `VITE_SYNTAX_DEV_ACCOUNT=1` forced fails, naming `devAccount-*.js`.
+- Tested in `devAccount.test.tsx` (opens signed in, the token reaches the server client, sign out lasts across a reload, sign back in), and by hand in Chrome against `npm run dev` (opens on Home as Dev, the server answers 200, sign out, reload, sign in).
+
+Other ways, rejected: a bypass in the server's sign-in check (it would be in the released server); a mock server (it drifts); loading the server inside Vite's process (`ssrLoadModule`), which mixes two programs' dependencies for no gain.

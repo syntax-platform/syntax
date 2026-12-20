@@ -69,7 +69,7 @@ The most common failure here is a change that is right where its author looked a
 ## Verifying
 
 - `npm ci`, then `npx tsc -b` and `npm test`. While you work, `npm run test:changed` runs only the tests your change reaches; leave the full run for the end, CI runs it on every pull request. `npm run build` must pass before a pull request.
-- `npm run dev` serves the app on 5189; States in the menu (or Ctrl and the full stop) opens the screens you cannot reach by using it, and tests save real courses with `src/site/__tests__/savedCourses.ts`. `npm run dev:website` and `npm run dev:docs` serve the website and docs. `npm run preview` serves the built `dist/` as it will be hosted ([docs/running/development.md](docs/running/development.md)).
+- `npm run dev` serves the app on 5189, signed in as the dev account with the course server beside it in memory (`scripts/dev-server.mjs`); States in the menu (or Ctrl and the full stop) opens the screens you cannot reach by using it, and tests save real courses with `src/site/__tests__/savedCourses.ts`. `npm run dev:website` and `npm run dev:docs` serve the website and docs. `npm run preview` serves the built `dist/` as it will be hosted ([docs/running/development.md](docs/running/development.md)).
 - Every slice ends with screenshots at 1440x900 and 390x844, light and dark. A change to a page shows a scroll trace at 4x CPU slowdown with Paint near 0 while scrolling.
 - A picture opened as a file may reach you as nothing, with no error. Judge a look only as [plan/PROCESS.md](plan/PROCESS.md) section 7 says.
 - Say what you checked and what you did not. "Not run" is an acceptable answer; a guess presented as a result is not.
