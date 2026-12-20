@@ -68,24 +68,24 @@ html[data-channel] .sx-lesson-bar .sx-key-tool {
   --sx-tint-1: rgb(2 4 12 / 38%);
   --sx-acrylic: rgb(2 4 12 / 38%);
   --sx-room-light: transparent;
-  --sx-border: var(--sky-line);
-  --sx-glass-line: var(--sky-line);
+  --sx-border: transparent;
+  --sx-glass-line: transparent;
   --sx-ink: rgb(255 255 255 / 94%);
   --sx-ink-muted: rgb(255 255 255 / 66%);
   --sx-pill-bg: rgb(255 255 255 / 13%);
-  --sx-pill-ring: rgb(255 255 255 / 16%);
+  --sx-pill-ring: transparent;
   --sx-shadow-pill-drop: none;
   --sx-tile-face: rgb(2 4 12 / 38%);
   --sx-tile-side: rgb(2 4 12 / 55%);
-  --sx-tile-line: var(--sky-line);
-  --sx-control-border: var(--sky-line-strong);
+  --sx-tile-line: transparent;
+  --sx-control-border: transparent;
 }
 /* The gear while Settings is open stands on a light plate: its icon takes the sky's own dark. */
 html[data-channel] .sx-phone-settings-btn[data-open] { color: var(--sky); }
 /* A lesson's pages still to come, which are drawn in the page's faint grey. */
 html[data-channel] .sx-lesson-bar .sx-key-pieces { --sx-tint-3: rgb(255 255 255 / 24%); }
-html[data-channel] .sx-boot .sx-boot-btn { background: rgb(2 4 12 / 38%); box-shadow: inset 0 0 0 1px var(--sky-line); }
-html[data-channel] .sx-boot .sx-boot-nav { background: rgb(2 4 12 / 38%); border-color: var(--sky-line); }
+html[data-channel] .sx-boot .sx-boot-btn { background: rgb(2 4 12 / 38%); box-shadow: none; }
+html[data-channel] .sx-boot .sx-boot-nav { background: rgb(2 4 12 / 38%); border-color: transparent; }
 
 /* The mark's second word: the rainbow's drift, in shades of the channel's one colour, sharp. */
 html[data-channel='beta'] {
