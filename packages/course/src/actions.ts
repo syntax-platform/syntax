@@ -12,7 +12,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number]
 
 export function codeOf(status: number): ErrorCode {
   const byStatus: Record<number, ErrorCode> = {
-    400: 'bad_input', 401: 'not_signed_in', 403: 'not_allowed', 404: 'not_found', 409: 'conflict', 422: 'refused', 429: 'too_many',
+    400: 'bad_input', 401: 'not_signed_in', 403: 'not_allowed', 404: 'not_found', 409: 'conflict', 413: 'bad_input', 422: 'refused', 429: 'too_many',
   }
   return byStatus[status] ?? 'server_error'
 }
