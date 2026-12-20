@@ -89,7 +89,7 @@ export function CreatePopup({
 
 /**
  * A lesson being made. It plays forward once and rests on the finished lesson: three lines are written in, each gets a
- * check, then Publish is pressed in and the card lifts. Write, Check and Publish light up in turn below it and stay lit.
+ * check, then Publish is pressed in and stays in. Write, Check and Publish light up in turn below it and stay lit.
  */
 function MakingPicture() {
   return (

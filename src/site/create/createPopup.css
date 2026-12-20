@@ -70,7 +70,6 @@
   border-radius: 16px;
   background: var(--sx-tile-face);
   box-shadow: 0 5px 0 var(--sx-tile-side);
-  animation: sx-make-lift 0.55s cubic-bezier(0.22, 1, 0.36, 1) 3.2s both;
 }
 
 .sx-make-sheet-top {
@@ -151,7 +150,11 @@
   animation-delay: calc(1.7s + var(--i) * 0.35s);
 }
 
-/* A raised key: the darker side shows under the face until the press, when the face goes down onto it and stays. */
+/*
+ * A raised key: the darker side shows under the face until the press, when the face goes down onto it and stays.
+ * The press is the picture's last move. Nothing around the key moves after it: the card once lifted here, and that
+ * carried the pressed key back up past where it started, so it looked as if it popped out (owner, 2026-12-20).
+ */
 .sx-make-publish {
   align-self: flex-end;
   margin-top: 3px;
@@ -205,11 +208,6 @@
   to { transform: translateY(0); }
 }
 
-@keyframes sx-make-lift {
-  from { transform: translateY(0); box-shadow: 0 5px 0 var(--sx-tile-side); }
-  to { transform: translateY(-8px); box-shadow: 0 13px 0 var(--sx-tile-side); }
-}
-
 @keyframes sx-make-tip {
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
@@ -227,10 +225,6 @@
 
 /* With reduced motion the lines, checks and words still appear in turn, but nothing travels. */
 @media (prefers-reduced-motion: reduce) {
-  .sx-make-sheet {
-    animation: none;
-  }
-
   .sx-make-tip {
     display: none;
   }

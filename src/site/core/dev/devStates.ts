@@ -11,6 +11,7 @@ import { realCourses } from '../../courses/realCourses'
 import { markWelcomeDone } from '../../welcome/welcomeDone'
 import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 import { setDevStateOpened } from './devStatesMenu'
+import { keepDevPresses, type DevPress } from './devPresses'
 import { saveCourses, type Place } from './savedWork'
 
 /**
@@ -29,6 +30,8 @@ interface DevState {
   shows: string
   /** Saves what the state needs and says where it opens. */
   open: () => string
+  /** For a pop-up, which has no address: what to press once the page is open, in order (devPresses.ts). */
+  presses?: readonly DevPress[]
 }
 
 export const DEV_STATE_GROUPS = ['Sign In', 'Welcome', 'Home', 'Library', 'Course', 'Create', 'Community', 'Problems'] as const
@@ -65,6 +68,46 @@ function createSpacePreset(preset: DevCreatePreset): string {
 
 const at = (finished: Place['finished']): Readonly<Record<string, Place>> => ({ [STATE_COURSE]: { finished, openedHoursAgo: 1 } })
 
+/** Home with no AI connected, where the Create pop-up opens. */
+function popupHome(): string {
+  fresh()
+  setDevCreatePreset('none')
+  return '/'
+}
+
+/** Home with Claude connected, so Create opens as Syntax Create over it: a layer on a desk, a sheet on a phone. */
+function connectedHome(): string {
+  createSpacePreset('connected-quiet')
+  return '/'
+}
+
+/** Presses that reach a pop-up or a part of Syntax Create (devPresses.ts). */
+const TO_ROUTE = ['@create', 'create-next']
+const TO_AI_TAB = ['@create', '[data-testid="create-space-tabs"] [data-choice="ai"]']
+/** The first course is published, the second is Only You (devCreatePresets.ts). */
+const TO_PUBLISHED = ['@create', '[data-testid="space-course-grid"] > li:nth-child(1) [data-testid^="space-course-card-"]']
+const TO_ONLY_YOU = ['@create', '[data-testid="space-course-grid"] > li:nth-child(2) [data-testid^="space-course-card-"]']
+
+/**
+ * The pop-ups and parts of Create that have no address of their own. Each is a state of its own, reached by pressing
+ * through the real app (`dev-state-switcher.test.tsx` checks every one).
+ */
+export const CREATE_POPUP_STATES = [
+  'make', 'choose-ai', 'claude', 'chatgpt', 'gemini', 'copy-menu',
+  'space', 'course', 'course-menu', 'publish', 'published', 'unpublish', 'rename', 'remove', 'removed', 'edit-words',
+  'your-ai', 'disconnect', 'undo-run', 'address', 'connect-tab',
+] as const
+export type CreatePopupState = (typeof CREATE_POPUP_STATES)[number]
+
+const popup = (id: CreatePopupState, label: string, open: () => string, presses: readonly DevPress[]): DevState => ({
+  group: 'Create',
+  id: `create-popup-${id}`,
+  label,
+  shows: `create-popup:${id}`,
+  open,
+  presses,
+})
+
 export const DEV_STATES: readonly DevState[] = [
   { group: 'Sign In', id: 'sign-in', label: 'Sign In', shows: 'sign-in:sign-in', open: () => '/' },
   { group: 'Sign In', id: 'sign-up', label: 'Create Account', shows: 'sign-in:sign-up', open: () => '/' },
@@ -95,7 +138,28 @@ export const DEV_STATES: readonly DevState[] = [
   },
   { group: 'Course', id: 'lesson', label: 'In a Lesson', shows: 'course:lesson', open: () => (withCourses(at(1)), `/course/${STATE_COURSE}/lesson/${realCourses().get(STATE_COURSE)!.lessons[1]!.id}`) },
 
-  { group: 'Create', id: 'create-start', label: 'No AI Connected', shows: 'create:new', open: () => (fresh(), setDevCreatePreset('none'), '/create') },
+  popup('make', 'Pop-Up: Make Your Own Lesson', popupHome, ['@create']),
+  popup('choose-ai', 'Pop-Up: Choose Your AI', popupHome, TO_ROUTE),
+  popup('claude', 'Pop-Up: Claude Steps', popupHome, [...TO_ROUTE, 'create-ai-claude']),
+  popup('chatgpt', 'Pop-Up: ChatGPT Steps', popupHome, [...TO_ROUTE, 'create-ai-chatgpt']),
+  popup('gemini', 'Pop-Up: Gemini Steps', popupHome, [...TO_ROUTE, 'create-ai-gemini']),
+  popup('copy-menu', 'Pop-Up: Copy MCP URL Menu', popupHome, [...TO_ROUTE, 'create-ai-claude', 'create-ai-more']),
+  popup('space', 'Create Opened Over Home', connectedHome, ['@create']),
+  popup('course', 'A Course of Yours', connectedHome, TO_ONLY_YOU),
+  popup('course-menu', 'Course: More Menu', connectedHome, [...TO_ONLY_YOU, 'space-course-more']),
+  popup('publish', 'Course: Publish', connectedHome, [...TO_ONLY_YOU, 'space-course-publish']),
+  popup('published', 'Course: Published', connectedHome, [...TO_ONLY_YOU, 'space-course-publish', 'space-publish-confirm']),
+  popup('unpublish', 'Course: Unpublish', connectedHome, [...TO_PUBLISHED, 'space-course-more', 'space-course-unpublish']),
+  popup('rename', 'Course: Rename', connectedHome, [...TO_ONLY_YOU, 'space-course-more', 'space-course-rename']),
+  popup('remove', 'Course: Remove', connectedHome, [...TO_ONLY_YOU, 'space-course-more', 'space-course-remove']),
+  popup('removed', 'Course: Removed, With Undo', connectedHome, [...TO_ONLY_YOU, 'space-course-more', 'space-course-remove', 'space-remove-dialog-confirm']),
+  popup('edit-words', 'Course: Edit Words', connectedHome, [...TO_ONLY_YOU, 'space-course-edit']),
+  popup('your-ai', 'Your AI', connectedHome, TO_AI_TAB),
+  popup('disconnect', 'Your AI: Disconnect', connectedHome, [...TO_AI_TAB, '[data-testid^="space-disconnect-"]']),
+  popup('undo-run', 'Your AI: Undo a Run', connectedHome, [...TO_AI_TAB, '[data-testid^="space-undo-job-"]']),
+  popup('address', 'Your AI: Show Address', connectedHome, [...TO_AI_TAB, 'space-show-address']),
+  popup('connect-tab', 'Connect Tab, Claude Chosen', connectedHome, ['@create', '[data-testid="create-space-tabs"] [data-choice="connect"]', 'create-ai-claude']),
+  { group: 'Create', id: 'create-start', label: 'No AI Connected, Full Page', shows: 'create:new', open: () => (fresh(), setDevCreatePreset('none'), '/create') },
   { group: 'Create', id: 'create-connecting', label: 'Connecting AI', shows: 'create:connecting', open: () => createSpacePreset('connecting') },
   { group: 'Create', id: 'create-connected-empty', label: 'Connected, Nothing Made', shows: 'create:connected-empty', open: () => createSpacePreset('connected-empty') },
   { group: 'Create', id: 'create-connected-quiet', label: 'Connected and Quiet', shows: 'create:connected-quiet', open: () => createSpacePreset('connected-quiet') },
@@ -156,6 +220,7 @@ export async function openDevState(id: DevStateId, signOut: () => Promise<boolea
     if (!(await signOut())) return
   } else keepSignedIn(true)
   const route = state.open()
+  keepDevPresses(state.presses)
   setDevStateOpened(id)
   go(route)
 }
