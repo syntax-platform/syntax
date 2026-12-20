@@ -67,8 +67,25 @@
 .sx-dev-states-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 12px;
   padding: 12px 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sx-dev-states-group-title {
+  margin: 0 0 6px;
+  color: var(--sx-ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sx-dev-states-group-items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
 }
 
 .sx-dev-states-btn {

@@ -5,7 +5,7 @@ import type { SyntaxChannel } from '../channel'
 import { isClerkActiveHere } from '../../account'
 import { useAccountState } from '../../account/accountState'
 import { useAuthActions } from '../auth/clerkAuth'
-import { DEV_STATES, isDevStatesEnabled, openDevState, type DevStateId } from './devStates'
+import { DEV_STATE_GROUPS, DEV_STATES, isDevStatesEnabled, openDevState, type DevStateId } from './devStates'
 import { setDevStatesMenuOpen, toggleDevStatesMenu, useDevStatesMenuOpen } from './devStatesMenu'
 import './devStatePanel.css'
 
@@ -89,22 +89,29 @@ function DevStatesPanelBody() {
         </button>
       </header>
       <div className="sx-dev-states-list">
-        {DEV_STATES.map(state => {
-          const reason = whyNot(state.needs)
-          return (
-            <button
-              key={state.id}
-              type="button"
-              className="sx-dev-states-btn"
-              title={reason}
-              disabled={busy || reason !== undefined}
-              data-testid={`dev-state-${state.id}`}
-              onClick={() => pick(state.id)}
-            >
-              {state.label}
-            </button>
-          )
-        })}
+        {DEV_STATE_GROUPS.map(group => (
+          <section key={group} className="sx-dev-states-group" aria-label={group} data-testid={`dev-states-group-${group}`}>
+            <h3 className="sx-dev-states-group-title">{group}</h3>
+            <div className="sx-dev-states-group-items">
+              {DEV_STATES.filter(state => state.group === group).map(state => {
+                const reason = whyNot(state.needs)
+                return (
+                  <button
+                    key={state.id}
+                    type="button"
+                    className="sx-dev-states-btn"
+                    title={reason}
+                    disabled={busy || reason !== undefined}
+                    data-testid={`dev-state-${state.id}`}
+                    onClick={() => pick(state.id)}
+                  >
+                    {state.label}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
       </div>
     </aside>
   )

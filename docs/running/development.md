@@ -17,7 +17,7 @@ npm ci
 
 | Command | What opens |
 |---|---|
-| `npm run dev` | The app, on port 5189, already signed in as the dev account, with the course server beside it in memory. States, in the menu, opens the sign-in and welcome screens again and empties the account. |
+| `npm run dev` | The app, on port 5189, already signed in as the dev account, with the course server beside it in memory. States, in the menu (or Ctrl and the full stop), opens any state a screen can be in, with real courses. |
 | `npm run dev:website` | This website and its pages, on port 5194. |
 | `npm run dev:docs` | These docs, on port 5196. They are not published for now. |
 
