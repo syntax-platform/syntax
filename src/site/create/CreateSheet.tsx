@@ -36,6 +36,7 @@ export function CreateSheet({ request }: { request: CreateSheetRequest | null })
       title={CREATE_PAGES[page].title}
       description={CREATE_PAGES[page].line}
       testId="create-sheet"
+      resizes
     >
       {request && <CreatePopup page={page} onPage={setPage} />}
     </Sheet>

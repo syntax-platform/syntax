@@ -81,6 +81,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.dev.states-panel.v1', group: 'device' },
   { key: 'syntax.dev.create.preset.v1', group: 'device' },
   { key: 'syntax.dev.create.courses.v1', group: 'device' },
+  { key: 'syntax.dev.open-presses.v1', group: 'device' },
   { key: 'syntax.search.preview-mode', group: 'device' },
   { key: 'syntax.settings.preview-mode', group: 'device' },
   { key: 'syntax.mods.inflight.v1', group: 'device' },
