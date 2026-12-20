@@ -17,7 +17,6 @@ export const courses = pgTable(
     removedAt: bigint('removed_at', { mode: 'number' }),
     listed: boolean('listed').notNull().default(false),
     publishedVersion: integer('published_version'),
-    publishedDocument: jsonb('published_document').$type<CourseDoc>(),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
     updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
   },
