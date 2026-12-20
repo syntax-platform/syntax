@@ -25,7 +25,7 @@ Change the course in the official repository and merge it there. Then here: `npm
 
 ## Traps
 
-- Today the list names the pull request's commit, `eba932f0`, which GitHub keeps reachable. Once that pull request is merged, run `--update` so the list names a commit on `main`.
+- The list names `89741e05`, the merge of the official repository's pull request 11 on `main` (2026-12-20). A course changed there reaches Syntax only when `npm run courses -- --update` is run and committed.
 - Checking out an older commit that still tracks the course files, over a checkout that downloaded them, makes git refuse to overwrite them. Delete `courses/*.syntax` and `courses/starters/`, then check out.
 - `raw.githubusercontent.com` without a token is enough: nine files, once per machine.
 
