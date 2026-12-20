@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { installSiteExtension, validateExtensionPayload } from '../courses'
+import { courseServerUrl, saveCourseOnServer } from '../courses/serverCourses'
+import type { SiteExtensionRecord } from '../courses/types'
+import { getSessionToken } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
 import { Sema } from '../sema/Sema'
@@ -18,6 +21,27 @@ type Phase = 'loading' | 'ready' | 'no-answer' | 'not-set-up'
 
 function currentTheme(): 'light' | 'dark' {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+}
+
+/** After the Library copy is kept, put the same course on the account when that is possible. */
+async function tellWhereCanvasCourseLives(record: SiteExtensionRecord, name: string) {
+  if (!courseServerUrl()) {
+    logInfo('canvas', 'canvas.course_device_only', `${name} is on this device. This version of Syntax cannot keep it on the account.`, { id: record.id })
+    notify(`${name} is in your Library on this device. This version of Syntax cannot keep it on your account.`, { tone: 'success', source: 'canvas' })
+    return
+  }
+  if (!(await getSessionToken())) {
+    logInfo('canvas', 'canvas.course_signed_out', `${name} is on this device. Sign in to keep it on the account.`, { id: record.id })
+    notify(`${name} is in your Library on this device. Sign in to keep it on your account.`, { tone: 'success', source: 'canvas' })
+    return
+  }
+  const saved = await saveCourseOnServer(record)
+  if (saved) {
+    notify(`${name} is in your Library and on your account.`, { tone: 'success', source: 'canvas' })
+    return
+  }
+  logWarn('canvas', 'canvas.course_account_failed', `${name} is on this device. The account save did not finish.`, { id: record.id })
+  notify(`${name} is in your Library on this device. Try again in a moment to keep it on your account.`, { tone: 'error', source: 'canvas' })
 }
 
 function CanvasFrame({ intent, url }: { intent: CanvasIntent; url: string | null }) {
@@ -98,7 +122,7 @@ function CanvasFrame({ intent, url }: { intent: CanvasIntent; url: string | null
           return
         }
         logInfo('canvas', 'canvas.course_saved', `Saved ${draft.name} from Syntax Canvas.`, { id: draft.id })
-        notify(`${draft.name} is in your Library`, { tone: 'success' })
+        void tellWhereCanvasCourseLives(installed.record, draft.name)
       }
     }
     window.addEventListener('message', onMessage)
