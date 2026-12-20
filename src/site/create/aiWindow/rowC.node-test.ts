@@ -66,8 +66,8 @@ it('Row C: person edits words in the card while the AI works -> saved at once, s
     assert.notEqual(createRes.isError, true, `create_course must succeed: ${JSON.stringify(createRes.content)}`)
 
     // 2. Card parses _meta.syntax directly using the real mcpBridge.ts parser.
-    const createdAnswer = JSON.parse((createRes.content as Array<{ text: string }>)[0]!.text) as { id: string; version: number }
-    const courseId = createdAnswer.id
+    const createdAnswer = createRes.structuredContent as { courseId: string; version: number }
+    const courseId = createdAnswer.courseId
     const { snapshot } = snapshotFromPayload(createRes)
     assert.ok(snapshot, 'card must parse CourseJobSnapshot from _meta.syntax')
     assert.equal(snapshot.courseId, courseId)
@@ -181,7 +181,7 @@ it('Row C: person edits words in the card while the AI works -> saved at once, s
       arguments: { runId: snapshot.runId },
     })
     assert.notEqual(undoCreateRes.isError, true)
-    const undoCreateAnswer = JSON.parse((undoCreateRes.content as Array<{ text: string }>)[0]!.text) as {
+    const undoCreateAnswer = undoCreateRes.structuredContent as {
       undone: unknown[]
       kept: Array<{ id: string; reason: string }>
     }
@@ -249,7 +249,7 @@ it('Row C: person edits words in the card while the AI works -> saved at once, s
         arguments: { runId: run2Snap.runId },
       })
       assert.notEqual(undoRun2.isError, true)
-      const undoRun2Answer = JSON.parse((undoRun2.content as Array<{ text: string }>)[0]!.text) as {
+      const undoRun2Answer = undoRun2.structuredContent as {
         undone: Array<{ id: string }>
         kept: unknown[]
       }
