@@ -46,7 +46,7 @@ Layers 2 and 4 run side by side, because the picture needs no data. Layers 3 and
 | The MCP | `server/src/mcp.ts`, the card, the study and the prototype of steps 4 and 5 |
 | Create | `src/site/create/`, `src/site/ai/`, and where made courses show on a profile; the prototype of steps 2, 3, 6 and 7 |
 
-When one needs something from another's part, it writes down the exact call it needs and the holder adds it.
+They work on one branch and talk to each other while they work: [create-together.md](create-together.md) holds what they have agreed.
 
 ## Studying other products
 
