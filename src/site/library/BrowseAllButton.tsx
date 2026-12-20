@@ -8,7 +8,9 @@ export function BrowseAllButton({ onPress }: { onPress: () => void }) {
   return (
     <button type="button" className="sx-browse-all" aria-label="Browse All" title="Browse All" data-testid="library-browse-all" onClick={onPress}>
       <Compass className="sx-browse-all-sign" size={18} strokeWidth={2.2} aria-hidden="true" />
-      <span className="sx-browse-all-words">Browse All</span>
+      <span className="sx-browse-all-words">
+        Browse<span className="sx-browse-all-more"> All</span>
+      </span>
       <ChevronRight className="sx-browse-all-go" size={17} strokeWidth={2.2} aria-hidden="true" />
     </button>
   )
