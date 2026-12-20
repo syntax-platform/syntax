@@ -340,42 +340,33 @@ html[data-fits] {
 }
 
 .sx-menu-panel.sx-profile-panel {
-  width: 300px;
-  max-width: min(300px, calc(100vw - 32px));
+  width: 280px;
   padding: 8px;
 }
 
-/* Who you are. It is not a row: it does not light up and cannot be chosen.
-   The Sema card (data-form="card", the default) is a framed card with the
-   large Sema and your two numbers set large. The compact form drops the frame,
-   takes a smaller Sema and says your progress in one line. */
+/* Who you are. It is not a row: it does not light up and cannot be chosen. */
 .sx-profile-menu-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  margin-bottom: 6px;
-  border-radius: 16px;
-  background-color: var(--sx-tint-1);
-}
-
-.sx-profile-menu-head[data-form='compact'] {
-  padding: 6px 10px 8px 4px;
-  margin-bottom: 0;
-  border-color: transparent;
+  gap: 12px;
+  padding: 8px 10px 10px 4px;
 }
 
 .sx-profile-menu-head-sema {
   flex: none;
-  display: inline-flex;
-  justify-content: center;
+  display: grid;
+  width: 56px;
+  place-items: center;
   line-height: 0;
   pointer-events: none;
   user-select: none;
 }
 
-.sx-profile-menu-head[data-form='compact'] .sx-profile-menu-head-sema {
-  width: 60px;
+.sx-profile-menu-head-sema img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .sx-profile-menu-head-who {
@@ -400,30 +391,6 @@ html[data-fits] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.sx-profile-menu-head-stats {
-  display: flex;
-  gap: 18px;
-  margin-top: 8px;
-}
-
-/* The number on its own line, the word under it. */
-.sx-profile-menu-head-stat {
-  display: flex;
-  flex-direction: column;
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--sx-ink-muted);
-  white-space: nowrap;
-}
-
-.sx-profile-menu-head-stat strong {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--sx-ink);
-  font-variant-numeric: tabular-nums;
 }
 
 .sx-profile-avatar {
@@ -1155,255 +1122,163 @@ html[data-fits] {
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
 
 .sx-menu-panel.sx-site-dropdown {
-  width: 380px;
-  max-width: calc(100vw - 32px);
+  width: 300px;
   padding: 8px;
 }
 
-/* Two to a line, so the whole menu is in view at once. */
-.sx-site-menu-pairs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
+/* The menu your picture opens and the one beside it are one plain list (plan/design/profile-menu.md): no tiles and no
+   cards, one line down the signs, one down the words, and each group on a rounded plate. */
+:is(.sx-site-dropdown, .sx-profile-panel) .sx-menu-item .sx-menu-item-icon,
+.sx-site-dropdown .sx-site-menu-switch-row .sx-menu-item-icon,
+.sx-menu-sheet.sx-site-dropdown .sx-menu-item .sx-menu-item-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--sx-ink-muted);
 }
 
-/* The four places are four tiles in a row: a sign on its own small plate above the name. */
-.sx-site-dropdown .sx-site-menu-pairs.is-places {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  padding-bottom: 4px;
-}
-
-.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item {
-  position: relative;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  min-height: 84px;
-  padding: 10px 4px 9px;
-  border-radius: 16px;
-  background-color: var(--sx-tint-1);
-  text-align: center;
-  font-size: 0.8125rem;
-  white-space: nowrap;
-  transition: background-color 120ms var(--sx-ease-out);
-}
-
-.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.08);
-  transition: transform 160ms var(--sx-ease-out);
-}
-
-.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-label {
-  flex: none;
-  line-height: 1.2;
-}
-
-@media (hover: hover) {
-  .sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item:hover {
-    background-color: var(--sx-tint-2);
-  }
-
-  .sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item:hover .sx-menu-item-icon {
-    transform: translateY(-2px);
-  }
-}
-
-.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item:focus-visible {
-  background-color: var(--sx-tint-2);
-}
-
-/* Community opens its own website: its arrow sits in the tile's corner. */
-.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-hint {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-}
-
-/* A phone's sheet runs its rows to the edge; the tiles keep the sheet's margin. */
-.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places {
-  margin-inline: 12px;
-}
-
-/* What is yours to manage, and the profile menu's rows: one list, each sign on a small tinted plate. */
-.sx-site-dropdown .sx-site-menu-pairs.is-manage {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-:is(.sx-menu-panel.sx-site-dropdown .sx-site-menu-pairs.is-manage, .sx-menu-panel.sx-profile-panel) .sx-menu-item {
-  min-height: 42px;
-  padding: 5px 8px;
+:is(.sx-site-dropdown, .sx-profile-panel) .sx-menu-item {
   gap: 12px;
 }
 
-:is(.sx-menu-panel.sx-site-dropdown .sx-site-menu-pairs.is-manage, .sx-menu-panel.sx-profile-panel) .sx-menu-item-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
+/* Each group sits on its own rounded plate, and the plates nest: the menu's corner is the plate's plus the gap, the
+   plate's is the row's plus its inset, so every curve runs parallel to the one around it. Air, not a line, parts them. */
+.sx-menu-panel:is(.sx-site-dropdown, .sx-profile-panel) {
+  padding: 6px;
+  border-radius: 20px;
 }
 
-/* Theme, Sounds and Show Sema: the names on the left, their switches one height on the right. */
+:is(.sx-site-dropdown, .sx-profile-panel) .sx-menu-separator {
+  height: 6px;
+  margin: 0;
+  background: none;
+}
+
+.sx-site-menu-group,
 .sx-site-menu-prefs {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background-color: var(--sx-tint-1);
 }
 
-.sx-site-menu-prefs .sx-capsule-item {
-  block-size: 32px;
-  padding: 0 12px;
-  font-size: 0.875rem;
+:is(.sx-site-dropdown, .sx-profile-panel) :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item {
+  border-radius: 10px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sx-site-dropdown .sx-site-menu-pairs.is-places :is(.sx-menu-item, .sx-menu-item-icon) {
-    transition: none;
+@media (hover: hover) {
+  :is(.sx-site-dropdown, .sx-profile-panel) :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item:not(:disabled):hover {
+    background-color: var(--sx-tint-2);
   }
 }
 
-/* On a phone the menu is a stack of soft cards on the sheet's own edges: you, the four places, what is yours to
-   manage, your settings, and leaving. No lines between them: the gaps say where one group ends. */
-.sx-menu-sheet.sx-site-dropdown {
-  gap: 10px;
-  margin-inline: 0;
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-menu-separator {
-  display: none;
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places {
-  margin-inline: 0;
-  padding-bottom: 0;
-}
-
-.sx-menu-sheet .sx-site-menu-pairs.is-manage,
-.sx-menu-sheet .sx-site-menu-prefs,
-.sx-menu-sheet .sx-site-menu-leave {
-  padding: 4px;
-  border-radius: 20px;
-  background-color: var(--sx-tint-1);
-}
-
-.sx-menu-sheet .sx-site-menu-pairs.is-manage {
-  gap: 0;
-}
-
-/* A row in a card: its sign on a plate of the sheet's colour, and a hairline under it that starts where the words do. */
-.sx-menu-sheet :is(.sx-site-menu-pairs.is-manage, .sx-site-menu-leave) .sx-menu-item {
-  position: relative;
-  min-height: 50px;
-  padding: 6px 10px;
-  border-radius: 16px;
-}
-
-.sx-menu-sheet :is(.sx-site-menu-pairs.is-manage, .sx-site-menu-leave) .sx-menu-item[role='menuitem'] .sx-menu-item-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background-color: var(--sx-bg);
-  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.06);
-}
-
-.sx-menu-sheet .sx-site-menu-pairs.is-manage > .sx-menu-item + .sx-menu-item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 14px;
-  left: 58px;
-  height: 1px;
-  background-color: var(--sx-border);
-}
-
-.sx-menu-sheet .sx-site-menu-pairs.is-manage .sx-menu-item:active {
+:is(.sx-site-dropdown, .sx-profile-panel) :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item:focus-visible {
   background-color: var(--sx-tint-2);
 }
 
-/* Settings in a card: each name on the left, its switch on the right, one height and one edge. */
-.sx-menu-sheet .sx-site-menu-prefs {
-  gap: 0;
-  padding: 6px 6px 6px 16px;
+:is(.sx-site-dropdown, .sx-profile-panel) :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item:not(:disabled):active {
+  background-color: var(--sx-tint-3);
 }
 
-.sx-menu-sheet .sx-site-menu-prefs .sx-site-menu-switch-row {
-  min-height: 48px;
-  padding: 0 10px 0 0;
-  border-radius: 0;
-  font-size: 1rem;
-}
-
-.sx-menu-sheet .sx-site-menu-switch-row + .sx-site-menu-switch-row {
-  border-top: 1px solid var(--sx-border);
-}
-
-.sx-menu-sheet .sx-site-menu-prefs .sx-capsule {
-  background-color: var(--sx-bg);
-}
-
-/* Leaving is its own card at the end, quiet, in the words' colour. */
-.sx-menu-sheet .sx-site-menu-leave .sx-menu-item {
-  color: var(--sx-ink-muted);
-}
-
-/* On a phone the menu is your profile menu too: you are its first and largest card, and it opens Profile. */
-.sx-menu-sheet .sx-site-menu-person {
-  width: auto;
-  min-height: 0;
-  margin: 0;
-  padding: 14px 14px 14px 16px;
-  gap: 14px;
-  border-radius: 20px;
-  background-color: var(--sx-tint-1);
-}
-
-.sx-menu-sheet .sx-site-menu-person .sx-site-menu-face {
-  width: 60px;
-  height: 60px;
-  background-color: var(--sx-bg);
-}
-
-/* Sema stands on the plate whole, never cut by its round edge. */
-.sx-menu-sheet .sx-site-menu-person .sx-site-menu-face:not(:has(img)) {
-  overflow: visible;
-}
-
-.sx-menu-sheet .sx-site-menu-person b {
-  font-size: 1.1875rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.sx-menu-sheet .sx-site-menu-person small {
+.sx-site-menu-prefs .sx-capsule-item {
+  block-size: 30px;
+  padding: 0 10px;
   font-size: 0.875rem;
 }
 
-/* Where it goes: a round plate, so the card reads as a door, not a label. */
-.sx-site-menu-person-go {
-  display: grid;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 50%;
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
+/* A builder's own tools, side by side and quiet, so they never stand among a learner's rows. */
+.sx-site-menu-group.is-tools {
+  flex-direction: row;
 }
 
-/* Create's row ends with the AIs it works with, small and overlapping. */
+.sx-site-dropdown .is-tools .sx-menu-item {
+  flex: 1;
+  width: auto;
+  min-height: 36px;
+  gap: 8px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  white-space: nowrap;
+}
+
+.sx-site-dropdown .is-tools .sx-menu-item .sx-menu-item-icon,
+.sx-site-dropdown .is-tools .sx-menu-item .sx-menu-item-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* On a phone: the same list, larger. You are its first line, with the way out beside you, so it needs no title. */
+.sx-menu-sheet.sx-site-dropdown {
+  gap: 0;
+}
+
+.sx-sheet-inner:has(.sx-site-menu-person) {
+  padding-top: var(--sx-space-1);
+}
+
+.sx-sheet-inner:has(.sx-site-menu-person) > .sx-sheet-head {
+  position: absolute;
+  z-index: 1;
+  top: 34px;
+  right: 18px;
+}
+
+.sx-sheet-inner:has(.sx-site-menu-person) .sx-sheet-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-menu-item {
+  min-height: 48px;
+  gap: 16px;
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-menu-item-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-menu-separator {
+  height: 10px;
+}
+
+.sx-menu-sheet.sx-site-dropdown :is(.sx-site-menu-group, .sx-site-menu-prefs) {
+  border-radius: 20px;
+}
+
+.sx-menu-sheet.sx-site-dropdown :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item {
+  border-radius: 16px;
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-menu-item.sx-site-menu-person {
+  padding-right: 64px;
+  gap: 14px;
+}
+
+.sx-menu-sheet.sx-site-dropdown .sx-site-menu-switch-row {
+  min-height: 48px;
+  padding: 0 12px;
+  gap: 16px;
+  font-size: 1rem;
+}
+
+.sx-site-dropdown .sx-menu-item-hint {
+  display: flex;
+}
+
+/* Sema stands on the plate whole, never cut by its round edge. */
+.sx-site-menu-person .sx-site-menu-face:not(:has(img)) {
+  overflow: visible;
+}
+
+/* Create's row ends with the AIs it works with. */
 .sx-site-menu-ais {
   display: flex;
+  gap: 4px;
 }
 
 .sx-site-menu-ais > img {
@@ -1413,11 +1288,6 @@ html[data-fits] {
   box-sizing: border-box;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 0 1.5px var(--sx-bg);
-}
-
-.sx-site-menu-ais > img + img {
-  margin-left: -6px;
 }
 
 .sx-site-menu-person b,
@@ -1454,10 +1324,6 @@ html[data-fits] {
   object-fit: cover;
 }
 
-.sx-site-dropdown .sx-menu-separator {
-  margin-block: 6px;
-}
-
 /* Shared 44px Switch row for Appearance inside the menu (C14, C40) */
 .sx-site-menu-modes {
   flex-shrink: 0;
@@ -1472,10 +1338,10 @@ html[data-fits] {
 .sx-site-menu-switch-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-  min-height: 44px;
-  padding: 2px 4px 2px 10px;
+  gap: 12px;
+  min-height: 40px;
+  padding: 2px 10px;
+  font-weight: 500;
   font-size: var(--sx-text-body);
   color: var(--sx-ink);
 }
@@ -1671,33 +1537,6 @@ button.sx-site-menu-switch-row .sx-switch::before {
     transition: none;
     animation: none !important;
   }
-}
-
-/* The phone sheet's two places beyond the tab bar: two wide tiles, the sign beside the name. */
-.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 12px;
-  border-radius: 20px;
-  font-size: 1rem;
-  font-weight: 550;
-  text-align: left;
-}
-
-/* On a phone another website opens in the same browser, so the tile needs no arrow, and its name the room. */
-.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-hint {
-  display: none;
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-site-menu-pairs.is-places .sx-menu-item-label {
-  flex: 0 1 auto;
 }
 
 /* Whatever arrives in the phone's top bar on a new page (a back button, a name, the search) fades in instead

@@ -1,5 +1,23 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowUpRight, Blocks, Bug, ChevronRight, Compass, DoorOpen, House, Layers, LayoutDashboard, LibraryBig, LogOut, Newspaper, PenLine, Plus, Terminal, User, type LucideIcon } from 'lucide-react'
+import {
+  ArrowUpRight,
+  BookOpen,
+  Bug,
+  Compass,
+  DoorOpen,
+  HouseCog,
+  Layers,
+  LogOut,
+  Newspaper,
+  PenLine,
+  Plus,
+  Smile,
+  SunMoon,
+  Terminal,
+  User,
+  Volume2,
+  type LucideIcon,
+} from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
@@ -13,11 +31,10 @@ import { setHomeEditing } from '../home/homeEditing'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 
 /**
- * The site menu that sits beside the profile button. It holds what a
- * learner reaches for from anywhere, in three bands: the four places as big tiles, a short list
- * of what is yours to manage, and the choices that change how Syntax looks and sounds, their
- * switches one height and lined up on the right. The same on a desk and, larger, on a phone. Built on the shared ui/menu shell, ui/action
- * controls, and the shared Switch row so menu and Settings stay one family.
+ * The site menu that sits beside the profile button (plan/design/profile-menu.md). One plain list: every row is a sign
+ * and a word, every sign and every word on one line down the menu, and each group on its own rounded plate: where to go, what
+ * is yours to manage, and how Syntax looks and sounds. Home and Library are not here, since the tabs are always in view.
+ * The same on a desk and, larger, on a phone. Built on the shared ui/menu shell and ui/action controls.
  */
 export interface SiteMenuModel {
   colorMode: ColorModePreference
@@ -60,20 +77,13 @@ const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
   { id: 'system', label: 'Auto' },
 ]
 
-const PLACES: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
-  { path: '/', label: 'Home', icon: House },
-  { path: '/library', label: 'Library', icon: LibraryBig },
-  // Community is a website of its own, opened in its own tab.
-  { path: COMMUNITY_URL, label: 'Community', icon: Compass },
-]
-
 /** Settings is in neither: on a desk it is in the profile menu, on a phone it has its own button in the bar. */
-const MANAGE: typeof PLACES = [
-  { path: '/settings/courses', label: 'Your Courses', icon: Blocks },
+const MANAGE: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
+  { path: '/settings/courses', label: 'Your Courses', icon: BookOpen },
   { path: '/add', label: 'Add Tools or Files', icon: Plus },
 ]
 
-const ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const
+const ICON = { size: 18, strokeWidth: 1.9, 'aria-hidden': true } as const
 
 function MenuModeSwitchRow({
   colorMode,
@@ -191,19 +201,8 @@ export function SiteMenu({
 
   const onWrapKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!open) return
-    if (event.key === 'Tab') {
-      close(false)
-      return
-    }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       const current = document.activeElement as HTMLElement | null
-      const pair = current?.closest<HTMLElement>('.sx-site-menu-pairs')
-      if (current && pair) {
-        const beside = event.key === 'ArrowRight' ? current.nextElementSibling : current.previousElementSibling
-        event.preventDefault()
-        if (beside instanceof HTMLElement) beside.focus()
-        return
-      }
       const group = current?.closest<HTMLElement>('[data-menu-choices]')
       if (!current || !group) return
       const modes = Array.from(group.querySelectorAll<HTMLElement>('[role="menuitemradio"]'))
@@ -211,9 +210,7 @@ export function SiteMenu({
       if (index === -1 || modes.length < 2) return
       event.preventDefault()
       const nextIndex =
-        event.key === 'ArrowRight'
-          ? (index + 1) % modes.length
-          : (index - 1 + modes.length) % modes.length
+        event.key === 'ArrowRight' ? (index + 1) % modes.length : (index - 1 + modes.length) % modes.length
       const next = modes[nextIndex]
       next?.focus()
       // Arrow keys choose the word, the same as a press. Focus alone left the
@@ -290,39 +287,39 @@ export function SiteMenu({
           </MenuItem>
         )}
         {placement === 'phone' && person && (
-          <button type="button" role="menuitem" className="sx-menu-item sx-site-menu-person" data-testid="site-menu-person" onClick={() => go('/profile')}>
-            <span className="sx-site-menu-face" aria-hidden="true">
-              {person.avatarUrl ? (
-                <img src={person.avatarUrl} alt="" />
-              ) : (
-                <Sema variant="face" size={46} edge="smooth" interactive={false} followCursor={false} decorative animationPaused />
-              )}
-            </span>
-            <span className="sx-menu-item-label">
-              <b>{person.name}</b>
-              <small>{person.line}</small>
-            </span>
-            <span className="sx-site-menu-person-go" aria-hidden="true">
-              <ChevronRight size={18} strokeWidth={2} />
-            </span>
-          </button>
+          <div className="sx-site-menu-group">
+            <button
+              type="button"
+              role="menuitem"
+              className="sx-menu-item sx-site-menu-person"
+              data-testid="site-menu-person"
+              onClick={() => go('/profile')}
+            >
+              <span className="sx-site-menu-face" aria-hidden="true">
+                {person.avatarUrl ? (
+                  <img src={person.avatarUrl} alt="" />
+                ) : (
+                  <Sema
+                    variant="face"
+                    size={44}
+                    edge="smooth"
+                    interactive={false}
+                    followCursor={false}
+                    decorative
+                    animationPaused
+                  />
+                )}
+              </span>
+              <span className="sx-menu-item-label">
+                <b>{person.name}</b>
+                <small>{person.line}</small>
+              </span>
+            </button>
+          </div>
         )}
-        <div className="sx-site-menu-pairs is-places">
-          {/* A phone's tab bar already holds Home and Library. */}
-          {PLACES.filter(place => placement !== 'phone' || !place.path.startsWith('/')).map(place => (
-            <MenuItem key={place.path} icon={<place.icon {...ICON} />} hint={place.path.startsWith('/') ? undefined : <ArrowUpRight {...ICON} />} onSelect={() => go(place.path)}>
-              {place.label}
-            </MenuItem>
-          ))}
-          <MenuItem icon={<Newspaper {...ICON} />} testId="site-menu-whats-new" onSelect={() => go('/whats-new')}>
-            What's New
-          </MenuItem>
-        </div>
-
-        <MenuSeparator />
-
-        <div className="sx-site-menu-pairs is-manage">
-          {/* On a desk Create is in the bar; on a phone it is the first thing to manage, with the AIs it works with. */}
+        {placement === 'phone' && person && <MenuSeparator />}
+        <div className="sx-site-menu-group">
+          {/* On a desk Create is in the bar; on a phone it is the first row, with the AIs it works with. */}
           {placement === 'phone' && (
             <MenuItem
               icon={<PenLine {...ICON} />}
@@ -344,13 +341,25 @@ export function SiteMenu({
               Create
             </MenuItem>
           )}
+          {/* Community is a website of its own, opened in its own tab. */}
+          <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
+            Community
+          </MenuItem>
+          <MenuItem icon={<Newspaper {...ICON} />} testId="site-menu-whats-new" onSelect={() => go('/whats-new')}>
+            What's New
+          </MenuItem>
+        </div>
+
+        <MenuSeparator />
+
+        <div className="sx-site-menu-group">
           {MANAGE.map(place => (
             <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
               {place.label}
             </MenuItem>
           ))}
           <MenuItem
-            icon={<LayoutDashboard {...ICON} />}
+            icon={<HouseCog {...ICON} />}
             testId="site-menu-edit-home"
             onSelect={() => {
               go('/')
@@ -359,70 +368,83 @@ export function SiteMenu({
           >
             Edit Home
           </MenuItem>
-          {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (
-            <MenuItem
-              icon={<Bug {...ICON} />}
-              onSelect={() => {
-                close(false)
-                window.dispatchEvent(new Event('syntax-report'))
-              }}
-            >
-              Report a Problem
-            </MenuItem>
-          )}
-          {showStates && (
-            <MenuItem
-              icon={<Layers {...ICON} />}
-              testId="site-menu-states"
-              onSelect={() => {
-                close(false)
-                setDevStatesMenuOpen(true)
-              }}
-            >
-              States
-            </MenuItem>
-          )}
-          {showLogs && (
-            <MenuItem
-              icon={<Terminal {...ICON} />}
-              testId="site-menu-logs"
-              onSelect={() => {
-                close(false)
-                openLogViewer()
-              }}
-            >
-              Logs
-            </MenuItem>
-          )}
         </div>
 
         <MenuSeparator />
 
         <div className="sx-site-menu-prefs">
           <div className="sx-site-menu-switch-row">
+            <span className="sx-menu-item-icon" aria-hidden="true">
+              <SunMoon {...ICON} />
+            </span>
             <span id={`${menuId}-mode`} className="sx-menu-item-label">
               Theme
             </span>
             <MenuModeSwitchRow colorMode={colorMode} onColorMode={onColorMode} labelledBy={`${menuId}-mode`} />
           </div>
-          <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
-          <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
+          <MenuSwitch icon={Volume2} label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
+          <MenuSwitch icon={Smile} label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
         </div>
 
         {placement === 'phone' && leave && (
-          <div className="sx-site-menu-leave">
+          <>
             <MenuSeparator />
-            <MenuItem
-              icon={leave.demo ? <DoorOpen {...ICON} /> : <LogOut {...ICON} />}
-              testId="site-menu-leave"
-              onSelect={() => {
-                close(false)
-                leave.onSelect()
-              }}
-            >
-              {leave.demo ? 'Leave the Demo' : 'Sign Out'}
-            </MenuItem>
-          </div>
+            <div className="sx-site-menu-group">
+              <MenuItem
+                icon={leave.demo ? <DoorOpen {...ICON} /> : <LogOut {...ICON} />}
+                testId="site-menu-leave"
+                onSelect={() => {
+                  close(false)
+                  leave.onSelect()
+                }}
+              >
+                {leave.demo ? 'Leave the Demo' : 'Sign Out'}
+              </MenuItem>
+            </div>
+          </>
+        )}
+
+        {(showStates || showLogs) && (
+          <>
+            <MenuSeparator />
+            <div className="sx-site-menu-group is-tools">
+              {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (
+                <MenuItem
+                  icon={<Bug {...ICON} />}
+                  onSelect={() => {
+                    close(false)
+                    window.dispatchEvent(new Event('syntax-report'))
+                  }}
+                >
+                  Report a Problem
+                </MenuItem>
+              )}
+              {showStates && (
+                <MenuItem
+                  icon={<Layers {...ICON} />}
+                  testId="site-menu-states"
+                  onSelect={() => {
+                    close(false)
+                    setDevStatesMenuOpen(true)
+                  }}
+                >
+                  States
+                </MenuItem>
+              )}
+              {showLogs && (
+                <MenuItem
+                  icon={<Terminal {...ICON} />}
+                  testId="site-menu-logs"
+                  onSelect={() => {
+                    close(false)
+                    openLogViewer()
+                  }}
+                >
+                  Logs
+                </MenuItem>
+              )}
+            </div>
+          </>
         )}
 
         {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
@@ -436,11 +458,13 @@ export function SiteMenu({
  * here as part of the row so the row, not the switch, is the menu's item.
  */
 function MenuSwitch({
+  icon: Icon,
   label,
   checked,
   onChange,
   testId,
 }: {
+  icon: LucideIcon
   label: string
   checked: boolean
   onChange: (next: boolean) => void
@@ -455,6 +479,9 @@ function MenuSwitch({
       data-testid={testId}
       onClick={() => onChange(!checked)}
     >
+      <span className="sx-menu-item-icon" aria-hidden="true">
+        <Icon {...ICON} />
+      </span>
       <span className="sx-menu-item-label">{label}</span>
       <span className="sx-switch" data-on={checked || undefined} aria-hidden="true">
         <span className="sx-switch-thumb" />

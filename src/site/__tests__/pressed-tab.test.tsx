@@ -42,8 +42,11 @@ describe('A tab bar that answers the finger (usePressedTab)', () => {
     expect(lit()).toBe('two')
     expect(picked).not.toHaveBeenCalled()
     fireEvent.pointerUp(two, at(150))
-    fireEvent.click(two)
+    // A finger's click counts its taps, and on a slow phone it may come long after the finger lifted.
+    fireEvent.click(two, { detail: 1 })
     expect(picked.mock.calls).toEqual([['two']])
+    fireEvent.click(two, { detail: 1 })
+    expect(picked).toHaveBeenCalledTimes(2)
   })
 
   it('follows a finger that slides along the bar, and picks the tab it lifts from', () => {
@@ -68,6 +71,23 @@ describe('A tab bar that answers the finger (usePressedTab)', () => {
     fireEvent.blur(window)
     expect(lit()).toBe('one')
     expect(picked).not.toHaveBeenCalled()
+  })
+
+  it('hears a quick flick off the bar, whose first move Safari sends to the page under the finger', () => {
+    fireEvent.pointerDown(screen.getByText('Two'), at(150))
+    fireEvent.pointerMove(document.body, at(150, -250))
+    fireEvent.pointerUp(document.body, at(150, -250))
+    expect(lit()).toBe('one')
+    expect(picked).not.toHaveBeenCalled()
+  })
+
+  it('leaves the keyboard alone after a press that slid and so sent no click', () => {
+    const two = screen.getByText('Two')
+    fireEvent.pointerDown(screen.getByText('One'), at(50))
+    fireEvent.pointerMove(two, at(150))
+    fireEvent.pointerUp(two, at(150))
+    fireEvent.click(two)
+    expect(picked).toHaveBeenCalledTimes(2)
   })
 
   it('takes one finger at a time', () => {
