@@ -46,6 +46,26 @@ function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: stri
   ]
 }
 
+/** TRIAL: a stand-in for Community's own row of tabs, to prove the two rows sit well together. It leads nowhere. */
+function TrialSubTabs() {
+  const [at, setAt] = useState('browse')
+  return (
+    <div className="sx-set-sub">
+      <CapsuleControl
+        choices={[
+          { value: 'browse', label: 'Browse' },
+          { value: 'courses', label: 'All Courses' },
+          { value: 'makers', label: 'Makers' },
+        ]}
+        value={at}
+        onChange={setAt}
+        ariaLabel="Community"
+        testId="trial-community-tabs"
+      />
+    </div>
+  )
+}
+
 /**
  * Settings: its name and the switch held together under the site bar, so it always says where you are
  * (owner, 2026-12-19), each tab its own address, and the tab's cards under it.
@@ -96,6 +116,7 @@ export function SettingsPage(props: SettingsPageProps) {
             />
           }
         />
+        {tab === 'community' ? <TrialSubTabs /> : null}
       </div>
       <div key={tab} className="sx-set-panel" data-tab={tab} data-testid={`settings-tab-${tab}`}>
         {tab === 'general' ? (
