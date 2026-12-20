@@ -45,6 +45,8 @@ Other ways, rejected: each screen importing Sema behind `SEMA_ON && ...` (the im
 
 ## 4. Dev signs in by itself, with a light course server (N146)
 
+This section is how it began. Where it differs, `dev-home.md` holds (N155): the settings `VITE_SYNTAX_DEV_ACCOUNT` and `VITE_SYNTAX_SERVER_URL=/` are gone, the database is kept, and Dev builds hold the account.
+
 - `scripts/dev-server.mjs`, `devCourseServer({ root })`: a Vite plugin with `apply: 'serve'`, added only when Vite serves, so a build never holds it. It picks a free port, sets `VITE_SYNTAX_SERVER_URL=/` and `VITE_SYNTAX_DEV_ACCOUNT=1` for the app, and proxies `/api` (with the live websocket) to the server. When Vite listens it starts `server/src/main.ts`, unchanged, with `DATABASE_URL=memory://`, its own origin as the only allowed site, and the public half of an RSA key made for this run as `CLERK_JWT_KEY`. `GET /__syntax-dev/session-token` returns a Clerk-shaped RS256 token for `dev-account` that lasts a minute. The first run installs `server/node_modules`; a failed install or a server that stops says so in the terminal, and the app goes on without saving to the server. `VITE_SYNTAX_DEV_ACCOUNT=0` turns all of it off.
 - `src/site/core/server.ts`: an address that starts with `/` is this site's own.
 - `src/site/core/auth/devAccount.tsx` (default export `DevAccount`): the auth provider for Dev. It signs in the dev account (`syncClerkUser`), hands the course server its token, and brings courses from the server. Sign out keeps `syntax.dev.signed-out.v1`, so it stays signed out across reloads; `signInAsDev` (a new, optional `AuthActions` member) signs back in. `isClerkActive` is false, so States' New Account works for it. `SyntaxAuthProvider` loads it lazily when `VITE_SYNTAX_DEV_ACCOUNT === '1'`; a build replaces that with `undefined`, folds the test to false and drops the file.
@@ -69,6 +71,8 @@ The cause, found by reading the code and proved by a test that failed before the
 - About 260 style rules whose classes no code uses any more (School cards, the Home invite and picker, the profile Sema button, old placeholders, an unused select and switch). Found with a throwaway script that lists rules whose `sx-` classes appear in no source file, counting classes built from parts (`sx-lib-hue-${hue}`); Sema's own dev page was left alone.
 
 ## 7. States covers every state (N148)
+
+`needs`, `isDevStatesEnabled` and `applyDevOffline` are gone since N155 (`dev-home.md`): no state refuses.
 
 - `src/site/core/dev/devStates.ts`: `DEV_STATE_GROUPS` and `DEV_STATES`, each `{ id, group, label, needs, shows, open() }`. `open()` saves what the state needs and returns the address; `openDevState(id, signOut)` signs out for the Sign In group, then loads that address on a fresh page. `shows` is `screen:state`. Presets that replace saved work need the dev account (`needs: 'test-account'`), so a real account's progress is never cleared. Offline keeps `syntax.dev.offline.v1` for the page and makes `navigator.onLine` false as the file loads (`applyDevOffline`); any other state clears it.
 - `src/site/core/dev/savedWork.ts` (moved from the tests): Syntax's own courses at chosen places, saved as the app saves them. States, the tests (`__tests__/savedCourses.ts` re-exports it) and the browser checks share it. A course being made is saved with the real draft store; its answer is one of Syntax's own course documents.

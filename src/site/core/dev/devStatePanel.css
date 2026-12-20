@@ -64,6 +64,27 @@
   border-color: var(--sx-accent);
 }
 
+.sx-dev-states-whose {
+  margin: 0;
+  padding: 12px 14px 0;
+  color: var(--sx-ink-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.sx-dev-states-whose button {
+  display: block;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .sx-dev-states-list {
   display: flex;
   flex-direction: column;
