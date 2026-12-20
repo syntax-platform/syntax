@@ -167,7 +167,6 @@ export interface UseSearchIndexInput {
   colorMode: ColorModePreference
   resolvedTheme: ResolvedColorMode
   isSignedIn: boolean
-  samplesOverride?: boolean
 }
 
 export interface SearchIndexData {
@@ -188,11 +187,8 @@ export function useSearchIndex({
   colorMode,
   resolvedTheme,
   isSignedIn,
-  samplesOverride,
 }: UseSearchIndexInput): SearchIndexData {
-  const { courses: siteCourses, available: availableCourses } = useSiteCourses({
-    samples: samplesOverride,
-  })
+  const { courses: siteCourses, available: availableCourses } = useSiteCourses()
   const [revision, setRevision] = useState(0)
 
   useEffect(() => {

@@ -2,7 +2,6 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } fr
 import { AnimatePresence, useReducedMotion } from 'framer-motion'
 import { User } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import { useAccountMode } from '../account/accountState'
 import type { SyntaxChannel } from '../core/channel'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
@@ -39,7 +38,7 @@ export interface DesktopBarProps {
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
-  /** Signed in or in the demo, the profile button opens this dropdown (D1); without it the button is a link. */
+  /** Signed in, the profile button opens this dropdown (D1); without it the button is a link. */
   profileMenu?: ProfileMenuModel
   pendingPath?: string | null
   onTabGo?: (path: string, onReselect?: () => void) => void
@@ -148,7 +147,6 @@ export const DesktopBar = memo(function DesktopBar({
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
   const searchCovers = useSearchCovers(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
-  const isDemo = useAccountMode() === 'demo'
   const picture = useShownPicture(account)
 
   if (isPhone) return null
@@ -161,10 +159,10 @@ export const DesktopBar = memo(function DesktopBar({
         ? 'add'
         : 'global'
 
-  const profileLabel = isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'
+  const profileLabel = account ? 'Profile' : 'Profile, sign in'
 
   function renderProfileContent({ cue, blinkKey }: { cue?: SemaCue; blinkKey?: number }) {
-    if (!account && !isDemo) {
+    if (!account) {
       // Signed out (owner, 2026-12-09): the plain grey person outline,
       // with a small dot at the top right that means "sign in here".
       return (
@@ -248,7 +246,7 @@ export const DesktopBar = memo(function DesktopBar({
           )}
 
           <div className="sx-profile-control">
-            {(account || isDemo) && profileMenu ? (
+            {account && profileMenu ? (
               <ProfileMenu
                 {...profileMenu}
                 onSignOut={profileMenu.onSignOut && (() => {
@@ -265,7 +263,6 @@ export const DesktopBar = memo(function DesktopBar({
                 // The compact form on Profile and in Create (owner, 2026-12-13); the Sema card everywhere else.
                 form={subSite === 'create' || route.cleanPath === '/profile' || route.cleanPath.startsWith('/profile/') ? 'compact' : 'card'}
                 account={account}
-                isDemo={isDemo}
                 path={route.cleanPath}
                 onNavigate={onNavigate}
                 reducedMotion={reducedMotion}
@@ -279,7 +276,6 @@ export const DesktopBar = memo(function DesktopBar({
                 href="#/profile"
                 className="sx-profile-btn"
                 aria-label={profileLabel}
-                data-demo={isDemo || undefined}
                 aria-current={isProfile ? 'page' : undefined}
                 data-active={isProfile || undefined}
                 data-testid="profile-button"

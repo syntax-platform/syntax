@@ -73,6 +73,4 @@ export interface SiteCourseSourceSnapshot {
   allKnown: SiteCourse[]
   /** Extensions installed through the new system on this device. */
   extensions: SiteExtensionRecord[]
-  /** Whether the demo account's sample dataset is active (account/accountState.ts). */
-  samplesEnabled: boolean
 }

@@ -11,7 +11,7 @@ export interface InstalledItem {
   brokenReason: string | null
   /** Its picture. A tool has none. */
   cover: CourseCoverCourse | null
-  /** What is saved for it. The demo's own courses have none, so they cannot be turned off. */
+  /** What is saved for it. */
   item: ExtensionItemView | null
 }
 

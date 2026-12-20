@@ -1,12 +1,12 @@
-// Every key Syntax saves in the browser, named once with what kind of thing it holds. The demo and
-// Delete Everything work out their lists from here. A test fails on a key that is missing.
-// Never take a learning key out: leaving the demo refuses a copy that names a key it does not know.
+// Every key Syntax saves in the browser, named once with what kind of thing it holds. Delete Everything and backups
+// work out their lists from here. A test fails on a key that is missing. Never take a learning key out: an older
+// browser may still hold it.
 
 /**
- * - learning: what the learner did or made. The demo puts it aside and back; Delete Everything, and a
- *   different person signing in on this device, remove it.
- * - settings: the person's preferences. Carried through the demo.
- * - screen: a screen's memory of this person. Delete Everything removes it; the demo leaves it.
+ * - learning: what the learner did or made. Delete Everything, and a different person signing in on this device,
+ *   remove it.
+ * - settings: the person's preferences.
+ * - screen: a screen's memory of this person. Delete Everything removes it.
  * - device: belongs to this device or this build, not to a person. Nothing here removes it.
  */
 export type SavedGroup = 'learning' | 'settings' | 'screen' | 'device'
@@ -51,6 +51,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.account.age.v1', group: 'device' },
   { key: 'syntax.device.owner.v1', group: 'device' },
   { key: 'syntax.auth.signed-out.v1', group: 'device' },
+  // Read once at start-up, to give a browser left in the old demo account its own progress back (endOldDemo.ts).
   { key: 'syntax.demo.active.v1', group: 'device' },
   { key: 'syntax.demo.device-backup.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
@@ -69,12 +70,6 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.mods.inflight.v1', group: 'device' },
   { key: 'syntax.mods.quarantine.v1', group: 'device' },
   { key: 'syntax.mods.safe-mode.v1', group: 'device' },
-  { key: 'syntax.dev.accolades-open.v1', group: 'device' },
-  { key: 'syntax.dev.active-state.v1', group: 'device' },
-  { key: 'syntax.dev.ai-demo.v1', group: 'device' },
-  { key: 'syntax.dev.custom-states.v1', group: 'device' },
-  { key: 'syntax.dev.empty-courses.v1', group: 'device' },
-  { key: 'syntax.dev.pending-state.v1', group: 'device' },
   { key: 'syntax.problem.v1.', group: 'device', family: true },
 ]
 

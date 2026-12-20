@@ -60,13 +60,6 @@ vi.mock('@clerk/react', () => ({
 
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import {
-  isDemoActive,
-  leaveDemo,
-  resetAccountStateForTest,
-  setAccountChannel,
-  startDemo,
-} from '../account/accountState'
-import {
   CLERK_LOAD_TIMEOUT_MS,
   resetMissingClerkKeyWarningForTest,
   SyntaxAuthProvider,
@@ -82,7 +75,6 @@ import { readReturnRoute } from '../welcome/returnPath'
 import { FORM_TIMEOUT_MS } from '../welcome/ClerkForm'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
 import { SiteApp } from './site-app-warm'
-import { switchDevState } from './dev-states-util'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -136,19 +128,18 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     const { rerender } = render(
       <SyntaxAuthProvider publishableKeyOverride="">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
 
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     expect(screen.getByText('Sign In Is Not Available Here')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Open the Demo' })).toBeNull()
     expect(screen.queryByTestId('page-profile')).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
 
     rerender(
       <SyntaxAuthProvider publishableKeyOverride="">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
 
@@ -158,11 +149,11 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     expect(warnings).toHaveLength(1)
   })
 
-  it('passes shared theme tokens and recovery copy into Clerk while keeping the sign-in action', async () => {
+  it('passes shared theme tokens and recovery copy into Clerk while keeping the sign-in action', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="dev" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
 
@@ -214,12 +205,6 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const lastForm = clerkMock.formProps.mock.calls.at(-1)!
     expect(lastForm[0]).toBe('sign-in')
     expect(lastForm[1]).toMatchObject({ routing: 'hash', fallbackRedirectUrl: expect.stringMatching(/#\/$/) })
-    // Open the Demo is removed from the sign-in screen; on Dev the States panel opens any demo state.
-    expect(screen.queryByTestId('welcome-demo')).toBeNull()
-    await switchDevState('home-with-lessons')
-    expect(isDemoActive()).toBe(true)
-    expect(screen.queryByTestId('welcome')).toBeNull()
-    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
   })
 
   it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {
@@ -239,7 +224,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="dev" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
 
@@ -316,7 +301,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="dev" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
 
@@ -349,7 +334,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const loc = memoryLocation({ path: '/settings/courses', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
 
@@ -400,7 +385,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
 
@@ -468,8 +453,6 @@ describe('Account states with Clerk: edge cases', () => {
   }
 
   afterEach(() => {
-    if (isDemoActive()) leaveDemo('test')
-    resetAccountStateForTest()
     vi.useRealTimers()
   })
 
@@ -479,7 +462,7 @@ describe('Account states with Clerk: edge cases', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
     act(() => {
@@ -488,8 +471,6 @@ describe('Account states with Clerk: edge cases', () => {
     expect(getLogEntries().some(e => e.event === 'auth.clerk_load_failed')).toBe(true)
     expect(screen.getByTestId('welcome-problem').textContent).toContain("Sign in isn't loading")
     expect(screen.getByTestId('welcome-retry')).toBeTruthy()
-    // The demo is never offered off Dev.
-    expect(screen.queryByTestId('welcome-demo')).toBeNull()
   })
 
   it('signing in with progress on this device: it is kept and joins the account with no pop-up', async () => {
@@ -500,7 +481,7 @@ describe('Account states with Clerk: edge cases', () => {
     const loc = memoryLocation({ path: '/', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
     await waitFor(() => expect(getLogEntries().some(e => e.event === 'sync.local_joined')).toBe(true))
@@ -521,7 +502,7 @@ describe('Account states with Clerk: edge cases', () => {
     const loc = memoryLocation({ path: '/', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
     await waitFor(() => expect(getLogEntries().some(e => e.event === 'sync.done')).toBe(true))
@@ -540,7 +521,7 @@ describe('Account states with Clerk: edge cases', () => {
     const loc = memoryLocation({ path: '/profile/account', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
     await waitFor(() => expect(screen.getByTestId('profile-sign-out')).toBeTruthy())
@@ -553,27 +534,6 @@ describe('Account states with Clerk: edge cases', () => {
     expect(screen.queryByTestId('desktop-bar')).toBeNull()
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
   })
-
-  it('demo, then a real sign-in: the demo is left first and its samples never reach the account', async () => {
-    addLocalCourse()
-    setAccountChannel('dev')
-    expect(startDemo('test')).toEqual({ ok: true })
-    const update = vi.fn().mockResolvedValue(undefined)
-    clerkMock.user = adaUser(update)
-    clerkMock.isSignedIn = true
-    const loc = memoryLocation({ path: '/', record: true })
-    render(
-      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="dev" routerHook={loc.hook} />
-      </SyntaxAuthProvider>,
-    )
-    await waitFor(() => expect(update).toHaveBeenCalled())
-    expect(isDemoActive()).toBe(false)
-    expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
-    const pushed = JSON.stringify(update.mock.calls)
-    expect(pushed).not.toContain('sample-')
-    expect(getLogEntries().some(e => e.event === 'account.demo_left')).toBe(true)
-  })
 })
 
 // The owner saw the sign-in screen go blank. These are the causes found (Playwright, 2026-12-18).
@@ -582,7 +542,7 @@ describe('The sign-in screen never goes blank or leaves Syntax', () => {
     const loc = memoryLocation({ path: '/', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
-        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
   }

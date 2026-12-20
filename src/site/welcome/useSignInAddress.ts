@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { DEVICE_OWNER_KEY } from '../core/auth/clerkAuth'
-import { WELCOME_TAB_EVENT, WELCOME_TAB_STORAGE_KEY } from '../core/dev/devStateFlags'
+import { WELCOME_TAB_EVENT, WELCOME_TAB_STORAGE_KEY } from './welcomeTab'
 import { logInfo, logWarn } from '../core/log'
 import {
   formOfStep,

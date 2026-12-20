@@ -12,7 +12,7 @@ it('keeps unreadable courses aside and lets Add work again', () => {
 it('keeps every unreadable list, not only the latest', () => {
   for (const raw of ['{', '[']) {
     localStorage.setItem(SITE_EXTENSIONS_STORAGE_KEY, raw)
-    getSiteCourses({ samples: false })
+    getSiteCourses()
   }
   expect(localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY + '.unreadable')).toBe('{')
   expect(localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY + '.unreadable.2')).toBe('[')
@@ -37,7 +37,7 @@ it('keeps a damaged course from taking down the rest of the Library', () => {
   if (!saved.ok) throw Error(saved.error)
   const broken = { ...saved.record, id: 'snow', doc: { lessons: null } }
   localStorage.setItem(SITE_EXTENSIONS_STORAGE_KEY, JSON.stringify([broken, saved.record]))
-  expect(getSiteCourses({ samples: false }).courses.map(item => item.id)).toEqual(['rain'])
+  expect(getSiteCourses().courses.map(item => item.id)).toEqual(['rain'])
   installSiteExtension({ id: 'ice', name: 'Ice', kind: 'course' })
   expect(JSON.parse(localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY)!)).toContainEqual(broken)
 })

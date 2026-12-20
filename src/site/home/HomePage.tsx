@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
-import type { AccountMode } from '../account/accountState'
 import { logInfo, logWarn } from '../core/log'
 import { schoolIsOn } from '../core/schoolSwitch'
 import { AddClassSheet } from '../deprecated/school/AddClassSheet'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
 import { Island } from '../ui/island'
-import { LoadingBlock } from '../ui/loading'
 import { StateBlock } from '../ui/state'
 import { DEMO_SCHOOLS } from '../student/demoData'
 import { installOfficialCourseById } from '../courses/installCourse'
@@ -25,19 +23,14 @@ import { HomeProgress } from './HomeProgress'
 import { HomeStart } from './HomeStart'
 import { LessonPicker } from './LessonPicker'
 import { isCourseInProgress, siteCourseToHomeItem } from './homeData'
-import { useHome, type HomeStateFixture } from './useHome'
+import { useHome } from './useHome'
 import { useOpenLesson } from './useOpenLesson'
 import './home.css'
-
-export type { HomeStateFixture } from './useHome'
 
 export interface HomePageProps {
   firstName: string | null
   signedIn: boolean
-  accountMode?: AccountMode
   onNavigate: (path: string) => void
-  fixture?: HomeStateFixture
-  samplesOverride?: boolean
   showSema?: boolean
 }
 
@@ -50,18 +43,13 @@ const stopEditing = () => setHomeEditing(false, 'home')
  * start where Next Up will be, and the ways to begin under it.
  */
 export function HomePage({
-  firstName: accountName,
-  signedIn: hasAccount,
-  accountMode,
+  firstName,
+  signedIn,
   onNavigate,
-  fixture,
-  samplesOverride,
   showSema = true,
 }: HomePageProps) {
-  const firstName = fixture?.firstName !== undefined ? fixture.firstName : accountName
-  const signedIn = fixture?.signedIn ?? hasAccount
-  const home = useHome({ fixture, signedIn, samples: samplesOverride })
-  const openLesson = useOpenLesson(onNavigate, fixture?.openLessonShouldFail)
+  const home = useHome(signedIn)
+  const openLesson = useOpenLesson(onNavigate)
   const [sheet, setSheet] = useState<'join' | 'pick' | null>(null)
   const editing = useHomeEditing()
   const layout = useHomeLayout()
@@ -80,10 +68,10 @@ export function HomePage({
       signedIn,
       firstName,
       offline: home.offline,
-      isLoading: status === 'loading',
+      isLoading: false,
       onNavigate,
     }),
-    [home.installed, signedIn, firstName, home.offline, status, onNavigate],
+    [home.installed, signedIn, firstName, home.offline, onNavigate],
   )
 
   const addLessons = (ids: string[]) => {
@@ -112,22 +100,8 @@ export function HomePage({
   const invite = going && !school && schoolIsOn()
 
   const lead = () => {
-    if (status === 'loading') return <LoadingBlock height={300} label="Loading your next lesson" testId="home-loading" />
-    if (status === 'failed') {
-      return (
-        <StateBlock
-          art="failed"
-          role="alert"
-          title="Your Lessons Didn't Load"
-          description="Nothing is lost. They are still saved on this device."
-          primaryAction={{ label: 'Try Again', onClick: home.retry }}
-          secondaryAction={{ label: 'Open Your Library', onClick: () => onNavigate('/library') }}
-          testId="home-state-load-error"
-        />
-      )
-    }
     if (firstLesson) {
-      return <HomeLead lead={{ course: firstLesson, assignment: null, unavailable: false }} eyebrow="Start Here" onOpen={() => openLesson(firstLesson)} onRetry={home.retry} />
+      return <HomeLead lead={{ course: firstLesson, assignment: null, unavailable: false }} eyebrow="Start Here" onOpen={() => openLesson(firstLesson)} />
     }
     if (status === 'empty') {
       return (
@@ -152,7 +126,7 @@ export function HomePage({
       )
     }
     const { course } = plan.lead
-    return <HomeLead lead={plan.lead} onOpen={() => openLesson(course)} onRetry={home.retry} />
+    return <HomeLead lead={plan.lead} onOpen={() => openLesson(course)} />
   }
 
   const cards: Record<HomeCard, ReactNode> = {
@@ -177,7 +151,7 @@ export function HomePage({
         />
       </Island>
     ) : (
-      <HomeProgress samples={fixture ? false : samplesOverride} onOpenProfile={() => onNavigate('/profile')} />
+      <HomeProgress onOpenProfile={() => onNavigate('/profile')} />
     ),
     lead: (
       <div className="sx-home-first">
@@ -195,7 +169,7 @@ export function HomePage({
   }
 
   return (
-    <div data-testid="page-home" data-account={accountMode ?? (signedIn ? 'signed-in' : 'signed-out')} data-state={status}>
+    <div data-testid="page-home" data-state={status}>
       {/* The Board (owner, 2026-12-13, brought back 2026-12-19): one screen that never scrolls (DECISIONS N87). */}
       {board ? (
         <HomeBoard cards={cards} home={layout} editing={editing} onDone={stopEditing} />

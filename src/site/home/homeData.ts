@@ -23,7 +23,6 @@ export interface HomeCourseItem {
   installedAt: number
   inLibrary: boolean
   needsConnection?: boolean
-  loadFailed?: boolean
   disabled?: boolean
   /** Syntax made it. */
   official?: boolean

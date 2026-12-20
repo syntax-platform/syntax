@@ -13,7 +13,6 @@ import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 
 export interface WelcomeGateProps {
   signIn: SignInAvailability
-  demoAvailable: boolean
   channelLabel: string | null
   isClerkActive: boolean
 }

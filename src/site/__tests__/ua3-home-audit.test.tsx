@@ -3,12 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { HomePage } from '../home/HomePage'
 import { LessonSteps } from '../home/HomeDecor'
 import { CourseCover } from '../components/CourseCover'
-import {
-  FIXED_PREVIEW_TODAY,
-  SAMPLE_COURSES_THREE_IN_PROGRESS,
-  SAMPLE_TRY_NEXT_COURSES,
-  getDevHomePreviewFixture,
-} from '../home/homeFixtures'
+import { saveCourses } from './testCourses'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -29,6 +24,7 @@ function mockMatchMedia() {
 beforeEach(() => {
   mockMatchMedia()
   localStorage.clear()
+  saveCourses()
 })
 
 afterEach(() => {
@@ -43,13 +39,6 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-        }}
       />,
     )
 
@@ -66,7 +55,6 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={getDevHomePreviewFixture('demo-library')}
       />,
     )
 
@@ -86,7 +74,6 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={getDevHomePreviewFixture('demo-library')}
       />,
     )
 
@@ -131,13 +118,6 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-        }}
       />,
     )
 

@@ -150,7 +150,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
       badge={maker === 'Syntax' && <OfficialMark />}
       maker={{ name: maker, path: paths.maker(maker) }}
       about={bundle.description}
-      facts={[countOf(total, 'Lesson'), ...(bundle.standing === 'ai' ? ['Made With AI'] : [])]}
+      facts={[countOf(total, 'Lesson')]}
       action={
         missing > 0 ? (
           <Key size="small" width="words" data-testid="community-bundle-add" onClick={() => addBundle.run(bundle)}>

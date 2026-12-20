@@ -17,7 +17,6 @@ export interface AccoladesSheetProps {
   onNavigate?: (path: string) => void
   /** Open straight at this course's card. */
   initialCourseId?: string | null
-  samplesOverride?: boolean
 }
 
 /**
@@ -38,11 +37,10 @@ function Accolades({
   onNavigate,
   onTitle,
   initialCourseId = null,
-  samplesOverride,
 }: Omit<AccoladesSheetProps, 'open'> & { onTitle: (title: string) => void }) {
   const dark = useColorMode().resolved === 'dark'
   const [, setLocation] = useLocation()
-  const { allKnown } = useSiteCourses({ samples: samplesOverride })
+  const { allKnown } = useSiteCourses()
   const student = useStudentState()
   const { pockets, earned, total } = useMemo(() => readAccoladePockets(allKnown, student), [allKnown, student])
 

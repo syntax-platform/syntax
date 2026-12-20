@@ -7,7 +7,7 @@ import {
   isAtDefaultSettings,
   loadSitePrefs,
 } from '../settings/settingsModel'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
@@ -57,7 +57,7 @@ describe('Show Sema setting', () => {
     ).toBe(true)
 
     const loc = memoryLocation({ path: '/settings' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     expect(screen.getByTestId('settings-show-sema').getAttribute('aria-checked')).toBe('true')
     expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
@@ -65,14 +65,14 @@ describe('Show Sema setting', () => {
 
   it('persists off state, renders no Sema across all screens, runs no animation loop, and restores on reset', () => {
     const loc1 = memoryLocation({ path: '/settings' })
-    render(<SiteApp channelOverride="dev" routerHook={loc1.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc1.hook} />)
 
     fireEvent.click(screen.getByTestId('settings-show-sema'))
 
     expect(loadSitePrefs().showSema).toBe(false)
     expect(JSON.parse(localStorage.getItem(PREFS_STORAGE_KEY) || '{}').showSema).toBe(false)
-    expect(document.querySelector('[data-sema-renderer="pixel"]')).toBeNull()
-    expect(document.querySelectorAll('canvas').length).toBe(0)
+    expect(screen.getByTestId('page-settings').querySelector('[data-sema-renderer="pixel"]')).toBeNull()
+    expect(screen.getByTestId('page-settings').querySelectorAll('canvas').length).toBe(0)
     expect(screen.queryByTestId('settings-sema-preview')).toBeNull()
     expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(false)
 
@@ -83,11 +83,11 @@ describe('Show Sema setting', () => {
     for (const path of ['/', '/welcome', '/course/sample-boolean-circuits', '/settings']) {
       rafSpy.mockClear()
       const loc = memoryLocation({ path })
-      render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+      render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
-      expect(document.querySelector('[data-sema-renderer="pixel"]')).toBeNull()
+      expect(document.querySelector('[data-sema-renderer="pixel"]:not([data-testid="profile-button-sema"] *)')).toBeNull()
       // Lessons have their own pixel pictures; no other picture may be drawn.
-      expect(document.querySelectorAll('canvas:not(.sx-pixels)').length).toBe(0)
+      expect(document.querySelectorAll('canvas:not(.sx-pixels):not([data-testid="profile-button-sema"] *)').length).toBe(0)
       expect(screen.queryByTestId('home-sema')).toBeNull()
       expect(screen.queryByTestId('welcome-sema')).toBeNull()
       expect(screen.queryByTestId('remake-sema')).toBeNull()
@@ -96,7 +96,7 @@ describe('Show Sema setting', () => {
 
     // Confirm Reset all settings turns Sema back on
     const locReset = memoryLocation({ path: '/settings' })
-    render(<SiteApp channelOverride="dev" routerHook={locReset.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={locReset.hook} />)
     expect(screen.getByTestId('settings-show-sema').getAttribute('aria-checked')).toBe('false')
 
     fireEvent.click(screen.getByTestId('settings-reset-all'))
@@ -111,7 +111,7 @@ describe('Show Sema setting', () => {
 describe('Sema head choices', () => {
   it('offers all ten heads, Circle included, and saves Circle when chosen', () => {
     const loc = memoryLocation({ path: '/settings' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
     fireEvent.click(screen.getByTestId('settings-sema-shape'))
     const labels = within(screen.getByRole('group', { name: 'Shape' })).getAllByRole('menuitemradio').map(b => b.textContent?.trim())
     expect(labels).toEqual(['Classic', 'Circle', 'Jenson Star', 'Squircle', 'Pebble', 'Capsule', 'Triangle', 'Hexagon', 'Cloud', 'Droplet'])

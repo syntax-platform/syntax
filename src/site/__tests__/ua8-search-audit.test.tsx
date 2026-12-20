@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetSiteExtensionsForTest } from '../courses'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { clearRecentSearches } from '../search/searchData'
 import { resetPartsRegistry } from '../slots/registry'
 import { CourseCard } from '../ui/card'
@@ -131,7 +131,7 @@ describe('UA8 Search icon consistency and shared ui/state integration', () => {
   it('keeps the Search magnifier at 18px and strokeWidth 2 when expanding on phone (C46)', () => {
     mockMatchMedia({ phone: true })
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const phoneBar = screen.getByTestId('phone-top-bar')
     const trigger = within(phoneBar).getByTestId('phone-search-trigger')
@@ -147,7 +147,7 @@ describe('UA8 Search icon consistency and shared ui/state integration', () => {
 
   it('uses 16px, 2-stroke glyphs for Search setting actions (C48)', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const input = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -161,7 +161,7 @@ describe('UA8 Search icon consistency and shared ui/state integration', () => {
 
   it('uses shared StateBlock for no-results and catalog-error states and LoadingBlock for loading (C15, C54, C66)', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const input = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -176,11 +176,10 @@ describe('UA8 Search icon consistency and shared ui/state integration', () => {
 
     const { hook: loadingHook } = memoryLocation({ path: '/' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loadingHook}
         catalogStatusOverride="loading"
-        samplesOverride={true}
       />,
     )
     const deskBarLoading = screen.getByTestId('desktop-bar')
@@ -196,11 +195,10 @@ describe('UA8 Search icon consistency and shared ui/state integration', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { hook: errorHook } = memoryLocation({ path: '/' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={errorHook}
         catalogStatusOverride="failed"
-        samplesOverride={true}
       />,
     )
     const deskBarErr = screen.getByTestId('desktop-bar')

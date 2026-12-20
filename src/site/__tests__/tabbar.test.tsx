@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { saveCourses } from './testCourses'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { resetAccountStateForTest } from '../account/accountState'
 import { resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../student/studentStore'
 import { SiteApp } from './site-app-warm'
 import { turnSchoolOn } from './schoolOn'
@@ -21,7 +21,6 @@ describe('The tab bar On My Own and With My School', () => {
     localStorage.clear()
     sessionStorage.clear()
     resetAccountStoreForTest()
-    resetAccountStateForTest()
     resetStudentStoreForTest()
     syncClerkUser({ uid: 'u-tab', displayName: 'Sam', firstName: 'Sam', provider: 'clerk' })
   })
@@ -33,9 +32,9 @@ describe('The tab bar On My Own and With My School', () => {
     resetAccountStoreForTest()
   })
 
-  const open = (path: string, samplesOverride?: boolean) => {
+  const open = (path: string) => {
     const loc = memoryLocation({ path, record: true })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={samplesOverride} preloadLibraryOnIdle={false} />))
+    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
     return { loc, nav: within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' }) }
   }
   const names = (nav: HTMLElement) => within(nav).getAllByRole('link').map(link => link.textContent)
@@ -80,7 +79,8 @@ describe('The tab bar On My Own and With My School', () => {
 
   it('shows the course you are in at the end of the bar, and takes it away when another tab is pressed', () => {
     resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
-    const { nav } = open('/library', true)
+    saveCourses()
+    const { nav } = open('/library')
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
     expect(nav.querySelector('[data-nav-tab="course"]')?.getAttribute('aria-current')).toBe('page')
     expect(within(nav).getByRole('link', { name: 'Library' }).getAttribute('data-parent')).toBe('true')

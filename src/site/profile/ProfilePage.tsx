@@ -11,7 +11,6 @@ import {
   deleteCourseProgress,
   finishedLessonCount,
   finishedLessonRecords,
-  getDefaultSampleActivityRecords,
   readAllCourseProgress,
   readLeftLibrary,
   readLocalLessonActivityRecords,
@@ -48,7 +47,7 @@ import { EditProfile } from './EditProfile'
 import { useProfileCard } from './profileCard'
 import { shownPicture } from './profilePicture'
 import { ProfileHead } from './ProfileHead'
-import { leaveDemo, useAccountState } from '../account/accountState'
+import { useAccount } from '../account'
 import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
 import { ProfileClasses } from './ProfileClasses'
 import { AccountWindow } from './AccountWindow'
@@ -66,12 +65,11 @@ export interface ProfilePageProps {
   onNotice?: (message: string) => void
   /** Opens Sign in (the dialog on Dev, the account service elsewhere). */
   onRequestSignIn?: () => void
-  samplesOverride?: boolean
 }
 
 /**
  * Profile (EXPERIENCE.md section 7b): the signed-out Profile page no longer exists
- * because Syntax is only for people with an account or demo session.
+ * because Syntax is only for people with an account.
  */
 export function ProfilePage(props: ProfilePageProps) {
   return <ProfileAccountPage {...props} />
@@ -81,19 +79,14 @@ function ProfileAccountPage({
   prefs = DEFAULT_SITE_PREFS,
   onNavigate,
   onNotice,
-  samplesOverride,
 }: ProfilePageProps) {
   const isPhone = usePhone()
   const card = useProfileCard()
   const accolades = useAccoladeCount()
   const [editing, setEditing] = useState(false)
   const [heroVisible, setHeroVisible] = useState(true)
-  const { courses, allKnown, samplesEnabled } = useSiteCourses({
-    samples: samplesOverride,
-  })
-  // The Clerk account, or the demo's made-up learner (account/accountState.ts).
-  const { account, mode: accountMode } = useAccountState()
-  const isDemo = accountMode === 'demo'
+  const { courses, allKnown } = useSiteCourses()
+  const account = useAccount()
   const picture = shownPicture(account, card.picture)
   const auth = useAuthActions()
   const cloudSync = useCloudSync()
@@ -120,13 +113,8 @@ function ProfileAccountPage({
   // and the charts always count the same lessons.
   const activityRecords = useMemo(() => {
     void progressRev
-    const local = readLocalLessonActivityRecords()
-    const log =
-      samplesEnabled && local.length === 0
-        ? getDefaultSampleActivityRecords({ samples: true, todayKey })
-        : local
-    return finishedLessonRecords({ courses, records: log, todayKey })
-  }, [courses, samplesEnabled, todayKey, progressRev])
+    return finishedLessonRecords({ courses, records: readLocalLessonActivityRecords(), todayKey })
+  }, [courses, todayKey, progressRev])
 
   const stats = useMemo(
     () =>
@@ -337,15 +325,13 @@ function ProfileAccountPage({
 
   // Where this account stands, under the name and in Account.
   const identityStatus = useMemo((): { label: string; tone: 'ok' | 'note' | 'plain' } => {
-    if (isDemo) return { label: 'Demo Account', tone: 'note' }
     if (!account) return { label: 'On This Device', tone: 'plain' }
     if (cloudSync.status === 'syncing') return { label: 'Saving', tone: 'ok' }
     if (cloudSync.status === 'error') return { label: 'Not Saved Yet', tone: 'note' }
     return { label: 'Saved to Your Account', tone: 'ok' }
-  }, [account, isDemo, cloudSync.status])
+  }, [account, cloudSync.status])
 
   const identityLine = useMemo(() => {
-    if (isDemo) return 'Nothing you do here is kept.'
     if (!account) return 'Saved on this device. Sign in to keep it on every device.'
     if (cloudSync.status === 'error') {
       return account.email
@@ -353,7 +339,7 @@ function ProfileAccountPage({
         : 'Your work is still on this device. Save to Your Account when you are online.'
     }
     return account.email ?? 'Your progress follows you to every device.'
-  }, [account, isDemo, cloudSync.status])
+  }, [account, cloudSync.status])
 
   const statusLine = (
     <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="profile-status">
@@ -881,26 +867,20 @@ function ProfileAccountPage({
             <Sema variant="face" state="idle" size={88} ariaLabel="Your Sema" />
           )
         }
-        details={isDemo ? 'Demo Account. Nothing you do here is kept.' : account?.email ?? account?.handle ?? 'Signed in'}
+        details={account?.email ?? account?.handle ?? 'Signed in'}
         status={
           <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="account-window-status">
             <span className="sx-profile-id-dot" aria-hidden="true" />
             <span>{identityStatus.label}</span>
           </p>
         }
-        isDemo={isDemo}
-        canManage={Boolean(account && auth.isClerkActive && !isDemo)}
+        canManage={Boolean(account && auth.isClerkActive)}
         syncing={cloudSync.status === 'syncing'}
         onManage={() => auth.openAccount()}
         onSync={() => void auth.syncNow()}
         onSignOut={() => {
           onNavigate('/profile')
           signOut()
-        }}
-        onLeaveDemo={() => {
-          onNavigate('/profile')
-          leaveDemo('menu')
-          onNotice?.('Left the demo. Your own progress is back.')
         }}
       >
         <div className="sx-aw-more">
@@ -914,7 +894,7 @@ function ProfileAccountPage({
         onClose={() => setEditing(false)}
         photoUrl={account?.avatarUrl ?? null}
         onNotice={onNotice}
-        onEditAccount={account && auth.isClerkActive && !isDemo ? () => {
+        onEditAccount={account && auth.isClerkActive ? () => {
           setEditing(false)
           auth.openAccount()
         } : undefined}

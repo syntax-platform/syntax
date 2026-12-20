@@ -41,7 +41,6 @@ export interface PhoneTopBarProps {
   menu?: SiteMenuModel
   /** Profile sits at the right of the phone top bar (AGREED.md R2). */
   account?: SiteAccount | null
-  isDemo?: boolean
 }
 
 export interface PhoneBottomBarProps {
@@ -71,7 +70,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   searchContext,
   menu,
   account = null,
-  isDemo = false,
 }: PhoneTopBarProps) {
   const reducedMotion = useReducedMotion() ?? false
   // A course page shows its name big in its own panel: the bar's copy waits until that scrolls away.
@@ -117,18 +115,16 @@ export const PhoneTopBar = memo(function PhoneTopBar({
         content: (
           <ProfileFace
             account={account}
-            isDemo={isDemo}
             reducedMotion={reducedMotion}
           />
         ),
-        label: isDemo ? 'Menu and profile, demo account' : account ? 'Menu and profile' : 'Menu, sign in',
+        label: account ? 'Menu and profile' : 'Menu, sign in',
         active: profileTabOf(route.cleanPath) !== null,
       }}
     />
   ) : (
     <PhoneProfileButton
       account={account}
-      isDemo={isDemo}
       reducedMotion={reducedMotion}
       active={profileTabOf(route.cleanPath) !== null}
       onNavigate={onNavigate}
@@ -244,13 +240,11 @@ export const PhoneTopBar = memo(function PhoneTopBar({
 
 function PhoneProfileButton({
   account,
-  isDemo,
   reducedMotion,
   active,
   onNavigate,
 }: {
   account: SiteAccount | null
-  isDemo: boolean
   reducedMotion: boolean
   active: boolean
   onNavigate: (path: string) => void
@@ -259,7 +253,7 @@ function PhoneProfileButton({
     <a
       href="#/profile"
       className="sx-profile-btn sx-phone-profile-btn"
-      aria-label={isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'}
+      aria-label={account ? 'Profile' : 'Profile, sign in'}
       aria-current={active ? 'page' : undefined}
       data-active={active || undefined}
       data-testid="phone-profile-button"
@@ -271,7 +265,6 @@ function PhoneProfileButton({
     >
       <ProfileFace
         account={account}
-        isDemo={isDemo}
         reducedMotion={reducedMotion}
       />
     </a>
@@ -281,18 +274,15 @@ function PhoneProfileButton({
 /** What the phone's profile button shows: the picture you chose (your Sema or your photo), or a sign-in mark. */
 function ProfileFace({
   account,
-  isDemo,
   reducedMotion,
 }: {
   account: SiteAccount | null
-  isDemo: boolean
   reducedMotion: boolean
 }) {
-  const signedOut = !account && !isDemo
   const picture = useShownPicture(account)
   return (
     <>
-    {signedOut ? (
+    {!account ? (
       <>
         <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
         <span className="sx-profile-sign-in-dot" aria-hidden="true" />
