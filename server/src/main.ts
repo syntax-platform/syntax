@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server'
 import { WebSocketServer } from 'ws'
 import type { Server } from 'node:http'
 import { createApp } from './app.ts'
+import { recoverRuns } from './courses.ts'
 import { openDb } from './db/index.ts'
 import { Live } from './live.ts'
 import { log } from './log.ts'
@@ -18,6 +19,7 @@ const auth = {
 if (!auth.jwtKey && !auth.secretKey) log('warn', 'boot.no_clerk_key', { hint: 'Set CLERK_JWT_KEY or CLERK_SECRET_KEY; every signed-in call is refused until then.' })
 
 const { db, close } = await openDb(env.DATABASE_URL || './data/pg')
+await recoverRuns(db)
 const port = Number(env.PORT ?? 8787)
 const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site: env.SYNTAX_SITE_URL ?? 'http://localhost:5189' }
 const admins = (env.SYNTAX_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean)

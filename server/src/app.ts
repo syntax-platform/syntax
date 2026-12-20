@@ -146,6 +146,13 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   app.get('/api/courses', act('list_courses'))
   app.get('/api/removed', async c => c.json({ courses: await courses.listCourses(db, c.get('caller').userId, true) }))
 
+  app.get('/api/runs', async c => {
+    const status = c.req.query('status')
+    if (status !== undefined && status !== 'working' && status !== 'finished' && status !== 'stopped')
+      return refuse(c, 400, 'status must be working, finished or stopped.')
+    return c.json({ runs: await courses.listAccountRuns(db, c.get('caller').userId, status as courses.RunStatus | undefined) })
+  })
+
   app.post('/api/runs/:id/undo', act('undo_run'))
 
   app.post('/api/courses/:id/restore', async c => {
@@ -223,7 +230,8 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     const refused = await gate(c, 'editor')
     if (refused) return refused
     if (!RUN_ID.test(c.req.param('runId'))) return refuse(c, 400, 'A run id is letters, digits, - and _, at most 64.')
-    return reply(c, await courses.setRun(db, c.get('actor'), c.req.param('runId'), await json(c)))
+    const body = await json(c)
+    return reply(c, await courses.setRun(db, c.get('actor'), c.req.param('runId'), { ...body, courseId: c.req.param('id') }))
   })
 
   app.put('/api/courses/:id/link', async c => {
