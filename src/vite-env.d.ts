@@ -8,8 +8,10 @@ interface ImportMetaEnv {
   /** The landing page, set by vite.config.ts from ADDRESS in address.ts. */
   readonly VITE_SYNTAX_WEBSITE_URL?: string
   readonly VITE_CLERK_PUBLISHABLE_KEY?: string
-  /** Set by the dev server only (scripts/dev-server.mjs): open signed in as the dev account. */
-  readonly VITE_SYNTAX_DEV_ACCOUNT?: string
+  /** '1' in a Dev build and from the dev server: it has Dev's own account and data (scripts/dev-home.mjs). */
+  readonly VITE_SYNTAX_DEV_HOME?: string
+  /** '1' from the dev server only: a course server runs beside the app (scripts/dev-server.mjs). */
+  readonly VITE_SYNTAX_DEV_SERVER?: string
   readonly VITE_SYNTAX_SERVER_URL?: string
   /** The link a person adds in their AI to connect it to Syntax. */
   readonly VITE_SYNTAX_CONNECT_URL?: string

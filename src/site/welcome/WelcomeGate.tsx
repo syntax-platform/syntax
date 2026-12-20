@@ -25,10 +25,10 @@ export function WelcomeGate({ signIn, channelLabel, isClerkActive }: WelcomeGate
 
 /**
  * This copy of Syntax has no account service (a fork, a local build), so there is nothing to press. On Dev
- * (`npm run dev`) the one key signs back in as the dev account.
+ * the key signs back in as Dev's own account, and a real one is there for testing signing in.
  */
 function NoSignInHere({ channelLabel }: { channelLabel: string | null }) {
-  const { signInAsDev } = useAuthActions()
+  const { signInAsDev, useRealAccount } = useAuthActions()
   useEffect(() => {
     logInfo('welcome', 'welcome.shown', 'Showed the sign-in screen (sign-in unavailable).', { mode: signInAsDev ? 'dev-account' : 'not-configured' })
   }, [signInAsDev])
@@ -40,9 +40,19 @@ function NoSignInHere({ channelLabel }: { channelLabel: string | null }) {
           body="This is Dev. Sign back in as the dev account to keep going."
           testId="welcome-dev"
           action={
-            <Key width="full" data-testid="welcome-dev-sign-in" onClick={signInAsDev}>
-              Sign In as the Dev Account
-            </Key>
+            <>
+              <Key width="full" data-testid="welcome-dev-sign-in" onClick={signInAsDev}>
+                Sign In as the Dev Account
+              </Key>
+              {useRealAccount && (
+                <p className="sx-wel-switch">
+                  Testing signing in?
+                  <button type="button" data-testid="welcome-use-real" onClick={useRealAccount}>
+                    Use a Real Account
+                  </button>
+                </p>
+              )}
+            </>
           }
         />
       ) : (
@@ -62,6 +72,7 @@ function leadsSomewhere(route: string): boolean {
 function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; channelLabel: string | null }) {
   const { user } = useUser()
   const { form, choose } = useSignInAddress()
+  const { signInAsDev } = useAuthActions()
   const [shown, setShown] = useState(false)
   const [failed, setFailed] = useState(false)
   const [entering, setEntering] = useState(false)
@@ -149,6 +160,14 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
           {signingUp ? 'Sign In' : 'Create Account'}
         </button>
       </p>
+      {signInAsDev && (
+        <p className="sx-wel-switch">
+          This is Dev.
+          <button type="button" data-testid="welcome-use-dev" onClick={signInAsDev}>
+            Use the Dev Account
+          </button>
+        </p>
+      )}
     </WelcomeLayout>
   )
 }

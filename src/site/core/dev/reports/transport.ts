@@ -64,7 +64,7 @@ export function queue(report: Report) {
 
 export function resume() {
   try {
-    for (const key of Object.keys(localStorage).filter(key => key.startsWith(prefix))) {
+    for (const key of Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((key): key is string => key !== null && key.startsWith(prefix))) {
       const body = localStorage.getItem(key)!
       try {
         const report = JSON.parse(body)

@@ -50,7 +50,7 @@ Open http://localhost:5189/.
 
 | Command | What it does |
 | :--- | :--- |
-| `npm run dev` | Starts the app on port 5189, signed in as the dev account, with the course server beside it in memory. |
+| `npm run dev` | Starts the app on port 5189, signed in as Dev's own account, with the course server beside it. |
 | `npm test` | Runs the tests. |
 | `npm run build` | Checks types and builds the site. It must pass before a pull request. |
 | `npm run preview` | Serves the built site. |
