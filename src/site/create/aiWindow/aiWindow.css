@@ -105,16 +105,31 @@
   color: var(--sx-ink-muted);
 }
 
-/* Paper-style collapsible left outline (196px, hairline border, ultra-calm) */
+/* Paper-style floating left outline: 100% GPU-composited slide (zero canvas reflow when compacting!) */
 .sx-paper-sidebar {
-  flex: none;
-  width: 212px;
-  height: 100%;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  bottom: 12px;
+  width: 220px;
   display: flex;
   flex-direction: column;
+  border-radius: 16px;
   background: var(--pc-surface);
-  border-right: 1px solid var(--pc-line);
-  z-index: 30;
+  border: 1.5px solid var(--pc-line);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--sx-ink) 8%, transparent);
+  z-index: 32;
+  transform: translate3d(-244px, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  will-change: transform, opacity;
+}
+
+.sx-paper-sidebar.is-open {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .sx-paper-sidebar-head {
@@ -336,18 +351,32 @@
   background: var(--sx-tint-1);
 }
 
-/* Paper-style ultra-thin vertical tool rail on the left edge of the Full Screen canvas */
+/* Paper-style ultra-thin vertical tool rail: glides smoothly beside the floating sidebar */
 .sx-paper-tool-rail {
   position: absolute;
   top: 72px;
   left: 14px;
-  z-index: 25;
+  z-index: 28;
   display: grid;
   gap: 4px;
   padding: 5px;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--pc-surface);
   border: 1.5px solid var(--pc-line);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--sx-ink) 6%, transparent);
+  transform: translate3d(0, 0, 0);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.sx-paper-tool-rail.is-shifted {
+  transform: translate3d(232px, 0, 0);
+}
+
+.sx-paper-tool-sep {
+  height: 1px;
+  margin: 2px 4px;
+  background: var(--pc-line);
 }
 
 .sx-paper-tool-btn {
@@ -620,6 +649,11 @@
   border-radius: 10px;
 }
 
+.sx-paper-glass-btn.is-pct {
+  min-width: 54px;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (hover: hover) {
   .sx-paper-glass-btn:hover {
     border-color: color-mix(in srgb, var(--sx-ink) 28%, transparent);
@@ -630,69 +664,83 @@
   transform: scale(0.95);
 }
 
-/* Calm Paper-style non-blocking notification card (tucked cleanly bottom-right, never clips artboards) */
-.sx-paper-notice {
+/* Centered flex anchor so Framer Motion transforms never break horizontal centering */
+.sx-paper-notice-anchor {
   position: absolute;
-  right: 14px;
-  bottom: 62px;
-  z-index: 30;
-  width: 310px;
-  max-width: calc(100% - 28px);
-  padding: 13px 14px;
-  border-radius: 15px;
-  background: var(--pc-surface);
-  border: 1.5px solid var(--pc-line);
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--sx-ink) 12%, transparent);
-  display: grid;
-  gap: 10px;
-}
-
-.sx-paper-notice.is-problem {
-  border-color: color-mix(in srgb, #d93829 65%, var(--pc-line));
-}
-
-.sx-paper-notice-row {
+  top: 14px;
+  left: 0;
+  right: 0;
+  z-index: 40;
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
+  justify-content: center;
+  padding: 0 14px;
+  pointer-events: none;
 }
 
-.sx-paper-notice-icon {
+.sx-paper-canvas:not(.is-fullscreen) .sx-paper-notice-anchor {
+  top: 76px;
+}
+
+.sx-paper-notice {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(440px, 100%);
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--pc-surface);
+  border: 2px solid var(--pc-line);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--sx-ink) 12%, transparent);
+}
+
+.sx-paper-notice-badge {
   flex: none;
-  margin-top: 1px;
-  color: var(--sx-ink-muted);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--sx-ink) 7%, transparent);
+  color: var(--sx-ink);
 }
 
-.sx-paper-notice.is-problem .sx-paper-notice-icon {
-  color: #d93829;
+.sx-paper-notice.is-info .sx-paper-notice-badge {
+  background: color-mix(in srgb, #1f9d55 15%, transparent);
+  color: #1f9d55;
+}
+
+.sx-paper-notice.is-stopped .sx-paper-notice-badge {
+  background: color-mix(in srgb, #d97706 16%, transparent);
+  color: #b45309;
+}
+
+.sx-paper-notice.is-problem .sx-paper-notice-badge,
+.sx-paper-notice.is-disconnected .sx-paper-notice-badge {
+  background: color-mix(in srgb, #d93829 14%, transparent);
+  color: #c83324;
+}
+
+.sx-paper-notice-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.sx-paper-notice-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sx-ink);
 }
 
 .sx-paper-notice-msg {
   margin: 0;
-  flex: 1;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--sx-ink);
-}
-
-.sx-paper-notice-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.sx-paper-toast {
-  position: absolute;
-  bottom: 62px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 32;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: var(--sx-ink);
-  color: var(--sx-bg);
   font-size: 12px;
-  font-weight: 600;
-  pointer-events: none;
+  line-height: 1.4;
+  color: var(--sx-ink-muted);
 }
 
 .sx-paper-board-wrap.is-edit-mode {
@@ -922,8 +970,53 @@
   opacity: 0.3;
 }
 
-.sx-paper-inline-edit {
-  margin: 0 0 12px;
+.sx-paper-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.sx-paper-field {
+  display: grid;
+  gap: 5px;
+}
+
+.sx-paper-field > span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--sx-ink-muted);
+}
+
+.sx-paper-inline-textarea {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--pc-line);
+  background: var(--pc-surface);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+}
+
+.sx-paper-inline-textarea:focus,
+.sx-paper-inline-input:focus {
+  border-color: var(--sx-accent);
+}
+
+.sx-paper-label-inputs {
+  display: grid;
+  gap: 6px;
+}
+
+.sx-paper-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
 }
 
 .sx-paper-inline-input {
