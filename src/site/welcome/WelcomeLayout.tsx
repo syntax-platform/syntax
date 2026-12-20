@@ -26,7 +26,7 @@ export function WelcomeLayout({
     <main className="sx-wel" data-testid="welcome">
       <a className="sx-wel-back" href={WEBSITE_URL} data-testid="welcome-back">
         <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-        Back to Website
+        Back to Landing
       </a>
       <div className="sx-wel-column">
         <div className="sx-wel-mark">

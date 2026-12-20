@@ -38,7 +38,7 @@ describe('the sign-in screen', () => {
   it('has a way back to the website', () => {
     render(<WelcomeLayout channelLabel={null}>form</WelcomeLayout>)
     const back = screen.getByTestId('welcome-back')
-    expect(back.textContent).toBe('Back to Website')
+    expect(back.textContent).toBe('Back to Landing')
     expect(back.getAttribute('href')).toBeTruthy()
   })
 })
