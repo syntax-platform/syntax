@@ -14,3 +14,6 @@ playwright-report/
 *.pyc
 public/assets/walkthroughs/.qa/
 website/.astro/
+
+# Syntax's own courses come from the official course repository (courses/official.json).
+/courses/**/*.syntax

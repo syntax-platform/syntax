@@ -20,6 +20,7 @@ const NODE_UNIT_TESTS = [
   'src/site/__tests__/sema-renderer.test.ts',
   'src/site/pixelCards/scenes.pixels.test.ts',
   'address.test.ts',
+  'website/src/lib/leftOff.test.ts',
 ]
 
 export default defineConfig(({ mode }) => {

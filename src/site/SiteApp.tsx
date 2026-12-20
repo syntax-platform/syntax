@@ -1238,7 +1238,7 @@ function SiteAppInner({
               <Route path="/get/:kind/:id">
                 {params => (
                   <GetPage
-                    kind={params.kind === 'bundle' ? 'bundle' : 'lesson'}
+                    kind={params.kind === 'bundle' ? 'bundle' : 'course'}
                     id={decodeURIComponent(params.id)}
                     samples={samplesOverride}
                     onNavigate={navigate}

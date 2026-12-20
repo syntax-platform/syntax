@@ -1,6 +1,6 @@
 // The page kinds, in the words the course core already uses, so a new kind shows up here
 // on its own. The worked-out answer is left out: it is long, and the reader fills it in.
-import { kindReference, type KindRegistry } from '@syntax-platform/course'
+import { type KindRegistry } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 
 function withoutWorked(example: unknown): unknown {
@@ -33,11 +33,8 @@ function shapeHint(kind: string, example: unknown): string {
 
 /** Purpose, advice and a one-line shape for every kind the core declares. */
 export function kindGuide(kinds: KindRegistry = courseKinds()): string {
-  const names = [...kindReference(kinds).matchAll(/^## (\S+)/gm)].map(match => match[1] ?? '')
   const lines: string[] = []
-  for (const name of names) {
-    const kind = kinds.get(name)
-    if (!kind) continue
+  for (const kind of kinds.list()) {
     lines.push(`${kind.kind}: ${kind.purpose}`)
     for (const line of kind.advice) lines.push(`- ${line}`)
     lines.push(`Shape: ${shapeHint(kind.kind, withoutWorked(kind.example))}`)

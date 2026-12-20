@@ -6,11 +6,10 @@ import { changeDays } from '../lib/changelog'
 const days = changeDays()
 ---
 
-<Layout title="Changelog | Syntax" description="Every change to Syntax a learner would notice, newest first." current="changelog">
+<Layout title="Changelog | Syntax" description="What is new in Syntax." current="changelog">
   <div class="container changelog">
     <header class="head">
       <h1 class="display">Changelog</h1>
-      <p>Every change to Syntax a learner would notice, newest first. It is the same list the app shows in What's New.</p>
     </header>
 
     <ol class="days">
@@ -44,12 +43,7 @@ const days = changeDays()
     margin-bottom: 56px;
   }
   .head h1 {
-    font-size: clamp(44px, 6vw, 72px);
-    margin-bottom: 16px;
-  }
-  .head p {
-    color: var(--sx-ink-muted);
-    font-size: 19px;
+    font-size: clamp(52px, 8vw, 104px);
   }
 
   .days {

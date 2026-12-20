@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { buildPixelPalette, type SyntaxHue } from './palette'
 import { animatePixels } from './pixelClock'
@@ -37,7 +37,8 @@ export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = fa
   const w = portrait ? PORTRAIT_W : STAGE_W
   const h = portrait ? PORTRAIT_H : STAGE_H
 
-  useEffect(() => {
+  // Before the browser paints, so a card never shows an empty window first.
+  useLayoutEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return

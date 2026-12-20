@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Star } from 'lucide-react'
+import { isOfficial } from '../courses'
 import { OfficialMark } from '../components/OfficialMark'
 import { LessonPicture, LessonTile } from '../pixelCards/LessonTile'
 import { HUE_BASE_HEX } from '../pixelCards/palette'
@@ -8,31 +9,32 @@ import { SYNTAX_SEMA } from '../sema/semaLook'
 import { TeacherAvatar } from '../student/TeacherAvatar'
 import { CoverGrid, pressLink, Row, RowList } from '../ui/page'
 import type { Bundle } from './bundles'
-import { bundleMaker, countOf, type CommunityLesson, type Maker } from './community'
+import { bundleMaker, countOf, type CommunityCourse, type CommunityMaker } from './community'
 import { useCommunity } from './communityHost'
+import { FEATURED_IDS } from './communityShelves'
 
 /** The ways Community draws what it holds. Everything here is a real link to that thing's own page. */
 
+export const courseFacts = ({ course }: CommunityCourse) => [course.subject, countOf(course.totalLessons, 'Lesson')].filter(Boolean).join(' · ')
 
-export const lessonFacts = ({ course }: CommunityLesson) => [course.subject, countOf(course.totalLessons, 'Lesson')].filter(Boolean).join(' · ')
-
-/** Lessons to look through, as cards. */
-export function LessonTiles({ lessons }: { lessons: readonly CommunityLesson[] }) {
+/** Courses to look through, as cards: featured ones say so on the card, and those already added are greyed. `row` is one line that scrolls sideways. */
+export function CourseTiles({ courses, row = false }: { courses: readonly CommunityCourse[]; row?: boolean }) {
   const { inLibrary, paths, go } = useCommunity()
   return (
-    <CoverGrid>
-      {lessons.map(lesson => {
-        const { course } = lesson
-        const path = paths.lesson(course.id)
+    <CoverGrid className={row ? 'sx-community-row' : undefined}>
+      {courses.map(({ course, site }) => {
+        const path = paths.course(course.id)
         return (
           <LessonTile
             key={course.id}
             lesson={course}
-            line={[course.author !== 'Syntax' && `by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
+            line={[!isOfficial(site) && course.author && `by ${course.author}`, course.subject].filter(Boolean).join(' · ')}
             corner={inLibrary.has(course.id) && <Added />}
-            official={course.author === 'Syntax'}
+            added={inLibrary.has(course.id)}
+            badge={FEATURED_IDS.includes(course.id) && <Featured />}
+            official={isOfficial(site)}
             href={`#${path}`}
-            testId={`community-lesson-${course.id}`}
+            testId={`community-course-${course.id}`}
             onClick={event => pressLink(event, () => go(path))}
           />
         )
@@ -41,18 +43,18 @@ export function LessonTiles({ lessons }: { lessons: readonly CommunityLesson[] }
   )
 }
 
-/** The same lessons in a list, where what each is about matters more than its picture. */
-export function LessonRows({ lessons }: { lessons: readonly CommunityLesson[] }) {
+/** The same courses in a list, where what each is about matters more than its picture. */
+export function CourseRows({ courses }: { courses: readonly CommunityCourse[] }) {
   const { inLibrary, paths, go } = useCommunity()
   return (
     <RowList className="sx-community-rows">
-      {lessons.map(lesson => {
-        const { course, site } = lesson
-        const path = paths.lesson(course.id)
+      {courses.map(item => {
+        const { course, site } = item
+        const path = paths.course(course.id)
         return (
           <Row
             key={course.id}
-            testId={`community-lesson-${course.id}`}
+            testId={`community-course-${course.id}`}
             icon={
               <span className="sx-community-thumb">
                 <LessonPicture lesson={course} />
@@ -61,14 +63,14 @@ export function LessonRows({ lessons }: { lessons: readonly CommunityLesson[] })
             title={
               <>
                 <span className="sx-community-name">{course.name}</span>
-                <span className="sx-community-by">by {course.author}</span>
-                {course.author === 'Syntax' && <OfficialMark />}
+                {course.author && <span className="sx-community-by">by {course.author}</span>}
+                {isOfficial(site) && <OfficialMark />}
               </>
             }
             meta={site.quietLine}
             end={
               <>
-                <span className="sx-community-facts">{lessonFacts(lesson)}</span>
+                <span className="sx-community-facts">{courseFacts(item)}</span>
                 {inLibrary.has(course.id) && <Added />}
               </>
             }
@@ -78,6 +80,16 @@ export function LessonRows({ lessons }: { lessons: readonly CommunityLesson[] })
         )
       })}
     </RowList>
+  )
+}
+
+/** Picked by hand for Community's front. The same mark wherever the course's card is. */
+export function Featured() {
+  return (
+    <span className="sx-community-featured-mark" title="Featured">
+      <Star size={13} strokeWidth={2.6} aria-hidden="true" />
+      <span className="sx-community-featured-word">Featured</span>
+    </span>
   )
 }
 
@@ -91,18 +103,19 @@ export function Added() {
 }
 
 /** The two picked by hand: a wide card each, its picture beside its words. */
-export function FeaturedCards({ lessons }: { lessons: readonly CommunityLesson[] }) {
+export function FeaturedCards({ courses }: { courses: readonly CommunityCourse[] }) {
   const { inLibrary, paths, go } = useCommunity()
   return (
     <ul className="sx-community-featured">
-      {lessons.map(item => {
-        const path = paths.lesson(item.course.id)
+      {courses.map(item => {
+        const path = paths.course(item.course.id)
         return (
           <li key={item.course.id}>
             <a
               className="sx-community-feature"
               href={`#${path}`}
               data-testid={`community-featured-${item.course.id}`}
+              data-added={inLibrary.has(item.course.id) || undefined}
               onClick={event => pressLink(event, () => go(path))}
             >
               <span className="sx-community-feature-stand" style={{ '--stand-l': HUE_BASE_HEX[item.course.hue].light } as CSSProperties}>
@@ -114,8 +127,8 @@ export function FeaturedCards({ lessons }: { lessons: readonly CommunityLesson[]
                 </span>
                 <span className="sx-community-feature-line">{item.site.quietLine}</span>
                 <span className="sx-community-feature-facts">
-                  {item.course.author === 'Syntax' && <OfficialMark />}
-                  {lessonFacts(item)}
+                  {isOfficial(item.site) && <OfficialMark />}
+                  {courseFacts(item)}
                   {inLibrary.has(item.course.id) && <Added />}
                 </span>
               </span>
@@ -127,10 +140,10 @@ export function FeaturedCards({ lessons }: { lessons: readonly CommunityLesson[]
   )
 }
 
-/** A bundle's first lessons, held like a hand of cards. */
+/** A bundle's first courses, held like a hand of cards. */
 export function BundleFan({ bundle }: { bundle: Bundle }) {
-  const { lessons } = useCommunity()
-  const inside = bundle.courseIds.flatMap(id => lessons.find(lesson => lesson.course.id === id)?.course ?? []).slice(0, 3)
+  const { courses } = useCommunity()
+  const inside = bundle.courseIds.flatMap(id => courses.find(item => item.course.id === id)?.course ?? []).slice(0, 3)
   return (
     <span className="sx-community-fan" data-cards={inside.length} aria-hidden="true">
       {inside.map(course => <LessonPicture key={course.id} lesson={course} />)}
@@ -157,7 +170,7 @@ export function BundleGrid({ bundles, row = false }: { bundles: readonly Bundle[
               <BundleFan bundle={item} />
               <span className="sx-community-bundle-words">
                 <span className="sx-community-bundle-name">{item.name}</span>
-                <span className="sx-community-bundle-facts">{bundleMaker(item) === 'Syntax' && <OfficialMark />}by {bundleMaker(item)} · {countOf(item.courseIds.length, 'Lesson')}</span>
+                <span className="sx-community-bundle-facts">by {bundleMaker(item)} · {countOf(item.courseIds.length, 'Course')}</span>
               </span>
             </a>
           </li>
@@ -167,7 +180,7 @@ export function BundleGrid({ bundles, row = false }: { bundles: readonly Bundle[
   )
 }
 
-export function MakerPicture({ maker, size }: { maker: Maker; size: number }) {
+export function MakerPicture({ maker, size }: { maker: CommunityMaker; size: number }) {
   return (
     <span className="sx-community-face" style={{ width: size, height: size }} aria-hidden="true">
       {maker.avatar ? (
@@ -179,10 +192,10 @@ export function MakerPicture({ maker, size }: { maker: Maker; size: number }) {
   )
 }
 
-export const makerFacts = (maker: Maker): string =>
-  [maker.lessons.length > 0 && countOf(maker.lessons.length, 'Lesson'), maker.bundles.length > 0 && countOf(maker.bundles.length, 'Bundle')].filter(Boolean).join(' · ')
+export const makerFacts = (maker: CommunityMaker): string =>
+  [maker.courses.length > 0 && countOf(maker.courses.length, 'Course'), maker.bundles.length > 0 && countOf(maker.bundles.length, 'Bundle')].filter(Boolean).join(' · ')
 
-export function MakerCards({ makers }: { makers: readonly Maker[] }) {
+export function MakerCards({ makers }: { makers: readonly CommunityMaker[] }) {
   const { paths, go } = useCommunity()
   return (
     <ul className="sx-community-makers">
@@ -195,7 +208,7 @@ export function MakerCards({ makers }: { makers: readonly Maker[] }) {
               <span className="sx-community-maker-words">
                 <span className="sx-community-maker-name">
                   {maker.name}
-                  {maker.name === 'Syntax' && <OfficialMark />}
+                  {maker.official && <OfficialMark />}
                 </span>
                 <span className="sx-community-maker-facts">{makerFacts(maker)}</span>
               </span>

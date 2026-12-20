@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { CourseCover } from '../components/CourseCover'
-import { readCommunityLessons } from '../community/community'
+import { readCommunityCourses } from '../community/community'
 import './lessonWall.css'
 
 /** How many covers the wall shows: two rows of three. */
@@ -12,7 +12,7 @@ const WALL = 6
  * from screen readers, which hear the words beside it.
  */
 export function LessonWall({ className }: { className?: string }) {
-  const wall = useMemo(() => readCommunityLessons().slice(0, WALL), [])
+  const wall = useMemo(() => readCommunityCourses().slice(0, WALL), [])
   return (
     <ul className={className ? `sx-lesson-wall ${className}` : 'sx-lesson-wall'} aria-hidden="true" data-testid="lesson-wall">
       {wall.map(({ course }) => (

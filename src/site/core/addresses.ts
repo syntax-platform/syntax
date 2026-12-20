@@ -19,7 +19,7 @@ export const APP_TAB = 'syntax-app'
 export const COMMUNITY_TAB = 'syntax-community'
 
 /** The screen in Syntax that takes something from Community into the Library. */
-export const getPath = (kind: 'lesson' | 'bundle', id: string) => `/get/${kind}/${encodeURIComponent(id)}`
+export const getPath = (kind: 'course' | 'bundle', id: string) => `/get/${kind}/${encodeURIComponent(id)}`
 
 /** Opens the other website in its own named tab, or brings that tab forward with the new address. */
 export function openSite(url: string, tab: string): void {

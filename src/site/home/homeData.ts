@@ -1,6 +1,7 @@
 import {
   finishedLessonCount,
   getNextLessonForCourse,
+  isOfficial,
   type SiteCourse,
 } from '../courses'
 import type { CourseArtKind, CourseCoverHue } from '../components/CourseCover'
@@ -63,7 +64,7 @@ export function siteCourseToHomeItem(
     inLibrary,
     needsConnection: course.needsConnection ?? false,
     disabled: !course.enabled,
-    official: course.isSample || course.author === 'Syntax',
+    official: isOfficial(course),
   }
 }
 

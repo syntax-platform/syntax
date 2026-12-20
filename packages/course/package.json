@@ -36,8 +36,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run",
-    "check": "tsc -p tsconfig.json --noEmit && vitest run",
+    "test": "tsc -p tsconfig.json && vitest run",
+    "check": "npm test",
     "prepare": "tsc -p tsconfig.json"
   },
   "dependencies": {

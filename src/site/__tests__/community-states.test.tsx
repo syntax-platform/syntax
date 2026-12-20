@@ -7,10 +7,10 @@ vi.mock('../community/community', async original => {
   const real = await original<typeof import('../community/community')>()
   return {
     ...real,
-    readCommunityLessons: () => {
+    readCommunityCourses: () => {
       if (read.mode === 'fail') throw new Error('unreadable')
       if (read.mode === 'empty') return []
-      return real.readCommunityLessons()
+      return real.readCommunityCourses()
     },
   }
 })
@@ -18,7 +18,9 @@ vi.mock('../community/community', async original => {
 import { COMMUNITY_PLACES, SETTINGS_COMMUNITY, communityPaths } from '../community/communityPath'
 import { CommunitySection } from '../settings/tabs/CommunitySection'
 import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
-import { arrangeCommunity, readCommunityLessons } from '../community/community'
+import { arrangeCommunity, readCommunityCourses } from '../community/community'
+import { CommunityHostProvider } from '../community/communityHost'
+import { CourseTiles } from '../community/CommunityLists'
 import { NEW_ARRIVALS } from '../community/communityShelves'
 
 afterEach(cleanup)
@@ -43,15 +45,15 @@ describe('Community states', () => {
     expect(within(screen.getByTestId('community-empty')).getByText('Nothing on Community Yet')).toBeTruthy()
   })
 
-  it('opens a lesson on a page of its own, with one key to add it', () => {
+  it('opens a course on a page of its own, with one key to add it', () => {
     read.mode = 'real'
     const onNavigate = vi.fn()
     const { unmount } = community(onNavigate)
     fireEvent.click(screen.getByTestId('community-featured-sample-boolean-circuits'))
-    expect(onNavigate).toHaveBeenCalledWith('/settings/community/lesson/sample-boolean-circuits')
+    expect(onNavigate).toHaveBeenCalledWith('/settings/community/course/sample-boolean-circuits')
     unmount()
-    community(onNavigate, '/settings/community/lesson/sample-boolean-circuits')
-    const page = screen.getByTestId('community-lesson-page')
+    community(onNavigate, '/settings/community/course/sample-boolean-circuits')
+    const page = screen.getByTestId('community-course-page')
     expect(within(page).getByRole('heading', { level: 1 }).textContent).toContain('Circuits That Decide')
     fireEvent.click(within(page).getByTestId('community-add'))
     expect(within(page).getByTestId('community-start').textContent).toBe('Start')
@@ -66,24 +68,82 @@ describe('Community states', () => {
     expect(onNavigate).toHaveBeenCalledWith('/settings/community')
   })
 
-  it('every place, lesson, bundle and maker has one address, on the website and in Settings, and nothing else is Community', () => {
+  it('every place, course, bundle and maker has one address, on the website and in Settings, and nothing else is Community', () => {
     for (const base of ['', '/settings/community']) {
       const paths = communityPaths(base)
       for (const { view } of COMMUNITY_PLACES) expect(paths.parse(paths.place(view))).toEqual({ kind: 'place', view })
-      expect(paths.parse(paths.lesson('a b/c'))).toEqual({ kind: 'lesson', id: 'a b/c' })
+      expect(paths.parse(paths.course('a b/c'))).toEqual({ kind: 'course', id: 'a b/c' })
       expect(paths.parse(paths.bundle('x'))).toEqual({ kind: 'bundle', id: 'x' })
       expect(paths.parse(paths.maker('Ada L'))).toEqual({ kind: 'maker', id: 'Ada L' })
-      expect(paths.parse(`${base}/lesson/%E0%A4%A`)).toEqual({ kind: 'lesson', id: '%E0%A4%A' })
+      // Links from before a course was called a course.
+      expect(paths.parse(`${base}/lessons`)).toEqual({ kind: 'place', view: 'courses' })
+      expect(paths.parse(`${base}/lesson/%E0%A4%A`)).toEqual({ kind: 'course', id: '%E0%A4%A' })
       expect(paths.parse(`${base}/lesson`)).toBeNull()
     }
     expect(SETTINGS_COMMUNITY.parse('/settings/communityx')).toBeNull()
     expect(SETTINGS_COMMUNITY.parse('/settings')).toBeNull()
   })
 
-  it('Newest First puts the latest arrivals at the top, and lessons with no day after them', () => {
-    const lessons = readCommunityLessons()
-    const { shown } = arrangeCommunity({ lessons, inLibrary: new Set(), choice: { subject: null, maker: null }, query: '', order: 'newest', onChoose: vi.fn() })
+  it('Newest First puts the latest arrivals at the top, and courses with no day after them', () => {
+    const courses = readCommunityCourses()
+    const { shown } = arrangeCommunity({ courses, inLibrary: new Set(), choice: { subject: null, maker: null }, query: '', order: 'newest', onChoose: vi.fn() })
     expect(shown.slice(0, 3).map(item => item.course.id)).toEqual(NEW_ARRIVALS.map(item => item.id))
-    expect(shown).toHaveLength(lessons.length)
+    expect(shown).toHaveLength(courses.length)
+  })
+
+  it('stands every course under its subject, and one with no subject, or one nobody knows, under Other', () => {
+    const real = readCommunityCourses()
+    const [first, second, ...rest] = real
+    const about = (item: (typeof real)[number], subject: string | null) => ({ ...item, course: { ...item.course, subject } })
+    const courses = [about(first!, null), about(second!, 'Beekeeping'), ...rest]
+    const arrange = (subject: string | null) => arrangeCommunity({ courses, inLibrary: new Set(), choice: { subject, maker: null }, query: '', order: 'name', onChoose: vi.fn() })
+    const { shelves, shown } = arrange(null)
+    expect(shelves.at(-1)!.subject).toBe('Other')
+    expect(shelves.at(-1)!.courses.map(item => item.course.id).sort()).toEqual([first!, second!].map(item => item.course.id).sort())
+    expect(shelves.flatMap(shelf => shelf.courses)).toHaveLength(shown.length)
+    expect(arrange('Other').shown).toHaveLength(2)
+  })
+})
+
+describe('What is already added', () => {
+  it('waits at the end of the list and of every shelf, greyed, with Featured still on its card', async () => {
+    read.mode = 'real'
+    const courses = readCommunityCourses()
+    const added = new Set(['sample-boolean-circuits', 'sample-modular-clocks'])
+    const { shown, shelves } = arrangeCommunity({ courses, inLibrary: added, choice: { subject: null, maker: null }, query: '', order: 'name', onChoose: vi.fn() })
+    const last = (list: readonly { course: { id: string } }[]) => list.slice(list.length - list.filter(item => added.has(item.course.id)).length)
+    expect(last(shown).map(item => item.course.id).sort()).toEqual([...added].sort())
+    for (const shelf of shelves) expect(last(shelf.courses).every(item => added.has(item.course.id))).toBe(true)
+    render(
+      <CommunityHostProvider value={{ courses, inLibrary: added, paths: SETTINGS_COMMUNITY, go: vi.fn() } as never}>
+        <CourseTiles courses={shown} />
+      </CommunityHostProvider>,
+    )
+    const tile = screen.getByTestId('community-course-sample-boolean-circuits')
+    expect(tile.hasAttribute('data-added')).toBe(true)
+    expect(within(tile).getByText('Added')).toBeTruthy()
+    expect(within(tile).getByText('Featured')).toBeTruthy()
+    expect(screen.getByTestId('community-course-sample-orbits-and-gravity').hasAttribute('data-added')).toBe(false)
+    expect(within(screen.getByTestId('community-course-sample-orbits-and-gravity')).getByText('Featured')).toBeTruthy()
+  })
+})
+
+describe('Moving around Community', () => {
+  it('opens a course at its top, and comes back to the list where it was left, with its search', async () => {
+    read.mode = 'real'
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(((to: ScrollToOptions) => Object.assign(window, { scrollY: to.top })) as never)
+    const at = (path: string, go = vi.fn()) => <CommunitySection {...({} as SettingsPageProps)} path={path} onNavigate={go} samples={false} />
+    const { rerender } = render(at('/settings/community/courses'))
+    fireEvent.change(screen.getByTestId('community-search'), { target: { value: 'clock' } })
+    Object.assign(window, { scrollY: 640 })
+    fireEvent.click(screen.getByTestId('community-course-sample-modular-clocks'))
+    rerender(at('/settings/community/course/sample-modular-clocks'))
+    await screen.findByTestId('community-course-page')
+    expect(window.scrollY).toBe(0)
+    rerender(at('/settings/community/courses'))
+    expect(((await screen.findByTestId('community-search')) as HTMLInputElement).value).toBe('clock')
+    expect(window.scrollY).toBe(640)
+    scrollTo.mockRestore()
+    Object.assign(window, { scrollY: 0 })
   })
 })

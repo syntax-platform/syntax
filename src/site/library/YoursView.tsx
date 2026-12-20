@@ -58,7 +58,7 @@ export function YoursView({
   return (
     <>
       <Section title="Recently Added" testId="library-recent">{covers(recent, 'library-recent-list')}</Section>
-      <Section title="All Lessons">{covers(shown, 'library-installed-list')}</Section>
+      <Section title="All Courses">{covers(shown, 'library-installed-list')}</Section>
     </>
   )
 }
