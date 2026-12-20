@@ -12,7 +12,7 @@ The owner then asked for a complete refresh, run by several agents at once:
 - **Community and the website's screens**, with osu! as the bar for smoothness: courses split by subject, a course is the whole thing and lessons are what is inside it, the official check belongs to an account (`plan/blueprints/community.md`; courses by other people are not listed yet, because nothing in the app publishes to the server), Edit Profile shows changes live, and sign-in polish with a way back to the landing page.
 - **The landing page:** human words, larger, the space picture and the tilt, Continue Learning when signed in, docs hidden for now.
 - **The top bar as space** on Dev and Beta, Dev with its own (N127): built, not yet judged by the owner.
-- **The repositories and Beta:** starter courses move to the official course repository, old repositories archived only with the owner's yes, a command line tool with good motion.
+- **The repositories and Beta:** Syntax's courses now come from the official course repository (N128, its pull request 11 waits for the owner); Beta is ready to switch on by pushing to the branch `beta` (N129); old repositories are archived only with the owner's yes; the command line tool draws with motion (N131); the MCP's tool list is 6 KB (N130).
 - **With the owner:** pictures of the MCP's work, drawn as HTML.
 
 ## After the core app
@@ -30,6 +30,8 @@ Nothing blocks work.
 - A licence for the public repositories, and what to do with another product's material in the public history (N10).
 - Whether "stuff WILL be copied" reaches further than our own rebuilt code after an origin check (N32).
 - Buying a domain; until then the GitHub address is used (N115).
+- Merging syntax-official-extensions pull request 11, then `npm run courses -- --update` here.
+- Which old repositories to archive: syntax-mcp (replaced by the MCP planned inside the course server), syntax-community and the extensions folders of syntax-official-extensions (the original app's catalogue), syntax-sdks (already archived).
 
 ## Where things live
 

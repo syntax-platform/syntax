@@ -2,10 +2,8 @@
 // door (server/src/door.ts), the website calls them by name, and the MCP lists them as its tools.
 // Inputs check the shape only: the course core checks courses and edits and says where and what to write.
 import { z } from 'zod'
-import type { CourseDoc, LessonDoc } from './doc.js'
-import type { KindRegistry } from './kinds.js'
+import { Course, PageContent, type CourseDoc, type LessonDoc } from './doc.js'
 import { listOps, type OpCall } from './ops.js'
-import { courseJsonSchema } from './schema.js'
 
 export const ERROR_CODES = [
   'not_signed_in', 'not_allowed', 'not_found', 'bad_input', 'conflict', 'stale_version', 'id_taken', 'refused', 'too_many', 'server_error',
@@ -29,7 +27,7 @@ const RequestId = z
   .optional()
   .describe('Any id of your own. Send the same one again to retry safely: the change is made once.')
 const Version = z.int().min(1)
-const Course = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
+const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
 /** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
 const MakerShape = z.object({ id: z.string(), name: z.string(), official: z.boolean() })
@@ -77,7 +75,7 @@ export const ACTIONS = {
     does: 'Read a whole course with its version. For a long course, read_outline and read_lesson are shorter.',
     method: 'GET', path: '/api/courses/:courseId', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
-    answer: z.object({ id: z.string(), version: Version, course: Course, role: z.enum(ROLES) }),
+    answer: z.object({ id: z.string(), version: Version, course: CourseAnswer, role: z.enum(ROLES) }),
   },
   read_outline: {
     does: "Read a course's fields and each lesson and page by id, kind and task line, with the checker's warnings. No page contents.",
@@ -171,22 +169,53 @@ export interface ActionRefusal {
   problems?: z.infer<typeof ProblemShape>[]
 }
 
-/**
- * The JSON Schema an AI is shown for an action's input, with the real edits and the real course
- * schema in place of the shapes the door checks, which leave those to the course core.
- */
-export function inputJsonSchema(name: ActionName, kinds: KindRegistry): Record<string, unknown> {
-  // `ops` and `course` are optional to the door only so the course core can say what is missing.
-  const schema = z.toJSONSchema(ACTIONS[name].input, { unrepresentable: 'any' }) as { properties?: Record<string, { description?: string }>; required?: string[] }
-  const properties: Record<string, unknown> = { ...schema.properties }
-  if (schema.properties?.ops) {
-    const edits = listOps().map(op => ({
-      type: 'object', description: op.purpose, required: ['op', 'args'], additionalProperties: false,
-      properties: { op: { const: op.op }, args: op.args },
-    }))
-    properties.ops = { type: 'array', minItems: 1, items: { anyOf: edits }, description: schema.properties.ops.description }
+/** An edit and its arguments on one line, like "page.move { lessonId, pageId, toLessonId?, to }". */
+const editLine = ({ op, args }: ReturnType<typeof listOps>[number]): string => {
+  const { properties = {}, required = [] } = args as { properties?: object; required?: string[] }
+  return `${op} { ${Object.keys(properties).map(name => (required.includes(name) ? name : `${name}?`)).join(', ')} }`
+}
+
+const FIGURE = '{ "figure": { "type": "code", "code" } or { "type": "bars", "title", "bars": [{ "label", "value" }] } }'
+const BEFORE = `One thing shown above the question: { "text" }, { "picture", "alt" }, ${FIGURE}, or { "plot" } without a goal.`
+const INPUT = 'What read_kind says this kind takes.'
+
+/** The limits a small AI needs stay; what says nothing (a length of at least 1, the largest whole number) goes. */
+function short({ zodSchema, jsonSchema, path }: { zodSchema: unknown; jsonSchema: Record<string, unknown>; path: (string | number)[] }) {
+  if (jsonSchema.minLength === 1) delete jsonSchema.minLength
+  if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum
+  if (zodSchema === PageContent) {
+    for (const key of Object.keys(jsonSchema)) delete jsonSchema[key]
+    Object.assign(jsonSchema, { type: 'object', description: BEFORE })
   }
-  if (schema.properties?.course) properties.course = courseJsonSchema(kinds)
+  if (path.join('.').endsWith('pages.items.properties.input')) Object.assign(jsonSchema, { type: 'object', description: INPUT })
+}
+
+/**
+ * The JSON Schema an AI is shown for an action's input. Every conversation is sent all of them before
+ * the AI does anything, so together they are about 6 KB: a page's `input` is left to read_kind, and an
+ * edit is named with its arguments. The course core still checks everything and says what to write.
+ */
+export function inputJsonSchema(name: ActionName): Record<string, unknown> {
+  const shown = (input: z.ZodType) => {
+    const { $schema: _, ...schema } = z.toJSONSchema(input, { io: 'input', unrepresentable: 'any', override: short })
+    return schema as { properties?: Record<string, object>; required?: string[] }
+  }
+  const schema = shown(ACTIONS[name].input)
+  // requestId is for a caller that resends by itself. An AI does not, so it is one thing fewer to fill in.
+  const { requestId: _, ...properties } = schema.properties ?? {}
+  if (properties.ops) {
+    const edits = listOps()
+    properties.ops = {
+      ...properties.ops, type: 'array', minItems: 1,
+      items: {
+        type: 'object', required: ['op', 'args'],
+        properties: { op: { enum: edits.map(edit => edit.op) }, args: { type: 'object', description: edits.map(editLine).join('. ') } },
+      },
+    }
+  }
+  if (name === 'create_course') properties.course = shown(Course)
+  if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
+  // `ops` and `course` are optional to the door only so the course core can say what is missing.
   const required = [...(schema.required ?? []), ...['ops', 'course'].filter(key => key in properties)]
   return { ...schema, properties, required }
 }

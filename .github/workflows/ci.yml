@@ -43,7 +43,7 @@ jobs:
             fi
           }
 
-          shared=(packages/course/ courses/ .github/workflows/ci.yml)
+          shared=(packages/course/ courses/ scripts/courses.mjs .github/workflows/ci.yml)
           website=$(changed "${shared[@]}" src/ public/ scripts/ website/ address.ts index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
           course=$(changed "${shared[@]}")
           server=$(changed "${shared[@]}" server/ src/site/core/dev/reports/reportFormat.ts src/site/core/dev/reports/reportVocabulary.ts)
@@ -97,6 +97,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+      - run: node ../../scripts/courses.mjs
       - run: npm ci
       - run: npm run check
 
@@ -115,6 +116,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+      - run: node ../scripts/courses.mjs
       - run: npm run course
       - run: npm ci
       - run: npm run typecheck

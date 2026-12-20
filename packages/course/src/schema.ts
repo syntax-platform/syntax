@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { Course } from './doc.js'
 import type { KindRegistry } from './kinds.js'
+import { listOps } from './ops.js'
 
 export function courseJsonSchema(kinds: KindRegistry): Record<string, unknown> {
   const schema = z.toJSONSchema(Course, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>
@@ -22,23 +23,23 @@ export function courseJsonSchema(kinds: KindRegistry): Record<string, unknown> {
   return schema
 }
 
-/** A plain reference of every kind, for a person or a model writing a course. */
-export function kindReference(kinds: KindRegistry): string {
-  return kinds
-    .list()
-    .map(kind =>
-      [
-        `## ${kind.kind}`,
-        kind.purpose,
-        `Usual task: ${kind.task}`,
-        '',
-        'Example input:',
-        '```json',
-        JSON.stringify(kind.example, null, 2),
-        '```',
-        '',
-        ...kind.advice.map(line => `- ${line}`),
-      ].join('\n'),
-    )
-    .join('\n\n')
+/** Every kind and every edit, a line each. What an AI reads first, and `syntax-course kinds`. */
+export function listKinds(kinds: KindRegistry) {
+  return {
+    kinds: kinds.list().map(({ kind, purpose, task }) => ({ kind, purpose, task })),
+    ops: listOps().map(({ op, purpose }) => ({ op, purpose })),
+  }
+}
+
+/** One kind whole: its input's schema, its answer, an example that passes the checker, and advice. */
+export function readKind(kinds: KindRegistry, name: string) {
+  const found = kinds.get(name)
+  if (!found) return undefined
+  const { kind, purpose, task, input, question, example, advice } = found
+  return {
+    kind, purpose, task,
+    input: z.toJSONSchema(input, { unrepresentable: 'any' }),
+    ...(question ? { answer: z.toJSONSchema(question.answer, { unrepresentable: 'any' }) } : {}),
+    example, advice,
+  }
 }

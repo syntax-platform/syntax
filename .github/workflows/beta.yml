@@ -1,0 +1,109 @@
+name: Beta
+
+# Syntax Beta: the build the owner tries before Stable, at vars.SYNTAX_BETA_ORIGIN
+# (https://syntax-platform.github.io/syntax-beta/), served by GitHub Pages from the
+# gh-pages branch of syntax-platform/syntax-beta. Dev is every night's build and
+# Stable is a numbered release (release.yml); Beta is one chosen commit, put there
+# by pushing it to the branch `beta`:
+#
+#   git push origin <commit>:refs/heads/beta
+#
+# A push builds that commit and replaces what Beta shows. Nothing else starts it:
+# a manual run needs this file on the default branch, which is release.yml's.
+# See plan/blueprints/beta.md.
+
+on:
+  push:
+    branches: [beta]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta
+  cancel-in-progress: true
+
+env:
+  BETA_ORIGIN: ${{ vars.SYNTAX_BETA_ORIGIN || 'https://syntax-platform.github.io/syntax-beta' }}
+
+jobs:
+  build:
+    if: github.repository == 'syntax-platform/syntax'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # Installing also puts Syntax's courses in courses/ (scripts/courses.mjs).
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_BASE: /syntax-beta/
+          VITE_SYNTAX_CHANNEL: beta
+          VITE_SYNTAX_COMMIT: ${{ github.sha }}
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+          # Left unset, Beta has no course server and says so where one is needed.
+          VITE_SYNTAX_SERVER_URL: ${{ vars.SYNTAX_BETA_SERVER_URL }}
+      - run: |
+          touch dist/.nojekyll
+          printf '%s\n' "$GITHUB_SHA" > dist/beta-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta
+          path: dist
+          include-hidden-files: true
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The deploy key for syntax-platform/syntax-beta lives in this environment.
+    environment:
+      name: syntax-beta
+      url: ${{ env.BETA_ORIGIN }}/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: beta
+          path: dist
+      - name: Put the build on Beta
+        env:
+          DEPLOY_KEY: ${{ secrets.SYNTAX_BETA_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          if [[ -z "${DEPLOY_KEY:-}" ]]; then
+            echo "::error::Add the secret SYNTAX_BETA_DEPLOY_KEY to the syntax-beta environment."
+            exit 1
+          fi
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/meta |
+            jq -er '.ssh_keys[] | "github.com " + .' > "$work/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $work/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$work/known_hosts"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The site is replaced whole; the repository's README stays, so its page on GitHub still says what it is.
+          git clone -q --depth=1 --branch gh-pages git@github.com:syntax-platform/syntax-beta.git site
+          find site -mindepth 1 -maxdepth 1 ! -name .git ! -name README.md -exec rm -rf {} +
+          cp -R dist/. site/
+          cd site
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Beta already shows this build."
+            exit 0
+          fi
+          git commit -q -m "beta: ${GITHUB_SHA:0:8} from syntax-platform/syntax"
+          git push -q origin HEAD:gh-pages
+          echo "Beta now shows ${GITHUB_SHA:0:8}: ${BETA_ORIGIN}/" >> "$GITHUB_STEP_SUMMARY"

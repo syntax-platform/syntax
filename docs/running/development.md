@@ -11,6 +11,8 @@ cd syntax
 npm ci
 ```
 
+`npm ci` also downloads Syntax's own courses from the [official course repository](https://github.com/syntax-platform/syntax-official-extensions/tree/main/courses) into `courses/`, once per computer. `npm run courses` does it again.
+
 ## Run It
 
 | Command | What opens |

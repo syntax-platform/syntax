@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/courses.mjs",
+    "courses": "node scripts/courses.mjs",
     "reports": "node scripts/reports.mjs",
     "dev": "vite",
     "dev:website": "node website/scripts/astro.mjs dev --root website",
