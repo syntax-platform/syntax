@@ -5,7 +5,6 @@ import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
 import { AI_CHOICES, aiChoice } from '../ai'
 import type { AiName } from '../contract'
-import { HeldMessage } from '../HeldMessage'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
 import { CONNECT_ROUTES, connectLink } from './routes'
 
@@ -17,11 +16,8 @@ export const CONNECT_LEAD = 'Connect it once. Then ask it for any course.'
  * pop-up and the Create page both show it.
  */
 export function ConnectPanel({
-  topic,
   heading = false,
 }: {
-  /** Words a door brought in, such as a Library search. */
-  topic: string
   /** The Create page shows its own title. The pop-up has it in its header instead. */
   heading?: boolean
 }) {
@@ -77,7 +73,7 @@ export function ConnectPanel({
           </m.ul>
         ) : (
           <m.div key={ai} {...slide}>
-            <Route ai={ai} topic={topic.trim()} onBack={() => setAi(null)} />
+            <Route ai={ai} onBack={() => setAi(null)} />
           </m.div>
         )}
       </AnimatePresence>
@@ -85,7 +81,7 @@ export function ConnectPanel({
   )
 }
 
-function Route({ ai, topic, onBack }: { ai: AiName; topic: string; onBack: () => void }) {
+function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
   const route = CONNECT_ROUTES[ai]
   const { label, mark } = aiChoice(ai)
   const link = connectLink()
@@ -144,7 +140,16 @@ function Route({ ai, topic, onBack }: { ai: AiName; topic: string; onBack: () =>
         </Step>
         {held && link && (
           <li className="sx-connect-held">
-            <HeldMessage text={link} say="The browser did not copy it, so it is selected below." />
+            <div className="sx-create-held" role="status">
+              <p>The browser did not copy it, so it is selected below.</p>
+              <input
+                type="text"
+                readOnly
+                value={link}
+                aria-label="Syntax link to copy"
+                onFocus={event => event.currentTarget.select()}
+              />
+            </div>
           </li>
         )}
         <Step n={2} done={opened} title={`Add it to ${label}`} detail={route.add}>
@@ -164,11 +169,7 @@ function Route({ ai, topic, onBack }: { ai: AiName; topic: string; onBack: () =>
           </a>
         </Step>
         <Step n={3} title="Sign in to Syntax" detail={route.signIn} />
-        <Step
-          n={4}
-          title="Ask for a course"
-          detail={topic ? route.ask.replace('say what you want to learn.', `ask for: ${topic}`) : route.ask}
-        />
+        <Step n={4} title="Ask for a course" detail={route.ask} />
       </ol>
 
       <p className="sx-connect-rules">{route.rules}</p>

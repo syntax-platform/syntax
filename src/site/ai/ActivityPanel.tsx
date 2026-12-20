@@ -62,7 +62,7 @@ export function ActivityPanel({ state, onNavigate, onClose }: ActivityPanelProps
         onClick={() => {
           logInfo('ai', 'ai.connected_opened', 'Opened Connected AI from the activity panel.')
           onClose()
-          openCreate('activity', '', 'connected')
+          openCreate('activity', 'connected')
         }}
       >
         Connected AI

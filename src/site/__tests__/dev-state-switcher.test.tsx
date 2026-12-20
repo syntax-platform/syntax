@@ -135,7 +135,7 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
-  create: { new: true, courses: true, waiting: true, course: true, 'course-no-answer': true, missing: true } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | 'course-no-answer', true>,
+  create: { new: true, courses: true, course: true, 'course-no-answer': true, missing: true } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | 'course-no-answer', true>,
   community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
@@ -162,12 +162,11 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'course:lesson': () => findId('page-lesson-remake'),
   'create:new': () => attr('create-app', 'data-screen', 'new'),
   'create:courses': () => attr('create-app', 'data-screen', 'courses'),
-  'create:waiting': () => attr('create-app', 'data-screen', 'waiting'),
   'create:course': async () => {
     await attr('create-app', 'data-screen', 'course')
-    expect(screen.queryByText('The answer is not here yet.')).toBeNull()
+    expect(screen.queryByText('This draft has no pages yet.')).toBeNull()
   },
-  'create:course-no-answer': () => screen.findByText('The answer is not here yet.', {}, { timeout: 10_000 }),
+  'create:course-no-answer': () => screen.findByText('This draft has no pages yet.', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText("That course isn't on this device.", {}, { timeout: 10_000 }),
   'community:nothing-added': async () => expect((await findId('community-have')).textContent).toMatch(/Added\D*0/),
   'community:everything-added': async () => expect((await findId('community-have')).textContent).toMatch(/To Add\D*0/),
