@@ -17,6 +17,7 @@ Status: built 2026-12-19 (DECISIONS N1xx).
 - It is only paint, on a `::before` behind each bar: no element is added and nothing changes size or place. It melts away in the 12 to 18 pixels under a bar, or in the bar's own last 11 where the page starts right at it.
 - It is in the page before the app, so the loading screen's bar is the same sky and nothing flashes.
 - Both are near black, as T3 Code's are in the dark; the two are told apart by their colour and Dev's lines.
+- Readable first: white words, every button on solid ground with a light ring (an outline, so it follows the button's shape and gives way to the focus ring), and the mark's second word a glowing gradient in the channel's colours, keeping the rainbow's drift.
 - Words are read over it, so it is quiet: stars under a pixel wide, a faint grid, clouds only at the foot. Dev's plans show only on a wide desk bar, away from the mark.
 - A pseudo-element cannot stand inside `:is()`: the whole rule is dropped. Name the bars one by one.
 - A new kind of top bar is added to the list at the top of `sky.css`. Sign-in and onboarding have no bar, so no sky.
