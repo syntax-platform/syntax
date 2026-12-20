@@ -233,8 +233,17 @@
   align-content: start;
 }
 
+.sx-paper-boot {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+}
+
 .sx-paper-outline-row,
 .sx-paper-outline-wait {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
@@ -251,12 +260,25 @@
 }
 
 .sx-paper-outline-row:hover {
-  background: var(--sx-tint-1);
+  background: color-mix(in srgb, var(--sx-ink) 4%, transparent);
 }
 
 .sx-paper-outline-row.is-on {
-  background: color-mix(in srgb, var(--sx-ink) 8%, transparent);
   font-weight: 600;
+}
+
+.sx-paper-outline-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sx-ink) 8%, transparent);
+  z-index: 0;
+}
+
+.sx-paper-outline-num,
+.sx-paper-outline-name {
+  position: relative;
+  z-index: 1;
 }
 
 .sx-paper-outline-wait {
@@ -867,6 +889,11 @@
   opacity: 0.7;
 }
 
+.sx-paper-board-kind {
+  font-weight: 500;
+  opacity: 0.72;
+}
+
 .sx-paper-board-meta-right {
   display: inline-flex;
   align-items: center;
@@ -931,10 +958,27 @@
   transition: border-color 220ms ease, box-shadow 220ms ease;
 }
 
-/* Paper's razor-clean blue outline on the active artboard (no fuzzy halo, no shadow) */
-.sx-paper-board.is-building {
+/* Paper's razor-clean blue outline on the active/selected artboard + 7px corner handles */
+.sx-paper-board.is-building,
+.sx-paper-board.is-selected {
   border-color: var(--sx-accent);
 }
+
+.sx-paper-handle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: var(--pc-surface);
+  border: 1.5px solid var(--sx-accent);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sx-paper-handle.is-tl { top: -4px; left: -4px; }
+.sx-paper-handle.is-tr { top: -4px; right: -4px; }
+.sx-paper-handle.is-bl { bottom: -4px; left: -4px; }
+.sx-paper-handle.is-br { bottom: -4px; right: -4px; }
 
 .sx-paper-board.is-problem {
   border-color: #d93829;
@@ -970,17 +1014,22 @@
   opacity: 0.3;
 }
 
-.sx-paper-editor {
-  display: grid;
-  gap: 12px;
+/* Shared PageWordsEditor inside Paper artboards (self-contained for standalone MCP App bundle) */
+.sx-paper-editor-host {
+  min-width: 0;
 }
 
-.sx-paper-field {
+.sx-paper-editor-host .sx-words-editor {
+  display: grid;
+  gap: 11px;
+}
+
+.sx-paper-editor-host .sx-edit-group {
   display: grid;
   gap: 5px;
 }
 
-.sx-paper-field > span {
+.sx-paper-editor-host .sx-edit-label {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -988,8 +1037,9 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-paper-inline-textarea {
+.sx-paper-editor-host .sx-edit-input {
   width: 100%;
+  box-sizing: border-box;
   padding: 8px 11px;
   border-radius: 10px;
   border: 1.5px solid var(--pc-line);
@@ -1000,35 +1050,45 @@
   line-height: 1.45;
   resize: vertical;
   outline: none;
+  transition: border-color 140ms ease;
 }
 
-.sx-paper-inline-textarea:focus,
-.sx-paper-inline-input:focus {
+.sx-paper-editor-host .sx-edit-input:focus {
   border-color: var(--sx-accent);
 }
 
-.sx-paper-label-inputs {
+.sx-paper-editor-host .sx-edit-list {
   display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-paper-editor-host .sx-edit-choice-row {
+  display: grid;
+}
+
+.sx-paper-editor-host .sx-edit-pair {
+  display: grid;
+  grid-template-columns: 1fr 12px 1fr;
+  align-items: center;
   gap: 6px;
 }
 
-.sx-paper-editor-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 4px;
+.sx-paper-editor-host .sx-edit-join {
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--pc-line);
 }
 
-.sx-paper-inline-input {
-  width: 100%;
-  padding: 8px 11px;
-  border-radius: 10px;
-  border: 1.5px solid var(--sx-accent);
-  background: var(--pc-surface);
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: 14px;
-  outline: none;
+.sx-paper-editor-host .sx-words-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--pc-line);
 }
 
 /* Real Syntax lesson pages inside each Paper artboard */
@@ -1173,6 +1233,7 @@
 }
 
 .sx-paper-dot-btn {
+  position: relative;
   display: grid;
   place-items: center;
   width: 28px;
@@ -1187,12 +1248,24 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: color 140ms ease;
 }
 
 .sx-paper-dot-btn.is-on {
-  background: var(--sx-ink);
   color: var(--sx-bg);
+}
+
+.sx-paper-dot-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--sx-ink);
+  z-index: 0;
+}
+
+.sx-paper-dot-label {
+  position: relative;
+  z-index: 1;
 }
 
 .sx-paper-dot-btn.is-ai:not(.is-on) {

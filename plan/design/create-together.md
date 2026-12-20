@@ -24,6 +24,7 @@ The server, the chat card and Create were built side by side and first met on 20
 - **Publish and Create deep links (mismatch 5):** `#/create?publish=<courseId>` opens CreateSpace on that course with the Publish dialog open, and `#/create?course=<courseId>` opens CreateSpace on that course (`src/site/create/CreateApp.tsx`, `CreateSpace.tsx`, `createClient.ts`, `WelcomeGate.tsx`). Agreed by CREATE, CARD, and SERVER.
 - **One shared page words editor and preview (mismatch 6):** `src/site/create/PageWordsEditor.tsx` (owned by CREATE) edits `lessonName`, `title`, `prompt`, `body`, `choices`, `pairs`, `items`, `sliders`, and `why` (with `compact` mode for the chat card), and `src/site/create/pagePreview.tsx` holds `KIND_NAMES`, `kindName`, `previewLine`, and `PageMiniPreview`. Agreed by CREATE and CARD.
 - **Mismatch 8 (idle/stopped runs):** `/mcp` closes abandoned sessions after `idleMs` (15 min default, unref'd timer, no polling) and broadcasts `status: 'stopped'` on `/api/live`; Create and the card read `stopped` from the server only. Agreed by SERVER and CREATE.
+- **Mismatch 9 (one MCP blueprint):** `plan/blueprints/mcp-server.md` merged into `plan/blueprints/mcp.md` (keeping all hardening rules, `_meta.syntax`, `ui://` bundle, and `spe_` person edit-token rules) and `plan/blueprints/mcp-server.md` removed. Agreed by CARD and SERVER.
 
 ## Done together
 

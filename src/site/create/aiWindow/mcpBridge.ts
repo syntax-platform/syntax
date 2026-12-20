@@ -1,8 +1,14 @@
-// MCP App bridge contract and partial-stream types, adapted from excalidraw-mcp (MIT).
-// Matches @modelcontextprotocol/ext-apps `App` so the exact same SyntaxCourseAppCore runs both in
-// the standalone prototype (via devMock.ts) and inside Claude or ChatGPT (layer 5).
-import type { PageDoc } from '@syntax-platform/course'
-import type { AiName } from '../contract'
+// MCP App bridge contract and CourseJobSnapshot parser, adapted from excalidraw-mcp (MIT).
+// Imports the ONE shared contract (`CourseJobSnapshot`, `JobState`, `CourseStatus`, `CourseWindowPage`)
+// from `@syntax-platform/course/actions` so server, card, and Create never drift (Row A).
+import {
+  JOB_STATES,
+  type CourseJobSnapshot,
+  type CourseWindowPage,
+  type JobState,
+} from '@syntax-platform/course/actions'
+
+export type { CourseJobSnapshot, CourseWindowPage, JobState }
 
 export type DisplayMode = 'inline' | 'fullscreen'
 
@@ -14,104 +20,128 @@ export interface HostContext {
   safeAreaInsets?: { top: number; right: number; bottom: number; left: number }
 }
 
+export interface ToolResultPayload {
+  content?: Array<{ type: string; text?: string }>
+  structuredContent?: Record<string, unknown>
+  _meta?: Record<string, unknown>
+  isError?: boolean
+}
+
 export interface McpAppBridge {
   ontoolinputpartial: ((input: { arguments?: Record<string, unknown> }) => void | Promise<void>) | null
   ontoolinput: ((input: { arguments?: Record<string, unknown> }) => void | Promise<void>) | null
-  ontoolresult: ((result: { structuredContent?: Record<string, unknown> }) => void) | null
+  ontoolresult: ((result: ToolResultPayload) => void) | null
   onhostcontextchanged: ((ctx: HostContext) => void) | null
   onteardown: (() => Promise<Record<string, never>>) | null
   onerror: ((err: unknown) => void) | null
   requestDisplayMode(opts: { mode: DisplayMode }): Promise<{ mode: DisplayMode }>
-  callServerTool(opts: { name: string; arguments: Record<string, unknown> }): Promise<{
-    content: Array<{ type: string; text?: string }>
-    isError?: boolean
-  }>
+  callServerTool(opts: { name: string; arguments: Record<string, unknown> }): Promise<ToolResultPayload>
   getHostContext(): HostContext | undefined
   openLink(opts: { url: string }): Promise<void>
   updateModelContext(opts: { content: Array<{ type: 'text'; text: string }> }): Promise<void>
   sendLog?(opts: { level: string; logger: string; data: string }): void
 }
 
-export type AiWindowPhase =
-  | 'making'
-  | 'checking'
-  | 'ready'
-  | 'publishing'
-  | 'published'
-  | 'stopped'
-  | 'problem'
-  | 'disconnected'
-  | 'offline'
-
 /**
- * How far a single page has arrived while the AI streams it:
+ * How far a single page has arrived while streaming:
  * 1 = words (heading / prompt), 2 = picture or interactive graph, 3 = choices / interactive controls (complete).
  */
 export type RevealStage = 1 | 2 | 3
 
-export interface AiWindowPage {
-  id: string
-  lessonName: string
-  page: PageDoc
-  /** Present while this page is actively arriving; 3 or undefined means complete. */
+/** Card-side page entry: the shared CourseWindowPage plus optional local reveal stage during streaming. */
+export interface CardPage extends CourseWindowPage {
   revealStage?: RevealStage
 }
 
-export interface AiWindowJob {
-  courseId: string
-  courseName: string
-  makerName: string
-  ai: AiName
-  phase: AiWindowPhase
-  pages: readonly AiWindowPage[]
-  /** Id of the page the AI is currently writing, if any. */
-  activePageId?: string | null
-  plannedPages?: number
-  /** Plain-English explanation for stopped, problem, disconnected, or offline states. */
-  problem?: string
-  /** Optional page id highlighted when a check fails. */
-  problemPageId?: string
-  /** Published course URL opened via app.openLink. */
-  url?: string
+/** Local transport / UI overlay state derived on top of the server's `JobState` (`working | finished | stopped`). */
+export type CardLocalPhase = 'checking' | 'publishing' | 'offline' | null
+
+const VALID_JOB_STATES = new Set<string>(JOB_STATES)
+
+/**
+ * Reads `CourseJobSnapshot` from `_meta.syntax` (primary, UI-only, zero LLM token bloat)
+ * or falls back to `structuredContent.syntax` / `arguments.syntax` (for streaming partials or older hosts).
+ */
+export function snapshotFromPayload(payload: unknown): {
+  snapshot?: CourseJobSnapshot
+  revealStages?: Record<string, RevealStage>
+  localPhase?: CardLocalPhase
+} {
+  if (!payload || typeof payload !== 'object') return {}
+  const record = payload as Record<string, unknown>
+  const meta = (record._meta as Record<string, unknown> | undefined) ?? undefined
+  const structured = (record.structuredContent as Record<string, unknown> | undefined) ?? undefined
+  const candidate =
+    (meta?.syntax as unknown) ??
+    (structured?.syntax as unknown) ??
+    (record.syntax as unknown) ??
+    record
+
+  const revealStages = (meta?.revealStages ?? record.revealStages) as Record<string, RevealStage> | undefined
+  const localPhase = ((meta?.localPhase ?? record.localPhase) as CardLocalPhase | undefined) ?? undefined
+
+  if (!candidate || typeof candidate !== 'object') return { revealStages, localPhase }
+  const raw = candidate as Partial<CourseJobSnapshot>
+  if (typeof raw.runId !== 'string' || typeof raw.aiName !== 'string' || !VALID_JOB_STATES.has(raw.state as string)) {
+    return { revealStages, localPhase }
+  }
+  return {
+    snapshot: raw as CourseJobSnapshot,
+    revealStages,
+    localPhase,
+  }
 }
 
 /**
- * Reads a Syntax course window snapshot from either `ontoolinputpartial`, `ontoolinput`, or
- * `ontoolresult.structuredContent`. Mirrors excalidraw-mcp's safe partial parsing so malformed or
- * incomplete chunks never blank the card.
+ * Merges incoming `snapshot.pages` into the card's current page cache by `lessonId/page.id`.
+ * For courses <=12 pages the server sends all pages; for >12 pages it sends touched pages + outline,
+ * so merging preserves already-loaded pages while updating edited ones in place.
  */
-const VALID_PHASES = new Set<AiWindowPhase>([
-  'making',
-  'checking',
-  'ready',
-  'publishing',
-  'published',
-  'stopped',
-  'problem',
-  'disconnected',
-  'offline',
-])
+export function mergeCardPages(
+  prev: readonly CardPage[],
+  snapshot: CourseJobSnapshot,
+  revealStages?: Record<string, RevealStage>,
+): CardPage[] {
+  const incoming = snapshot.pages
+  const outline = snapshot.outline
 
-export function jobFromPayload(payload: unknown): AiWindowJob | undefined {
-  if (!payload || typeof payload !== 'object') return undefined
-  const record = payload as Record<string, unknown>
-  const nested = (record.show as Record<string, unknown> | undefined)?.window ?? record.job ?? record
-  if (!nested || typeof nested !== 'object') return undefined
-  const raw = nested as Partial<AiWindowJob>
-  if (typeof raw.courseName !== 'string' || !VALID_PHASES.has(raw.phase as AiWindowPhase) || !Array.isArray(raw.pages)) {
-    return undefined
+  // Build map of existing pages by key
+  const byKey = new Map<string, CardPage>()
+  for (const item of prev) {
+    byKey.set(`${item.lessonId}/${item.page.id}`, item)
   }
-  return {
-    courseId: typeof raw.courseId === 'string' ? raw.courseId : 'draft-course',
-    courseName: raw.courseName,
-    makerName: typeof raw.makerName === 'string' ? raw.makerName : 'Your Account',
-    ai: raw.ai === 'chatgpt' || raw.ai === 'gemini' ? raw.ai : 'claude',
-    phase: raw.phase!,
-    pages: raw.pages,
-    activePageId: raw.activePageId ?? null,
-    plannedPages: typeof raw.plannedPages === 'number' ? raw.plannedPages : undefined,
-    problem: typeof raw.problem === 'string' ? raw.problem : undefined,
-    problemPageId: typeof raw.problemPageId === 'string' ? raw.problemPageId : undefined,
-    url: typeof raw.url === 'string' ? raw.url : undefined,
+
+  // Apply incoming pages
+  if (incoming) {
+    for (const item of incoming) {
+      const key = `${item.lessonId}/${item.page.id}`
+      const stage = revealStages?.[item.page.id] ?? revealStages?.[key] ?? 3
+      byKey.set(key, { ...item, revealStage: stage })
+    }
   }
+
+  // If the server sent an outline, order pages to match the authoritative outline
+  if (outline?.lessons?.length) {
+    const ordered: CardPage[] = []
+    for (const lesson of outline.lessons) {
+      for (const p of lesson.pages) {
+        const key = `${lesson.id}/${p.id}`
+        const existing = byKey.get(key)
+        if (existing) {
+          ordered.push({ ...existing, lessonName: lesson.name })
+        }
+      }
+    }
+    return ordered
+  }
+
+  // Otherwise use incoming list directly when provided, else keep prev
+  if (incoming) {
+    return incoming.map(item => {
+      const key = `${item.lessonId}/${item.page.id}`
+      const stage = revealStages?.[item.page.id] ?? revealStages?.[key] ?? 3
+      return { ...item, revealStage: stage }
+    })
+  }
+  return [...prev]
 }

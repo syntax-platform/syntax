@@ -1,9 +1,7 @@
 // Syntax's MCP App course canvas: built on excalidraw-mcp's architecture (MIT) + Paper's calm layout.
-// - McpAppBridge lifecycle (ontoolinputpartial, ontoolinput, ontoolresult, onhostcontextchanged,
-//   requestDisplayMode inline/fullscreen, openLink, updateModelContext)
-// - Inline card: still, zero clipping, active page large & clear, neighbours gently hinted, Publish
-// - Full Screen: Paper-style collapsible left outline, ultra-thin tool rail (Play / Pan / Edit),
-//   Connected AI card, inline course & page renaming, and calm non-blocking notifications.
+// Draws directly from the ONE shared `CourseJobSnapshot` in `@syntax-platform/course/actions` (Row A),
+// shares `PageWordsEditor` & `kindName` with Syntax Create (Mismatch 6), and opens Create's deep links
+// `#/create?publish=<id>` and `#/create?course=<id>` (Mismatch 5).
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import {
@@ -20,23 +18,37 @@ import {
   Plus,
   RotateCcw,
   Scan,
+  Sparkles,
   Unplug,
   WifiOff,
   X,
 } from 'lucide-react'
+import type { OpCall } from '@syntax-platform/course'
+import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
 import { EMPTY_ANSWER, renderPage, type PageAnswer, type PageContext } from '../../course/pages'
 import { siteCourseKinds } from '../../course/kinds'
 import { aiChoice } from '../ai'
+import { PageWordsEditor, type PageInputMap } from '../PageWordsEditor'
+import { kindName } from '../pagePreview'
 import { Key } from '../../ui/key'
 import { Sheet } from '../../ui/sheet'
 import { usePhone } from '../../ui/useMedia'
-import { clearWordEdits, loadWordEdits, recordWordEdit, type PageWordEdits } from './editContext'
-import { jobFromPayload, type AiWindowJob, type AiWindowPage, type DisplayMode, type McpAppBridge } from './mcpBridge'
-import { applyPagePatch, getEditableHeadline, readEditableFields, type PageDraftPatch } from './prototypeCourse'
+import { clearWordEdits, loadWordEdits, recordWordEdit, savePersonEditToServer, type PageWordEdits } from './editContext'
+import {
+  mergeCardPages,
+  snapshotFromPayload,
+  type CardLocalPhase,
+  type CardPage,
+  type DisplayMode,
+  type McpAppBridge,
+} from './mcpBridge'
 import './aiWindow.css'
 
 export interface SyntaxCourseAppCoreProps {
   app: McpAppBridge
+  /** Person-only `spe_` edit token (from `POST /api/courses/:id/edit-token`) for saving card edits directly as `actor.kind = 'person'` (Mismatch 4). */
+  editToken?: string | null
+  /** Prototype-only hook: confirms publish inside the local demo sheet. Live MCP Apps open `#/create?publish=<id>`. */
   onConfirmPublish?: () => void
   onResume?: () => void
   onDisconnect?: () => void
@@ -44,14 +56,28 @@ export interface SyntaxCourseAppCoreProps {
 
 type CanvasTool = 'play' | 'pan' | 'edit'
 
-const INITIAL_JOB: AiWindowJob = {
-  courseId: 'draft-course',
+interface PageDraftOverride {
+  lessonName?: string
+  input?: PageInputMap
+}
+
+const INITIAL_SNAPSHOT: CourseJobSnapshot = {
+  runId: 'waiting',
+  aiName: 'AI',
+  connected: true,
+  state: 'working',
+  line: 'Planning',
+  startedAt: 0,
+  updatedAt: 0,
+  endedAt: null,
+  courseId: null,
   courseName: 'Your Course',
-  makerName: 'Your Account',
-  ai: 'claude',
-  phase: 'making',
+  courseStatus: 'draft',
+  version: null,
+  publishedVersion: null,
+  maker: null,
+  active: null,
   pages: [],
-  activePageId: null,
 }
 
 const ARTBOARD_W = 460
@@ -59,43 +85,41 @@ const ARTBOARD_GAP = 48
 const ARTBOARD_STEP_X = ARTBOARD_W + ARTBOARD_GAP
 const ARTBOARD_STEP_Y = 590
 
-function statusText(job: AiWindowJob): string {
-  const count = job.pages.length
-  const aiLabel = aiChoice(job.ai).label
-  switch (job.phase) {
-    case 'making':
-      return job.plannedPages
-        ? `Page ${Math.min(count, job.plannedPages) || 1} of ${job.plannedPages}`
-        : 'Planning'
-    case 'checking':
-      return 'Checking'
-    case 'ready':
-      return `${count} ${count === 1 ? 'page' : 'pages'} ready`
-    case 'publishing':
-      return 'Publishing'
-    case 'published':
-      return 'Live in Syntax'
-    case 'stopped':
-      return 'Stopped partway'
-    case 'problem':
-      return 'Needs a fix'
-    case 'disconnected':
-      return `${aiLabel} disconnected`
-    case 'offline':
-      return 'Offline'
+/** Recognizes known AI brand icons from any free-form `aiName` string (Mismatch 7); falls back to neutral icon. */
+function brandMarkFor(aiName: string): string | null {
+  const low = aiName.toLowerCase()
+  if (low.includes('claude')) return aiChoice('claude').mark
+  if (low.includes('chatgpt') || low.includes('openai')) return aiChoice('chatgpt').mark
+  if (low.includes('gemini')) return aiChoice('gemini').mark
+  return null
+}
+
+function derivedStatusText(snapshot: CourseJobSnapshot, localPhase: CardLocalPhase, pageCount: number): string {
+  if (localPhase === 'offline') return 'Offline'
+  if (localPhase === 'checking') return 'Checking'
+  if (localPhase === 'publishing') return 'Publishing'
+  if (snapshot.courseStatus === 'published') return 'Live in Syntax'
+  if (!snapshot.connected) return `${snapshot.aiName} disconnected`
+  if (snapshot.problems && snapshot.problems.length > 0) return 'Needs a fix'
+  if (snapshot.state === 'working') {
+    if (snapshot.line) return snapshot.line
+    return pageCount > 0 ? `Writing page ${pageCount}` : 'Planning'
   }
+  if (snapshot.state === 'stopped') return 'Stopped partway'
+  return `${pageCount} ${pageCount === 1 ? 'page' : 'pages'} ready`
 }
 
 interface ArtboardProps {
-  item: AiWindowPage
+  item: CardPage
   pageNumber: number
   isBuilding: boolean
+  isSelected: boolean
   isProblem: boolean
   aiLabel: string
   editMode: boolean
   panMode: boolean
-  pagePatch?: PageDraftPatch
-  onSavePatch: (next: PageDraftPatch) => void
+  override?: PageDraftOverride
+  onSaveOverride: (next: PageDraftOverride) => void
   onFocusBoard: () => void
 }
 
@@ -103,19 +127,20 @@ function CourseArtboard({
   item,
   pageNumber,
   isBuilding,
+  isSelected,
   isProblem,
   aiLabel,
   editMode,
   panMode,
-  pagePatch,
-  onSavePatch,
+  override,
+  onSaveOverride,
   onFocusBoard,
 }: ArtboardProps) {
   const effectivePage = useMemo(
-    () => applyPagePatch(item.page, pagePatch),
-    [item.page, pagePatch],
+    () => (override?.input ? { ...item.page, input: override.input } : item.page),
+    [item.page, override?.input],
   )
-  const effectiveLessonName = pagePatch?.lessonName ?? item.lessonName
+  const effectiveLessonName = override?.lessonName ?? item.lessonName
   const kindDecl = siteCourseKinds.get(effectivePage.kind)
   const question = kindDecl?.question
   const isGraded = Boolean(question && (question.graded ? question.graded(effectivePage.input) : true))
@@ -126,10 +151,10 @@ function CourseArtboard({
   const [tried, setTried] = useState<unknown[]>([])
   const [feedback, setFeedback] = useState<{ outcome: 'right' | 'wrong'; text: string } | null>(null)
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState<Required<PageDraftPatch>>(() => readEditableFields(item, pagePatch))
-  const inputRef = useRef<HTMLInputElement>(null)
+  const [draftInput, setDraftInput] = useState<PageInputMap>(() => (effectivePage.input ?? {}) as PageInputMap)
+  const [draftLessonName, setDraftLessonName] = useState(effectiveLessonName)
 
-  const pageId = item.id
+  const pageId = item.page.id
   useEffect(() => {
     const q = siteCourseKinds.get(item.page.kind)?.question
     setAnswer(q ? { value: q.begin(item.page.input), evaluation: 'unsubmitted' } : EMPTY_ANSWER)
@@ -138,10 +163,6 @@ function CourseArtboard({
     setEditing(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId])
-
-  useEffect(() => {
-    if (editing) inputRef.current?.focus()
-  }, [editing])
 
   const context: PageContext = useMemo(
     () => ({
@@ -195,51 +216,41 @@ function CourseArtboard({
   }
 
   const beginEdit = () => {
-    setDraft(readEditableFields(item, pagePatch))
+    setDraftInput({ ...((effectivePage.input ?? {}) as PageInputMap) })
+    setDraftLessonName(effectiveLessonName)
     setEditing(true)
   }
 
   const commitEdit = () => {
     setEditing(false)
-    onSavePatch({
-      lessonName: draft.lessonName.trim() || item.lessonName,
-      headline: draft.headline.trim() || getEditableHeadline(item.page),
-      body: draft.body,
-      labels: draft.labels,
+    onSaveOverride({
+      lessonName: draftLessonName.trim() || item.lessonName,
+      input: draftInput,
     })
   }
 
   const stage = item.revealStage ?? 3
-  const headlineAvailable = getEditableHeadline(effectivePage).length > 0
-  const labelsHeading =
-    effectivePage.kind === 'choose-one'
-      ? 'Choices'
-      : effectivePage.kind === 'put-in-order'
-        ? 'Items in Order'
-        : effectivePage.kind === 'plot'
-          ? 'Sliders'
-          : ''
 
   return (
     <div
       className={`sx-paper-board-wrap${editMode ? ' is-edit-mode' : ''}`}
       onPointerDown={e => {
-        // Never let canvas pan swallow clicks or text selection unless the Hand (pan) tool is active!
         if (!panMode) e.stopPropagation()
       }}
       onClick={() => {
         onFocusBoard()
         if (editMode && stage >= 1 && !editing) beginEdit()
       }}
-      data-testid={`aiw-page-${item.id}`}
+      data-testid={`aiw-page-${item.page.id}`}
     >
       {/* Paper-style whisper-quiet label floating ABOVE the artboard */}
       <div className="sx-paper-board-meta">
         <span className="sx-paper-board-title">
           <span className="sx-paper-board-num">{String(pageNumber).padStart(2, '0')}</span>
           <span>{effectiveLessonName}</span>
+          <span className="sx-paper-board-kind">· {kindName(effectivePage.kind)}</span>
         </span>
-        {headlineAvailable && stage >= 1 && !editing && (
+        {stage >= 1 && !editing && (
           <button
             type="button"
             className="sx-paper-edit-btn"
@@ -248,7 +259,7 @@ function CourseArtboard({
               beginEdit()
             }}
             aria-label={`Edit page ${pageNumber}`}
-            data-testid={`aiw-edit-${item.id}`}
+            data-testid={`aiw-edit-${item.page.id}`}
           >
             <Pencil size={12} aria-hidden="true" />
             <span>Edit</span>
@@ -258,18 +269,23 @@ function CourseArtboard({
 
       {/* The artboard frame itself */}
       <div
-        className={`sx-paper-board${isBuilding ? ' is-building' : ''}${isProblem ? ' is-problem' : ''}${editMode && !editing ? ' is-edit-ready' : ''}`}
+        className={`sx-paper-board${isBuilding ? ' is-building' : ''}${isSelected && !isBuilding ? ' is-selected' : ''}${isProblem ? ' is-problem' : ''}${editMode && !editing ? ' is-edit-ready' : ''}`}
         data-reveal={stage}
         data-page-kind={effectivePage.kind}
       >
+        {(isSelected || isBuilding) && !editing && (
+          <>
+            <span className="sx-paper-handle is-tl" aria-hidden="true" />
+            <span className="sx-paper-handle is-tr" aria-hidden="true" />
+            <span className="sx-paper-handle is-bl" aria-hidden="true" />
+            <span className="sx-paper-handle is-br" aria-hidden="true" />
+          </>
+        )}
+
         {editing ? (
-          <form
-            className="sx-paper-editor"
+          <div
+            className="sx-paper-editor-host"
             onClick={e => e.stopPropagation()}
-            onSubmit={e => {
-              e.preventDefault()
-              commitEdit()
-            }}
             onKeyDown={e => {
               if (e.key === 'Escape') {
                 e.stopPropagation()
@@ -277,66 +293,17 @@ function CourseArtboard({
               }
             }}
           >
-            <label className="sx-paper-field">
-              <span>Section</span>
-              <input
-                type="text"
-                className="sx-paper-inline-input"
-                value={draft.lessonName}
-                onChange={e => setDraft(prev => ({ ...prev, lessonName: e.target.value }))}
-              />
-            </label>
-            <label className="sx-paper-field">
-              <span>{effectivePage.kind === 'text' ? 'Title' : 'Question'}</span>
-              <input
-                ref={inputRef}
-                type="text"
-                className="sx-paper-inline-input"
-                value={draft.headline}
-                onChange={e => setDraft(prev => ({ ...prev, headline: e.target.value }))}
-                data-testid={`aiw-edit-input-${item.id}`}
-              />
-            </label>
-            {effectivePage.kind === 'text' && (
-              <label className="sx-paper-field">
-                <span>Body</span>
-                <textarea
-                  className="sx-paper-inline-textarea"
-                  rows={4}
-                  value={draft.body}
-                  onChange={e => setDraft(prev => ({ ...prev, body: e.target.value }))}
-                />
-              </label>
-            )}
-            {draft.labels.length > 0 && (
-              <div className="sx-paper-field">
-                <span>{labelsHeading}</span>
-                <div className="sx-paper-label-inputs">
-                  {draft.labels.map((val, idx) => (
-                    <input
-                      key={idx}
-                      type="text"
-                      className="sx-paper-inline-input"
-                      value={val}
-                      onChange={e => {
-                        const nextLabels = [...draft.labels]
-                        nextLabels[idx] = e.target.value
-                        setDraft(prev => ({ ...prev, labels: nextLabels }))
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="sx-paper-editor-actions">
-              <button type="button" className="sx-paper-card-btn" onClick={() => setEditing(false)}>
-                Cancel
-              </button>
-              <button type="submit" className="sx-paper-card-btn is-primary">
-                Save Page
-              </button>
-            </div>
-          </form>
+            <PageWordsEditor
+              page={effectivePage}
+              input={draftInput}
+              lessonName={draftLessonName}
+              onLessonNameChange={setDraftLessonName}
+              onChange={setDraftInput}
+              compact
+              onSave={commitEdit}
+              onCancel={() => setEditing(false)}
+            />
+          </div>
         ) : (
           <>
             <div className="sx-paper-live-page">{renderPage(effectivePage, context)}</div>
@@ -369,7 +336,7 @@ function CourseArtboard({
                       width="words"
                       waiting={!canCheck}
                       onClick={handleCheck}
-                      data-testid={`aiw-check-${item.id}`}
+                      data-testid={`aiw-check-${item.page.id}`}
                     >
                       Check
                     </Key>
@@ -401,20 +368,17 @@ function CourseArtboard({
   )
 }
 
-export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconnect }: SyntaxCourseAppCoreProps) {
+export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume, onDisconnect }: SyntaxCourseAppCoreProps) {
   const still = useReducedMotion() ?? false
   const isPhone = usePhone()
 
-  const [job, setJob] = useState<AiWindowJob>(INITIAL_JOB)
+  const [snapshot, setSnapshot] = useState<CourseJobSnapshot>(INITIAL_SNAPSHOT)
+  const [pages, setPages] = useState<CardPage[]>([])
+  const [localPhase, setLocalPhase] = useState<CardLocalPhase>(null)
   const [displayMode, setDisplayMode] = useState<DisplayMode>('inline')
   const [following, setFollowing] = useState(true)
   const [focusedIndex, setFocusedIndex] = useState(0)
-  const [pagePatches, setPagePatches] = useState<Record<string, PageDraftPatch>>(() => {
-    const saved = loadWordEdits(INITIAL_JOB.courseId)
-    const out: Record<string, PageDraftPatch> = {}
-    for (const [k, v] of Object.entries(saved)) out[k] = { headline: v }
-    return out
-  })
+  const [overrides, setOverrides] = useState<Record<string, PageDraftOverride>>({})
   const [courseTitleOverride, setCourseTitleOverride] = useState<string | null>(null)
   const [renamingCourse, setRenamingCourse] = useState(false)
   const [courseTitleDraft, setCourseTitleDraft] = useState('')
@@ -424,7 +388,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
   const [agentCardOpen, setAgentCardOpen] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const [dismissedAlertPhase, setDismissedAlertPhase] = useState<string | null>(null)
+  const [dismissedAlertKey, setDismissedAlertKey] = useState<string | null>(null)
 
   const viewportRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
@@ -438,34 +402,42 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     camX: 0,
     camY: 0,
   })
-  const courseIdRef = useRef(job.courseId)
+  const courseIdRef = useRef<string | null>(null)
 
-  const effectiveCourseName = courseTitleOverride ?? job.courseName
+  const courseId = snapshot.courseId ?? 'draft-course'
+  const effectiveCourseName = courseTitleOverride ?? snapshot.courseName ?? 'Your Course'
+  const aiMark = brandMarkFor(snapshot.aiName)
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
     window.setTimeout(() => setToast(prev => (prev === msg ? null : prev)), 2800)
   }, [])
 
-  // Connect to MCP App bridge (excalidraw-mcp lifecycle)
+  // Connect to MCP App bridge: reads `_meta.syntax` (CourseJobSnapshot) with zero LLM bloat.
   useEffect(() => {
     const initCtx = app.getHostContext()
     if (initCtx?.displayMode) setDisplayMode(initCtx.displayMode)
 
     const applyIncoming = (payload: unknown) => {
-      const next = jobFromPayload(payload)
+      const { snapshot: next, revealStages, localPhase: nextLocal } = snapshotFromPayload(payload)
       if (!next) return
       if (next.courseId !== courseIdRef.current) {
         courseIdRef.current = next.courseId
-        const saved = loadWordEdits(next.courseId)
-        const out: Record<string, PageDraftPatch> = {}
-        for (const [k, v] of Object.entries(saved)) out[k] = { headline: v }
-        setPagePatches(out)
         setCourseTitleOverride(null)
+        if (next.courseId) {
+          const saved = loadWordEdits(next.courseId)
+          const loaded: Record<string, PageDraftOverride> = {}
+          for (const [k, v] of Object.entries(saved)) loaded[k] = { input: { prompt: v } }
+          setOverrides(loaded)
+        } else {
+          setOverrides({})
+        }
       }
-      setJob(next)
-      setDismissedAlertPhase(null)
-      if (next.pages.length === 0) {
+      setSnapshot(next)
+      setLocalPhase(nextLocal ?? null)
+      setDismissedAlertKey(null)
+      setPages(prev => mergeCardPages(next.pages?.length === 0 && !next.outline?.lessons.length ? [] : prev, next, revealStages))
+      if (!next.pages?.length && !next.outline?.lessons.length) {
         setFollowing(true)
         setFocusedIndex(0)
       }
@@ -473,7 +445,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
 
     app.ontoolinputpartial = input => applyIncoming(input?.arguments ?? input)
     app.ontoolinput = input => applyIncoming(input?.arguments ?? input)
-    app.ontoolresult = result => applyIncoming(result?.structuredContent ?? result)
+    app.ontoolresult = result => applyIncoming(result)
     app.onhostcontextchanged = ctx => {
       if (ctx.displayMode) setDisplayMode(ctx.displayMode)
       if (ctx.theme) document.documentElement.dataset.theme = ctx.theme
@@ -482,19 +454,30 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     app.onerror = err => app.sendLog?.({ level: 'error', logger: 'syntax-mcp-app', data: String(err) })
   }, [app])
 
-  const making = job.phase === 'making'
-  const checking = job.phase === 'checking'
+  const making = snapshot.state === 'working' && localPhase !== 'checking' && localPhase !== 'offline'
+  const checking = localPhase === 'checking'
+  const firstProblem = snapshot.problems?.[0]
+  const canPublish =
+    snapshot.courseStatus !== 'published' &&
+    snapshot.state === 'finished' &&
+    snapshot.connected &&
+    !firstProblem &&
+    localPhase !== 'offline' &&
+    localPhase !== 'checking' &&
+    localPhase !== 'publishing' &&
+    pages.length > 0
+
   const activeIndex = useMemo(() => {
-    if (job.activePageId) {
-      const idx = job.pages.findIndex(p => p.id === job.activePageId)
+    if (snapshot.active?.pageId) {
+      const idx = pages.findIndex(p => p.page.id === snapshot.active!.pageId)
       if (idx >= 0) return idx
     }
-    if (job.phase === 'problem' && job.problemPageId) {
-      const idx = job.pages.findIndex(p => p.id === job.problemPageId)
+    if (firstProblem?.pageId) {
+      const idx = pages.findIndex(p => p.page.id === firstProblem.pageId)
       if (idx >= 0) return idx
     }
-    return Math.max(0, job.pages.length - 1)
-  }, [job.activePageId, job.phase, job.problemPageId, job.pages])
+    return Math.max(0, pages.length - 1)
+  }, [snapshot.active, firstProblem, pages])
 
   const paintCamera = useCallback(() => {
     const world = worldRef.current
@@ -511,7 +494,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
       lastTime = now
       const c = camCurrent.current
       const t = camTarget.current
-      // Frame-rate-independent exponential damping: silky at 60Hz, 120Hz, and 144Hz.
       const factor = still ? 1 : 1 - Math.exp(-10.5 * dt)
       c.x += (t.x - c.x) * factor
       c.y += (t.y - c.y) * factor
@@ -534,7 +516,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     rafRef.current = requestAnimationFrame(tick)
   }, [paintCamera, still])
 
-  /** Zoom smoothly around a specific viewport anchor point (cursor for wheel/pinch, center for +/- buttons). */
   const zoomAt = useCallback(
     (nextScaleRaw: number, anchorX: number, anchorY: number) => {
       const nextScale = Math.min(1.6, Math.max(0.25, nextScaleRaw))
@@ -565,7 +546,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
       const vw = vp.clientWidth || 720
       const vh = vp.clientHeight || 540
       if (mode === 'fullscreen') {
-        // Account for floating Paper left sidebar + tool rail when open so the board centers in the open canvas.
         const leftInset = sidebarOpen ? 290 : 70
         const availW = Math.max(320, vw - leftInset - 40)
         const fitScale = Math.min(0.94, Math.max(0.72, Math.min((vh - 140) / 560, availW / (ARTBOARD_W + 60))))
@@ -582,11 +562,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
         const fitScale = Math.min(1, inlineW / ARTBOARD_W)
         const targetX = (vw - ARTBOARD_W * fitScale) / 2
         const targetY = 16 - index * ARTBOARD_STEP_Y * fitScale
-        camTarget.current = {
-          x: targetX,
-          y: targetY,
-          scale: fitScale,
-        }
+        camTarget.current = { x: targetX, y: targetY, scale: fitScale }
         setZoomPct(Math.round(fitScale * 100))
       }
       startCameraLoop()
@@ -594,7 +570,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     [displayMode, sidebarOpen, startCameraLoop],
   )
 
-  /** Fits all arrived artboards cleanly inside the Full Screen viewport. */
   const fitAllBoards = useCallback(() => {
     const vp = viewportRef.current
     if (!vp) return
@@ -603,7 +578,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     const leftInset = sidebarOpen ? 290 : 70
     const availW = Math.max(320, vw - leftInset - 48)
     const availH = Math.max(300, vh - 160)
-    const count = Math.max(1, job.pages.length)
+    const count = Math.max(1, pages.length)
     const totalW = count * ARTBOARD_W + Math.max(0, count - 1) * ARTBOARD_GAP
     const fitScale = Math.min(0.92, Math.max(0.28, Math.min(availW / totalW, availH / 540)))
     const centerX = leftInset + availW / 2
@@ -615,7 +590,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     setFollowing(false)
     setZoomPct(Math.round(fitScale * 100))
     startCameraLoop()
-  }, [job.pages.length, sidebarOpen, startCameraLoop])
+  }, [pages.length, sidebarOpen, startCameraLoop])
 
   useEffect(() => {
     if (!following) return
@@ -633,7 +608,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     return () => ro.disconnect()
   }, [activeIndex, displayMode, focusBoardAt, following])
 
-  // Pan on canvas drag in Full Screen only
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (displayMode !== 'fullscreen' || e.button !== 0) return
     dragRef.current = {
@@ -666,8 +640,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     } catch {}
   }
 
-  // Native non-passive wheel listener in Full Screen so trackpad pinch & mouse wheel zoom around cursor
-  // cleanly without triggering browser page zoom!
   useEffect(() => {
     const vp = viewportRef.current
     if (!vp || displayMode !== 'fullscreen' || isPhone) return
@@ -677,9 +649,11 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
       const rect = vp.getBoundingClientRect()
       const anchorX = e.clientX - rect.left
       const anchorY = e.clientY - rect.top
-      // Trackpad pinch (ctrlKey) OR Ctrl/Meta+wheel OR discrete mouse wheel notch (deltaMode === 1 or large Y with 0 X)
       const isPinchOrMod = e.ctrlKey || e.metaKey
-      const isMouseWheelZoom = !e.shiftKey && e.deltaX === 0 && (e.deltaMode === 1 || (Math.abs(e.deltaY) >= 80 && Math.abs(e.deltaY) % 40 === 0))
+      const isMouseWheelZoom =
+        !e.shiftKey &&
+        e.deltaX === 0 &&
+        (e.deltaMode === 1 || (Math.abs(e.deltaY) >= 80 && Math.abs(e.deltaY) % 40 === 0))
       if (isPinchOrMod || isMouseWheelZoom) {
         const clamped = Math.max(-60, Math.min(60, e.deltaY))
         const factor = Math.exp(-clamped * (isPinchOrMod ? 0.01 : 0.0045))
@@ -749,16 +723,58 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [displayMode, publishOpen, agentCardOpen, toggleFullscreen, nudgeZoom, fitAllBoards])
 
-  const handleSavePatch = (pageId: string, pageNumber: number, patch: PageDraftPatch) => {
-    setPagePatches(prev => {
-      const updated = { ...prev, [pageId]: patch }
+  const handleSaveOverride = (item: CardPage, pageNumber: number, next: PageDraftOverride) => {
+    const pageId = item.page.id
+    setOverrides(prev => {
+      const updated = { ...prev, [pageId]: next }
       const flat: PageWordEdits = {}
       for (const [k, v] of Object.entries(updated)) {
-        if (v.headline) flat[k] = v.headline
+        const text = (v.input?.prompt ?? v.input?.title ?? '') as string
+        if (text) flat[k] = text
       }
-      recordWordEdit(app, job.courseId, pageId, pageNumber, patch.headline ?? '', flat)
+      const summaryText = ((next.input?.prompt ?? next.input?.title ?? next.lessonName) as string) || ''
+      recordWordEdit(app, courseId, pageId, pageNumber, summaryText, flat)
       return updated
     })
+
+    // Mismatch 4 / Row C: when a person-only `spe_` token and `urls.ops` are present, save directly
+    // to `POST /api/courses/:id/ops` so the edit is attributed to `actor.kind = 'person'`, broadcasts
+    // live to Create, forces `stale_version` on stale AI writes, and survives `undo_run`.
+    const opsUrl = snapshot.urls?.ops
+    if (opsUrl && editToken) {
+      const ops: OpCall[] = []
+      if (next.input) {
+        ops.push({
+          op: 'page.set',
+          args: { lessonId: item.lessonId, pageId, input: next.input },
+        })
+      }
+      if (next.lessonName && next.lessonName !== item.lessonName) {
+        ops.push({
+          op: 'lesson.rename',
+          args: { lessonId: item.lessonId, name: next.lessonName },
+        })
+      }
+      if (ops.length > 0) {
+        void savePersonEditToServer({
+          opsUrl,
+          editToken,
+          baseVersion: snapshot.version,
+          ops,
+          summary: `Edited page ${pageNumber} from chat card`,
+        }).then(res => {
+          if (res.ok) {
+            if (typeof res.version === 'number') {
+              setSnapshot(prev => ({ ...prev, version: res.version! }))
+            }
+            showToast(`Saved page ${pageNumber}`)
+          } else {
+            showToast(res.error ?? 'Could not save page')
+          }
+        })
+        return
+      }
+    }
     showToast(`Saved page ${pageNumber}`)
   }
 
@@ -770,47 +786,94 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
       void app.updateModelContext({
         content: [{ type: 'text', text: `The author renamed the course to "${trimmed}".` }],
       }).catch(() => {})
+      const opsUrl = snapshot.urls?.ops
+      if (opsUrl && editToken) {
+        void savePersonEditToServer({
+          opsUrl,
+          editToken,
+          baseVersion: snapshot.version,
+          ops: [{ op: 'course.rename', args: { name: trimmed } }],
+          summary: `Renamed course to "${trimmed}" from chat card`,
+        }).then(res => {
+          if (res.ok && typeof res.version === 'number') {
+            setSnapshot(prev => ({ ...prev, version: res.version! }))
+          }
+          showToast(res.ok ? `Renamed to "${trimmed}"` : (res.error ?? 'Could not rename course'))
+        })
+        return
+      }
       showToast(`Renamed to "${trimmed}"`)
     }
   }
 
+  const publishUrl = snapshot.urls?.publish ?? `#/create?publish=${encodeURIComponent(courseId)}`
+  const createUrl = snapshot.urls?.create ?? `#/create?course=${encodeURIComponent(courseId)}`
+  const openUrl = snapshot.urls?.open ?? `#/course/${encodeURIComponent(courseId)}`
+
   const handlePressPublish = () => {
-    if (job.phase !== 'ready') return
+    if (!canPublish) return
     setAgentCardOpen(false)
-    setPublishOpen(true)
+    if (onConfirmPublish) {
+      // Prototype: open Syntax's Publish preview sheet locally so the user can test the full flow.
+      setPublishOpen(true)
+    } else {
+      // Real MCP App: open Create's Publish window directly via host `openLink` (N81, Mismatch 5).
+      void app.openLink({ url: publishUrl })
+    }
   }
 
   const handleConfirmPublish = () => {
     setPublishOpen(false)
-    if (onConfirmPublish) {
-      onConfirmPublish()
-    } else if (job.url) {
-      void app.openLink({ url: job.url })
-    }
+    if (onConfirmPublish) onConfirmPublish()
+    else void app.openLink({ url: publishUrl })
   }
 
   const handleOpenCourse = () => {
-    if (job.url) void app.openLink({ url: job.url })
+    void app.openLink({ url: openUrl })
     showToast(`Opened ${effectiveCourseName} in Syntax`)
   }
 
   const handleOpenInCreate = () => {
     setAgentCardOpen(false)
-    void app.openLink({ url: '#/create' })
-    showToast('Opening in Syntax Create with full studio controls')
+    void app.openLink({ url: createUrl })
+    showToast('Opening in Syntax Create')
   }
 
-  const ai = aiChoice(job.ai)
-  const slots = Math.max(job.plannedPages ?? 0, job.pages.length)
-  const waitingCount = making || job.phase === 'stopped' ? Math.max(0, slots - job.pages.length) : 0
-  const hasAlert =
-    (job.phase === 'stopped' || job.phase === 'problem' || job.phase === 'disconnected' || job.phase === 'offline') &&
-    dismissedAlertPhase !== job.phase
   const isFullDesktop = displayMode === 'fullscreen' && !isPhone
-  const connected = job.phase !== 'disconnected' && job.phase !== 'offline'
+  const connected = snapshot.connected && localPhase !== 'offline'
+  const statusLine = derivedStatusText(snapshot, localPhase, pages.length)
+
+  // Determine if a calm top-center alert should appear
+  const alertKind: 'offline' | 'disconnected' | 'problem' | 'stopped' | null =
+    localPhase === 'offline'
+      ? 'offline'
+      : !snapshot.connected
+        ? 'disconnected'
+        : firstProblem
+          ? 'problem'
+          : snapshot.state === 'stopped'
+            ? 'stopped'
+            : null
+
+  const alertMessage =
+    alertKind === 'problem'
+      ? firstProblem!.message
+      : snapshot.line ??
+        (alertKind === 'offline'
+          ? 'No internet connection. Your draft is saved here.'
+          : alertKind === 'disconnected'
+            ? `${snapshot.aiName} is disconnected. Reconnect in Syntax Create.`
+            : alertKind === 'stopped'
+              ? `${snapshot.aiName} stopped partway. Your draft is saved.`
+              : null)
+
+  const showAlert = Boolean(alertKind && alertMessage && dismissedAlertKey !== alertKind)
+
+  const renderBrandIcon = (size = 14) =>
+    aiMark ? <img src={aiMark} alt="" style={{ width: size, height: size }} /> : <Sparkles size={size} aria-hidden="true" />
 
   const renderPrimaryAction = () => {
-    if (job.phase === 'published') {
+    if (snapshot.courseStatus === 'published') {
       return (
         <Key tone="quiet" size="small" width="words" onClick={handleOpenCourse} data-testid="ai-window-open">
           <span>Open in Syntax</span>
@@ -823,7 +886,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
         tone="ink"
         size="small"
         width="words"
-        waiting={job.phase !== 'ready'}
+        waiting={!canPublish}
         onClick={handlePressPublish}
         data-testid="ai-window-publish"
       >
@@ -840,10 +903,10 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
         transition={{ duration: still ? 0 : 0.34, ease: [0.2, 0.85, 0.25, 1] }}
         className={`sx-paper-canvas${isFullDesktop ? ' is-fullscreen' : ''}`}
         aria-label={`Syntax, ${effectiveCourseName}`}
-        data-phase={job.phase}
+        data-state={snapshot.state}
         data-testid="ai-window"
       >
-        {/* Paper-style floating left outline (100% GPU-composited slide, zero canvas reflow!) */}
+        {/* Paper-style floating left outline (GPU-composited slide, zero canvas reflow) */}
         {isFullDesktop && (
           <aside
             className={`sx-paper-sidebar${sidebarOpen ? ' is-open' : ''}`}
@@ -897,11 +960,11 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
 
             <div className="sx-paper-sidebar-section">Pages</div>
             <ol className="sx-paper-outline-list">
-              {job.pages.map((p, idx) => {
+              {pages.map((p, idx) => {
                 const isSelected = idx === focusedIndex
                 const isAiHere = making && idx === activeIndex
                 return (
-                  <li key={p.id}>
+                  <li key={p.page.id}>
                     <button
                       type="button"
                       className={`sx-paper-outline-row${isSelected ? ' is-on' : ''}`}
@@ -911,26 +974,28 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                         focusBoardAt(idx, 'fullscreen')
                       }}
                     >
+                      {isSelected && (
+                        <m.span
+                          layoutId="sx-paper-outline-pill"
+                          className="sx-paper-outline-bg"
+                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                          aria-hidden="true"
+                        />
+                      )}
                       <span className="sx-paper-outline-num">{String(idx + 1).padStart(2, '0')}</span>
-                      <span className="sx-paper-outline-name">{p.lessonName}</span>
+                      <span className="sx-paper-outline-name">{overrides[p.page.id]?.lessonName ?? p.lessonName}</span>
                       {isAiHere && <span className="sx-paper-dot" aria-hidden="true" />}
                     </button>
                   </li>
                 )
               })}
-              {Array.from({ length: waitingCount }, (_, idx) => (
-                <li key={`ol-w-${idx}`} className="sx-paper-outline-wait" aria-hidden="true">
-                  <span className="sx-paper-outline-num">{String(job.pages.length + idx + 1).padStart(2, '0')}</span>
-                  <span>Waiting</span>
-                </li>
-              ))}
             </ol>
 
             <div className="sx-paper-sidebar-foot">
               <button type="button" className="sx-paper-agent-row" onClick={() => setAgentCardOpen(o => !o)}>
-                <img src={ai.mark} alt="" className="sx-paper-agent-row-icon" />
+                <span className="sx-paper-agent-row-icon">{renderBrandIcon(18)}</span>
                 <span className="sx-paper-agent-row-text">
-                  <strong>{ai.label}</strong>
+                  <strong>{snapshot.aiName}</strong>
                   <span>{connected ? 'Connected' : 'Disconnected'}</span>
                 </span>
                 <span className={`sx-paper-live-dot${connected ? ' is-live' : ''}`} aria-hidden="true" />
@@ -943,9 +1008,8 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
           </aside>
         )}
 
-        {/* Main area: clean header + full-width vertical stage + footer in inline; Paper canvas in Full Screen */}
+        {/* Main area */}
         <div className="sx-paper-main">
-          {/* Clean integrated header in inline mode (never collides with artboard); minimal HUD in Full Screen */}
           {!isFullDesktop ? (
             <header className="sx-paper-inline-bar">
               <button
@@ -953,26 +1017,26 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                 className="sx-paper-inline-identity"
                 onClick={() => setAgentCardOpen(o => !o)}
                 aria-expanded={agentCardOpen}
-                aria-label={`${ai.label} connection and ${effectiveCourseName}`}
+                aria-label={`${snapshot.aiName} connection and ${effectiveCourseName}`}
                 data-testid="ai-window-agent-pill"
               >
                 <span className="sx-paper-brand" aria-hidden="true">
-                  <img src={ai.mark} alt="" />
+                  {renderBrandIcon(14)}
                   <span className={`sx-paper-brand-dot${connected ? ' is-live' : ''}`} />
                 </span>
                 <span className="sx-paper-inline-titles">
                   <span className="sx-paper-course-name">{effectiveCourseName}</span>
                   <span className="sx-paper-status" role="status" aria-live="polite">
-                    {(making || checking || job.phase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
+                    {(making || checking || localPhase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
                     <AnimatePresence mode="wait" initial={false}>
                       <m.span
-                        key={statusText(job)}
+                        key={statusLine}
                         initial={{ opacity: 0, y: still ? 0 : 4 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: still ? 0 : -4 }}
                         transition={{ duration: still ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
                       >
-                        {statusText(job)}
+                        {statusLine}
                       </m.span>
                     </AnimatePresence>
                   </span>
@@ -994,12 +1058,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
             </header>
           ) : (
             <>
-              {/* Paper-style ultra-thin vertical tool rail: glides smoothly when sidebar opens/closes! */}
-              <div
-                className={`sx-paper-tool-rail${sidebarOpen ? ' is-shifted' : ''}`}
-                role="toolbar"
-                aria-label="Canvas Tools"
-              >
+              <div className={`sx-paper-tool-rail${sidebarOpen ? ' is-shifted' : ''}`} role="toolbar" aria-label="Canvas Tools">
                 <button
                   type="button"
                   className={`sx-paper-tool-btn${sidebarOpen ? ' is-on' : ''}`}
@@ -1049,7 +1108,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                 </button>
               </div>
 
-              {/* In Full Screen, show course name pill ONLY when sidebar is closed (never duplicate!) */}
               {!sidebarOpen && (
                 <button
                   type="button"
@@ -1059,18 +1117,17 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                   data-testid="ai-window-agent-pill"
                 >
                   <span className="sx-paper-brand" aria-hidden="true">
-                    <img src={ai.mark} alt="" />
+                    {renderBrandIcon(14)}
                     <span className={`sx-paper-brand-dot${connected ? ' is-live' : ''}`} />
                   </span>
                   <span className="sx-paper-course-name">{effectiveCourseName}</span>
                 </button>
               )}
 
-              {/* Top-right: quiet status + Publish + Exit Full Screen */}
               <div className="sx-paper-hud-right">
                 <span className="sx-paper-fs-status" role="status" aria-live="polite">
-                  {(making || checking || job.phase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
-                  <span>{statusText(job)}</span>
+                  {(making || checking || localPhase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
+                  <span>{statusLine}</span>
                 </span>
                 {renderPrimaryAction()}
                 <button
@@ -1087,7 +1144,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
             </>
           )}
 
-          {/* Paper-style floating Connected AI card (smooth fade/scale) */}
+          {/* Paper-style floating Connected AI card */}
           <AnimatePresence>
             {agentCardOpen && (
               <m.div
@@ -1099,52 +1156,50 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                 exit={{ opacity: 0, y: still ? 0 : -6, scale: still ? 1 : 0.96 }}
                 transition={{ duration: still ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
-              <div className="sx-paper-agent-card-top">
-                <span className="sx-paper-agent-card-logo">
-                  <img src={ai.mark} alt="" />
-                </span>
-                <div className="sx-paper-agent-card-info">
-                  <strong>{ai.label} {connected ? 'Connected' : 'Disconnected'}</strong>
-                  <span>{connected ? 'Connected via Syntax MCP' : 'Reconnect in Syntax Create'}</span>
-                </div>
-                <button
-                  type="button"
-                  className="sx-paper-card-x"
-                  onClick={() => setAgentCardOpen(false)}
-                  aria-label="Close"
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </div>
-              <p className="sx-paper-agent-card-desc">
-                {making
-                  ? `${ai.label} is editing this draft live. You can play any page or edit wording without stopping it.`
-                  : 'Your draft is synced to your Syntax account. Open Syntax Create for full studio controls and run history.'}
-              </p>
-              <div className="sx-paper-agent-card-actions">
-                <button type="button" className="sx-paper-card-btn is-primary" onClick={handleOpenInCreate}>
-                  <span>Open in Syntax Create</span>
-                  <ExternalLink size={12} aria-hidden="true" />
-                </button>
-                {connected && onDisconnect && (
+                <div className="sx-paper-agent-card-top">
+                  <span className="sx-paper-agent-card-logo">{renderBrandIcon(19)}</span>
+                  <div className="sx-paper-agent-card-info">
+                    <strong>{snapshot.aiName} {connected ? 'Connected' : 'Disconnected'}</strong>
+                    <span>{connected ? 'Connected via Syntax MCP' : 'Reconnect in Syntax Create'}</span>
+                  </div>
                   <button
                     type="button"
-                    className="sx-paper-card-btn"
-                    onClick={() => {
-                      setAgentCardOpen(false)
-                      onDisconnect()
-                    }}
+                    className="sx-paper-card-x"
+                    onClick={() => setAgentCardOpen(false)}
+                    aria-label="Close"
                   >
-                    <Unplug size={12} aria-hidden="true" />
-                    <span>Disconnect</span>
+                    <X size={14} aria-hidden="true" />
                   </button>
-                )}
-              </div>
+                </div>
+                <p className="sx-paper-agent-card-desc">
+                  {making
+                    ? `${snapshot.aiName} is editing this draft live. You can play any page or edit wording without stopping it.`
+                    : 'Your draft is synced to your Syntax account. Open Syntax Create for full studio controls and run history.'}
+                </p>
+                <div className="sx-paper-agent-card-actions">
+                  <button type="button" className="sx-paper-card-btn is-primary" onClick={handleOpenInCreate}>
+                    <span>Open in Syntax Create</span>
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </button>
+                  {connected && onDisconnect && (
+                    <button
+                      type="button"
+                      className="sx-paper-card-btn"
+                      onClick={() => {
+                        setAgentCardOpen(false)
+                        onDisconnect()
+                      }}
+                    >
+                      <Unplug size={12} aria-hidden="true" />
+                      <span>Disconnect</span>
+                    </button>
+                  )}
+                </div>
               </m.div>
             )}
           </AnimatePresence>
 
-          {/* Interactive viewport: full-width vertical stream inline, infinite horizontal Paper canvas in Full Screen */}
+          {/* Interactive viewport */}
           <div
             ref={viewportRef}
             className={`sx-paper-viewport${isFullDesktop && tool === 'pan' ? ' is-pan-tool' : ''}`}
@@ -1155,7 +1210,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
             data-testid={displayMode === 'fullscreen' ? 'ai-window-fullscreen-grid' : 'ai-window-stage'}
           >
             <div ref={worldRef} className="sx-paper-world">
-              {job.pages.length === 0 ? (
+              {pages.length === 0 ? (
                 <div className="sx-paper-board-wrap" style={{ width: ARTBOARD_W }}>
                   <div className="sx-paper-board-meta">
                     <span className="sx-paper-board-title">01 Planning</span>
@@ -1166,81 +1221,57 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                     <span className="sx-paper-ghost-line is-tall" />
                   </div>
                   <div className="sx-paper-below-pill" aria-hidden="true">
-                    <span className="sx-paper-ai-pill">{ai.label}</span>
+                    <span className="sx-paper-ai-pill">{snapshot.aiName}</span>
                   </div>
                 </div>
               ) : (
-                <>
-                  {job.pages.map((item, idx) => {
-                    const isHintedNeighbour = displayMode === 'inline' && idx !== focusedIndex
-                    const slotX = isFullDesktop ? idx * ARTBOARD_STEP_X : 0
-                    const slotY = isFullDesktop ? 0 : idx * ARTBOARD_STEP_Y
-                    return (
-                      <div
-                        key={item.id}
-                        className={`sx-paper-slot${isHintedNeighbour ? ' is-neighbour' : ''}`}
-                        style={{
-                          width: ARTBOARD_W,
-                          transform: `translate3d(${slotX}px, ${slotY}px, 0)`,
-                        }}
-                      >
-                        <CourseArtboard
-                          item={item}
-                          pageNumber={idx + 1}
-                          isBuilding={making && idx === activeIndex}
-                          isProblem={job.phase === 'problem' && item.id === job.problemPageId}
-                          aiLabel={ai.label}
-                          editMode={isFullDesktop && tool === 'edit'}
-                          panMode={isFullDesktop && tool === 'pan'}
-                          pagePatch={pagePatches[item.id]}
-                          onSavePatch={patch => handleSavePatch(item.id, idx + 1, patch)}
-                          onFocusBoard={() => {
-                            setFollowing(idx === activeIndex)
-                            setFocusedIndex(idx)
-                            focusBoardAt(idx, displayMode)
-                          }}
-                        />
-                      </div>
-                    )
-                  })}
-                  {Array.from({ length: waitingCount }, (_, idx) => {
-                    const globalIdx = job.pages.length + idx
-                    const slotX = isFullDesktop ? globalIdx * ARTBOARD_STEP_X : 0
-                    const slotY = isFullDesktop ? 0 : globalIdx * ARTBOARD_STEP_Y
-                    return (
-                    <div
-                      key={`ghost-${idx}`}
-                      className="sx-paper-slot is-neighbour"
+                pages.map((item, idx) => {
+                  const isHintedNeighbour = displayMode === 'inline' && idx !== focusedIndex
+                  const slotX = isFullDesktop ? idx * ARTBOARD_STEP_X : 0
+                  const slotY = isFullDesktop ? 0 : idx * ARTBOARD_STEP_Y
+                  return (
+                    <m.div
+                      key={item.page.id}
+                      className={`sx-paper-slot${isHintedNeighbour ? ' is-neighbour' : ''}`}
+                      initial={{ opacity: 0, scale: still ? 1 : 0.96 }}
+                      animate={{ opacity: isHintedNeighbour ? 0.42 : 1, scale: 1 }}
+                      transition={{ duration: still ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
                       style={{
                         width: ARTBOARD_W,
                         transform: `translate3d(${slotX}px, ${slotY}px, 0)`,
                       }}
-                      aria-hidden="true"
                     >
-                      <div className="sx-paper-board-meta">
-                        <span className="sx-paper-board-title">
-                          <span className="sx-paper-board-num">{String(globalIdx + 1).padStart(2, '0')}</span>
-                        </span>
-                      </div>
-                      <div className="sx-paper-board is-ghost">
-                        <span className="sx-paper-ghost-line" />
-                        <span className="sx-paper-ghost-line is-short" />
-                      </div>
-                    </div>
-                    )
-                  })}
-                </>
+                      <CourseArtboard
+                        item={item}
+                        pageNumber={idx + 1}
+                        isBuilding={making && idx === activeIndex}
+                        isSelected={isFullDesktop && idx === focusedIndex}
+                        isProblem={Boolean(firstProblem && item.page.id === firstProblem.pageId)}
+                        aiLabel={snapshot.aiName}
+                        editMode={isFullDesktop && tool === 'edit'}
+                        panMode={isFullDesktop && tool === 'pan'}
+                        override={overrides[item.page.id]}
+                        onSaveOverride={patch => handleSaveOverride(item, idx + 1, patch)}
+                        onFocusBoard={() => {
+                          setFollowing(idx === activeIndex)
+                          setFocusedIndex(idx)
+                          focusBoardAt(idx, displayMode)
+                        }}
+                      />
+                    </m.div>
+                  )
+                })
               )}
             </div>
           </div>
 
-          {/* Unified, crafted Syntax + Paper notification pill anchored cleanly at top-center */}
+          {/* Unified top-center notification pill */}
           <div className="sx-paper-notice-anchor">
             <AnimatePresence>
-              {(hasAlert && job.problem) || toast ? (
+              {showAlert || toast ? (
                 <m.div
-                  key={toast ? `toast-${toast}` : `alert-${job.phase}`}
-                  className={`sx-paper-notice${toast ? ' is-info' : ` is-${job.phase}`}`}
+                  key={toast ? `toast-${toast}` : `alert-${alertKind}`}
+                  className={`sx-paper-notice${toast ? ' is-info' : ` is-${alertKind}`}`}
                   role={toast ? 'status' : 'alert'}
                   data-testid={toast ? undefined : 'ai-window-banner'}
                   initial={{ opacity: 0, y: still ? 0 : -10, scale: still ? 1 : 0.96 }}
@@ -1251,7 +1282,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                   <span className="sx-paper-notice-badge" aria-hidden="true">
                     {toast ? (
                       <Check size={14} strokeWidth={2.5} />
-                    ) : job.phase === 'offline' ? (
+                    ) : alertKind === 'offline' ? (
                       <WifiOff size={14} />
                     ) : (
                       <AlertCircle size={14} />
@@ -1261,27 +1292,27 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                     <strong className="sx-paper-notice-title">
                       {toast
                         ? toast
-                        : job.phase === 'stopped'
-                          ? `${ai.label} paused`
-                          : job.phase === 'problem'
+                        : alertKind === 'stopped'
+                          ? `${snapshot.aiName} paused`
+                          : alertKind === 'problem'
                             ? 'Check found an issue'
-                            : job.phase === 'disconnected'
-                              ? `${ai.label} disconnected`
+                            : alertKind === 'disconnected'
+                              ? `${snapshot.aiName} disconnected`
                               : 'You are offline'}
                     </strong>
-                    {!toast && job.problem && <p className="sx-paper-notice-msg">{job.problem}</p>}
+                    {!toast && alertMessage && <p className="sx-paper-notice-msg">{alertMessage}</p>}
                   </div>
-                  {!toast && job.phase === 'stopped' && onResume && (
+                  {!toast && alertKind === 'stopped' && onResume && (
                     <button type="button" className="sx-paper-card-btn is-primary" onClick={onResume}>
                       Resume
                     </button>
                   )}
-                  {!toast && job.phase === 'problem' && job.problemPageId && (
+                  {!toast && alertKind === 'problem' && firstProblem?.pageId && (
                     <button
                       type="button"
                       className="sx-paper-card-btn is-primary"
                       onClick={() => {
-                        const idx = job.pages.findIndex(p => p.id === job.problemPageId)
+                        const idx = pages.findIndex(p => p.page.id === firstProblem.pageId)
                         if (idx >= 0) {
                           setFollowing(false)
                           setFocusedIndex(idx)
@@ -1292,11 +1323,11 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                       Go to Page
                     </button>
                   )}
-                  {!toast && (
+                  {!toast && alertKind && (
                     <button
                       type="button"
                       className="sx-paper-card-x"
-                      onClick={() => setDismissedAlertPhase(job.phase)}
+                      onClick={() => setDismissedAlertKey(alertKind)}
                       aria-label="Dismiss"
                     >
                       <X size={13} aria-hidden="true" />
@@ -1307,21 +1338,21 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
             </AnimatePresence>
           </div>
 
-          {/* Clean integrated footer bar inline (zero overlap); minimal bottom-right zoom HUD in Full Screen */}
+          {/* Inline footer bar or Full Screen bottom-right zoom HUD */}
           {!isFullDesktop ? (
             <footer className="sx-paper-inline-foot">
               <div className="sx-paper-dots" role="tablist" aria-label="Course Pages">
-                {job.pages.map((p, i) => {
+                {pages.map((p, i) => {
                   const on = i === focusedIndex
                   const isAiHere = making && i === activeIndex
                   return (
                     <button
-                      key={p.id}
+                      key={p.page.id}
                       type="button"
                       role="tab"
                       aria-selected={on}
                       aria-label={`Page ${i + 1}, ${p.lessonName}`}
-                      data-page-id={p.id}
+                      data-page-id={p.page.id}
                       className={`sx-paper-dot-btn${on ? ' is-on' : ''}${isAiHere ? ' is-ai' : ''}`}
                       onClick={() => {
                         const isLive = i === activeIndex
@@ -1330,15 +1361,18 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                         focusBoardAt(i, displayMode)
                       }}
                     >
-                      {i + 1}
+                      {on && (
+                        <m.span
+                          layoutId="sx-paper-dot-pill"
+                          className="sx-paper-dot-bg"
+                          transition={{ type: 'spring', stiffness: 520, damping: 36 }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="sx-paper-dot-label">{i + 1}</span>
                     </button>
                   )
                 })}
-                {Array.from({ length: waitingCount }, (_, i) => (
-                  <span key={`w-${i}`} className="sx-paper-dot-btn is-waiting" aria-hidden="true">
-                    {job.pages.length + i + 1}
-                  </span>
-                ))}
               </div>
               {making && !following && (
                 <button
@@ -1351,7 +1385,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                   data-testid="ai-window-follow"
                 >
                   <span className="sx-paper-dot" aria-hidden="true" />
-                  Follow {ai.label}
+                  Follow {snapshot.aiName}
                 </button>
               )}
             </footer>
@@ -1370,7 +1404,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                     data-testid="ai-window-follow"
                   >
                     <span className="sx-paper-dot" aria-hidden="true" />
-                    Follow {ai.label}
+                    Follow {snapshot.aiName}
                   </button>
                 )}
                 <div className="sx-paper-zoom-group" aria-label="Canvas Zoom">
@@ -1414,32 +1448,33 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
           open={displayMode === 'fullscreen'}
           onClose={() => void toggleFullscreen()}
           title={effectiveCourseName}
-          description={statusText(job)}
+          description={statusLine}
           width="gallery"
           testId="ai-window-fullscreen"
           footer={renderPrimaryAction()}
         >
           <div className="sx-paper-phone-list" data-testid="ai-window-fullscreen-grid">
-            {job.pages.map((item, idx) => (
-                <CourseArtboard
-                  key={item.id}
-                  item={item}
-                  pageNumber={idx + 1}
-                  isBuilding={making && idx === activeIndex}
-                  isProblem={job.phase === 'problem' && item.id === job.problemPageId}
-                  aiLabel={ai.label}
-                  editMode={false}
-                  panMode={false}
-                  pagePatch={pagePatches[item.id]}
-                  onSavePatch={patch => handleSavePatch(item.id, idx + 1, patch)}
-                  onFocusBoard={() => setFocusedIndex(idx)}
-                />
+            {pages.map((item, idx) => (
+              <CourseArtboard
+                key={item.page.id}
+                item={item}
+                pageNumber={idx + 1}
+                isBuilding={making && idx === activeIndex}
+                isSelected={false}
+                isProblem={Boolean(firstProblem && item.page.id === firstProblem.pageId)}
+                aiLabel={snapshot.aiName}
+                editMode={false}
+                panMode={false}
+                override={overrides[item.page.id]}
+                onSaveOverride={patch => handleSaveOverride(item, idx + 1, patch)}
+                onFocusBoard={() => setFocusedIndex(idx)}
+              />
             ))}
           </div>
         </Sheet>
       )}
 
-      {/* Syntax's own small Publish window (shared Sheet: Escape + swipe down on phone). */}
+      {/* Prototype-only Publish preview Sheet (real MCP App opens #/create?publish=<courseId>). */}
       <Sheet
         open={publishOpen}
         onClose={() => setPublishOpen(false)}
@@ -1470,17 +1505,17 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
           </div>
           <div className="sx-aiw-publish-row">
             <span className="sx-aiw-publish-label">Pages</span>
-            <span className="sx-aiw-publish-value">{job.pages.length}</span>
+            <span className="sx-aiw-publish-value">{pages.length}</span>
           </div>
           <div className="sx-aiw-publish-row">
             <span className="sx-aiw-publish-label">Maker</span>
-            <span className="sx-aiw-publish-value">{job.makerName}</span>
+            <span className="sx-aiw-publish-value">{snapshot.maker?.name ?? 'Your Account'}</span>
           </div>
           <div className="sx-aiw-publish-row">
             <span className="sx-aiw-publish-label">Built With</span>
             <span className="sx-aiw-publish-value sx-aiw-publish-ai">
-              <img src={ai.mark} alt="" className="sx-aiw-publish-ai-icon" />
-              {ai.label}
+              {renderBrandIcon(16)}
+              {snapshot.aiName}
             </span>
           </div>
         </div>
