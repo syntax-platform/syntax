@@ -9,6 +9,8 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>
 export interface OpenDb {
   db: Db
   close(): Promise<void>
+  /** A whole, consistent copy of a PGlite database as a gzipped tar file. Postgres is copied by its own tools. */
+  dump?(): Promise<Blob>
 }
 
 const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url))
@@ -32,5 +34,5 @@ export async function openDb(url?: string): Promise<OpenDb> {
   const db = drizzle(client, { schema })
   await migrate(db, { migrationsFolder })
   log('info', 'db.open', { engine: 'pglite', place: url ?? 'memory' })
-  return { db: db as unknown as Db, close: () => client.close() }
+  return { db: db as unknown as Db, close: () => client.close(), dump: () => client.dumpDataDir('gzip') }
 }
