@@ -1,7 +1,7 @@
 import { saveCourseOnServer } from '../courses/serverCourses'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
-import { useLocation, useSearch } from 'wouter'
+import { useLocation } from 'wouter'
 import { newCourseId, sharesLesson } from '../courses/courseIds'
 import { installSiteExtension, readInstalledExtensions } from '../courses/deviceStore'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
@@ -9,30 +9,24 @@ import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
 import { Sema, SEMA_ON } from '../semaSwitch'
 import { markHasHadCourse } from '../welcome/hadCourse'
-import type { Draft, DraftStore, MessageWriter } from './contract'
+import type { Draft, DraftStore } from './contract'
 import { draftStore as defaultStore } from './drafts'
-import { messageWriter as defaultWriter } from './message'
 import { CourseFlow } from './flow'
 import { ConnectPanel } from './connect/ConnectPanel'
 import { ConnectedAiPlace } from './ConnectedAiPlace'
-import { WaitingScreen } from './WaitingScreen'
 import { YourCoursesScreen } from './YourCoursesScreen'
-import { copyText } from '../core/copyText'
-import { writeHandoff } from './handoff'
 import { usePhone, usePrefersReducedMotion } from '../ui/useMedia'
 import './create.css'
 
 export interface CreateAppProps {
   onNavigate: (path: string) => void
   showSema?: boolean
-  writer?: MessageWriter
   store?: DraftStore
 }
 
 type CreateScreen =
   | { kind: 'new' }
   | { kind: 'courses' }
-  | { kind: 'waiting'; id: string }
   | { kind: 'course'; id: string }
   | { kind: 'missing' }
 
@@ -40,8 +34,6 @@ export function parseCreateLocation(path: string): CreateScreen {
   const clean = (path.split('?')[0] || '/').replace(/\/+$/, '') || '/'
   if (clean === '/create') return { kind: 'new' }
   if (clean === '/create/courses') return { kind: 'courses' }
-  const waiting = clean.match(/^\/create\/waiting\/([^/]+)$/)
-  if (waiting?.[1]) return { kind: 'waiting', id: safeDecode(waiting[1]) }
   const course = clean.match(/^\/create\/course\/([^/]+)$/)
   if (course?.[1]) return { kind: 'course', id: safeDecode(course[1]) }
   return { kind: 'missing' }
@@ -58,30 +50,19 @@ function safeDecode(value: string): string {
 export function CreateApp({
   onNavigate,
   showSema = SEMA_ON,
-  writer = defaultWriter,
   store = defaultStore,
 }: CreateAppProps) {
   const [location] = useLocation()
-  const search = useSearch()
   const reduced = usePrefersReducedMotion()
   const phone = usePhone()
   const [version, setVersion] = useState(0)
-  const [perk, setPerk] = useState(false)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
-  const topic = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('topic') ?? ''
   const screen = parseCreateLocation(location)
 
   useEffect(() => store.subscribe(() => setVersion(value => value + 1)), [store])
 
   const drafts = useMemo(() => store.list(), [store, version])
-  const draft =
-    screen.kind === 'waiting' || screen.kind === 'course' ? store.get(screen.id) : undefined
-
-  useEffect(() => {
-    if (!perk) return
-    const timer = window.setTimeout(() => setPerk(false), 2800)
-    return () => window.clearTimeout(timer)
-  }, [perk])
+  const draft = screen.kind === 'course' ? store.get(screen.id) : undefined
 
   /** The Library copy this draft made. Two drafts could once be saved over each other under one id. */
   function libraryIdOf(current: Draft): string | null {
@@ -144,26 +125,12 @@ export function CreateApp({
     setLibraryProblem(null)
   }
 
-  function askForChanges(current: Draft, only?: 'left') {
-    if (!current.course) return
-    const message = only === 'left' && current.fixMessage ? current.fixMessage : writer.change(current.course, current.marks)
-    const popup = window.open(aiHref(current.ai), '_blank')
-    if (popup) popup.opener = null
-    void copyText(message, 'create').then(copied => {
-      const didCopy = copied === 'copied'
-      if (!didCopy || !popup) {
-        writeHandoff({ draftId: current.id, copied: didCopy, blocked: !popup, message })
-      }
-      onNavigate(`/create/waiting/${encodeURIComponent(current.id)}`)
-    })
-  }
-
   return (
     <div className="sx-create" data-testid="create-app" data-screen={screen.kind}>
       {showSema && screen.kind !== 'course' && (
         <div className="sx-create-sema">
           <Sema
-            state={perk ? 'celebrate' : 'idle'}
+            state="idle"
             size={phone ? 64 : 104}
             followCursor={false}
             interactive={false}
@@ -175,19 +142,10 @@ export function CreateApp({
       <LayoutGroup id="create">
         {(screen.kind === 'new' || screen.kind === 'courses') && (
           <div className="sx-create-screen">
-            <ConnectPanel topic={topic} heading />
+            <ConnectPanel heading />
             <ConnectedAiPlace />
             <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
           </div>
-        )}
-        {screen.kind === 'waiting' && draft && (
-          <WaitingScreen
-            draft={draft}
-            writer={writer}
-            store={store}
-            onNavigate={onNavigate}
-            onLanded={() => setPerk(true)}
-          />
         )}
         {screen.kind === 'course' && draft?.course && (
           <>
@@ -199,20 +157,18 @@ export function CreateApp({
                 if (!saved.ok) setLibraryProblem(saved.say)
               }}
               onAddToLibrary={() => addToLibrary(draft)}
-              onAskForChanges={() => askForChanges(draft)}
-              onAskForLeft={() => askForChanges(draft, 'left')}
             />
           </>
         )}
-        {(screen.kind === 'waiting' || screen.kind === 'course') && !draft && (
+        {screen.kind === 'course' && !draft && (
           <Missing onNavigate={onNavigate} />
         )}
         {screen.kind === 'course' && draft && !draft.course && (
           <Missing
             onNavigate={onNavigate}
-            say="The answer is not here yet."
-            action="Back to Waiting"
-            path={`/create/waiting/${encodeURIComponent(draft.id)}`}
+            say="This draft has no pages yet."
+            action="Back to Create"
+            path="/create"
           />
         )}
         {screen.kind === 'missing' && <Missing onNavigate={onNavigate} />}
@@ -243,10 +199,4 @@ function Missing({
       </button>
     </div>
   )
-}
-
-function aiHref(ai: Draft['ai']): string {
-  if (ai === 'gemini') return 'https://gemini.google.com/app'
-  if (ai === 'claude') return 'https://claude.ai/new'
-  return 'https://chatgpt.com/'
 }

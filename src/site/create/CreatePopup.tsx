@@ -29,12 +29,9 @@ export const CREATE_PAGES: Record<CreatePage, { title: string; line: string; ord
 export function CreatePopup({
   page,
   onPage,
-  topic,
 }: {
   page: CreatePage
   onPage: (next: CreatePage) => void
-  /** What the lesson is about, when the door that opened Create knows it. It goes into the words the AI is given. */
-  topic: string
 }) {
   const reduced = usePrefersReducedMotion()
   const { connections } = useAi()
@@ -71,7 +68,7 @@ export function CreatePopup({
         )}
         {page === 'connect' && (
           <m.div key="connect" className="sx-make-page" data-testid="create-page-connect" {...slide}>
-            <ConnectPanel topic={topic} />
+            <ConnectPanel />
             {hasAi && (
               <button type="button" className="sx-make-more sx-pressable" data-testid="create-open-connected" onClick={() => onPage('connected')}>
                 {CONNECTED_TITLE}

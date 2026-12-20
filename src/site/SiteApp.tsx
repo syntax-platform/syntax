@@ -1035,9 +1035,6 @@ function SiteAppInner({
               <Route path="/create/courses">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>
-              <Route path="/create/waiting/:id">
-                <CreateApp onNavigate={navigate} showSema={showSema} />
-              </Route>
               <Route path="/create/course/:id">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>

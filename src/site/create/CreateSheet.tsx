@@ -24,7 +24,7 @@ export function CreateSheet({ request }: { request: CreateSheetRequest | null })
       description={CREATE_PAGES[page].line}
       testId="create-sheet"
     >
-      {request && <CreatePopup page={page} onPage={setPage} topic={request.topic} />}
+      {request && <CreatePopup page={page} onPage={setPage} />}
     </Sheet>
   )
 }

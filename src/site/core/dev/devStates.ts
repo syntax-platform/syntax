@@ -91,9 +91,8 @@ export const DEV_STATES: readonly DevState[] = [
 
   { group: 'Create', id: 'create-start', label: 'Start', needs: 'test-account', shows: 'create:new', open: () => (fresh(), '/create') },
   { group: 'Create', id: 'create-courses', label: 'Your Courses', needs: 'test-account', shows: 'create:courses', open: () => (draft(true), '/create/courses') },
-  { group: 'Create', id: 'create-waiting', label: 'Waiting for the Answer', needs: 'test-account', shows: 'create:waiting', open: () => `/create/waiting/${draft(false)}` },
   { group: 'Create', id: 'create-made', label: 'Course Made', needs: 'test-account', shows: 'create:course', open: () => `/create/course/${draft(true)}` },
-  { group: 'Create', id: 'create-no-answer', label: 'Opened Before the Answer', needs: 'test-account', shows: 'create:course-no-answer', open: () => `/create/course/${draft(false)}` },
+  { group: 'Create', id: 'create-no-answer', label: 'Empty Draft', needs: 'test-account', shows: 'create:course-no-answer', open: () => `/create/course/${draft(false)}` },
   { group: 'Create', id: 'create-missing', label: 'Course Not on This Device', needs: 'test-account', shows: 'create:missing', open: () => (fresh(), '/create/course/no-such-course') },
 
   { group: 'Community', id: 'community-nothing', label: 'Nothing Added', needs: 'test-account', shows: 'community:nothing-added', open: () => (fresh(), '/settings/community') },
