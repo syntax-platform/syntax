@@ -7,7 +7,7 @@ import { sessionGeneration } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
 import { callAction, serverUrl, type ServerReply } from '../core/server'
 import { siteCourseKinds } from '../course/kinds'
-import { acknowledgeSave, installSiteExtension, readInstalledExtensions, readLeftLibrary } from './deviceStore'
+import { acknowledgeSave, installSiteExtension, readInstalledExtensions, readLeftLibrary, rememberMaker } from './deviceStore'
 import type { SiteExtensionRecord } from './types'
 
 /** No server in this build, or nobody signed in: there is nothing to do and nothing to say. */
@@ -72,6 +72,7 @@ async function sync(generation: number) {
   for (const item of listed.value.courses) {
     if (generation !== sessionGeneration()) return
     if (typeof item?.id !== 'string' || !item.id) continue
+    rememberMaker(item.id, item.maker ?? null)
     const known = readInstalledExtensions().find(record => record.serverId === item.id)
     if (known && (known.pendingSave || !Number.isSafeInteger(item.version) || item.version <= (known.serverVersion ?? 0))) continue
     const read = await callAction('read_course', { courseId: item.id })
@@ -86,7 +87,7 @@ async function sync(generation: number) {
     if (readLeftLibrary().has(doc.id) || existing?.pendingSave || (existing && existing.serverId !== item.id)) continue
     const version = read.value.version
     if (existing && (!Number.isSafeInteger(version) || version <= (existing.serverVersion ?? 0))) continue
-    installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc, source: 'device', serverId: item.id, serverVersion: version })
+    installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc, source: 'device', serverId: item.id, serverVersion: version, maker: item.maker ?? null })
   }
 }
 

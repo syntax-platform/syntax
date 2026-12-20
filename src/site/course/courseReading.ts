@@ -1,7 +1,7 @@
 // What the course page reads from a course: its facts, each lesson's standing and the one next step.
 // The shape follows plan/design/in-course.md section 6 (CourseReading), worked out from today's
 // course document and progress, so any design of the page can sit on it.
-import type { SiteCourse } from '../courses'
+import { isOfficial, type SiteCourse } from '../courses'
 import { LESSON_DRAFTS } from '../courses/deviceStore'
 
 /** `locked`: the lesson before it is not finished yet (DECISIONS N76). */
@@ -89,10 +89,9 @@ export function lessonToFinishFirst(course: SiteCourse, lessonId: string): { num
   return { number: before + 1, name: course.lessons[before].name }
 }
 
-/** Syntax wrote it, so its name is left off the facts line. */
+/** An official course leaves its maker off the facts line. */
 function authorOf(course: SiteCourse): string | null {
-  const author = course.author.trim()
-  return author && author.toLowerCase() !== 'syntax' ? author : null
+  return isOfficial(course) ? null : course.author || null
 }
 
 export function readCourse(course: SiteCourse, options: { owned: boolean }): CourseReading {

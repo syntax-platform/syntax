@@ -394,7 +394,7 @@ export function buildSearchGroups(input: SearchQueryInput): {
           id: `catalog:${course.id}`,
           course,
           title: course.name,
-          meta: `by ${course.author}`,
+          meta: course.author ? `by ${course.author}` : 'no maker named',
           path: `/course/${encodeURIComponent(course.id)}`,
         }))
 

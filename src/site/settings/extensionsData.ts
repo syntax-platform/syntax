@@ -1,4 +1,5 @@
-import { repairSiteExtension, type SiteCourseCover, type SiteExtensionKind, type SiteExtensionRecord } from '../courses'
+import { syntaxCourse } from '../courses/realCourses'
+import { makerName, repairSiteExtension, SYNTAX_MAKER, type SiteCourseCover, type SiteExtensionKind, type SiteExtensionRecord } from '../courses'
 import type { CourseCoverCourse } from '../components/CourseCover'
 
 export interface ExtensionItemView {
@@ -14,7 +15,7 @@ export interface ExtensionItemView {
 
 export function formatExtensionAuthor(author: string): string {
   const display = author.trim()
-  return display ? `by ${display}` : 'by Syntax'
+  return display ? `by ${display}` : 'no maker named'
 }
 
 export function formatExtensionKindLabel(kind: SiteExtensionKind): string {
@@ -51,7 +52,7 @@ export function buildExtensionItems(
       name: record.name,
       kind: record.kind,
       kindLabel: formatExtensionKindLabel(record.kind),
-      authorLabel: formatExtensionAuthor(record.author),
+      authorLabel: formatExtensionAuthor(record.isSample || syntaxCourse(record.id) ? SYNTAX_MAKER.name : makerName(record.maker, record.author)),
       coverCourse:
         record.kind === 'course'
           ? buildCoverCourseForExtension({

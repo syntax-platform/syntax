@@ -38,14 +38,6 @@
   padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
 }
 
-.sx-website-title {
-  margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-
 /* A phone: the mark and Open Syntax on top, the places in a row under them. */
 @media (max-width: 639px) {
   .sx-website-bar {
@@ -79,17 +71,6 @@
   }
 
   .sx-website-main {
-    padding-top: var(--sx-space-5);
-  }
-
-  /* The place's name is already the chosen tab right above, so on a phone it is only read out. */
-  .sx-website-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
+    padding-top: var(--sx-space-6);
   }
 }
