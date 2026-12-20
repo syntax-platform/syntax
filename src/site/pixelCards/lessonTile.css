@@ -184,7 +184,7 @@
 }
 
 /* The corner is white in both themes, so its words keep its dark ink. */
-.sx-lesson-tile-corner > * {
+.sx-lesson-tile .sx-lesson-tile-corner > * {
   color: inherit;
 }
 

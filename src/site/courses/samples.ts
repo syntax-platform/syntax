@@ -4,6 +4,7 @@
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 import type { LessonFinishRecord } from './activityStore'
 import { sampleFinishedLessonRecords } from './finishedLessons'
+import { SYNTAX_MAKER } from './maker'
 import { realCourses } from './realCourses'
 import { siteCourseFromDoc } from './fromDoc'
 import type { CourseDoc } from '@syntax-platform/course'
@@ -37,7 +38,7 @@ const DEMO_LIBRARY: Readonly<Record<string, DemoPlace>> = {
 }
 
 function withPlace(doc: CourseDoc, place: DemoPlace | undefined): SiteCourse {
-  if (!place) return siteCourseFromDoc(doc, { isSample: true })
+  if (!place) return siteCourseFromDoc(doc, { isSample: true, maker: SYNTAX_MAKER })
   const total = doc.lessons.length
   const finished = place.finished === 'all' ? total : Math.min(place.finished, total)
   const completedLessonIds = doc.lessons.slice(0, finished).map(lesson => lesson.id)
@@ -53,6 +54,7 @@ function withPlace(doc: CourseDoc, place: DemoPlace | undefined): SiteCourse {
     addedAt: SAMPLE_BASE_NOW - place.addedDaysAgo * DAY,
     enabled: true,
     isSample: true,
+    maker: SYNTAX_MAKER,
   })
 }
 
@@ -125,6 +127,7 @@ export function buildSampleSiteCourses(count: number): SiteCourse[] {
           addedAt: SAMPLE_BASE_NOW - i * DAY,
           enabled: true,
           isSample: true,
+          maker: SYNTAX_MAKER,
         },
       ),
     )

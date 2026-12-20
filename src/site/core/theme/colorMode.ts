@@ -44,7 +44,8 @@ export function applyColorMode(pref: ColorModePreference): ResolvedColorMode {
     document.documentElement.dataset.colorMode = pref
     document.documentElement.style.colorScheme = resolved
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) {
+    // On Dev and Beta the phone's status bar wears the top bar's sky (channelSky.ts).
+    if (meta && !document.documentElement.dataset.channel) {
       meta.setAttribute('content', resolved === 'dark' ? '#111215' : '#ffffff')
     }
   }

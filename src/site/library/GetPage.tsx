@@ -2,7 +2,7 @@ import { m } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { addBundle, COMMUNITY_BUNDLES, missingFrom } from '../community/bundles'
-import { countOf, readCommunityLessons, type CommunityLesson } from '../community/community'
+import { countOf, readCommunityCourses, type CommunityCourse } from '../community/community'
 import { getNextLessonForCourse, useSiteCourses, type SiteCourse } from '../courses'
 import { installOfficialCourseById } from '../courses/installCourse'
 import { logInfo, logWarn } from '../core/log'
@@ -10,42 +10,42 @@ import { LessonPicture } from '../pixelCards/LessonTile'
 import { Key } from '../ui/key'
 import './getPage.css'
 
-type Kind = 'lesson' | 'bundle'
+type Kind = 'course' | 'bundle'
 
 /** What came of taking something from Community: added now, there already, not on Community, or not added. */
 type Outcome =
-  | { kind: 'added' | 'had'; name: string; lessons: readonly CommunityLesson[]; bundleId?: string }
+  | { kind: 'added' | 'had'; name: string; courses: readonly CommunityCourse[]; bundleId?: string }
   | { kind: 'missing' }
   | { kind: 'failed'; name: string }
 
 function take(kind: Kind, id: string, mine: ReadonlySet<string>): Outcome {
-  let community: CommunityLesson[]
+  let community: CommunityCourse[]
   try {
-    community = readCommunityLessons()
+    community = readCommunityCourses()
   } catch (error) {
     logWarn('library', 'library.get_unreadable', 'Community could not be read to add from it.', { kind, id, error: String(error) })
     return { kind: 'missing' }
   }
   const byId = new Map(community.map(item => [item.course.id, item]))
 
-  if (kind === 'lesson') {
+  if (kind === 'course') {
     const item = byId.get(id)
     if (!item) return { kind: 'missing' }
-    if (mine.has(id)) return { kind: 'had', name: item.site.name, lessons: [item] }
+    if (mine.has(id)) return { kind: 'had', name: item.site.name, courses: [item] }
     if (!installOfficialCourseById(id)) return { kind: 'failed', name: item.site.name }
-    logInfo('library', 'library.community_lesson_added', `Added "${item.site.name}" from the Community website.`, { courseId: id, source: 'community-site' })
-    return { kind: 'added', name: item.site.name, lessons: [item] }
+    logInfo('library', 'library.community_course_added', `Added "${item.site.name}" from the Community website.`, { courseId: id, source: 'community-site' })
+    return { kind: 'added', name: item.site.name, courses: [item] }
   }
 
   const bundle = COMMUNITY_BUNDLES.find(item => item.id === id)
   if (!bundle) return { kind: 'missing' }
-  const lessons = bundle.courseIds.flatMap(courseId => byId.get(courseId) ?? [])
+  const inside = bundle.courseIds.flatMap(courseId => byId.get(courseId) ?? [])
   const missing = missingFrom(bundle, mine).length
-  if (missing === 0) return { kind: 'had', name: bundle.name, lessons, bundleId: id }
+  if (missing === 0) return { kind: 'had', name: bundle.name, courses: inside, bundleId: id }
   const refused = addBundle(bundle, mine)
   if (refused === missing) return { kind: 'failed', name: bundle.name }
-  logInfo('library', 'library.community_bundle_added', `Added ${missing - refused} lessons from "${bundle.name}" from the Community website.`, { bundleId: id, refused })
-  return { kind: 'added', name: bundle.name, lessons, bundleId: id }
+  logInfo('library', 'library.community_bundle_added', `Added ${missing - refused} courses from "${bundle.name}" from the Community website.`, { bundleId: id, refused })
+  return { kind: 'added', name: bundle.name, courses: inside, bundleId: id }
 }
 
 /**
@@ -67,8 +67,8 @@ function takeOnce(kind: Kind, id: string, mine: ReadonlySet<string>, attempt: nu
 }
 
 /**
- * Where the Community website hands something over (`#/get/lesson/<id>`, `#/get/bundle/<id>`, DECISIONS N99). It is
- * added the moment the screen opens, and the screen shows it happen: the lesson drops into its place in the Library,
+ * Where the Community website hands something over (`#/get/course/<id>`, `#/get/bundle/<id>`, DECISIONS N99; older links say `lesson` for `course`). It is
+ * added the moment the screen opens, and the screen shows it happen: the course drops into its place in the Library,
  * the place lights, and a tick lands on it. Then one key to start, and the way to the Library.
  */
 export function GetPage({ kind, id, samples, onNavigate }: { kind: Kind; id: string; samples?: boolean; onNavigate: (path: string) => void }) {
@@ -93,7 +93,7 @@ export function GetPage({ kind, id, samples, onNavigate }: { kind: Kind; id: str
   if (outcome.kind === 'missing') {
     return (
       <div className="sx-get" data-testid="get-missing">
-        <h1 className="sx-get-title">{kind === 'lesson' ? 'This Lesson Is Not on Community' : 'This Bundle Is Not on Community'}</h1>
+        <h1 className="sx-get-title">{kind === 'course' ? 'This Course Is Not on Community' : 'This Bundle Is Not on Community'}</h1>
         <p className="sx-get-line">The link may be old, or it may have been taken down. Your Library is as it was.</p>
         <div className="sx-get-keys">
           <Key width="words" onClick={() => onNavigate('/library')}>Go to Your Library</Key>
@@ -116,14 +116,14 @@ export function GetPage({ kind, id, samples, onNavigate }: { kind: Kind; id: str
   }
 
   const added = outcome.kind === 'added'
-  const first = courses.find(course => course.id === outcome.lessons[0]?.course.id)
+  const first = courses.find(course => course.id === outcome.courses[0]?.course.id)
   const start = (course: SiteCourse) => {
     logInfo('course', 'course.opened', `Opened "${course.name}" after adding it.`, { courseId: course.id, source: 'community-site' })
     onNavigate(`/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(getNextLessonForCourse(course).lessonId)}`)
   }
-  const shown = outcome.lessons.slice(0, 3)
+  const shown = outcome.courses.slice(0, 3)
   const title = outcome.bundleId
-    ? `${countOf(outcome.lessons.length, 'Lesson')} ${added ? 'Added' : 'Already in Your Library'}`
+    ? `${countOf(outcome.courses.length, 'Course')} ${added ? 'Added' : 'Already in Your Library'}`
     : added ? 'Added to Your Library' : 'Already in Your Library'
 
   return (
@@ -134,7 +134,7 @@ export function GetPage({ kind, id, samples, onNavigate }: { kind: Kind; id: str
         {shown.map((item, index) => (
           <m.span
             key={item.course.id}
-            className="sx-get-lesson"
+            className="sx-get-course"
             style={{ '--fan': index - (shown.length - 1) / 2 } as CSSProperties}
             initial={added ? { opacity: 0, y: -90, rotate: -6, scale: 1.08 } : false}
             animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}

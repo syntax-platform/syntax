@@ -40,14 +40,14 @@
   background: radial-gradient(closest-side, color-mix(in oklab, var(--sx-accent) 32%, transparent), transparent);
 }
 
-.sx-get-lesson {
+.sx-get-course {
   position: absolute;
   inset: 0;
   display: block;
 }
 
 /* A bundle's lessons stand fanned, the first in front. */
-.sx-get-stage:not([data-count='1']) .sx-get-lesson {
+.sx-get-stage:not([data-count='1']) .sx-get-course {
   inset: 8%;
   translate: calc(var(--fan) * 26%) calc(var(--fan) * var(--fan) * 5%);
   rotate: calc(var(--fan) * 7deg);

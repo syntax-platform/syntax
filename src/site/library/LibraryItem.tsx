@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Award, Ellipsis, Info, PenLine, Trash2 } from 'lucide-react'
-import { getNextLessonForCourse } from '../courses'
+import { byLine, getNextLessonForCourse } from '../courses'
 import { LessonTile } from '../pixelCards/LessonTile'
 import { Part } from '../slots/Part'
 import { MenuItem, MenuPanel } from '../ui/menu'
@@ -18,11 +18,11 @@ export interface LibraryItemActions {
   onRemove: (lesson: YourLesson) => void
 }
 
-function quietLine({ course, madeWithAi }: YourLesson, isOffline: boolean): string {
+function quietLine({ course, origin, madeWithAi }: YourLesson, isOffline: boolean): string {
   if (isOffline && course.needsConnection) return 'Needs a Connection'
   if (course.disabled) return 'Turned Off'
   if (madeWithAi) return 'Made With AI'
-  return course.subject ?? `By ${course.author}`
+  return course.subject ?? (origin === 'you' ? 'Made by You' : byLine(course.author))
 }
 
 /** What pressing it opens: the next lesson inside, by name. A finished one has nothing next. */
