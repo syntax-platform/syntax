@@ -7,6 +7,8 @@ import { SITE_COURSES_EVENT } from './deviceStore'
 
 /* Whether the account has answered for this page load. */
 let confirmedFor: string | null = null
+/* An account signed in some other way than the sign-in service (Dev's account) that will answer too. */
+let answeringFor: string | null = null
 const CONFIRM_LIMIT_MS = 6000
 
 /**
@@ -16,7 +18,8 @@ const CONFIRM_LIMIT_MS = 6000
  */
 export function libraryWaiting(): boolean {
   const account = getSiteAccount()
-  if (!account || account.provider !== 'clerk' || !isClerkActiveHere() || confirmedFor === account.uid) return false
+  if (!account || account.provider !== 'clerk' || confirmedFor === account.uid) return false
+  if (!isClerkActiveHere() && answeringFor !== account.uid) return false
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
   return getSessionStatus() !== 'unavailable'
 }
@@ -31,6 +34,7 @@ export function confirmLibrary(uid: string, why: 'answered' | 'slow' = 'answered
 
 /** Waits for the account's courses, then shows the Library: never longer than a few seconds. */
 export function confirmLibraryAfter(uid: string, answered: Promise<unknown>): void {
+  answeringFor = uid
   const slow = window.setTimeout(() => confirmLibrary(uid, 'slow'), CONFIRM_LIMIT_MS)
   void answered.catch(() => undefined).finally(() => {
     window.clearTimeout(slow)
@@ -41,4 +45,5 @@ export function confirmLibraryAfter(uid: string, answered: Promise<unknown>): vo
 /** Signing out, or another account: the next account answers for itself. */
 export function forgetLibraryConfirmation(): void {
   confirmedFor = null
+  answeringFor = null
 }
