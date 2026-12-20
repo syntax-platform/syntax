@@ -45,7 +45,7 @@ On the website the Library cannot be seen, so nothing there is greyed.
 
 One centred column. Each place opens with its name and a line about it, in the shared page title's classes (`sx-page-name`, `sx-page-lead` from `ui/page`), so a change to page titles reaches Community too; on a phone the tab above names the place, so only the line shows. The search row is at most 820 px wide and centred, the subjects are centred on a desk, each section's heading stands centred over its cards, and on a desk the cards stand as a centred block (fixed columns, `auto-fit`).
 
-When the page is scrolled, `useCompactBar` marks the page and the bars answer in CSS with transforms only: see N1xx in `plan/DECISIONS.md`.
+When the page is scrolled, `useCompactBar` marks the page and the bars answer in CSS with transforms only: see N141 in `plan/DECISIONS.md`.
 
 ## Not built yet
 
