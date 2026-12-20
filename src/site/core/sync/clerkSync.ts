@@ -25,6 +25,14 @@ import {
   type SitePrefs,
 } from '../../settings/settingsModel'
 import { readColorModePreference, writeColorModePreference } from '../theme/colorMode'
+import { getSiteAccount } from '../../account'
+import {
+  applySyncedAccountCourses,
+  clearAccountCourses,
+  connectCourse,
+  loadAccountLibrary,
+  readAccountCourse,
+} from './courseRecord'
 
 export {
   extractRemoteCloudPayload,
@@ -32,8 +40,10 @@ export {
   type SyntaxCloudPayload,
 }
 
+export { connectCourse, loadAccountLibrary, readAccountCourse }
+
 const CLOUD_PAYLOAD_SOFT_LIMIT = 6800
-const CLOUD_PAYLOAD_HARD_LIMIT = 7200
+export const CLOUD_PAYLOAD_HARD_LIMIT = 7200
 
 export const CLOUD_SYNC_APPLIED_EVENT = 'syntax:cloud-sync-applied'
 export const CLOUD_SYNC_DIRTY_EVENT = 'syntax:cloud-dirty'
@@ -127,6 +137,16 @@ export function collectLocalCloudSnapshot(): SyntaxCloudPayload {
     delete payload.activity
   }
 
+  const accountId = getSiteAccount()?.uid
+  const courses = accountId ? loadAccountLibrary(accountId) : []
+  if (courses.length > 0) {
+    const withCourses = { ...payload, courses }
+    // A course that cannot fit stays off this write. It is not compressed.
+    if (JSON.stringify(withCourses).length <= CLOUD_PAYLOAD_HARD_LIMIT) {
+      payload.courses = courses
+    }
+  }
+
   return payload
 }
 
@@ -163,6 +183,10 @@ export function mergeCloudIntoLocal(remote: SyntaxCloudPayload): SyntaxCloudPayl
   }
   if (remote.activity && remote.activity.length > 0) {
     mergeRemoteLessonActivityRecords(remote.activity)
+  }
+  const accountId = getSiteAccount()?.uid
+  if (accountId && remote.courses && remote.courses.length > 0) {
+    applySyncedAccountCourses(accountId, remote.courses)
   }
 
   if (typeof window !== 'undefined') {
@@ -221,6 +245,7 @@ export async function clearCloudAccountData(user: ClerkMetadataUser): Promise<vo
 export function clearAllLocalAccountData(): void {
   clearAllDeviceCoursesAndProgress()
   clearAllLocalActivityAndRecency()
+  clearAccountCourses()
   clearRecentSearches()
   saveSitePrefs({ ...DEFAULT_SITE_PREFS })
   writeSoundPreference(DEFAULT_SOUND_ON)
