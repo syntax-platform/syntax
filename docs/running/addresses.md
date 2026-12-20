@@ -30,7 +30,7 @@ A browser keeps saved data per **origin**: the scheme and the host, without the 
 
 ## Signed In
 
-The website reads what the app saved to say Start Learning or Continue Learning, and to open the lesson left open (`website/src/lib/leftOff.ts`). It never writes it. On a domain the app is on another origin, so the website could not see this and would always say Start Learning, unless the app sets a cookie for the whole domain. Decide that with the move.
+The website reads what the app saved to say Start Learning or Continue Learning (`website/src/lib/signedIn.ts`). Either opens the app at Home. It never writes it. On a domain the app is on another origin, so the website could not see this and would always say Start Learning, unless the app sets a cookie for the whole domain. Decide that with the move.
 
 ## Moving to a Domain
 
