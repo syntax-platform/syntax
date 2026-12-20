@@ -126,9 +126,9 @@ export function CreateEdit({
           {dirty ? 'Unsaved changes' : 'All changes saved'}
         </span>
         <span className="sx-edit-top-keys">
-          <Button variant="outline" disabled={!dirty || saving} onClick={() => void saveNow()} data-testid="create-edit-save">
+          <Key tone="quiet" size="small" width="words" disabled={!dirty || saving} onClick={() => void saveNow()} data-testid="create-edit-save">
             {saving ? 'Saving...' : 'Save Changes'}
-          </Button>
+          </Key>
           <Key size="small" width="words" onClick={onOpen}>
             <Play size={15} strokeWidth={2.2} aria-hidden="true" />
             Open

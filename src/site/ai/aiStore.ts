@@ -120,9 +120,15 @@ function subscribe(listener: () => void): () => void {
   if (listeners.size === 1) {
     unwire = [subscribeAccount(restartNow), subscribeMadeCourses(restartNow)]
     const onFocus = () => document.visibilityState === 'visible' && void refreshConnections()
+    const onChanged = () => void refreshConnections()
     document.addEventListener('visibilitychange', onFocus)
     window.addEventListener('online', onFocus)
-    unwire.push(() => document.removeEventListener('visibilitychange', onFocus), () => window.removeEventListener('online', onFocus))
+    window.addEventListener('syntax:ai-connections-changed', onChanged)
+    unwire.push(
+      () => document.removeEventListener('visibilitychange', onFocus),
+      () => window.removeEventListener('online', onFocus),
+      () => window.removeEventListener('syntax:ai-connections-changed', onChanged),
+    )
     restartNow()
   }
   return () => {
