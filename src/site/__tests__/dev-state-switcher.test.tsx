@@ -5,7 +5,8 @@ import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest } from '../account'
 import { SyntaxAuthProvider } from '../core/auth/clerkAuth'
 import DevStatePanel from '../core/dev/DevStatePanel'
-import { DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest } from '../core/dev/devStates'
+import { CREATE_POPUP_STATES, DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest, type CreatePopupState } from '../core/dev/devStates'
+import { runDevPresses } from '../core/dev/devPresses'
 import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
 import type { StepId } from '../onboarding/flow'
 import type { HomePlan } from '../home/homePlan'
@@ -160,7 +161,8 @@ describe('States', () => {
     await press(id)
     expect(reloads).toBe(1)
     await REACHED[shows]!()
-  })
+    // A pop-up state presses through several screens before its own shows.
+  }, 30_000)
 
   it('has a state for every state a screen can be in, so a new one cannot be left out', () => {
     const shown = new Set(DEV_STATES.map(state => state.shows))
@@ -198,6 +200,7 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
     'course-no-answer': true,
     missing: true,
   } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
+  'create-popup': Object.fromEntries(CREATE_POPUP_STATES.map(state => [state, true])) as Record<CreatePopupState, true>,
   community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
@@ -244,6 +247,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   },
   'create:course-no-answer': () => screen.findByText('This draft has no pages yet.', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText("That course isn't on this device.", {}, { timeout: 10_000 }),
+  ...popupReached(),
   'community:nothing-added': async () => expect((await findId('community-discover')).querySelector('[data-added]')).toBeNull(),
   // The Library shows once the account has answered, so what is added settles a moment after the page.
   'community:everything-added': async () => {
@@ -253,4 +257,41 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'problems:offline': () => findId('offline-strip'),
   'problems:page-missing': () => findId('page-not-here'),
   'problems:course-missing': () => findId('page-not-here'),
+}
+
+/** A pop-up state presses through to its pop-up as the page would, then shows what it names. */
+function popupReached(): Record<`create-popup:${CreatePopupState}`, () => Promise<unknown>> {
+  const shows: Record<CreatePopupState, string> = {
+    make: 'create-page-make',
+    'choose-ai': 'create-ai-claude',
+    claude: 'create-route-claude',
+    chatgpt: 'create-route-chatgpt',
+    gemini: 'create-route-gemini',
+    'copy-menu': 'create-copy-mcp-url',
+    space: 'space-your-courses',
+    course: 'space-course-detail',
+    'course-menu': 'space-course-rename',
+    publish: 'space-publish-confirm',
+    published: 'space-publish-view-profile',
+    unpublish: 'space-unpublish-dialog-confirm',
+    rename: 'space-rename-input',
+    remove: 'space-remove-dialog-confirm',
+    removed: 'create-remove-undo',
+    'edit-words': 'create-edit',
+    'your-ai': 'space-your-ai',
+    disconnect: 'space-disconnect-confirm-confirm',
+    'undo-run': 'space-undo-job-confirm-confirm',
+    address: 'space-address-revealed',
+    'connect-tab': 'create-route-claude',
+  }
+  return Object.fromEntries(
+    CREATE_POPUP_STATES.map(state => [
+      `create-popup:${state}`,
+      async () => {
+        // Not inside act: act holds every render back until it ends, and each press needs the screen the last one drew.
+        expect(await runDevPresses()).toBe(true)
+        return findId(shows[state])
+      },
+    ]),
+  ) as Record<`create-popup:${CreatePopupState}`, () => Promise<unknown>>
 }
