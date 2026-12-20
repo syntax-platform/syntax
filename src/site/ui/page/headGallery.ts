@@ -28,7 +28,7 @@ function canvas(stage: PixelStage, scale: number): HTMLCanvasElement {
 const covers: Record<HeadScene, SceneId> = { library: 'patterns-in-sound', settings: 'boolean-circuits', news: 'springs-and-pendulums' }
 for (const scene of ['library', 'settings', 'news'] as HeadScene[]) {
   if (only && only !== scene) continue
-  for (const v of ['a', 'b'] as HeadVersion[]) {
+  for (const v of (scene === 'news' ? ['a', 'b', 'c'] : ['a', 'b']) as HeadVersion[]) {
     const h3 = document.createElement('h3')
     h3.textContent = `${scene} ${v.toUpperCase()}`
     root.append(h3)
