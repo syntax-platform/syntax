@@ -13,6 +13,7 @@ The owner then asked for a complete refresh, run by several agents at once:
 - **The landing page:** human words, larger, the space picture and the tilt, Continue Learning when signed in, docs hidden for now.
 - **The top bar as space** on Dev and Beta, Dev with its own (N127): built, not yet judged by the owner.
 - **The repositories and Beta:** Syntax's courses now come from the official course repository (N128, pinned to the official repository's `main`); Beta is ready to switch on by pushing to the branch `beta` (N129); old repositories are archived only with the owner's yes; the command line tool is made for an AI first and is on npm as `@syntax-platform/course` (N131, N133); the MCP's tool list is 6 KB (N130).
+- **The Library to the Profile's standard** (N1xx, `plan/design/library.md`): the hover glitch fixed, a few courses on one row with no tools, tools out of sight on a desk until wanted. Built, not yet judged by the owner.
 - **With the owner:** pictures of the MCP's work, drawn as HTML.
 
 ## After the core app

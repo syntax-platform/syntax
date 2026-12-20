@@ -81,7 +81,7 @@ The full text of every decision up to N115, with the owner's words, the reasons 
 - **N93. Every pop-up closes with a swipe down on a phone**: use `Sheet`, `MenuPanel`, `Dialog` or `ConfirmDialog`. `popups-swipe.test.ts` fails otherwise.
 - **N96. Profile** has a head on every tab (banner with the orbit, picture, name, badges), Edit Profile kept on the device (`syntax.profile.v1`), and no figure said twice.
 - **N98. One tab library** (`src/site/ui/tabs`, `plan/blueprints/tabs.md`); the lesson's tab leaves by itself.
-- **N100, N113, N114. A lesson is a raised button** with its pixel picture. The Library stands in sections (Continue, Not Started, Finished) with one tool row and Official Only. The official check leads the quiet line under a name (N114).
+- **N100, N113, N114. A lesson is a raised button** with its pixel picture. The Library stands in sections (Continue, Not Started, Finished) with one tool row and Official Only (changed by N1xx: no tools for a few courses, the sections on one row while they fit, the tools in the title's row). The official check leads the quiet line under a name (N114).
 - **N104, N105, N107. On a phone** your picture opens the one menu, which starts with a large card for you; Create is a row; Settings is its own gear in the bar.
 - **N106. A course has one picture**, its pixel picture, everywhere.
 - **N110. One on/off control**, the shared `Switch`, on in ink.
@@ -102,6 +102,7 @@ The full text of every decision up to N115, with the owner's words, the reasons 
 - **N136. Edit Profile shows each change on the profile behind it** and saves nothing until Save; leaving any other way (Cancel, X, Escape, Back, a swipe, the page hidden) puts the saved profile back (`tryOnProfileCard` in `profileCard.ts`). It opens as an `aside` sheet so the profile stays in view.
 - **N137. Pop-ups keep Tab inside and fade out.** A desk menu walks its rows round with Tab; a phone sheet takes focus when it opens so its trap holds; desk sheets and menus fade on closing (`useOverlayPresence` now waits for the closed state to be on screen). Rejected: Tab closing a menu.
 - **N138. The sign-in screen** (`plan/design/sign-in.md`) has Back to Website and, on a desk, three of our own pixel pictures without Sema that fade one to the next every 8 seconds or at a press. Rejected: Sema in the pictures (the owner); the wall of lesson pictures.
+- **N1xx. The Library adapts to how much is in it** (`plan/design/library.md`): up to 6 courses there are no tools; while the covers fit one row of the grid every section shares that row; on a desk the tools rest out of sight in the title's row until the pointer or the keyboard reaches them; Official Only is the check alone and Browse All is flat. A card keeps its hover over its own menu button. Rejected: a fixed count for the shared row (it would spill at 1024 pixels), and hiding Browse All with the tools (the corner would be empty and a newcomer would not find more courses).
 
 ## Sema
 

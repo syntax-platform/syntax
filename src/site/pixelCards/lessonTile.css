@@ -29,6 +29,9 @@
   display: flex;
   flex-direction: column;
   padding: 6px;
+  /* Kept on its own layer from the start. Otherwise the face moves onto one as the pointer arrives and off it as the
+     key settles, and its words and picture are drawn again each time, a visible flicker at either end. */
+  will-change: transform;
 }
 
 /* The window: the lesson's own small room, a little inside the key's edge. */
@@ -47,6 +50,8 @@
   position: absolute;
   inset: 0;
   transition: transform 560ms var(--tile-ease);
+  /* Its own layer for the same reason: the picture would snap by a pixel as its zoom ends. */
+  will-change: transform;
 }
 
 /* The floor: how far along, the name, and one quiet line. */
@@ -70,6 +75,9 @@
 
 .sx-lesson-tile-name {
   display: block;
+  /* The name sits on the quiet line at the floor's bottom, so names line up across a row whether or not a cover
+     shows how far along it is. */
+  margin-top: auto;
   min-width: 0;
   font-size: 0.9375rem;
   font-weight: 650;
@@ -86,12 +94,11 @@
   line-clamp: 2;
 }
 
-/* The quiet line, and what comes next in the same place, at the bottom so it lines up across a row. */
+/* The quiet line, and what comes next in the same place, at the bottom under the name. */
 .sx-lesson-tile-foot {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  margin-top: auto;
   overflow: hidden;
   font-size: var(--sx-text-meta);
   font-weight: 500;
@@ -127,20 +134,26 @@
 }
 
 /* Under the pointer, or reached with the keyboard: the picture comes forward and plays, and the floor's line rolls
-   over to what comes next. The key lifts and the name glints by themselves (PressFace). */
+   over to what comes next. The key lifts and the name glints by themselves (PressFace). Held is the pointer on the
+   card, its menu button included, so moving onto that button changes nothing. */
 @media (hover: hover) {
-  .sx-lesson-tile:not([data-muted]):hover .sx-lesson-tile-scene {
+  .sx-lesson-tile:not([data-muted]):is(:hover, [data-held]) .sx-lesson-tile-scene {
     transform: scale(1.08) translateY(-2%);
   }
 
-  .sx-lesson-tile:not([data-muted]):hover .sx-lesson-tile-next {
+  .sx-lesson-tile:not([data-muted]):is(:hover, [data-held]) .sx-lesson-tile-next {
     opacity: 1;
     transform: none;
   }
 
-  .sx-lesson-tile:not([data-muted]):hover .sx-lesson-tile-line:has(+ .sx-lesson-tile-next) {
+  .sx-lesson-tile:not([data-muted]):is(:hover, [data-held]) .sx-lesson-tile-line:has(+ .sx-lesson-tile-next) {
     opacity: 0;
     transform: translateY(-110%);
+  }
+
+  .sx-lesson-tile[data-held] .sx-press-name-words {
+    color: var(--press-name-rest);
+    text-decoration-color: currentColor;
   }
 }
 

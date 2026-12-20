@@ -186,10 +186,22 @@ export function PressFace({ feel = 'ready', children, className, onPointerEnter,
         if (feel === 'lean') follow(event)
       }}
       onPointerLeave={event => {
-        onPointerLeave?.(event)
-        window.clearTimeout(speed.current.settle)
-        resting.set(0)
+        const leave = () => {
+          onPointerLeave?.(event)
+          window.clearTimeout(speed.current.settle)
+          resting.set(0)
+          press(0)
+        }
+        // A small button laid over the face, such as a card's menu, marked data-press-keep and kept beside the face:
+        // the pointer is still on the card, so the face stays as it is until the pointer leaves both.
+        const face = event.currentTarget
+        const to = event.relatedTarget instanceof Element ? event.relatedTarget.closest('[data-press-keep]') : null
+        if (!to || !to.parentElement?.contains(face)) return leave()
         press(0)
+        to.addEventListener('pointerleave', (next: Event) => {
+          const onward = (next as MouseEvent).relatedTarget
+          if (!(onward instanceof Node && face.contains(onward))) leave()
+        }, { once: true })
       }}
       onPointerDown={event => {
         onPointerDown?.(event)
