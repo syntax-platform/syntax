@@ -11,8 +11,9 @@ Let any MCP-capable AI client (Claude, ChatGPT, Gemini, Cursor, or a test client
 
 | Path | Role |
 |---|---|
-| `packages/course/src/actions.ts` | Single source of truth for the 12 MCP tools and the one shared `CourseJobSnapshot`, `JobState`, `CourseStatus`, `JobPlace`, `CourseWindowPage`, `CourseJobOutline`, `MCP_APP_RESOURCE_URI`, and `MCP_APP_MIME_TYPE` types imported by the server, the card, and Create. |
+| `packages/course/src/actions.ts` | Single source of truth for the 13 MCP tools (including read-only `prepare_publish`) and the one shared `CourseJobSnapshot`, `JobState`, `CourseStatus`, `JobPlace`, `CourseWindowPage`, `CourseJobOutline`, `MCP_APP_RESOURCE_URI`, and `MCP_APP_MIME_TYPE` types imported by the server, the card, and Create. |
 | `server/src/mcp.ts` | Streamable HTTP MCP endpoint mounted at `/mcp` (`GET`, `POST`, `DELETE`) on the existing course server (`server/src/app.ts`) using `@modelcontextprotocol/sdk`'s `Server` and `WebStandardStreamableHTTPServerTransport`. No second server. |
+| `server/src/courses.ts`, `events.ts`, `makers.ts`, `runs.ts`, `releases.ts` | Course server data layer split by job: `events.ts` (post-commit event bus, per-course `serialize` queue, shared types), `makers.ts` (maker identity, official check, public profiles), `runs.ts` (AI run tracking, place inference, disconnect stopping, boot recovery), `releases.ts` (numbered releases, `preparePublish`, person-only publish/unpublish), and `courses.ts` (course CRUD, checked edits, undo/redo, roles, outline/lesson/kinds, re-exporting the others). |
 | `src/site/create/aiWindow/` | The shared React MCP App (`AiWindow.tsx`, `mcpBridge.ts`, `editContext.ts`, `mcpApp.tsx`), adapted from `excalidraw-mcp` (MIT, notice in `THIRD-PARTY-NOTICES.md`). Built into `dist/mcp-app/course-window-1.html` via `vite.mcp-app.config.ts` and served by `server/src/mcp.ts`. |
 | `src/site/create/PageWordsEditor.tsx` & `pagePreview.tsx` | Shared words editor (`compact` mode in the card, full page in `CreateEdit`) and shared `KIND_NAMES`, `kindName`, `previewLine`, and `PageMiniPreview`. |
 

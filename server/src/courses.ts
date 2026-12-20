@@ -7,104 +7,29 @@
 // save in one transaction). Frames, canvases and drawCourse are gone: the document is the course.
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { EventEmitter } from 'node:events'
-import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, listKinds, listOps, publicCheck, readKind, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
-import { JOB_STATES, LINK_ACCESS, ROLES, type CourseStatus, type ErrorCode, type JobState, type Maker, type Role } from '@syntax-platform/course/actions'
+import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
+import { applyOps, checkCourse, listKinds, listOps, readKind, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
-import { workCourse, workPage } from '@syntax-platform/course/work'
+import { workCourse } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
 import type { Db } from './db/index.ts'
-import { aiConnections, courseChanges, courseMembers, courses, makers, oauthClients, releases, runs } from './db/schema.ts'
+import { aiConnections, courseChanges, courseMembers, courses, oauthClients, runs } from './db/schema.ts'
+import { events, fail, serialize, type Actor, type Change, type Done, type Fail, type RunSummary } from './events.ts'
+import { makersOf } from './makers.ts'
+import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
+
+export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
+export { makerForOwner, makerInfo, publicMakerId, readPublicProfile, setMakerName, setOfficial } from './makers.ts'
+export { listAccountRuns, listRuns, readRun, recoverRuns, setRun, stopRunsForConnection } from './runs.ts'
+export { preparePublish, publishCourse, readRelease, unpublishCourse } from './releases.ts'
 
 export const kinds = courseKinds()
 
 export { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 export type LinkAccess = (typeof LINK_ACCESS)[number]
 export const atLeast = (role: Role | null, need: Role) => role !== null && ROLES.indexOf(role) >= ROLES.indexOf(need)
-
-export interface Actor {
-  kind: 'person' | 'ai' | 'cli'
-  id: string
-  connectionId?: string
-  aiName?: string
-  runId?: string
-}
-
-export interface Change {
-  version: number
-  kind: 'create' | 'edit' | 'undo' | 'redo' | 'remove'
-  /** For undo and redo: the version this change reversed. */
-  undoes: number | null
-  actor: Actor
-  summary: string | null
-  ops: OpCall[]
-  createdAt: number
-}
-
-export type Fail = {
-  ok: false
-  status: 400 | 401 | 403 | 404 | 409 | 422 | 429
-  /** Left out, it follows from the status (codeOf). */
-  code?: ErrorCode
-  error: string
-  problems?: Problem[]
-  resetAt?: number
-  next?: string
-}
-export type Done<T> = ({ ok: true } & T) | Fail
-const fail = (status: Fail['status'], error: string, code?: ErrorCode): Fail => ({ ok: false, status, error, ...(code ? { code } : {}) })
-
-export type RunStatus = JobState
-
-export interface RunSummary {
-  id: string
-  actorId: string
-  actorKind: 'person' | 'ai' | 'cli'
-  connectionId: string | null
-  aiName: string | null
-  job: string | null
-  status: RunStatus
-  summary: string | null
-  courseId: string | null
-  lessonId: string | null
-  pageId: string | null
-  startedAt: number
-  updatedAt: number
-  endedAt: number | null
-}
-
-export interface CourseEvent {
-  userId: string
-  courseId: string
-  version: number
-  kind: string
-  status: CourseStatus
-  lastAi: string | null
-}
-
-/** Changes and access updates, sent after they commit. The live rooms listen here. */
-export const events = new EventEmitter<{
-  change: [courseId: string, change: Change]
-  access: [courseId: string]
-  published: [courseId: string, version: number, number: number]
-  unpublished: [courseId: string]
-  run: [run: RunSummary]
-  course: [update: CourseEvent]
-  connection_revoked: [connectionId: string, userId: string]
-}>()
-
-/** One change at a time per course, in the order they arrived. The SQL version check below still
- *  keeps two server processes from losing each other's work: the loser gets a 409. */
-const queues = new Map<string, Promise<unknown>>()
-function serialize<T>(courseId: string, work: () => Promise<T>): Promise<T> {
-  const next = (queues.get(courseId) ?? Promise.resolve()).then(work, work)
-  const settled = next.catch(() => undefined)
-  queues.set(courseId, settled)
-  void settled.then(() => queues.get(courseId) === settled && queues.delete(courseId))
-  return next
-}
 
 // History and undo need the operations, never a copy of every resulting course.
 type Row = typeof courseChanges.$inferSelect
@@ -267,16 +192,6 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
   if (free.length > 64) free = `${shortId.slice(0, 64 - String(n).length - 1)}-${n}`
   log('warn', 'course.short_id_taken', { ownerId, shortId, free })
   return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
-}
-
-const connectionRevoked = () => fail(401, 'This connection was removed; connect the AI again.', 'not_signed_in')
-
-async function connectionActive(db: Pick<Db, 'select'>, connectionId: string): Promise<boolean> {
-  const [conn] = await db
-    .select({ revokedAt: aiConnections.revokedAt })
-    .from(aiConnections)
-    .where(eq(aiConnections.id, connectionId))
-  return !!conn && conn.revokedAt === null
 }
 
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
@@ -556,201 +471,6 @@ export async function changesAfter(db: Db, courseId: string, after: number): Pro
   return rows.map(({ row, aiName }) => changeOf(row, aiName))
 }
 
-/** An account's id as others see it, so the sign-in id itself is never public. */
-export const publicMakerId = (userId: string) => createHash('sha256').update(userId).digest('base64url').slice(0, 16)
-const makerOf = (row: typeof makers.$inferSelect): Maker => ({ id: row.publicId ?? publicMakerId(row.userId), name: row.displayName, official: row.official })
-
-export async function makerForOwner(db: Db, userId: string): Promise<Maker | null> {
-  const [row] = await db.select().from(makers).where(eq(makers.userId, userId))
-  return row ? makerOf(row) : null
-}
-
-async function makersOf(db: Db, userIds: string[]): Promise<Map<string, Maker>> {
-  const rows = userIds.length ? await db.select().from(makers).where(inArray(makers.userId, userIds)) : []
-  return new Map(rows.map(row => [row.userId, makerOf(row)]))
-}
-
-/** Gives an account the official check, or takes it away. The route lets only an admin this far. */
-export async function setOfficial(db: Db, adminId: string, userId: string, official: unknown): Promise<Done<{ maker: Maker }>> {
-  if (typeof official !== 'boolean') return fail(400, 'Send { official: true } or { official: false }.')
-  const [row] = await db.update(makers).set({ official, publicId: publicMakerId(userId) }).where(eq(makers.userId, userId)).returning()
-  if (!row) return fail(404, 'This account has no maker name yet. Choose one first, then try again.')
-  log('info', 'maker.official_changed', { adminId, userId, official })
-  return { ok: true, maker: makerOf(row) }
-}
-
-export async function makerInfo(db: Db, userId: string) {
-  const [maker] = await db.select().from(makers).where(eq(makers.userId, userId))
-  return { id: maker?.publicId ?? publicMakerId(userId), displayName: maker?.displayName ?? null, official: maker?.official ?? false }
-}
-
-function publicRefusal(problems: Problem[]): Fail {
-  const first = problems[0]!
-  return { ok: false, status: 422, error: first.message + ' ' + first.fix, problems }
-}
-
-export async function setMakerName(db: Db, userId: string, name: unknown): Promise<Done<{ id: string; displayName: string; official: boolean }>> {
-  if (typeof name !== 'string' || !name.trim() || name.trim().length > 80 || /[\r\n]/.test(name))
-    return fail(422, 'Enter a maker name on one line, up to 80 characters.')
-  const displayName = name.trim()
-  const problems = publicCheck({ displayName })
-  if (problems.length) return publicRefusal(problems)
-  if (/^syntax$/i.test(displayName.normalize('NFKC'))) {
-    const [maker] = await db.select({ official: makers.official }).from(makers).where(eq(makers.userId, userId))
-    if (!maker?.official) return fail(422, 'Syntax is the name of the people who make Syntax. Choose another name.')
-  }
-  const publicId = publicMakerId(userId)
-  const [saved] = await db
-    .insert(makers)
-    .values({ userId, publicId, displayName })
-    .onConflictDoUpdate({ target: makers.userId, set: { displayName, publicId } })
-    .returning()
-  return { ok: true, id: publicId, displayName, official: saved?.official ?? false }
-}
-
-export async function readPublicProfile(db: Db, makerId: string) {
-  const [maker] = await db.select().from(makers).where(eq(makers.publicId, makerId))
-  if (!maker) return null
-  const latest = await db
-    .selectDistinctOn([releases.docId], {
-      id: releases.docId,
-      name: sql<string>`${releases.document} ->> 'name'`,
-      description: sql<string | null>`${releases.document} ->> 'description'`,
-      lessons: sql<number>`coalesce(jsonb_array_length(${releases.document} -> 'lessons'), 0)::int`,
-      picture: sql<string | null>`${releases.document} ->> 'picture'`,
-      colour: sql<string | null>`${releases.document} ->> 'colour'`,
-      subject: sql<string | null>`${releases.document} ->> 'subject'`,
-      number: releases.number,
-      publishedAt: releases.publishedAt,
-    })
-    .from(releases)
-    .innerJoin(courses, eq(courses.id, releases.docId))
-    .where(and(eq(releases.docType, 'course'), eq(courses.ownerId, maker.userId), eq(courses.listed, true), isNull(courses.removedAt)))
-    .orderBy(releases.docId, desc(releases.number))
-  latest.sort((a, b) => b.publishedAt - a.publishedAt)
-  return {
-    maker: makerOf(maker),
-    courses: latest.map(row => ({
-      id: row.id,
-      name: row.name,
-      description: row.description ?? null,
-      lessons: Number(row.lessons),
-      picture: row.picture ?? null,
-      colour: row.colour ?? null,
-      subject: row.subject ?? null,
-      number: row.number,
-      publishedAt: row.publishedAt,
-    })),
-  }
-}
-
-const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(releases.docId, id))
-
-export async function readRelease(db: Db, id: string, number?: number) {
-  const [release] = await db.select({
-    number: releases.number, version: releases.version, course: releases.document, note: releases.note,
-    publishedAt: releases.publishedAt, maker: makers,
-  }).from(releases)
-    .innerJoin(courses, eq(courses.id, releases.docId))
-    .leftJoin(makers, eq(makers.userId, releases.publishedBy))
-    .where(and(courseReleases(id), eq(courses.listed, true), number === undefined ? undefined : eq(releases.number, number)))
-    .orderBy(desc(releases.number)).limit(1)
-  return release && { ...release, maker: release.maker && makerOf(release.maker) }
-}
-
-/** Checks a saved course for publishing without writing anything, so an AI can open the human-only Publish window. */
-export async function preparePublish(db: Db, courseId: string, userId: string, site = ''): Promise<Done<{
-  ready: boolean
-  courseId: string
-  version: number
-  maker: Maker | null
-  problems: Problem[]
-  publishUrl: string
-}>> {
-  const row = await readCourse(db, courseId)
-  if (!row || row.removedAt !== null) return fail(404, 'This course is unavailable. Check your courses in Removed.')
-  const maker = await makerForOwner(db, userId)
-  const checked = checkCourse(row.document, kinds)
-  const problems: Problem[] = checked.ok ? [...publicCheck(checked.course, site)] : [...checked.problems]
-  if (maker) problems.push(...publicCheck({ displayName: maker.name }, site))
-  else problems.push({ code: 'missing-maker', at: 'maker', message: 'Choose a maker name before publishing.', fix: 'The person will choose a maker name in the Publish window.' })
-  return {
-    ok: true,
-    ready: Boolean(maker && problems.length === 0),
-    courseId,
-    version: row.version,
-    maker,
-    problems,
-    publishUrl: `${site}/#/create?publish=${encodeURIComponent(courseId)}`,
-  }
-}
-
-type Publication = { number: number; publishedVersion: number }
-
-/** The queue keeps edits ordered. Row locks also serialize submissions from other servers. */
-export function publishCourse(db: Db, courseId: string, userId: string, note?: unknown, site?: string): Promise<Done<Publication>> {
-  return serialize(courseId, async () => {
-    if (note !== undefined && typeof note !== 'string') return fail(400, 'Write an update note or leave it out.')
-    const result = await db.transaction(async (tx): Promise<Done<Publication>> => {
-      // Lock by person before counting, even when two courses publish at once.
-      const [maker] = await tx.select().from(makers).where(eq(makers.userId, userId)).for('update')
-      if (!maker) return fail(409, 'Choose a maker name first, then press Publish again.')
-      const [row] = await tx.select().from(courses)
-        .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt))).for('update')
-      if (!row) return fail(404, 'This course is unavailable. Check your courses in Removed.')
-      const now = Date.now()
-      const day = new Date(now).setUTCHours(0, 0, 0, 0)
-      const total = await tx.$count(releases, and(eq(releases.publishedBy, userId), gte(releases.publishedAt, day)))
-      if (total >= 20) {
-        const resetAt = day + 86_400_000
-        return {
-          ok: false, status: 429, resetAt,
-          error: 'You reached the daily limit of 20 publications or updates. Try again at midnight UTC.',
-          next: 'Stop publishing and tell the person when the daily limit resets.',
-        }
-      }
-      const checked = checkCourse(row.document, kinds)
-      if (!checked.ok) return publicRefusal(checked.problems)
-      const problems = [...publicCheck(checked.course, site), ...publicCheck({ displayName: maker.displayName, note }, site)]
-      if (problems.length) return publicRefusal(problems)
-
-      const [last] = await tx.select({ number: releases.number }).from(releases)
-        .where(courseReleases(courseId)).orderBy(desc(releases.number)).limit(1)
-      const number = (last?.number ?? 0) + 1
-      await tx.insert(releases).values({
-        docType: 'course', docId: courseId, number, version: row.version, document: checked.course,
-        note, publishedAt: now, publishedBy: userId,
-      })
-      await tx.update(courses).set({ listed: true, publishedVersion: row.version })
-        .where(eq(courses.id, courseId))
-      return { ok: true, number, publishedVersion: row.version }
-    })
-    if (result.ok) {
-      log('info', 'course.published', { courseId, number: result.number, version: result.publishedVersion })
-      events.emit('published', courseId, result.publishedVersion, result.number)
-      events.emit('course', { userId, courseId, version: result.publishedVersion, kind: 'publish', status: 'published', lastAi: null })
-    } else {
-      log('warn', 'course.publish_refused', { courseId, status: result.status, code: result.problems?.[0]?.code })
-    }
-    return result
-  })
-}
-
-export function unpublishCourse(db: Db, courseId: string, userId: string): Promise<Done<object>> {
-  return serialize(courseId, async () => {
-    const [updated] = await db
-      .update(courses)
-      .set({ listed: false, updatedAt: Date.now() })
-      .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
-      .returning({ id: courses.id, version: courses.version })
-    if (!updated) return fail(404, 'This course is unavailable. Check your courses in Removed.')
-    log('info', 'course.unpublished', { courseId, userId })
-    events.emit('unpublished', courseId)
-    events.emit('course', { userId, courseId, version: updated.version, kind: 'unpublish', status: 'draft', lastAi: null })
-    return { ok: true }
-  })
-}
-
 export function removeCourse(db: Db, courseId: string, userId: string): Promise<Done<object>> {
   return serialize(courseId, async () => {
     const now = Date.now()
@@ -765,29 +485,6 @@ export function removeCourse(db: Db, courseId: string, userId: string): Promise<
     events.emit('course', { userId, courseId, version: updated.version, kind: 'remove', status: updated.listed ? 'published' : 'draft', lastAi: null })
     return { ok: true }
   })
-}
-
-export async function stopRunsForConnection(db: Db, connectionId: string) {
-  const now = Date.now()
-  const stopped = await db
-    .update(runs)
-    .set({ status: 'stopped', endedAt: now, updatedAt: now })
-    .where(and(eq(runs.connectionId, connectionId), inArray(runs.status, ['working', 'running'])))
-    .returning()
-  for (const row of stopped) events.emit('run', runOf(row, 'ai'))
-  return stopped
-}
-
-/** Marks any run left working before a server restart as stopped partway. */
-export async function recoverRuns(db: Db): Promise<number> {
-  const now = Date.now()
-  const stopped = await db
-    .update(runs)
-    .set({ status: 'stopped', endedAt: now, updatedAt: now })
-    .where(inArray(runs.status, ['working', 'running']))
-    .returning({ id: runs.id })
-  if (stopped.length) log('info', 'runs.recovered', { stopped: stopped.length })
-  return stopped.length
 }
 
 export async function setMember(db: Db, courseId: string, userId: string, role: unknown): Promise<Done<object>> {
@@ -883,151 +580,6 @@ export function kindOf(name: string): Done<{ version: string }> {
   const kind = readKind(kinds, name)
   if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kinds.names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }
-}
-
-const wrongRun = () => fail(403, 'This job belongs to someone else. Start a new job.')
-
-const RUN_STATUSES: readonly RunStatus[] = JOB_STATES
-const normalizeRunStatus = (value: string): RunStatus =>
-  value === 'running' ? 'working' : value === 'ended' ? 'finished' : RUN_STATUSES.includes(value as RunStatus) ? (value as RunStatus) : 'stopped'
-
-type RunRow = typeof runs.$inferSelect
-const runOf = (row: RunRow, actorKind: Actor['kind'] = row.connectionId ? 'ai' : 'person'): RunSummary => ({
-  id: row.id,
-  actorId: row.userId,
-  actorKind,
-  connectionId: row.connectionId,
-  aiName: row.aiName,
-  job: row.job,
-  status: normalizeRunStatus(row.status),
-  summary: row.line,
-  courseId: row.courseId,
-  lessonId: row.lessonId,
-  pageId: row.pageId,
-  startedAt: row.startedAt,
-  updatedAt: row.updatedAt ?? row.endedAt ?? row.startedAt,
-  endedAt: row.endedAt,
-})
-
-function placeFromOps(ops: OpCall[]): { lessonId?: string | null; pageId?: string | null } {
-  for (let i = ops.length - 1; i >= 0; i--) {
-    const call = ops[i]
-    if (!call || typeof call.args !== 'object' || !call.args) continue
-    const args = call.args as Record<string, any>
-    if (call.op === 'batch' && Array.isArray(args.calls)) {
-      const nested = placeFromOps(args.calls as OpCall[])
-      if (nested.lessonId !== undefined || nested.pageId !== undefined) return nested
-    } else if (call.op === 'page.add' && typeof args.lessonId === 'string') {
-      return { lessonId: args.lessonId, pageId: typeof args.page?.id === 'string' ? args.page.id : null }
-    } else if (call.op === 'page.set' || call.op === 'page.remove') {
-      if (typeof args.lessonId === 'string') return { lessonId: args.lessonId, pageId: typeof args.pageId === 'string' ? args.pageId : null }
-    } else if (call.op === 'page.move') {
-      const lessonId = typeof args.toLessonId === 'string' ? args.toLessonId : typeof args.lessonId === 'string' ? args.lessonId : null
-      if (lessonId) return { lessonId, pageId: typeof args.pageId === 'string' ? args.pageId : null }
-    } else if (call.op === 'lesson.add' && typeof args.id === 'string') {
-      return { lessonId: args.id, pageId: typeof args.firstPage?.id === 'string' ? args.firstPage.id : null }
-    } else if ((call.op === 'lesson.rename' || call.op === 'lesson.remove' || call.op === 'lesson.move') && typeof args.lessonId === 'string') {
-      return { lessonId: args.lessonId, pageId: null }
-    }
-  }
-  return {}
-}
-
-// A run id is visible in shared history. Knowing it never grants access to it.
-async function claimRun(
-  db: Db,
-  actor: Actor,
-  id: string,
-  place?: { courseId?: string; lessonId?: string | null; pageId?: string | null },
-): Promise<RunSummary | null> {
-  const now = Date.now()
-  await db.insert(runs).values({
-    id, userId: actor.id, connectionId: actor.connectionId, aiName: actor.aiName,
-    status: 'working', courseId: place?.courseId ?? null, lessonId: place?.lessonId ?? null, pageId: place?.pageId ?? null,
-    startedAt: now, updatedAt: now,
-  }).onConflictDoNothing()
-  const [run] = await db.select().from(runs).where(eq(runs.id, id))
-  if (!run || run.userId !== actor.id || run.connectionId !== (actor.connectionId ?? null)) return null
-  if (place && (place.courseId !== undefined || place.lessonId !== undefined || place.pageId !== undefined)) {
-    const [updated] = await db.update(runs).set({
-      ...(place.courseId !== undefined ? { courseId: place.courseId } : {}),
-      ...(place.lessonId !== undefined ? { lessonId: place.lessonId } : {}),
-      ...(place.pageId !== undefined ? { pageId: place.pageId } : {}),
-      updatedAt: now,
-    }).where(eq(runs.id, id)).returning()
-    return runOf(updated ?? run, actor.kind)
-  }
-  return runOf(run, actor.kind)
-}
-
-export async function listRuns(db: Db, courseId: string): Promise<RunSummary[]> {
-  const touched = db.selectDistinct({ runId: courseChanges.runId })
-    .from(courseChanges)
-    .where(and(eq(courseChanges.courseId, courseId), sql`${courseChanges.runId} IS NOT NULL`))
-  const actorKinds = new Map(
-    (await db.selectDistinctOn([courseChanges.runId], { runId: courseChanges.runId, actorKind: courseChanges.actorKind })
-      .from(courseChanges)
-      .where(and(eq(courseChanges.courseId, courseId), sql`${courseChanges.runId} IS NOT NULL`))
-      .orderBy(courseChanges.runId, courseChanges.version))
-      .map(r => [r.runId!, r.actorKind as Actor['kind']]),
-  )
-  const rows = await db
-    .select()
-    .from(runs)
-    .where(or(eq(runs.courseId, courseId), inArray(runs.id, touched)))
-    .orderBy(desc(runs.startedAt))
-  return rows.map(row => runOf(row, actorKinds.get(row.id) ?? (row.connectionId ? 'ai' : 'person')))
-}
-
-export async function readRun(db: Db, id: string): Promise<RunSummary | null> {
-  const [row] = await db.select().from(runs).where(eq(runs.id, id))
-  return row ? runOf(row) : null
-}
-
-export async function listAccountRuns(db: Db, userId: string, status?: RunStatus): Promise<RunSummary[]> {
-  const rows = await db
-    .select()
-    .from(runs)
-    .where(status ? and(eq(runs.userId, userId), eq(runs.status, status)) : eq(runs.userId, userId))
-    .orderBy(desc(runs.startedAt))
-    .limit(50)
-  return rows.map(row => runOf(row))
-}
-
-export async function setRun(
-  db: Db,
-  actor: Actor,
-  id: string,
-  body: { status?: unknown; summary?: unknown; job?: unknown; courseId?: unknown; lessonId?: unknown; pageId?: unknown },
-): Promise<Done<{ run: RunSummary }>> {
-  const rawStatus = body.status ?? 'working'
-  if (typeof rawStatus !== 'string' || !RUN_STATUSES.includes(rawStatus as RunStatus))
-    return fail(400, 'Choose working, finished or stopped.')
-  const status = rawStatus as RunStatus
-  if (body.summary !== undefined && typeof body.summary !== 'string') return fail(400, 'Write a short summary.')
-  if (body.job !== undefined && typeof body.job !== 'string') return fail(400, 'Give the job a short name.')
-  if (body.lessonId !== undefined && body.lessonId !== null && (typeof body.lessonId !== 'string' || body.lessonId.length > 64))
-    return fail(400, 'lessonId must be a short string or null.')
-  if (body.pageId !== undefined && body.pageId !== null && (typeof body.pageId !== 'string' || body.pageId.length > 64))
-    return fail(400, 'pageId must be a short string or null.')
-  if (actor.connectionId && !await connectionActive(db, actor.connectionId)) return connectionRevoked()
-  const claimed = await claimRun(db, actor, id, typeof body.courseId === 'string' ? { courseId: body.courseId } : undefined)
-  if (!claimed) return wrongRun()
-  const now = Date.now()
-  const [updated] = await db.update(runs).set({
-    status,
-    ...(body.summary !== undefined ? { line: body.summary.slice(0, 200) } : {}),
-    ...(body.job !== undefined ? { job: body.job.slice(0, 100) } : {}),
-    ...(typeof body.courseId === 'string' ? { courseId: body.courseId } : {}),
-    ...(body.lessonId !== undefined ? { lessonId: body.lessonId } : {}),
-    ...(body.pageId !== undefined ? { pageId: body.pageId } : {}),
-    updatedAt: now,
-    endedAt: status === 'working' ? null : now,
-  }).where(eq(runs.id, id)).returning()
-  const summary = runOf(updated!, actor.kind)
-  log('info', 'course.run_set', { runId: id, status, courseId: summary.courseId, lessonId: summary.lessonId, pageId: summary.pageId })
-  events.emit('run', summary)
-  return { ok: true, run: summary }
 }
 
 export async function restoreCourse(db: Db, id: string, userId: string): Promise<Done<{ id: string }>> {
