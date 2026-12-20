@@ -5,48 +5,63 @@
    add layout of its own (equal columns, a size) but never a second look.
    ========================================================================== */
 
-/* A rounded shape in three parts: a middle and two round ends. An end is as wide
-   as the roundest corner we have: half of the tallest row, 44px. Each end is
-   cut off 2px before its flat side, so its line and shadow never show there. It
-   lies 1px over the middle, so no seam shows between two pixels, but its shadow
-   stops where the middle's starts, so none of it is drawn twice. */
+/* A rounded shape that can change width without being stretched. It is drawn as
+   one shape (::before), so a see-through colour (the Dev and Beta sky) never
+   shows a seam. Only while its width changes a lot (glide.ts) is it drawn in
+   three parts instead: a middle and two round ends, each as wide as the roundest
+   corner we have, half of the tallest row, 22px. The parts meet edge to edge and
+   never lie over each other. The shadow is cast by the whole shape at once. */
 .sx-plate {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  transform-origin: 0 50%;
+  filter: drop-shadow(var(--plate-shadow));
 }
 
+.sx-plate::before,
 .sx-plate > span {
   position: absolute;
   inset-block: 0;
   box-sizing: border-box;
   border: var(--plate-line, 0 solid transparent);
   background-color: var(--plate-bg);
-  box-shadow: var(--plate-shadow, none);
+}
+
+.sx-plate::before {
+  content: '';
+  inset-inline: 0;
+  border-radius: var(--plate-radius, var(--sx-radius-pill));
+}
+
+.sx-plate > span,
+.sx-plate[data-parts]::before {
+  visibility: hidden;
+}
+
+.sx-plate[data-parts] > span {
+  visibility: visible;
 }
 
 .sx-plate > :nth-child(1) {
-  inset-inline: 21px;
+  inset-inline: 22px;
   border-inline: 0;
   transform-origin: 0 50%;
-  clip-path: inset(-4px 0);
 }
 
 .sx-plate > :nth-child(2) {
   left: 0;
-  width: 24px;
+  width: 22px;
   border-right: 0;
   border-radius: var(--plate-radius, var(--sx-radius-pill)) 0 0 var(--plate-radius, var(--sx-radius-pill));
-  clip-path: polygon(-4px -4px, 21px -4px, 21px 0, 22px 0, 22px 100%, 21px 100%, 21px calc(100% + 4px), -4px calc(100% + 4px));
 }
 
 .sx-plate > :nth-child(3) {
   right: 0;
-  width: 24px;
+  width: 22px;
   border-left: 0;
   border-radius: 0 var(--plate-radius, var(--sx-radius-pill)) var(--plate-radius, var(--sx-radius-pill)) 0;
-  clip-path: polygon(28px -4px, 3px -4px, 3px 0, 2px 0, 2px 100%, 3px 100%, 3px calc(100% + 4px), 28px calc(100% + 4px));
 }
 
 /* The raised pill. Every tab has one and the active tab's shows. A tab makes no

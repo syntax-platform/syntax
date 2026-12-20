@@ -116,18 +116,25 @@ describe('Tabs', () => {
     expect(pillTab()).toBe('two')
     expect(moves.map(move => move.frames[0]!.transform)).toEqual(['translateX(-60px)', 'translateX(-80px)', 'translateX(-60px) scaleX(0.75)'])
     expect(moves.every(move => move.id === 'sx-tab')).toBe(true)
-    expect(moves.map(move => move.frames.at(-1)!.transform)).toEqual(['translateX(0px)', 'translateX(0px)', 'translateX(0px) scaleX(1)'])
+    expect(moves.map(move => move.frames.at(-1)!.transform)).toEqual(['none', 'none', 'none'])
   })
 
-  it('stretches on the way: the edge in front leads, and the middle always reaches both ends', () => {
-    const { rerender } = render(<Row active="one" />)
-    rerender(<Row active="two" />)
-    const [start, end, middle] = moves.map(move => move.frames.map(frame => (String(frame.transform).match(/-?[\d.]+/g) ?? []).map(Number)))
-    const half = Math.floor(start!.length / 2)
-    // To the right, so the right end has less left to go, as a share of its way, than the left end.
-    expect(end![half]![0]! / -80).toBeLessThan(start![half]![0]! / -60)
-    const width = 80
-    middle!.forEach(([left, scale], i) => expect(left! + width * scale! - width).toBeCloseTo(end![i]![0]!, 3))
+  it('moves a pill that keeps nearly its width as one shape, so its parts never part', () => {
+    const row = (active: string) => (
+      <Tabs active={active} pillTestId="pill">
+        <Tab value="two" onPick={() => {}}>
+          Two
+        </Tab>
+        <Tab value="b" onPick={() => {}}>
+          B
+        </Tab>
+      </Tabs>
+    )
+    const { rerender } = render(row('two'))
+    rerender(row('b'))
+    expect(moves).toHaveLength(1)
+    expect(moves[0]!.el).toBe(screen.getByTestId('pill'))
+    expect(moves[0]!.frames.map(frame => frame.transform)).toEqual(['translateX(-80px) scaleX(1)', 'none'])
   })
 
   it('never has two moves on one pill, however fast the tabs change', () => {
@@ -153,7 +160,7 @@ describe('Tabs', () => {
     rerender(<Row active="two" />)
     // The fade out was stopped and the pill fades in again; the glide starts where the pill is.
     expect(moves.filter(move => move.frames[0]!.opacity !== undefined)).toHaveLength(0)
-    expect(moves.some(move => move.frames[0]!.transform === 'translateX(0px)')).toBe(true)
+    expect(moves.some(move => move.frames[0]!.transform === 'translateX(0px) scaleX(1)')).toBe(true)
   })
 
   it('stops only its own moves, never a word changing colour', () => {
