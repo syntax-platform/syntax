@@ -1,13 +1,14 @@
 import { useEffect, useId, useState } from 'react'
 import { Check, User } from 'lucide-react'
+import { usePageVisible } from '../frame/pageVisibility'
 import { Sema } from '../sema/Sema'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
-import { BANNER_COLOURS, BIO_LIMIT, saveProfileCard, useProfileCard, type ProfileCard } from './profileCard'
+import { BANNER_COLOURS, BIO_LIMIT, saveProfileCard, tryOnProfileCard, useProfileCard, type ProfileCard } from './profileCard'
 
 /**
  * Edit Profile: your picture (your Sema or your account's photo), a line about yourself and the colour of your
- * banner. The name and the photo itself belong to the account.
+ * banner. Each change shows on the profile behind it at once, and leaving without Save puts everything back. The name and the photo itself belong to the account.
  */
 export function EditProfile({
   open,
@@ -24,20 +25,26 @@ export function EditProfile({
   onEditAccount?: () => void
   onNotice?: (message: string) => void
 }) {
-  const saved = useProfileCard()
-  const [draft, setDraft] = useState<ProfileCard>(saved)
+  const card = useProfileCard()
   const [failed, setFailed] = useState(false)
   const bioId = useId()
-  // Each opening starts from what is saved. A change made elsewhere never wipes what is being typed.
+  const pageShown = usePageVisible()
+  const change = (part: Partial<ProfileCard>) => tryOnProfileCard({ ...card, ...part })
+
+  // However it closes, what was not saved is taken off again.
   useEffect(() => {
     if (!open) return
-    setDraft(saved)
     setFailed(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => tryOnProfileCard(null)
   }, [open])
 
+  // Going to another page leaves it too: the profile it changes is no longer behind it.
+  useEffect(() => {
+    if (open && !pageShown) onClose()
+  }, [open, pageShown, onClose])
+
   const save = () => {
-    if (!saveProfileCard(draft)) {
+    if (!saveProfileCard(card)) {
       setFailed(true)
       return
     }
@@ -51,6 +58,7 @@ export function EditProfile({
       onClose={onClose}
       title="Edit Profile"
       testId="edit-profile"
+      aside
       footer={
         <>
           <Key size="small" width="words" tone="quiet" onClick={onClose}>
@@ -70,8 +78,8 @@ export function EditProfile({
               <input
                 type="radio"
                 name="picture"
-                checked={draft.picture === 'sema'}
-                onChange={() => setDraft({ ...draft, picture: 'sema' })}
+                checked={card.picture === 'sema'}
+                onChange={() => change({ picture: 'sema' })}
               />
               <span className="sx-edit-profile-picture-face" aria-hidden="true">
                 <Sema variant="face" size={48} edge="smooth" interactive={false} followCursor={false} decorative animationPaused />
@@ -83,8 +91,8 @@ export function EditProfile({
                 type="radio"
                 name="picture"
                 disabled={!photoUrl}
-                checked={draft.picture === 'photo' && Boolean(photoUrl)}
-                onChange={() => setDraft({ ...draft, picture: 'photo' })}
+                checked={card.picture === 'photo' && Boolean(photoUrl)}
+                onChange={() => change({ picture: 'photo' })}
               />
               <span className="sx-edit-profile-picture-face" aria-hidden="true">
                 {photoUrl ? <img src={photoUrl} alt="" /> : <User size={22} strokeWidth={1.85} />}
@@ -99,16 +107,16 @@ export function EditProfile({
         <div className="sx-edit-profile-field">
           <span className="sx-edit-profile-label">
             <label htmlFor={bioId}>About You</label>
-            <small>{BIO_LIMIT - draft.bio.length} left</small>
+            <small>{BIO_LIMIT - card.bio.length} left</small>
           </span>
           <textarea
             id={bioId}
-            rows={3}
+            rows={2}
             maxLength={BIO_LIMIT}
             placeholder="What are you learning, and why?"
-            value={draft.bio}
+            value={card.bio}
             data-testid="edit-profile-bio"
-            onChange={event => setDraft({ ...draft, bio: event.target.value })}
+            onChange={event => change({ bio: event.target.value })}
           />
         </div>
         <fieldset className="sx-edit-profile-field">
@@ -120,8 +128,8 @@ export function EditProfile({
                   type="radio"
                   name="banner"
                   aria-label={colour.label}
-                  checked={draft.banner === colour.id}
-                  onChange={() => setDraft({ ...draft, banner: colour.id })}
+                  checked={card.banner === colour.id}
+                  onChange={() => change({ banner: colour.id })}
                 />
                 <Check size={18} strokeWidth={2.5} aria-hidden="true" />
               </label>

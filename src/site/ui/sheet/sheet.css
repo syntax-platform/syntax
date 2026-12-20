@@ -92,6 +92,25 @@
   pointer-events: none;
 }
 
+/* The window fades itself out; this keeps it there until it has. */
+.sx-sheet-dialog-wrap[data-state='closed'] {
+  animation: sx-backdrop-out var(--sx-dur-exit) var(--sx-ease-in) both;
+}
+
+/* Beside what it changes (Edit Profile): at the right of the page's column on a desk, low on a phone. */
+.sx-sheet-dialog-wrap[data-aside] {
+  justify-content: flex-end;
+  padding-inline-end: max(var(--sx-gutter), calc((100vw - var(--sx-content-max)) / 2));
+}
+
+.sx-sheet-overlay[data-aside] {
+  background-color: color-mix(in srgb, var(--sx-backdrop) 25%, transparent);
+}
+
+.sx-sheet-content[data-aside] {
+  max-height: 62dvh;
+}
+
 .sx-sheet-dialog {
   pointer-events: auto;
   width: 100%;
@@ -191,6 +210,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-sheet-content[data-vaul-drawer],
   .sx-sheet-overlay,
+  .sx-sheet-dialog-wrap,
   .sx-sheet-dialog {
     transition: none !important;
     animation: none !important;

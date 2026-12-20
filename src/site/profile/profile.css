@@ -151,6 +151,8 @@ button.sx-profile-badge:focus-visible {
 @media (max-width: 639px) {
   .sx-profile-head {
     --picture: 92px;
+    /* Edit Profile's sheet stands over the lower part of the screen, and the head is brought in above it. */
+    scroll-margin-bottom: calc(62dvh + 16px);
   }
 
   .sx-profile-banner {
@@ -365,13 +367,25 @@ button.sx-profile-badge:focus-visible {
 }
 
 @media (max-width: 639px) {
-  .sx-edit-profile-colours {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Short, so the profile it changes stays in view above it. */
+  .sx-edit-profile {
+    gap: 14px;
   }
 
-  .sx-edit-profile-colour {
-    aspect-ratio: auto;
-    height: 52px;
+  .sx-edit-profile-picture {
+    flex-direction: row;
+    gap: 10px;
+    padding: 6px 10px 6px 6px;
+    text-align: start;
+  }
+
+  .sx-edit-profile-picture-face {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sx-edit-profile-colours {
+    gap: 6px;
   }
 }
 

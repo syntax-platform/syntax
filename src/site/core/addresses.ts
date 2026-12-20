@@ -8,6 +8,9 @@ const beside = (file: string) => (typeof location === 'undefined' ? file : new U
 export const APP_URL: string = import.meta.env.VITE_SYNTAX_APP_URL || beside('./')
 export const COMMUNITY_URL: string = import.meta.env.VITE_SYNTAX_COMMUNITY_URL || beside('./community.html')
 
+/** The landing page (address.ts). */
+export const WEBSITE_URL: string = import.meta.env.VITE_SYNTAX_WEBSITE_URL || beside('../')
+
 /**
  * The names of the two browser tabs. Community opens Syntax in the tab it came from, so adding five lessons brings the
  * same Syntax forward five times and never opens five of them.

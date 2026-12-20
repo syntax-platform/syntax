@@ -112,13 +112,17 @@ export function coursePackageAlias(): { find: RegExp; replacement: string }[] {
 
 export default defineConfig(({ command }) => {
   // A build puts the app under the website, at the address address.ts gives it; the dev server stays at the root.
-  const base = command === 'build' ? buildAddresses(process.env).appBase : (process.env.VITE_BASE ?? '/')
+  const { website, websiteBase, appBase } = buildAddresses(process.env)
+  const base = command === 'build' ? appBase : (process.env.VITE_BASE ?? '/')
+  // Beside the app on one host the website is a path, so any host that serves the build works.
+  const websiteFromApp = command === 'build' && appBase !== '/' ? websiteBase : website
   const commit = readBuildCommit()
   return {
     base,
     resolve: { alias: coursePackageAlias() },
     define: {
       'import.meta.env.VITE_SYNTAX_COMMIT': JSON.stringify(commit),
+      'import.meta.env.VITE_SYNTAX_WEBSITE_URL': JSON.stringify(websiteFromApp),
     },
     plugins: [
       react(),
