@@ -7,7 +7,7 @@ import { installOfficialCourseById } from './installCourse'
 import { realCourses } from './realCourses'
 import { originOf } from '../library/lessonOrigin'
 import { CommunityHostProvider, type CommunityHost } from '../community/communityHost'
-import { CourseTiles } from '../community/CommunityLists'
+import { CourseRows } from '../community/CommunityCards'
 import { readMakers } from '../community/community'
 import { SETTINGS_COMMUNITY } from '../community/communityPath'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
@@ -40,7 +40,7 @@ describe('The official check', () => {
     const shown = (site: ReturnType<typeof siteCourseFromDoc>) => {
       const item = { site, course: siteCourseToLibraryCourse(site) }
       const host = { inLibrary: new Set(), paths: SETTINGS_COMMUNITY, go: vi.fn() } as unknown as CommunityHost
-      const { container } = render(<CommunityHostProvider value={host}><CourseTiles courses={[item]} /></CommunityHostProvider>)
+      const { container } = render(<CommunityHostProvider value={host}><CourseRows courses={[item]} /></CommunityHostProvider>)
       const check = container.querySelector('.sx-official-check') !== null
       cleanup()
       // The maker who holds this course; Syntax's own bundles are always listed too, under Syntax.
