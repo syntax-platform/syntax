@@ -89,71 +89,92 @@ export function openLiveRoom(
   }
 }
 
-/** Account-wide live room (server/src/live.ts): announces runs, course changes, and revoked connections without polling. */
-export function openAccountLiveRoom(on: {
+type AccountRoomListener = {
   message: (message: AccountRoomMessage) => void
   live?: (live: boolean) => void
-}): LiveRoom {
-  let socket: WebSocket | null = null
-  let closed = false
-  let tries = 0
-  let retry = 0
-  let refresh = 0
+}
 
-  async function join() {
-    window.clearTimeout(retry)
-    const url = liveRoomUrl()
-    const token = url ? await getSessionToken() : null
-    if (closed || socket) return
-    if (!url || !token) return again()
-    const next = new WebSocket(url)
-    socket = next
-    next.onopen = () => next.send(JSON.stringify({ type: 'hello', token, scope: 'account' }))
-    next.onmessage = event => {
-      const message = parseAccount(event.data)
-      if (!message) return
-      if (message.type === 'ready') {
-        tries = 0
-        on.live?.(true)
-        refresh = window.setInterval(() => void sendFreshToken(next), FRESH_TOKEN_MS)
-      }
-      on.message(message)
+let sharedAccountListeners = new Set<AccountRoomListener>()
+let sharedAccountSocket: WebSocket | null = null
+let sharedAccountTries = 0
+let sharedAccountRetry = 0
+let sharedAccountRefresh = 0
+let sharedAccountOnlineHandler: (() => void) | null = null
+
+function notifyAccountLive(live: boolean) {
+  for (const listener of sharedAccountListeners) listener.live?.(live)
+}
+
+function stopSharedAccountRoom() {
+  window.clearTimeout(sharedAccountRetry)
+  window.clearInterval(sharedAccountRefresh)
+  sharedAccountRetry = 0
+  sharedAccountRefresh = 0
+  if (sharedAccountOnlineHandler) {
+    window.removeEventListener('online', sharedAccountOnlineHandler)
+    sharedAccountOnlineHandler = null
+  }
+  sharedAccountSocket?.close()
+  sharedAccountSocket = null
+  sharedAccountTries = 0
+}
+
+async function joinSharedAccountRoom() {
+  window.clearTimeout(sharedAccountRetry)
+  const url = liveRoomUrl()
+  const token = url ? await getSessionToken() : null
+  if (sharedAccountListeners.size === 0 || sharedAccountSocket) return
+  if (!url || !token) return retrySharedAccountRoom()
+  const next = new WebSocket(url)
+  sharedAccountSocket = next
+  next.onopen = () => next.send(JSON.stringify({ type: 'hello', token, scope: 'account' }))
+  next.onmessage = event => {
+    const message = parseAccount(event.data)
+    if (!message) return
+    if (message.type === 'ready') {
+      sharedAccountTries = 0
+      notifyAccountLive(true)
+      window.clearInterval(sharedAccountRefresh)
+      sharedAccountRefresh = window.setInterval(() => void sendFreshToken(next), FRESH_TOKEN_MS)
     }
-    next.onclose = event => {
-      window.clearInterval(refresh)
-      if (socket === next) socket = null
-      if (closed) return
-      if (NO_ACCESS.has(event.code)) {
-        closed = true
-        return
-      }
-      on.live?.(false)
-      again()
+    for (const listener of sharedAccountListeners) listener.message(message)
+  }
+  next.onclose = event => {
+    window.clearInterval(sharedAccountRefresh)
+    if (sharedAccountSocket === next) sharedAccountSocket = null
+    if (sharedAccountListeners.size === 0) return
+    if (NO_ACCESS.has(event.code)) return
+    notifyAccountLive(false)
+    retrySharedAccountRoom()
+  }
+}
+
+function retrySharedAccountRoom() {
+  if (sharedAccountListeners.size === 0) return
+  const wait = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** sharedAccountTries) * (0.75 + Math.random() / 2)
+  sharedAccountTries += 1
+  sharedAccountRetry = window.setTimeout(() => void joinSharedAccountRoom(), wait)
+}
+
+/**
+ * Account-wide live room (server/src/live.ts): announces runs, course changes, and revoked
+ * connections without polling. Shared across callers in the same tab so only one socket opens.
+ */
+export function openAccountLiveRoom(on: AccountRoomListener): LiveRoom {
+  sharedAccountListeners.add(on)
+  if (sharedAccountListeners.size === 1) {
+    sharedAccountOnlineHandler = () => {
+      sharedAccountTries = 0
+      if (!sharedAccountSocket) void joinSharedAccountRoom()
     }
+    window.addEventListener('online', sharedAccountOnlineHandler)
+    void joinSharedAccountRoom()
   }
-
-  function again() {
-    if (closed) return
-    const wait = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** tries) * (0.75 + Math.random() / 2)
-    tries += 1
-    retry = window.setTimeout(() => void join(), wait)
-  }
-
-  const onOnline = () => {
-    tries = 0
-    if (!socket) void join()
-  }
-  window.addEventListener('online', onOnline)
-  void join()
 
   return {
     close() {
-      closed = true
-      window.clearTimeout(retry)
-      window.clearInterval(refresh)
-      window.removeEventListener('online', onOnline)
-      socket?.close()
-      socket = null
+      sharedAccountListeners.delete(on)
+      if (sharedAccountListeners.size === 0) stopSharedAccountRoom()
     },
   }
 }
