@@ -166,15 +166,15 @@
   }
 }
 
-/* On a phone the bar above already says What's New, so the page's own name is only read out. */
+/* On a phone the bar above already says What's New, so under the picture the page's name is only read out. */
 @media (max-width: 639px) {
-  .sx-news-page .sx-page-head {
+  .sx-news-page .sx-page-head-words {
     position: absolute;
     width: 1px;
     height: 1px;
     margin: -1px;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 }

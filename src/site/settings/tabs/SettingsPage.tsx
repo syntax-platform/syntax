@@ -47,8 +47,8 @@ function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: stri
 }
 
 /**
- * Settings: its name and the switch held together under the site bar, so it always says where you are
- * (owner, 2026-12-19), each tab its own address, and the tab's cards under it.
+ * Settings: its picture and name, which scroll away, then its tabs, held under the site bar so they always say where
+ * you are (owner, 2026-12-19), each tab its own address, and the tab's cards under it.
  */
 export function SettingsPage(props: SettingsPageProps) {
   const { section, onNavigate } = props
@@ -76,24 +76,20 @@ export function SettingsPage(props: SettingsPageProps) {
   const tab = section === 'ai' ? 'general' : section
   return (
     <section className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab}>
+      <PageTitle title="Settings" icon={SettingsIcon} hue="blue" scene="settings" centred className="sx-set-head" />
       <span ref={edge} className="sx-set-edge" aria-hidden="true" />
+      {/* Only the tabs are held under the site bar, at one height; Community's own row of tabs will join them here. */}
       <div className="sx-set-bar" data-stuck={stuck || undefined}>
-        <PageTitle
-          title="Settings"
-          icon={SettingsIcon}
-          actions={
-            <CapsuleControl
-              choices={tabsOf()}
-              value={tab}
-              onChange={next => {
-                if (next === tab) return
-                onNavigate(PATHS[next])
-                window.scrollTo(0, 0)
-              }}
-              ariaLabel="Settings"
-              testId="settings-sections"
-            />
-          }
+        <CapsuleControl
+          choices={tabsOf()}
+          value={tab}
+          onChange={next => {
+            if (next === tab) return
+            onNavigate(PATHS[next])
+            window.scrollTo(0, 0)
+          }}
+          ariaLabel="Settings"
+          testId="settings-sections"
         />
       </div>
       <div key={tab} className="sx-set-panel" data-tab={tab} data-testid={`settings-tab-${tab}`}>

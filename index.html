@@ -295,29 +295,35 @@
         height: 11px;
       }
 
-      /* Library and Profile: a title, the controls, then rows of lesson buttons. The Library's title stands on its
-         plate (PageTitle in src/site/ui/page, page.css): an icon tile, then the name. */
-      .sx-boot-title {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        box-sizing: border-box;
-        min-height: 72px;
-        padding: 14px;
+      /* Library and Profile: a head, the controls, then rows of lesson buttons. */
+      /* The Library's head: its picture's strip, the tile over its foot and the name (page.css in src/site/ui/page). */
+      .sx-boot-libart {
+        height: 120px;
         border-radius: 22px;
-        background: var(--boot-tint);
       }
-      .sx-boot .sx-boot-title .b {
-        width: 116px;
-        height: 30px;
-        background: var(--boot-tint2);
+      .sx-boot .sx-boot-libwho {
+        gap: 14px;
+        margin: -44px 0 0 16px;
       }
-      .sx-boot .sx-boot-title .sx-boot-ic {
-        flex: none;
-        width: 42px;
-        height: 42px;
-        border-radius: 14px;
-        background: var(--boot-bg);
+      .sx-boot .sx-boot-libwho > .b {
+        width: 84px;
+        height: 84px;
+        border-radius: 24px;
+        box-shadow: 0 0 0 6px var(--boot-bg);
+      }
+      @media (min-width: 1200px) and (min-height: 860px) {
+        .sx-boot-libart {
+          height: 204px;
+        }
+        .sx-boot .sx-boot-libwho {
+          gap: 20px;
+          margin: -64px 0 0 24px;
+        }
+        .sx-boot .sx-boot-libwho > .b {
+          width: 112px;
+          height: 112px;
+          border-radius: 32px;
+        }
       }
       .sx-boot-tools {
         display: flex;
@@ -509,16 +515,6 @@
         .sx-boot-main {
           padding: 32px 24px 0;
         }
-        .sx-boot-title {
-          gap: 14px;
-          min-height: 84px;
-          padding: 18px 18px 18px 20px;
-        }
-        .sx-boot .sx-boot-title .sx-boot-ic {
-          width: 48px;
-          height: 48px;
-          border-radius: 16px;
-        }
         .sx-boot-tools .sx-boot-o {
           flex: none;
           width: 360px;
@@ -550,12 +546,12 @@
           height: 232px;
         }
         .sx-boot-who {
-          margin: -68px 0 0 12px;
+          margin: -66px 0 0 12px;
           gap: 16px;
         }
         .sx-boot-who > .b {
-          width: 136px;
-          height: 136px;
+          width: 156px;
+          height: 156px;
         }
         .sx-boot-stats {
           grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1021,7 +1017,7 @@
           </div>
         </div>
         <div class="sx-boot-lib">
-          <span class="sx-boot-title"><i class="sx-boot-ic"></i><i class="b"></i></span>
+          <i class="b sx-boot-libart"></i><span class="sx-boot-who sx-boot-libwho"><i class="b"></i><span class="sx-boot-words"><i class="b sx-boot-t1"></i></span></span>
           <span class="sx-boot-tools"><i class="sx-boot-o"></i><i class="sx-boot-o"></i><i class="sx-boot-o"></i></span>
           <i class="b sx-boot-label"></i>
           <span class="sx-boot-wide"><i class="sx-boot-tile"></i><i class="sx-boot-tile"></i><i class="sx-boot-tile"></i></span>

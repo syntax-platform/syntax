@@ -17,8 +17,11 @@
    The head: the banner with the orbit in it, the picture over its lower edge,
    the name and what stands beside it, the keys at the right, the bio under all.
    -------------------------------------------------------------------------- */
+/* On a desk the picture is 156 and stands 66 into the banner, so its foot lines up with the foot of the Accolades row
+   beside it (the owner, 2026-12-20). */
 .sx-profile-head {
-  --picture: 132px;
+  --picture: 156px;
+  --picture-over: 66px;
   min-width: 0;
 }
 
@@ -60,7 +63,7 @@
   z-index: 2;
   width: var(--picture);
   height: var(--picture);
-  margin-top: calc(var(--picture) * -0.5);
+  margin-top: calc(var(--picture-over) * -1);
   border-radius: 50%;
   background-color: var(--sx-bg);
   box-shadow: 0 0 0 5px var(--sx-bg);
@@ -149,6 +152,7 @@ button.sx-profile-badge:focus-visible {
 @media (max-width: 639px) {
   .sx-profile-head {
     --picture: 92px;
+    --picture-over: 46px;
     /* Edit Profile's sheet stands over the lower part of the screen, and the head is brought in above it. */
     scroll-margin-bottom: calc(62dvh + 16px);
   }
