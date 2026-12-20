@@ -124,7 +124,13 @@ function HeadArt({ scene }: { scene: HeadScene }) {
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(node)
-    return () => watch.disconnect()
+    // A page kept in the background is measured as nothing wide; it is measured again when it comes into view.
+    const seen = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(measure)
+    seen?.observe(node)
+    return () => {
+      watch.disconnect()
+      seen?.disconnect()
+    }
   }, [look])
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d')

@@ -370,6 +370,10 @@ html[data-look='banner'] .sx-set-bar .sx-page-head {
   justify-items: center;
 }
 
+html[data-look='banner'] .sx-set-bar .sx-ph-art {
+  justify-self: stretch;
+}
+
 html[data-look='banner'] .sx-set-bar .sx-page-head-words {
   /* The tile stands on the picture's floor only, so the thing in the middle of the picture stays in view. */
   margin-top: -30px;

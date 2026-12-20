@@ -488,18 +488,27 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal, floor } = base(s, 'violet', dark)
   bookcase(s, pal, floor, dark)
   const cx = Math.round(clamp(s.w * f.focus, 56, s.w - 56))
-  const by = floor + 1
+  const ground = floor + 1
+  // A wooden desk the whole scene stands on: its top is where everything rests.
+  const by = ground - 10
+  const wood = P('orange', dark).ramp.slice(0, dark ? 5 : 6)
+  const dl = cx - 76
+  const dr = cx + 62
+  s.drawCastShadow(cx - 6, ground + 1, (dr - dl) / 2 + 6, 3.4, pal, 0.9)
   const warm: RGB = dark ? [255, 214, 140] : [255, 244, 205]
   const iv = pal.ivory
 
   pool(s, cx, by - 18, 66, 36, pal.wallLit, 0.85)
-  s.drawCastShadow(cx + 4, by + 2, 38, 4.8, pal, 0.95)
+  for (const lx of [dl + 4, dr - 9]) s.drawBevelBox3D(lx, by + 2, 5, ground - by - 1, 2, -2, 6, wood, { radius: 1 })
+  s.drawBevelBox3D(dl + 8, by + 2, dr - dl - 17, 3, 0, 0, 6.5, wood.slice(0, 4), { radius: 0 })
+  s.drawBevelBox3D(dl, by - 1, dr - dl, 4, 4, -3, 7, wood, { radius: 1, rimColor: WHITE })
+  s.drawCastShadow(cx + 4, by - 1, 34, 2.6, pal, 0.6)
 
   // A tall stack of fat books, each a little out of line with the next.
   const stack: [number, number, number, SyntaxHue][] = [
-    [-31, 60, 11, 'blue'],
-    [-24, 48, 6, 'teal'],
-    [-29, 55, 9, 'rose'],
+    [-31, 60, 9, 'blue'],
+    [-24, 48, 5, 'teal'],
+    [-29, 55, 8, 'rose'],
   ]
   let y = by
   stack.forEach(([dx, w, h, hue], i) => {
@@ -534,18 +543,18 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   // the books, its light pouring out of its mouth along the way it points.
   const fx = cx + 42
   const lamp = P('teal', dark).ramp.slice(0, 6)
-  // By night the lamp is on and bent over the books; by day it is off, pushed back with its head hanging down.
+  // By night the lamp is on and bent over the books; by day it is off and parked standing tall, its head tipped down.
   const on = dark
-  const jx = on ? cx + 22 : fx - 3
-  const jy = on ? by - 46 : by - 33
-  s.drawCastShadow(fx + 2, by + 1, 9, 2.2, pal, 0.8)
+  const jx = on ? cx + 26 : fx - 2
+  const jy = on ? by - 35 : by - 36
+  s.drawCastShadow(fx + 2, by - 1, 8, 1.6, pal, 0.7)
   s.drawBevelBox3D(fx - 6, by - 3, 13, 4, 2, -2, 10, lamp, { radius: 2, rimColor: WHITE })
-  s.drawTubeLine(fx, by - 3, fx + 5, by - 27, 1.3, iv, 12, { glossy: true })
-  s.drawTubeLine(fx + 5, by - 27, jx + 2, jy - 1, 1.3, iv, 12, { glossy: true })
-  s.drawSphere3D(fx + 5, by - 27, 14, 2, pal.gold, { glossy: true })
+  s.drawTubeLine(fx, by - 3, fx + 5, by - 22, 1.3, iv, 12, { glossy: true })
+  s.drawTubeLine(fx + 5, by - 22, jx + 2, jy - 1, 1.3, iv, 12, { glossy: true })
+  s.drawSphere3D(fx + 5, by - 22, 14, 2, pal.gold, { glossy: true })
   // Where the shade points: the middle of the top book.
-  const aimX = on ? cx - 4 : jx + 5
-  const aimY = on ? y + 2 : jy + 12
+  const aimX = on ? cx - 8 : jx - 7
+  const aimY = on ? y + 2 : jy + 9
   const len = Math.hypot(aimX - jx, aimY - jy)
   const dx = (aimX - jx) / len
   const dy = (aimY - jy) / len
@@ -586,15 +595,50 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
     s.drawGlow(mxp, myp, 10, warm, 0.95)
     s.drawSphere3D(mxp - dx * 1.2, myp - dy * 1.2, 24, 1.8, pal.gold, { glossy: true, specColor: WHITE })
   }
-  // A little plant on the left, for life.
+  // A little plant on the left, for life: pointed leaves fanning out of a terracotta pot.
   const px = cx - 56
-  if (px > 6) {
-    const leaf = P('emerald', dark).ramp
-    s.drawCastShadow(px + 1, by + 1, 8, 2, pal, 0.8)
-    s.drawBevelBox3D(px - 5, by - 9, 11, 9, 2, -2, 10, P('coral', dark).ramp, { radius: 2, rimColor: WHITE })
-    s.drawSphere3D(px - 3, by - 13, 12, 4, leaf, { glossy: true })
-    s.drawSphere3D(px + 3, by - 15, 13, 4.5, leaf, { glossy: true })
-    s.drawSphere3D(px, by - 19, 14, 4, leaf, { glossy: true })
+  if (px > 8) {
+    const leaf = P('emerald', dark).ramp.slice(0, 5)
+    const pot = P('coral', dark).ramp.slice(0, 6)
+    s.drawCastShadow(px + 1, by - 1, 7, 1.6, pal, 0.7)
+    s.drawBevelBox3D(px - 4, by - 8, 9, 8, 2, -2, 10, pot, { radius: 1 })
+    s.drawBevelBox3D(px - 5, by - 10, 11, 3, 2, -2, 11, pot, { radius: 1, rimColor: WHITE })
+    const leaves: [number, number, number, number][] = [
+      // angle from straight up, length, width, depth order
+      [-1.15, 10, 1.8, 0],
+      [1.1, 10, 1.8, 0],
+      [-0.55, 13, 2, 1],
+      [0.5, 12, 2, 1],
+      [0, 15, 2.1, 2],
+    ]
+    leaves.forEach(([ang, len, wid, order]) => {
+      const bx = px + 0.5
+      const byy = by - 10
+      const ux = Math.sin(ang)
+      const uy = -Math.cos(ang)
+      const inside = (x: number, yy: number) => {
+        const rx = x - bx
+        const ry = yy - byy
+        const u = rx * ux + ry * uy
+        const v = rx * -uy + ry * ux
+        if (u < 0 || u > len) return false
+        // Widest a little past the middle, pointed at the tip.
+        const t = u / len
+        return Math.abs(v) <= wid * Math.sin(Math.PI * Math.min(1, t * 1.1)) + 0.2
+      }
+      const ex = bx + ux * len
+      const ey = byy + uy * len
+      extrude(s, inside, [Math.min(bx, ex) - 4, Math.min(byy, ey) - 4, Math.max(bx, ex) + 4, Math.max(byy, ey) + 2], 0, leaf, 12 + order, {
+        // A paler vein down the middle of each leaf.
+        face: (x, yy) => {
+          const rx = x - bx
+          const ry = yy - byy
+          const u = rx * ux + ry * uy
+          const v = rx * -uy + ry * ux
+          return Math.abs(v) < 0.5 && u > 1 && u < len - 2 ? leaf[4]! : null
+        },
+      })
+    })
   }
   motes(s, 11, dark ? [220, 190, 255] : [255, 255, 255], f.quietLeft)
   s.applySelOut(pal)
