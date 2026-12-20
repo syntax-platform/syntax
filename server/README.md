@@ -4,7 +4,7 @@ Syntax's first server. It keeps each course as one checked document with an orde
 
 Decided in N64 (`plan/DECISIONS.md`); the design is `plan/research/editor/doop-server.md`, section 5.
 
-This is the foundation the MCP will sit on. There is no `/mcp` endpoint yet. Each action (read, apply ops, changes after, undo, redo, check a page, publish) is one function in `src/courses.ts`. The change log already records the actor kind (`person`, `cli`, `ai`), an AI's run id and a summary, and AIs already connect through OAuth. So the MCP tools can later be thin calls into the same functions.
+The MCP endpoint is served at `/mcp` (`src/mcp.ts`) over Streamable HTTP using the official MCP TypeScript SDK. Each tool calls `runAction` in `src/door.ts` with the same OAuth 2.1 tokens, one MCP session per run, and tool results carry `_meta.syntax` progress (`runId`, `courseId`, `lessonId`, `pageId`, `status`, `version`). Publishing, unpublishing, removing and restoring stay person-only.
 
 ## Run it locally
 
