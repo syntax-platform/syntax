@@ -56,6 +56,14 @@ export function devCourseServer({ root }) {
         },
       }
     },
+    // The start-up script in index.html draws the sign-in shape when no account is kept. The dev account is signed in
+    // unless it signed out, so it is kept here first and the first page never flashes Sign In. The fields are the dev
+    // account's own (src/site/core/auth/devAccount.tsx), which writes the same key once the app runs.
+    transformIndexHtml(html) {
+      const account = JSON.stringify({ uid: DEV_USER, handle: 'dev', displayName: 'Dev Account', firstName: 'Dev', email: 'dev@localhost', provider: 'clerk' })
+      const keep = `try{if(localStorage.getItem('syntax.dev.signed-out.v1')!=='1'&&!localStorage.getItem('syntax.account.v3'))localStorage.setItem('syntax.account.v3',${JSON.stringify(account)})}catch(e){}`
+      return { html, tags: [{ tag: 'script', children: keep, injectTo: 'head-prepend' }] }
+    },
     configureServer(vite) {
       vite.middlewares.use(DEV_TOKEN_PATH, (_req, res) => {
         res.setHeader('content-type', 'text/plain')
