@@ -17,6 +17,44 @@ function needsSave(record: SiteExtensionRecord) {
   return record.kind === 'course' && !record.isSample && record.doc && (!record.serverId || record.pendingSave)
 }
 
+function copyIdFor(base: string, existingIds: ReadonlySet<string>): string {
+  const clean = base.replace(/-copy(-\d+)?$/, '')
+  let n = 1
+  for (;;) {
+    const suffix = n === 1 ? '-copy' : `-copy-${n}`
+    const candidate = `${clean.slice(0, 64 - suffix.length)}${suffix}`
+    if (!existingIds.has(candidate)) return candidate
+    n++
+  }
+}
+
+async function resolveConflict(record: SiteExtensionRecord): Promise<string | null> {
+  const { serverId, doc } = record
+  if (!serverId || !doc) return null
+  const latest = await callAction('read_course', { courseId: serverId })
+  if (!latest.ok) return null
+  const checked = checkCourse(latest.value.course, siteCourseKinds)
+  if (!checked.ok) return null
+
+  const existingIds = new Set(readInstalledExtensions().map(item => item.id))
+  const copyId = copyIdFor(doc.id, existingIds)
+  const copyName = `${doc.name} (Your Copy)`.slice(0, 80)
+  const copyDoc = { ...doc, id: copyId, name: copyName }
+
+  // Replace the original with the newer server version first so pendingSave clears.
+  installSiteExtension({
+    id: record.id, kind: 'course', name: checked.course.name, doc: checked.course,
+    source: 'device', serverId, serverVersion: latest.value.version, maker: latest.value.maker ?? null,
+  })
+  const installedCopy = installSiteExtension({ id: copyId, kind: 'course', name: copyName, doc: copyDoc, source: 'device' })
+  if (installedCopy.ok) {
+    const created = await callAction('create_course', { course: copyDoc })
+    if (created.ok) acknowledgeSave(installedCopy.record, created.value.id, created.value.version)
+  }
+  logWarn('courses', 'courses.server_conflict_copied', 'This course was changed somewhere else. Your version is kept as a copy.', { id: record.id, copyId })
+  return serverId
+}
+
 async function save(record: SiteExtensionRecord): Promise<string | null> {
   const { serverId, doc } = record
   if (!needsSave(record) || !doc) return serverId ?? null
@@ -35,9 +73,10 @@ async function save(record: SiteExtensionRecord): Promise<string | null> {
     logInfo('courses', 'courses.server_saved', 'Saved the course to your account.', { id: record.id })
     return id
   }
-  logWarn('courses', 'courses.server_save_failed', !result.ok && result.status === 409
-    ? 'This course changed elsewhere. Keep your copy and check the other version before editing again.'
-    : 'Your course is on this device. Sign in again to retry.', { id: record.id, status: result.ok ? 200 : result.status })
+  if (!result.ok && result.status === 409 && serverId) {
+    return resolveConflict(record)
+  }
+  logWarn('courses', 'courses.server_save_failed', 'Your course is on this device. Sign in again to retry.', { id: record.id, status: result.ok ? 200 : result.status })
   return null
 }
 

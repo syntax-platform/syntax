@@ -180,4 +180,39 @@ describe('made courses on the course server', () => {
     setSessionTokenGetter(async () => 'token')
     await expect(syncCoursesWithServer()).resolves.toBeUndefined()
   })
+
+  it('keeps the local version as a copy and updates the original when a save hits 409', async () => {
+    const server = fakeServer()
+    setSessionTokenGetter(async () => 'token')
+    vi.stubGlobal('fetch', server.fetcher)
+    await saveCourseOnServer(install('Tides'))
+
+    // Server moves ahead to version 3; the next local save sends baseVersion 1 and gets 409.
+    const newer = doc('tides', 'Tides From AI')
+    server.stored.set('srv-1', newer)
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const path = url.replace('http://server.test', '')
+      if (init.method === 'POST' && path === '/api/courses/srv-1/ops') {
+        return new Response(JSON.stringify({ code: 'stale_version', error: 'The course changed.' }), { status: 409 })
+      }
+      if (init.method === 'GET' && path === '/api/courses/srv-1') {
+        return new Response(JSON.stringify({ id: 'srv-1', version: 3, course: newer, role: 'owner', linkAccess: 'none', status: 'draft', listed: false, publishedVersion: null, maker: null }), { status: 200 })
+      }
+      return server.fetcher(url, init)
+    })
+
+    const localEdit = install('Tides Local Edit')
+    await saveCourseOnServer(localEdit)
+
+    const all = readInstalledExtensions()
+    expect(all.length).toBe(2)
+    const original = all.find(r => r.id === 'tides')!
+    const copy = all.find(r => r.id === 'tides-copy')!
+    expect(original.name).toBe('Tides From AI')
+    expect(original.serverVersion).toBe(3)
+    expect(original.pendingSave).toBeFalsy()
+    expect(copy.name).toBe('Tides Local Edit (Your Copy)')
+    expect(copy.serverId).toBe('srv-2')
+    expect(copy.pendingSave).toBeFalsy()
+  })
 })
