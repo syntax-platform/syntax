@@ -21,6 +21,12 @@ npm ci
 
 The course server runs on its own; `server/README.md` says how.
 
+## Dev, Beta and the Public Site
+
+A copy on your own computer is Dev, and its top bar is near-black space in teal, with faint blueprint lines. Beta's is the same night in violet. The public site's bar is plain.
+
+The address decides which one it is (`src/site/core/channel.ts`). `VITE_SYNTAX_CHANNEL` (`dev`, `beta` or `stable`) decides it for you: `VITE_SYNTAX_CHANNEL=stable npm run dev` shows the plain bar.
+
 ## Check It
 
 ```sh
