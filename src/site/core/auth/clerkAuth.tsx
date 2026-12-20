@@ -1,5 +1,7 @@
 import {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -40,10 +42,9 @@ import {
   readAllCourseProgress,
   readLocalLessonActivityRecords,
 } from '../../courses'
-import { isDemoActive, leaveDemo } from '../../account/accountState'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
-import { WELCOME_TAB_EVENT } from '../dev/devStateFlags'
+import { WELCOME_TAB_EVENT } from '../../welcome/welcomeTab'
 import { logInfo, logWarn } from '../log'
 import { readFormAddress } from '../../welcome/returnPath'
 import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer } from '../../welcome/ageAnswer'
@@ -55,7 +56,10 @@ export interface AuthActions {
   isSignedIn: boolean
   /** Clerk's own account window, for someone signed in. */
   openAccount: () => void
-  signOut: () => Promise<void>
+  /** True once signed out; false when it could not be done, and the person is still signed in. */
+  signOut: () => Promise<boolean>
+  /** The dev account only (`npm run dev`): signs back in, from the sign-in screen. */
+  signInAsDev?: () => void
   syncNow: () => Promise<void>
   deleteAccountData: () => Promise<void>
 }
@@ -66,7 +70,7 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
   isSignedIn: false,
   // No account service in this copy of Syntax: there is no account to open.
   openAccount: () => logWarn('auth', 'auth.account_unavailable', 'There is no account service in this copy of Syntax.'),
-  signOut: async () => {},
+  signOut: async () => false,
   syncNow: async () => {},
   deleteAccountData: async () => {
     clearAllLocalAccountData()
@@ -77,6 +81,10 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
 }
 
 const AuthActionsContext = createContext<AuthActions>(DEFAULT_AUTH_ACTIONS)
+
+// `npm run dev` signs in as the dev account (scripts/dev-server.mjs). A build has no such setting, so the build folds
+// this to null and drops devAccount.tsx; scripts/check-build.mjs proves it.
+const DevAccount = import.meta.env.VITE_SYNTAX_DEV_ACCOUNT === '1' ? lazy(() => import('./devAccount')) : null
 
 const BASE_ALLOWED_REDIRECT_ORIGINS = [
   'https://syntax-platform.github.io',
@@ -287,10 +295,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
 
     if (user) {
       explicitSignOutRef.current = false
-      // A real account never sees the demo's samples, and they never reach
-      // the account: leave the demo (restoring this device) before anything
-      // is merged or pushed.
-      if (isDemoActive()) leaveDemo('clerk-user')
       const email = user.primaryEmailAddress?.emailAddress
       const rawHandle =
         user.username || (email ? email.split('@')[0] : '') || user.firstName || 'learner'
@@ -347,10 +351,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   const runCloudPush = useCallback(
     async (force = false) => {
       if (!user) return
-      if (isDemoActive()) {
-        logWarn('sync', 'sync.failed', 'Skipped cloud sync during the demo.', { reason: 'demo' })
-        return
-      }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         logWarn('sync', 'sync.failed', 'Skipped cloud sync while offline.', {
           reason: 'offline',
@@ -476,27 +476,33 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         }
         clerk.openUserProfile()
       },
+      // Clerk signs out first, and only then does Syntax let go of the account. Letting go first opened the sign-in
+      // screen while Clerk still had the person: it took them for someone signing in and loaded the page again, which
+      // stopped the sign-out half way, so the next page was signed in (the owner: "signs me back in").
       signOut: async () => {
-        setSessionTokenGetter(null)
+        const failed = (reason: string) => {
+          explicitSignOutRef.current = false
+          logWarn('auth', 'auth.sign_out_failed', 'Could not sign out, so you are still signed in. Check your connection, then try again.', { reason })
+          return false
+        }
+        if (!clerk.loaded) return failed('sign-in has not loaded')
         explicitSignOutRef.current = true
         window.clearTimeout(signOutTimerRef.current)
         window.clearTimeout(syncTimerRef.current)
-        logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        try {
+          await clerk.signOut({ redirectUrl: resolveBaseRedirectUrl() })
+        } catch (err) {
+          return failed(err instanceof Error ? err.message : String(err))
+        }
+        setSessionTokenGetter(null)
         try {
           sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
         } catch {
           // The welcome says Welcome Back instead.
         }
         syncClerkUser(null)
-        try {
-          if (clerk.loaded) {
-            await clerk.signOut({ redirectUrl: resolveBaseRedirectUrl() })
-          }
-        } catch (err) {
-          logWarn('auth', 'auth.sign_out_warning', 'Clerk sign-out finished with a warning.', {
-            reason: err instanceof Error ? err.message : String(err),
-          })
-        }
+        logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        return true
       },
       syncNow: async () => {
         await runCloudPush(true)
@@ -539,6 +545,18 @@ export interface SyntaxAuthProviderProps {
 }
 
 export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
+  if (DevAccount) {
+    setClerkActive(false)
+    return (
+      <Suspense fallback={null}>
+        <DevAccount context={AuthActionsContext}>{children}</DevAccount>
+      </Suspense>
+    )
+  }
+  return <ClerkAuthProvider publishableKeyOverride={publishableKeyOverride}>{children}</ClerkAuthProvider>
+}
+
+function ClerkAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
   const publishableKey = getClerkPublishableKey(publishableKeyOverride)
   const clerkEnabled = isClerkConfigured(publishableKeyOverride)
   // The account state reads this to tell "not set up here" from "loading".

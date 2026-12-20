@@ -1,9 +1,8 @@
 import type { SiteCourse, SiteExtensionRecord } from '../courses'
-import type { StudentState } from '../student/studentStore'
 import { isMadeWithAi } from './aiLessons'
 import { bundlesInLibrary } from '../community/bundles'
 import type { ChoiceGroup } from './choices'
-import { classLessonIds, ORIGIN_LABELS, originOf, type LessonOrigin } from './lessonOrigin'
+import { ORIGIN_LABELS, originOf, type LessonOrigin } from './lessonOrigin'
 import { siteCourseToLibraryCourse } from './libraryData'
 import {
   getAvailableSubjects,
@@ -39,14 +38,12 @@ const GROUPS = [
 export function readYourLessons(
   courses: readonly SiteCourse[],
   records: readonly SiteExtensionRecord[],
-  student: StudentState,
 ): YourLesson[] {
   const recordById = new Map(records.map(record => [record.id, record]))
-  const fromClasses = classLessonIds(student)
   return courses.map(site => ({
     site,
     course: siteCourseToLibraryCourse(site),
-    origin: originOf(site, recordById.get(site.id), fromClasses),
+    origin: originOf(site, recordById.get(site.id)),
     madeWithAi: isMadeWithAi(site.author),
   }))
 }

@@ -78,8 +78,6 @@
   gap: 4px 14px;
 }
 
-
-
 .sx-profile-badges {
   display: flex;
   flex-wrap: wrap;
@@ -172,8 +170,6 @@ button.sx-profile-badge:focus-visible {
   .sx-profile-words {
     padding-top: 10px;
   }
-
-
 
   /* 44 tall to the thumb, 32 to the eye. */
   button.sx-profile-badge::before {
@@ -601,27 +597,8 @@ button.sx-profile-badge:focus-visible {
   }
 }
 
-.sx-profile-avatar-sema {
-  /* Sema in the orbit, as it was at f980f19 (owner, 2026-12-08: "before was
-     perfect"): a tinted circle with a 2px line, Sema's whole drawing inside
-     it, never clipped. Only the top bar's profile button is a clipped,
-     smooth round picture (frame.css .sx-profile-sema). */
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 2px solid var(--sx-tab-line);
-  background-color: var(--sx-tint-1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
-  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-@media (hover: hover) {
-  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema {
-    border-color: var(--sx-ink-subtle);
-  }
+.sx-profile-avatar-shell .sx-initial {
+  box-shadow: 0 0 0 2px var(--sx-tab-line);
 }
 
 /* --------------------------------------------------------------------------
@@ -898,7 +875,6 @@ a.sx-profile-row-copy:focus-visible {
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .sx-profile-avatar-img,
-  .sx-profile-avatar-sema,
   .sx-orbit-planet-btn,
   .sx-orbit-planet-btn .sx-planet,
   .sx-profile-progress-island .sx-donut-segment {
@@ -938,61 +914,6 @@ a.sx-profile-row-copy:focus-visible {
    v3 Profile additions (EXPERIENCE.md section 7b): Account and Accolades under
    the name, the Classes tab, and the account window with the circle sign-out.
    -------------------------------------------------------------------------- */
-.sx-profile-id-keys {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.sx-pc-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-pc-class.sx-key-choice {
-  width: 100%;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  text-align: left;
-}
-
-.sx-pc-words {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sx-pc-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-
-.sx-pc-name svg {
-  color: var(--sx-accent);
-  flex: none;
-}
-
-.sx-pc-meta {
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-}
-
-.sx-pc-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
 
 .sx-aw {
   display: flex;
@@ -1011,7 +932,8 @@ a.sx-profile-row-copy:focus-visible {
   margin-bottom: 6px;
 }
 
-.sx-aw-img {
+.sx-aw-img,
+.sx-aw-initial {
   width: 96px;
   height: 96px;
   border-radius: 50%;
@@ -1083,81 +1005,3 @@ a.sx-profile-row-copy:focus-visible {
 }
 
 /* School tab: how you learn, With My School first and recommended. */
-.sx-lm {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.sx-lm-choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--sx-radius-md);
-  box-shadow: inset 0 0 0 1px var(--sx-border-strong);
-  cursor: pointer;
-}
-.sx-lm-choice:has(input:checked) {
-  background-color: var(--sx-pick-tint);
-  box-shadow: inset 0 0 0 2px var(--sx-accent);
-}
-.sx-lm-choice:has(input:focus-visible) {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-@media (hover: hover) {
-  .sx-lm-choice:not(:has(input:checked)):hover {
-    background-color: var(--sx-tint-1);
-  }
-}
-.sx-lm-choice input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 1px 0 0;
-  accent-color: var(--sx-accent);
-}
-.sx-lm-choice input:focus-visible {
-  outline: none;
-}
-.sx-lm-words {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.sx-lm-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
-}
-.sx-lm-tag {
-  padding: 2px 8px;
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-accent);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-}
-:root[data-theme='dark'] .sx-lm-tag {
-  color: #0b1430;
-}
-.sx-lm-line {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
-}
-@media (max-width: 639px) {
-  .sx-lm {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.sx-island-header + .sx-lm {
-  margin-top: 14px;
-}

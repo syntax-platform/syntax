@@ -117,10 +117,6 @@
   transform: translateY(2px);
 }
 
-.sx-acc-pocket[data-past] {
-  opacity: 0.8;
-}
-
 .sx-acc-pocket-back {
   position: absolute;
   inset: 34px 0 0;
@@ -281,8 +277,7 @@
   min-width: 0;
 }
 
-.sx-acc-pocket-title,
-.sx-acc-pocket-sub {
+.sx-acc-pocket-title {
   overflow: hidden;
   line-height: var(--sx-leading-snug);
   text-overflow: ellipsis;
@@ -292,11 +287,6 @@
 .sx-acc-pocket-title {
   font-size: var(--sx-text-item);
   font-weight: 700;
-}
-
-.sx-acc-pocket-sub {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: var(--sx-text-meta);
 }
 
 .sx-acc-pocket-tally {

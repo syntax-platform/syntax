@@ -3,11 +3,11 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { memoryLocation } from 'wouter/memory-location'
 import { installSiteExtension, markCourseLessonFinished } from '../courses'
 import { SiteApp } from './site-app-warm'
+import { saveCourses, SiteWithCourses } from './testCourses'
 import { PROFILE_TABS, parseSiteRoute, profilePath, profileTabOf } from '../frame/routeState'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { registerCategory, resetModCategories } from '../ui/planet'
 import { getActivePlanetClockCount } from '../ui/planet/scheduler'
-import { turnSchoolOn } from './schoolOn'
 
 function mockMatchMedia(overrides?: { phone?: boolean; desktop?: boolean; reducedMotion?: boolean }) {
   const isPhone = Boolean(overrides?.phone)
@@ -38,7 +38,7 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   window.scrollTo = vi.fn()
-  // The full Profile is the signed-in (and demo) Profile; signed out has its
+  // The full Profile is the signed-in Profile; signed out has its
   // own page (account-states.test.tsx).
   syncClerkUser({ uid: 'u-profile', displayName: 'Ada Lovelace', firstName: 'Ada', provider: 'clerk' })
 })
@@ -52,8 +52,10 @@ afterEach(() => {
 
 describe('Profile: the head with its banner, the figures, 3D planets and tilted rings', () => {
   it('Overview: the head with the orbit, the figures, Your Progress and This Week, then the courses finished', () => {
+    // Two courses finished, and a quiet week: most days of it have no lessons.
+    saveCourses({ 'sample-counting-arrangements': { finished: 'all', openedHoursAgo: 3 }, 'sample-modular-clocks': { finished: 'all', openedHoursAgo: 5 } })
     const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     const page = screen.getByTestId('page-profile')
     const panel = screen.getByTestId('profile-tab-overview')
@@ -73,7 +75,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     expect(bar.contains(screen.getByTestId('profile-edit'))).toBe(true)
     expect(bar.contains(screen.getByTestId('profile-open-account'))).toBe(true)
     expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('420')
-    expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
+    expect(screen.getByTestId('profile-initial-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 
@@ -95,7 +97,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
 
   it('Statistics and Account have their own addresses, and the tab follows the address', () => {
     const loc = memoryLocation({ path: '/profile/statistics', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     // Opening the address opens the tab: the activity, its charts, each course.
     const stats = screen.getByTestId('profile-tab-statistics')
@@ -143,7 +145,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
 
   it('Edit Profile keeps a line about you and a banner colour on this device, and shows them', async () => {
     const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
     fireEvent.click(screen.getByTestId('profile-edit'))
     const sheet = await screen.findByTestId('edit-profile')
     fireEvent.change(within(sheet).getByTestId('edit-profile-bio'), { target: { value: 'Learning how circuits think.' } })
@@ -155,15 +157,13 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
   }, 15000)
 
   it('each tab has one address, and only those addresses are Profile', () => {
-    expect(PROFILE_TABS.map(profilePath)).toEqual(['/profile', '/profile/classes', '/profile/statistics', '/profile/account'])
+    expect(PROFILE_TABS.map(profilePath)).toEqual(['/profile', '/profile/statistics', '/profile/account'])
     expect(profileTabOf('/profile')).toBe('overview')
     expect(profileTabOf('/profile/')).toBe('overview')
     expect(profileTabOf('/profile/account?x=1')).toBe('account')
     expect(profileTabOf('/profile/overview')).toBeNull()
-    // School is put away (DECISIONS N87): its address opens Overview until School is back.
-    expect(profileTabOf('/profile/classes')).toBe('overview')
-    turnSchoolOn()
-    expect(profileTabOf('/profile/classes')).toBe('classes')
+    // School was taken out (DECISIONS N144): its old address is not a tab, and opens Overview (reload-and-renames).
+    expect(profileTabOf('/profile/classes')).toBeNull()
     expect(profileTabOf('/profile/settings')).toBeNull()
     expect(profileTabOf('/profiles')).toBeNull()
     expect(parseSiteRoute('/profile/statistics').pageKey).toBe('profile')
@@ -172,7 +172,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
   it('on a phone the orbit keeps the phone size, and the tabs are the same', () => {
     mockMatchMedia({ phone: true })
     const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('240')
     expect(within(screen.getByTestId('profile-tabs')).getAllByRole('button').map(el => el.textContent)).toEqual([
@@ -216,7 +216,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     markCourseLessonFinished('bio-physics', 'p-1', 1, '2026-12-06')
 
     const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
 
     const mathPlanet = screen.getByTestId('profile-planet-math')
     const physicsPlanet = screen.getByTestId('profile-planet-physics')
@@ -309,7 +309,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     }
 
     const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
 
     const orbit = screen.getByTestId('profile-orbit')
     expect(within(orbit).getAllByRole('button')).toHaveLength(subjects.length)
@@ -333,7 +333,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
 
   it('keeps the destructive confirmation inside the account flow and supports cancelling', () => {
     const loc = memoryLocation({ path: '/profile/account', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
 
     // Delete Everything is alone: one key, in the danger tone.
     const danger = screen.getByTestId('profile-danger-zone')
@@ -351,7 +351,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
   it('Saved Progress lists what each course has saved, and leads to Your Courses', () => {
     const locEmpty = memoryLocation({ path: '/profile/statistics', record: true })
     const { unmount } = render(
-      <SiteApp channelOverride="stable" routerHook={locEmpty.hook} samplesOverride={false} />,
+      <SiteApp channelOverride="stable" routerHook={locEmpty.hook} />,
     )
     expect(screen.getByTestId('profile-saved').textContent).toContain('Nothing saved yet.')
     unmount()
@@ -374,7 +374,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     markCourseLessonFinished('saved-geo', 'sg-1', 2)
 
     const loc = memoryLocation({ path: '/profile/statistics', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
     const row = screen.getByTestId('profile-saved-course-saved-geo')
     expect(row.textContent).toContain('Paused Geometry1 of 2 lessons finished')
     expect(within(row).getByRole('button', { name: 'Delete saved progress for Paused Geometry' })).toBeTruthy()

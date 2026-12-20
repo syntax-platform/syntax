@@ -74,3 +74,40 @@
     padding-top: var(--sx-space-6);
   }
 }
+
+/* Scrolled down (useCompactBar.ts) the mark grows a little smaller. On a phone the bar is two rows, and it gives up the
+   room between them: the bar and its tabs rise together while the mark and Open Syntax stay where they are, so nothing
+   meets the screen's edge or the bar's fade. Only transform moves. */
+.sx-website-bar,
+.sx-website-bar > * {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-website-bar > .sx-mark {
+  transform-origin: left center;
+}
+
+html[data-bar-compact] .sx-website-bar > .sx-mark {
+  transform: scale(0.9);
+}
+
+@media (max-width: 639px) {
+  html[data-bar-compact] .sx-website-bar {
+    transform: translateY(-6px);
+  }
+
+  html[data-bar-compact] .sx-website-bar > .sx-website-app {
+    transform: translateY(6px);
+  }
+
+  html[data-bar-compact] .sx-website-bar > .sx-mark {
+    transform: translateY(6px) scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-website-bar,
+  .sx-website-bar > * {
+    transition: none;
+  }
+}

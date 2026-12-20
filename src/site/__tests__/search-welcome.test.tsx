@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetSiteExtensionsForTest } from '../courses'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import {
   add,
   defineMod,
@@ -162,7 +162,7 @@ describe('Search model grouping, accents, case, and See all capping', () => {
 describe('Search panel interaction, keyboard movement, Escape, and states', () => {
   it('opens under the field without changing the page behind, supports arrows, Enter, and two-step Escape', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     expect(screen.getByTestId('page-home')).toBeTruthy()
     const deskBar = screen.getByTestId('desktop-bar')
@@ -218,7 +218,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     })
 
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -231,7 +231,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
 
   it('expands a group with See all and returns via the back arrow', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -253,7 +253,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
 
   it('executes a setting action from Search and shows a notice with Undo', async () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -274,7 +274,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
 
   it('renders exact nothing-found words and opens Add from the row', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -295,11 +295,10 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
   it('shows exact offline line and omits More to Add when offline', () => {
     const { hook } = memoryLocation({ path: '/' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={hook}
         isOfflineOverride={true}
-        samplesOverride={true}
       />,
     )
 
@@ -318,11 +317,10 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
   it('shows loading shapes while catalogue loads and logs silently on catalogue failure', () => {
     const { hook: hookLoading } = memoryLocation({ path: '/' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={hookLoading}
         catalogStatusOverride="loading"
-        samplesOverride={true}
       />,
     )
 
@@ -339,11 +337,10 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { hook: hookFailed } = memoryLocation({ path: '/' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={hookFailed}
         catalogStatusOverride="failed"
-        samplesOverride={true}
       />,
     )
 
@@ -392,7 +389,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     )
 
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement

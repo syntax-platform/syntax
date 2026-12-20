@@ -4,7 +4,6 @@ import { useColorMode } from '../core/theme/colorMode'
 import { useSiteCourses, type SiteCourse } from '../courses'
 import { Sheet } from '../ui/sheet'
 import { StateBlock } from '../ui/state'
-import { useStudentState } from '../student/studentStore'
 import { markAccoladesSeen } from './AccoladesButton'
 import { AccoladeCarousel } from './AccoladeCarousel'
 import { AccoladePocketGrid } from './AccoladePocketGrid'
@@ -17,11 +16,10 @@ export interface AccoladesSheetProps {
   onNavigate?: (path: string) => void
   /** Open straight at this course's card. */
   initialCourseId?: string | null
-  samplesOverride?: boolean
 }
 
 /**
- * Accolades: a card for every course you finish, kept in a pocket for each class or subject. A full
+ * Accolades: a card for every course you finish, kept in a pocket for each subject. A full
  * sheet on a phone, a dialog on a desk. Nothing is read or drawn until it opens.
  */
 export function AccoladesSheet({ open, onClose, ...rest }: AccoladesSheetProps) {
@@ -38,13 +36,11 @@ function Accolades({
   onNavigate,
   onTitle,
   initialCourseId = null,
-  samplesOverride,
 }: Omit<AccoladesSheetProps, 'open'> & { onTitle: (title: string) => void }) {
   const dark = useColorMode().resolved === 'dark'
   const [, setLocation] = useLocation()
-  const { allKnown } = useSiteCourses({ samples: samplesOverride })
-  const student = useStudentState()
-  const { pockets, earned, total } = useMemo(() => readAccoladePockets(allKnown, student), [allKnown, student])
+  const { allKnown } = useSiteCourses()
+  const { pockets, earned, total } = useMemo(() => readAccoladePockets(allKnown), [allKnown])
 
   const [openId, setOpenId] = useState<string | null>(
     () => (initialCourseId && pockets.find(pocket => pocket.courses.some(course => course.id === initialCourseId))?.id) || null,
