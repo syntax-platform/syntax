@@ -478,11 +478,6 @@ export function CreateSpaceBody({
                 isOffline={isOffline}
                 isSignedOut={isSignedOut}
                 onConnect={() => pickTab('connect')}
-                onOpenCourse={openCourseById}
-                onNavigate={path => {
-                  onClose?.()
-                  navigate(path)
-                }}
                 onRetry={() => void refreshConnections()}
                 onSignIn={() => {
                   onClose?.()

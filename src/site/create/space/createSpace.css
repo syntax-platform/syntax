@@ -717,10 +717,6 @@
   color: var(--sx-ink);
 }
 
-.sx-space-history-section {
-  margin-top: 20px;
-}
-
 /* Small quiet Show Address row */
 .sx-space-address-row {
   margin-top: 12px;

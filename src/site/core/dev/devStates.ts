@@ -99,7 +99,7 @@ const TO_ONLY_YOU = ['@create', '[data-testid="space-course-grid"] > li:nth-chil
 export const CREATE_POPUP_STATES = [
   'make', 'choose-ai', 'claude', 'chatgpt', 'gemini', 'copy-menu',
   'space', 'course', 'course-menu', 'publish', 'published', 'unpublish', 'rename', 'remove', 'removed', 'edit-words',
-  'your-ai', 'disconnect', 'undo-run', 'address', 'connect-tab',
+  'your-ai', 'disconnect', 'address', 'connect-tab',
 ] as const
 export type CreatePopupState = (typeof CREATE_POPUP_STATES)[number]
 
@@ -160,7 +160,6 @@ export const DEV_STATES: readonly DevState[] = [
   popup('edit-words', 'Course: Edit Words', connectedHome, [...TO_ONLY_YOU, 'space-course-edit']),
   popup('your-ai', 'Your AI', connectedHome, TO_AI_TAB),
   popup('disconnect', 'Your AI: Disconnect', connectedHome, [...TO_AI_TAB, '[data-testid^="space-disconnect-"]']),
-  popup('undo-run', 'Your AI: Undo a Run', connectedHome, [...TO_AI_TAB, '[data-testid^="space-undo-job-"]']),
   popup('address', 'Your AI: Show Address', connectedHome, [...TO_AI_TAB, 'space-show-address']),
   popup('connect-tab', 'Connect Tab, Claude Chosen', connectedHome, ['@create', '[data-testid="create-space-tabs"] [data-choice="connect"]', 'create-ai-claude']),
   { group: 'Create', id: 'create-connecting', label: 'Connecting AI', shows: 'create:connecting', open: () => createSpacePreset('connecting') },

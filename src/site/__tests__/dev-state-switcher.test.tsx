@@ -279,7 +279,6 @@ function popupReached(): Record<`create-popup:${CreatePopupState}`, () => Promis
     'edit-words': 'create-edit',
     'your-ai': 'space-your-ai',
     disconnect: 'space-disconnect-confirm-confirm',
-    'undo-run': 'space-undo-job-confirm-confirm',
     address: 'space-address-revealed',
     'connect-tab': 'create-route-claude',
   }
