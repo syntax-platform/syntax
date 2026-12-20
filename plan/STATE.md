@@ -4,7 +4,7 @@ Last updated 2026-12-19. Where things stand now. The history is in `git log -p p
 
 ## Now: a complete refresh of the core app (2026-12-19)
 
-The work is on `feat/core-app`, served on the owner's home network as a real build (the dev server runs beside it). Merged so far: the Board as Home (N88, N95), Community as its own website (N99), lessons as raised buttons (N100), Profile's head (N96), swipe-down pop-ups (N93), loading and smoothness (N109), the data layer's second pass (N116), Sema to the touch (N119), Agentation removed (N120), the phone's tabs (N121), still pages (N117), and the website, docs and one address setting (N115: `website/`, `docs/`, `ADDRESS` in `address.ts`; building the website needs Node 22.23.4 or later).
+The work is on `feat/core-app`, served on the owner's home network as a real build (the dev server runs beside it). Merged so far: the Board as Home (N88, N95), Community as its own website (N99), lessons as raised buttons (N100), Profile's head (N96), swipe-down pop-ups (N93), loading and smoothness (N109), the data layer's second pass (N116), Sema to the touch (N119), Agentation removed (N120), the phone's tabs (N121), still pages (N117), and the website, docs and one address setting (N115: `website/`, `docs/`, `ADDRESS` in `address.ts`; the docs are not published for now).
 
 The owner then asked for a complete refresh, run by several agents at once:
 

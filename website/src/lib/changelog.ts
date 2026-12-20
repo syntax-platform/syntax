@@ -27,8 +27,3 @@ export function changeDays(): ChangeDay[] {
   }
   return [...days.values()].sort((a, b) => b.date.localeCompare(a.date))
 }
-
-/** The newest days, for the home page. */
-export function latestChanges(count: number): ChangeDay[] {
-  return changeDays().slice(0, count)
-}
