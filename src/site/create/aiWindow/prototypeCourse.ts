@@ -119,6 +119,15 @@ export const PROTOTYPE_PAGES: readonly AiWindowPage[] = [
   },
 ]
 
+/** Structured author edits on a single page (persisted locally and synced via updateModelContext). */
+export interface PageDraftPatch {
+  lessonName?: string
+  headline?: string
+  body?: string
+  /** Choice labels (choose-one), item labels (put-in-order), or slider labels (plot), by index. */
+  labels?: readonly string[]
+}
+
 /** Returns the primary editable text of a page (title for text pages, prompt for questions). */
 export function getEditableHeadline(page: PageDoc): string {
   const input = page.input as Record<string, unknown>
@@ -127,15 +136,58 @@ export function getEditableHeadline(page: PageDoc): string {
   return ''
 }
 
-/** Returns a copy of the page with the author's wording applied. */
+/** Extracts editable fields from any PageDoc so the author can edit every visible word directly. */
+export function readEditableFields(item: AiWindowPage, patch?: PageDraftPatch): Required<PageDraftPatch> {
+  const input = item.page.input as Record<string, unknown>
+  const baseLabels: string[] = Array.isArray(input.choices)
+    ? (input.choices as Array<{ label: string }>).map(c => c.label)
+    : Array.isArray(input.items)
+      ? (input.items as Array<{ label: string }>).map(it => it.label)
+      : Array.isArray(input.sliders)
+        ? (input.sliders as Array<{ label: string }>).map(s => s.label)
+        : []
+
+  return {
+    lessonName: patch?.lessonName ?? item.lessonName,
+    headline: patch?.headline ?? getEditableHeadline(item.page),
+    body: patch?.body ?? (typeof input.body === 'string' ? input.body : ''),
+    labels: patch?.labels ? [...patch.labels] : baseLabels,
+  }
+}
+
+/** Applies a structured PageDraftPatch cleanly onto a PageDoc without mutating the original. */
+export function applyPagePatch(page: PageDoc, patch?: PageDraftPatch): PageDoc {
+  if (!patch) return page
+  const input = { ...(page.input as Record<string, unknown>) }
+  if (patch.headline !== undefined) {
+    if (typeof input.prompt === 'string') input.prompt = patch.headline
+    else if (typeof input.title === 'string') input.title = patch.headline
+  }
+  if (patch.body !== undefined && typeof input.body === 'string') {
+    input.body = patch.body
+  }
+  if (patch.labels && patch.labels.length > 0) {
+    if (Array.isArray(input.choices)) {
+      input.choices = (input.choices as Array<{ id: string; label: string }>).map((c, i) => ({
+        ...c,
+        label: patch.labels![i] ?? c.label,
+      }))
+    } else if (Array.isArray(input.items)) {
+      input.items = (input.items as Array<{ id: string; label: string }>).map((it, i) => ({
+        ...it,
+        label: patch.labels![i] ?? it.label,
+      }))
+    } else if (Array.isArray(input.sliders)) {
+      input.sliders = (input.sliders as Array<{ name: string; label: string }>).map((s, i) => ({
+        ...s,
+        label: patch.labels![i] ?? s.label,
+      }))
+    }
+  }
+  return { ...page, input } as PageDoc
+}
+
+/** Backwards-compatible helper for simple headline-only edits. */
 export function applyHeadlineEdit(page: PageDoc, edited: string | undefined): PageDoc {
-  if (edited === undefined) return page
-  const input = page.input as Record<string, unknown>
-  if (typeof input.prompt === 'string') {
-    return { ...page, input: { ...input, prompt: edited } } as PageDoc
-  }
-  if (typeof input.title === 'string') {
-    return { ...page, input: { ...input, title: edited } } as PageDoc
-  }
-  return page
+  return edited === undefined ? page : applyPagePatch(page, { headline: edited })
 }
