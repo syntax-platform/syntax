@@ -87,6 +87,7 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
       data-muted={muted || undefined}
       data-added={added || undefined}
       data-just-added={justAdded || undefined}
+      data-held={held || undefined}
       style={courseColorVars(lesson.hue)}
       onClick={onClick}
       onPointerEnter={event => setHeld(event.pointerType === 'mouse')}

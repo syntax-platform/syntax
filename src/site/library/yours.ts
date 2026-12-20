@@ -23,6 +23,12 @@ export interface YourLesson {
   madeWithAi: boolean
 }
 
+/**
+ * Up to this many courses, one look takes them all in: they share one row of covers on a desk, and there is nothing
+ * to search, filter or sort. From one more, the Library offers its tools.
+ */
+export const FEW_COURSES = 6
+
 /** From this many, a lesson added this week would be lost among the rest without a shelf of its own. */
 const WORTH_A_SHELF = 10
 const SHELF_LENGTH = 4
