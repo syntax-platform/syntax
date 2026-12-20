@@ -833,6 +833,15 @@ function SiteAppInner({
     )
   }
 
+  if (isDevBuild && route.pageKey === 'dev-ai-window') {
+    return (
+      <AiWindowDevPage
+        initialTheme={colorMode === 'dark' ? 'dark' : 'light'}
+        onChangeTheme={theme => setColorMode(theme)}
+      />
+    )
+  }
+
   return (
     <SiteFrame
       route={route}

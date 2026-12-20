@@ -109,71 +109,71 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
             onResume={() => handleScenario('live')}
           />
         </div>
+
+        {/* Quiet pretend-run controls cleanly below the chat, clearly separate from the card */}
+        <aside className="sx-aiw-dock" aria-label="Prototype Controls">
+          <button type="button" className="sx-aiw-dock-btn is-on" onClick={handleStartOver} data-testid="proto-start-over">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <RotateCcw size={11} aria-hidden="true" />
+              Play Again
+            </span>
+          </button>
+
+          <span className="sx-aiw-dock-sep" aria-hidden="true" />
+
+          {SCENARIOS.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              className={`sx-aiw-dock-btn${scenario === item.id ? ' is-on' : ''}`}
+              onClick={() => handleScenario(item.id)}
+              data-testid={`proto-state-${item.id}`}
+            >
+              {item.label}
+            </button>
+          ))}
+
+          <span className="sx-aiw-dock-sep" aria-hidden="true" />
+
+          {SPEEDS.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              className={`sx-aiw-dock-btn${speed === item.id ? ' is-on' : ''}`}
+              onClick={() => handleSpeed(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+
+          <span className="sx-aiw-dock-sep" aria-hidden="true" />
+
+          {AIS.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              className={`sx-aiw-dock-btn${ai === item.id ? ' is-on' : ''}`}
+              onClick={() => handleAi(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+
+          <span className="sx-aiw-dock-sep" aria-hidden="true" />
+
+          {(['light', 'dark'] as const).map(mode => (
+            <button
+              key={mode}
+              type="button"
+              className={`sx-aiw-dock-btn${theme === mode ? ' is-on' : ''}`}
+              onClick={() => setTheme(mode)}
+              data-testid={`proto-theme-${mode}`}
+            >
+              {mode === 'light' ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </aside>
       </div>
-
-      {/* Compact floating control dock outside the pretend chat (excalidraw-mcp dev.tsx style) */}
-      <aside className="sx-aiw-dock" aria-label="Prototype Controls">
-        <button type="button" className="sx-aiw-dock-btn is-on" onClick={handleStartOver} data-testid="proto-start-over">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <RotateCcw size={12} aria-hidden="true" />
-            Replay
-          </span>
-        </button>
-
-        <span className="sx-aiw-dock-sep" aria-hidden="true" />
-
-        {SCENARIOS.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            className={`sx-aiw-dock-btn${scenario === item.id ? ' is-on' : ''}`}
-            onClick={() => handleScenario(item.id)}
-            data-testid={`proto-state-${item.id}`}
-          >
-            {item.label}
-          </button>
-        ))}
-
-        <span className="sx-aiw-dock-sep" aria-hidden="true" />
-
-        {SPEEDS.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            className={`sx-aiw-dock-btn${speed === item.id ? ' is-on' : ''}`}
-            onClick={() => handleSpeed(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-
-        <span className="sx-aiw-dock-sep" aria-hidden="true" />
-
-        {AIS.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            className={`sx-aiw-dock-btn${ai === item.id ? ' is-on' : ''}`}
-            onClick={() => handleAi(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-
-        <span className="sx-aiw-dock-sep" aria-hidden="true" />
-
-        {(['light', 'dark'] as const).map(mode => (
-          <button
-            key={mode}
-            type="button"
-            className={`sx-aiw-dock-btn${theme === mode ? ' is-on' : ''}`}
-            onClick={() => setTheme(mode)}
-            data-testid={`proto-theme-${mode}`}
-          >
-            {mode === 'light' ? 'Light' : 'Dark'}
-          </button>
-        ))}
-      </aside>
     </div>
   )
 }
