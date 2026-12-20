@@ -10,6 +10,7 @@ import { PROTOTYPE_COURSE_ID } from './prototypeCourse'
 const SCENARIOS: readonly { id: DemoScenario; label: string }[] = [
   { id: 'live', label: 'Live' },
   { id: 'ready', label: 'Ready' },
+  { id: 'publish-prompt', label: 'Ask AI to Publish' },
   { id: 'stopped', label: 'Stopped' },
   { id: 'problem', label: 'Failed Check' },
   { id: 'disconnected', label: 'Disconnected' },
@@ -44,11 +45,23 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
       (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
   )
 
+  const [followUps, setFollowUps] = useState<Array<{ id: number; user: string; ai: string }>>([])
+
   const mock = useMemo(
     () =>
       createMockCourseApp({
         onOpenLink: url => {
           if (url.startsWith('#/')) window.location.hash = url
+        },
+        onSendMessage: text => {
+          setFollowUps(prev => [
+            ...prev.slice(-2),
+            {
+              id: Date.now(),
+              user: text,
+              ai: 'Got it. Updating that page right now.',
+            },
+          ])
         },
       }),
     [],
@@ -117,6 +130,18 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
             onResume={() => handleScenario('live')}
             onDisconnect={() => handleScenario('disconnected')}
           />
+
+          {followUps.map(turn => (
+            <div key={turn.id} className="sx-aiw-followup">
+              <div className="sx-aiw-bubble is-you">{turn.user}</div>
+              <div className="sx-aiw-bubble is-ai">
+                <span className="sx-aiw-chat-avatar" aria-hidden="true">
+                  <img src={activeAi.mark} alt="" />
+                </span>
+                <span>{turn.ai}</span>
+              </div>
+            </div>
+          ))}
         </div>
 
         <aside className="sx-aiw-dock" aria-label="Prototype Controls">
