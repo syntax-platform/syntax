@@ -27,7 +27,7 @@ The trial wrote the tab as `#/profile?tab=classes`. The site's router moves `?ta
 
 ### Overview
 
-- **Left, on a desk:** the orbit, the name, and one small line saying where things are kept (Demo Account, On This Device, Saved to Your Account). The three numbers under the name go: they are in the column beside it.
+- **Left, on a desk:** the orbit, the name, and one small line saying where things are kept (On This Device, Saved to Your Account). The three numbers under the name go: they are in the column beside it.
 - **Right, on a desk:** Your Progress (the ring, with no number grid under it) and **This Week**: seven squares for the last seven days, today last, each saying what that day added ("+3"), and a line saying the week's total ("+7 lessons in the last 7 days"). The squares are made like the site's keys, a face on a darker side; a day with no lessons is the same square, quiet, and says "0" (owner, 2026-12-13). No flame and no streak tile, as the owner asked.
 - **Below, full width:** Courses You Finished, as course cards in a row. With none: one quiet line.
 - **On a phone** it is one column in the same order.
@@ -48,7 +48,7 @@ One row of four large numbers: Lessons Finished, Courses Finished, Days You Lear
 
 ### Account
 
-- **Your Account** and **This Device** side by side on a desk. Your Account: where things are kept, the email or the demo line, then Manage Account, Save Now and Sign Out (or Leave the Demo). This Device: how much this browser holds, then Download a Backup and Restore a Backup.
+- **Your Account** and **This Device** side by side on a desk. Your Account: where things are kept, the email, then Manage Account, Save Now and Sign Out. This Device: how much this browser holds, then Download a Backup and Restore a Backup.
 - **Saved Progress:** one row per course with progress, each with its own **Delete**. Removing a course from the Library keeps its progress; this is where it is deleted. A row to **Courses and Tools**.
 - **Delete Everything:** alone at the very end, with its red key. Nothing else is in that box.
 - Every button on the tab is a small raised key; Delete Account Data is the danger tone. Restore a Backup is the same key on the signed-out page too, with Download a Backup and Settings beside it.

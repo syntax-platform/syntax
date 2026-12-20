@@ -11,7 +11,6 @@ import {
   deleteCourseProgress,
   finishedLessonCount,
   finishedLessonRecords,
-  getDefaultSampleActivityRecords,
   readAllCourseProgress,
   readLeftLibrary,
   readLocalLessonActivityRecords,
@@ -25,8 +24,7 @@ import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo, logWarn } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
-import { Sema } from '../sema/Sema'
-import { useGlance, usePointerIdle } from '../sema/useGlance'
+import { InitialPicture } from './InitialPicture'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import {
   ActivityDailyPart,
@@ -49,13 +47,12 @@ import { EditProfile } from './EditProfile'
 import { useProfileCard } from './profileCard'
 import { shownPicture } from './profilePicture'
 import { ProfileHead } from './ProfileHead'
-import { leaveDemo, useAccountState } from '../account/accountState'
+import { useAccount } from '../account'
 import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
-import { ProfileClasses } from './ProfileClasses'
 import { AccountWindow } from './AccountWindow'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { useAccoladeCount } from '../accolades/AccoladesButton'
-import { AccoladeGlyph } from '../student/Glyphs'
+import { AccoladeGlyph } from '../accolades/Glyphs'
 import { usePhone } from '../ui/useMedia'
 import './profile.css'
 
@@ -67,12 +64,11 @@ export interface ProfilePageProps {
   onNotice?: (message: string) => void
   /** Opens Sign in (the dialog on Dev, the account service elsewhere). */
   onRequestSignIn?: () => void
-  samplesOverride?: boolean
 }
 
 /**
  * Profile (EXPERIENCE.md section 7b): the signed-out Profile page no longer exists
- * because Syntax is only for people with an account or demo session.
+ * because Syntax is only for people with an account.
  */
 export function ProfilePage(props: ProfilePageProps) {
   return <ProfileAccountPage {...props} />
@@ -82,7 +78,6 @@ function ProfileAccountPage({
   prefs = DEFAULT_SITE_PREFS,
   onNavigate,
   onNotice,
-  samplesOverride,
 }: ProfilePageProps) {
   const isPhone = usePhone()
   const card = useProfileCard()
@@ -93,13 +88,8 @@ function ProfileAccountPage({
   useEffect(() => {
     if (editing) document.querySelector('.sx-profile-head')?.scrollIntoView?.({ block: 'end' })
   }, [editing, hasBio])
-  const [heroVisible, setHeroVisible] = useState(true)
-  const { courses, allKnown, samplesEnabled } = useSiteCourses({
-    samples: samplesOverride,
-  })
-  // The Clerk account, or the demo's made-up learner (account/accountState.ts).
-  const { account, mode: accountMode } = useAccountState()
-  const isDemo = accountMode === 'demo'
+  const { courses, allKnown } = useSiteCourses()
+  const account = useAccount()
   const picture = shownPicture(account, card.picture)
   const auth = useAuthActions()
   const cloudSync = useCloudSync()
@@ -107,7 +97,6 @@ function ProfileAccountPage({
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false)
   const [deletingAccountData, setDeletingAccountData] = useState(false)
   const [progressRev, setProgressRev] = useState(0)
-  const [semaHovered, setSemaHovered] = useState(false)
   const [accoladesOpen, setAccoladesOpen] = useState(false)
   const [profileLocation] = useLocation()
   const accountOpen = profileTabOf(profileLocation) === 'account'
@@ -126,13 +115,8 @@ function ProfileAccountPage({
   // and the charts always count the same lessons.
   const activityRecords = useMemo(() => {
     void progressRev
-    const local = readLocalLessonActivityRecords()
-    const log =
-      samplesEnabled && local.length === 0
-        ? getDefaultSampleActivityRecords({ samples: true, todayKey })
-        : local
-    return finishedLessonRecords({ courses, records: log, todayKey })
-  }, [courses, samplesEnabled, todayKey, progressRev])
+    return finishedLessonRecords({ courses, records: readLocalLessonActivityRecords(), todayKey })
+  }, [courses, todayKey, progressRev])
 
   const stats = useMemo(
     () =>
@@ -343,15 +327,13 @@ function ProfileAccountPage({
 
   // Where this account stands, under the name and in Account.
   const identityStatus = useMemo((): { label: string; tone: 'ok' | 'note' | 'plain' } => {
-    if (isDemo) return { label: 'Demo Account', tone: 'note' }
     if (!account) return { label: 'On This Device', tone: 'plain' }
     if (cloudSync.status === 'syncing') return { label: 'Saving', tone: 'ok' }
     if (cloudSync.status === 'error') return { label: 'Not Saved Yet', tone: 'note' }
     return { label: 'Saved to Your Account', tone: 'ok' }
-  }, [account, isDemo, cloudSync.status])
+  }, [account, cloudSync.status])
 
   const identityLine = useMemo(() => {
-    if (isDemo) return 'Nothing you do here is kept.'
     if (!account) return 'Saved on this device. Sign in to keep it on every device.'
     if (cloudSync.status === 'error') {
       return account.email
@@ -359,7 +341,7 @@ function ProfileAccountPage({
         : 'Your work is still on this device. Save to Your Account when you are online.'
     }
     return account.email ?? 'Your progress follows you to every device.'
-  }, [account, isDemo, cloudSync.status])
+  }, [account, cloudSync.status])
 
   const statusLine = (
     <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="profile-status">
@@ -369,8 +351,9 @@ function ProfileAccountPage({
   )
 
   const signOut = () => {
-    void auth.signOut()
-    onNotice?.('Signed out. Your progress stays on this device.')
+    void auth.signOut().then(done =>
+      onNotice?.(done ? 'Signed out. Your progress stays on this device.' : 'Could not sign you out. Check your connection, then try again.'),
+    )
   }
 
   const handleConfirmDeleteAccountData = async () => {
@@ -418,24 +401,11 @@ function ProfileAccountPage({
         .sort((a, b) => b.done / b.course.lessons.length - a.done / a.course.lessons.length),
     [courses],
   )
-  const pictureSize = isPhone ? 92 : 132
-
-  // Sema follows the cursor while it moves and looks around the room while it
-  // rests (owner, 2026-12-08: "more like looking around").
-  const pointerIdle = usePointerIdle()
-  const semaGlancing = pointerIdle && !semaHovered && heroVisible
-  const semaGlance = useGlance(!semaGlancing)
 
   const avatarNode = (
     <div
       className="sx-profile-avatar-shell"
       data-testid="profile-avatar-shell"
-      onPointerEnter={event => {
-        if (event.pointerType === 'mouse') setSemaHovered(true)
-      }}
-      onPointerLeave={event => {
-        if (event.pointerType === 'mouse') setSemaHovered(false)
-      }}
     >
       {picture.kind === 'photo' ? (
         <img
@@ -445,22 +415,7 @@ function ProfileAccountPage({
           data-testid="profile-avatar-image"
         />
       ) : (
-        <div
-          className="sx-profile-avatar-sema"
-          data-testid="profile-sema-avatar"
-          title="Drag or stretch Sema"
-        >
-          <Sema
-            variant="face"
-            state="idle"
-            expression={semaHovered ? 'happy' : undefined}
-            size={pictureSize - 8}
-            interactive={true}
-            followCursor={true}
-            lookAt={semaGlancing ? semaGlance : null}
-            ariaLabel="Your Sema companion"
-          />
-        </div>
+        <InitialPicture name={displayName} testId="profile-initial-avatar" />
       )}
     </div>
   )
@@ -479,7 +434,6 @@ function ProfileAccountPage({
       onPlanetHover={setHoveredPlanetCategory}
       onPlanetFocus={setFocusedPlanetCategory}
       onPlanetToggle={handlePlanetToggle}
-      onVisibleChange={setHeroVisible}
     >
       <div className="sx-profile-words">
         <div className="sx-profile-name-row" data-testid="profile-identity">
@@ -854,9 +808,7 @@ function ProfileAccountPage({
           }
         />
         <ProfilePanel tab={profileTab.tab} from={profileTab.from}>
-          {profileTab.tab === 'classes' ? (
-              <ProfileClasses onNavigate={onNavigate} showSema={prefs.showSema} />
-            ) : profileTab.tab === 'statistics' ? (
+          {profileTab.tab === 'statistics' ? (
               <div className="sx-pt-stack">
                 {activityIsland}
                 {chartPair}
@@ -884,29 +836,23 @@ function ProfileAccountPage({
           picture.kind === 'photo' ? (
             <img src={picture.url} alt="" className="sx-aw-img" />
           ) : (
-            <Sema variant="face" state="idle" size={88} ariaLabel="Your Sema" />
+            <span className="sx-aw-initial"><InitialPicture name={displayName} /></span>
           )
         }
-        details={isDemo ? 'Demo Account. Nothing you do here is kept.' : account?.email ?? account?.handle ?? 'Signed in'}
+        details={account?.email ?? account?.handle ?? 'Signed in'}
         status={
           <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="account-window-status">
             <span className="sx-profile-id-dot" aria-hidden="true" />
             <span>{identityStatus.label}</span>
           </p>
         }
-        isDemo={isDemo}
-        canManage={Boolean(account && auth.isClerkActive && !isDemo)}
+        canManage={Boolean(account && auth.isClerkActive)}
         syncing={cloudSync.status === 'syncing'}
         onManage={() => auth.openAccount()}
         onSync={() => void auth.syncNow()}
         onSignOut={() => {
           onNavigate('/profile')
           signOut()
-        }}
-        onLeaveDemo={() => {
-          onNavigate('/profile')
-          leaveDemo('menu')
-          onNotice?.('Left the demo. Your own progress is back.')
         }}
       >
         <div className="sx-aw-more">
@@ -918,9 +864,10 @@ function ProfileAccountPage({
       <EditProfile
         open={editing}
         onClose={() => setEditing(false)}
+        name={displayName}
         photoUrl={account?.avatarUrl ?? null}
         onNotice={onNotice}
-        onEditAccount={account && auth.isClerkActive && !isDemo ? () => {
+        onEditAccount={account && auth.isClerkActive ? () => {
           setEditing(false)
           auth.openAccount()
         } : undefined}

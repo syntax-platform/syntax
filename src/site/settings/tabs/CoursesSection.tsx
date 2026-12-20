@@ -28,8 +28,8 @@ import { useDragOrder } from './useDragOrder'
 const coursePath = (id: string) => `/course/${encodeURIComponent(id)}`
 
 /** What is on this device: turn a course or tool off, put courses in order, remove one, add more. */
-export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen, samples }: SettingsPageProps) {
-  const { courses: libraryCourses, extensions } = useSiteCourses({ samples })
+export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: SettingsPageProps) {
+  const { courses: libraryCourses, extensions } = useSiteCourses()
   const account = useAccount()
   const [removing, setRemoving] = useState<InstalledItem | null>(null)
 

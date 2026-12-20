@@ -1,7 +1,5 @@
 import { useEffect, type CSSProperties, type KeyboardEvent } from 'react'
 import { animate, m, useMotionValue, useTransform } from 'framer-motion'
-import { TeacherAvatar } from '../student/TeacherAvatar'
-import type { DemoTeacher } from '../student/demoData'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { OfficialSeal } from './OfficialSeal'
 import { HUE_BASE_HEX, type SyntaxHue } from './palette'
@@ -20,9 +18,8 @@ export interface HoloCardProps {
   facts: readonly string[]
   /** "Earned Thursday 12 Dec", on the back. */
   earnedDate?: string | null
-  classLabel?: string | null
-  teacher?: { name: string; avatar?: DemoTeacher['avatar'] } | null
-  official?: { kind: 'syntax' | 'school'; schoolName?: string; schoolMark?: string } | null
+  /** Syntax made the lesson: its seal goes on the card. */
+  official?: boolean
   /** Every answer was right first time. */
   foil?: boolean
   /** The card being held: it leans, turns over and moves at full speed. The others beside it stay still. */
@@ -40,9 +37,7 @@ export function HoloCard({
   dark,
   facts,
   earnedDate,
-  classLabel,
-  teacher,
-  official,
+  official = false,
   foil = false,
   hero = false,
   flipped = false,
@@ -69,9 +64,7 @@ export function HoloCard({
   }, [flipped, reduced, turn])
 
   const look = foil ? 'Foil' : 'Earned'
-  const school = official?.kind === 'school' ? official.schoolName ?? 'Official School' : null
   const skills = SCENE_SKILLS[scene] ?? facts.slice(0, 2).map(fact => ({ name: fact, detail: '' }))
-  const from = [classLabel, teacher?.name].filter(Boolean).join(' · ')
   const shine = foil && <m.div className="hc-sheen-layer" aria-hidden="true" style={{ x: sheenX, y: sheenY }} />
   const lamplight = <m.div className="hc-lamp-layer" aria-hidden="true" style={{ x: sheenX, y: sheenY, opacity: lamp }} />
   const edge = foil && hero && (
@@ -107,16 +100,10 @@ export function HoloCard({
               {foil && <div className="hc-foil-etch" aria-hidden="true" />}
               <div className="hc-head">
                 <span className="hc-title">{title}</span>
-                {official ? (
+                {official && (
                   <span className="hc-head-seal">
-                    <OfficialSeal kind={official.kind} schoolName={official.schoolName} schoolMark={official.schoolMark} size={24} />
+                    <OfficialSeal size={24} />
                   </span>
-                ) : (
-                  teacher?.avatar && (
-                    <span className="hc-head-maker">
-                      <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={22} />
-                    </span>
-                  )
                 )}
               </div>
               <div className="hc-bezel">
@@ -125,8 +112,7 @@ export function HoloCard({
                 </div>
               </div>
               <div className="hc-meta-line">
-                <span className="hc-meta-class">{classLabel ?? subject}</span>
-                <span className="hc-meta-subject">{classLabel && classLabel !== subject ? subject : ''}</span>
+                <span className="hc-meta-class">{subject}</span>
               </div>
               <div className="hc-concepts">
                 {skills.map((skill, at) => (
@@ -144,7 +130,7 @@ export function HoloCard({
                   {foil && <span className="hc-diamond" aria-hidden="true" />}
                   {look}
                 </span>
-                {official && <span className="hc-foot-official">{school ?? 'Official Syntax'}</span>}
+                {official && <span className="hc-foot-official">Official Syntax</span>}
               </div>
               {shine}
               {lamplight}
@@ -162,7 +148,7 @@ export function HoloCard({
               <div className="hc-back-top">
                 <span className="hc-back-brand-row">
                   <Emblem />
-                  <span className="hc-back-brand">{school ?? 'Syntax'}</span>
+                  <span className="hc-back-brand">Syntax</span>
                 </span>
                 <span className="hc-back-look-pill">{look}</span>
               </div>
@@ -187,16 +173,10 @@ export function HoloCard({
               <div className="hc-back-record">
                 <div className="hc-back-record-meta">
                   {earnedDate && <span className="hc-back-date">{earnedDate}</span>}
-                  {from && (
-                    <span className="hc-back-attribution">
-                      {teacher?.avatar && <TeacherAvatar avatar={teacher.avatar} name={teacher.name} size={22} className="hc-back-avatar" />}
-                      <span className="hc-back-class-teacher">{from}</span>
-                    </span>
-                  )}
                 </div>
                 {official && (
                   <div className="hc-back-seal">
-                    <OfficialSeal kind={official.kind} schoolName={official.schoolName} schoolMark={official.schoolMark} size={60} />
+                    <OfficialSeal size={60} />
                   </div>
                 )}
               </div>

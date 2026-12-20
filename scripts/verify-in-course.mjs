@@ -43,7 +43,7 @@ async function startServer() {
   const vite = path.resolve('node_modules/vite/bin/vite.js')
   const child = spawn(process.execPath, [vite, '--port', '5391', '--strictPort', '--host', '127.0.0.1'], {
     stdio: 'ignore',
-    env: { ...process.env, VITE_SYNTAX_SAMPLES: '1' },
+    env: process.env,
   })
   const url = 'http://127.0.0.1:5391/'
   await waitFor(url)

@@ -60,13 +60,14 @@ export async function runAction(db: Db, caller: Caller | null, actor: Actor | nu
   const action = ACTIONS[name]
   const parsed = action.input.safeParse(input ?? {})
   if (!parsed.success) {
-    const issue = parsed.error.issues[0]!
-    const field = issue.path.join('.') || 'input'
-    log('warn', 'door.bad_input', { action: name, field })
-    return { ok: false, status: 400, error: `${field}: ${issue.message}` }
+    // Every problem at once, so a small AI fixes them in one try; three is enough to act on.
+    const problems = parsed.error.issues.slice(0, 3).map(issue => `${issue.path.join('.') || 'input'}: ${issue.message}`)
+    const more = parsed.error.issues.length - problems.length
+    log('warn', 'door.bad_input', { action: name, fields: parsed.error.issues.map(issue => issue.path.join('.') || 'input') })
+    return { ok: false, status: 400, error: problems.join('; ') + (more > 0 ? `; and ${more} more.` : '') }
   }
   const fields = parsed.data as Record<string, unknown>
-  if (action.gate !== 'anyone' && (!caller || !actor)) return { ok: false, status: 403, error: 'Sign in to do this.' }
+  if (action.gate !== 'anyone' && (!caller || !actor)) return { ok: false, status: 401, error: 'Sign in to do this.' }
   let role: Role | null = null
   if ((ROLES as readonly string[]).includes(action.gate)) {
     const allowed = await courses.requireRole(db, String(fields.courseId), caller!.userId, action.gate as Role)

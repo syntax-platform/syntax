@@ -8,12 +8,12 @@ import {
   readCourseProgress,
   readLeftLibrary,
   resetSiteExtensionsForTest,
-  setSamplesEnabledForTest,
   type SiteCourse,
 } from '../courses'
 import { readCourse } from '../course/courseReading'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
-import { buildAddCatalogEntries, formatAddCount, getSampleAvailableTools } from '../settings/addData'
+import { formatAddCount } from '../settings/addData'
+import { installOfficialCourseById } from '../courses/installCourse'
 
 function makeCourse(progress: Partial<SiteCourse['progress']> = {}): SiteCourse {
   return withDoc({
@@ -53,7 +53,6 @@ describe('F2: Course page and Add (J2 findings)', () => {
 
   afterEach(() => {
     cleanup()
-    setSamplesEnabledForTest(null)
     vi.restoreAllMocks()
   })
 
@@ -204,9 +203,9 @@ describe('F2: Course page and Add (J2 findings)', () => {
   })
 
   it('removes a course from the Library and keeps its progress', () => {
-    setSamplesEnabledForTest(true)
+    installOfficialCourseById('sample-boolean-circuits')
     markCourseLessonFinished('sample-boolean-circuits', 'flip-the-wire', 8)
-    const before = getSiteCourses({ samples: true })
+    const before = getSiteCourses()
     const course = before.courses.find(item => item.id === 'sample-boolean-circuits')
     expect(course).toBeTruthy()
     const onNotice = vi.fn()
@@ -229,7 +228,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(onNotice).toHaveBeenCalledWith('Circuits That Decide removed')
     expect(onNavigate).not.toHaveBeenCalled()
     expect(readLeftLibrary().has('sample-boolean-circuits')).toBe(true)
-    const after = getSiteCourses({ samples: true })
+    const after = getSiteCourses()
     expect(after.courses.some(item => item.id === 'sample-boolean-circuits')).toBe(false)
     const again = after.available.find(item => item.id === 'sample-boolean-circuits')
     expect(again?.progress.completedLessonIds).toContain('flip-the-wire')
@@ -243,7 +242,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
         courseId={course.id}
         lessonId={null}
         course={course}
-        isAvailableToAdd={true}
+        inLibrary={false}
         onNavigate={vi.fn()}
       />,
     )
@@ -259,15 +258,5 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(formatAddCount(2, 5, true, true, true)).toBe('2 of 5 courses and tools')
     expect(formatAddCount(1, 1, false, true, false)).toBe('1 course')
     expect(formatAddCount(2, 2, false, false, true)).toBe('2 tools')
-  })
-
-  it('gives every tool on Add a real cover, never a wrench tile', () => {
-    const entries = buildAddCatalogEntries([], new Set(), getSampleAvailableTools())
-    expect(entries).toHaveLength(2)
-    for (const entry of entries) {
-      expect(entry.coverCourse).toBeTruthy()
-      expect(entry.coverCourse?.art).not.toBe('letter')
-      expect(entry.appearsIn).toBeTruthy()
-    }
   })
 })

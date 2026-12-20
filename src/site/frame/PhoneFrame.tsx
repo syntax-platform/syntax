@@ -1,11 +1,10 @@
 import { memo, type CSSProperties, type RefObject } from 'react'
 import { ArrowLeft, User } from 'lucide-react'
-import { useReducedMotion } from 'framer-motion'
 import type { SyntaxChannel } from '../core/channel'
 import { HomeTabIcon, LibraryTabIcon } from '../components/FrameIcons'
 import type { SiteAccount } from '../account'
 import type { LessonTab } from './lessonTab'
-import { ProfileButtonSema } from './DesktopBar'
+import { InitialPicture } from '../profile/InitialPicture'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
@@ -19,7 +18,6 @@ import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
 import { useTabIntent } from './tabIntent'
 import { usePressedTab } from './usePressedTab'
-import { SchoolCrest } from '../student/TeacherAvatar'
 import { tabOfPath, useMainTabs, type MainTabKey } from './mainTabs'
 import { Tab, Tabs } from '../ui/tabs'
 
@@ -41,7 +39,6 @@ export interface PhoneTopBarProps {
   menu?: SiteMenuModel
   /** Profile sits at the right of the phone top bar (AGREED.md R2). */
   account?: SiteAccount | null
-  isDemo?: boolean
 }
 
 export interface PhoneBottomBarProps {
@@ -71,9 +68,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   searchContext,
   menu,
   account = null,
-  isDemo = false,
 }: PhoneTopBarProps) {
-  const reducedMotion = useReducedMotion() ?? false
   // A course page shows its name big in its own panel: the bar's copy waits until that scrolls away.
   const nameOnScreen = useNameOnScreen(route.area === 'course' ? 'course-title' : null, route.cleanPath)
   const isPrimaryTop =
@@ -81,7 +76,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     (route.cleanPath === '/' ||
       route.cleanPath === '/welcome' ||
       route.cleanPath === '/library' ||
-      Boolean(route.schoolId) ||
       profileTabOf(route.cleanPath) !== null)
 
   const isSettingsArea = route.area === 'settings'
@@ -115,21 +109,15 @@ export const PhoneTopBar = memo(function PhoneTopBar({
       placement="phone"
       face={{
         content: (
-          <ProfileFace
-            account={account}
-            isDemo={isDemo}
-            reducedMotion={reducedMotion}
-          />
+          <ProfileFace account={account} />
         ),
-        label: isDemo ? 'Menu and profile, demo account' : account ? 'Menu and profile' : 'Menu, sign in',
+        label: account ? 'Menu and profile' : 'Menu, sign in',
         active: profileTabOf(route.cleanPath) !== null,
       }}
     />
   ) : (
     <PhoneProfileButton
       account={account}
-      isDemo={isDemo}
-      reducedMotion={reducedMotion}
       active={profileTabOf(route.cleanPath) !== null}
       onNavigate={onNavigate}
     />
@@ -244,14 +232,10 @@ export const PhoneTopBar = memo(function PhoneTopBar({
 
 function PhoneProfileButton({
   account,
-  isDemo,
-  reducedMotion,
   active,
   onNavigate,
 }: {
   account: SiteAccount | null
-  isDemo: boolean
-  reducedMotion: boolean
   active: boolean
   onNavigate: (path: string) => void
 }) {
@@ -259,7 +243,7 @@ function PhoneProfileButton({
     <a
       href="#/profile"
       className="sx-profile-btn sx-phone-profile-btn"
-      aria-label={isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'}
+      aria-label={account ? 'Profile' : 'Profile, sign in'}
       aria-current={active ? 'page' : undefined}
       data-active={active || undefined}
       data-testid="phone-profile-button"
@@ -269,30 +253,17 @@ function PhoneProfileButton({
         onNavigate('/profile')
       }}
     >
-      <ProfileFace
-        account={account}
-        isDemo={isDemo}
-        reducedMotion={reducedMotion}
-      />
+      <ProfileFace account={account} />
     </a>
   )
 }
 
-/** What the phone's profile button shows: the picture you chose (your Sema or your photo), or a sign-in mark. */
-function ProfileFace({
-  account,
-  isDemo,
-  reducedMotion,
-}: {
-  account: SiteAccount | null
-  isDemo: boolean
-  reducedMotion: boolean
-}) {
-  const signedOut = !account && !isDemo
+/** What the phone's profile button shows: your photo or your initial, or a sign-in mark. */
+function ProfileFace({ account }: { account: SiteAccount | null }) {
   const picture = useShownPicture(account)
   return (
     <>
-    {signedOut ? (
+    {!account ? (
       <>
         <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
         <span className="sx-profile-sign-in-dot" aria-hidden="true" />
@@ -300,7 +271,7 @@ function ProfileFace({
     ) : picture.kind === 'photo' ? (
       <img src={picture.url} alt="" className="sx-profile-avatar" />
     ) : (
-      <ProfileButtonSema reducedMotion={reducedMotion} />
+      <InitialPicture name={account.displayName} />
     )}
     </>
   )
@@ -323,7 +294,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
-  const tabs = useMainTabs(route)
+  const tabs = useMainTabs()
   const inSettingsArea = route.area === 'settings'
   // Settings is not a tab's page, so no tab is lit there, as on Profile, Create and What's New.
   const routeKey: MainTabKey | null = route.isNotHere || inSettingsArea
@@ -374,14 +345,8 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                 >
                   <span className="sx-phone-tab-content">
                     <span className="sx-phone-tab-icon" aria-hidden="true">
-                      {tab.school ? (
-                        <SchoolCrest school={tab.school} size={20} />
-                      ) : (
-                        <>
-                          <Icon />
-                          <Icon filled />
-                        </>
-                      )}
+                      <Icon />
+                      <Icon filled />
                     </span>
                     <span className="sx-phone-tab-label">{tab.label}</span>
                   </span>

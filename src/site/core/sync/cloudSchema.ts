@@ -31,7 +31,15 @@ export interface SyntaxCloudPayload {
   prefs?: CloudPrefsPayload
   progress?: Record<string, CloudCourseProgressEntry>
   activity?: CloudActivityEntry[]
+  /**
+   * The ids of Syntax's own courses in this account's Library. Courses made on the course server are
+   * listed there instead. Absent on accounts saved before the Library was kept on the account.
+   */
+  library?: string[]
 }
+
+/** More than Syntax will ship for a long time, and still well inside the account's room. */
+export const LIBRARY_LIMIT = 100
 
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -127,6 +135,12 @@ function parseActivity(raw: unknown): CloudActivityEntry[] | undefined {
   return out.length > 0 ? out : undefined
 }
 
+function parseLibrary(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const ids = raw.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64)
+  return [...new Set(ids)].slice(0, LIBRARY_LIMIT)
+}
+
 export function parseSyntaxCloudPayload(raw: unknown): SyntaxCloudPayload | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const rec = raw as Record<string, unknown>
@@ -138,6 +152,7 @@ export function parseSyntaxCloudPayload(raw: unknown): SyntaxCloudPayload | null
   const prefs = parsePrefs(rec.prefs)
   const progress = parseProgress(rec.progress)
   const activity = parseActivity(rec.activity)
+  const library = parseLibrary(rec.library)
 
   return {
     v: 1,
@@ -147,6 +162,7 @@ export function parseSyntaxCloudPayload(raw: unknown): SyntaxCloudPayload | null
     ...(prefs ? { prefs } : {}),
     ...(progress ? { progress } : {}),
     ...(activity ? { activity } : {}),
+    ...(library ? { library } : {}),
   }
 }
 

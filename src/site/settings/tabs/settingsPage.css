@@ -10,14 +10,6 @@
   padding-bottom: 16px;
 }
 
-.sx-set-title {
-  margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 650;
-  line-height: var(--sx-leading-tight);
-  letter-spacing: -0.02em;
-}
-
 .sx-set-edge {
   display: block;
   height: 0;
@@ -28,12 +20,27 @@
   position: sticky;
   top: var(--set-top);
   z-index: 4;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
   margin-block: -8px;
   padding-block: 8px;
   background: var(--sx-bg);
+  /* Its ground reaches the screen's sides and a little above it, under the soft foot of the site bar, so no card shows
+     beside it or over it. Painted outside its box, so nothing is laid out wider. */
+  border-image: linear-gradient(var(--sx-bg), var(--sx-bg)) fill 0 / 0 / 8px 100vmax 0;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scrolled down, the held switch rises into the site bar's spare room, clear of its fade, and its name grows smaller. */
+.sx-set-bar .sx-page-head-words {
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-bar-compact] .sx-set-bar[data-stuck] {
+  transform: translateY(-3px);
+}
+
+html[data-bar-compact] .sx-set-bar[data-stuck] .sx-page-head-words {
+  transform: scale(0.86);
 }
 
 /* Held under the site bar, the page slides away under a short fade instead of being cut in a hard line. */
@@ -42,7 +49,7 @@
   position: absolute;
   inset: 100% 0 auto;
   height: 16px;
-  background: linear-gradient(var(--sx-bg), transparent);
+  border-image: linear-gradient(var(--sx-bg), transparent) fill 0 / 0 / 0 100vmax;
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
@@ -78,6 +85,11 @@
     animation: none;
   }
 
+  .sx-set-bar,
+  .sx-set-bar .sx-page-head-words {
+    transition: none;
+  }
+
   .sx-set-bar::after {
     transition: none;
   }
@@ -98,12 +110,6 @@
   flex-direction: column;
   gap: inherit;
   min-width: 0;
-}
-
-.sx-set-none {
-  margin: 0;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
 }
 
 .sx-set-slot:empty {
@@ -222,7 +228,7 @@
   }
 
   /* The phone's top bar says Settings, at the size of a page's name. */
-  .sx-set-title {
+  .sx-set-bar .sx-page-name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -231,8 +237,21 @@
     white-space: nowrap;
   }
 
-  .sx-set-bar {
-    display: flex;
+  /* On a phone the plate holds only the tabs, so it is no plate. */
+  .sx-set-bar .sx-page-head {
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+    background: none;
+  }
+
+  .sx-set-bar .sx-page-icon {
+    display: none;
+  }
+
+  .sx-set-bar .sx-page-actions {
+    flex: 1;
+    min-width: 0;
   }
 
   /* The tabs share the width of the screen equally, as on Profile. */

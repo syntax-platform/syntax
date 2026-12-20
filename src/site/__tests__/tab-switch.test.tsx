@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { resetPartsRegistry } from '../slots/registry'
 
 function mockMatchMedia(overrides?: { phone?: boolean; reducedMotion?: boolean }) {
@@ -41,7 +41,7 @@ afterEach(() => {
 describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount', () => {
   it('moves the Dock pill to the pressed tab immediately', async () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const dock = screen.getByTestId('phone-bottom-bar')
     const pillTab = () => within(dock).getByTestId('phone-active-pill').closest('[data-tab]')!.getAttribute('data-tab')
@@ -63,7 +63,7 @@ describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount',
   it('keeps Home, Library and Profile mounted once visited, hiding inactive panes with hidden + inert', async () => {
     const { hook } = memoryLocation({ path: '/' })
     const { container } = render(
-      <SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />,
+      <SiteWithCourses channelOverride="dev" routerHook={hook} />,
     )
 
     const homeNodeBefore = screen.getByTestId('page-home')
@@ -102,7 +102,7 @@ describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount',
 
   it('remembers and restores scroll position per Dock tab, and resets on active tab re-tap', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
     const dock = screen.getByTestId('phone-bottom-bar')
     const scrollSpy = vi.mocked(window.scrollTo)
 
@@ -136,10 +136,9 @@ describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount',
     vi.useFakeTimers()
     const { hook } = memoryLocation({ path: '/' })
     const { container } = render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={true}
       />,
     )

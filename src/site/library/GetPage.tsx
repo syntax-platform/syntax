@@ -71,8 +71,8 @@ function takeOnce(kind: Kind, id: string, mine: ReadonlySet<string>, attempt: nu
  * added the moment the screen opens, and the screen shows it happen: the course drops into its place in the Library,
  * the place lights, and a tick lands on it. Then one key to start, and the way to the Library.
  */
-export function GetPage({ kind, id, samples, onNavigate }: { kind: Kind; id: string; samples?: boolean; onNavigate: (path: string) => void }) {
-  const { courses } = useSiteCourses({ samples })
+export function GetPage({ kind, id, onNavigate }: { kind: Kind; id: string; onNavigate: (path: string) => void }) {
+  const { courses } = useSiteCourses()
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [attempt, setAttempt] = useState(0)
   const taken = useRef(-1)

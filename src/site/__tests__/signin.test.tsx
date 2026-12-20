@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
-import { resetAccountStateForTest } from '../account/accountState'
+import { syncClerkUser, resetAccountStoreForTest } from '../account'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { WelcomeGate } from '../welcome/WelcomeGate'
 import { formOfStep, readFormAddress } from '../welcome/returnPath'
 import { SiteApp } from '../SiteApp'
-import { switchDevState } from './dev-states-util'
 
 function wrap(node: React.ReactNode) {
   return <LazyMotion features={domAnimation}>{node}</LazyMotion>
@@ -16,7 +15,7 @@ describe('Sign-in gate', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
-    resetAccountStateForTest()
+    resetAccountStoreForTest()
     resetWelcomeHoldForTest()
     window.location.hash = '#/'
   })
@@ -25,13 +24,13 @@ describe('Sign-in gate', () => {
     cleanup()
     localStorage.clear()
     sessionStorage.clear()
-    resetAccountStateForTest()
+    resetAccountStoreForTest()
     resetWelcomeHoldForTest()
   })
 
   it('is one calm column: the mark, one heading, no tagline, and readable without the motion library', () => {
     // No LazyMotion around it on purpose: when that file was slow or blocked, the old screen stayed empty.
-    render(<WelcomeGate signIn="not-configured" demoAvailable={true} channelLabel="Dev" isClerkActive={false} />)
+    render(<WelcomeGate signIn="not-configured" channelLabel="Dev" isClerkActive={false} />)
     const screenEl = screen.getByTestId('welcome')
     expect(screenEl.querySelectorAll('h1')).toHaveLength(1)
     expect(screen.getByText('Syntax')).toBeTruthy()
@@ -50,12 +49,11 @@ describe('Sign-in gate', () => {
     expect(formOfStep('/sso-callback')).toBeNull()
   })
 
-  it('shows exact unavailable copy with no Open the Demo, Sign Up, or Sign In buttons when Clerk is not configured', () => {
+  it('shows exact unavailable copy with no Sign Up or Sign In buttons when Clerk is not configured', () => {
     render(
       wrap(
         <WelcomeGate
           signIn="not-configured"
-          demoAvailable={false}
           channelLabel={null}
           isClerkActive={false}
         />,
@@ -66,18 +64,15 @@ describe('Sign-in gate', () => {
     expect(
       screen.getByText('This copy of Syntax cannot sign anyone in right now.'),
     ).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Open the Demo' })).toBeNull()
-    expect(screen.queryByTestId('welcome-demo')).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign Up/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull()
   })
 
-  it('gates SiteApp when signed out even without Clerk and enters demo via Dev States panel', async () => {
+  it('gates SiteApp when signed out even without Clerk, and opens it once signed in', () => {
     render(wrap(<SiteApp channelOverride="dev" preloadLibraryOnIdle={false} />))
 
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
-    expect(screen.queryByTestId('welcome-demo')).toBeNull()
-    await switchDevState('home-with-lessons')
+    act(() => syncClerkUser({ uid: 'u1', displayName: 'Ada', provider: 'clerk' }))
     expect(screen.queryByTestId('welcome-not-available')).toBeNull()
   })
 })
