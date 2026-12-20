@@ -1,3 +1,5 @@
+import { parseCourseRecords, type CourseRecord } from './courseRecord'
+
 export interface CloudCourseProgressEntry {
   completedLessonIds: string[]
   lastOpenedLessonId?: string | null
@@ -31,6 +33,8 @@ export interface SyntaxCloudPayload {
   prefs?: CloudPrefsPayload
   progress?: Record<string, CloudCourseProgressEntry>
   activity?: CloudActivityEntry[]
+  /** Course identity on this account. LessonGraph source is not stored here. */
+  courses?: CourseRecord[]
 }
 
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -138,6 +142,7 @@ export function parseSyntaxCloudPayload(raw: unknown): SyntaxCloudPayload | null
   const prefs = parsePrefs(rec.prefs)
   const progress = parseProgress(rec.progress)
   const activity = parseActivity(rec.activity)
+  const courses = parseCourseRecords(rec.courses)
 
   return {
     v: 1,
@@ -147,6 +152,7 @@ export function parseSyntaxCloudPayload(raw: unknown): SyntaxCloudPayload | null
     ...(prefs ? { prefs } : {}),
     ...(progress ? { progress } : {}),
     ...(activity ? { activity } : {}),
+    ...(courses ? { courses } : {}),
   }
 }
 

@@ -1,4 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useAccount } from '../account'
+import {
+  ACCOUNT_COURSES_EVENT,
+  loadAccountLibrary,
+  type CourseRecord,
+} from '../core/sync/courseRecord'
+import { CLOUD_SYNC_APPLIED_EVENT } from '../core/sync/clerkSync'
 import {
   buildSampleSiteCourses,
   finishedLessonCount,
@@ -34,6 +41,31 @@ export function saveLastKnownCourseCount(count: number): void {
   } catch {
     // Ignore storage errors.
   }
+}
+
+/** The account course, shown by the library that already lists courses. */
+export function accountCourseToLibraryCourse(course: CourseRecord): LibraryCourse {
+  const addedAt = Date.parse(course.updatedAt)
+  return {
+    id: course.id,
+    name: course.title,
+    subject: null,
+    author: 'Syntax',
+    completedLessons: 0,
+    totalLessons: course.pieces.length,
+    hasOpenedLesson: false,
+    lastOpenedAt: null,
+    addedAt: Number.isFinite(addedAt) ? addedAt : 0,
+    finishedAt: null,
+    hue: 'blue',
+    art: 'arc',
+  }
+}
+
+/** Library cards for the courses on this account. A different account reads its own record. */
+export function libraryCoursesForAccount(accountId: string | undefined): LibraryCourse[] {
+  if (!accountId) return []
+  return loadAccountLibrary(accountId).map(accountCourseToLibraryCourse)
 }
 
 export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
@@ -112,12 +144,27 @@ export function useLibraryCourses(options?: { samples?: boolean }): {
   retry: () => void
 } {
   const { courses: siteCourses, refresh } = useSiteCourses({ samples: options?.samples })
+  const account = useAccount()
+  const [accountRevision, setAccountRevision] = useState(0)
   const preview = useMemo(() => readPreviewModeOverride(), [siteCourses])
+
+  useEffect(() => {
+    const bump = () => setAccountRevision(value => value + 1)
+    window.addEventListener(ACCOUNT_COURSES_EVENT, bump)
+    window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, bump)
+    return () => {
+      window.removeEventListener(ACCOUNT_COURSES_EVENT, bump)
+      window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, bump)
+    }
+  }, [])
 
   const courses = useMemo(() => {
     if (preview?.courses) return preview.courses
-    return siteCourses.map(siteCourseToLibraryCourse)
-  }, [preview, siteCourses])
+    const listed = siteCourses.map(siteCourseToLibraryCourse)
+    const seen = new Set(listed.map(course => course.id))
+    const attached = libraryCoursesForAccount(account?.uid).filter(course => !seen.has(course.id))
+    return [...listed, ...attached]
+  }, [preview, siteCourses, account?.uid, accountRevision])
 
   const status: LibraryLoadStatus = preview?.status ?? 'ready'
 
