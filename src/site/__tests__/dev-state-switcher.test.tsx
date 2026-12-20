@@ -177,9 +177,12 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   },
   'create:course-no-answer': () => screen.findByText('The answer is not here yet.', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText("That course isn't on this device.", {}, { timeout: 10_000 }),
-  'community:nothing-added': async () => expect((await findId('community-have')).textContent).toMatch(/Added\D*0/),
-  // The Library shows once the account has answered, so the counts settle a moment after the page.
-  'community:everything-added': () => waitFor(() => expect(screen.getByTestId('community-have').textContent).toMatch(/To Add\D*0/), { timeout: 10_000 }),
+  'community:nothing-added': async () => expect((await findId('community-discover')).querySelector('[data-added]')).toBeNull(),
+  // The Library shows once the account has answered, so what is added settles a moment after the page.
+  'community:everything-added': async () => {
+    const discover = await findId('community-discover')
+    await waitFor(() => expect(discover.querySelector('.cp-feature:not([data-added])')).toBeNull(), { timeout: 10_000 })
+  },
   'problems:offline': () => findId('offline-strip'),
   'problems:page-missing': () => findId('page-not-here'),
   'problems:course-missing': () => findId('page-not-here'),

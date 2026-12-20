@@ -9,7 +9,17 @@ const KINDS = { course: 'course', lesson: 'course', bundle: 'bundle', by: 'maker
 
 export type CommunityPlace = (typeof COMMUNITY_PLACES)[number]['view']
 
-export type CommunityScreen = { kind: 'place'; view: CommunityPlace } | { kind: 'course' | 'bundle' | 'maker'; id: string }
+/** A subject on Courses has its own address, so Discover's subject cards and Back both land on it. */
+export type CommunityScreen = { kind: 'place'; view: CommunityPlace; subject?: string } | { kind: 'course' | 'bundle' | 'maker'; id: string }
+
+/** A broken address is looked up as it is written, and its page says there is nothing there. */
+function decodeOr(text: string): string {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text
+  }
+}
 
 /**
  * Community's addresses: its four places, and a page for every course, bundle and maker. They start at `base`, because
@@ -22,6 +32,7 @@ export function communityPaths(base: string) {
     course: (id: string) => `${base}/course/${encodeURIComponent(id)}`,
     bundle: (id: string) => `${base}/bundle/${encodeURIComponent(id)}`,
     maker: (name: string) => `${base}/by/${encodeURIComponent(name)}`,
+    subject: (name: string) => `${base}/courses/${encodeURIComponent(name)}`,
     /** The screen an address opens, or null when it is not one of Community's. */
     parse(path: string): CommunityScreen | null {
       const clean = (path.split('?')[0] ?? '').replace(/\/+$/, '')
@@ -29,15 +40,11 @@ export function communityPaths(base: string) {
       const rest = clean.slice(base.length)
       const place = COMMUNITY_PLACES.find(item => item.path === (rest === '/lessons' ? '/courses' : rest))
       if (place) return { kind: 'place', view: place.view }
+      const subject = rest.match(/^\/courses\/([^/]+)$/)
+      if (subject) return { kind: 'place', view: 'courses', subject: decodeOr(subject[1]!) }
       const item = rest.match(/^\/(course|lesson|bundle|by)\/([^/]+)$/)
       if (!item) return null
-      let id = item[2]!
-      try {
-        id = decodeURIComponent(id)
-      } catch {
-        // A broken address is looked up as it is written, and its page says there is nothing there.
-      }
-      return { kind: KINDS[item[1] as keyof typeof KINDS], id }
+      return { kind: KINDS[item[1] as keyof typeof KINDS], id: decodeOr(item[2]!) }
     },
   }
 }
