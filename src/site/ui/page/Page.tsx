@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode, type CSSProperties } from 'react'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { PixelStage } from '../../pixelCards/stage'
-import { HEAD_PX, headColours, renderHeadScene, type HeadScene } from './headScenes'
+import { headColours, headPx, ICON_SIZE, renderHeadIcon, renderHeadScene, type HeadScene, type HeadVersion } from './headScenes'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { CourseCoverHue } from '../../library/libraryModel'
 import './page.css'
@@ -86,17 +86,39 @@ export interface PageTitleProps {
 }
 
 /** TRIAL: the page's pixel world, at one art pixel to every HEAD_PX CSS pixels, redrawn when its box changes size. */
+/** TRIAL: which drawing and which icon to show, read from html[data-headv] and html[data-headicon], for comparing. */
+function useTrialChoice(): { version: HeadVersion; icon: 'line' | HeadVersion; look: string } {
+  const read = () => {
+    const d = document.documentElement.dataset
+    return { version: (d.headv as HeadVersion) ?? 'a', icon: (d.headicon as 'line' | HeadVersion) ?? 'line', look: d.look ?? '' }
+  }
+  const [choice, setChoice] = useState(read)
+  useEffect(() => {
+    const watch = new MutationObserver(() => setChoice(old => {
+      const next = read()
+      return old.version === next.version && old.icon === next.icon && old.look === next.look ? old : next
+    }))
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-headv', 'data-headicon', 'data-look'] })
+    return () => watch.disconnect()
+  }, [])
+  return choice
+}
+
 function HeadArt({ scene }: { scene: HeadScene }) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const dark = useShownTheme() === 'dark'
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  const { version, look } = useTrialChoice()
+  const [size, setSize] = useState<{ w: number; h: number; px: number } | null>(null)
   useEffect(() => {
     const node = box.current
     if (!node || typeof ResizeObserver === 'undefined') return
     const watch = new ResizeObserver(([entry]) => {
       const r = entry!.contentRect
-      setSize(old => (old && old.w === Math.ceil(r.width / HEAD_PX) && old.h === Math.ceil(r.height / HEAD_PX) ? old : { w: Math.ceil(r.width / HEAD_PX), h: Math.ceil(r.height / HEAD_PX) }))
+      const px = headPx(r.height)
+      const w = Math.ceil(r.width / px)
+      const h = Math.ceil(r.height / px)
+      setSize(old => (old && old.w === w && old.h === h && old.px === px ? old : { w, h, px }))
     })
     watch.observe(node)
     return () => watch.disconnect()
@@ -105,14 +127,30 @@ function HeadArt({ scene }: { scene: HeadScene }) {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx || !size || size.w < 8 || size.h < 8) return
     const stage = new PixelStage(size.w, size.h)
-    renderHeadScene(stage, scene, dark)
+    const phone = size.w * size.px < 600
+    // The words sit on the lower left of the osu! card, so the picture stands to the right there.
+    const frame = look === 'osu' ? { focus: phone ? 0.68 : 0.66, quietLeft: true } : phone ? { focus: 0.6, quietLeft: true } : { focus: 0.5, quietLeft: false }
+    renderHeadScene(stage, scene, dark, version, frame)
     stage.blit(ctx, ctx.createImageData(size.w, size.h))
-  }, [scene, dark, size])
+  }, [scene, dark, size, version, look])
   return (
     <div ref={box} className="sx-ph-art" aria-hidden="true">
-      {size && <canvas ref={canvas} width={size.w} height={size.h} className="sx-pixels" style={{ width: size.w * HEAD_PX, height: size.h * HEAD_PX }} />}
+      {size && <canvas ref={canvas} width={size.w} height={size.h} className="sx-pixels" style={{ width: size.w * size.px, height: size.h * size.px }} />}
     </div>
   )
+}
+
+function HeadIcon({ scene, version }: { scene: HeadScene; version: HeadVersion }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const dark = useShownTheme() === 'dark'
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d')
+    if (!ctx) return
+    const stage = new PixelStage(ICON_SIZE, ICON_SIZE)
+    renderHeadIcon(stage, scene, dark, version, true)
+    stage.blit(ctx, ctx.createImageData(ICON_SIZE, ICON_SIZE))
+  }, [scene, dark, version])
+  return <canvas ref={canvas} width={ICON_SIZE} height={ICON_SIZE} className="sx-pixels sx-ph-icon-art" />
 }
 
 /**
@@ -121,6 +159,8 @@ function HeadArt({ scene }: { scene: HeadScene }) {
  */
 export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene }: PageTitleProps) {
   const dark = useShownTheme() === 'dark'
+  const trial = useTrialChoice()
+  const pixelIcon = scene && trial.look && trial.icon !== 'line' ? trial.icon : null
   const colours = headColours(hue, dark)
   return (
     <header
@@ -131,8 +171,8 @@ export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', clas
       {scene && <HeadArt scene={scene} />}
       <div className="sx-page-head-words">
         {Icon && (
-          <span className="sx-page-icon" aria-hidden="true">
-            <Icon size={24} strokeWidth={2} />
+          <span className="sx-page-icon" aria-hidden="true" data-pixel={pixelIcon ? '' : undefined}>
+            {pixelIcon && scene ? <HeadIcon scene={scene} version={pixelIcon} /> : <Icon size={24} strokeWidth={2} />}
           </span>
         )}
         <div className="sx-page-head-text">
