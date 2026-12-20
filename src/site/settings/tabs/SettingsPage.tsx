@@ -81,6 +81,7 @@ export function SettingsPage(props: SettingsPageProps) {
         <PageTitle
           title="Settings"
           icon={SettingsIcon}
+          scene="settings"
           actions={
             <CapsuleControl
               choices={tabsOf()}

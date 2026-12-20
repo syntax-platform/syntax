@@ -1,7 +1,11 @@
-import { useId, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode, type CSSProperties } from 'react'
+import { useShownTheme } from '../../core/theme/colorMode'
+import { PixelStage } from '../../pixelCards/stage'
+import { HEAD_PX, headColours, renderHeadScene, type HeadScene } from './headScenes'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { CourseCoverHue } from '../../library/libraryModel'
 import './page.css'
+import './headLooks.css'
 
 /*
  * The one shape every screen of the website has (plan/blueprints/page-layout.md): a title, a wide main
@@ -18,6 +22,7 @@ export interface PageProps {
   actions?: ReactNode
   /** The page's own icon, on a raised tile at the start of its title. */
   icon?: LucideIcon
+  scene?: HeadScene
   /** The title plate's colour, one of the course covers' (Profile's banner is one too). */
   hue?: CourseCoverHue
   /** The side column. It stays in view while the main column scrolls. */
@@ -40,6 +45,7 @@ export function Page({
   actions,
   icon,
   hue,
+  scene,
   side,
   sideLabel,
   sideAt = 'left',
@@ -57,7 +63,7 @@ export function Page({
       data-side-narrow={side ? sideWhenNarrow : undefined}
       data-testid={testId}
     >
-      <PageTitle title={title} lead={lead} actions={actions} icon={icon} hue={hue} />
+      <PageTitle title={title} lead={lead} actions={actions} icon={icon} hue={hue} scene={scene} />
       {side && (
         <aside className="sx-page-side" aria-label={sideLabel}>
           {side}
@@ -75,15 +81,54 @@ export interface PageTitleProps {
   icon?: LucideIcon
   hue?: CourseCoverHue
   className?: string
+  /** TRIAL: the pixel world behind the name. */
+  scene?: HeadScene
+}
+
+/** TRIAL: the page's pixel world, at one art pixel to every HEAD_PX CSS pixels, redrawn when its box changes size. */
+function HeadArt({ scene }: { scene: HeadScene }) {
+  const box = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const dark = useShownTheme() === 'dark'
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  useEffect(() => {
+    const node = box.current
+    if (!node || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(([entry]) => {
+      const r = entry!.contentRect
+      setSize(old => (old && old.w === Math.ceil(r.width / HEAD_PX) && old.h === Math.ceil(r.height / HEAD_PX) ? old : { w: Math.ceil(r.width / HEAD_PX), h: Math.ceil(r.height / HEAD_PX) }))
+    })
+    watch.observe(node)
+    return () => watch.disconnect()
+  }, [])
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d')
+    if (!ctx || !size || size.w < 8 || size.h < 8) return
+    const stage = new PixelStage(size.w, size.h)
+    renderHeadScene(stage, scene, dark)
+    stage.blit(ctx, ctx.createImageData(size.w, size.h))
+  }, [scene, dark, size])
+  return (
+    <div ref={box} className="sx-ph-art" aria-hidden="true">
+      {size && <canvas ref={canvas} width={size.w} height={size.h} className="sx-pixels" style={{ width: size.w * HEAD_PX, height: size.h * HEAD_PX }} />}
+    </div>
+  )
 }
 
 /**
  * A page's name on its plate: a soft ground in one of the covers' colours, the page's icon on a raised tile, the name,
  * one line under it, and the actions at the end. Every screen's title is this one, so they are one family with Profile.
  */
-export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className }: PageTitleProps) {
+export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene }: PageTitleProps) {
+  const dark = useShownTheme() === 'dark'
+  const colours = headColours(hue, dark)
   return (
-    <header className={`sx-page-head sx-lib-hue-${hue}${className ? ` ${className}` : ''}`}>
+    <header
+      className={`sx-page-head sx-lib-hue-${hue}${className ? ` ${className}` : ''}`}
+      data-scene={scene}
+      style={{ '--ph-deep': colours.deep, '--ph-mid': colours.mid, '--ph-lit': colours.lit } as CSSProperties}
+    >
+      {scene && <HeadArt scene={scene} />}
       <div className="sx-page-head-words">
         {Icon && (
           <span className="sx-page-icon" aria-hidden="true">
