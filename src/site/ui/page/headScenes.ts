@@ -1,5 +1,5 @@
 import { buildPixelPalette, mixRgb, type PixelPalette, type RGB, type SyntaxHue } from '../../pixelCards/palette'
-import { clamp, PixelStage, type V3 } from '../../pixelCards/stage'
+import { bayer, clamp, PixelStage, type V3 } from '../../pixelCards/stage'
 
 /*
  * TRIAL (trial/page-heads): the pixel worlds behind a page's name and the pixel icon on its tile, drawn with the course
@@ -334,6 +334,45 @@ function drawHardback(
   }
 }
 
+/** Stars drawn by hand, pixel by pixel: a formula gives lumpy stars at these sizes. */
+const STARS: Record<number, readonly string[]> = {
+  5: ['..X..', '.XXX.', 'XXXXX', '.XXX.', 'X...X'],
+  7: ['...X...', '..XXX..', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'],
+  9: ['....X....', '...XXX...', '...XXX...', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '..XXXXX..', '.XXX.XXX.', '.XX...XX.'],
+  11: [
+    '.....X.....',
+    '....XXX....',
+    '....XXX....',
+    '...XXXXX...',
+    'XXXXXXXXXXX',
+    '.XXXXXXXXX.',
+    '..XXXXXXX..',
+    '...XXXXX...',
+    '..XXXXXXX..',
+    '..XXX.XXX..',
+    '.XX.....XX.',
+  ],
+}
+
+/** A hand drawn star, lit from the upper left: a highlight, a lit half, a shaded half and its outline. */
+function spriteStar(s: PixelStage, cx: number, cy: number, size: 5 | 7 | 9 | 11, ramp: readonly RGB[], z: number) {
+  const rows = STARS[size]!
+  const half = (size - 1) / 2
+  const top = ramp.length - 1
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      if (rows[j]![i] !== 'X') continue
+      const u = (i - half) / half + (j - half) / half
+      const idx = u < -0.75 ? top : u < -0.1 ? top - 1 : u < 0.6 ? top - 2 : Math.max(0, top - 3)
+      const x = Math.round(cx) - half + i
+      const y = Math.round(cy) - half + j
+      // One bright pixel near the top left of the body.
+      const shine = size >= 9 && i === half - 1 && j === Math.round(half * 0.9)
+      s.plot3D(x, y, z, shine ? WHITE : ramp[idx]!, shine ? 7 : Math.round((idx / top) * 7), 1)
+    }
+  }
+}
+
 /** A floating course tile: a chunky rounded square in its hue with a small gold mark on its face. */
 function courseTile(s: PixelStage, x: number, y: number, size: number, hue: SyntaxHue, dark: boolean, z: number, mark: number) {
   const p = P(hue, dark)
@@ -375,81 +414,232 @@ function base(s: PixelStage, hue: SyntaxHue, dark: boolean): { pal: PixelPalette
 
 /* ---------- Library ---------- */
 
+/** A soft pool of light on the wall around the hero, washing the room behind it so the hero stands clear. */
+function pool(s: PixelStage, cx: number, cy: number, rx: number, ry: number, c: RGB, strength: number) {
+  for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(s.h, cy + ry); y++) {
+    for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(s.w, cx + rx); x++) {
+      const d = Math.hypot((x - cx) / rx, (y - cy) / ry)
+      if (d >= 1) continue
+      const k = (1 - d) * strength
+      // Three steps, dithered between, like the covers' spotlight.
+      const step = k > 0.5 ? 0.62 : k > 0.25 ? 0.4 : k > 0.08 ? 0.2 : 0
+      const next = k > 0.5 ? 0.62 : k > 0.25 ? 0.62 : k > 0.08 ? 0.4 : 0.2
+      const frac = k > 0.5 ? 0 : k > 0.25 ? (k - 0.25) / 0.25 : k > 0.08 ? (k - 0.08) / 0.17 : k / 0.08
+      const a = frac > bayer(x, y) ? next : step
+      if (a > 0) s.blendBgPixel(x, y, c, a)
+    }
+  }
+}
+
+
+/**
+ * A tall bookcase across the whole back wall, quiet in the wall's own colours, so the room reads as a library and the
+ * lit book in front stands out from it. Drawn on the wall, behind everything.
+ */
+function bookcase(s: PixelStage, pal: PixelPalette, floor: number, dark: boolean) {
+  const shelfY = [Math.round(floor * 0.46), floor - 1]
+  const deep = mixRgb(pal.wallDeep, [0, 0, 0], dark ? 0.35 : 0.22)
+  const plankLit = mixRgb(pal.wallMid, [255, 255, 255], dark ? 0.06 : 0.14)
+  const tints: RGB[] = [
+    mixRgb(pal.wallDeep, [255, 120, 160], 0.1),
+    mixRgb(pal.wallDeep, [120, 200, 255], 0.1),
+    mixRgb(pal.wallDeep, [255, 210, 120], 0.1),
+    mixRgb(pal.wallMid, pal.wallDeep, 0.5),
+    mixRgb(pal.wallDeep, [140, 255, 200], 0.08),
+  ]
+  // The back of the case, a little deeper than the wall.
+  for (let y = 0; y < floor; y++) for (let x = 0; x < s.w; x++) s.blendBgPixel(x, y, deep, 0.32)
+  let top = 1
+  for (const sy of shelfY) {
+    let x = 1
+    let i = Math.round(sy * 7)
+    while (x < s.w - 2) {
+      const bw = 3 + Math.floor(hash(i) * 3)
+      const bh = Math.round((sy - top - 2) * (0.6 + hash(i + 50) * 0.4))
+      if (hash(i + 90) < 0.12) {
+        x += bw + 2
+        i++
+        continue
+      }
+      const c = tints[i % tints.length]!
+      for (let y = sy - bh; y < sy; y++) {
+        for (let bx = x; bx < x + bw; bx++) {
+          const edge = bx === x ? 0.1 : bx === x + bw - 1 ? -0.12 : 0
+          const band = y === sy - bh + 2 || y === sy - 3
+          s.setBgPixel(bx, y, band ? mixRgb(c, pal.gold[1]!, 0.25) : edge > 0 ? mixRgb(c, [255, 255, 255], 0.06) : edge < 0 ? mixRgb(c, [0, 0, 0], 0.18) : c)
+        }
+      }
+      x += bw
+      i++
+    }
+    // The plank: a lit top edge over a dark front.
+    for (let x = 0; x < s.w; x++) {
+      s.setBgPixel(x, sy, plankLit)
+      s.setBgPixel(x, sy + 1, deep)
+    }
+    top = sy + 2
+  }
+}
+
+
+
 /** A: an open book, its pages lifting, course tiles rising out of it in an arc. */
 function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal, floor } = base(s, 'violet', dark)
-  const cx = Math.round(clamp(s.w * f.focus, 50, s.w - 50))
+  bookcase(s, pal, floor, dark)
+  const cx = Math.round(clamp(s.w * f.focus, 56, s.w - 56))
   const by = floor + 1
-  const W = 32
-  const H = 42
-  const x0 = cx - Math.round(W / 2) - 4
-  s.drawCastShadow(cx + 4, by + 2, 34, 4.8, pal, 0.9)
-  s.drawGlow(cx, by - 26, 40, dark ? [255, 214, 120] : [255, 244, 210], dark ? 0.55 : 0.6)
-  const tile = P('sky', dark)
-  drawHardback(s, x0, by - H, W, H, P('rose', dark).ramp, pal.ivory, pal.gold, P('teal', dark).ramp, 12, 7, (ex, ey, z) => {
-    s.drawBevelBox3D(ex - 4, ey - 4, 9, 9, 1, -1, z, tile.ramp, { radius: 2, rimColor: WHITE })
-    s.drawSphere3D(ex + 0.5, ey + 0.5, z + 4, 1.8, pal.gold, { glossy: true })
-  }, dark)
-  s.drawSparkle(x0 + W + 9, by - H - 6, 2, WHITE, pal.gold[3])
-  // A small book lying on the left with a course tile resting on it, two more tiles floating up on the right.
-  const lx = x0 - 34
-  if (lx > 2) {
-    s.drawCastShadow(lx + 13, by + 1, 16, 3, pal, 0.75)
-    drawBook(s, lx, by - 7, 26, 7, P('teal', dark).ramp, pal.ivory, pal.gold, 10, { lying: true, deep: dark })
-    courseTile(s, lx + 7, by - 21, 11, 'amber', dark, 24, 0)
+  const warm: RGB = dark ? [255, 214, 140] : [255, 244, 205]
+  const iv = pal.ivory
+
+  pool(s, cx, by - 18, 66, 36, pal.wallLit, 0.85)
+  s.drawCastShadow(cx + 4, by + 2, 38, 4.8, pal, 0.95)
+
+  // A tall stack of fat books, each a little out of line with the next.
+  const stack: [number, number, number, SyntaxHue][] = [
+    [-30, 58, 9, 'blue'],
+    [-25, 50, 8, 'teal'],
+    [-28, 54, 8, 'rose'],
+  ]
+  let y = by
+  stack.forEach(([dx, w, h, hue], i) => {
+    y -= h
+    drawBook(s, cx + dx, y, w, h, P(hue, dark).ramp, iv, pal.gold, 8 + i, { lying: true, depth: 6, deep: dark })
+  })
+  // A mug on top of the stack, still steaming.
+  const mx = cx - 16
+  const mug = P('rose', dark).ramp.slice(0, dark ? 5 : 6)
+  s.drawBevelBox3D(mx, y - 9, 8, 9, 2, -2, 16, mug, { radius: 1, rimColor: WHITE })
+  for (let i = 1; i < 8; i++) s.plot3D(mx + i + 1, y - 10, 16.5, i % 2 ? [92, 54, 36] : [120, 74, 48], 2, 1)
+  s.drawRing3D(mx + 9.5, y - 5, 15, 1.3, 3, 1, 0, mug)
+  for (let k = 0; k < 2; k++) {
+    for (let j = 0; j < 9; j++) {
+      const sx = mx + 3 + k * 3 + Math.round(Math.sin(j * 0.9 + k * 2) * 1.2)
+      const sy = y - 12 - j
+      if ((j + k) % 2 === 0) s.blendBgPixel(sx, sy, WHITE, 0.5 * (1 - j / 9))
+    }
   }
-  const rx = x0 + W + 18
-  if (rx + 12 < s.w) {
-    s.drawGlow(rx + 6, by - 30, 10, P('emerald', dark).ramp[5]!, 0.35)
-    courseTile(s, rx, by - 36, 12, 'emerald', dark, 26, 1)
-    s.drawCastShadow(rx + 6, by + 1, 7, 1.8, pal, 0.5)
+
+  // The lamp: a heavy foot on the floor, two arms meeting at a gold joint, and a shade at the top tipped down at
+  // the books, its light pouring out of its mouth along the way it points.
+  const fx = cx + 42
+  const lamp = P('teal', dark).ramp.slice(0, 6)
+  const jx = cx + 22
+  const jy = by - 46
+  s.drawCastShadow(fx + 2, by + 1, 9, 2.2, pal, 0.8)
+  s.drawBevelBox3D(fx - 6, by - 3, 13, 4, 2, -2, 10, lamp, { radius: 2, rimColor: WHITE })
+  s.drawTubeLine(fx, by - 3, fx + 5, by - 27, 1.3, iv, 12, { glossy: true })
+  s.drawTubeLine(fx + 5, by - 27, jx + 2, jy - 1, 1.3, iv, 12, { glossy: true })
+  s.drawSphere3D(fx + 5, by - 27, 14, 2, pal.gold, { glossy: true })
+  // Where the shade points: the middle of the top book.
+  const aimX = cx - 4
+  const aimY = y + 2
+  const len = Math.hypot(aimX - jx, aimY - jy)
+  const dx = (aimX - jx) / len
+  const dy = (aimY - jy) / len
+  const Ls = 10
+  const mxp = jx + dx * Ls
+  const myp = jy + dy * Ls
+  // The light first, so it falls on the books, the mug and the floor, then the shade over it.
+  for (let py = Math.floor(myp); py < by + 4; py++) {
+    for (let px = Math.floor(mxp - 50); px < mxp + 50; px++) {
+      const rx = px - mxp
+      const ry = py - myp
+      const u = rx * dx + ry * dy
+      if (u <= 0 || u > 44) continue
+      const v = Math.abs(rx * dy - ry * dx)
+      const halfW = 3 + u * 0.75
+      if (v > halfW) continue
+      const k = (1 - v / halfW) * (1 - u / 44) * 1.3
+      const onThing = px >= 0 && px < s.w && py >= 0 && py < s.h && s.mask[py * s.w + px]! > 0
+      if (onThing) s.blendBgPixel(px, py, warm, Math.min(0.4, k * 0.4), true)
+      else if (k > bayer(px, py) * 0.6) s.blendBgPixel(px, py, warm, Math.min(0.35, k * 0.45), true)
+    }
   }
-  if (rx + 30 < s.w) courseTile(s, rx + 20, by - 22, 8, 'indigo', dark, 24, 2)
-  motes(s, 11, dark ? [200, 170, 255] : [255, 255, 255], f.quietLeft)
+  const shadeIn = (x: number, yy: number) => {
+    const rx = x - jx
+    const ry = yy - jy
+    const u = rx * dx + ry * dy
+    if (u < -1 || u > Ls) return false
+    const v = Math.abs(rx * dy - ry * dx)
+    return v <= 2.5 + (4.5 * Math.max(0, u)) / Ls
+  }
+  extrude(s, shadeIn, [jx - 14, jy - 8, jx + 8, jy + 14], 2, lamp, 22, {
+    rim: WHITE,
+    glossy: true,
+    // The lip of the shade, lit from the bulb inside it.
+    face: (x, yy) => ((x - jx) * dx + (yy - jy) * dy > Ls - 1.2 ? pal.gold[4]! : null),
+  })
+  s.drawGlow(mxp, myp, 10, warm, 0.95)
+  s.drawSphere3D(mxp - dx * 1.2, myp - dy * 1.2, 24, 1.8, pal.gold, { glossy: true, specColor: WHITE })
+  // A little plant on the left, for life.
+  const px = cx - 56
+  if (px > 6) {
+    const leaf = P('emerald', dark).ramp
+    s.drawCastShadow(px + 1, by + 1, 8, 2, pal, 0.8)
+    s.drawBevelBox3D(px - 5, by - 9, 11, 9, 2, -2, 10, P('coral', dark).ramp, { radius: 2, rimColor: WHITE })
+    s.drawSphere3D(px - 3, by - 13, 12, 4, leaf, { glossy: true })
+    s.drawSphere3D(px + 3, by - 15, 13, 4.5, leaf, { glossy: true })
+    s.drawSphere3D(px, by - 19, 14, 4, leaf, { glossy: true })
+  }
+  motes(s, 11, dark ? [220, 190, 255] : [255, 255, 255], f.quietLeft)
   s.applySelOut(pal)
 }
 
 /** B: a shelf of chunky books of every size, one pulled out and glowing, a stack lying beside. */
 function libraryShelf(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal, floor } = base(s, 'violet', dark)
+  bookcase(s, pal, floor, dark)
   const cx = Math.round(clamp(s.w * f.focus, 44, s.w - 44))
   const by = floor + 1
   const books: { w: number; h: number; hue: SyntaxHue; label?: boolean }[] = [
     { w: 9, h: 33, hue: 'rose' },
     { w: 12, h: 40, hue: 'blue', label: true },
     { w: 8, h: 30, hue: 'teal' },
-    { w: 13, h: 44, hue: 'amber', label: true },
+    { w: 13, h: 45, hue: 'amber', label: true },
     { w: 10, h: 36, hue: 'sky' },
     { w: 8, h: 31, hue: 'emerald' },
     { w: 11, h: 39, hue: 'plum', label: true },
   ]
   const total = books.reduce((a, b) => a + b.w, 0) + 14
   let x = cx - Math.round(total / 2)
-  s.drawCastShadow(cx + 4, by + 1, total / 2 + 16, 4.6, pal, 0.9)
+  const light: RGB = dark ? [255, 214, 140] : [255, 246, 214]
+  pool(s, cx, by - 18, 76, 40, pal.wallLit, 0.9)
+  s.drawCastShadow(cx + 4, by + 1, total / 2 + 16, 4.6, pal, 0.95)
   const glowAt = 3
+  let gx = 0
+  let gy = 0
   books.forEach((b, i) => {
     const pulled = i === glowAt
-    const y = by - b.h + (pulled ? 1 : 0)
-    if (pulled) s.drawGlow(x + b.w / 2, y + b.h / 2, 34, dark ? [255, 200, 90] : [255, 236, 170], dark ? 0.65 : 0.75)
-    const ramp = pulled ? [...pal.gold.slice(0, 1), ...pal.gold, pal.gold[4]!] : P(b.hue, dark).ramp
-    drawBook(s, x, y, b.w, b.h, ramp, pal.ivory, pulled ? pal.ivory : pal.gold, pulled ? 22 : 8 + (i % 2), { label: b.label || pulled, deep: dark && !pulled })
+    const bh = Math.round(b.h * 0.82)
+    const y = by - bh + (pulled ? 1 : 0)
     if (pulled) {
-      s.drawSparkle(x + b.w + 6, y - 4, 2, WHITE, pal.gold[3])
-      s.drawSparkle(x - 3, y + 8, 1, WHITE, pal.gold[3])
+      gx = x + b.w / 2
+      gy = y
+      s.drawGlow(gx, y + bh / 2, 30, dark ? [255, 200, 90] : [255, 236, 170], dark ? 0.7 : 0.8)
+      // Light pouring up out of the top of the glowing book.
+      for (let ry = 0; ry < y; ry++) {
+        const spread = 3 + (y - ry) * 0.7
+        for (let rx = Math.round(gx - spread); rx <= gx + spread; rx++) {
+          const k = (1 - Math.abs(rx - gx) / spread) * (ry / y) * 0.5
+          if (k > bayer(rx, ry) * 0.4) s.blendBgPixel(rx, ry, light, Math.min(0.6, k), true)
+        }
+      }
     }
+    const ramp = pulled ? [...pal.gold.slice(0, 1), ...pal.gold, pal.gold[4]!] : P(b.hue, dark).ramp
+    drawBook(s, x, y, b.w, bh, ramp, pal.ivory, pulled ? pal.ivory : pal.gold, pulled ? 22 : 8 + (i % 2), { label: b.label || pulled, deep: dark && !pulled })
     x += b.w
   })
-  // One book leaning on the end of the row.
-  drawBook(s, x + 1, by - 34, 10, 34, P('coral', dark).ramp, pal.ivory, pal.gold, 9, { lean: 0.32, label: true, deep: dark })
-  // A stack lying on the floor before the row, a tile resting on it.
+  s.drawSparkle(gx + 9, gy - 4, 2, WHITE, pal.gold[3])
+  s.drawSparkle(gx - 10, gy - 6, 1, WHITE, pal.gold[3])
+  drawBook(s, x + 1, by - 29, 10, 29, P('coral', dark).ramp, pal.ivory, pal.gold, 9, { lean: 0.32, label: true, deep: dark })
   const left = cx - Math.round(total / 2) - 36
   if (left > 2) {
-    s.drawCastShadow(left + 15, by + 1, 19, 3.2, pal, 0.75)
+    s.drawCastShadow(left + 15, by + 1, 19, 3.2, pal, 0.8)
     drawBook(s, left, by - 8, 30, 8, P('sky', dark).ramp, pal.ivory, pal.gold, 12, { lying: true, deep: dark })
     drawBook(s, left + 3, by - 15, 25, 7, P('rose', dark).ramp, pal.ivory, pal.gold, 13, { lying: true, deep: dark })
-    courseTile(s, left + 8, by - 30, 11, 'emerald', dark, 26, 0)
   }
-  motes(s, 23, dark ? [200, 170, 255] : [255, 255, 255], f.quietLeft)
+  motes(s, 23, dark ? [220, 190, 255] : [255, 255, 255], f.quietLeft)
   s.applySelOut(pal)
 }
 
@@ -573,42 +763,134 @@ function newsGift(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal, floor } = base(s, 'amber', dark)
   const cx = Math.round(clamp(s.w * f.focus, 44, s.w - 44))
   const by = floor + 1
-  const box = { ramp: P('rose', dark).ramp.slice(0, dark ? 5 : 6) }
-  s.drawCastShadow(cx + 5, by + 2, 30, 4.8, pal, 0.9)
-  s.drawGlow(cx + 4, by - 36, 38, dark ? [255, 230, 160] : [255, 252, 230], 0.75)
-  // Bright pieces flying out, all across the band.
-  const hues: SyntaxHue[] = ['sky', 'emerald', 'violet', 'rose', 'teal', 'indigo']
-  const count = Math.round(s.w / 22)
-  for (let i = 0; i < count; i++) {
-    const px = hash(70 + i) * (s.w - 8) + 2
-    const py = 3 + hash(90 + i * 5) * (s.h - 24)
-    if (Math.abs(px - cx) < 34 && py > by - 50) continue
-    if (f.quietLeft && px < s.w * 0.4 && py > s.h * 0.4) continue
-    const sz = 3 + Math.round(hash(110 + i) * 3)
-    const t = turned(px, py, sz, sz, hash(130 + i) * 1.5)
-    extrude(s, t.inside, t.box, 1, P(hues[i % hues.length]!, dark).ramp, 20 + i * 0.1, { rim: WHITE })
-  }
-  const W = 40
-  const H = 24
+  const W = 34
+  const H = 20
   const x0 = cx - W / 2
-  s.drawBevelBox3D(x0, by - H, W, H, 5, -4, 10, box.ramp, { radius: 2, rimColor: WHITE })
+  const box = P('rose', dark).ramp.slice(0, dark ? 5 : 6)
+  const light: RGB = dark ? [255, 226, 150] : [255, 250, 222]
+  // The open top of the box, where everything comes from.
+  const ox = cx + 2
+  const oy = by - H - 2
+
+  // Light pouring up out of the box in a fan of soft rays.
+  for (let y = 0; y < oy + 2; y++) {
+    for (let x = 0; x < s.w; x++) {
+      const dx = (x - ox) / 2.2
+      const dy = (y - oy) / 0.75
+      const d = Math.hypot(dx, dy)
+      if (d < 2) continue
+      const a = Math.atan2(dy, dx)
+      if (a > -0.25 || a < -Math.PI + 0.25) continue
+      const k = ((a + Math.PI) / Math.PI) * 9
+      const off = Math.abs(k - Math.round(k))
+      const long = Math.round(k) % 2 === 0
+      const width = long ? 0.32 : 0.22
+      if (off > width) continue
+      const along = 1 - d / (long ? 70 : 46)
+      if (along <= 0) continue
+      const strength = (1 - off / width) * along * (long ? 0.7 : 0.5)
+      if (strength > bayer(x, y) * 0.5) s.blendBgPixel(x, y, light, Math.min(0.65, strength), true)
+    }
+  }
+  s.drawGlow(ox, oy, 24, light, 0.95)
+  s.drawCastShadow(cx + 5, by + 2, 27, 4.6, pal, 0.9)
+
+  // The box: deep rose, a gold ribbon down its front, glowing gold inside.
+  s.drawBevelBox3D(x0, by - H, W, H, 5, -4, 10, box, { radius: 2, rimColor: WHITE })
   s.drawBevelBox3D(cx - 3, by - H, 7, H, 0, 0, 12, pal.gold, { radius: 0 })
-  // The lid, lifted off and hovering, tipped a little.
+  // Open: a rim of rose round the top, light inside it.
+  for (let y = by - H - 3; y < by - H; y++) {
+    const rise = by - H - y
+    for (let x = x0 + rise + 2; x < x0 + W + rise - 2; x++) s.plot3D(x, y, 9.6, y === by - H - 2 ? WHITE : (x + y) % 2 ? pal.gold[4]! : pal.gold[3]!, 7, 1)
+  }
+
+  // The lid, blown up off the box and tipped: one end high, its top, ribbon and bow facing us.
+  const L = W + 4
+  const T = 7
+  const D = 5
+  const slope = -0.16
+  const lx = x0 - 6
   const ly = by - H - 14
-  s.drawBevelBox3D(x0 - 3, ly - 3, W + 6, 7, 5, -3, 16, box.ramp, { radius: 2, rimColor: WHITE })
-  s.drawBevelBox3D(cx - 3, ly - 3, 7, 7, 0, 0, 18, pal.gold, { radius: 0 })
-  // The bow: two loops and a knot.
-  s.drawRing3D(cx - 6, ly - 7, 20, 1.8, 4.6, 0.75, -0.5, pal.gold)
-  s.drawRing3D(cx + 5, ly - 7, 20, 1.8, 4.6, 0.75, 0.5, pal.gold)
-  s.drawSphere3D(cx - 0.5, ly - 5, 24, 2.4, pal.gold, { glossy: true })
-  // Light and a star coming out of the open box.
-  s.drawGlow(cx + 2, by - H - 3, 18, WHITE, 0.7)
-  const sy = by - H - 6
-  extrude(s, starTest(cx + 24, sy - 8, 8, 3.6, 0.2), [cx + 15, sy - 17, cx + 33, sy + 1], 2, pal.gold, 24, { rim: WHITE, glossy: true })
-  s.drawSparkle(cx + 36, sy - 16, 2, WHITE, pal.gold[3])
-  s.drawSparkle(cx - 26, sy - 4, 2, WHITE, pal.gold[3])
-  s.drawSparkle(cx + 12, sy - 2, 1, WHITE, pal.gold[3])
-  motes(s, 53, dark ? [255, 220, 140] : [255, 255, 255], f.quietLeft)
+  const lift = (i: number) => Math.round(i * slope)
+  const lidIn = (x: number, y: number) => {
+    const i = x - lx
+    if (i < 0 || i >= L) return false
+    const r = y - ly - lift(i)
+    return r >= 0 && r < T
+  }
+  const mid = Math.round(L / 2)
+  const ribbon = (i: number) => Math.abs(i - mid) <= 3
+  extrude(s, lidIn, [lx, ly + lift(L), lx + L, ly + T], D, box, 22, {
+    rim: WHITE,
+    glossy: true,
+    face: (x, y) => (ribbon(x - lx) ? (x - lx === mid - 3 ? pal.gold[4]! : pal.gold[3]!) : null),
+  })
+  // The ribbon across the lid's top too.
+  for (let d = 1; d <= D; d++) {
+    for (let i = mid - 3; i <= mid + 3; i++) {
+      s.plot3D(lx + i + d, ly + lift(i) - Math.round(d * 0.75), 22.2 - d * 0.5, d % 2 ? pal.gold[4]! : pal.gold[3]!, 6, 1)
+    }
+  }
+  // The bow sitting on top of the lid.
+  const bx = lx + mid + 3
+  const byy = ly + lift(mid) - 5
+  const bowRamp = pal.gold.slice(0, 4)
+  s.drawRing3D(bx - 5, byy, 26, 1.8, 4.6, 0.7, -0.5 + slope, bowRamp)
+  s.drawRing3D(bx + 5, byy - 2, 26, 1.8, 4.6, 0.7, 0.5 + slope, bowRamp)
+  s.drawSphere3D(bx, byy + 1, 28, 2.6, bowRamp, { glossy: true })
+
+  // A fountain: stars and confetti arcing up and out of the box, each with a fading trail along its arc.
+  const arcTrail = (ex: number, ey: number, c: RGB) => {
+    const cxp = ox + (ex - ox) * 0.35
+    const cyp = Math.min(ey, oy) - 14
+    for (let t = 0.4; t < 0.93; t += 0.025) {
+      const u = 1 - t
+      const px = u * u * ox + 2 * u * t * cxp + t * t * ex
+      const py = u * u * oy + 2 * u * t * cyp + t * t * ey
+      if ((t - 0.4) * 1.6 > bayer(Math.round(px), Math.round(py))) s.blendBgPixel(px, py, c, 0.55, true)
+    }
+  }
+  const stars: [number, number, 5 | 7 | 9 | 11, SyntaxHue | 'gold'][] = [
+    [40, -19, 11, 'gold'],
+    [-36, -10, 9, 'rose'],
+    [64, -4, 9, 'sky'],
+    [-62, -2, 7, 'gold'],
+    [84, -18, 7, 'emerald'],
+    [-14, -26, 5, 'violet'],
+    [-96, -16, 7, 'sky'],
+    [118, -4, 5, 'gold'],
+    [-128, -4, 5, 'rose'],
+    [146, -20, 5, 'gold'],
+  ]
+  const confetti: [number, number, SyntaxHue][] = [
+    [34, -4, 'teal'], [-46, -22, 'violet'], [66, -24, 'rose'], [-78, -14, 'emerald'], [98, 2, 'sky'],
+    [-108, 4, 'amber'], [130, -22, 'violet'], [-146, -18, 'teal'], [-18, -14, 'sky'], [72, 4, 'amber'],
+  ]
+  const fits = (x: number, y: number, r: number) =>
+    x - r > 1 && x + r < s.w - 2 && y - r > 1 && !(f.quietLeft && x < s.w * 0.4 && y > s.h * 0.45)
+  confetti.forEach(([dx, dy, hue], i) => {
+    const x = ox + dx
+    const y = oy + dy
+    if (!fits(x, y, 2)) return
+    const ramp = P(hue, dark).ramp
+    arcTrail(x, y, ramp[5]!)
+    // A little strip of paper, turned one of four ways.
+    const way = i % 4
+    const cells = way === 0 ? [[0, 0], [1, 0], [2, 0]] : way === 1 ? [[0, 0], [0, 1], [0, 2]] : way === 2 ? [[0, 0], [1, 1], [2, 2]] : [[2, 0], [1, 1], [0, 2]]
+    cells.forEach(([u, v], k) => s.plot3D(x + u!, y + v!, 24, k === 0 ? ramp[6]! : ramp[4]!, k === 0 ? 6 : 4, 1))
+  })
+  stars.forEach(([dx, dy, size, hue], i) => {
+    const x = ox + dx
+    const y = oy + dy
+    if (!fits(x, y, (size - 1) / 2)) return
+    const ramp = hue === 'gold' ? pal.gold : P(hue, dark).ramp.slice(2)
+    arcTrail(x, y, ramp[ramp.length - 2]!)
+    if (size >= 9) s.drawGlow(x, y, size * 1.4, ramp[ramp.length - 2]!, 0.45)
+    spriteStar(s, x, y, size, ramp, 30 + i * 0.1)
+  })
+  s.drawSparkle(ox - 6, oy - 8, 2, WHITE, pal.gold[3])
+  s.drawSparkle(ox + 36, oy - 22, 2, WHITE, pal.gold[3])
+  s.drawSparkle(ox - 48, oy - 26, 1, WHITE, pal.gold[3])
   s.applySelOut(pal)
 }
 
@@ -634,11 +916,11 @@ function newsStar(s: PixelStage, dark: boolean, f: HeadFrame) {
     const py = 6 + hash(220 + i * 3) * (s.h - 26)
     if (Math.abs(px - cx) < 38) continue
     if (f.quietLeft && px < s.w * 0.4 && py > s.h * 0.4) continue
-    const r = 3.5 + hash(240 + i) * 3
+    const size = hash(240 + i) > 0.5 ? 9 : 7
     const hue: SyntaxHue = i % 3 === 0 ? 'rose' : i % 3 === 1 ? 'sky' : 'amber'
-    const ramp = hue === 'amber' ? pal.gold : P(hue, dark).ramp
-    s.drawGlow(px, py, r * 2, ramp[3]!, 0.35)
-    extrude(s, starTest(px, py, r, r * 0.45, hash(260 + i)), [px - r, py - r, px + r, py + r], 1, ramp, 12, { rim: WHITE })
+    const ramp = hue === 'amber' ? pal.gold : P(hue, dark).ramp.slice(2)
+    s.drawGlow(px, py, size * 1.3, ramp[2]!, 0.35)
+    spriteStar(s, px, py, size as 7 | 9, ramp, 12)
   }
   motes(s, 61, dark ? [255, 220, 140] : [255, 255, 255], f.quietLeft)
   s.applySelOut(pal)
@@ -679,11 +961,11 @@ function iconBooks(s: PixelStage, dark: boolean, room: boolean) {
 
 function iconOpenBook(s: PixelStage, dark: boolean, room: boolean) {
   const pal = iconBase(s, 'violet', dark, room)
-  s.drawCastShadow(13, 24, 11, 2.2, pal, 0.8)
-  const tile = P('sky', dark)
-  drawHardback(s, 4, 3, 16, 20, P('rose', dark).ramp, pal.ivory, pal.gold, P('teal', dark).ramp, 10, 4, (ex, ey, z) => {
-    s.drawSphere3D(ex, ey, z, 2, tile.ramp, { glossy: true })
-  }, dark)
+  s.drawCastShadow(14, 24, 12, 2.2, pal, 0.8)
+  drawBook(s, 3, 5, 7, 18, P('rose', dark).ramp, pal.ivory, pal.gold, 8, { depth: 3, deep: dark })
+  drawBook(s, 10, 3, 7, 20, P('amber', dark).ramp, pal.ivory, pal.gold, 9, { depth: 3, deep: dark })
+  drawBook(s, 18, 7, 6, 16, P('teal', dark).ramp, pal.ivory, pal.gold, 8, { depth: 3, lean: 0.3, deep: dark })
+  s.drawSparkle(24, 3, 1, WHITE, pal.gold[3])
   s.applySelOut(pal)
 }
 
