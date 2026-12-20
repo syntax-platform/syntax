@@ -1,20 +1,33 @@
 import { useEffect, useState } from 'react'
+import { useAi } from '../ai/aiStore'
 import { Sheet } from '../ui/sheet'
 import { CREATE_PAGES, CreatePopup } from './CreatePopup'
 import { closeCreate, type CreatePage, type CreateSheetRequest } from './createSheetState'
+import { readDevCreatePreset } from './space/createClient'
+import { CreateSpace } from './space/CreateSpace'
 import './create.css'
 import './createPopup.css'
 
 /**
- * The Create pop-up: a centred box on a desk, a sheet from the bottom on a phone. It opens on Make Your Own Lesson,
- * or wherever the door that opened it asked, such as Connected AI from the activity button.
+ * The Create entry: before an AI is connected it opens the approved Make / Connect pop-up untouched.
+ * Once an AI is connected (or in a connected/in-between state), it opens Create Space: a full layer
+ * over Syntax on a desk, and a swipe-down sheet on a phone.
  */
 export function CreateSheet({ request }: { request: CreateSheetRequest | null }) {
+  const { connections } = useAi()
   const [page, setPage] = useState<CreatePage>('make')
-  // Each opening starts on the page it asked for.
+
   useEffect(() => {
     if (request) setPage(request.start)
   }, [request])
+
+  const preset = readDevCreatePreset()
+  const connected = connections.status === 'ready' && connections.list.length > 0
+  const useSpace = connected || (preset !== null && preset !== 'none')
+
+  if (useSpace) {
+    return <CreateSpace request={request} />
+  }
 
   return (
     <Sheet

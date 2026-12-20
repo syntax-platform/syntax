@@ -9,6 +9,7 @@ import type { StepId } from '../onboarding/flow'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
 import { parseCreateLocation } from '../create/CreateApp'
+import type { DevCreatePreset } from '../create/space/createClient'
 import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { SiteApp } from './site-app-warm'
@@ -135,7 +136,23 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
-  create: { new: true, courses: true, course: true, 'course-no-answer': true, missing: true } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | 'course-no-answer', true>,
+  create: {
+    new: true,
+    connecting: true,
+    'connected-empty': true,
+    'connected-quiet': true,
+    working: true,
+    stopped: true,
+    offline: true,
+    disconnected: true,
+    'signed-out': true,
+    'two-ais': true,
+    'many-courses': true,
+    courses: true,
+    course: true,
+    'course-no-answer': true,
+    missing: true,
+  } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
   community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
@@ -161,6 +178,16 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'course:no-lessons': () => attr('page-course', 'data-standing', 'no-lessons'),
   'course:lesson': () => findId('page-lesson-remake'),
   'create:new': () => attr('create-app', 'data-screen', 'new'),
+  'create:connecting': () => attr('create-space-body', 'data-state', 'connecting'),
+  'create:connected-empty': () => attr('create-space-body', 'data-state', 'connected-empty'),
+  'create:connected-quiet': () => attr('create-space-body', 'data-state', 'connected-quiet'),
+  'create:working': () => attr('create-space-body', 'data-state', 'working'),
+  'create:stopped': () => attr('create-space-body', 'data-state', 'stopped'),
+  'create:offline': () => attr('create-space-body', 'data-state', 'offline'),
+  'create:disconnected': () => attr('create-space-body', 'data-state', 'disconnected'),
+  'create:signed-out': () => attr('create-space-body', 'data-state', 'signed-out'),
+  'create:two-ais': () => attr('create-space-body', 'data-state', 'connected-quiet'),
+  'create:many-courses': () => findId('space-course-search'),
   'create:courses': () => attr('create-app', 'data-screen', 'courses'),
   'create:course': async () => {
     await attr('create-app', 'data-screen', 'course')

@@ -12,9 +12,12 @@ import { markHasHadCourse } from '../welcome/hadCourse'
 import type { Draft, DraftStore } from './contract'
 import { draftStore as defaultStore } from './drafts'
 import { CourseFlow } from './flow'
+import { useAi } from '../ai/aiStore'
 import { ConnectPanel } from './connect/ConnectPanel'
 import { ConnectedAiPlace } from './ConnectedAiPlace'
 import { YourCoursesScreen } from './YourCoursesScreen'
+import { readDevCreatePreset } from './space/createClient'
+import { CreateSpaceBody } from './space/CreateSpace'
 import { usePhone, usePrefersReducedMotion } from '../ui/useMedia'
 import './create.css'
 
@@ -53,11 +56,16 @@ export function CreateApp({
   store = defaultStore,
 }: CreateAppProps) {
   const [location] = useLocation()
+  const { connections } = useAi()
   const reduced = usePrefersReducedMotion()
   const phone = usePhone()
   const [version, setVersion] = useState(0)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
   const screen = parseCreateLocation(location)
+  const preset = readDevCreatePreset()
+  const showConnectedSpace =
+    (connections.status === 'ready' && connections.list.length > 0) ||
+    (preset !== null && preset !== 'none')
 
   useEffect(() => store.subscribe(() => setVersion(value => value + 1)), [store])
 
@@ -140,13 +148,16 @@ export function CreateApp({
         </div>
       )}
       <LayoutGroup id="create">
-        {(screen.kind === 'new' || screen.kind === 'courses') && (
-          <div className="sx-create-screen">
-            <ConnectPanel heading />
-            <ConnectedAiPlace />
-            <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
-          </div>
-        )}
+        {(screen.kind === 'new' || screen.kind === 'courses') &&
+          (showConnectedSpace ? (
+            <CreateSpaceBody phone={phone} embedded />
+          ) : (
+            <div className="sx-create-screen">
+              <ConnectPanel heading />
+              <ConnectedAiPlace />
+              <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
+            </div>
+          ))}
         {screen.kind === 'course' && draft?.course && (
           <>
             {libraryProblem && <p className="sx-create-say" role="alert">{libraryProblem}</p>}

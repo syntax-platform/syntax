@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { getSessionStatus, getSiteAccount, subscribeAccount } from '../account'
 import { logWarn } from '../core/log'
 import { serverUrl } from '../core/server'
+import { readDevAiOverride, readDevCreatePreset } from '../create/space/createClient'
 import { createServerSource } from './serverSource'
 import type { Activity, AiConnection, AiJob, AiSource, ProblemKind, Result, UndoOutcome } from './types'
 
@@ -35,6 +36,8 @@ const problem = (why: ProblemKind, say: string): Connections => ({ status: 'prob
 
 /** Whose AIs to show, as one key: a change of person starts the feed again. */
 function wanted(): string {
+  const devPreset = readDevCreatePreset()
+  if (devPreset) return `dev-preset:${devPreset}`
   if (!serverUrl()) return 'not-set-up'
   if (!getSiteAccount()) return 'signed-out'
   // While sign-in is still answering there is no token to ask with.
@@ -46,6 +49,11 @@ async function restart() {
   if (key === startedFor) return
   stop()
   startedFor = key
+  const override = readDevAiOverride()
+  if (override) {
+    set({ connections: override.connections, activity: override.activity })
+    return
+  }
   if (key === 'not-set-up') return set({ ...LOADING, connections: problem('not-set-up', 'Connecting an AI is not switched on yet.') })
   if (key === 'signed-out') return set({ ...LOADING, connections: problem('signed-out', 'Sign in to connect an AI.') })
   set(LOADING)
@@ -75,6 +83,10 @@ export async function refreshConnections(): Promise<void> {
 }
 
 export async function disconnectAi(id: string): Promise<Result<null>> {
+  if (readDevCreatePreset() && state.connections.status === 'ready') {
+    set({ connections: { status: 'ready', list: state.connections.list.filter(item => item.id !== id) } })
+    return { ok: true, value: null }
+  }
   if (!source) return { ok: false, why: 'failed', say: 'Try again in a moment.' }
   const answer = await source.disconnect(id)
   if (answer.ok && state.connections.status === 'ready') {
@@ -85,6 +97,15 @@ export async function disconnectAi(id: string): Promise<Result<null>> {
 }
 
 export async function undoJob(job: AiJob): Promise<Result<UndoOutcome>> {
+  if (readDevCreatePreset()) {
+    set({
+      activity: {
+        ...state.activity,
+        jobs: state.activity.jobs.map(item => (item.id === job.id ? { ...item, undone: true, canUndo: false } : item)),
+      },
+    })
+    return { ok: true, value: { undone: 1, kept: [] } }
+  }
   if (!source) return { ok: false, why: 'failed', say: 'Try again in a moment.' }
   const answer = await source.undo(job)
   if (!answer.ok) logWarn('ai', 'ai.undo_failed', answer.say, { runId: job.id, why: answer.why })

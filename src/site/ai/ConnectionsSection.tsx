@@ -149,26 +149,38 @@ function ConnectRow({ canConnect, onConnect }: { canConnect: boolean; onConnect:
   )
 }
 
-/** For an AI that is not in the list: it asks for this address. */
+/** For an AI that is not in the list: the MCP address stays hidden until the person asks to see it. */
 function AddressRow({ link }: { link: string }) {
+  const [shown, setShown] = useState(false)
   return (
     <Row
       title="Any Other AI"
-      meta={link}
+      meta={shown ? link : 'Hidden until you ask to see it'}
       end={
-        <Button
-          size="compact"
-          aria-label="Copy Syntax's address"
-          onClick={() =>
-            void copyText(link, 'ai').then(result => {
-              if (result === 'copied') return notify("Syntax's address is copied.", { tone: 'success', source: 'ai' })
-              logWarn('ai', 'ai.copy_refused', "The browser did not copy Syntax's address.", {})
-              return notify('The browser did not copy it. Select the address and copy it yourself.', { tone: 'error', source: 'ai' })
-            })
-          }
-        >
-          Copy
-        </Button>
+        shown ? (
+          <div style={{ display: 'flex', gap: 6 }}>
+            <Button
+              size="compact"
+              aria-label="Copy Syntax's address"
+              onClick={() =>
+                void copyText(link, 'ai').then(result => {
+                  if (result === 'copied') return notify("Syntax's address is copied.", { tone: 'success', source: 'ai' })
+                  logWarn('ai', 'ai.copy_refused', "The browser did not copy Syntax's address.", {})
+                  return notify('The browser did not copy it. Select the address and copy it yourself.', { tone: 'error', source: 'ai' })
+                })
+              }
+            >
+              Copy
+            </Button>
+            <Button size="compact" variant="quiet" onClick={() => setShown(false)}>
+              Hide
+            </Button>
+          </div>
+        ) : (
+          <Button size="compact" variant="quiet" data-testid="ai-show-address" onClick={() => setShown(true)}>
+            Show Address
+          </Button>
+        )
       }
     />
   )
