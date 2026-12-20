@@ -39,7 +39,7 @@ const edit = (version: number, ops: WireChange['ops'], extra: Partial<WireChange
 
 const log = (changes: WireChange[], status = 'running'): CourseLog => ({
   id: 'c1', name: 'Slope', version: 9,
-  outline: { version: 9, name: 'Slope', warnings: [], lessons: [{ id: 'l1', name: 'Rise and Run', pages: [{ id: 'p1', kind: 'text', task: 'Read' }, { id: 'p2', kind: 'text', task: 'Read' }] }] },
+  outline: { version: 9, schemaVersion: 1, kind: 'course', id: 'c1', name: 'Slope', levelSize: 4, warnings: [], lessons: [{ id: 'l1', name: 'Rise and Run', pages: [{ id: 'p1', kind: 'text', task: 'Read' }, { id: 'p2', kind: 'text', task: 'Read' }] }] },
   runs: [{ id: 'run-1', actorId: 'me', aiName: 'Claude', job: null, status, summary: 'Writing a question', startedAt: 1000, endedAt: null }],
   changes,
 })
