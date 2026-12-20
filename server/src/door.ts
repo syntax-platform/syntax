@@ -31,7 +31,11 @@ const WORK: Record<ActionName, Work> = {
   read_course: async (db, _actor, { courseId }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()
-    return answer({ id: row.id, version: row.version, course: row.document, role, linkAccess: row.linkAccess, listed: row.listed, publishedVersion: row.publishedVersion })
+    const maker = await courses.makerForOwner(db, row.ownerId)
+    return answer({
+      id: row.id, version: row.version, course: row.document, role, linkAccess: row.linkAccess,
+      status: row.listed ? 'published' : 'draft', listed: row.listed, publishedVersion: row.publishedVersion, maker,
+    })
   },
   read_outline: async (db, _actor, { courseId }) => {
     const row = await live(db, courseId)

@@ -57,6 +57,13 @@
       "when": 1797791248176,
       "tag": "0007_drop_published_document",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797791290820,
+      "tag": "0008_create_data",
+      "breakpoints": true
     }
   ]
 }

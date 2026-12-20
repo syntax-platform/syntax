@@ -15,7 +15,7 @@ import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
 import type { Db } from './db/index.ts'
-import { courseChanges, courseMembers, courses, makers, releases, runs } from './db/schema.ts'
+import { aiConnections, courseChanges, courseMembers, courses, makers, oauthClients, releases, runs } from './db/schema.ts'
 import { log } from './log.ts'
 
 export const kinds = courseKinds()
@@ -76,11 +76,17 @@ function serialize<T>(courseId: string, work: () => Promise<T>): Promise<T> {
 
 // History and undo need the operations, never a copy of every resulting course.
 type Row = typeof courseChanges.$inferSelect
-const changeOf = (row: Row): Change => ({
+const changeOf = (row: Row, aiName?: string | null): Change => ({
   version: row.version,
   kind: row.kind as Change['kind'],
   undoes: row.undoes,
-  actor: { kind: row.actorKind as Actor['kind'], id: row.actorId, ...(row.runId ? { runId: row.runId } : {}) },
+  actor: {
+    kind: row.actorKind as Actor['kind'],
+    id: row.actorId,
+    ...(row.connectionId ? { connectionId: row.connectionId } : {}),
+    ...(aiName ? { aiName } : {}),
+    ...(row.runId ? { runId: row.runId } : {}),
+  },
   summary: row.summary,
   ops: row.ops,
   createdAt: row.createdAt,
@@ -112,6 +118,24 @@ export async function requireRole(db: Db, courseId: string, userId: string, need
 
 const restoreAfter = () => Date.now() - 30 * 24 * 60 * 60 * 1000
 
+async function lastAiByCourse(db: Db, courseIds: string[]): Promise<Map<string, string>> {
+  if (!courseIds.length) return new Map()
+  const rows = await db
+    .selectDistinctOn([courseChanges.courseId], {
+      courseId: courseChanges.courseId,
+      aiName: sql<string | null>`coalesce(${oauthClients.name}, ${runs.aiName})`,
+    })
+    .from(courseChanges)
+    .leftJoin(aiConnections, eq(aiConnections.id, courseChanges.connectionId))
+    .leftJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
+    .leftJoin(runs, eq(runs.id, courseChanges.runId))
+    .where(and(inArray(courseChanges.courseId, courseIds), eq(courseChanges.actorKind, 'ai')))
+    .orderBy(courseChanges.courseId, desc(courseChanges.version))
+  const map = new Map<string, string>()
+  for (const row of rows) if (row.aiName) map.set(row.courseId, row.aiName)
+  return map
+}
+
 export async function listCourses(db: Db, userId: string, removed = false) {
   const memberOf = db.select({ id: courseMembers.courseId }).from(courseMembers).where(eq(courseMembers.userId, userId))
   const rows = await db
@@ -132,10 +156,13 @@ export async function listCourses(db: Db, userId: string, removed = false) {
       ? and(eq(courses.ownerId, userId), gt(courses.removedAt, restoreAfter()))
       : and(isNull(courses.removedAt), or(eq(courses.ownerId, userId), inArray(courses.id, memberOf))))
     .orderBy(desc(courses.updatedAt))
-  const roles = new Map(
-    (await db.select().from(courseMembers).where(eq(courseMembers.userId, userId))).map(m => [m.courseId, m.role]),
-  )
-  const makerByOwner = await makersOf(db, [...new Set(rows.map(row => row.ownerId))])
+  const courseIds = rows.map(row => row.id)
+  const [memberRows, makerByOwner, lastAi] = await Promise.all([
+    db.select().from(courseMembers).where(eq(courseMembers.userId, userId)),
+    makersOf(db, [...new Set(rows.map(row => row.ownerId))]),
+    lastAiByCourse(db, courseIds),
+  ])
+  const roles = new Map(memberRows.map(m => [m.courseId, m.role]))
   return rows.map(row => ({
     id: row.id,
     maker: makerByOwner.get(row.ownerId) ?? null,
@@ -145,8 +172,10 @@ export async function listCourses(db: Db, userId: string, removed = false) {
     lessons: Number(row.lessons),
     role: row.ownerId === userId ? 'owner' : roles.get(row.id),
     version: row.version,
+    status: (row.listed ? 'published' : 'draft') as 'draft' | 'published',
     listed: row.listed,
     publishedVersion: row.publishedVersion,
+    lastAi: lastAi.get(row.id) ?? null,
     updatedAt: row.updatedAt,
   }))
 }
@@ -323,7 +352,7 @@ async function commit(
       return fail(409, 'The course changed while this change was saved. Read it again and resend.')
     }
     if ('ok' in saved) return saved
-    const change = changeOf(saved)
+    const change = changeOf(saved, actor.aiName)
     log('info', 'course.changed', { courseId, version, kind: planned.kind, ops: planned.ops.length, actor })
     if (planned.kind === 'remove') events.emit('access', courseId)
     else events.emit('change', courseId, change)
@@ -446,12 +475,17 @@ export async function changesAfter(db: Db, courseId: string, after: number): Pro
     .from(courseChanges)
     .where(and(eq(courseChanges.courseId, courseId), gt(courseChanges.version, after)))
     .orderBy(asc(courseChanges.version))
-  return rows.map(changeOf)
+  return rows.map(row => changeOf(row))
 }
 
 /** An account's id as others see it, so the sign-in id itself is never public. */
-const publicMakerId = (userId: string) => createHash('sha256').update(userId).digest('base64url').slice(0, 16)
-const makerOf = (row: typeof makers.$inferSelect): Maker => ({ id: publicMakerId(row.userId), name: row.displayName, official: row.official })
+export const publicMakerId = (userId: string) => createHash('sha256').update(userId).digest('base64url').slice(0, 16)
+const makerOf = (row: typeof makers.$inferSelect): Maker => ({ id: row.publicId ?? publicMakerId(row.userId), name: row.displayName, official: row.official })
+
+export async function makerForOwner(db: Db, userId: string): Promise<Maker | null> {
+  const [row] = await db.select().from(makers).where(eq(makers.userId, userId))
+  return row ? makerOf(row) : null
+}
 
 async function makersOf(db: Db, userIds: string[]): Promise<Map<string, Maker>> {
   const rows = userIds.length ? await db.select().from(makers).where(inArray(makers.userId, userIds)) : []
@@ -461,15 +495,15 @@ async function makersOf(db: Db, userIds: string[]): Promise<Map<string, Maker>> 
 /** Gives an account the official check, or takes it away. The route lets only an admin this far. */
 export async function setOfficial(db: Db, adminId: string, userId: string, official: unknown): Promise<Done<{ maker: Maker }>> {
   if (typeof official !== 'boolean') return fail(400, 'Send { official: true } or { official: false }.')
-  const [row] = await db.update(makers).set({ official }).where(eq(makers.userId, userId)).returning()
+  const [row] = await db.update(makers).set({ official, publicId: publicMakerId(userId) }).where(eq(makers.userId, userId)).returning()
   if (!row) return fail(404, 'This account has no maker name yet. Choose one first, then try again.')
   log('info', 'maker.official_changed', { adminId, userId, official })
   return { ok: true, maker: makerOf(row) }
 }
 
-export async function makerName(db: Db, userId: string) {
+export async function makerInfo(db: Db, userId: string) {
   const [maker] = await db.select().from(makers).where(eq(makers.userId, userId))
-  return maker?.displayName ?? null
+  return { id: maker?.publicId ?? publicMakerId(userId), displayName: maker?.displayName ?? null, official: maker?.official ?? false }
 }
 
 function publicRefusal(problems: Problem[]): Fail {
@@ -477,7 +511,7 @@ function publicRefusal(problems: Problem[]): Fail {
   return { ok: false, status: 422, error: first.message + ' ' + first.fix, problems }
 }
 
-export async function setMakerName(db: Db, userId: string, name: unknown): Promise<Done<{ displayName: string }>> {
+export async function setMakerName(db: Db, userId: string, name: unknown): Promise<Done<{ id: string; displayName: string; official: boolean }>> {
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 80 || /[\r\n]/.test(name))
     return fail(422, 'Enter a maker name on one line, up to 80 characters.')
   const displayName = name.trim()
@@ -487,8 +521,49 @@ export async function setMakerName(db: Db, userId: string, name: unknown): Promi
     const [maker] = await db.select({ official: makers.official }).from(makers).where(eq(makers.userId, userId))
     if (!maker?.official) return fail(422, 'Syntax is the name of the people who make Syntax. Choose another name.')
   }
-  await db.insert(makers).values({ userId, displayName }).onConflictDoUpdate({ target: makers.userId, set: { displayName } })
-  return { ok: true, displayName }
+  const publicId = publicMakerId(userId)
+  const [saved] = await db
+    .insert(makers)
+    .values({ userId, publicId, displayName })
+    .onConflictDoUpdate({ target: makers.userId, set: { displayName, publicId } })
+    .returning()
+  return { ok: true, id: publicId, displayName, official: saved?.official ?? false }
+}
+
+export async function readPublicProfile(db: Db, makerId: string) {
+  const [maker] = await db.select().from(makers).where(eq(makers.publicId, makerId))
+  if (!maker) return null
+  const latest = await db
+    .selectDistinctOn([releases.docId], {
+      id: releases.docId,
+      name: sql<string>`${releases.document} ->> 'name'`,
+      description: sql<string | null>`${releases.document} ->> 'description'`,
+      lessons: sql<number>`coalesce(jsonb_array_length(${releases.document} -> 'lessons'), 0)::int`,
+      picture: sql<string | null>`${releases.document} ->> 'picture'`,
+      colour: sql<string | null>`${releases.document} ->> 'colour'`,
+      subject: sql<string | null>`${releases.document} ->> 'subject'`,
+      number: releases.number,
+      publishedAt: releases.publishedAt,
+    })
+    .from(releases)
+    .innerJoin(courses, eq(courses.id, releases.docId))
+    .where(and(eq(releases.docType, 'course'), eq(courses.ownerId, maker.userId), eq(courses.listed, true), isNull(courses.removedAt)))
+    .orderBy(releases.docId, desc(releases.number))
+  latest.sort((a, b) => b.publishedAt - a.publishedAt)
+  return {
+    maker: makerOf(maker),
+    courses: latest.map(row => ({
+      id: row.id,
+      name: row.name,
+      description: row.description ?? null,
+      lessons: Number(row.lessons),
+      picture: row.picture ?? null,
+      colour: row.colour ?? null,
+      subject: row.subject ?? null,
+      number: row.number,
+      publishedAt: row.publishedAt,
+    })),
+  }
 }
 
 const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(releases.docId, id))
