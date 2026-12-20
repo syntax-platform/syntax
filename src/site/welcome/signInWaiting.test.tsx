@@ -50,12 +50,12 @@ describe('the start-up screen for someone signed out', () => {
     expect(boot({ hash: '#/sign-in/factor-one' }).form).toBe('sign-in')
   })
 
-  it('draws the app for someone signed in, in the demo, or on a sample Home', () => {
+  it('draws the app for someone signed in', () => {
     const account = { 'syntax.account.v3': '{"id":"a"}', 'syntax.site.had-course.v1': '1' }
     expect(boot({ local: account }).route).toBe('home')
     expect(boot({ local: account, hash: '#/library' }).route).toBe('library')
-    expect(boot({ local: { 'syntax.demo.active.v1': '1', 'syntax.site.had-course.v1': '1' } }).route).toBe('home')
-    expect(boot({ search: '?homePreview=forty-samples' }).route).toBe('home')
+    // The demo and the sample Home are gone (DECISIONS N143): neither keeps the sign-in screen away.
+    expect(boot({ local: { 'syntax.demo.active.v1': '1', 'syntax.site.had-course.v1': '1' } }).route).toBe('sign-in')
   })
 
   it('carries the form’s own words', () => {
