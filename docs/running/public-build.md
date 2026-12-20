@@ -15,6 +15,7 @@ From the checkout to put live, build a public `dist/`, then deploy it:
 VITE_SYNTAX_CHANNEL=beta VITE_BASE=/ \
   VITE_CLERK_PUBLISHABLE_KEY=<the key in .env.local> \
   VITE_SYNTAX_SERVER_URL=https://tjninjas-imac.javanese-mercat.ts.net \
+  VITE_SYNTAX_CONNECT_URL=https://tjninjas-imac.javanese-mercat.ts.net/mcp \
   npm run build
 scripts/public/deploy.sh
 ```
