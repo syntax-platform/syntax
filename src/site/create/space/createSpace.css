@@ -38,8 +38,15 @@
 .sx-space-bar-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
+}
+
+.sx-space-bar-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--sx-border);
+  flex: none;
 }
 
 .sx-space-bar-mid {
@@ -110,17 +117,41 @@
   color: var(--sx-ink);
 }
 
-/* Calm top status line on Your Courses */
+/* Soft header plate matching Library and Settings (N151) */
+.sx-space-plate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border-radius: 22px;
+  background: var(--sx-tint-1);
+}
+
+.sx-space-plate-main {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.sx-space-plate-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+/* Calm top status line inside Your Courses header */
 .sx-space-status {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 18px;
-  padding: 6px 14px 6px 8px;
+  padding: 4px 12px 4px 6px;
   border-radius: var(--sx-radius-pill);
   border: 1px solid var(--sx-border);
-  background: var(--sx-tint-1);
+  background: var(--sx-bg);
   font-size: var(--sx-text-meta);
   color: var(--sx-ink);
 }
@@ -262,7 +293,7 @@
   text-align: center;
 }
 
-/* Improved Your Courses grid: crisp cards matching Library & Profile finish */
+/* Course cards: tactile Syntax raised-card finish matching Home & Library */
 .sx-space-grid {
   list-style: none;
   margin: 0;
@@ -279,14 +310,20 @@
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-lg);
+  border: 1.5px solid var(--sx-tile-line, var(--sx-border));
+  border-bottom-width: 4px;
+  border-bottom-color: var(--sx-tile-side, var(--sx-border));
+  border-radius: 18px;
   background: var(--sx-surface, var(--sx-bg));
   color: var(--sx-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-space-card:active {
+  transform: translateY(1px);
 }
 
 .sx-space-card:focus-visible {
@@ -615,22 +652,32 @@
   gap: 8px;
 }
 
-.sx-space-add-wrap {
-  margin-top: 12px;
+.sx-space-island {
+  padding: 18px 22px;
+}
+
+.sx-space-island-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--sx-border);
+}
+
+.sx-space-empty-left {
+  text-align: left;
 }
 
 .sx-space-plus-icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--sx-tint-1);
   color: var(--sx-ink);
 }
 
 .sx-space-history-section {
-  margin-top: 28px;
+  margin-top: 20px;
 }
 
 /* Small quiet Show Address row */
@@ -1003,6 +1050,30 @@
   .sx-space-page.is-wide {
     width: 100%;
     padding: 8px 0 36px;
+  }
+
+  .sx-space-plate {
+    padding: 16px 18px;
+    border-radius: 18px;
+  }
+
+  .sx-space-island {
+    padding: 14px 16px;
+  }
+
+  .sx-space-island .sx-row:has(.sx-space-device-actions) {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .sx-space-island .sx-row:has(.sx-space-device-actions) .sx-row-end {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .sx-space-island .sx-row:has(.sx-space-device-actions) .sx-space-device-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .sx-space-undo-bar {
