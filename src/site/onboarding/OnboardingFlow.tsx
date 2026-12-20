@@ -1,3 +1,4 @@
+import { SEMA_ON } from '../semaSwitch'
 import { useCallback, useRef, type ReactNode } from 'react'
 import { logInfo } from '../core/log'
 import { installOnboardingStarters } from '../courses/installCourse'
@@ -16,7 +17,7 @@ import './onboarding.css'
  */
 export function OnboardingFlow({
   initialStep,
-  showSema = true,
+  showSema = SEMA_ON,
   onFinished,
 }: {
   /** A screen to open on, for States; otherwise the first. */

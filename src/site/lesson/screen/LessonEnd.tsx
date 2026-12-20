@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { LessonReading } from '@syntax-platform/course'
-import { Sema } from '../../sema/Sema'
+import { Sema, SEMA_ON } from '../../semaSwitch'
 
 export interface LessonEndProps {
   reading: LessonReading
@@ -34,7 +34,7 @@ export function LessonEnd({ reading, finishedLessons, lessons }: LessonEndProps)
   const asked = reading.graded.length
   return (
     <div className="sx-lesson-end" data-testid="lesson-end">
-      <span className="sx-lesson-end-sema"><Sema size={120} state="celebrate" interactive={false} decorative /></span>
+      {SEMA_ON && <span className="sx-lesson-end-sema"><Sema size={120} state="celebrate" interactive={false} decorative /></span>}
       <h1 tabIndex={-1}>{finishedLessons >= lessons ? 'Course Finished' : 'Lesson Finished'}</h1>
       <dl className="sx-lesson-facts">
         {asked ? <div><dt>right first time</dt><dd>{count(reading.firstRight.length)} of {asked}</dd></div> : null}

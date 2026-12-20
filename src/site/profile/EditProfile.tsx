@@ -1,23 +1,26 @@
 import { useEffect, useId, useState } from 'react'
 import { Check, User } from 'lucide-react'
-import { Sema } from '../sema/Sema'
+import { InitialPicture } from './InitialPicture'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import { BANNER_COLOURS, BIO_LIMIT, saveProfileCard, useProfileCard, type ProfileCard } from './profileCard'
 
 /**
- * Edit Profile: your picture (your Sema or your account's photo), a line about yourself and the colour of your
+ * Edit Profile: your picture (your initial or your account's photo), a line about yourself and the colour of your
  * banner. The name and the photo itself belong to the account.
  */
 export function EditProfile({
   open,
   onClose,
+  name,
   photoUrl,
   onEditAccount,
   onNotice,
 }: {
   open: boolean
   onClose: () => void
+  /** Your name, whose first letter is your picture without a photo. */
+  name: string
   /** The photo on the account, if it has one. */
   photoUrl: string | null
   /** Opens the account's own page for the name and the picture. Left out where there is no account to change. */
@@ -74,9 +77,9 @@ export function EditProfile({
                 onChange={() => setDraft({ ...draft, picture: 'sema' })}
               />
               <span className="sx-edit-profile-picture-face" aria-hidden="true">
-                <Sema variant="face" size={48} edge="smooth" interactive={false} followCursor={false} decorative animationPaused />
+                <InitialPicture name={name} colour={draft.banner} />
               </span>
-              Sema
+              Your Initial
             </label>
             <label className="sx-edit-profile-picture" data-testid="edit-profile-picture-photo" data-disabled={!photoUrl || undefined}>
               <input

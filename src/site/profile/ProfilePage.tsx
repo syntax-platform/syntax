@@ -24,8 +24,7 @@ import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo, logWarn } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
-import { Sema } from '../sema/Sema'
-import { useGlance, usePointerIdle } from '../sema/useGlance'
+import { InitialPicture } from './InitialPicture'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import {
   ActivityDailyPart,
@@ -84,7 +83,6 @@ function ProfileAccountPage({
   const card = useProfileCard()
   const accolades = useAccoladeCount()
   const [editing, setEditing] = useState(false)
-  const [heroVisible, setHeroVisible] = useState(true)
   const { courses, allKnown } = useSiteCourses()
   const account = useAccount()
   const picture = shownPicture(account, card.picture)
@@ -94,7 +92,6 @@ function ProfileAccountPage({
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false)
   const [deletingAccountData, setDeletingAccountData] = useState(false)
   const [progressRev, setProgressRev] = useState(0)
-  const [semaHovered, setSemaHovered] = useState(false)
   const [accoladesOpen, setAccoladesOpen] = useState(false)
   const [profileLocation] = useLocation()
   const accountOpen = profileTabOf(profileLocation) === 'account'
@@ -398,24 +395,11 @@ function ProfileAccountPage({
         .sort((a, b) => b.done / b.course.lessons.length - a.done / a.course.lessons.length),
     [courses],
   )
-  const pictureSize = isPhone ? 92 : 132
-
-  // Sema follows the cursor while it moves and looks around the room while it
-  // rests (owner, 2026-12-08: "more like looking around").
-  const pointerIdle = usePointerIdle()
-  const semaGlancing = pointerIdle && !semaHovered && heroVisible
-  const semaGlance = useGlance(!semaGlancing)
 
   const avatarNode = (
     <div
       className="sx-profile-avatar-shell"
       data-testid="profile-avatar-shell"
-      onPointerEnter={event => {
-        if (event.pointerType === 'mouse') setSemaHovered(true)
-      }}
-      onPointerLeave={event => {
-        if (event.pointerType === 'mouse') setSemaHovered(false)
-      }}
     >
       {picture.kind === 'photo' ? (
         <img
@@ -425,22 +409,7 @@ function ProfileAccountPage({
           data-testid="profile-avatar-image"
         />
       ) : (
-        <div
-          className="sx-profile-avatar-sema"
-          data-testid="profile-sema-avatar"
-          title="Drag or stretch Sema"
-        >
-          <Sema
-            variant="face"
-            state="idle"
-            expression={semaHovered ? 'happy' : undefined}
-            size={pictureSize - 8}
-            interactive={true}
-            followCursor={true}
-            lookAt={semaGlancing ? semaGlance : null}
-            ariaLabel="Your Sema companion"
-          />
-        </div>
+        <InitialPicture name={displayName} testId="profile-initial-avatar" />
       )}
     </div>
   )
@@ -459,7 +428,6 @@ function ProfileAccountPage({
       onPlanetHover={setHoveredPlanetCategory}
       onPlanetFocus={setFocusedPlanetCategory}
       onPlanetToggle={handlePlanetToggle}
-      onVisibleChange={setHeroVisible}
     >
       <div className="sx-profile-words">
         <div className="sx-profile-name-row" data-testid="profile-identity">
@@ -862,7 +830,7 @@ function ProfileAccountPage({
           picture.kind === 'photo' ? (
             <img src={picture.url} alt="" className="sx-aw-img" />
           ) : (
-            <Sema variant="face" state="idle" size={88} ariaLabel="Your Sema" />
+            <span className="sx-aw-initial"><InitialPicture name={displayName} /></span>
           )
         }
         details={account?.email ?? account?.handle ?? 'Signed in'}
@@ -890,6 +858,7 @@ function ProfileAccountPage({
       <EditProfile
         open={editing}
         onClose={() => setEditing(false)}
+        name={displayName}
         photoUrl={account?.avatarUrl ?? null}
         onNotice={onNotice}
         onEditAccount={account && auth.isClerkActive ? () => {

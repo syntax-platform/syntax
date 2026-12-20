@@ -32,3 +32,13 @@ New or changed pieces:
 - The old School keys stay named in `saved.ts`, marked as kept only so an older browser's copy is never mistaken for something else.
 
 Other ways, rejected: keeping School behind its switch (the owner asked for less code; git history keeps it); moving `onboardingDone` to a key of its own (a migration, for one field, that every older browser would need).
+
+## 3. Sema put away behind one switch (N1xxC)
+
+- `src/site/semaSwitch.tsx`: `SEMA_ON` (false), and the three ways the site reaches Sema: `Sema` (any drawing), `SemaSettingsSection` (Settings' Sema rows) and `DevSemaSizes` (`#/dev/sema`). Each is a `lazy` import written only in this file, behind the switch, so the build drops it when the switch is off. Types come from `sema/` as type-only imports, which leave nothing in the build.
+- `src/site/semaDrawn.tsx`, loaded only while the switch is on: Sema in the look saved in Settings, checking the saved names against Sema's own lists. `settingsModel.ts` no longer imports Sema's lists: it keeps any saved look name as it is (a learner's choice is never dropped while Sema is away) and writes Syntax's own look as plain names.
+- `src/site/profile/InitialPicture.tsx`: `InitialPicture({ name, colour?, testId? })`, the first letter of the name, white on the banner's colour (dark text on the lighter colour in dark mode), sized to the circle it fills (`container-type: size`, the letter at 48% of it). Without a colour it is yours, in your banner's colour. It is the picture on the desk and phone profile buttons, the profile menu's header, the phone menu, Profile, the account window and Edit Profile, and the face for a maker on Community. `profilePicture.ts` shows `photo` or `initial`.
+- Screens that held Sema (Home's greeting, the welcome, the sign-in mark, the lesson end, the course loading screen, Create) skip its space while the switch is off; `showSema` everywhere is `SEMA_ON && prefs.showSema`.
+- Tests that are about Sema on a screen are `skipIf(!SEMA_ON)`, so they run again when it comes back; Sema's own drawing tests still run. `profile-button.test.tsx` covers the initial, the photo and that no Sema is drawn.
+
+Other ways, rejected: each screen importing Sema behind `SEMA_ON && ...` (the import would still put Sema in the build); deleting Sema (the owner wants it back).

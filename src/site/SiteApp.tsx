@@ -36,7 +36,7 @@ import { HomePage } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { CourseLoading } from './pages/CourseLoading'
-import { SemaLookProvider } from './sema/semaLook'
+import { DevSemaSizes, SEMA_ON } from './semaSwitch'
 import { NotHerePage } from './pages/Placeholders'
 import {
   downloadSyntaxBackup,
@@ -82,7 +82,6 @@ const CourseRemakePage = lazyPage(
   () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage),
   CourseLoading,
 )
-const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
@@ -183,6 +182,8 @@ function SiteAppInner({
   )
 
   const [prefs, setPrefs] = useState<SitePrefs>(loadSitePrefs)
+  // Sema shows only when its switch is on and the person has not turned it off (semaSwitch.tsx).
+  const showSema = SEMA_ON && prefs.showSema
   const prefsRef = useRef<SitePrefs>(prefs)
   prefsRef.current = prefs
 
@@ -645,7 +646,7 @@ function SiteAppInner({
       onColorMode: setColorMode,
       soundOn,
       onSound: updateSound,
-      showSema: prefs.showSema,
+      showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
       showLogs: shouldShowLogViewer(channel),
       showStates: isDevStatesEnabled(channel),
@@ -656,7 +657,7 @@ function SiteAppInner({
       } : null,
       onSignOut: account ? handleSignOut : undefined,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, channel, account, photoUrl, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, channel, account, photoUrl, learned.lessons, handleSignOut],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {
@@ -821,20 +822,17 @@ function SiteAppInner({
   if (route.cleanPath === '/welcome') {
     // Setting up an account is its own full-screen experience: no site bar, no tabs, nothing over it.
     return (
-      <SemaLookProvider shape={prefs.semaShape} tail={prefs.semaTail} expression={prefs.semaExpression}>
-        <OnboardingFlow
-          // A new address or step starts cleanly on the requested onboarding screen.
-          key={welcomeStep ?? ''}
-          initialStep={welcomeStep}
-          showSema={prefs.showSema}
-          onFinished={target => navigate(target)}
-        />
-      </SemaLookProvider>
+      <OnboardingFlow
+        // A new address or step starts cleanly on the requested onboarding screen.
+        key={welcomeStep ?? ''}
+        initialStep={welcomeStep}
+        showSema={showSema}
+        onFinished={target => navigate(target)}
+      />
     )
   }
 
   return (
-    <SemaLookProvider shape={prefs.semaShape} tail={prefs.semaTail} expression={prefs.semaExpression}>
     <SiteFrame
       route={route}
       settingsOrigin={settingsOrigin}
@@ -868,7 +866,7 @@ function SiteAppInner({
             firstName={firstName}
             signedIn={Boolean(account)}
             onNavigate={navigate}
-            showSema={prefs.showSema}
+            showSema={showSema}
           />
         </KeepAlivePane>
       )}
@@ -966,7 +964,7 @@ function SiteAppInner({
                       onNavigate={navigate}
                       onNotice={pushActionNotice}
                       isAvailableToAdd={availableRouteCourseIds.has(route.courseId)}
-                      showSema={prefs.showSema}
+                      showSema={showSema}
                       courseLayout={prefs.courseLayout}
                       soundOn={soundOn}
                       onSoundChange={next => {
@@ -983,9 +981,9 @@ function SiteAppInner({
                 }}
               </Route>
 
-              {isDevBuild && (
+              {isDevBuild && SEMA_ON && (
                 <Route path="/dev/sema">
-                  <DevSemaPage colorMode={colorMode} onChangeColorMode={setColorMode} />
+                  <DevSemaSizes colorMode={colorMode} onChangeColorMode={setColorMode} />
                 </Route>
               )}
               {isDevBuild && (
@@ -1030,16 +1028,16 @@ function SiteAppInner({
               </Route>
 
               <Route path="/create">
-                <CreateApp onNavigate={navigate} showSema={prefs.showSema} />
+                <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>
               <Route path="/create/courses">
-                <CreateApp onNavigate={navigate} showSema={prefs.showSema} />
+                <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>
               <Route path="/create/waiting/:id">
-                <CreateApp onNavigate={navigate} showSema={prefs.showSema} />
+                <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>
               <Route path="/create/course/:id">
-                <CreateApp onNavigate={navigate} showSema={prefs.showSema} />
+                <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>
 
               <Route>
@@ -1053,7 +1051,6 @@ function SiteAppInner({
       <DevStatePanel channel={channel} />
       <LogViewer channel={channel} />
     </SiteFrame>
-    </SemaLookProvider>
   )
 }
 

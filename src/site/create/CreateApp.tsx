@@ -7,7 +7,7 @@ import { installSiteExtension, readInstalledExtensions } from '../courses/device
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
-import { Sema } from '../sema/Sema'
+import { Sema, SEMA_ON } from '../semaSwitch'
 import { markHasHadCourse } from '../welcome/hadCourse'
 import type { Draft, DraftStore, MessageWriter } from './contract'
 import { draftStore as defaultStore } from './drafts'
@@ -57,7 +57,7 @@ function safeDecode(value: string): string {
 
 export function CreateApp({
   onNavigate,
-  showSema = true,
+  showSema = SEMA_ON,
   writer = defaultWriter,
   store = defaultStore,
 }: CreateAppProps) {

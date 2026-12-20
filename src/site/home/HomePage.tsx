@@ -1,3 +1,4 @@
+import { SEMA_ON } from '../semaSwitch'
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { Part, Slot } from '../slots/Part'
@@ -33,7 +34,7 @@ export function HomePage({
   firstName,
   signedIn,
   onNavigate,
-  showSema = true,
+  showSema = SEMA_ON,
 }: HomePageProps) {
   const home = useHome(signedIn)
   const openLesson = useOpenLesson(onNavigate)

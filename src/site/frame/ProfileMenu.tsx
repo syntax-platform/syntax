@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import { Sema } from '../sema/Sema'
-import { useSemaLook } from '../sema/semaLook'
-import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
-import { useProfileSema } from '../sema/pixel/useProfileSema'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { logInfo } from '../core/log'
 
@@ -12,8 +8,8 @@ import { logInfo } from '../core/log'
  * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
  * of going to Profile; a modifier-click still opens #/profile. Signed out, the button stays a plain link to Profile
  * (DesktopBar keeps that path). It is the shared menu (ui/menu) with a header that says who you are, in one of two
- * forms: the Sema card (a framed card with the large Sema and your two numbers) or the compact form (a smaller Sema
- * and one line about your progress). Sema greets you once when it opens and does not react to the rows.
+ * forms: the card (a framed card with your picture large and your two numbers) or the compact form (a smaller picture
+ * and one line about your progress).
  */
 export interface ProfileMenuModel {
   /** Finished lessons and courses on, counted from the account's own data as Profile counts them. */
@@ -21,7 +17,7 @@ export interface ProfileMenuModel {
   onSignOut?: () => void
 }
 
-/** "card", the Sema card, by default; "compact" on Profile and in Create (DesktopBar chooses). */
+/** "card" by default; "compact" on Profile and in Create (DesktopBar chooses). */
 export type ProfileMenuForm = 'card' | 'compact'
 
 export interface ProfileMenuProps extends ProfileMenuModel {
@@ -30,13 +26,12 @@ export interface ProfileMenuProps extends ProfileMenuModel {
   /** The current path: a route change closes the menu. */
   path: string
   onNavigate: (path: string) => void
-  reducedMotion: boolean
   ariaLabel: string
-  /** What the round button shows (the picture, the Sema or the initial). */
-  renderButtonContent: (buttonCue: SemaCue, buttonBlink: number) => ReactNode
+  /** Your picture: the photo or your initial. The round button shows it, and the header larger. */
+  picture: ReactNode
 }
 
-const HEADER_SEMA_SIZE: Record<ProfileMenuForm, number> = { card: 72, compact: 56 }
+const HEADER_PICTURE_SIZE: Record<ProfileMenuForm, number> = { card: 64, compact: 48 }
 
 type FocusOnOpen = 'first' | 'last' | 'panel'
 type CloseReason = 'dismiss' | 'escape' | 'route' | 'select' | 'toggle'
@@ -48,19 +43,16 @@ export function ProfileMenu({
   account,
   path,
   onNavigate,
-  reducedMotion,
   ariaLabel,
   stats,
   onSignOut,
-  renderButtonContent,
+  picture,
 }: ProfileMenuProps) {
   const [open, setOpen] = useState(false)
   const [focusOnOpen, setFocusOnOpen] = useState<FocusOnOpen>('panel')
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLAnchorElement>(null)
   const menuId = useId()
-  const sema = useProfileSema(useSemaLook().expression)
-  const { react } = sema
 
   const close = useCallback(
     (reason: CloseReason, returnFocus: boolean) => {
@@ -68,7 +60,6 @@ export function ProfileMenu({
         if (prev) logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', { reason })
         return false
       })
-      react('close')
       if (!returnFocus) return
       requestAnimationFrame(() => {
         const active = document.activeElement
@@ -78,13 +69,12 @@ export function ProfileMenu({
         }
       })
     },
-    [react],
+    [],
   )
 
   const openMenu = (focus: FocusOnOpen) => {
     setFocusOnOpen(focus)
     setOpen(true)
-    react('open')
     logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', { focus })
   }
 
@@ -115,7 +105,6 @@ export function ProfileMenu({
 
   const name = account?.displayName?.trim() || 'Your Account'
   const subline = account?.email ?? null
-  const headerCue = sema.snapshot.cues.header
   const compact = form === 'compact'
 
   return (
@@ -139,7 +128,7 @@ export function ProfileMenu({
         }}
         onKeyDown={onButtonKeyDown}
       >
-        {renderButtonContent(sema.snapshot.cues.button, sema.snapshot.blinks.button)}
+        {picture}
       </a>
 
       <MenuPanel
@@ -154,19 +143,13 @@ export function ProfileMenu({
         className="sx-profile-panel"
       >
         <div className="sx-profile-menu-head" data-form={form} data-testid="profile-panel-head">
-          <span className="sx-profile-menu-head-sema" aria-hidden="true" data-testid="profile-header-sema">
-            <Sema
-              variant="full"
-              size={HEADER_SEMA_SIZE[form]}
-              expression={headerCue.expression}
-              state={headerCue.state}
-              lookAt={lookAtForGaze(headerCue.gaze)}
-              blinkKey={sema.snapshot.blinks.header}
-              followCursor={false}
-              interactive={false}
-              decorative={true}
-              animationPaused={reducedMotion}
-            />
+          <span
+            className="sx-profile-menu-head-picture"
+            aria-hidden="true"
+            data-testid="profile-header-picture"
+            style={{ width: HEADER_PICTURE_SIZE[form], height: HEADER_PICTURE_SIZE[form] }}
+          >
+            {picture}
           </span>
           <span className="sx-profile-menu-head-who">
             <span className="sx-profile-menu-head-name" data-testid="profile-panel-name">

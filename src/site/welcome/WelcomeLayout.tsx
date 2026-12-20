@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Sema, type SemaExpressionName, type SemaLookPoint } from '../sema/Sema'
+import { Sema, type SemaExpressionName, type SemaLookPoint, SEMA_ON } from '../semaSwitch'
 import { loadSitePrefs } from '../settings/settingsModel'
 import { LessonWall } from './LessonWall'
 import './welcome.css'
@@ -20,7 +20,7 @@ export function WelcomeLayout({
     <main className="sx-wel" data-testid="welcome">
       <div className="sx-wel-column">
         <div className="sx-wel-mark">
-          {loadSitePrefs().showSema && (
+          {SEMA_ON && loadSitePrefs().showSema && (
             <Sema
               size={72}
               expression={expression}

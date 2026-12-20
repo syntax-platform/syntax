@@ -10,6 +10,7 @@ import {
 } from '../courses'
 import * as homeData from '../home/homeData'
 import { HomePage } from '../home/HomePage'
+import { SEMA_ON } from '../semaSwitch'
 import { SiteToaster } from '../notice/SiteToaster'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { THREE_COURSES, SiteWithCourses, saveCourses, saveOwnCourse } from './testCourses'
@@ -159,7 +160,7 @@ describe('What Home says in each state', () => {
 })
 
 describe('Reduced motion, extension slot isolation, and local activity store', () => {
-  it('pauses Sema animation under reduced motion and keeps Sema out of keyboard and screen reader order', () => {
+  it.skipIf(!SEMA_ON)('pauses Sema animation under reduced motion and keeps Sema out of keyboard and screen reader order', () => {
     vi.useFakeTimers()
     mockMatchMedia({ reducedMotion: true })
     saveCourses(THREE_COURSES)
