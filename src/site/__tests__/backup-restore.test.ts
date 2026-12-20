@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEMO_FLAG_KEY } from '../account/accountState'
 import { applySyntaxBackup, finishBackupRestore, parseSyntaxBackup } from '../core/storage/deviceBackup'
 import { PREFS_STORAGE_KEY } from '../settings/settingsModel'
 
@@ -63,7 +62,6 @@ describe('applySyntaxBackup', () => {
 
 describe('finishBackupRestore', () => {
   it('tells the open pages the device changed, and survives a reload this environment cannot do', () => {
-    localStorage.setItem(DEMO_FLAG_KEY, '0')
     const seen: string[] = []
     const onCourses = () => seen.push('courses')
     window.addEventListener('syntax:site-courses-changed', onCourses)

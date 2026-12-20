@@ -11,8 +11,8 @@ import type { SettingsPageProps } from './SettingsPage'
  * Community inside Settings, where Browse All on the Library leads (N89, N94): the same screens as the Community
  * website, adding straight to the Library, with the way to the website itself.
  */
-export function CommunitySection({ path = '/settings/community', onNavigate, onNotice, samples }: SettingsPageProps) {
-  const host = useLibraryHost({ onNavigate, onNotice, samples })
+export function CommunitySection({ path = '/settings/community', onNavigate, onNotice }: SettingsPageProps) {
+  const host = useLibraryHost({ onNavigate, onNotice })
   const openCommunity = (
     <Key
       size="small"

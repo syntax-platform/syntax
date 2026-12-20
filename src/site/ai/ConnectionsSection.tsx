@@ -12,8 +12,6 @@ import { LoadingBlock } from '../ui/loading'
 import { StateBlock } from '../ui/state'
 import { disconnectAi, refreshConnections, useAi, type Connections } from './aiStore'
 import { AiMark } from './AiMark'
-import { DemoSwitch } from './demo/DemoSwitch'
-import { isDemoAllowed } from './demo/demoChoice'
 import { whenWords } from './names'
 import type { AiConnection } from './types'
 
@@ -42,7 +40,6 @@ export function ConnectionsSection({ onConnect }: {
           </RowList>
         </Section>
       )}
-      {isDemoAllowed() && <DemoSwitch />}
     </div>
   )
 }

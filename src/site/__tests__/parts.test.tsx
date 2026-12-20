@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { clearLogEntries, getLogEntries } from '../core/log'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import {
   Badge,
   CoverFrame,
@@ -23,13 +23,6 @@ import {
   wrap,
 } from '../slots'
 import {
-  demoHomeIslandMod,
-  demoLibraryWrapperMod,
-  installDevDemoMods,
-  isDemoModsAllowed,
-  parseDemoModKeys,
-} from '../slots/demoMods'
-import {
   MOD_INFLIGHT_STORAGE_KEY,
   MOD_QUARANTINE_STORAGE_KEY,
   MOD_SAFE_MODE_STORAGE_KEY,
@@ -49,6 +42,13 @@ import {
   resetPartsRegistry,
   selectPartWinner,
 } from '../slots/registry'
+
+const islandMod = defineMod({
+  id: 'test.island',
+  name: 'Study Focus',
+  version: '0.1.0',
+  contributions: [add('home.islands@1', () => <IslandCard title="Daily focus" data-testid="test-island">Body</IslandCard>)],
+})
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -765,7 +765,7 @@ describe('Safe mode from both URL forms, sessionStorage latch, and visible exit'
   })
 
   it('latches safe mode in sessionStorage for the tab and provides a visible way out', () => {
-    registerMod(demoHomeIslandMod)
+    registerMod(islandMod)
 
     // Boot via hash form #/?safe
     initPartsBootGuard({ search: '', hash: '#/?safe' })
@@ -796,19 +796,19 @@ describe('Safe mode from both URL forms, sessionStorage latch, and visible exit'
     )
 
     expect(screen.getByTestId('mod-safe-mode-notice')).toBeTruthy()
-    expect(screen.queryByTestId('demo-home-island')).toBeNull()
+    expect(screen.queryByTestId('test-island')).toBeNull()
 
     // Visible way out exits safe mode, clears sessionStorage, and restores mods
     fireEvent.click(screen.getByTestId('mod-exit-safe-mode'))
     expect(getModSystemSnapshot().safeMode).toBe(false)
     expect(sessionStorage.getItem(MOD_SAFE_MODE_STORAGE_KEY)).toBeNull()
-    expect(screen.getByTestId('demo-home-island')).toBeTruthy()
+    expect(screen.getByTestId('test-island')).toBeTruthy()
 
     exitSafeMode()
   })
 })
 
-describe('DOM isolation ([data-extension]), host styled pieces, Portal, and demo mods', () => {
+describe('DOM isolation ([data-extension]), host styled pieces and Portal', () => {
   it('wraps every mod root in data-extension and preserves data-extension inside host Portal', () => {
     registerMod(
       defineMod({
@@ -866,41 +866,16 @@ describe('DOM isolation ([data-extension]), host styled pieces, Portal, and demo
     expect(screen.getByTestId('ui-island').className).toContain('sx-mod-island-card')
   })
 
-  it('gates dev-only demo mods to dev, beta, and local builds and keeps them off on stable', () => {
-    expect(isDemoModsAllowed('dev')).toBe(true)
-    expect(isDemoModsAllowed('beta')).toBe(true)
-    expect(isDemoModsAllowed('local')).toBe(true)
-    expect(isDemoModsAllowed('stable')).toBe(false)
-
-    expect(parseDemoModKeys('?mods=demo')).toEqual(['island', 'wrapper'])
-    expect(parseDemoModKeys('', '#/?mods=demo,crash')).toEqual(['island', 'wrapper', 'crash'])
-
-    // Stable must be a no-op
-    const stableCleanup = installDevDemoMods('stable', { search: '?mods=demo,crash' })
-    expect(getResolvedSlot('home.islands@1').items.length).toBe(0)
-    expect(getResolvedPart('library.grid@1').wrappers.length).toBe(0)
-    stableCleanup()
-
-    // Dev loads demo island + wrapper
-    const devCleanup = installDevDemoMods('dev', { search: '?mods=demo' })
-    expect(getResolvedSlot('home.islands@1').items.map(i => i.modId)).toEqual(['demo.home-island'])
-    expect(getResolvedPart('library.grid@1').wrappers.map(w => w.modId)).toEqual([
-      'demo.library-wrapper',
-    ])
-    devCleanup()
-  })
-
-  it('renders Home with inline core layout plus an added demo island in home.islands@1', () => {
-    registerMod(demoHomeIslandMod)
-    registerMod(demoLibraryWrapperMod)
+  it('renders Home with inline core layout plus an added island in home.islands@1', () => {
+    registerMod(islandMod)
 
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('home-greeting')).toBeTruthy()
-    expect(screen.getByTestId('demo-home-island')).toBeTruthy()
-    const modRoot = screen.getByTestId('demo-home-island').closest('[data-extension]')
-    expect(modRoot?.getAttribute('data-extension')).toBe('demo.home-island')
+    expect(screen.getByTestId('test-island')).toBeTruthy()
+    const modRoot = screen.getByTestId('test-island').closest('[data-extension]')
+    expect(modRoot?.getAttribute('data-extension')).toBe('test.island')
   })
 })

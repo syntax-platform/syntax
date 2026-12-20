@@ -1,12 +1,4 @@
-import {
-  SEMA_EXPRESSIONS,
-  SEMA_SHAPES,
-  SEMA_TAILS,
-  type SemaExpressionName,
-  type SemaShapeName,
-  type SemaTailName,
-} from '../sema/bloub'
-import { SYNTAX_SEMA } from '../sema/semaLook'
+import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { DEFAULT_COURSE_LAYOUT, readCourseLayout, type CourseLayout } from '../course/courseLayout'
 
@@ -29,9 +21,10 @@ export const DEFAULT_LOGO_TARGET: LogoClickTarget = 'home'
 export const DEFAULT_COLOR_MODE: ColorModePreference = 'system'
 export const DEFAULT_SOUND_ON = true
 export const DEFAULT_SHOW_SEMA = true
-export const DEFAULT_SEMA_SHAPE: SemaShapeName = SYNTAX_SEMA.shape
-export const DEFAULT_SEMA_TAIL: SemaTailName = SYNTAX_SEMA.tail
-export const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = SYNTAX_SEMA.expression
+// Syntax's own Sema (SYNTAX_SEMA in sema/semaLook.tsx), written here so settings load no Sema code (semaSwitch.tsx).
+export const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
+export const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
+export const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = 'neutral'
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
   logoClickTarget: DEFAULT_LOGO_TARGET,
@@ -42,9 +35,8 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   courseLayout: DEFAULT_COURSE_LAYOUT,
 }
 
-const VALID_SHAPES = new Set<string>(SEMA_SHAPES.map(item => item.id))
-const VALID_TAILS = new Set<string>(SEMA_TAILS.map(item => item.id))
-const VALID_EXPRESSIONS = new Set<string>(SEMA_EXPRESSIONS.map(item => item.id))
+/** A Sema look saved as a name. Which names Sema knows is checked where Sema is drawn (semaDrawn.tsx). */
+const lookName = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 40
 
 function normalizePrefs(raw: unknown): SitePrefs {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -56,15 +48,15 @@ function normalizePrefs(raw: unknown): SitePrefs {
   const showSema: boolean =
     typeof rec.showSema === 'boolean' ? rec.showSema : DEFAULT_SHOW_SEMA
   const semaShape: SemaShapeName =
-    typeof rec.semaShape === 'string' && VALID_SHAPES.has(rec.semaShape)
+    lookName(rec.semaShape)
       ? (rec.semaShape as SemaShapeName)
       : DEFAULT_SEMA_SHAPE
   const semaTail: SemaTailName =
-    typeof rec.semaTail === 'string' && VALID_TAILS.has(rec.semaTail)
+    lookName(rec.semaTail)
       ? (rec.semaTail as SemaTailName)
       : DEFAULT_SEMA_TAIL
   const semaExpression: SemaExpressionName =
-    typeof rec.semaExpression === 'string' && VALID_EXPRESSIONS.has(rec.semaExpression)
+    lookName(rec.semaExpression)
       ? (rec.semaExpression as SemaExpressionName)
       : DEFAULT_SEMA_EXPRESSION
 

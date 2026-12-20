@@ -1,5 +1,5 @@
 // What Syntax knows about a person's AIs: which are connected, what each is doing, and how to undo it.
-// Every screen reads these types, whether they are filled by the server or by the demo.
+// Every screen reads these types.
 
 export interface AiConnection {
   id: string
@@ -69,7 +69,7 @@ export interface UndoOutcome {
   kept: string[]
 }
 
-/** Where the facts come from. The server is one, the demo is the other. */
+/** Where the facts come from: the course server. */
 export interface AiSource {
   connections(): Promise<Result<AiConnection[]>>
   disconnect(id: string): Promise<Result<null>>

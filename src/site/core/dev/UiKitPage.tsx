@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { playSound } from '../sound'
+import { officialCourses } from '../../courses'
 import { ChevronDown, Download, Settings, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../../ui/tabs'
 import type { CourseCoverCourse } from '../../components/CourseCover'
@@ -46,53 +47,12 @@ const THEME_CHOICES: readonly CapsuleChoice<ColorModePreference>[] = [
   { value: 'system', label: 'Auto' },
 ]
 
-const DEMO_COURSES: readonly CourseCoverCourse[] = [
-  {
-    id: 'demo-analytic',
-    name: 'Analytic Geometry',
-    completedLessons: 5,
-    totalLessons: 8,
-    hasOpenedLesson: true,
-    hue: 'blue',
-    art: 'slope',
-  },
-  {
-    id: 'demo-code',
-    name: 'Thinking in Code',
-    completedLessons: 2,
-    totalLessons: 10,
-    hasOpenedLesson: true,
-    hue: 'violet',
-    art: 'path',
-  },
-  {
-    id: 'demo-curves',
-    name: 'Curves in Motion',
-    completedLessons: 0,
-    totalLessons: 6,
-    hasOpenedLesson: false,
-    hue: 'teal',
-    art: 'wave',
-  },
-  {
-    id: 'demo-logic',
-    name: 'Proof and Logic',
-    completedLessons: 6,
-    totalLessons: 6,
-    hasOpenedLesson: true,
-    hue: 'amber',
-    art: 'slope',
-  },
-  {
-    id: 'demo-data',
-    name: 'Data Patterns',
-    completedLessons: 1,
-    totalLessons: 7,
-    hasOpenedLesson: true,
-    hue: 'emerald',
-    art: 'path',
-  },
-]
+/** Syntax's own courses, each with a different amount done so every look of the cover shows. */
+const KIT_COURSES: readonly CourseCoverCourse[] = officialCourses().slice(0, 5).map((course, index) => {
+  const totalLessons = course.lessons.length
+  const completedLessons = [1, 2, 0, totalLessons, 1][index]!
+  return { id: course.id, name: course.name, completedLessons, totalLessons, hasOpenedLesson: completedLessons > 0, hue: course.cover.hue, art: course.cover.art }
+})
 
 export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
   const [yearChoice, setYearChoice] = useState('rolling')
@@ -413,11 +373,11 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
         <IslandHeader
           title="Also in progress"
           subtitle="Sideways snapping Lane with gutter-aligned scroll padding, clipping-safe outline room, and shared 14px CourseCard covers."
-          count={<CountMark value={DEMO_COURSES.length} label={`${DEMO_COURSES.length} courses`} />}
+          count={<CountMark value={KIT_COURSES.length} label={`${KIT_COURSES.length} courses`} />}
         />
         <div className="sx-uikit-lane-wrap">
           <Lane ariaLabel="Sample courses" testId="uikit-lane">
-            {DEMO_COURSES.map(course => (
+            {KIT_COURSES.map(course => (
               <CourseCard
                 key={course.id}
                 course={course}
@@ -437,7 +397,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
           subtitle="A tile lifts a little under the mouse, and tips toward your finger while held. A big card leans toward the mouse too. The side never moves."
         />
         <div className="sx-uikit-press-row">
-          {DEMO_COURSES.slice(0, 3).map(course => (
+          {KIT_COURSES.slice(0, 3).map(course => (
             <PressFace
               key={course.id}
               href="#/dev/ui"

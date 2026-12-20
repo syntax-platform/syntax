@@ -1,5 +1,4 @@
 import { isSyntaxKey, readBackupKeys } from './backupKeys'
-import { rereadDemoFlag } from '../../account/accountState'
 import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/clerkSync'
 import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from '../../courses'
 import { logInfo, logWarn } from '../log'
@@ -87,7 +86,6 @@ export function applySyntaxBackup(data: Record<string, string>): boolean {
 /** Tells the open pages the device keys changed, then reloads so every screen reads them. */
 export function finishBackupRestore(keyCount: number): void {
   logInfo('profile', 'profile.backup_restored', 'Restored a backup onto this device.', { keyCount })
-  rereadDemoFlag()
   applyColorMode(readColorModePreference())
   if (typeof window === 'undefined') return
   for (const name of [CLOUD_SYNC_APPLIED_EVENT, SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT]) {

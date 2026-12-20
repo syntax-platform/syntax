@@ -16,48 +16,6 @@
   pointer-events: none;
 }
 
-.sx-log-toggle-btn {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-float-border);
-  background-color: var(--sx-float-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: var(--sx-shadow-float);
-  color: var(--sx-ink);
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
-}
-
-.sx-log-toggle-btn.is-open {
-  border-color: var(--sx-accent);
-}
-
-.sx-log-count-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-tint-2);
-  color: var(--sx-ink-muted);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.sx-log-count-pill.has-error {
-  background-color: #dc2626;
-  color: #ffffff;
-}
-
 .sx-log-panel {
   pointer-events: auto;
   width: min(580px, calc(100vw - 32px));
