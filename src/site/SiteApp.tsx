@@ -529,8 +529,10 @@ function SiteAppInner({
   }, [])
 
   const handleSignOut = useCallback(() => {
-    void auth.signOut()
-  }, [auth])
+    void auth.signOut().then(done => {
+      if (!done) pushNotice('Could not sign you out. Check your connection, then try again.')
+    })
+  }, [auth, pushNotice])
 
   const handleCourseBack = useCallback(() => {
     navigate(courseOrigin.path)

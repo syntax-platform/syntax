@@ -62,7 +62,7 @@ function DevStatesPanelBody() {
   const pick = (id: DevStateId) => {
     setBusy(true)
     void openDevState(id, async () => {
-      if (signedIn) await auth.signOut()
+      return signedIn ? auth.signOut() : true
     }).finally(() => setBusy(false))
   }
 

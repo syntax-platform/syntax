@@ -53,3 +53,11 @@ Other ways, rejected: each screen importing Sema behind `SEMA_ON && ...` (the im
 - Tested in `devAccount.test.tsx` (opens signed in, the token reaches the server client, sign out lasts across a reload, sign back in), and by hand in Chrome against `npm run dev` (opens on Home as Dev, the server answers 200, sign out, reload, sign in).
 
 Other ways, rejected: a bypass in the server's sign-in check (it would be in the released server); a mock server (it drifts); loading the server inside Vite's process (`ssrLoadModule`), which mixes two programs' dependencies for no gain.
+
+## 5. Signing out stays signed out (N1xxE)
+
+The cause, found by reading the code and proved by a test that failed before the fix: `signOut` in `clerkAuth.tsx` dropped the account (`syncClerkUser(null)`) before awaiting `clerk.signOut`. The account gone, the sign-in screen opened at once, while Clerk's `user` was still set; its `enter()` treated that as a fresh sign-in with a kept address (such as `/profile`) and loaded the page again (`enterAfterLoad`), which cancelled Clerk's sign-out in flight. The next page was signed in. A second, smaller cause: when Clerk had not loaded, or its sign-out threw, the code went on as if it had worked.
+
+- `AuthActions.signOut(): Promise<boolean>`. Clerk signs out first; only then the token, the signed-out note and the account go, and `auth.sign_out` is logged. Not loaded, or a failure: still signed in, `auth.sign_out_failed` logged, false returned.
+- Profile says "Signed out. Your progress stays on this device." only when it worked, and otherwise "Could not sign you out. Check your connection, then try again." The menus' Sign Out says the same on failure. States' Sign In and Create Account stop when signing out fails.
+- Tests: the sign-out is held open with Clerk still holding the person, and the site must stay as it is, with no new sign-in from the welcome, until Clerk is done; and a failing sign-out keeps the person on Profile with the message.

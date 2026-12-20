@@ -346,8 +346,9 @@ function ProfileAccountPage({
   )
 
   const signOut = () => {
-    void auth.signOut()
-    onNotice?.('Signed out. Your progress stays on this device.')
+    void auth.signOut().then(done =>
+      onNotice?.(done ? 'Signed out. Your progress stays on this device.' : 'Could not sign you out. Check your connection, then try again.'),
+    )
   }
 
   const handleConfirmDeleteAccountData = async () => {

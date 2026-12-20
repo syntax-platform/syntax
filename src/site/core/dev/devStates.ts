@@ -38,11 +38,11 @@ function go(route: string): void {
   loadPage()
 }
 
-export async function openDevState(id: DevStateId, signOut: () => Promise<void>): Promise<void> {
+export async function openDevState(id: DevStateId, signOut: () => Promise<boolean>): Promise<void> {
   logInfo('dev', 'dev.state_opened', `Opening the ${id} state.`, { id })
   if (id === 'sign-in' || id === 'sign-up') {
     sessionStorage.setItem(WELCOME_TAB_STORAGE_KEY, id)
-    await signOut()
+    if (!(await signOut())) return
     return go('/')
   }
   if (id === 'new-account') {
