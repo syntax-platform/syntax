@@ -70,7 +70,7 @@ syntax-course work my-course.syntax
 syntax-course play my-course.syntax
 ```
 
-`play` runs the course in the terminal: choose a lesson, answer with the arrow keys, Space and Enter, and see what a learner sees after each answer. Add a lesson id and a file name (`play my-course.syntax first-lesson progress.json`) to keep your place. Run by an AI or through a pipe, it takes one line at a time instead: an answer as JSON, then `check`, `try-again`, `show-answer`, `continue`, `restart` or `quit`. Every command takes `--json` for an answer a program can read, in the same shape the course server's actions give.
+`play` runs a lesson the way a learner meets it, one line at a time, so you or your AI can check what each answer gets back. Send an answer as JSON (a choice's id, such as `"five"`), then `check`, `try-again`, `show-answer`, `continue`, `restart` or `quit`. A keypad, plot or tiles page lists the actions that answer it as ready JSON lines. Add a lesson id and a file name (`play my-course.syntax first-lesson progress.json`) to keep your place between runs. Every command takes `--json` for an answer a program can read, in the same shape the course server's actions give. To see the course as a learner does, open it in Syntax with **Add from a file**.
 
 ## Edit with Named Steps
 

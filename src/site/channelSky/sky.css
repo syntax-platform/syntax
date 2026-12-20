@@ -1,6 +1,6 @@
 /* On Dev and Beta the top bar itself is space: near-black space, violet on Beta and teal with a
    draughtsman's lines on Dev. It is painted behind the bar,
-   which keeps its size and everything in it, and melts into the page at its foot, as T3 Code's does (MIT,
+   which keeps its size and everything in it, and softens into the page in its last few pixels, as T3 Code's does (MIT,
    THIRD-PARTY-NOTICES.md). channelSky.ts writes this into the page, so the bar is a sky from the first paint. Nothing
    moves. */
 html[data-channel='beta'] {
@@ -29,64 +29,80 @@ html[data-channel] .sx-phone-header-shell::before,
 html[data-channel] .sx-website-bar::before,
 html[data-channel] .sx-lesson-bar::before,
 html[data-channel] .sx-boot::before {
-  --melt: 18px; /* how much of it melts away */
+  --melt: 8px; /* how much of its foot softens into the page */
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0 0 -18px; /* the melt hangs below the bar, in the page's own margin */
+  inset: 0;
   background: var(--sky-pictures), var(--sky-ground);
-  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--melt)), rgb(0 0 0 / 70%) calc(100% - var(--melt) * 0.7), rgb(0 0 0 / 24%) calc(100% - var(--melt) * 0.35), transparent);
-  mask-image: linear-gradient(#000 calc(100% - var(--melt)), rgb(0 0 0 / 70%) calc(100% - var(--melt) * 0.7), rgb(0 0 0 / 24%) calc(100% - var(--melt) * 0.35), transparent);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--melt)), rgb(0 0 0 / 55%) calc(100% - var(--melt) / 2), transparent);
+  mask-image: linear-gradient(#000 calc(100% - var(--melt)), rgb(0 0 0 / 55%) calc(100% - var(--melt) / 2), transparent);
   pointer-events: none;
 }
-@media (min-width: 1200px) {
+@media (min-width: 1400px) {
   html[data-channel='dev'] .sx-desk-bar::before,
   html[data-channel='dev'] .sx-website-bar::before,
   html[data-channel='dev'] .sx-boot::before { background: var(--sky-plans), var(--sky-pictures), var(--sky-ground); }
 }
-/* A lesson starts right at its bar, so there the melt is the bar's own last pixels. */
-html[data-channel] .sx-lesson-bar::before { --melt: 11px; bottom: 0; }
 /* The loading screen's bar (index.html) is narrower than the screen, so its sky hangs on the screen. */
-html[data-channel] .sx-boot::before { z-index: 0; bottom: auto; height: 82px; }
-/* The melt does this job on a course page (coursePage.css). */
+html[data-channel] .sx-boot::before { z-index: 0; bottom: auto; height: 64px; }
+/* A course page's own fade under its bar (coursePage.css) would grey the page below the sky's crisp foot. */
 html[data-channel] .sx-desk-bar::after,
 html[data-channel] .sx-phone-header-shell::after { display: none !important; }
 
 @media (max-width: 639px) {
-  html[data-channel] .sx-phone-header-shell::before { --melt: 12px; bottom: -12px; }
-  html[data-channel] .sx-website-bar::before { --melt: 11px; bottom: 0; }
-  html[data-channel] .sx-boot::before { --melt: 12px; height: 68px; }
+  html[data-channel] .sx-boot::before { height: 56px; }
 }
 
-/* To be read: words straight on the sky are white, and every button stands on solid ground with a light ring round it.
-   The ring is an outline, so it follows each button's own shape and the focus ring still takes its place. */
+/* To be read, quietly, as T3 Code's controls sit on its art: words straight on the sky are white, and every control
+   is dark glass the sky shows through, with one hairline in the channel's colour and white words. The colours are
+   changed on the controls themselves, never on the bar, so a menu that opens from the bar keeps its own. An open
+   search field is where one types, so it keeps its own look. */
 html[data-channel] .sx-desk-bar .sx-mark,
 html[data-channel] .sx-phone-header-shell :is(.sx-mark, .sx-phone-top-title),
 html[data-channel] .sx-website-bar .sx-mark,
 html[data-channel] .sx-boot-mark { color: #fff; }
-html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell) { --sx-acrylic: var(--sx-bg); }
-html[data-channel] .sx-boot .sx-boot-btn { background: var(--boot-bg); }
-html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar, .sx-lesson-bar)
-  :is(.sx-icon-btn, .sx-profile-btn, .sx-create-open, .sx-search-desk-trigger, .sx-capsule, .sx-key-tool, .sx-website-app):not(:focus-visible),
-html[data-channel] .sx-boot :is(.sx-boot-btn, .sx-boot-nav) {
-  outline: 1.5px solid var(--sky-ring);
-  outline-offset: 1px;
+html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar)
+  :is(.sx-capsule, .sx-icon-btn, .sx-profile-btn, .sx-create-open, .sx-search-field-shell:not(:has(.is-open)), .sx-website-app),
+html[data-channel] .sx-lesson-bar .sx-key-tool {
+  --sx-tint-1: rgb(2 4 12 / 38%);
+  --sx-acrylic: rgb(2 4 12 / 38%);
+  --sx-room-light: transparent;
+  --sx-border: var(--sky-line);
+  --sx-glass-line: var(--sky-line);
+  --sx-ink: rgb(255 255 255 / 94%);
+  --sx-ink-muted: rgb(255 255 255 / 66%);
+  --sx-pill-bg: rgb(255 255 255 / 13%);
+  --sx-pill-ring: rgb(255 255 255 / 16%);
+  --sx-shadow-pill-drop: none;
+  --sx-tile-face: rgb(2 4 12 / 38%);
+  --sx-tile-side: rgb(2 4 12 / 55%);
+  --sx-tile-line: var(--sky-line);
+  --sx-control-border: var(--sky-line-strong);
 }
-html[data-channel][data-theme='dark'] .sx-lesson-bar .sx-key-piece[data-look='todo'] .sx-key-piece-body { background: rgb(255 255 255 / 36%); }
+/* The gear while Settings is open stands on a light plate: its icon takes the sky's own dark. */
+html[data-channel] .sx-phone-settings-btn[data-open] { color: var(--sky); }
+/* A lesson's pages still to come, which are drawn in the page's faint grey. */
+html[data-channel] .sx-lesson-bar .sx-key-pieces { --sx-tint-3: rgb(255 255 255 / 24%); }
+html[data-channel] .sx-boot .sx-boot-btn { background: rgb(2 4 12 / 38%); box-shadow: inset 0 0 0 1px var(--sky-line); }
+html[data-channel] .sx-boot .sx-boot-nav { background: rgb(2 4 12 / 38%); border-color: transparent; }
+/* The tab group is glass with no line round it (the owner liked it so); its border stays, unseen, so nothing moves. */
+html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar) .sx-capsule { border-color: transparent; }
+html[data-channel] .sx-desk-bar .sx-main-capsule-outline { --sx-border: transparent; }
 
-/* The mark's second word: the rainbow's drift, in the channel's own colours, glowing. */
+/* The mark's second word: the rainbow exactly (seven stops, 240% wide, 5.5s there and back, tokens.css), with six
+   distinct shades of the channel's colour in place of its six hues, from deep to bright and never white. */
 html[data-channel='beta'] {
-  --sky-word: linear-gradient(90deg, #c4a6ff, #ff9be6 30%, #9fb8ff 62%, #c4a6ff);
-  --sky-word-glow: rgb(180 130 255 / 70%);
-  --sky-ring: rgb(214 196 255 / 45%);
+  --sky-word: linear-gradient(90deg, #8b5cf6 0%, #b57bff 18%, #e08cff 36%, #ff7fc8 54%, #c77dff 72%, #7c6cff 88%, #8b5cf6 100%);
+  --sky-line: rgb(196 170 255 / 30%);
+  --sky-line-strong: rgb(214 196 255 / 50%);
 }
 html[data-channel='dev'] {
-  --sky-word: linear-gradient(90deg, #6ff5dc, #46c2ff 30%, #c2fff4 62%, #6ff5dc);
-  --sky-word-glow: rgb(60 220 230 / 65%);
-  --sky-ring: rgb(170 245 240 / 42%);
+  --sky-word: linear-gradient(90deg, #14b8a6 0%, #1fe0b8 18%, #5cf2d0 36%, #22d3ee 54%, #38a8ff 72%, #12c4c4 88%, #14b8a6 100%);
+  --sky-line: rgb(110 235 225 / 28%);
+  --sky-line-strong: rgb(150 245 238 / 48%);
 }
 html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar) .sx-mark .sx-mark-channel.sx-mark-rainbow,
 html[data-channel] .sx-boot .sx-boot-channel {
   background-image: var(--sky-word);
-  filter: drop-shadow(0 0 7px var(--sky-word-glow));
 }

@@ -35,7 +35,7 @@ Use `[[rise|change in height]]` to define a word.
 On npm as `@syntax-platform/course`: `npm install -g @syntax-platform/course`, or `npx @syntax-platform/course` in place of `syntax-course`. An AI learns it from the skill in `skills/make-a-syntax-course/SKILL.md`, which ships in the package.
 
 ```sh
-syntax-course                                 # choose a course file here, or make one
+syntax-course help                            # every command, and the order that works
 syntax-course new slope "Slope of a Line"     # makes slope.syntax
 syntax-course check slope.syntax
 syntax-course play slope.syntax               # every lesson; add a lesson id for one
@@ -47,9 +47,7 @@ syntax-course kinds plot                      # one kind whole, with an example
 syntax-course ops | schema                    # JSON Schema of the edits, and of a course
 ```
 
-The tool is made first for an AI. Through a pipe, in CI or when an AI app runs it, every answer is plain lines that end with the next step, with no questions and no colours (`--plain` asks for that by hand). Each command that does what one of the course server's actions does names it in `syntax-course help`, and `--json` prints that action's answer: `check --json` gives `{ ok, problems, warnings, notes }` as `check_course` does. It leaves with 0 when done, 1 when the course has problems and 2 when the command was written wrong.
-
-A person at a terminal gets the same commands drawn: a check ticks each page off, and a lesson plays with the arrow keys. When a course passes its check, the plain answer ends with the line an AI can give the person to try it themselves.
+The tool is made for an AI. It never asks a question, and every answer is plain lines that end with the next step. Each command that does what one of the course server's actions does names it in `syntax-course help`, and `--json` prints that action's answer: `check --json` gives `{ ok, problems, warnings, notes }` as `check_course` does. It leaves with 0 when done, 1 when the course has problems and 2 when the command was written wrong. A person tries the course in Syntax, with Add from a file.
 
 A course file is named `<course-id>.syntax`: the course document as JSON. Syntax's Add from a file offers `.syntax` first and still opens `.syntaxcourse` and `.json`.
 
