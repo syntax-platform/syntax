@@ -54,7 +54,12 @@ done
 [[ -d "$HOME_DIR/current/dist/app/assets" ]] && cp -Rn "$HOME_DIR/current/dist/app/assets/." "$REL/dist/app/assets/" || true
 ln -sfn "$REL" "$HOME_DIR/current"
 for part in server site; do
-  launchctl bootout "gui/$(id -u)/net.syntax.public.$part" 2>/dev/null || true
+  label="gui/$(id -u)/net.syntax.public.$part"
+  # bootout returns before the old process has gone; wait, or bootstrap fails with an I/O error.
+  if launchctl print "$label" >/dev/null 2>&1; then
+    launchctl bootout "$label" || true
+    for i in {1..40}; do launchctl print "$label" >/dev/null 2>&1 || break; sleep 0.25; done
+  fi
   launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/net.syntax.public.$part.plist"
 done
 # Keep the last five releases to go back to.
