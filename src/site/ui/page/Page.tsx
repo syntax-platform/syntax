@@ -138,7 +138,13 @@ function HeadArt({ scene }: { scene: HeadScene }) {
     const stage = new PixelStage(size.w, size.h)
     const phone = size.w * size.px < 600
     // The words sit on the lower left of the osu! card, so the picture stands to the right there.
-    const frame = look === 'osu' ? { focus: phone ? 0.68 : 0.66, quietLeft: true } : phone ? { focus: 0.6, quietLeft: true } : { focus: 0.5, quietLeft: false }
+    // The tile stands over the foot of the picture at its left (except on Settings, where it sits below), so the
+    // picture is composed in the room to the right of it.
+    const tileAbove = look === 'banner' && !box.current?.closest('.sx-set-bar')
+    const clear = tileAbove ? Math.ceil((phone ? 16 + 84 + 8 : 24 + 112 + 8) / size.px) : 0
+    const frame = look === 'osu'
+      ? { focus: phone ? 0.68 : 0.66, quietLeft: true, clear: 0 }
+      : { focus: (clear + (size.w - clear) / 2) / size.w, quietLeft: tileAbove, clear }
     renderHeadScene(stage, scene, dark, version, frame)
     stage.blit(ctx, ctx.createImageData(size.w, size.h))
   }, [scene, dark, size, version, look])

@@ -403,6 +403,8 @@ export interface HeadFrame {
   focus: number
   /** The words sit on the lower left of the band, so keep it calm there. */
   quietLeft: boolean
+  /** Art pixels from the left that the page's tile stands over at the foot of the band: nothing stands there. */
+  clear: number
 }
 
 function base(s: PixelStage, hue: SyntaxHue, dark: boolean): { pal: PixelPalette; floor: number } {
@@ -483,34 +485,140 @@ function bookcase(s: PixelStage, pal: PixelPalette, floor: number, dark: boolean
 
 
 
+/** Honey oak, from its lit edge to the dark under the top: our own colours, a little quieter by night. */
+const OAK_DAY: readonly RGB[] = [[74, 42, 28], [106, 62, 38], [142, 86, 50], [170, 106, 62], [190, 124, 72], [208, 142, 86], [226, 162, 102], [246, 198, 142]]
+const OAK_NIGHT: readonly RGB[] = [[56, 33, 26], [82, 49, 33], [112, 69, 43], [136, 86, 53], [156, 102, 63], [176, 118, 76], [196, 136, 88], [224, 172, 120]]
+
+/**
+ * A wooden table seen from a little above. Its top is a plane going back into the room, narrowing a touch with
+ * distance, made of three planks with their seams, butt joints, grain and a knot. Its front edge is thick and rounded,
+ * catching the light on its lip. Under it an apron with a drawer and a brass knob, and four shaped legs with brass feet,
+ * the back two further away so their feet stand higher on the floor. Returns the line things rest on.
+ */
+function table(s: PixelStage, pal: PixelPalette, dl: number, dr: number, by: number, dark: boolean, drawerAt: number): number {
+  const o = dark ? OAK_NIGHT : OAK_DAY
+  const D = Math.max(8, Math.round(s.h * 0.16))
+  const backInset = Math.round(D * 0.6)
+  const footFront = s.h - 3
+  const footBack = s.h - 7
+  const mid = (dl + dr) / 2
+  const put = (x: number, y: number, i: number, z: number) => s.plot3D(x, y, z, o[i]!, i, 1)
+  s.drawCastShadow(mid + 3, s.h - 4, (dr - dl) / 2 + 5, 3.4, pal, 0.85)
+
+  // The back legs, deep in the shade under the top.
+  for (const lx of [dl + backInset + 3, dr - backInset - 6]) {
+    for (let y = by + 4; y <= footBack; y++) for (let x = lx; x < lx + 3; x++) put(x, y, x === lx ? 2 : 1, 2)
+  }
+
+  // The top: three planks from the front to the back, each its own shade, joined end to end at a different place.
+  const plankOf = (k: number) => (k < D / 3 ? 0 : k < (2 * D) / 3 ? 1 : 2)
+  const joints = [dl + (dr - dl) * 0.62, dl + (dr - dl) * 0.27, dl + (dr - dl) * 0.81]
+  const knot = { x: dl + (dr - dl) * 0.18, k: Math.round(D * 0.5) }
+  for (let k = 0; k < D; k++) {
+    const y = by - 1 - k
+    const t = k / (D - 1)
+    const inset = Math.round(t * backInset)
+    const narrow = 1 - (2 * t * backInset) / (dr - dl)
+    const plank = plankOf(k)
+    const seam = k > 0 && plankOf(k - 1) !== plank
+    const joint = Math.round(mid + (joints[plank]! - mid) * narrow)
+    for (let x = dl + inset; x <= dr - inset; x++) {
+      let i = plank === 1 ? 5 : plank === 2 ? 5 : 6
+      // Long grain streaks running along the plank, a few to every other row.
+      if (k % 2 === 1) {
+        for (let n = 0; n < 4; n++) {
+          const g = dl + hash(y * 31 + n * 7) * (dr - dl)
+          if (x >= g && x < g + 6 + hash(y * 17 + n) * 18) i -= 1
+        }
+      }
+      // A knot, with its grain bending round it.
+      const kx = (x - (mid + (knot.x - mid) * narrow)) / 2.4
+      const kd = Math.hypot(kx, k - knot.k)
+      if (kd < 0.75) i = 3
+      else if (kd < 1.6) i = 4
+      if (plank === 2 && (x + k) % 2 === 0) i = Math.min(i, 5)
+      if (seam) i = 3
+      if (x === joint && !seam) i = 4
+      if (x === joint + 1 && !seam) i = Math.min(7, i + 1)
+      if (k === D - 1) i = 4
+      if (x === dl + inset) i = 7
+      if (x === dr - inset) i = 4
+      put(x, y, Math.max(0, Math.min(7, i)), 4)
+    }
+  }
+
+  // The thick front edge, rounded: a bright lip, the face, and the dark line where it turns under.
+  for (let x = dl; x <= dr; x++) {
+    const end = x === dr
+    put(x, by, end ? 5 : 7, 5)
+    put(x, by + 1, end ? 3 : 5, 5)
+    put(x, by + 2, end ? 3 : 4, 5)
+    put(x, by + 3, end ? 1 : 2, 5)
+  }
+
+  // The apron, set back in the shade of the top, with a drawer: a raised front and a brass knob.
+  const ay0 = by + 4
+  const ay1 = by + 7
+  for (let y = ay0; y <= ay1; y++) for (let x = dl + 3; x <= dr - 3; x++) put(x, y, y === ay0 ? 1 : y === ay1 ? 2 : 3, 3)
+  const dw = Math.round(Math.min(34, (dr - dl) * 0.3))
+  const dx0 = Math.round(clamp(drawerAt - dw / 2, dl + 8, dr - 8 - dw))
+  for (let y = ay0 + 1; y <= ay1 - 1; y++) {
+    for (let x = dx0; x < dx0 + dw; x++) {
+      const i = y === ay0 + 1 || x === dx0 ? 5 : y === ay1 - 1 || x === dx0 + dw - 1 ? 2 : 4
+      put(x, y, i, 3.5)
+    }
+  }
+  s.drawSphere3D(dx0 + dw / 2 - 0.5, (ay0 + ay1) / 2, 6, 1.3, pal.gold, { glossy: true, specColor: WHITE })
+
+  // The front legs: lit on the left, a little narrower toward the floor, standing in brass feet.
+  for (const lx of [dl + 1, dr - 5]) {
+    for (let y = ay0; y <= footFront; y++) {
+      const taper = y > ay0 + (footFront - ay0) * 0.55 ? 1 : 0
+      const foot = y >= footFront - 1
+      for (let x = lx + (taper && lx === dl + 1 ? 0 : 0); x < lx + 4 - taper; x++) {
+        const c = x - lx
+        if (foot) {
+          s.plot3D(x, y, 5.5, pal.gold[c === 0 ? 4 : c === 1 ? 3 : 1]!, 5, 1)
+          continue
+        }
+        put(x, y, c === 0 ? 7 : c === 1 ? 5 : c === 2 ? 4 : 2, 5)
+      }
+    }
+  }
+  return by - Math.round(D * 0.45)
+}
+
+/** A soft shadow on the table top under something resting on it. */
+function tableShadow(s: PixelStage, cx: number, cy: number, rx: number, ry: number) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) {
+    for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const d = Math.hypot((x - cx) / rx, (y - cy) / ry)
+      if (d < 1 && (1 - d * d) * 0.9 > bayer(x, y) * 0.9) s.blendBgPixel(x, y, [40, 20, 10], 0.28)
+    }
+  }
+}
+
 /** A: an open book, its pages lifting, course tiles rising out of it in an arc. */
 function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal, floor } = base(s, 'violet', dark)
   bookcase(s, pal, floor, dark)
-  const cx = Math.round(clamp(s.w * f.focus, 56, s.w - 56))
-  const ground = floor + 1
-  // A wooden desk the whole scene stands on: its top is where everything rests.
-  const by = ground - 10
-  const wood = P('orange', dark).ramp.slice(0, dark ? 5 : 6)
-  const dl = cx - 76
-  const dr = cx + 62
-  s.drawCastShadow(cx - 6, ground + 1, (dr - dl) / 2 + 6, 3.4, pal, 0.9)
+  const cx = Math.round(clamp(s.w * f.focus, f.clear + 44, s.w - 50))
+  // A wooden table the whole scene stands on, its top going back into the room.
+  const by = s.h - Math.round(s.h * 0.31)
+  const dl = Math.max(cx - 76, f.clear + 2)
+  const dr = Math.min(cx + 62, s.w - 3)
   const warm: RGB = dark ? [255, 214, 140] : [255, 244, 205]
   const iv = pal.ivory
+  pool(s, cx, by - 22, 66, 36, pal.wallLit, 0.85)
+  const rest = table(s, pal, dl, dr, by, dark, cx - 8)
+  tableShadow(s, cx + 2, rest, 36, 2.4)
 
-  pool(s, cx, by - 18, 66, 36, pal.wallLit, 0.85)
-  for (const lx of [dl + 4, dr - 9]) s.drawBevelBox3D(lx, by + 2, 5, ground - by - 1, 2, -2, 6, wood, { radius: 1 })
-  s.drawBevelBox3D(dl + 8, by + 2, dr - dl - 17, 3, 0, 0, 6.5, wood.slice(0, 4), { radius: 0 })
-  s.drawBevelBox3D(dl, by - 1, dr - dl, 4, 4, -3, 7, wood, { radius: 1, rimColor: WHITE })
-  s.drawCastShadow(cx + 4, by - 1, 34, 2.6, pal, 0.6)
-
-  // A tall stack of fat books, each a little out of line with the next.
+  // Two fat books, each a little out of line with the next.
   const stack: [number, number, number, SyntaxHue][] = [
     [-31, 60, 9, 'blue'],
-    [-24, 48, 5, 'teal'],
-    [-29, 55, 8, 'rose'],
+    [-27, 52, 8, 'rose'],
   ]
-  let y = by
+  let y = rest
   stack.forEach(([dx, w, h, hue], i) => {
     y -= h
     drawBook(s, cx + dx, y, w, h, P(hue, dark).ramp, iv, pal.gold, 8 + i, { lying: true, depth: 6, deep: dark })
@@ -521,7 +629,7 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   const rib = P('amber', dark).ramp
   for (let t = 0; t < 8; t++) {
     const rx = cx + 14 + (t > 5 ? 1 : 0)
-    const ry = by - 17 + t
+    const ry = rest - 13 + t
     s.plot3D(rx, ry, 14, t % 3 === 0 ? rib[5]! : rib[3]!, 5, 1)
     s.plot3D(rx + 1, ry, 14, rib[2]!, 3, 1)
   }
@@ -545,15 +653,16 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   const lamp = P('teal', dark).ramp.slice(0, 6)
   // By night the lamp is on and bent over the books; by day it is off and parked standing tall, its head tipped down.
   const on = dark
-  const jx = on ? cx + 26 : fx - 2
-  const jy = on ? by - 35 : by - 36
-  s.drawCastShadow(fx + 2, by - 1, 8, 1.6, pal, 0.7)
-  s.drawBevelBox3D(fx - 6, by - 3, 13, 4, 2, -2, 10, lamp, { radius: 2, rimColor: WHITE })
-  s.drawTubeLine(fx, by - 3, fx + 5, by - 22, 1.3, iv, 12, { glossy: true })
-  s.drawTubeLine(fx + 5, by - 22, jx + 2, jy - 1, 1.3, iv, 12, { glossy: true })
-  s.drawSphere3D(fx + 5, by - 22, 14, 2, pal.gold, { glossy: true })
+  const high = Math.min(on ? 38 : 36, rest - 7)
+  const jx = on ? cx + 28 : fx - 2
+  const jy = rest - high
+  tableShadow(s, fx + 2, rest, 9, 1.6)
+  s.drawBevelBox3D(fx - 6, rest - 3, 13, 4, 2, -2, 10, lamp, { radius: 2, rimColor: WHITE })
+  s.drawTubeLine(fx, rest - 3, fx + 5, rest - Math.round(high * 0.6), 1.3, iv, 12, { glossy: true })
+  s.drawTubeLine(fx + 5, rest - Math.round(high * 0.6), jx + 2, jy - 1, 1.3, iv, 12, { glossy: true })
+  s.drawSphere3D(fx + 5, rest - Math.round(high * 0.6), 14, 2, pal.gold, { glossy: true })
   // Where the shade points: the middle of the top book.
-  const aimX = on ? cx - 8 : jx - 7
+  const aimX = on ? cx + 8 : jx - 7
   const aimY = on ? y + 2 : jy + 9
   const len = Math.hypot(aimX - jx, aimY - jy)
   const dx = (aimX - jx) / len
@@ -562,19 +671,19 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   const mxp = jx + dx * Ls
   const myp = jy + dy * Ls
   // The light first, so it falls on the books, the mug and the floor, then the shade over it.
-  if (on) for (let py = Math.floor(myp); py < by + 4; py++) {
+  if (on) for (let py = Math.max(0, Math.floor(myp - 12)); py < by + 3; py++) {
     for (let px = Math.floor(mxp - 50); px < mxp + 50; px++) {
       const rx = px - mxp
       const ry = py - myp
       const u = rx * dx + ry * dy
       if (u <= 0 || u > 44) continue
       const v = Math.abs(rx * dy - ry * dx)
-      const halfW = 3 + u * 0.75
+      const halfW = 4 + u * 0.75
       if (v > halfW) continue
       const k = (1 - v / halfW) * (1 - u / 44) * 1.3
       const onThing = px >= 0 && px < s.w && py >= 0 && py < s.h && s.mask[py * s.w + px]! > 0
       if (onThing) s.blendBgPixel(px, py, warm, Math.min(0.4, k * 0.4), true)
-      else if (k > bayer(px, py) * 0.6) s.blendBgPixel(px, py, warm, Math.min(0.35, k * 0.45), true)
+      else if (k > bayer(px, py) * 0.45) s.blendBgPixel(px, py, warm, Math.min(0.5, k * 0.6), true)
     }
   }
   const shadeIn = (x: number, yy: number) => {
@@ -597,12 +706,12 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   }
   // A little plant on the left, for life: pointed leaves fanning out of a terracotta pot.
   const px = cx - 56
-  if (px > 8) {
+  if (px - 7 > dl) {
     const leaf = P('emerald', dark).ramp.slice(0, 5)
     const pot = P('coral', dark).ramp.slice(0, 6)
-    s.drawCastShadow(px + 1, by - 1, 7, 1.6, pal, 0.7)
-    s.drawBevelBox3D(px - 4, by - 8, 9, 8, 2, -2, 10, pot, { radius: 1 })
-    s.drawBevelBox3D(px - 5, by - 10, 11, 3, 2, -2, 11, pot, { radius: 1, rimColor: WHITE })
+    tableShadow(s, px + 1, rest, 7, 1.5)
+    s.drawBevelBox3D(px - 4, rest - 8, 9, 8, 2, -2, 10, pot, { radius: 1 })
+    s.drawBevelBox3D(px - 5, rest - 10, 11, 3, 2, -2, 11, pot, { radius: 1, rimColor: WHITE })
     const leaves: [number, number, number, number][] = [
       // angle from straight up, length, width, depth order
       [-1.15, 10, 1.8, 0],
@@ -613,7 +722,7 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
     ]
     leaves.forEach(([ang, len, wid, order]) => {
       const bx = px + 0.5
-      const byy = by - 10
+      const byy = rest - 10
       const ux = Math.sin(ang)
       const uy = -Math.cos(ang)
       const inside = (x: number, yy: number) => {

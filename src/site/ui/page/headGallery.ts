@@ -35,7 +35,7 @@ for (const scene of ['library', 'settings', 'news'] as HeadScene[]) {
     const row = document.createElement('div')
     row.className = 'row'
     const st = new PixelStage(Math.ceil(W / px), Math.ceil(H / px))
-    renderHeadScene(st, scene, dark, v, { focus, quietLeft: false })
+    renderHeadScene(st, scene, dark, v, { focus, quietLeft: false, clear: Number(q.get('clear') ?? 0) })
     row.append(canvas(st, px))
     const cov = new PixelStage(96, 72)
     renderPixelScene(cov, covers[scene], buildPixelPalette(HEAD_HUE[scene] === 'violet' ? 'violet' : HEAD_HUE[scene], dark), 0)
