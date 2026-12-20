@@ -82,7 +82,7 @@ describe('how to connect your AI', () => {
   })
 
   it('pre-fills Claude custom connector form when Syntax link is configured', async () => {
-    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/mcp')
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
     wrap(<ConnectPanel />)
     await choose('claude')
     const open = screen.getByTestId('create-open-ai')
@@ -92,17 +92,17 @@ describe('how to connect your AI', () => {
   })
 
   it("copies Syntax's link and nothing else", async () => {
-    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/connect')
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
     vi.stubGlobal('isSecureContext', true)
     wrap(<ConnectPanel />)
     await choose('claude')
     fireEvent.click(screen.getByTestId('create-copy-link'))
     await screen.findByText('Copied')
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://syntax.test/connect')
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://syntax.test/mcp')
   })
 
   it('shows the link to copy by hand when the browser will not copy', async () => {
-    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/connect')
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
     wrap(<ConnectPanel />)
     await choose('chatgpt')
     fireEvent.click(screen.getByTestId('create-copy-link'))
@@ -110,7 +110,7 @@ describe('how to connect your AI', () => {
   })
 
   it('says the link is not switched on when this build has none', async () => {
-    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', '')
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', '')
     wrap(<ConnectPanel />)
     await choose('gemini')
     expect(screen.getByText('It is not switched on yet. You can read the steps now.')).toBeTruthy()
@@ -128,7 +128,7 @@ describe('how to connect your AI', () => {
 
 describe("the chosen AI's three-dot menu", () => {
   it.each(['claude', 'chatgpt', 'gemini'])('copies Syntax\'s MCP URL from %s, and says so', async ai => {
-    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/mcp')
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
     vi.stubGlobal('isSecureContext', true)
     wrap(<ConnectPanel />)
     await choose(ai)
@@ -144,7 +144,7 @@ describe("the chosen AI's three-dot menu", () => {
   })
 
   it('cannot copy before the address is switched on, and says why', async () => {
-    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', '')
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', '')
     wrap(<ConnectPanel />)
     await choose('claude')
     fireEvent.click(screen.getByTestId('create-ai-more'))
