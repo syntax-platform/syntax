@@ -14,7 +14,7 @@ async function draft(user: string) {
   const id = made.body.id
   const path = '/api/courses/' + id
   return {
-    path, latest: '/api/published/course/' + id, legacy: '/api/published/' + id,
+    path, latest: '/api/published/course/' + id,
     publish: (note?: string) => t.call('POST', path + '/publish', user, { note }),
     edit: async (text: string) => {
       const res = await t.call('POST', path + '/ops', user, { ops: [setText('rise-over-run', 'intro', text)] })
@@ -91,7 +91,6 @@ it('keeps each numbered release separate from later drafts and the newest copy',
   const latest = (await t.call('GET', course.latest)).body
   assert.deepEqual(latest, (await t.call('GET', course.latest + '/2')).body)
   assert.equal(latest.course.lessons[0].pages[0].input.body, 'Ready for class')
-  assert.deepEqual((await t.call('GET', course.legacy)).body, { version: 3, course: latest.course })
   assert.equal((await t.call('GET', course.path, user)).body.listed, true)
   assert.equal((await t.call('GET', course.latest + '/3')).status, 404)
   assert.equal((await t.call('GET', course.latest + '/0')).status, 400)

@@ -3,6 +3,7 @@ import { useEffect, useMemo, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
+import { LoadingBlock } from '../ui/loading'
 import { StateBlock } from '../ui/state'
 import { HomeLead } from './HomeLead'
 import { HomeWelcome } from './HomeWelcome'
@@ -77,6 +78,7 @@ export function HomePage({
     (firstLesson ? 'Your first lesson is ready when you are.' : 'Pick up where you left off.')
 
   const lead = () => {
+    if (home.waiting) return <LoadingBlock height={168} label="Loading your lessons" testId="home-waiting" />
     if (firstLesson) {
       return <HomeLead lead={{ course: firstLesson }} eyebrow="Start Here" onOpen={() => openLesson(firstLesson)} />
     }
@@ -118,7 +120,7 @@ export function HomePage({
   }
 
   return (
-    <div data-testid="page-home" data-state={status}>
+    <div data-testid="page-home" data-state={home.waiting ? 'waiting' : status}>
       {/* The Board (owner, 2026-12-13, brought back 2026-12-19): one screen that never scrolls (DECISIONS N87). */}
       {board ? (
         <HomeBoard cards={cards} home={layout} editing={editing} onDone={stopEditing} />

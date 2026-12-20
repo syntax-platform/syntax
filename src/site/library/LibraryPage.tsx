@@ -5,6 +5,7 @@ import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } fr
 import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
+import { PageSkeleton } from '../ui/loading'
 import { Page } from '../ui/page'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
 import { readCommunityCourses } from '../community/community'
@@ -42,7 +43,7 @@ function smoothly(change: () => void) {
 
 /** Every course on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
 export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
-  const { courses, extensions, refresh } = useSiteCourses()
+  const { courses, extensions, refresh, waiting } = useSiteCourses()
   const isOffline = useOffline()
   const { filters, justAddedId, choose } = useLibraryVisit()
 
@@ -110,6 +111,8 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   // title's end. The tools come with more, or while a search or a filter from earlier is still at work.
   const inUse = query.trim() !== '' || yours.filterCount > 0
   const showTools = lessons.length > FEW_COURSES || (lessons.length > 0 && inUse)
+  // The account has not said what is in its Library yet: show its shape, never a course it may not have.
+  if (waiting) return <PageSkeleton shape="library" label="Loading your Library" />
 
   return (
     <Page

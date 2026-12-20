@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { applyOps, checkCourse, listKinds, listOps, publicCheck, readKind, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
-import { ROLES, type ErrorCode, type Maker, type Role } from '@syntax-platform/course/actions'
+import { LINK_ACCESS, ROLES, type ErrorCode, type Maker, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
@@ -20,8 +20,7 @@ import { log } from './log.ts'
 
 export const kinds = courseKinds()
 
-export { ROLES, type Role } from '@syntax-platform/course/actions'
-export const LINK_ACCESS = ['none', 'viewer', 'commenter', 'editor'] as const
+export { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 export type LinkAccess = (typeof LINK_ACCESS)[number]
 export const atLeast = (role: Role | null, need: Role) => role !== null && ROLES.indexOf(role) >= ROLES.indexOf(need)
 
@@ -46,7 +45,7 @@ export interface Change {
 
 export type Fail = {
   ok: false
-  status: 400 | 403 | 404 | 409 | 422 | 429
+  status: 400 | 401 | 403 | 404 | 409 | 422 | 429
   /** Left out, it follows from the status (codeOf). */
   code?: ErrorCode
   error: string
@@ -573,20 +572,6 @@ export async function setLinkAccess(db: Db, courseId: string, access: unknown): 
   log('info', 'course.link_set', { courseId, access })
   events.emit('access', courseId)
   return { ok: true }
-}
-
-/** A dry run of one page through the core's checker, writing nothing. */
-export function checkPage(kind: unknown, input: unknown) {
-  // Keypad and tiles answers are worked out here too, as they are when a course is saved.
-  const worked = typeof kind === 'string' ? workPage(kind, input) : { ok: true as const, input }
-  if (!worked.ok) return { ok: false as const, problems: worked.problems.map(p => ({ ...p, at: p.at ? 'page.input.' + p.at : 'page.input' })) }
-  const page = { id: 'page', kind, input: worked.input }
-  const checked = checkCourse(
-    { schemaVersion: 1, kind: 'course', id: 'check', name: 'Check', lessons: [{ id: 'lesson', name: 'Lesson', pages: [page] }] },
-    kinds,
-  )
-  if (checked.ok) return { ok: true as const, problems: [] }
-  return { ok: false as const, problems: checked.problems.map(p => ({ ...p, at: p.at.replace('lessons[0].pages[0]', 'page') })) }
 }
 
 /** A course to read in pieces: its fields, each lesson and page by id, kind and task, and the

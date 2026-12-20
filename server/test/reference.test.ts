@@ -19,13 +19,14 @@ it('lists every installed kind and edit in a line each, short enough to read who
   assert.equal((await t.call('GET', '/api/reference')).body.version, body.version)
 })
 
-it("gives one kind whole, and passes its own example through the page check", async () => {
+it("gives one kind whole, and passes its own example through the course check", async () => {
   const { body } = await t.call('GET', '/api/reference')
   for (const { kind } of body.kinds) {
     const whole = (await t.call('GET', `/api/reference/${kind}`)).body
     assert.equal(whole.version, body.version)
     assert.ok(whole.input && whole.example, `${kind} has its input schema and an example`)
-    const checked = await t.call('POST', '/api/check-page', undefined, { kind, input: whole.example })
+    const course = { id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, input: whole.example }] }] }
+    const checked = await t.call('POST', '/api/check-course', undefined, { course })
     assert.equal(checked.body.ok, true, `${kind}: ${JSON.stringify(checked.body.problems)}`)
   }
   assert.ok((await t.call('GET', '/api/reference/choose-one')).body.answer, 'question kinds carry their answer shape')

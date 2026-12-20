@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { setSessionTokenGetter } from '../core/auth/sessionToken'
-import { installSiteExtension, readInstalledExtensions, removeSiteExtension, resetSiteExtensionsForTest } from './deviceStore'
+import { installSiteExtension, markCourseLessonFinished, readCourseProgress, readInstalledExtensions, removeSiteExtension, resetSiteExtensionsForTest } from './deviceStore'
 import { saveCourseOnServer, syncCoursesWithServer } from './serverCourses'
 
 const doc = (id: string, name: string): CourseDoc => ({
@@ -147,6 +147,32 @@ describe('made courses on the course server', () => {
     await saveCourseOnServer(install())
     await syncCoursesWithServer()
     expect(readInstalledExtensions().find(item => item.id === 'tides')?.name).toBe('Tides')
+  })
+
+  it('takes a course the account no longer has out of the Library, keeping its progress', async () => {
+    const server = fakeServer()
+    vi.stubGlobal('fetch', server.fetcher)
+    setSessionTokenGetter(async () => 'token')
+    await saveCourseOnServer(install())
+    markCourseLessonFinished('tides', 'first', 1)
+    server.stored.delete('srv-1')
+    await syncCoursesWithServer()
+    expect(readInstalledExtensions()).toEqual([])
+    expect(readCourseProgress('tides').completedLessonIds).toContain('first')
+    server.stored.set('srv-1', doc('tides', 'Tides'))
+    await syncCoursesWithServer()
+    expect(readInstalledExtensions().map(record => record.id)).toEqual(['tides'])
+  })
+
+  it('keeps an unsaved change to a course the account no longer lists', async () => {
+    const server = fakeServer()
+    vi.stubGlobal('fetch', server.fetcher)
+    setSessionTokenGetter(async () => 'token')
+    await saveCourseOnServer(install())
+    server.stored.delete('srv-1')
+    install('Changed Offline')
+    await syncCoursesWithServer()
+    expect(readInstalledExtensions().map(record => record.name)).toEqual(['Changed Offline'])
   })
 
   it('survives an unreadable list', async () => {

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType, type CSSProperties } from 'react'
 import { coursePageHue } from '../components/courseColors'
 import {
-  installSiteExtension,
   markLeftLibrary,
   recordCourseProgressOpened,
   removeSiteExtension,
@@ -11,7 +10,7 @@ import {
 import { logInfo, logWarn } from '../core/log'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { ConfirmDialog } from '../ui/dialog'
-import { markHasHadCourse } from '../welcome/hadCourse'
+import { addCourseToLibrary } from '../courses/installCourse'
 import { CourseAbout, primaryWord, type AboutLook } from './CourseAbout'
 import { LessonBoard } from './LessonBoard'
 import { LessonMap } from './LessonMap'
@@ -78,25 +77,12 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
   }, [course.id, cameFromLesson])
 
   const addToDevice = (source: 'course-lead' | 'course-menu'): boolean => {
-    const result = installSiteExtension({
-      id: course.id,
-      kind: 'course',
-      name: course.name,
-      subject: course.subject,
-      author: course.author,
-      quietLine: course.quietLine,
-      cover: course.cover,
-      lessons: course.lessons,
-      doc: course.doc,
-      source: course.isSample ? 'sample' : 'device',
-      isSample: course.isSample,
-    })
+    const result = addCourseToLibrary(course)
     if (!result.ok) {
       logWarn('add', 'add.install_failed', `Could not add ${course.name}.`, { id: course.id, error: result.error, source })
       onNotice?.(`${course.name} didn't add. Try again`)
       return false
     }
-    markHasHadCourse()
     logInfo('add', 'add.item_added', `Added ${course.name}.`, { id: course.id, kind: 'course', source })
     return true
   }

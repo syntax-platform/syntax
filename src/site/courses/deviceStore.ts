@@ -267,15 +267,29 @@ export function repairSiteExtension(id: string): boolean {
   return writeInstalledExtensions(next, skipped)
 }
 
-export function removeSiteExtension(id: string): boolean {
+function dropRecord(id: string): boolean {
   const snapshot = installedSnapshot()
   if (!snapshot) return false
   const { records: existing, skipped } = snapshot
   const filtered = existing.filter(item => item.id !== id)
   if (filtered.length === existing.length) return false
-  const wrote = writeInstalledExtensions(filtered, skipped)
+  return writeInstalledExtensions(filtered, skipped)
+}
+
+/** The person takes a course out of the Library. Progress stays, and sync does not bring it back. */
+export function removeSiteExtension(id: string): boolean {
+  const wrote = dropRecord(id)
   if (wrote) markLeftLibrary(id)
   return wrote
+}
+
+/**
+ * The account no longer has this course (removed on another device, or a server course its owner
+ * removed or took this person off). The copy leaves the Library; progress stays, and the course
+ * comes back if the account gets it again.
+ */
+export function forgetCourseCopy(id: string): boolean {
+  return dropRecord(id)
 }
 
 /** Course ids the person took out of the Library. Progress stays. A sample can be added again. */

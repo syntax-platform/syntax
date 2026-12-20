@@ -353,7 +353,7 @@ describe('changes', () => {
       assert.equal((await older).ok, true)
       assert.equal((await edit).status, 200)
       assert.equal((await newer).ok, true)
-      const published = await t.call('GET', `/api/published/${id}`)
+      const published = await t.call('GET', `/api/published/course/${id}`)
       assert.deepEqual([published.body.version, published.body.course.name], [2, 'Later'])
     } finally {
       release()
@@ -371,7 +371,7 @@ describe('changes', () => {
       assert.equal(refused.body.error, 'Only the person can publish. Ask them to press Publish in Syntax.')
     }
     assert.equal((await t.call('GET', path, 'user_ann')).body.publishedVersion, null)
-    assert.equal((await t.call('GET', `/api/published/${id}`)).status, 404)
+    assert.equal((await t.call('GET', `/api/published/course/${id}`)).status, 404)
 
     const published = await t.call('POST', `${path}/publish`, 'user_ann')
     assert.equal(published.status, 200)
@@ -380,22 +380,22 @@ describe('changes', () => {
 
   it('publishes a copy that learners read while editing goes on', async () => {
     const id = await made()
-    assert.equal((await t.call('GET', `/api/published/${id}`)).status, 404)
+    assert.equal((await t.call('GET', `/api/published/course/${id}`)).status, 404)
     assert.equal((await t.call('POST', `/api/courses/${id}/publish`, 'user_ann')).body.publishedVersion, 1)
     await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [{ op: 'course.rename', args: { name: 'Later' } }] })
-    const published = await t.call('GET', `/api/published/${id}`)
+    const published = await t.call('GET', `/api/published/course/${id}`)
     assert.deepEqual([published.body.version, published.body.course.name], [1, 'Slopes'])
   })
 
-  it('serves the reference and checks one page without writing', async () => {
+  it('serves the reference and checks a course without writing', async () => {
     const reference = await t.call('GET', '/api/reference')
     assert.ok(reference.body.ops.some((o: { op: string }) => o.op === 'page.set'))
     assert.ok((await t.call('GET', '/api/reference/text')).body.input)
-    assert.deepEqual((await t.call('POST', '/api/check-page', undefined, { kind: 'text', input: { body: 'Hi' } })).body, { ok: true, problems: [] })
-    const bad = await t.call('POST', '/api/check-page', undefined, { kind: 'text', input: {} })
+    const page = (input: unknown) => ({ id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'text', input }] }] })
+    assert.equal((await t.call('POST', '/api/check-course', undefined, { course: page({ body: 'Hi' }) })).body.ok, true)
+    const bad = await t.call('POST', '/api/check-course', undefined, { course: page({}) })
     assert.equal(bad.body.ok, false)
-    assert.match(bad.body.problems[0].at, /^page\.input/)
-    assert.equal(bad.body.problems[0].code, 'shape-invalid-type')
+    assert.match(bad.body.problems[0].at, /^lessons\[0\]\.pages\[0\]\.input/)
     assert.ok(bad.body.problems[0].fix)
   })
 
@@ -461,7 +461,7 @@ it('returns a refusal for null registration details', async () => {
 it('bounds requests before any handler can make a change', async () => {
   const path = '/api/courses/' + await made()
   const body = 'x'.repeat(8 * 1024 * 1024 + 1)
-  for (const route of ['/oauth/register', '/oauth/token', '/api/check-page', '/api/connect', '/api/courses',
+  for (const route of ['/oauth/register', '/oauth/token', '/api/check-course', '/api/connect', '/api/courses',
     path + '/ops', path + '/undo', path + '/redo', path + '/publish', path + '/members', path + '/runs/a', path + '/link']) {
     const method = /\/(members|runs\/a|link)$/.test(route) ? 'PUT' : 'POST'
     const result = await t.app.request(route, { method, body })

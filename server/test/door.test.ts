@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { listOps } from '@syntax-platform/course'
 import { ACTIONS, ERROR_CODES, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
+import { z } from 'zod'
 import { sampleCourse, setText, setup } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
@@ -13,9 +14,19 @@ after(() => t.close())
 const ann = 'user_door_ann'
 const bob = 'user_door_bob'
 
+/** The fields a value holds that its schema does not name, as paths. An answer says only what its action lists. */
+function undeclared(schema: z.ZodType, value: unknown, at = ''): string[] {
+  const inner = schema instanceof z.ZodNullable || schema instanceof z.ZodOptional ? schema.unwrap() as z.ZodType : schema
+  if (inner instanceof z.ZodArray && Array.isArray(value)) return value.flatMap((item, i) => undeclared(inner.element as z.ZodType, item, `${at}[${i}]`))
+  if (!(inner instanceof z.ZodObject) || !value || typeof value !== 'object') return []
+  const shape = inner.shape as Record<string, z.ZodType>
+  return Object.entries(value).flatMap(([key, item]) => (key in shape ? undeclared(shape[key]!, item, `${at}.${key}`) : [`${at}.${key}`]))
+}
+
 function answers(name: ActionName, body: unknown) {
   const parsed = ACTIONS[name].answer.safeParse(body)
   assert.ok(parsed.success, `${name}: ${parsed.success ? '' : JSON.stringify(parsed.error.issues[0])}`)
+  assert.deepEqual(undeclared(ACTIONS[name].answer, body), [], `${name} answers fields it does not list`)
 }
 
 it('names each action once, in snake_case, with every word of its path in its input', () => {
@@ -81,6 +92,23 @@ it('gives every refusal a code from the one list', async () => {
   }
   const bad = await t.call('POST', url + '/undo', ann, { version: 'last' })
   assert.match(bad.body.error, /^version: /)
+  // Every problem is named at once.
+  const two = await t.call('POST', url + '/undo', ann, { version: 'last', requestId: 'a b' })
+  assert.match(two.body.error, /version: .*; requestId: |requestId: .*; version: /)
+  // The addresses that are not actions refuse in the same shape.
+  const written: [() => Promise<{ status: number; body: any }>, string][] = [
+    [() => t.call('GET', url + '/changes?after=soon', ann), 'bad_input'],
+    [() => t.call('PUT', url + '/members', ann, {}), 'bad_input'],
+    [() => t.call('PUT', url + '/runs/a%20b', ann, {}), 'bad_input'],
+    [() => t.call('GET', '/api/published/course/nowhere'), 'not_found'],
+    [() => t.call('PUT', '/api/makers/someone/official', ann, { official: true }), 'not_allowed'],
+    [() => t.call('DELETE', '/api/connections/nowhere', ann), 'not_found'],
+  ]
+  for (const [send, code] of written) {
+    const { body } = await send()
+    assert.equal(body.code, code, body.error)
+    assert.equal(typeof body.error, 'string')
+  }
 })
 
 it('makes a course that leaves out schemaVersion and kind, and answers changes without the whole course', async () => {
@@ -93,4 +121,27 @@ it('makes a course that leaves out schemaVersion and kind, and answers changes w
   assert.deepEqual(Object.keys(made.body).sort(), ['id', 'version'])
   const edit = await t.call('POST', `/api/courses/${made.body.id}/ops`, ann, { ops: [setText('steeper', 'compare', 'Now')] })
   assert.deepEqual(Object.keys(edit.body).sort(), ['change', 'version'])
+})
+
+it("tells someone a course was never shared with that there is no such course, on every course address", async () => {
+  const made = await t.call('POST', '/api/courses', ann, { course: sampleCourse('door-stranger') })
+  const url = `/api/courses/${made.body.id}`
+  const carol = 'user_door_carol'
+  const tries: [string, string, unknown?][] = [
+    ['GET', url], ['GET', url + '/outline'], ['GET', url + '/lessons/steeper'], ['GET', url + '/changes'],
+    ['POST', url + '/ops', { ops: [setText('steeper', 'compare', 'x')] }], ['POST', url + '/undo', {}], ['POST', url + '/redo', {}],
+    ['POST', url + '/publish', {}], ['GET', url + '/members'], ['PUT', url + '/members', { userId: carol, role: 'editor' }],
+    ['GET', url + '/runs'], ['PUT', url + '/runs/r1', { name: 'x' }], ['PUT', url + '/link', { access: 'editor' }],
+    ['POST', url + '/restore', {}],
+  ]
+  for (const [method, path, body] of tries) {
+    const answer = await t.call(method, path, carol, body)
+    assert.equal(answer.status, 404, `${method} ${path}: ${answer.status} ${answer.body.error}`)
+    assert.equal(answer.body.code, 'not_found', `${method} ${path}`)
+  }
+  // A course reached by its link can be read, but it is never in that person's own list.
+  assert.equal((await t.call('PUT', url + '/link', ann, { access: 'viewer' })).status, 200)
+  assert.equal((await t.call('GET', url, carol)).status, 200)
+  const listed = await t.call('GET', '/api/courses', carol)
+  assert.equal(listed.body.courses.some((course: { id: string }) => course.id === made.body.id), false)
 })

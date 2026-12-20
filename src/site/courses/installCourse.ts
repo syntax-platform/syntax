@@ -33,6 +33,29 @@ export function installOfficialCourseById(courseId: string): boolean {
   return result.ok
 }
 
+/**
+ * Adds a course that is shown but not yet in this Library: one of Syntax's own, or a sample. The one
+ * way a course page or a lesson's "isn't in your Library" state adds what it shows.
+ */
+export function addCourseToLibrary(course: SiteCourse): { ok: true } | { ok: false; error: string } {
+  const result = installSiteExtension({
+    id: course.id,
+    kind: 'course',
+    name: course.name,
+    subject: course.subject,
+    author: course.author,
+    quietLine: course.quietLine,
+    cover: course.cover,
+    lessons: course.lessons,
+    doc: course.doc,
+    source: course.isSample ? 'sample' : 'device',
+    isSample: course.isSample,
+  })
+  if (!result.ok) return { ok: false, error: String(result.error) }
+  markHasHadCourse()
+  return { ok: true }
+}
+
 /** Legacy starter courses used by Settings empty state. */
 export const STARTER_COURSE_IDS = [
   'sample-counting-arrangements',
