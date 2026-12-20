@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { ArrowLeft, ChevronLeft, ChevronRight, Lock, RotateCw } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { logDebug } from '../core/log'
-import type { SiteCourse } from '../courses'
+import { isOfficial, type SiteCourse } from '../courses'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
 import { sceneForLesson } from '../pixelCards/courseSceneMap'
@@ -205,7 +205,7 @@ function AccoladeCard({
       official={
         pocket.officialSchool
           ? { kind: 'school', schoolName: pocket.officialSchool.name, schoolMark: pocket.officialSchool.mark }
-          : course.isSample ? { kind: 'syntax' } : null
+          : isOfficial(course) ? { kind: 'syntax' } : null
       }
       hue={course.cover.hue}
       dark={dark}

@@ -1,22 +1,25 @@
 export const COMMUNITY_PLACES = [
-  { view: 'discover', path: '', label: 'Discover' },
-  { view: 'lessons', path: '/lessons', label: 'Lessons' },
-  { view: 'bundles', path: '/bundles', label: 'Bundles' },
-  { view: 'makers', path: '/makers', label: 'Makers' },
+  { view: 'discover', path: '', label: 'Discover', title: 'Find Something to Learn' },
+  { view: 'courses', path: '/courses', label: 'Courses', title: 'Courses' },
+  { view: 'bundles', path: '/bundles', label: 'Bundles', title: 'Bundles' },
+  { view: 'makers', path: '/makers', label: 'Makers', title: 'Makers' },
 ] as const
+
+const KINDS = { course: 'course', lesson: 'course', bundle: 'bundle', by: 'maker' } as const
 
 export type CommunityPlace = (typeof COMMUNITY_PLACES)[number]['view']
 
-export type CommunityScreen = { kind: 'place'; view: CommunityPlace } | { kind: 'lesson' | 'bundle' | 'maker'; id: string }
+export type CommunityScreen = { kind: 'place'; view: CommunityPlace } | { kind: 'course' | 'bundle' | 'maker'; id: string }
 
 /**
- * Community's addresses: its four places, and a page for every lesson, bundle and maker. They start at `base`, because
- * the same screens stand on the Community website ('') and inside Settings ('/settings/community').
+ * Community's addresses: its four places, and a page for every course, bundle and maker. They start at `base`, because
+ * the same screens stand on the Community website ('') and inside Settings ('/settings/community'). Courses were once
+ * called lessons here, so links that say `/lesson/<id>` and `/lessons` open the same screens.
  */
 export function communityPaths(base: string) {
   return {
     place: (view: CommunityPlace) => base + COMMUNITY_PLACES.find(place => place.view === view)!.path || '/',
-    lesson: (id: string) => `${base}/lesson/${encodeURIComponent(id)}`,
+    course: (id: string) => `${base}/course/${encodeURIComponent(id)}`,
     bundle: (id: string) => `${base}/bundle/${encodeURIComponent(id)}`,
     maker: (name: string) => `${base}/by/${encodeURIComponent(name)}`,
     /** The screen an address opens, or null when it is not one of Community's. */
@@ -24,9 +27,9 @@ export function communityPaths(base: string) {
       const clean = (path.split('?')[0] ?? '').replace(/\/+$/, '')
       if (clean !== base && !clean.startsWith(`${base}/`)) return null
       const rest = clean.slice(base.length)
-      const place = COMMUNITY_PLACES.find(item => item.path === rest)
+      const place = COMMUNITY_PLACES.find(item => item.path === (rest === '/lessons' ? '/courses' : rest))
       if (place) return { kind: 'place', view: place.view }
-      const item = rest.match(/^\/(lesson|bundle|by)\/([^/]+)$/)
+      const item = rest.match(/^\/(course|lesson|bundle|by)\/([^/]+)$/)
       if (!item) return null
       let id = item[2]!
       try {
@@ -34,7 +37,7 @@ export function communityPaths(base: string) {
       } catch {
         // A broken address is looked up as it is written, and its page says there is nothing there.
       }
-      return { kind: item[1] === 'by' ? 'maker' : (item[1] as 'lesson' | 'bundle'), id }
+      return { kind: KINDS[item[1] as keyof typeof KINDS], id }
     },
   }
 }

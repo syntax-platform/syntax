@@ -1,6 +1,6 @@
 import type { CourseDoc } from '@syntax-platform/course'
 import { starterCourses, syntaxCourse } from './realCourses'
-import { installSiteExtension, officialCourses, readInstalledExtensions, siteCourseFromDoc, type SiteCourse } from '.'
+import { installSiteExtension, officialCourses, readInstalledExtensions, siteCourseFromDoc, SYNTAX_MAKER, type SiteCourse } from '.'
 import { logInfo } from '../core/log'
 import { markHasHadCourse } from '../welcome/hadCourse'
 
@@ -18,7 +18,7 @@ function starter(id: string): CourseDoc {
 }
 
 export function getUnitCircleStarterCourse(): SiteCourse {
-  return siteCourseFromDoc(UNIT_CIRCLE_STARTER_DOC, { author: 'Syntax', isSample: false })
+  return siteCourseFromDoc(UNIT_CIRCLE_STARTER_DOC, { maker: SYNTAX_MAKER })
 }
 
 /**

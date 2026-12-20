@@ -29,6 +29,9 @@ const RequestId = z
 const Version = z.int().min(1)
 const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
+/** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
+const MakerShape = z.object({ id: z.string(), name: z.string(), official: z.boolean() })
+export type Maker = z.infer<typeof MakerShape>
 const Actor = z.object({ kind: z.enum(['person', 'ai', 'cli']), id: z.string(), runId: z.string().optional() })
 const Change = z.object({
   version: Version,
@@ -64,6 +67,7 @@ export const ACTIONS = {
       courses: z.array(z.object({
         id: z.string(), name: z.string(), description: z.string().nullable(), lessons: z.int(),
         role: z.enum(ROLES).optional(), version: Version, updatedAt: z.number(),
+        maker: MakerShape.nullable().describe('The account the course belongs to. Null until its owner chooses a maker name.'),
       })),
     }),
   },
