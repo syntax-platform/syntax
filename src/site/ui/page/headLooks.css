@@ -91,6 +91,8 @@ html[data-look='osu'] .sx-page-head {
 
 html[data-look='osu'] .sx-ph-art {
   grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: stretch;
 }
 
 html[data-look='osu'] .sx-page-head-words {
@@ -290,5 +292,110 @@ html[data-look='osu'] .sx-set-bar .sx-page-actions {
 
   html[data-look='split'] .sx-page-name {
     font-size: 44px;
+  }
+}
+
+/* The pixel icon fills its tile: the tile is a small cover of its own, drawn at a whole number of screen pixels. */
+html[data-look] .sx-page-icon[data-pixel] {
+  overflow: hidden;
+  background: var(--ph-deep);
+}
+
+html[data-look] .sx-ph-icon-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-look='osu'] .sx-page-icon[data-pixel] {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 34%);
+}
+
+@media (max-width: 639px) {
+  html[data-look='banner'] .sx-page-icon[data-pixel] {
+    width: 84px;
+    height: 84px;
+  }
+
+  /* Library on a phone: Browse All stays on the name's row, the tools take the whole row under it. */
+  html[data-look='banner'] .sx-library .sx-page-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'art art' 'words browse' 'tools tools';
+  }
+
+  html[data-look='banner'] .sx-library .sx-browse-all {
+    grid-area: browse;
+    align-self: end;
+  }
+
+  html[data-look='banner'] .sx-library .sx-library-tools {
+    grid-area: tools;
+  }
+
+  html[data-look='osu'] .sx-library .sx-page-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 104px auto;
+  }
+
+  html[data-look='osu'] .sx-library .sx-ph-art {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  html[data-look='osu'] .sx-library .sx-browse-all {
+    position: relative;
+    grid-area: 1 / 2;
+    align-self: end;
+    margin: 0 16px 18px 0;
+  }
+
+  html[data-look='osu'] .sx-library .sx-library-tools {
+    grid-area: 2 / 1 / 3 / 3;
+    padding: 10px 12px;
+    border-top: 1px solid rgb(255 255 255 / 10%);
+  }
+
+  html[data-look='osu'] .sx-page-icon[data-pixel] {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* Settings in the banner look: the tile, the name and the tabs stand in the middle, under the picture. */
+html[data-look='banner'] .sx-set-bar .sx-page-head {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'art' 'words' 'actions';
+  justify-items: center;
+}
+
+html[data-look='banner'] .sx-set-bar .sx-page-head-words {
+  /* The tile stands on the picture's floor only, so the thing in the middle of the picture stays in view. */
+  margin-top: -30px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-left: 0;
+  text-align: center;
+}
+
+html[data-look='banner'] .sx-set-bar .sx-page-name {
+  padding-bottom: 0;
+}
+
+html[data-look='banner'] .sx-set-bar .sx-page-actions {
+  justify-content: center;
+  padding-bottom: 0;
+}
+
+/* Held under the site bar, only the tabs stay, still in the middle. */
+html[data-look='banner'] .sx-set-bar[data-stuck] .sx-page-head-words {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  html[data-look='banner'] .sx-set-bar .sx-page-head-words {
+    margin-top: -44px;
   }
 }
