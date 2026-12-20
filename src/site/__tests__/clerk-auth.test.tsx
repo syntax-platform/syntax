@@ -75,6 +75,7 @@ import { resetCloudSyncStoreForTest } from '../core/sync/clerkSync'
 import {
   installSiteExtension,
   markCourseLessonFinished,
+  officialCourses,
   readCourseProgress,
   readInstalledExtensions,
 } from '../courses'
@@ -552,6 +553,76 @@ describe('Account states with Clerk: edge cases', () => {
     within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Create Account' })
     expect(screen.queryByTestId('desktop-bar')).toBeNull()
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
+  })
+
+  it("another account's courses on this device are gone before anything shows, plays or is sent", () => {
+    addLocalCourse()
+    localStorage.setItem('syntax.device.owner.v1', 'user_someone_else')
+    clerkMock.user = adaUser()
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: '/course/local-edge/lesson/e2', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+    // Already on the first frame: the course sync starts in the same pass, so it must find nothing to send.
+    expect(readInstalledExtensions().some(record => record.id === 'local-edge')).toBe(false)
+    expect(readCourseProgress('local-edge').completedLessonIds).toEqual([])
+    expect(localStorage.getItem('syntax.device.owner.v1')).toBe('user_edge_1')
+    expect(getLogEntries().some(e => e.event === 'sync.other_account_cleared')).toBe(true)
+    expect(screen.getByTestId('page-not-here')).toBeTruthy()
+  })
+
+  it("signing out and in as someone else: the first account's course never opens for the second", async () => {
+    addLocalCourse()
+    clerkMock.user = adaUser()
+    clerkMock.isSignedIn = true
+    clerkMock.signOut.mockImplementationOnce(async () => {
+      clerkMock.user = null
+      clerkMock.isSignedIn = false
+    })
+    const loc = memoryLocation({ path: '/profile/account', record: true })
+    const app = () => (
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>
+    )
+    const { rerender } = render(app())
+    await waitFor(() => expect(screen.getByTestId('profile-sign-out')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('profile-sign-out'))
+    await waitFor(() => expect(screen.getByTestId('welcome')).toBeTruthy())
+    expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
+
+    clerkMock.user = { ...adaUser(), id: 'user_edge_2', fullName: 'Grace Hopper', firstName: 'Grace', username: 'grace' }
+    clerkMock.isSignedIn = true
+    act(() => loc.navigate('/course/local-edge/lesson/e2'))
+    rerender(app())
+    await waitFor(() => expect(screen.getByTestId('page-not-here')).toBeTruthy())
+    expect(readInstalledExtensions().some(record => record.id === 'local-edge')).toBe(false)
+    expect(localStorage.getItem('syntax.device.owner.v1')).toBe('user_edge_2')
+  })
+
+  it('a lesson of a course not in the Library says so and offers to add it, and saves nothing until then', async () => {
+    const official = officialCourses()[0]!
+    const lesson = official.lessons[0]!
+    clerkMock.user = adaUser()
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: `/course/${official.id}/lesson/${lesson.id}`, record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('page-lesson-not-in-library')).toBeTruthy())
+    expect(screen.getByText("This course isn't in your Library.")).toBeTruthy()
+    expect(readCourseProgress(official.id).lastOpenedAt).toBeNull()
+    expect(getLogEntries().some(e => e.event === 'course.lesson_not_in_library')).toBe(true)
+
+    fireEvent.click(screen.getByTestId('lesson-not-in-library-add'))
+    expect(readInstalledExtensions().some(record => record.id === official.id)).toBe(true)
+    await waitFor(() => expect(screen.queryByTestId('page-lesson-not-in-library')).toBeNull())
+    expect(loc.history!.at(-1)).toBe(`/course/${official.id}/lesson/${lesson.id}`)
   })
 
   it('demo, then a real sign-in: the demo is left first and its samples never reach the account', async () => {
