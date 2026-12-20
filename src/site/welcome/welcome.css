@@ -26,9 +26,10 @@
   gap: var(--sx-space-2);
 }
 
+/* The name leads the screen, as large as a page's title (index.html draws it the same). */
 .sx-wel-wordmark {
   margin: 0;
-  font-size: var(--sx-text-title);
+  font-size: var(--sx-text-display);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.045em;

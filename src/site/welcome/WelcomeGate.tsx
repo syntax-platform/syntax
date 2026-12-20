@@ -51,7 +51,6 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
   const [shown, setShown] = useState(false)
   const [failed, setFailed] = useState(false)
   const [entering, setEntering] = useState(false)
-  const [typing, setTyping] = useState(false)
   const finished = useRef(false)
 
   useEffect(() => {
@@ -101,7 +100,7 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
 
   if (entering || user) {
     return (
-      <WelcomeLayout channelLabel={channelLabel} expression="excited">
+      <WelcomeLayout channelLabel={channelLabel}>
         <WelcomeLoading title="Opening Syntax" />
       </WelcomeLayout>
     )
@@ -109,7 +108,7 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
 
   if (problem) {
     return (
-      <WelcomeLayout channelLabel={channelLabel} expression="curious">
+      <WelcomeLayout channelLabel={channelLabel}>
         <WelcomeMessage
           {...problem}
           testId="welcome-problem"
@@ -125,14 +124,9 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
 
   const signingUp = form === 'sign-up'
   return (
-    <WelcomeLayout channelLabel={channelLabel} lookAt={typing ? { x: 0, y: 0.8 } : null}>
+    <WelcomeLayout channelLabel={channelLabel}>
       <ArrivalStrip route={arrival} />
-      {/* Sema looks at the field being typed in. */}
-      <div
-        className="sx-wel-form"
-        onFocus={event => setTyping(event.target instanceof HTMLInputElement)}
-        onBlur={() => setTyping(false)}
-      >
+      <div className="sx-wel-form">
         {/* Its own form each time, so nothing typed or half done in one shows in the other. */}
         <ClerkForm key={form} form={form} onShown={() => setShown(true)} onFailed={() => setFailed(true)} />
       </div>
