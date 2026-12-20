@@ -1,5 +1,8 @@
 // What Syntax knows about a person's AIs: which are connected, what each is doing, and how to undo it.
-// Every screen reads these types.
+// Every screen reads these types; JobState and JobPlace come from @syntax-platform/course/actions.
+import type { JobPlace, JobState } from '@syntax-platform/course/actions'
+
+export type { JobPlace, JobState }
 
 export interface AiConnection {
   id: string
@@ -33,8 +36,8 @@ export interface AiStep {
 export interface AiJob {
   id: string
   aiName: string
-  /** 'stopped' is a job that went quiet without saying it had finished. */
-  state: 'working' | 'done' | 'stopped'
+  /** 'stopped' is a job that went quiet or had its connection revoked before finishing. */
+  state: JobState
   /** The AI's own latest line about the job, when it sends one. */
   line: string | null
   startedAt: number

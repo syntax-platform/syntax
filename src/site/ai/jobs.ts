@@ -1,10 +1,9 @@
 // Turns each course's saved changes and runs (a run is one AI job) into the jobs a person sees.
+import type { JobState } from '@syntax-platform/course/actions'
 import { stepPlace, stepWords } from './stepWords'
 import type { AiJob, AiStep } from './types'
 import type { WireChange, WireOutline, WireRun } from './wire'
 
-/** A job with no change for this long went quiet: its chat was closed or it failed. */
-export const QUIET_MS = 10 * 60_000
 /** Older work has left the panel. */
 export const RECENT_MS = 24 * 60 * 60_000
 
@@ -34,19 +33,25 @@ export function buildJobs(courses: readonly CourseLog[], me: string | null, undo
     }
   }
   return [...jobs.values()]
-    .map(job => finishJob(job, now))
+    .map(job => finishJob(job))
     .filter(job => now - job.lastAt < RECENT_MS)
     .sort((a, b) => Number(b.state === 'working') - Number(a.state === 'working') || b.lastAt - a.lastAt)
+}
+
+function runStateOf(status: string | undefined): JobState {
+  if (status === 'working') return 'working'
+  if (status === 'stopped') return 'stopped'
+  return 'finished'
 }
 
 function startJob(id: string, run: WireRun | undefined, me: string | null, undone: ReadonlySet<string>): AiJob {
   return {
     id,
     aiName: run?.aiName?.trim() || 'Your AI',
-    state: run?.status === 'running' ? 'working' : 'done',
+    state: runStateOf(run?.status),
     line: run?.summary?.trim() || run?.job?.trim() || null,
     startedAt: run?.startedAt ?? 0,
-    lastAt: run?.endedAt ?? run?.startedAt ?? 0,
+    lastAt: run?.endedAt ?? run?.updatedAt ?? run?.startedAt ?? 0,
     steps: [],
     canUndo: Boolean(run && me && run.actorId === me),
     undone: undone.has(id),
@@ -63,16 +68,15 @@ function stepOf(change: WireChange, course: CourseLog): AiStep {
   }
 }
 
-function finishJob(job: AiJob, now: number): AiJob {
+function finishJob(job: AiJob): AiJob {
   const steps = job.steps.sort((a, b) => b.at - a.at)
   const lastAt = Math.max(job.lastAt, steps[0]?.at ?? 0)
-  const quiet = job.state === 'working' && now - lastAt > QUIET_MS
   return {
     ...job,
     steps,
     lastAt,
     startedAt: job.startedAt || (steps.at(-1)?.at ?? 0),
-    state: job.undone ? 'done' : quiet ? 'stopped' : job.state,
+    state: job.undone ? 'finished' : job.state,
   }
 }
 

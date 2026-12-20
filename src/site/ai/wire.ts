@@ -1,6 +1,6 @@
 // The shapes the course server answers the AI screens with: the actions' own (packages/course/src/actions.ts),
 // and the runs and the live room's messages, which are the website's alone (server/src/app.ts, server/src/live.ts).
-import type { ActionAnswer } from '@syntax-platform/course/actions'
+import type { ActionAnswer, JobState } from '@syntax-platform/course/actions'
 import { serverUrl } from '../core/server'
 
 export type WireCourse = ActionAnswer<'list_courses'>['courses'][number]
@@ -14,7 +14,7 @@ export interface WireRun {
   connectionId?: string | null
   aiName: string | null
   job: string | null
-  status: 'working' | 'finished' | 'stopped' | string
+  status: JobState | string
   summary: string | null
   courseId?: string | null
   lessonId?: string | null
