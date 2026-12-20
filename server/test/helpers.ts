@@ -1,9 +1,14 @@
 // Test helpers: an in-memory PGlite database, the app, and Clerk-shaped tokens signed by a key
 // made for the test run, so the real token check runs with no network.
 import { createHash, randomBytes } from 'node:crypto'
+import type { Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { serve } from '@hono/node-server'
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose'
+import { WebSocketServer } from 'ws'
 import { createApp } from '../src/app.ts'
 import { openDb } from '../src/db/index.ts'
+import { Live } from '../src/live.ts'
 import { setQuiet } from '../src/log.ts'
 
 setQuiet(true)
@@ -55,6 +60,58 @@ export async function setup() {
     return { clientId: registered.client_id as string, params, verifier, back, status: res.status, tokens: (await res.json()) as any }
   }
   return { db, app, call, connect, close }
+}
+
+/** Starts a real HTTP + WebSocket server on an ephemeral local port, backed by PGlite. */
+export async function setupHttp(dbUrl?: string) {
+  const { db, close: closeDb } = await openDb(dbUrl)
+  let base = ''
+  const urls = { get server() { return base }, site: ORIGIN }
+  const app = createApp(db, auth, urls, [ADMIN])
+  const live = new Live(db, auth)
+  const server = await new Promise<Server>(resolve => {
+    const s = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, () => resolve(s as Server)) as Server
+  })
+  const port = (server.address() as AddressInfo).port
+  base = `http://127.0.0.1:${port}`
+  const wsUrl = `ws://127.0.0.1:${port}/api/live`
+  const sockets = new WebSocketServer({ server, path: '/api/live', maxPayload: 16 * 1024 })
+  sockets.on('connection', socket => {
+    const handlers = live.connect({ send: data => socket.send(data), close: (code, reason) => socket.close(code, reason) })
+    socket.on('message', data => void handlers.message(String(data)))
+    socket.on('close', () => handlers.closed())
+  })
+  const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.split('.').length === 3 ? as : await token(as)
+    const res = await fetch(base + path, {
+      method,
+      headers: { 'content-type': 'application/json', ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...headers },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+    return { status: res.status, body: (await res.json()) as any }
+  }
+  const connect = async (userId: string, name = 'Claude') => {
+    const redirect = 'http://localhost:3999/callback'
+    const regRes = await fetch(base + '/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: name, redirect_uris: [redirect] }) })
+    const registered = (await regRes.json()) as any
+    const verifier = randomBytes(32).toString('base64url')
+    const params = {
+      client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'xyz',
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
+    }
+    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true })
+    const back = new URL(approved.body.redirect)
+    const form = new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code')!, code_verifier: verifier, client_id: registered.client_id, redirect_uri: redirect })
+    const res = await fetch(base + '/oauth/token', { method: 'POST', body: form })
+    return { clientId: registered.client_id as string, params, verifier, back, status: res.status, tokens: (await res.json()) as any }
+  }
+  const close = async () => {
+    live.close()
+    sockets.close()
+    await new Promise<void>(resolve => server.close(() => resolve()))
+    await closeDb()
+  }
+  return { db, app, base, wsUrl, call, connect, close }
 }
 
 // One owner may not hold two courses with the same short id, so each sample gets its own unless a test names one.

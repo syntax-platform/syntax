@@ -36,9 +36,9 @@ describe('auth', () => {
     assert.equal(back.searchParams.get('state'), 'xyz')
     assert.match(tokens.access_token, /^sat_/)
     const ai = await t.call('POST', `/api/courses/${id}/ops`, tokens.access_token, { ops: [setText('steeper', 'compare', 'AI text')] }, { 'x-syntax-run': 'run-1' })
-    assert.deepEqual(ai.body.change.actor, { kind: 'ai', id: 'user_ann', runId: 'run-1' })
+    assert.deepEqual([ai.body.change.actor.kind, ai.body.change.actor.id, ai.body.change.actor.runId, ai.body.change.actor.aiName], ['ai', 'user_ann', 'run-1', 'Claude'])
     const runs = await t.call('GET', `/api/courses/${id}/runs`, 'user_ann')
-    assert.deepEqual(runs.body.runs.map((r: { id: string; status: string }) => [r.id, r.status]), [['run-1', 'running']])
+    assert.deepEqual(runs.body.runs.map((r: { id: string; status: string }) => [r.id, r.status]), [['run-1', 'working']])
     assert.equal((await t.call('GET', '/api/connections', tokens.access_token)).status, 403)
 
     const refresh = async (value: string) =>
@@ -311,10 +311,10 @@ describe('changes', () => {
     const done = await t.call('POST', `/api/courses/${id}/ops`, key, { ops: [setText('steeper', 'compare', 'x')], summary: 'Changed the text on page 1' }, ai)
     assert.deepEqual([done.body.change.summary, done.body.change.actor.runId], ['Changed the text on page 1', 'run-7'])
     await t.call('PUT', `/api/courses/${id}/members`, 'user_ann', { userId: 'user_bob', role: 'editor' })
-    assert.equal((await t.call('PUT', `/api/courses/${id}/runs/run-7`, 'user_bob', { status: 'ended' })).status, 403)
-    await t.call('PUT', `/api/courses/${id}/runs/run-7`, key, { status: 'ended', summary: 'Rewrote lesson 2' }, ai)
+    assert.equal((await t.call('PUT', `/api/courses/${id}/runs/run-7`, 'user_bob', { status: 'finished' })).status, 403)
+    await t.call('PUT', `/api/courses/${id}/runs/run-7`, key, { status: 'finished', summary: 'Rewrote lesson 2' }, ai)
     const [run] = (await t.call('GET', `/api/courses/${id}/runs`, 'user_bob')).body.runs
-    assert.deepEqual([run.status, run.summary, run.actorKind, typeof run.endedAt], ['ended', 'Rewrote lesson 2', 'ai', 'number'])
+    assert.deepEqual([run.status, run.summary, run.actorKind, typeof run.endedAt], ['finished', 'Rewrote lesson 2', 'ai', 'number'])
   })
 
   it('does not let an earlier publish overwrite a newer one', async () => {

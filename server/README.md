@@ -63,10 +63,11 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 | `GET /api/reference/:kind` | none | One kind whole (`read_kind`): its input schema, answer shape, an example that passes the checker, and advice. |
 | `POST /api/check-course` | none | `{ course }`: upgraded, worked out and checked as a save would be, writing nothing. Returns `{ ok, problems, warnings, notes }`. |
 | `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
-| `GET /api/maker` and `PUT /api/maker` | signed-in person | Read or set your own `displayName`. It starts as null. Choose a name of 1 to 80 characters before publishing. |
-| `GET /api/courses` | signed in | My courses, owned and shared. |
+| `GET /api/makers/:makerId` | none | Public maker profile (`{ maker, courses }`): lists only published, unremoved courses from their latest releases. |
+| `GET /api/maker` and `PUT /api/maker` | signed-in person | Read or set your own `displayName`, returning `{ id, displayName, official }`. Choose a name of 1 to 80 characters before publishing. |
+| `GET /api/courses` | signed in | My courses, owned and shared, with `status` (`draft` or `published`), `lastAi` and `maker` from the account. |
 | `POST /api/courses` | signed in | `{ course }` read and checked as `check-course` does and saved as version 1; answers `{ id, version }`. `schemaVersion` and `kind` may be left out. A short id the owner already has is refused with 409 and a free one to use (`slopes-2`). On creation and edits the server works out keypad and tiles answers. Send the question without `worked`. |
-| `GET /api/courses/:id` | viewer | `{ version, course, role, linkAccess, listed, publishedVersion }` |
+| `GET /api/courses/:id` | viewer | `{ id, version, course, role, linkAccess, status, listed, publishedVersion, maker }` |
 | `GET /api/courses/:id/outline` | viewer | The course's fields, each lesson and page by id, kind and task line, and the checker's warnings by lesson and page id. No page inputs. |
 | `GET /api/courses/:id/lessons/:lessonId` | viewer | One lesson whole. An unknown lesson answers 404 with the lesson ids. |
 | `GET /api/courses/:id/changes?after=N` | viewer | Changes after version N, oldest first. |
@@ -75,23 +76,27 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 | `POST /api/courses/:id/undo` | editor | `{ version? }`: applies the stored inverse as a new change; without a version, my latest edit from this sign-in or this exact connection. A connection can only select its own changes. Undoing an undo is a redo. Refused with a plain reason when it no longer applies. |
 | `POST /api/courses/:id/redo` | editor | Redoes my latest undo from this sign-in or connection, if I made no edit since. |
 | `POST /api/courses/:id/publish` | owner, signed in on Syntax, never a connection | Checks the current course and optional `note`, creates a numbered release and lists it. Returns `{ number, publishedVersion }`. At most 20 per maker per UTC day. A 429 includes `resetAt` in milliseconds and `next`. |
+| `POST /api/courses/:id/unpublish` | owner, signed in on Syntax, never a connection | Hides the course from public release routes and profiles while keeping release history. |
+| `DELETE /api/courses/:id` | owner, signed in on Syntax, never a connection | Moves the course to Removed for 30 days and closes live rooms. |
 | `GET /api/courses/:id/members`, `PUT /api/courses/:id/members` | viewer, owner | `{ userId, role }`: editor, commenter, viewer, or null to remove. |
+| `GET /api/runs` | signed in | Recent AI runs across the account (`?status=working` optional). |
 | `POST /api/runs/:id/undo` | starter or their signed-in user | Returns `{ undone, kept }` with ids, names and a reason for each course kept. One new version per course, newest edits reversed first. New courses go to Removed. Published copies stay available. |
 | `GET /api/removed` | owner | Drafts available to put back for 30 days. |
 | `POST /api/courses/:id/restore` | signed-in owner | Put a removed course back with its history. |
-| `GET /api/courses/:id/runs` | viewer | The AI runs, newest first, for the AI Steps panel; their steps are the changes with the same run id. |
-| `PUT /api/courses/:id/runs/:runId` | editor | `{ status: running or ended, summary }`, by whoever started the run. A run also opens on its first change. |
+| `GET /api/courses/:id/runs` | viewer | The AI runs, newest first, with `status` (`working`, `finished`, `stopped`), `lessonId`, `pageId` and summary. |
+| `PUT /api/courses/:id/runs/:runId` | editor | `{ status: working \| finished \| stopped, summary?, job?, lessonId?, pageId? }`, by whoever started the run. A run also opens on its first change. |
 | `PUT /api/courses/:id/link` | owner | `{ access }`: none, viewer, commenter or editor. |
-| `GET /api/connections`, `DELETE /api/connections/:id` | signed in person | The AI apps I allowed; remove one. |
+| `GET /api/connections`, `DELETE /api/connections/:id` | signed in person | The AI apps I allowed; removing one deletes its tokens, marks its active runs `stopped` and announces `connection_revoked`. |
 
 A course you may not see answers 404, not 403.
 
 ## Live (`/api/live`, websocket)
 
-One room per course. Edits never go over the socket; it only announces what committed.
+One room per course, plus an account room (`scope: "account"`). Edits never go over the socket; it only announces what committed.
 
-- Client: `hello { token, courseId, since? }`, `here { lessonId?, pageId? }`, `reauth { token }` (before the token expires, or the room closes the socket with 4001).
-- Server: `ready { clientId, version, role, people }`, then any changes after `since`; `change { version, kind, undoes, actor, summary, ops, createdAt }`; `published { version }`; `people { joined | moved | left }`; `role { role }` (null, then close 4003, when access is removed).
+- Client: `hello { token, courseId, since? }` or `hello { token, scope: "account" }`, `here { lessonId?, pageId? }`, `reauth { token }` (before the token expires, or the room closes the socket with 4001).
+- Server (course room): `ready { clientId, version, role, people, runs }`, then any changes after `since`; `change { version, kind, undoes, actor, summary, ops, createdAt }`; `run { run }`; `published { version, number }`; `unpublished {}`; `people { joined | moved | left }`; `role { role }` (null, then close 4003, when access is removed).
+- Server (account room): `ready { clientId, runs }`; `run { run }`; `course { courseId, version, kind, status, lastAi }`; `connection_revoked { connectionId }`.
 
 A tab whose version is not `change.version - 1` reads `changes?after=` to catch up.
 

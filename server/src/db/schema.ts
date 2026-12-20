@@ -17,19 +17,27 @@ export const courses = pgTable(
     removedAt: bigint('removed_at', { mode: 'number' }),
     listed: boolean('listed').notNull().default(false),
     publishedVersion: integer('published_version'),
-    publishedDocument: jsonb('published_document').$type<CourseDoc>(),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
     updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
   },
-  table => [index('courses_owner').on(table.ownerId), uniqueIndex('courses_request').on(table.ownerId, table.requestId)],
+  table => [
+    index('courses_owner').on(table.ownerId),
+    index('courses_owner_listed').on(table.ownerId, table.listed, table.removedAt),
+    uniqueIndex('courses_request').on(table.ownerId, table.requestId),
+  ],
 )
 
-export const makers = pgTable('makers', {
-  userId: text('user_id').primaryKey(),
-  displayName: text('display_name').notNull(),
-  /** Gives everything this account makes the official check. Only an admin writes it (setOfficial). */
-  official: boolean('official').notNull().default(false),
-})
+export const makers = pgTable(
+  'makers',
+  {
+    userId: text('user_id').primaryKey(),
+    publicId: text('public_id'),
+    displayName: text('display_name').notNull(),
+    /** Gives everything this account makes the official check. Only an admin writes it (setOfficial). */
+    official: boolean('official').notNull().default(false),
+  },
+  table => [uniqueIndex('makers_public_id').on(table.publicId)],
+)
 
 export const releases = pgTable(
   'releases',
@@ -77,17 +85,29 @@ export const courseChanges = pgTable(
   ],
 )
 
-export const runs = pgTable('runs', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull(),
-  connectionId: text('connection_id'),
-  aiName: text('ai_name'),
-  job: text('job'),
-  status: text('status').notNull(),
-  line: text('line'),
-  startedAt: bigint('started_at', { mode: 'number' }).notNull(),
-  endedAt: bigint('ended_at', { mode: 'number' }),
-})
+export const runs = pgTable(
+  'runs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    connectionId: text('connection_id'),
+    aiName: text('ai_name'),
+    job: text('job'),
+    /** working, finished or stopped. */
+    status: text('status').notNull(),
+    line: text('line'),
+    courseId: text('course_id'),
+    lessonId: text('lesson_id'),
+    pageId: text('page_id'),
+    startedAt: bigint('started_at', { mode: 'number' }).notNull(),
+    updatedAt: bigint('updated_at', { mode: 'number' }),
+    endedAt: bigint('ended_at', { mode: 'number' }),
+  },
+  table => [
+    index('runs_connection_status').on(table.connectionId, table.status),
+    index('runs_user_started').on(table.userId, table.startedAt),
+  ],
+)
 
 export const courseMembers = pgTable(
   'course_members',
