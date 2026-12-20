@@ -7,8 +7,8 @@ import './lessonWall.css'
 const WALL = 6
 
 /**
- * A wall of Syntax's own lessons, so what a lesson is can be seen before a word is read. Sign-in
- * and the onboarding welcome both show it (mockup choice, 2026-12-19). Only pictures: it is hidden
+ * A wall of Syntax's own lessons, so what a lesson is can be seen before a word is read. The
+ * onboarding welcome shows it (mockup choice, 2026-12-19). Only pictures: it is hidden
  * from screen readers, which hear the words beside it.
  */
 export function LessonWall({ className }: { className?: string }) {

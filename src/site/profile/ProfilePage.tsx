@@ -87,6 +87,11 @@ function ProfileAccountPage({
   const card = useProfileCard()
   const accolades = useAccoladeCount()
   const [editing, setEditing] = useState(false)
+  // Edit Profile's choices show on the head of the page, so the whole head is brought into view above or beside it.
+  const hasBio = card.bio !== ''
+  useEffect(() => {
+    if (editing) document.querySelector('.sx-profile-head')?.scrollIntoView?.({ block: 'end' })
+  }, [editing, hasBio])
   const [heroVisible, setHeroVisible] = useState(true)
   const { courses, allKnown, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,

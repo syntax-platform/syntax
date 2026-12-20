@@ -5,6 +5,7 @@ import { Plate, Tab, Tabs, usePassingTabs } from '../ui/tabs'
 import type { LessonTab } from './lessonTab'
 import { tabOfPath, useMainTabs } from './mainTabs'
 import type { RouteState } from './routeState'
+import { usePressedTab } from './usePressedTab'
 
 const AREA_TRANSITION = { duration: 0.24, ease: [0.2, 0.8, 0.2, 1] as const }
 const INSTANT_TRANSITION = { duration: 0 } as const
@@ -27,7 +28,9 @@ export function DesktopMainNav({
   const tabs = useMainTabs(route)
   const outline = useRef<HTMLSpanElement>(null)
   const inLesson = lesson !== null && (pendingPath === null || pendingPath === lesson.path)
-  const active = inLesson ? lesson.path : pendingPath ? tabOfPath(pendingPath) : route.mainTab
+  const pathOf = (key: string) => tabs.find(tab => tab.key === key)?.path ?? key
+  const { held, bind } = usePressedTab(key => onTabClick(pathOf(key)))
+  const active = held ?? (inLesson ? lesson.path : pendingPath ? tabOfPath(pendingPath) : route.mainTab)
   const passing = usePassingTabs(inLesson ? lesson : null, outline)
 
   return (
@@ -40,7 +43,7 @@ export function DesktopMainNav({
     >
       <nav className="sx-capsule sx-main-capsule" aria-label="Main">
         <Plate ref={outline} className="sx-main-capsule-outline" data-testid="main-tabs-outline" />
-        <Tabs active={active} pillTestId="active-tab-pill" className="sx-capsule-track">
+        <Tabs active={active} pillTestId="active-tab-pill" className="sx-capsule-track" {...bind}>
           {tabs.map(tab => (
             <Tab
               key={tab.key}
@@ -49,6 +52,7 @@ export function DesktopMainNav({
               data-nav-tab={tab.key}
               data-parent={(inLesson && lesson.parent === tab.key) || undefined}
               className="sx-capsule-item"
+              draggable={false}
               onPick={() => onTabClick(tab.path)}
             >
               <span className="sx-capsule-label" data-label={tab.label}>
@@ -69,6 +73,7 @@ export function DesktopMainNav({
                   data-leaving={leaving || undefined}
                   inert={leaving || undefined}
                   className="sx-capsule-item sx-tab-item-course"
+                  draggable={false}
                   onPick={() => onTabClick(tab.path)}
                 >
                   <span className="sx-tab-window">
