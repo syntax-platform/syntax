@@ -96,6 +96,7 @@ const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(m
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
+const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp] as const
 
@@ -845,6 +846,15 @@ function SiteAppInner({
     )
   }
 
+  if (isDevBuild && (route.cleanPath === '/dev/ai-window' || route.pageKey === 'dev-ai-window')) {
+    return (
+      <AiWindowDevPage
+        initialTheme={colorMode === 'dark' ? 'dark' : 'light'}
+        onChangeTheme={theme => setColorMode(theme)}
+      />
+    )
+  }
+
   return (
     <SiteFrame
       route={route}
@@ -1020,6 +1030,14 @@ function SiteAppInner({
               {isDevBuild && (
                 <Route path="/dev/flow">
                   <FlowDevPage />
+                </Route>
+              )}
+              {isDevBuild && (
+                <Route path="/dev/ai-window">
+                  <AiWindowDevPage
+                    initialTheme={colorMode === 'dark' ? 'dark' : 'light'}
+                    onChangeTheme={theme => setColorMode(theme)}
+                  />
                 </Route>
               )}
 

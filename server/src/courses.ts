@@ -946,6 +946,11 @@ export async function listRuns(db: Db, courseId: string): Promise<RunSummary[]> 
   return rows.map(row => runOf(row, actorKinds.get(row.id) ?? (row.connectionId ? 'ai' : 'person')))
 }
 
+export async function readRun(db: Db, id: string): Promise<RunSummary | null> {
+  const [row] = await db.select().from(runs).where(eq(runs.id, id))
+  return row ? runOf(row) : null
+}
+
 export async function listAccountRuns(db: Db, userId: string, status?: RunStatus): Promise<RunSummary[]> {
   const rows = await db
     .select()
