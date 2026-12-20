@@ -1,5 +1,7 @@
 import {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -10,6 +12,9 @@ import {
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
 import { syncCoursesWithServer } from '../../courses/serverCourses'
 import { setSessionTokenGetter } from './sessionToken'
+import { claimDevice } from './deviceOwner'
+import { forgetAccountLibrary } from '../../courses/accountLibrary'
+import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
 import {
   getClerkPublishableKey,
   getSiteAccount,
@@ -37,10 +42,9 @@ import {
   readAllCourseProgress,
   readLocalLessonActivityRecords,
 } from '../../courses'
-import { isDemoActive, leaveDemo } from '../../account/accountState'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
-import { WELCOME_TAB_EVENT } from '../dev/devStateFlags'
+import { WELCOME_TAB_EVENT } from '../../welcome/welcomeTab'
 import { logInfo, logWarn } from '../log'
 import { readFormAddress } from '../../welcome/returnPath'
 import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer } from '../../welcome/ageAnswer'
@@ -52,7 +56,10 @@ export interface AuthActions {
   isSignedIn: boolean
   /** Clerk's own account window, for someone signed in. */
   openAccount: () => void
-  signOut: () => Promise<void>
+  /** True once signed out; false when it could not be done, and the person is still signed in. */
+  signOut: () => Promise<boolean>
+  /** The dev account only (`npm run dev`): signs back in, from the sign-in screen. */
+  signInAsDev?: () => void
   syncNow: () => Promise<void>
   deleteAccountData: () => Promise<void>
 }
@@ -63,7 +70,7 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
   isSignedIn: false,
   // No account service in this copy of Syntax: there is no account to open.
   openAccount: () => logWarn('auth', 'auth.account_unavailable', 'There is no account service in this copy of Syntax.'),
-  signOut: async () => {},
+  signOut: async () => false,
   syncNow: async () => {},
   deleteAccountData: async () => {
     clearAllLocalAccountData()
@@ -74,6 +81,22 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
 }
 
 const AuthActionsContext = createContext<AuthActions>(DEFAULT_AUTH_ACTIONS)
+
+/**
+ * The person signing out, from pressing Sign Out until Clerk's hooks no longer hold them. Clerk can say it is done a
+ * moment before then; the sign-in screen must not take that last glimpse of them for someone signing in, which would
+ * load the page again and sign them back in (DECISIONS N147).
+ */
+let signingOutUserId: string | null = null
+export const isSigningOut = (userId: string | undefined): boolean => userId !== undefined && userId === signingOutUserId
+/** A page is loaded fresh between tests in a browser, never in one test file. */
+export function resetSigningOutForTest(): void {
+  signingOutUserId = null
+}
+
+// `npm run dev` signs in as the dev account (scripts/dev-server.mjs). A build has no such setting, so the build folds
+// this to null and drops devAccount.tsx; scripts/check-build.mjs proves it.
+const DevAccount = import.meta.env.VITE_SYNTAX_DEV_ACCOUNT === '1' ? lazy(() => import('./devAccount')) : null
 
 const BASE_ALLOWED_REDIRECT_ORIGINS = [
   'https://syntax-platform.github.io',
@@ -88,24 +111,7 @@ const BASE_ALLOWED_REDIRECT_ORIGINS = [
 
 let warnedMissingClerkKey = false
 
-/** The account whose saved progress is on this device; set at each sign-in, kept after signing out. */
-export const DEVICE_OWNER_KEY = 'syntax.device.owner.v1'
-
-function readDeviceOwner(): string | null {
-  try {
-    return localStorage.getItem(DEVICE_OWNER_KEY)
-  } catch {
-    return null
-  }
-}
-
-function writeDeviceOwner(uid: string): void {
-  try {
-    localStorage.setItem(DEVICE_OWNER_KEY, uid)
-  } catch {
-    // Without storage nothing outlives the visit anyway.
-  }
-}
+export { DEVICE_OWNER_KEY } from './deviceOwner'
 
 /** How long Clerk may take to load before Sign in says it isn't loading. */
 export const CLERK_LOAD_TIMEOUT_MS = 10_000
@@ -248,6 +254,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       setSessionTokenGetter(null)
       return
     }
+    // Before any course on this device is read or sent: another account's are never this one's.
+    claimDevice(user.id)
     setSessionTokenGetter(() => getToken())
     const sync = () => { void syncCoursesWithServer() }
     sync()
@@ -298,11 +306,9 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     }
 
     if (user) {
+      // Someone signed in on a page that is not mid sign-out (a new page, or after Clerk let go): nobody is signing out.
+      if (!explicitSignOutRef.current) signingOutUserId = null
       explicitSignOutRef.current = false
-      // A real account never sees the demo's samples, and they never reach
-      // the account: leave the demo (restoring this device) before anything
-      // is merged or pushed.
-      if (isDemoActive()) leaveDemo('clerk-user')
       const email = user.primaryEmailAddress?.emailAddress
       const rawHandle =
         user.username || (email ? email.split('@')[0] : '') || user.firstName || 'learner'
@@ -329,6 +335,10 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
 
     signedInUserIdRef.current = null
     hydratedUserIdRef.current = null
+    // Clerk has let go of the person who signed out, so signing in again counts from here.
+    signingOutUserId = null
+    forgetLibraryConfirmation()
+    forgetAccountLibrary()
     lastPushedFingerprintRef.current = ''
     setCloudSyncState({ status: 'local-only', lastSyncedAt: null, lastError: null })
 
@@ -357,10 +367,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   const runCloudPush = useCallback(
     async (force = false) => {
       if (!user) return
-      if (isDemoActive()) {
-        logWarn('sync', 'sync.failed', 'Skipped cloud sync during the demo.', { reason: 'demo' })
-        return
-      }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         logWarn('sync', 'sync.failed', 'Skipped cloud sync while offline.', {
           reason: 'offline',
@@ -403,15 +409,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     if (hydratedUserIdRef.current === user.id) return
     hydratedUserIdRef.current = user.id
 
-    // Saved progress on this device that belongs to a different account (someone signed out
-    // here, and someone else signed in) is not given to the new person: it is already in its own
-    // account. Progress with no owner, made before any account, joins this one.
-    const owner = readDeviceOwner()
-    if (owner && owner !== user.id) {
-      clearAllLocalAccountData()
-      logInfo('sync', 'sync.other_account_cleared', "Cleared another account's progress from this device before signing in.", {})
-    }
-    writeDeviceOwner(user.id)
+    // Already claimed when the session started (above); claimed here too in case that has not run.
+    claimDevice(user.id)
 
     // The age answer lives on the account; this device learns it at sign in.
     const age = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]
@@ -452,6 +451,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     } else {
       void runCloudPush(true)
     }
+    // The account has said what is in the Library; once the course server has too, it shows.
+    confirmLibraryAfter(user.id, syncCoursesWithServer())
   }, [isLoaded, user, runCloudPush])
 
   // 4. Debounced live auto-sync whenever progress, preferences, or theme change
@@ -491,27 +492,35 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         }
         clerk.openUserProfile()
       },
+      // Clerk signs out first, and only then does Syntax let go of the account. Letting go first opened the sign-in
+      // screen while Clerk still had the person: it took them for someone signing in and loaded the page again, which
+      // stopped the sign-out half way, so the next page was signed in (the owner: "signs me back in").
       signOut: async () => {
-        setSessionTokenGetter(null)
+        const failed = (reason: string) => {
+          explicitSignOutRef.current = false
+          signingOutUserId = null
+          logWarn('auth', 'auth.sign_out_failed', 'Could not sign out, so you are still signed in. Check your connection, then try again.', { reason })
+          return false
+        }
+        if (!clerk.loaded) return failed('sign-in has not loaded')
         explicitSignOutRef.current = true
+        signingOutUserId = user?.id ?? clerk.user?.id ?? null
         window.clearTimeout(signOutTimerRef.current)
         window.clearTimeout(syncTimerRef.current)
-        logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        try {
+          await clerk.signOut({ redirectUrl: resolveBaseRedirectUrl() })
+        } catch (err) {
+          return failed(err instanceof Error ? err.message : String(err))
+        }
+        setSessionTokenGetter(null)
         try {
           sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
         } catch {
           // The welcome says Welcome Back instead.
         }
         syncClerkUser(null)
-        try {
-          if (clerk.loaded) {
-            await clerk.signOut({ redirectUrl: resolveBaseRedirectUrl() })
-          }
-        } catch (err) {
-          logWarn('auth', 'auth.sign_out_warning', 'Clerk sign-out finished with a warning.', {
-            reason: err instanceof Error ? err.message : String(err),
-          })
-        }
+        logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        return true
       },
       syncNow: async () => {
         await runCloudPush(true)
@@ -554,6 +563,18 @@ export interface SyntaxAuthProviderProps {
 }
 
 export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
+  if (DevAccount) {
+    setClerkActive(false)
+    return (
+      <Suspense fallback={null}>
+        <DevAccount context={AuthActionsContext}>{children}</DevAccount>
+      </Suspense>
+    )
+  }
+  return <ClerkAuthProvider publishableKeyOverride={publishableKeyOverride}>{children}</ClerkAuthProvider>
+}
+
+function ClerkAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
   const publishableKey = getClerkPublishableKey(publishableKeyOverride)
   const clerkEnabled = isClerkConfigured(publishableKeyOverride)
   // The account state reads this to tell "not set up here" from "loading".

@@ -43,7 +43,7 @@ function add(store: DraftStore, id: string) {
   fireEvent.click(screen.getByTestId('flow-library'))
   cleanup()
 }
-const lessons = () => getSiteCourses({ samples: false }).courses.map(item => [item.id, item.lessons[0]!.name, item.progress.completedLessonIds])
+const lessons = () => getSiteCourses().courses.map(item => [item.id, item.lessons[0]!.name, item.progress.completedLessonIds])
 
 afterEach(() => {
   cleanup()

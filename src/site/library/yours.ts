@@ -1,9 +1,8 @@
 import type { SiteCourse, SiteExtensionRecord } from '../courses'
-import type { StudentState } from '../student/studentStore'
 import { isMadeWithAi } from './aiLessons'
 import { bundlesInLibrary } from '../community/bundles'
 import type { ChoiceGroup } from './choices'
-import { classLessonIds, ORIGIN_LABELS, originOf, type LessonOrigin } from './lessonOrigin'
+import { ORIGIN_LABELS, originOf, type LessonOrigin } from './lessonOrigin'
 import { siteCourseToLibraryCourse } from './libraryData'
 import {
   getAvailableSubjects,
@@ -24,6 +23,12 @@ export interface YourLesson {
   madeWithAi: boolean
 }
 
+/**
+ * Up to this many courses, one look takes them all in: they share one row of covers on a desk, and there is nothing
+ * to search, filter or sort. From one more, the Library offers its tools.
+ */
+export const FEW_COURSES = 6
+
 /** From this many, a lesson added this week would be lost among the rest without a shelf of its own. */
 const WORTH_A_SHELF = 10
 const SHELF_LENGTH = 4
@@ -39,14 +44,12 @@ const GROUPS = [
 export function readYourLessons(
   courses: readonly SiteCourse[],
   records: readonly SiteExtensionRecord[],
-  student: StudentState,
 ): YourLesson[] {
   const recordById = new Map(records.map(record => [record.id, record]))
-  const fromClasses = classLessonIds(student)
   return courses.map(site => ({
     site,
     course: siteCourseToLibraryCourse(site),
-    origin: originOf(site, recordById.get(site.id), fromClasses),
+    origin: originOf(site, recordById.get(site.id)),
     madeWithAi: isMadeWithAi(site.author),
   }))
 }

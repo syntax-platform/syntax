@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from './site-app-warm'
+import { saveCourses, SiteWithCourses } from './testCourses'
 import { add, defineMod, getModSystemSnapshot, registerMod, resetPartsRegistry } from '../slots/registry'
 import { markCourseLessonFinished, readCourseProgress, resetSiteExtensionsForTest } from '../courses'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
-import { resetStudentStoreForTest } from '../student/studentStore'
 import { CommunitySection } from '../settings/tabs/CommunitySection'
 import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
 import { LibraryPage, type LibraryPageProps } from '../library/LibraryPage'
@@ -27,7 +26,8 @@ function mockMatchMedia(overrides?: { reducedMotion?: boolean }) {
   })
 }
 
-function renderLibrary(props: Partial<LibraryPageProps> = {}, path = '/library') {
+function renderLibrary(props: Partial<LibraryPageProps> = {}, path = '/library', withCourses = true) {
+  if (withCourses) saveCourses()
   const loc = memoryLocation({ path, record: true })
   const onNavigate = props.onNavigate ?? vi.fn((next: string) => loc.navigate(next))
   render(
@@ -37,7 +37,6 @@ function renderLibrary(props: Partial<LibraryPageProps> = {}, path = '/library')
         onSearchChange={vi.fn()}
         onNavigate={onNavigate}
         onSearchAllOfSyntax={vi.fn()}
-        samplesOverride={true}
         {...props}
       />
     </Router>,
@@ -52,7 +51,6 @@ beforeEach(() => {
   window.scrollTo = vi.fn()
   resetPartsRegistry()
   resetSiteExtensionsForTest()
-  resetStudentStoreForTest()
 })
 
 afterEach(() => {
@@ -116,9 +114,10 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
   })
 
   it('removes a lesson from its cover menu, keeps its progress, and Undo brings it back', () => {
+    saveCourses()
     markCourseLessonFinished('sample-boolean-circuits', 'flip-the-wire', 8)
     const onNotice = vi.fn()
-    renderLibrary({ onNotice })
+    renderLibrary({ onNotice }, '/library', false)
     fireEvent.click(screen.getByTestId('lesson-manage-sample-boolean-circuits'))
     fireEvent.click(screen.getByTestId('lesson-remove-sample-boolean-circuits'))
     expect(screen.getAllByTestId('library-course-card')).toHaveLength(6)
@@ -138,7 +137,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
   })
 
   it('shows an empty Library with one way forward, to Community in Settings', () => {
-    const { onNavigate } = renderLibrary({ samplesOverride: false })
+    const { onNavigate } = renderLibrary({}, '/library', false)
     expect(within(screen.getByTestId('library-empty')).getByText('No Courses Yet')).toBeTruthy()
     // Nothing to search, filter or sort, so no controls for it.
     expect(screen.queryByTestId('library-search-input')).toBeNull()
@@ -147,15 +146,43 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     expect(onNavigate).toHaveBeenCalledWith('/settings/community')
   })
 
+  it('a few courses share one row with no tools; from seven, sections have rows and the tools come back', () => {
+    const saveSome = (count: number) => {
+      const courses = Array.from({ length: count }, (_, i) => ({
+        id: `few-${i}`, kind: 'course', name: `Course ${i}`, enabled: true, installedAt: 1_700_000_000_000 - i,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
+      }))
+      localStorage.setItem('syntax.site.extensions.v1', JSON.stringify(courses))
+      localStorage.setItem('syntax.site.progress.v1', JSON.stringify({ 'few-0': { completedLessonIds: ['l1'], lastOpenedAt: 1_700_000_000_000 } }))
+    }
+
+    saveSome(2)
+    renderLibrary({}, '/library', false)
+    expect(screen.getByTestId('library-installed-list').className).toContain('sx-library-together')
+    expect(screen.getByTestId('library-group-in-progress')).toBeTruthy()
+    expect(screen.getByTestId('library-group-not-started')).toBeTruthy()
+    expect(screen.queryByTestId('library-search-input')).toBeNull()
+    expect(screen.queryByTestId('library-filter')).toBeNull()
+    expect(screen.getByTestId('library-browse-all')).toBeTruthy()
+    cleanup()
+    resetSiteExtensionsForTest()
+
+    saveSome(7)
+    renderLibrary({}, '/library', false)
+    expect(screen.getByTestId('library-installed-list').className).not.toContain('sx-library-together')
+    expect(screen.getByTestId('library-search-input')).toBeTruthy()
+    expect(screen.getByTestId('library-official-only').getAttribute('aria-label')).toBe('Official Only')
+  })
+
   it('an old Community link on the Library opens Community in Settings', () => {
     const { hook } = memoryLocation({ path: '/library?view=community' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
     expect(screen.getByTestId('settings-community')).toBeTruthy()
   })
 
   it('Community, in Settings, searches as you type, narrows by subject chip, and opens a course on its page', () => {
     const onNavigate = vi.fn()
-    render(<CommunitySection {...({} as SettingsPageProps)} path="/settings/community" onNavigate={onNavigate} samples={false} />)
+    render(<CommunitySection {...({} as SettingsPageProps)} path="/settings/community" onNavigate={onNavigate} />)
     const browser = screen.getByTestId('community-browser')
     // Browsing opens on Featured, then every course once in the whole list, then again on its subject's shelf at the
     // bottom; choosing anything shows only the results.
@@ -175,7 +202,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     fireEvent.click(within(browser).getByTestId('community-subject-all'))
     fireEvent.change(within(browser).getByTestId('community-search'), { target: { value: 'zzzz no such course' } })
     fireEvent.click(within(browser).getByTestId('community-clear'))
-    expect(screen.getByTestId('library-community-note').textContent).toContain('samples')
+    expect(screen.getByTestId('library-community-note').textContent).toContain('Syntax made these')
     const card = within(screen.getByTestId('library-community-courses')).getByTestId('community-course-sample-boolean-circuits')
     expect(within(card).getByLabelText('Official')).toBeTruthy()
     fireEvent.click(card)
@@ -184,7 +211,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
 
   it('opens the lesson page from a cover inside the site', () => {
     const { hook } = memoryLocation({ path: '/library' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
     const libraryPane = screen.getByTestId('page-library').closest('[data-keepalive-tab="library"]')
     expect(libraryPane?.hasAttribute('hidden')).toBe(true)
@@ -200,7 +227,8 @@ describe('Accolades v3: icon-only button (R6), pockets (R12), centred carousel, 
     markCourseLessonFinished('sample-counting-arrangements', 'paths-across-the-grid', 4)
 
     // The Library no longer has its own Accolades key; the sheet is the same wherever it opens.
-    render(<AccoladesSheet open={true} onClose={vi.fn()} onNavigate={vi.fn()} samplesOverride={true} />)
+    saveCourses()
+    render(<AccoladesSheet open={true} onClose={vi.fn()} onNavigate={vi.fn()} />)
     const sheet = screen.getByTestId('accolades-sheet')
     expect(within(sheet).getByTestId('accolades-summary').textContent).toContain('2 of 8 Earned')
 

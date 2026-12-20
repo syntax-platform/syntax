@@ -1,10 +1,12 @@
+import { LibraryBig } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
+import { PageSkeleton } from '../ui/loading'
 import { Page } from '../ui/page'
-import { useStudentState } from '../student/studentStore'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
 import { readCommunityCourses } from '../community/community'
 import { LessonSheet } from './LessonSheet'
@@ -15,7 +17,8 @@ import { EmptyLibrary, NothingFound, UnreadableLibrary } from './LibraryStates'
 import { LibraryToolbar } from './LibraryToolbar'
 import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
 import { useOffline } from './useOffline'
-import { arrangeYours, readYourLessons } from './yours'
+import { arrangeYours, FEW_COURSES, readYourLessons } from './yours'
+import { BrowseAllButton } from './BrowseAllButton'
 import { YoursView } from './YoursView'
 import './library.css'
 
@@ -25,14 +28,22 @@ export interface LibraryPageProps {
   onNavigate: (path: string) => void
   onSearchAllOfSyntax: () => void
   searchActionSignal?: { kind: 'enter' | 'down'; seq: number } | null
-  samplesOverride?: boolean
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
+/**
+ * A change that reshapes the page, such as the last course of a section going, cross-fades from the old page to the
+ * new one, so covers never jump. The browser draws the fade from two pictures of the page, moving only opacity.
+ */
+function smoothly(change: () => void) {
+  const start = (document as Document & { startViewTransition?: (update: () => void) => unknown }).startViewTransition
+  if (!start || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return change()
+  start.call(document, () => flushSync(change))
+}
+
 /** Every course on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
-export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOverride, onNotice }: LibraryPageProps) {
-  const { courses, extensions, refresh } = useSiteCourses({ samples: samplesOverride })
-  const student = useStudentState()
+export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
+  const { courses, extensions, refresh, waiting } = useSiteCourses()
   const isOffline = useOffline()
   const { filters, justAddedId, choose } = useLibraryVisit()
 
@@ -47,7 +58,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   const [details, setDetails] = useState<{ course: SiteCourse; open: boolean; madeWithAi: boolean } | null>(null)
   const [card, setCard] = useState<{ courseId: string; open: boolean } | null>(null)
 
-  const lessons = useMemo(() => readYourLessons(courses, extensions, student), [courses, extensions, student])
+  const lessons = useMemo(() => readYourLessons(courses, extensions), [courses, extensions])
   const siteById = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
   const inLibrary = useMemo(() => new Set(siteById.keys()), [siteById])
   const communityCourses = useMemo(readCommunityCourses, [])
@@ -77,20 +88,18 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
 
   const remove = (course: SiteCourse) => {
     setDetails(current => current && { ...current, open: false })
-    markLeftLibrary(course.id)
+    smoothly(() => markLeftLibrary(course.id))
     logInfo('library', 'library.lesson_removed', `Removed "${course.name}" from the Library.`, { courseId: course.id })
-    onNotice?.(`${course.name} removed. Your progress is kept.`, () => clearLeftLibrary(course.id), 'Undo')
+    onNotice?.(`${course.name} removed. Your progress is kept.`, () => smoothly(() => clearLeftLibrary(course.id)), 'Undo')
   }
 
   const actions: LibraryItemActions = {
     onOpen: ({ site, course, madeWithAi }) => {
-      const isDraft = madeWithAi || yours.bundle?.standing === 'ai'
       // A lesson made with AI is looked over once before it is started.
-      if (isDraft && !course.hasOpenedLesson && !hasPreviewedAiLesson(site.id)) setDetails({ course: site, open: true, madeWithAi: true })
+      if (madeWithAi && !course.hasOpenedLesson && !hasPreviewedAiLesson(site.id)) setDetails({ course: site, open: true, madeWithAi: true })
       else openLesson(site)
     },
-    onDetails: ({ site, madeWithAi }) =>
-      setDetails({ course: site, open: true, madeWithAi: madeWithAi || yours.bundle?.standing === 'ai' }),
+    onDetails: ({ site, madeWithAi }) => setDetails({ course: site, open: true, madeWithAi }),
     onSeeCard: ({ site }) => setCard({ courseId: site.id, open: true }),
     onChange: () => onNavigate('/create'),
     onRemove: ({ site }) => remove(site),
@@ -98,30 +107,45 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
 
   const nothingFound = yours.shown.length === 0
 
+  // A few courses are taken in at a glance, so the page is their title and their covers, with Browse All at the
+  // title's end. The tools come with more, or while a search or a filter from earlier is still at work.
+  const inUse = query.trim() !== '' || yours.filterCount > 0
+  const showTools = lessons.length > FEW_COURSES || (lessons.length > 0 && inUse)
+  // The account has not said what is in its Library yet: show its shape, never a course it may not have.
+  if (waiting) return <PageSkeleton shape="library" label="Loading your Library" />
+
   return (
     <Page
       title="Library"
+      icon={LibraryBig}
+      hue="violet"
       className="sx-library"
       testId="page-library"
-    >
-      {/* With no lessons there is nothing to search, filter or sort. */}
-      {lessons.length > 0 && (
-        <Part
-          id="library.strip@1"
-          model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}
-        >
-          <LibraryToolbar
-            query={query}
-            onQuery={changeQuery}
-            narrowings={yours.narrowings}
-            onClearNarrowings={() => choose(NO_FILTERS)}
-            sort={yours.bundle ? null : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
-            officialOnly={yours.filters.origin === 'syntax'}
-            onOfficialOnly={() => choose({ origin: yours.filters.origin === 'syntax' ? null : 'syntax' })}
-            onNavigate={onNavigate}
-          />
-        </Part>
+      actions={lessons.length > 0 && (
+        <>
+          {showTools && (
+            <Part
+              id="library.strip@1"
+              model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}
+            >
+              <LibraryToolbar
+                query={query}
+                onQuery={changeQuery}
+                narrowings={yours.narrowings}
+                onClearNarrowings={() => choose(NO_FILTERS)}
+                sort={yours.bundle ? null : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
+                officialOnly={yours.filters.origin === 'syntax'}
+                onOfficialOnly={() => choose({ origin: yours.filters.origin === 'syntax' ? null : 'syntax' })}
+                inUse={inUse}
+              />
+            </Part>
+          )}
+          <Part id="library.add-button@1" model={{ onNavigate }}>
+            <BrowseAllButton onPress={browseAll} />
+          </Part>
+        </>
       )}
+    >
       <p className="sx-sr-only" role="status">
         {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Course' : 'Courses'}` : ''}
       </p>
@@ -173,7 +197,6 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
           onClose={() => setCard({ ...card, open: false })}
           onNavigate={onNavigate}
           initialCourseId={card.courseId}
-          samplesOverride={samplesOverride}
         />
       )}
     </Page>

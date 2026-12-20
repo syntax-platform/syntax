@@ -71,6 +71,7 @@ export function PageSkeleton({ shape = 'page', label = 'Loading page' }: { shape
       ) : (
         <>
           <span className="sx-skeleton-title">
+            <i className="is-icon" />
             <i />
           </span>
           {shape === 'page' ? (

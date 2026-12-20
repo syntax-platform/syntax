@@ -14,14 +14,15 @@ A heading never has a sentence under it. If a section needs one, the section is 
 
 ## How it works
 
-- `website/src/lib/leftOff.ts` reads the app's saved keys and answers where the learner left off. Its own text goes in the page's head, so the button never changes its words after the first paint. `components/StartKey.astro` is the only link into the app.
+- `website/src/lib/signedIn.ts` reads the app's saved keys and answers whether someone is signed in. Every button opens the app at Home, never a lesson: Home's Continue card is where a learner picks up. Its own text goes in the page's head, so the button never changes its words after the first paint. `components/StartKey.astro` is the only link into the app.
+- The plane's flight is worked out at build time (`lib/flight.ts`): it moves by transform along its dotted path, each dot shows as it passes and fades, once. The planets turn: marks slide across them inside the ball's outline, under a light that stays put.
 - `website/src/components/Sky.astro` is the drawings, redrawn from `feat/landing-redesign` (`SkyArt.tsx`, our own work, written for Syntax on 2026-12-12).
 - `website/src/lib/pageMotion.ts` leans the pictures and pauses the sky off screen. Standing up on scroll is a CSS scroll timeline. A browser without one shows the picture tilted and still.
 - Reduced motion: nothing drifts, leans or stands up.
 
 ## Checks
 
-`website/src/lib/leftOff.test.ts`. The rest is looked at: 1440x900 and 390x844, light and dark.
+`website/src/lib/signedIn.test.ts`, `website/src/lib/flight.test.ts`. The rest is looked at: 1440x900 and 390x844, light and dark.
 
 ## Upkeep
 

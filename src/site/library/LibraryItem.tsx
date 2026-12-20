@@ -19,7 +19,6 @@ export interface LibraryItemActions {
 }
 
 function quietLine({ course, origin, madeWithAi }: YourLesson, isOffline: boolean): string {
-  if (isOffline && course.needsConnection) return 'Needs a Connection'
   if (course.disabled) return 'Turned Off'
   if (madeWithAi) return 'Made With AI'
   return course.subject ?? (origin === 'you' ? 'Made by You' : byLine(course.author))
@@ -68,7 +67,7 @@ export function LibraryItem({
         next={nextLine(lesson)}
         large={large}
         ariaLabel={formatCardAriaLabel(course, isOffline)}
-        muted={course.disabled || (isOffline && course.needsConnection)}
+        muted={course.disabled}
         justAdded={justAdded}
         progress
         official={origin === 'syntax'}
@@ -80,7 +79,8 @@ export function LibraryItem({
         }}
       />
       </Part>
-      <div className="sx-library-item-more">
+      {/* Laid over the card and part of it: pointing at it keeps the card as it was under the pointer (PressFace). */}
+      <div className="sx-library-item-more" data-press-keep>
         <button
           ref={dotsRef}
           type="button"

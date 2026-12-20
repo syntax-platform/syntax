@@ -39,7 +39,6 @@ export interface SiteCourse {
   addedAt: number
   enabled: boolean
   isSample: boolean
-  needsConnection?: boolean
   /** The course document every other field is worked out from (courses/fromDoc.ts). */
   doc: CourseDoc
 }
@@ -79,6 +78,6 @@ export interface SiteCourseSourceSnapshot {
   allKnown: SiteCourse[]
   /** Extensions installed through the new system on this device. */
   extensions: SiteExtensionRecord[]
-  /** Whether the demo account's sample dataset is active (account/accountState.ts). */
-  samplesEnabled: boolean
+  /** The signed-in account has not yet said what is in its Library: screens show they are loading. */
+  waiting: boolean
 }

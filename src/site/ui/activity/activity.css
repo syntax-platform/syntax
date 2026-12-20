@@ -241,13 +241,6 @@
   outline-offset: -2px;
 }
 
-.sx-activity-course-filter {
-  display: flex;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  margin-block: 12px 14px;
-}
-
 /* The course filter (shared FilterMenu, as on the Library) sits at the end of
    the title row and drops under it when the row is full. */
 .sx-activity-section-row .sx-activity-course-menu {

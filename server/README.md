@@ -61,9 +61,7 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 |---|---|---|
 | `GET /api/reference` | none | Each page kind and each edit in a line (`list_kinds`), and a `version` hash. |
 | `GET /api/reference/:kind` | none | One kind whole (`read_kind`): its input schema, answer shape, an example that passes the checker, and advice. |
-| `POST /api/check-page` | none | `{ kind, input }`: a dry run of one page through the checker. |
 | `POST /api/check-course` | none | `{ course }`: upgraded, worked out and checked as a save would be, writing nothing. Returns `{ ok, problems, warnings, notes }`. |
-| `GET /api/published/:id` | none | The newest listed course, with the original version and course fields. |
 | `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
 | `GET /api/maker` and `PUT /api/maker` | signed-in person | Read or set your own `displayName`. It starts as null. Choose a name of 1 to 80 characters before publishing. |
 | `GET /api/courses` | signed in | My courses, owned and shared. |

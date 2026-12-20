@@ -46,11 +46,11 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5189/. Add `?homePreview=forty-samples` to the address to see Home and Profile full of sample progress.
+Open http://localhost:5189/.
 
 | Command | What it does |
 | :--- | :--- |
-| `npm run dev` | Starts the development server on port 5189. |
+| `npm run dev` | Starts the app on port 5189, signed in as the dev account, with the course server beside it in memory. |
 | `npm test` | Runs the tests. |
 | `npm run build` | Checks types and builds the site. It must pass before a pull request. |
 | `npm run preview` | Serves the built site. |

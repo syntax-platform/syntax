@@ -107,7 +107,7 @@ it('removes a new draft, keeps its release and lets only its owner restore it', 
   assert.equal((await t.call('GET', path, owner)).status, 404)
   assert.equal((await read('/api/courses')).courses.some((x: { id: string }) => x.id === original.id), false)
   assert.equal((await read('/api/removed')).courses[0].id, original.id)
-  assert.deepEqual((await read('/api/published/' + original.id)).course, original.course)
+  assert.deepEqual((await read('/api/published/course/' + original.id)).course, original.course)
   assert.equal((await t.call('POST', path + '/restore', ai)).status, 403)
   assert.equal((await t.call('POST', path + '/restore', 'user_else')).status, 404)
   assert.equal((await t.call('POST', path + '/restore', owner)).status, 200)

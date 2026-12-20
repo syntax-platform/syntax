@@ -68,7 +68,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
 
   app.use(bodyLimit({
     maxSize: 8 * 1024 * 1024,
-    onError: c => c.json({ error: 'This request is too large. Send less than 8 MB at a time.' }, 413),
+    onError: c => refuse(c, 413, 'This request is too large. Send less than 8 MB at a time.'),
   }))
 
   app.get('/health', c => c.json({ ok: true }))
@@ -76,21 +76,12 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   app.route('/', oauthRoutes(db, urls))
   app.get('/api/reference', act('list_kinds'))
   app.get('/api/reference/:kind', act('read_kind'))
-  app.post('/api/check-page', async c => {
-    const body = await json(c)
-    return c.json(courses.checkPage(body.kind, body.input))
-  })
   app.post('/api/check-course', act('check_course'))
   app.get('/api/published/course/:id/:number?', async c => {
     const raw = c.req.param('number')
-    if (raw !== undefined && !/^[1-9]\d{0,8}$/.test(raw)) return c.json({ error: 'Choose a release number starting at 1.' }, 400)
+    if (raw !== undefined && !/^[1-9]\d{0,8}$/.test(raw)) return refuse(c, 400, 'Choose a release number starting at 1.')
     const release = await courses.readRelease(db, c.req.param('id'), raw === undefined ? undefined : Number(raw))
-    return release ? c.json(release) : c.json({ error: 'This release is unavailable. Ask the maker for a current link.' }, 404)
-  })
-  app.get('/api/published/:id', async c => {
-    const release = await courses.readRelease(db, c.req.param('id'))
-    if (!release) return c.json({ error: 'This course is not published.' }, 404)
-    return c.json({ version: release.version, course: release.course })
+    return release ? c.json(release) : refuse(c, 404, 'This release is unavailable. Ask the maker for a current link.')
   })
 
   /* everything below needs a signed-in caller */
@@ -107,7 +98,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     let actor: Actor = { kind: 'person', id: caller.userId }
     if (caller.via === 'connection') {
       const run = c.req.header('x-syntax-run')
-      if (run !== undefined && !RUN_ID.test(run)) return c.json({ error: 'X-Syntax-Run is letters, digits, - and _, at most 64.' }, 400)
+      if (run !== undefined && !RUN_ID.test(run)) return refuse(c, 400, 'X-Syntax-Run is letters, digits, - and _, at most 64.')
       actor = {
         kind: c.req.header('x-syntax-actor') === 'cli' ? 'cli' : 'ai',
         id: caller.userId, connectionId: caller.connectionId, aiName: caller.app,
@@ -125,7 +116,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   }
 
   const personOnly = (c: Context<Env>, error = 'Only a person signed in on Syntax can do this.') =>
-    c.get('caller').via === 'clerk' ? null : c.json({ error }, 403)
+    c.get('caller').via === 'clerk' ? null : refuse(c, 403, error)
 
   app.get('/api/maker', async c => {
     const refused = personOnly(c, 'Sign in to Syntax to see your maker name.')
@@ -143,7 +134,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     const adminId = c.get('caller').userId
     if (!admins.includes(adminId)) {
       log('warn', 'maker.official_refused', { userId: adminId })
-      return c.json({ error: 'Only an admin of Syntax can make an account official.' }, 403)
+      return refuse(c, 403, 'Only an admin of Syntax can make an account official.')
     }
     return reply(c, await courses.setOfficial(db, adminId, c.req.param('userId'), (await json(c)).official))
   })
@@ -168,7 +159,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     const refused = await gate(c, 'viewer')
     if (refused) return refused
     const raw = c.req.query('after') ?? '0'
-    if (!/^\d{1,9}$/.test(raw)) return c.json({ error: 'after must be a version number, like ?after=3.' }, 400)
+    if (!/^\d{1,9}$/.test(raw)) return refuse(c, 400, 'after must be a version number, like ?after=3.')
     return c.json({ changes: await courses.changesAfter(db, c.req.param('id'), Number(raw)) })
   })
 
@@ -200,7 +191,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     const { userId, role } = body
     if (typeof userId !== 'string' || !userId || !('role' in body)) {
       log('warn', 'course.member_role_missing', { courseId: c.req.param('id') })
-      return c.json({ error: 'Send { userId, role }: the Clerk user id and editor, commenter, viewer or null.' }, 400)
+      return refuse(c, 400, 'Send { userId, role }: the Clerk user id and editor, commenter, viewer or null.')
     }
     return reply(c, await courses.setMember(db, c.req.param('id'), userId, role))
   })
@@ -213,7 +204,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   app.put('/api/courses/:id/runs/:runId', async c => {
     const refused = await gate(c, 'editor')
     if (refused) return refused
-    if (!RUN_ID.test(c.req.param('runId'))) return c.json({ error: 'A run id is letters, digits, - and _, at most 64.' }, 400)
+    if (!RUN_ID.test(c.req.param('runId'))) return refuse(c, 400, 'A run id is letters, digits, - and _, at most 64.')
     return reply(c, await courses.setRun(db, c.get('actor'), c.req.param('runId'), await json(c)))
   })
 
@@ -226,20 +217,20 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
      never a connection, may allow or remove connections. */
   app.get('/api/connect/app', async c => {
     const client = await clientOf(db, c.req.query('client_id'))
-    return client ? c.json({ name: client.name }) : c.json({ error: 'This AI app is not registered with Syntax.' }, 404)
+    return client ? c.json({ name: client.name }) : refuse(c, 404, 'This AI app is not registered with Syntax.')
   })
   app.post('/api/connect', async c => {
     const refused = personOnly(c)
     if (refused) return refused
     const body = await json(c)
     const done = await approve(db, c.get('caller').userId, body, body.allow === true)
-    return done.ok ? c.json({ redirect: done.redirect }) : c.json({ error: done.description }, done.status)
+    return done.ok ? c.json({ redirect: done.redirect }) : refuse(c, done.status, done.description)
   })
   app.get('/api/connections', async c => personOnly(c) ?? c.json({ connections: await listConnections(db, c.get('caller').userId) }))
   app.delete('/api/connections/:id', async c => {
     const refused = personOnly(c)
     if (refused) return refused
-    if (!(await revokeConnection(db, c.get('caller').userId, c.req.param('id')))) return c.json({ error: 'There is no such connection.' }, 404)
+    if (!(await revokeConnection(db, c.get('caller').userId, c.req.param('id')))) return refuse(c, 404, 'There is no such connection.')
     return c.json({ ok: true })
   })
 
@@ -256,6 +247,11 @@ async function json(c: Context): Promise<Record<string, unknown>> {
     // A partial request must never mean "undo the latest change".
   }
   throw new HTTPException(400, { message: 'This request could not be read. Send one complete JSON object.' })
+}
+
+/** A refusal written here, in the same shape as every action's: a code from the one list and words for the person. */
+function refuse(c: Context, status: 400 | 403 | 404 | 413, error: string) {
+  return c.json({ code: codeOf(status), error }, status)
 }
 
 function reply<T extends object>(c: Context, done: Done<T>, status: 200 | 201 = 200) {

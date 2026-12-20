@@ -18,6 +18,7 @@
         --boot-line: rgba(0, 0, 0, 0.1);
         --boot-shine: rgba(255, 255, 255, 0.75);
         --boot-float: rgba(255, 255, 255, 0.92);
+        --boot-tint2: #eaecef;
       }
       html[data-theme='dark'] {
         --boot-bg: #111215;
@@ -28,6 +29,7 @@
         --boot-line: rgba(255, 255, 255, 0.12);
         --boot-shine: rgba(255, 255, 255, 0.045);
         --boot-float: rgba(24, 26, 31, 0.92);
+        --boot-tint2: #24272e;
         background: #111215;
         color: #f4f5f7;
         color-scheme: dark;
@@ -293,20 +295,29 @@
         height: 11px;
       }
 
-      /* Library and Profile: a title, the controls, then rows of lesson buttons. */
+      /* Library and Profile: a title, the controls, then rows of lesson buttons. The Library's title stands on its
+         plate (PageTitle in src/site/ui/page, page.css): an icon tile, then the name. */
       .sx-boot-title {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        min-height: 44px;
+        gap: 12px;
+        box-sizing: border-box;
+        min-height: 72px;
+        padding: 14px;
+        border-radius: 22px;
+        background: var(--boot-tint);
       }
-      .sx-boot-title .b {
+      .sx-boot .sx-boot-title .b {
         width: 116px;
         height: 30px;
+        background: var(--boot-tint2);
       }
-      .sx-boot-title .sx-boot-o {
-        width: 156px;
-        height: 44px;
+      .sx-boot .sx-boot-title .sx-boot-ic {
+        flex: none;
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: var(--boot-bg);
       }
       .sx-boot-tools {
         display: flex;
@@ -498,8 +509,15 @@
         .sx-boot-main {
           padding: 32px 24px 0;
         }
-        .sx-boot-title .sx-boot-o {
-          width: 156px;
+        .sx-boot-title {
+          gap: 14px;
+          min-height: 84px;
+          padding: 18px 18px 18px 20px;
+        }
+        .sx-boot .sx-boot-title .sx-boot-ic {
+          width: 48px;
+          height: 48px;
+          border-radius: 16px;
         }
         .sx-boot-tools .sx-boot-o {
           flex: none;
@@ -512,6 +530,10 @@
         .sx-boot-tools .sx-boot-o + .sx-boot-o + .sx-boot-o {
           width: 190px;
           margin-left: 0;
+        }
+        /* On a desk the Library's tools rest out of sight in the title's row, so its shape has no row for them. */
+        .sx-boot-lib .sx-boot-tools {
+          display: none;
         }
         /* Profile: the switch on the left, Edit Profile and Account on the right. */
         .sx-boot-prof .sx-boot-tools .sx-boot-o {
@@ -636,7 +658,261 @@
           flex: 1;
         }
       }
+      /* Signed out: the sign-in screen's shape, not the app's inside (plan/design/sign-in.md). Every size here is
+         the real screen's (welcome.css, and FormShape in src/site/welcome/ClerkForm.tsx); change them together.
+         The words are the form's own (clerkTheme.ts); boot-shell.test.ts holds them in step. */
+      .sx-boot-in {
+        display: none;
+      }
+      html[data-boot-route='sign-in'] .sx-boot-bar,
+      html[data-boot-route='sign-in'] .sx-boot-main {
+        display: none;
+      }
+      html[data-boot-route='sign-in'] .sx-boot {
+        display: block;
+      }
+      html[data-boot-route='sign-in'] .sx-boot-in {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 100dvh;
+        padding: 72px 16px 32px;
+        box-sizing: border-box;
+        font-size: 16px;
+        line-height: 1.5;
+        --boot-control: #808794;
+      }
+      html[data-theme='dark'] .sx-boot-in {
+        --boot-control: #737a87;
+      }
+      .sx-boot-in .is-in,
+      html[data-boot-form='sign-in'] .sx-boot-in .is-up {
+        display: none;
+      }
+      html[data-boot-form='sign-in'] .sx-boot-in .is-in {
+        display: flex;
+      }
+      .sx-boot-back {
+        position: absolute;
+        top: calc(12px + env(safe-area-inset-top, 0px));
+        left: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 44px;
+        padding: 0 14px 0 10px;
+        color: var(--boot-muted);
+        font-weight: 500;
+      }
+      .sx-boot-col {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        width: 100%;
+        max-width: 400px;
+        margin-inline: auto;
+      }
+      .sx-boot-in-mark {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .sx-boot-word {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.045em;
+      }
+      /* The channel's word as the sign-in screen draws it: rainbow on the page, not on the channel's sky. */
+      .sx-boot-in .sx-boot-word-ch {
+        display: none;
+      }
+      html[data-channel] .sx-boot-in .sx-boot-word-ch {
+        display: inline;
+        margin-left: 5px;
+        padding-right: 1px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        background: linear-gradient(90deg, #ff3b5c 0%, #ff8c00 18%, #facc15 36%, #22c55e 54%, #3b82f6 72%, #a855f7 88%, #ff3b5c 100%) 0% 50% / 240% 240%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      html[data-channel='beta'] .sx-boot-word-ch::after {
+        content: 'Beta';
+      }
+      html[data-channel='dev'] .sx-boot-word-ch::after {
+        content: 'Dev';
+      }
+      /* The sign-in screen has no top bar, so no channel sky (channelSky/sky.css). */
+      html[data-boot-route='sign-in'][data-channel] .sx-boot::before {
+        display: none;
+      }
+      .sx-boot-form {
+        display: flex;
+        flex-direction: column;
+      }
+      .sx-boot-in .sx-boot-ttl,
+      .sx-boot-in .sx-boot-sub {
+        justify-content: center;
+        text-align: center;
+      }
+      .sx-boot-ttl {
+        height: 26.4px;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 26.4px;
+        letter-spacing: -0.02em;
+      }
+      .sx-boot-sub {
+        display: block;
+        height: 20.25px;
+        margin-top: 3.5px;
+        color: var(--boot-muted);
+        font-size: 15px;
+        line-height: 20.25px;
+      }
+      .sx-boot-social {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 25px;
+      }
+      .sx-boot-or {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 18px;
+        margin-top: 20px;
+        color: var(--boot-muted);
+        font-size: 13px;
+      }
+      .sx-boot-or::before,
+      .sx-boot-or::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--boot-line);
+      }
+      .sx-boot-in .sx-boot-field {
+        flex-direction: column;
+        gap: 7.5px;
+        margin-top: 24px;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 21px;
+      }
+      .sx-boot-in .sx-boot-or + .sx-boot-field,
+      .sx-boot-in .sx-boot-field.is-in {
+        margin-top: 20px;
+      }
+      .sx-boot-in .sx-boot-field.is-up {
+        display: flex;
+      }
+      html[data-boot-form='sign-in'] .sx-boot-in .sx-boot-field.is-up {
+        display: none;
+      }
+      .sx-boot-in .sx-boot-box {
+        position: relative;
+        overflow: hidden;
+        box-sizing: border-box;
+        height: 48px;
+        border: 1px solid var(--boot-control);
+        border-radius: 14px;
+      }
+      /* The inside breathes, as FormShape's does; only its opacity moves. */
+      .sx-boot-box::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--boot-tint);
+        animation: sx-boot-wait 1.1s ease-in-out infinite alternate;
+      }
+      .sx-boot-in .sx-boot-box.is-capsule {
+        height: 44px;
+        border-radius: 9999px;
+      }
+      .sx-boot-in .sx-boot-box.is-key {
+        height: 52px;
+        margin: 18px 0 4px;
+        border: 0;
+        border-radius: 24px;
+      }
+      .sx-boot-box.is-key::after {
+        background: var(--boot-tint2);
+      }
+      .sx-boot-foot {
+        height: 28px;
+      }
+      html[data-boot-dev] .sx-boot-foot {
+        height: 61px;
+      }
+      .sx-boot-in .sx-boot-switch {
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 44px;
+        margin: 0;
+        color: var(--boot-muted);
+      }
+      .sx-boot-in .sx-boot-switch.is-up {
+        display: flex;
+      }
+      .sx-boot-switch u {
+        padding: 0 8px;
+        color: var(--boot-ink);
+        font-weight: 600;
+        text-underline-offset: 4px;
+      }
+      .sx-boot-in .sx-boot-side {
+        display: none;
+      }
+      @keyframes sx-boot-wait {
+        to {
+          opacity: 0.45;
+        }
+      }
+      @media (min-width: 640px) {
+        .sx-boot-social {
+          grid-template-columns: 1fr 1fr;
+        }
+        .sx-boot-back {
+          left: 14px;
+        }
+        html[data-boot-route='sign-in'] .sx-boot-in {
+          padding-inline: 24px;
+        }
+      }
+      /* On a desk the first picture's sky stands beside the form until the picture itself is drawn (signInScenes.ts). */
+      @media (min-width: 1024px) {
+        html[data-boot-route='sign-in'] .sx-boot-in {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          padding: 0;
+        }
+        .sx-boot-col {
+          justify-content: safe center;
+          padding: 72px 24px 32px;
+          box-sizing: border-box;
+        }
+        .sx-boot-back {
+          left: 18px;
+        }
+        .sx-boot-in .sx-boot-side {
+          display: block;
+          height: calc(100dvh - 32px);
+          margin: 16px 16px 16px 0;
+          border-radius: 22px;
+          background: linear-gradient(#4274e2, #6296f2 18%, #96bcfa 34%, #dad2f0 48%, #ffcca8 60%, #60a496 61%, #387c68 100%);
+        }
+        html[data-theme='dark'] .sx-boot-side {
+          background: linear-gradient(#0e0c2a, #1a1448 18%, #34206c 34%, #70367e 48%, #d66270 60%, #281c52 61%, #1a143a 100%);
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
+        .sx-boot-box::after {
+          animation: none;
+        }
         .sx-boot-main > * {
           animation: none;
         }
@@ -674,13 +950,30 @@
           // no course ever on this device and onboarding not finished.
           if (path.indexOf('/welcome') === 0) {
             bootRoute = 'welcome'
-          } else if ((path === '' || path === '/') && window.location.search.indexOf('homePreview') < 0) {
+          } else if ((path === '' || path === '/')) {
             var hadCourse = localStorage.getItem('syntax.site.had-course.v1') === '1'
             var onb = ''
             try {
               onb = (JSON.parse(localStorage.getItem('syntax.site.prefs.v1') || '{}').onboarding || {}).status || ''
             } catch (e2) {}
             if (!hadCourse && onb !== 'done' && onb !== 'skipped') bootRoute = 'welcome'
+          }
+          // Signed out, the app opens on the sign-in screen (SiteApp.tsx), so this draws its shape, never the app's
+          // inside, unless an account is kept on this device. The form is the one useSignInAddress.ts opens.
+          var signedOut = !localStorage.getItem('syntax.account.v3')
+          if (signedOut) {
+            bootRoute = 'sign-in'
+            var named = /^\/(sign-in|sign-up)(?=[/?]|$)/.exec(path)
+            var kept = sessionStorage.getItem('syntax.welcome.tab.v1')
+            document.documentElement.dataset.bootForm = named
+              ? named[1]
+              : kept === 'sign-in' || kept === 'sign-up'
+                ? kept
+                : localStorage.getItem('syntax.device.owner.v1') === null
+                  ? 'sign-up'
+                  : 'sign-in'
+            // Clerk adds a "Development mode" line under the form on its test keys.
+            if ('%VITE_CLERK_PUBLISHABLE_KEY%'.indexOf('pk_test_') === 0) document.documentElement.dataset.bootDev = ''
           }
           document.documentElement.dataset.bootRoute = bootRoute
           // The first page settles in as it replaces this screen (src/site/core/arrival.ts).
@@ -728,7 +1021,7 @@
           </div>
         </div>
         <div class="sx-boot-lib">
-          <span class="sx-boot-title"><i class="b"></i><i class="sx-boot-o"></i></span>
+          <span class="sx-boot-title"><i class="sx-boot-ic"></i><i class="b"></i></span>
           <span class="sx-boot-tools"><i class="sx-boot-o"></i><i class="sx-boot-o"></i><i class="sx-boot-o"></i></span>
           <i class="b sx-boot-label"></i>
           <span class="sx-boot-wide"><i class="sx-boot-tile"></i><i class="sx-boot-tile"></i><i class="sx-boot-tile"></i></span>
@@ -747,6 +1040,29 @@
           <span class="sx-boot-onb-layout"><i class="b sx-boot-onb-rail"></i><i class="sx-boot-isl sx-boot-onb-card"></i></span>
         </div>
       </main>
+      <div class="sx-boot-in" aria-hidden="true">
+        <span class="sx-boot-back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Back to Landing</span>
+        <div class="sx-boot-col">
+          <span class="sx-boot-in-mark"><span class="sx-boot-word">Syntax<b class="sx-boot-word-ch"></b></span></span>
+          <span class="sx-boot-form">
+            <b class="sx-boot-ttl is-up">Create Your Account</b>
+            <b class="sx-boot-ttl is-in">Welcome Back</b>
+            <span class="sx-boot-sub is-up">Free. Your progress here comes with you.</span>
+            <span class="sx-boot-sub is-in">Sign in to pick up where you left off.</span>
+            <span class="sx-boot-social"><i class="sx-boot-box is-capsule"></i><i class="sx-boot-box is-capsule"></i></span>
+            <span class="sx-boot-or">or</span>
+            <span class="sx-boot-field is-up">Username<i class="sx-boot-box"></i></span>
+            <span class="sx-boot-field is-up">Email Address<i class="sx-boot-box"></i></span>
+            <span class="sx-boot-field is-up">Password<i class="sx-boot-box"></i></span>
+            <span class="sx-boot-field is-in">Email Address or Username<i class="sx-boot-box"></i></span>
+            <i class="sx-boot-box is-key"></i>
+            <i class="sx-boot-foot"></i>
+          </span>
+          <span class="sx-boot-switch is-up">Have an account?<u>Sign In</u></span>
+          <span class="sx-boot-switch is-in">New to Syntax?<u>Create Account</u></span>
+        </div>
+        <i class="sx-boot-side"></i>
+      </div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

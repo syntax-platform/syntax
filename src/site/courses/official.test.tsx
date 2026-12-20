@@ -24,7 +24,7 @@ const claiming = (author: string) => {
   if (!read.ok) throw new Error(read.errors.join(' '))
   return read.draft
 }
-const mine = (id: string) => getSiteCourses({ samples: false }).courses.find(course => course.id === id)!
+const mine = (id: string) => getSiteCourses().courses.find(course => course.id === id)!
 
 describe('The official check', () => {
   it.each(['Syntax', ' syntax ', 'Ｓｙｎｔａｘ'])('a course that says it is by "%s" gets no check, and no such name', author => {
@@ -33,7 +33,7 @@ describe('The official check', () => {
     const course = mine('pretender')
     expect(isOfficial(course)).toBe(false)
     expect(course.author).toBe('')
-    expect(originOf(course, { source: 'file' }, new Set())).toBe('community')
+    expect(originOf(course, { source: 'file' })).toBe('community')
   })
 
   it('is drawn on a tile by the account that made the course, not by the name on it', () => {
@@ -43,7 +43,8 @@ describe('The official check', () => {
       const { container } = render(<CommunityHostProvider value={host}><CourseTiles courses={[item]} /></CommunityHostProvider>)
       const check = container.querySelector('.sx-official-check') !== null
       cleanup()
-      return { check, maker: readMakers([item]).some(maker => maker.official) }
+      // The maker who holds this course; Syntax's own bundles are always listed too, under Syntax.
+      return { check, maker: readMakers([item]).some(maker => maker.official && maker.courses.includes(item)) }
     }
     const doc = { ...claiming('Syntax').doc! }
     expect(shown(siteCourseFromDoc(doc))).toEqual({ check: false, maker: false })

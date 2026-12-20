@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { DEVICE_OWNER_KEY } from '../core/auth/clerkAuth'
-import { WELCOME_TAB_EVENT, WELCOME_TAB_STORAGE_KEY } from '../core/dev/devStateFlags'
+import { WELCOME_TAB_EVENT, WELCOME_TAB_STORAGE_KEY } from './welcomeTab'
 import { logInfo, logWarn } from '../core/log'
 import {
   formOfStep,
@@ -69,7 +69,6 @@ function settleAddress(onOpen = false): { form: WelcomeForm | null; arrival: Kep
 export function useSignInAddress() {
   const [first] = useState(() => settleAddress(true))
   const [form, setForm] = useState<WelcomeForm>(() => first.form ?? firstForm())
-  const [arrival, setArrival] = useState<string | null>(readReturnRoute)
   useEffect(() => logKeptArrival(first.arrival), [first])
 
   const open = useCallback((next: WelcomeForm) => {
@@ -81,9 +80,7 @@ export function useSignInAddress() {
     const onAddress = () => {
       const settled = settleAddress()
       if (settled.form) open(settled.form)
-      if (!settled.arrival) return
-      logKeptArrival(settled.arrival)
-      setArrival(settled.arrival.route)
+      if (settled.arrival) logKeptArrival(settled.arrival)
     }
     const onForm = (event: Event) => open((event as CustomEvent<WelcomeForm>).detail)
     // Capture: before Clerk's own listeners see the address.
@@ -107,5 +104,5 @@ export function useSignInAddress() {
     [open],
   )
 
-  return { form, choose, arrival }
+  return { form, choose }
 }

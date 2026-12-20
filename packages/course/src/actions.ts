@@ -12,12 +12,13 @@ export type ErrorCode = (typeof ERROR_CODES)[number]
 
 export function codeOf(status: number): ErrorCode {
   const byStatus: Record<number, ErrorCode> = {
-    400: 'bad_input', 401: 'not_signed_in', 403: 'not_allowed', 404: 'not_found', 409: 'conflict', 422: 'refused', 429: 'too_many',
+    400: 'bad_input', 401: 'not_signed_in', 403: 'not_allowed', 404: 'not_found', 409: 'conflict', 413: 'bad_input', 422: 'refused', 429: 'too_many',
   }
   return byStatus[status] ?? 'server_error'
 }
 
 export const ROLES = ['viewer', 'commenter', 'editor', 'owner'] as const
+export const LINK_ACCESS = ['none', 'viewer', 'commenter', 'editor'] as const
 export type Role = (typeof ROLES)[number]
 
 const CourseId = z.string().min(1).max(64).describe("The course's id on the server, from list_courses.")
@@ -67,6 +68,7 @@ export const ACTIONS = {
       courses: z.array(z.object({
         id: z.string(), name: z.string(), description: z.string().nullable(), lessons: z.int(),
         role: z.enum(ROLES).optional(), version: Version, updatedAt: z.number(),
+        listed: z.boolean(), publishedVersion: Version.nullable(),
         maker: MakerShape.nullable().describe('The account the course belongs to. Null until its owner chooses a maker name.'),
       })),
     }),
@@ -75,17 +77,24 @@ export const ACTIONS = {
     does: 'Read a whole course with its version. For a long course, read_outline and read_lesson are shorter.',
     method: 'GET', path: '/api/courses/:courseId', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
-    answer: z.object({ id: z.string(), version: Version, course: CourseAnswer, role: z.enum(ROLES) }),
+    answer: z.object({
+      id: z.string(), version: Version, course: CourseAnswer, role: z.enum(ROLES),
+      linkAccess: z.enum(LINK_ACCESS).describe('What anyone with the link may do.'),
+      listed: z.boolean().describe('Whether the course is listed in Community.'),
+      publishedVersion: Version.nullable().describe('The version learners get, or null before the first publish.'),
+    }),
   },
   read_outline: {
     does: "Read a course's fields and each lesson and page by id, kind and task line, with the checker's warnings. No page contents.",
     method: 'GET', path: '/api/courses/:courseId/outline', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
-    answer: z.object({
+    answer: Course.omit({ lessons: true }).extend({
       version: Version,
-      name: z.string(),
       lessons: z.array(z.object({ id: z.string(), name: z.string(), pages: z.array(z.object({ id: z.string(), kind: z.string(), task: z.string() })) })),
-      warnings: z.array(z.object({ code: z.string(), message: z.string() })),
+      warnings: z.array(z.object({
+        lessonId: z.string().optional(), pageId: z.string().optional(), field: z.string().optional(),
+        code: z.string(), message: z.string(), fix: z.string(),
+      })),
     }),
   },
   read_lesson: {

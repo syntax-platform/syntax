@@ -5,9 +5,8 @@ import { ErrorScreen, formatErrorReport } from '../components/ErrorScreen'
 import {
   installSiteExtension,
   markCourseLessonFinished,
-  markLeftLibrary,
   readCourseProgress,
-  setSamplesEnabledForTest,
+  removeSiteExtension,
 } from '../courses'
 import { LogViewer, shouldShowLogViewer } from '../core/dev/LogViewer'
 import { openLogViewer } from '../core/dev/logViewerControl'
@@ -24,6 +23,7 @@ import {
   setLogSender,
 } from '../core/log'
 import { SiteApp } from './site-app-warm'
+import { saveCourses, SiteWithCourses } from './testCourses'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 function mockMatchMedia(overrides?: { phone?: boolean; dark?: boolean }) {
@@ -70,7 +70,7 @@ afterEach(() => {
 describe('F4 item 1: the pill is inside the active tab, also after leaving a course', () => {
   it('moves from Library to the course and back, and the course tab goes by itself', () => {
     const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
     const nav = within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
     const pillTab = () => within(nav).getByTestId('active-tab-pill').closest('[data-nav-tab]')!.getAttribute('data-nav-tab')
     expect(pillTab()).toBe('library')
@@ -89,7 +89,7 @@ describe('F4 item 1: the pill is inside the active tab, also after leaving a cou
 describe('F4 item 3: Course Back flow returns to where the learner was', () => {
   it('returns straight to Home from a lesson opened via Home lead without showing a second remake page', () => {
     const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     // Click the Home Continue lead -> opens fullscreen lesson remake
     fireEvent.click(screen.getByTestId('home-lead'))
@@ -104,7 +104,7 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
 
   it('preserves Library origin when returning from a course opened in Library', () => {
     const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
     expect(screen.getByTestId('page-course')).toBeTruthy()
@@ -133,10 +133,10 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     })
     markCourseLessonFinished('profile-test-course', 'la-1', 2)
 
-    // The full Profile is the signed-in (and demo) Profile (owner, 2026-12-08).
+    // The full Profile is the signed-in Profile (owner, 2026-12-08).
     syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
     const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
 
     expect(screen.getByTestId('page-profile')).toBeTruthy()
     expect(screen.getByTestId('profile-head').textContent).not.toContain('Guest learner')
@@ -183,10 +183,10 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
   })
 
   it('lists a course that left the Library under Saved on this device and opens it', () => {
-    setSamplesEnabledForTest(true)
-    markLeftLibrary('sample-boolean-circuits')
+    saveCourses()
+    removeSiteExtension('sample-boolean-circuits')
     const loc = memoryLocation({ path: '/profile/statistics', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="stable" routerHook={loc.hook} />)
 
     const row = screen.getByTestId('profile-saved-course-sample-boolean-circuits')
     expect(row.textContent).toContain('Circuits That Decide')
@@ -195,7 +195,6 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     fireEvent.click(screen.getByTestId('profile-saved-open-sample-boolean-circuits'))
     expect(screen.getByTestId('page-course')).toBeTruthy()
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and Start')
-    setSamplesEnabledForTest(null)
   })
 
   it('asks once before a backup replaces what is saved on this device', async () => {
@@ -203,7 +202,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     localStorage.setItem('keep-me', 'yes')
     syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
     const loc = memoryLocation({ path: '/profile/account', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
 
     const input = document.querySelector('[data-testid="profile-restore-file"]') as HTMLInputElement
     expect(input).toBeTruthy()
@@ -303,7 +302,7 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
   it('debounces search query logs so typing does not log in a hot loop', () => {
     vi.useFakeTimers()
     const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
     clearLogEntries()
 
     const deskBar = screen.getByTestId('desktop-bar')

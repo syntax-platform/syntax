@@ -4,7 +4,7 @@ The owner asked for loading that is "massively, truly, hugely" better and "super
 
 ## What a person sees
 
-- **Starting Syntax.** Before any script runs, the bar and the shape of the page that is coming: Home's Board (greeting, Your Progress, the lesson to continue, Your Lessons), the Library (title, Browse All, search and the two menus, a row of large lesson buttons, a row of small ones), or Profile (cover, picture, the switch with Edit Profile and Account, the six numbers, two boxes). A newcomer sees the Welcome's shape, any other page the bar alone. Each shape is drawn at the real page's sizes, so the page arrives where its shape was.
+- **Starting Syntax.** Before any script runs, the bar and the shape of the page that is coming: Home's Board (greeting, Your Progress, the lesson to continue, Your Lessons), the Library (title and Browse All, on a phone the row of tools, a row of large lesson buttons, a row of small ones), or Profile (cover, picture, the switch with Edit Profile and Account, the six numbers, two boxes). A newcomer sees the Welcome's shape, any other page the bar alone. Each shape is drawn at the real page's sizes, so the page arrives where its shape was.
 - **When the page is ready,** it replaces the shape in one frame. The bar stays exactly where it was (the start-up bar is drawn at the real bar's sizes, with the mark's Dev or Beta word), and the page's parts rise 10px into place one after another, 50ms apart. On a phone the tab bar slides up from below. Nothing snaps.
 - **A visit that starts on Profile, Settings or a lesson** fetches that page's file beside the site's own. For Profile and Settings the start-up screen stays until the file is in (at most 2.5 s), so the page replaces it in one step, with no second outline; the lesson keeps its own wait (performance.md).
 - **A page that loads its own file** (Profile, Settings, the rest) waits in its shape too: Profile in Profile's, Library in the Library's, any other a title and rows. When it arrives, its parts rise in the same way.
@@ -15,7 +15,7 @@ The owner asked for loading that is "massively, truly, hugely" better and "super
 
 | Part | Where | Does |
 |---|---|---|
-| The start-up screen | `index.html` | Its own small stylesheet and markup inside `#root`, chosen by `data-boot-route` from the address before the first paint. It turns on `data-arriving="start"`. It has no tab bar: the real one slides up instead. |
+| The start-up screen | `index.html` | Its own small stylesheet and markup inside `#root`, chosen by `data-boot-route` from the address before the first paint. Signed out (no kept account, no demo, no sample Home) it is `sign-in`, the sign-in screen's shape (`plan/design/sign-in.md`). It turns on `data-arriving="start"`. It has no tab bar: the real one slides up instead. |
 | `arrive()`, `settle()` | `src/site/core/arrival.ts` | `data-arriving` on the page lets the parts drawn now rise in (rules in `loading.css`); 900ms later it is taken off, so nothing drawn later animates. `lazyPage` calls `arrive()` when someone was looking at an outline. |
 | `LoadingBlock` | `src/site/ui/loading/` | One block with its own sweep, paused off screen. |
 | `PageSkeleton` | `src/site/ui/loading/` | A whole page's shape (`library`, `profile`, `page`), one sweep across all of it. |
