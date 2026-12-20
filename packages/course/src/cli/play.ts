@@ -6,6 +6,7 @@ import { taskOf, type KindRegistry } from '../kinds.js'
 import { LessonEngine, type LessonStep } from '../lesson.js'
 import { answerArea } from './answers.js'
 import { chart } from './chart.js'
+import { count } from './report.js'
 import { amber, bold, CONFETTI, courseColour, dim, ease, green, pick, red, Screen, width, wrap } from './terminal.js'
 import { rich } from './words.js'
 import { startValues, type PlotInput } from '../kinds/plot.js'
@@ -172,7 +173,7 @@ const COMMANDS = ['check', 'try-again', 'show-answer', 'continue', 'restart'] as
 export async function playInLines(lesson: Lesson, kinds: KindRegistry, saves: Saves) {
   const engine = new LessonEngine(lesson.pages, kinds, { saved: saves.read(lesson) })
   const say = (line: string) => process.stdout.write(`${line}\n`)
-  say(`Lesson: ${lesson.name} (${lesson.pages.length} pages)`)
+  say(`Lesson: ${lesson.name} (${count(lesson.pages.length, 'page')})`)
   for (const notice of engine.notices) say(notice)
   say(`Send one line at a time: an answer as JSON, an action as JSON, or one of ${COMMANDS.join(', ')}, quit.`)
 

@@ -1,7 +1,22 @@
 {
   "name": "@syntax-platform/course",
   "version": "0.1.0",
-  "description": "The Syntax course core: the course document, its checker, the checked edits, the store, the view registry and the question parts. Shared by Syntax, Syntax Canvas, the CLI and the MCP.",
+  "description": "Make, check and play Syntax courses: the syntax-course command for AIs and people, and the course core it runs on.",
+  "keywords": [
+    "syntax",
+    "course",
+    "lessons",
+    "education",
+    "cli",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/syntax-platform/syntax/tree/next/packages/course#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syntax-platform/syntax.git",
+    "directory": "packages/course"
+  },
+  "bugs": "https://github.com/syntax-platform/syntax/issues",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -32,6 +47,7 @@
   },
   "files": [
     "dist",
+    "skills",
     "README.md"
   ],
   "scripts": {
@@ -48,5 +64,11 @@
     "@types/node": "^22.0.0",
     "typescript": "~5.8.0",
     "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

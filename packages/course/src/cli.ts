@@ -38,7 +38,9 @@ const json = (value: unknown) => print(JSON.stringify(value, null, 2))
 
 /** Exit 1 when the work failed, such as a course with problems; exit 2 when the command was written wrong. */
 function fail(message: string, code: 1 | 2 = 1): never {
-  process.stderr.write(`${message}\n`)
+  // With --json a program reads stdout only, so the refusal comes there too, in the server's refusal shape.
+  if (process.argv.includes('--json')) process.stdout.write(`${JSON.stringify({ code: code === 2 ? 'bad_input' : 'refused', error: message })}\n`)
+  else process.stderr.write(`${message}\n`)
   process.exit(code)
 }
 
@@ -82,7 +84,7 @@ function readJson(file: string, what: string): unknown {
 }
 
 /** What an AI says to the person it works for, so they can try the course themselves. */
-const tryIt = (file: string) => `For the person: they can try it in their own terminal with: npx syntax-course play ${file}`
+const tryIt = (file: string) => `For the person: they can try it in their own terminal with: npx @syntax-platform/course play ${file}`
 
 const save = (file: string, course: unknown) => writeFileSync(file, `${JSON.stringify(course, null, 2)}\n`)
 
