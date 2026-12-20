@@ -3,7 +3,7 @@ title: Addresses
 description: Where the website and the app live, and moving to a domain without losing anyone's progress.
 ---
 
-One setting decides every address: `ADDRESS` in `address.ts` at the top of the repository. The website, the docs and the app all read it when they are built.
+One setting decides every address: `ADDRESS` in `address.ts` at the top of the repository. The website, the docs and the app all read it when they are built. The docs are kept but not published for now, so `docs/` answers with the page for a missing address.
 
 ## The Two Forms
 
@@ -18,13 +18,19 @@ A build can be pointed somewhere else without editing the file: `SYNTAX_ADDRESS=
 
 ## Old Links
 
-The app used to live at `/syntax/`, so old links look like `/syntax/#/library`. The website's home page sends any address with `#/` in it on to the app, keeping the rest of the link. A browser that kept the old app for offline use fetches a small worker at `/syntax/sw.js` on its next visit; it removes itself and reloads the page, so nobody is left on an old copy.
+The app used to live at `/syntax/`, so old links look like `/syntax/#/library`. The website's home page sends any address with `#/` in it on to the app, keeping the rest of the link. A browser that kept the old app for offline use fetches a small worker at `/syntax/sw.js` on its next visit; it removes itself and reloads the page, so nobody is left on an old copy. `npm run preview` gives the same file at `/sw.js`, because earlier local builds had the app at the very top.
+
+An address always ends in a slash: `/app` goes to `/app/`. Every page of the website and the app carries the commit it was built from in `<meta name="syntax-build">`, which is how to tell which version a browser is showing.
 
 The course server sends people to the app's `/#/connect` screen to let an AI work on their courses. Until its `SYNTAX_SITE_URL` is changed to the app's address, that link lands on the website's home page, which passes it on to the app in the same way.
 
 ## Saved Progress on the Path Form
 
 A browser keeps saved data per **origin**: the scheme and the host, without the path. `/syntax/` and `/syntax/app/` are on the same origin, so moving the app into `/syntax/app/` keeps every learner's progress exactly where it is. Nothing has to be carried.
+
+## Signed In
+
+The website reads what the app saved to say Start Learning or Continue Learning, and to open the lesson left open (`website/src/lib/leftOff.ts`). It never writes it. On a domain the app is on another origin, so the website could not see this and would always say Start Learning, unless the app sets a cookie for the whole domain. Decide that with the move.
 
 ## Moving to a Domain
 

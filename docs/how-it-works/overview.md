@@ -10,7 +10,7 @@ Syntax is one repository with four parts. Each has one job.
 | `packages/course` | The course core: what a course is, the checker, the checked edits, the page kinds, the lesson player's rules and the `syntax-course` command. Everything else reads and changes courses through it. |
 | `src/site` | The app: Home, Library, Community, Profile, Settings, the lesson screen and Create. React, built with Vite. |
 | `server` | The course server: keeps each course as one checked document with a log of changes, and lets people and AIs sign in. |
-| `website` | This website: the landing page, the changelog and these docs. Astro, with almost no script. |
+| `website` | This website: the landing page and the changelog. Astro, with almost no script. These docs can be built from here too, but are not published for now. |
 
 Syntax's own courses are files in `courses/`. These docs are in `docs/`.
 
