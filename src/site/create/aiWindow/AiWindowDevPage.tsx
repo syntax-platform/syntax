@@ -107,6 +107,7 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
             app={mock.app}
             onConfirmPublish={() => mock.publishNow()}
             onResume={() => handleScenario('live')}
+            onDisconnect={() => handleScenario('disconnected')}
           />
         </div>
 
