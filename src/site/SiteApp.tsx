@@ -81,6 +81,7 @@ const States = () =>
   ) : null
 
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
+const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage), 'profile')
 const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
 const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
 const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
@@ -1046,11 +1047,11 @@ function SiteAppInner({
               <Route path="/create/courses">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>
-              <Route path="/create/waiting/:id">
-                <CreateApp onNavigate={navigate} showSema={showSema} />
-              </Route>
               <Route path="/create/course/:id">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
+              </Route>
+              <Route path="/maker/:id">
+                {params => <MakerProfilePage makerId={decodeURIComponent(params.id)} onNavigate={navigate} />}
               </Route>
 
               <Route>

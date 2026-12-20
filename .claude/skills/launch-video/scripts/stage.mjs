@@ -35,8 +35,11 @@ export async function openState(page, id, selector) {
     await page.waitForTimeout(400);
   }
   await page.evaluate(() => { window.beforeState = true; });
-  await page.click(`button[data-testid="dev-state-${id}"]`);
+  // Its group may not be the one on show, so the button is pressed where it is.
+  await page.evaluate((state) => document.querySelector(`button[data-testid="dev-state-${state}"]`).click(), id);
   while (await page.evaluate(() => window.beforeState === true).catch(() => true)) await page.waitForTimeout(100);
   await page.waitForSelector(selector);
+  // The panel stays open until its X is pressed, and it is never in the picture.
+  await page.click('[data-testid="dev-states-close"]');
   await page.waitForTimeout(900);
 }

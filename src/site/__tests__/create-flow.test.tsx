@@ -121,7 +121,6 @@ function Host({
           installSiteExtension({ id: course.id, name: course.name, kind: 'course', doc: course })
           setDraft(current => ({ ...current, libraryId: current.course?.id ?? current.id }))
         }}
-        onAskForChanges={onAsk}
       />
     </>
   )
@@ -212,10 +211,7 @@ describe('CourseFlow', () => {
     fireEvent.click(screen.getByTestId('flow-mark-read'))
     fireEvent.click(screen.getByTestId('flow-mark-kind-too-hard'))
     expect(screen.getByTestId('flow-marks').textContent).toMatch(/1 Page Marked/)
-    expect(screen.getByTestId('flow-ask').textContent).toBe('Ask ChatGPT to Change Them')
     expect(screen.getByTestId('flow-card-read').getAttribute('data-marked')).toBe('too-hard')
-    fireEvent.click(screen.getByTestId('flow-ask'))
-    expect(ask).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByTestId('flow-clear'))
     expect(screen.queryByTestId('flow-marks')).toBeNull()
   })
@@ -305,9 +301,9 @@ describe('CourseFlow', () => {
   it('says what to do when there is no course yet', () => {
     const draft = tiny()
     delete draft.course
-    render(<CourseFlow draft={draft} onChange={() => {}} onAddToLibrary={() => {}} onAskForChanges={() => {}} />)
+    render(<CourseFlow draft={draft} onChange={() => {}} onAddToLibrary={() => {}} />)
     expect(screen.getByText(/No course yet/)).toBeTruthy()
-    expect(screen.getByText(/paste the answer/)).toBeTruthy()
+    expect(screen.getByText(/Ask your connected AI/)).toBeTruthy()
   })
 })
 
@@ -335,7 +331,7 @@ it('offers Update again when saving the edited copy failed', () => {
   const course = initial.course!
   installSiteExtension({ id: course.id, kind: 'course', name: course.name, doc: course })
   const draft = { ...initial, libraryId: course.id, course: { ...course, name: 'Changed' } }
-  render(<CourseFlow draft={draft} onChange={vi.fn()} onAddToLibrary={vi.fn()} onAskForChanges={vi.fn()} />)
+  render(<CourseFlow draft={draft} onChange={vi.fn()} onAddToLibrary={vi.fn()} />)
   const button = screen.getByTestId('flow-library')
   expect(button.textContent).toBe('Update')
   fireEvent.click(button)
