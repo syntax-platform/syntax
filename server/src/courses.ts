@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { applyOps, checkCourse, listKinds, listOps, publicCheck, readKind, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
-import { ROLES, type ErrorCode, type Maker, type Role } from '@syntax-platform/course/actions'
+import { LINK_ACCESS, ROLES, type ErrorCode, type Maker, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
@@ -20,8 +20,7 @@ import { log } from './log.ts'
 
 export const kinds = courseKinds()
 
-export { ROLES, type Role } from '@syntax-platform/course/actions'
-export const LINK_ACCESS = ['none', 'viewer', 'commenter', 'editor'] as const
+export { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 export type LinkAccess = (typeof LINK_ACCESS)[number]
 export const atLeast = (role: Role | null, need: Role) => role !== null && ROLES.indexOf(role) >= ROLES.indexOf(need)
 

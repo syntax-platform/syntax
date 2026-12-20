@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { listOps } from '@syntax-platform/course'
 import { ACTIONS, ERROR_CODES, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
+import { z } from 'zod'
 import { sampleCourse, setText, setup } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
@@ -13,9 +14,19 @@ after(() => t.close())
 const ann = 'user_door_ann'
 const bob = 'user_door_bob'
 
+/** The fields a value holds that its schema does not name, as paths. An answer says only what its action lists. */
+function undeclared(schema: z.ZodType, value: unknown, at = ''): string[] {
+  const inner = schema instanceof z.ZodNullable || schema instanceof z.ZodOptional ? schema.unwrap() as z.ZodType : schema
+  if (inner instanceof z.ZodArray && Array.isArray(value)) return value.flatMap((item, i) => undeclared(inner.element as z.ZodType, item, `${at}[${i}]`))
+  if (!(inner instanceof z.ZodObject) || !value || typeof value !== 'object') return []
+  const shape = inner.shape as Record<string, z.ZodType>
+  return Object.entries(value).flatMap(([key, item]) => (key in shape ? undeclared(shape[key]!, item, `${at}.${key}`) : [`${at}.${key}`]))
+}
+
 function answers(name: ActionName, body: unknown) {
   const parsed = ACTIONS[name].answer.safeParse(body)
   assert.ok(parsed.success, `${name}: ${parsed.success ? '' : JSON.stringify(parsed.error.issues[0])}`)
+  assert.deepEqual(undeclared(ACTIONS[name].answer, body), [], `${name} answers fields it does not list`)
 }
 
 it('names each action once, in snake_case, with every word of its path in its input', () => {
