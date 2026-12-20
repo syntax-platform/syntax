@@ -1,12 +1,29 @@
-// Syntax's MCP App course canvas: built directly on excalidraw-mcp's architecture (MIT):
+// Syntax's MCP App course canvas: built on excalidraw-mcp's architecture (MIT) + Paper's calm layout.
 // - McpAppBridge lifecycle (ontoolinputpartial, ontoolinput, ontoolresult, onhostcontextchanged,
 //   requestDisplayMode inline/fullscreen, openLink, updateModelContext)
-// - Animated scene-coordinate camera (lerp pan/zoom) following the AI's active artboard
-// - Paper-inspired calm infinite canvas where real Syntax lesson pages arrive piece by piece
-// - Interactive play and inline word edits while the AI continues working
+// - Inline card: still, zero clipping, active page large & clear, neighbours gently hinted, Publish
+// - Full Screen: Paper-style collapsible left outline, ultra-thin tool rail (Play / Pan / Edit),
+//   Connected AI card, inline course & page renaming, and calm non-blocking notifications.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react'
 import { m, useReducedMotion } from 'framer-motion'
-import { AlertCircle, Check, ExternalLink, Maximize2, Minimize2, Minus, Pencil, Plus, RotateCcw, WifiOff } from 'lucide-react'
+import {
+  AlertCircle,
+  Check,
+  ExternalLink,
+  Hand,
+  Maximize2,
+  Minimize2,
+  Minus,
+  MousePointer2,
+  PanelLeft,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Scan,
+  Unplug,
+  WifiOff,
+  X,
+} from 'lucide-react'
 import { EMPTY_ANSWER, renderPage, type PageAnswer, type PageContext } from '../../course/pages'
 import { siteCourseKinds } from '../../course/kinds'
 import { aiChoice } from '../ai'
@@ -22,7 +39,10 @@ export interface SyntaxCourseAppCoreProps {
   app: McpAppBridge
   onConfirmPublish?: () => void
   onResume?: () => void
+  onDisconnect?: () => void
 }
+
+type CanvasTool = 'play' | 'pan' | 'edit'
 
 const INITIAL_JOB: AiWindowJob = {
   courseId: 'draft-course',
@@ -34,8 +54,6 @@ const INITIAL_JOB: AiWindowJob = {
   activePageId: null,
 }
 
-// Scene layout constants (world px): inline shows one large centered artboard with neighbours hinted;
-// Full Screen lays them out on an infinite pan/zoom Paper canvas.
 const ARTBOARD_W = 460
 const ARTBOARD_GAP = 48
 const ARTBOARD_STEP = ARTBOARD_W + ARTBOARD_GAP
@@ -52,7 +70,7 @@ function statusText(job: AiWindowJob): string {
     case 'checking':
       return 'Checking'
     case 'ready':
-      return `${count} ${count === 1 ? 'pages' : 'pages'} ready`
+      return `${count} ${count === 1 ? 'page' : 'pages'} ready`
     case 'publishing':
       return 'Publishing'
     case 'published':
@@ -74,6 +92,7 @@ interface ArtboardProps {
   isBuilding: boolean
   isProblem: boolean
   aiLabel: string
+  editMode: boolean
   editedHeadline?: string
   onSaveHeadline: (next: string) => void
   onFocusBoard: () => void
@@ -85,6 +104,7 @@ function CourseArtboard({
   isBuilding,
   isProblem,
   aiLabel,
+  editMode,
   editedHeadline,
   onSaveHeadline,
   onFocusBoard,
@@ -189,40 +209,42 @@ function CourseArtboard({
 
   return (
     <div
-      className="sx-paper-board-wrap"
-      onPointerDown={e => e.stopPropagation()}
-      onClick={onFocusBoard}
+      className={`sx-paper-board-wrap${editMode ? ' is-edit-mode' : ''}`}
+      onPointerDown={e => {
+        if (!editMode) e.stopPropagation()
+      }}
+      onClick={() => {
+        onFocusBoard()
+        if (editMode && headlineAvailable && stage >= 1 && !editing) beginEdit()
+      }}
       data-testid={`aiw-page-${item.id}`}
     >
-      {/* Paper-style quiet label floating ABOVE the artboard */}
+      {/* Paper-style whisper-quiet label floating ABOVE the artboard */}
       <div className="sx-paper-board-meta">
         <span className="sx-paper-board-title">
           <span className="sx-paper-board-num">{String(pageNumber).padStart(2, '0')}</span>
           <span>{item.lessonName}</span>
         </span>
-        <div className="sx-paper-board-meta-right">
-          {isBuilding && <span className="sx-paper-ai-pill">{aiLabel}</span>}
-          {headlineAvailable && stage >= 1 && !editing && (
-            <button
-              type="button"
-              className="sx-paper-edit-btn"
-              onClick={e => {
-                e.stopPropagation()
-                beginEdit()
-              }}
-              aria-label={`Edit wording on page ${pageNumber}`}
-              data-testid={`aiw-edit-${item.id}`}
-            >
-              <Pencil size={12} aria-hidden="true" />
-              <span>Edit</span>
-            </button>
-          )}
-        </div>
+        {headlineAvailable && stage >= 1 && !editing && (
+          <button
+            type="button"
+            className="sx-paper-edit-btn"
+            onClick={e => {
+              e.stopPropagation()
+              beginEdit()
+            }}
+            aria-label={`Edit wording on page ${pageNumber}`}
+            data-testid={`aiw-edit-${item.id}`}
+          >
+            <Pencil size={12} aria-hidden="true" />
+            <span>Edit</span>
+          </button>
+        )}
       </div>
 
       {/* The artboard frame itself */}
       <div
-        className={`sx-paper-board${isBuilding ? ' is-building' : ''}${isProblem ? ' is-problem' : ''}`}
+        className={`sx-paper-board${isBuilding ? ' is-building' : ''}${isProblem ? ' is-problem' : ''}${editMode ? ' is-edit-ready' : ''}`}
         data-reveal={stage}
         data-page-kind={effectivePage.kind}
       >
@@ -292,11 +314,18 @@ function CourseArtboard({
           </div>
         )}
       </div>
+
+      {/* Paper's signature tiny blue pill centered below the active frame */}
+      {isBuilding && (
+        <div className="sx-paper-below-pill" aria-hidden="true">
+          <span className="sx-paper-ai-pill">{aiLabel}</span>
+        </div>
+      )}
     </div>
   )
 }
 
-export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxCourseAppCoreProps) {
+export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconnect }: SyntaxCourseAppCoreProps) {
   const still = useReducedMotion() ?? false
   const isPhone = usePhone()
 
@@ -305,14 +334,20 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
   const [following, setFollowing] = useState(true)
   const [focusedIndex, setFocusedIndex] = useState(0)
   const [wordEdits, setWordEdits] = useState<PageWordEdits>(() => loadWordEdits(INITIAL_JOB.courseId))
+  const [courseTitleOverride, setCourseTitleOverride] = useState<string | null>(null)
+  const [renamingCourse, setRenamingCourse] = useState(false)
+  const [courseTitleDraft, setCourseTitleDraft] = useState('')
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [tool, setTool] = useState<CanvasTool>('play')
+  const [agentCardOpen, setAgentCardOpen] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
-  const [openNotice, setOpenNotice] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const [dismissedAlertPhase, setDismissedAlertPhase] = useState<string | null>(null)
 
-  // Animated camera in canvas coordinates (adapted from excalidraw-mcp's animatedVP / targetVP lerp)
   const viewportRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
-  const camCurrent = useRef({ x: 0, y: 0, scale: 0.92 })
-  const camTarget = useRef({ x: 0, y: 0, scale: 0.92 })
+  const camCurrent = useRef({ x: 0, y: 0, scale: 0.88 })
+  const camTarget = useRef({ x: 0, y: 0, scale: 0.88 })
   const rafRef = useRef<number>(0)
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; camX: number; camY: number }>({
     active: false,
@@ -323,7 +358,14 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
   })
   const courseIdRef = useRef(job.courseId)
 
-  // Connect to MCP App bridge (identical lifecycle to excalidraw-mcp/src/mcp-app.tsx)
+  const effectiveCourseName = courseTitleOverride ?? job.courseName
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => setToast(prev => (prev === msg ? null : prev)), 2800)
+  }, [])
+
+  // Connect to MCP App bridge (excalidraw-mcp lifecycle)
   useEffect(() => {
     const initCtx = app.getHostContext()
     if (initCtx?.displayMode) setDisplayMode(initCtx.displayMode)
@@ -334,8 +376,10 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
       if (next.courseId !== courseIdRef.current) {
         courseIdRef.current = next.courseId
         setWordEdits(loadWordEdits(next.courseId))
+        setCourseTitleOverride(null)
       }
       setJob(next)
+      setDismissedAlertPhase(null)
       if (next.pages.length === 0) {
         setFollowing(true)
         setFocusedIndex(0)
@@ -367,7 +411,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     return Math.max(0, job.pages.length - 1)
   }, [job.activePageId, job.phase, job.problemPageId, job.pages])
 
-  // Apply transform directly to DOM for silky 60fps compositor-only motion (N41)
   const paintCamera = useCallback(() => {
     const world = worldRef.current
     if (!world) return
@@ -407,7 +450,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     rafRef.current = 0
   }, [])
 
-  // Center the camera cleanly on a target artboard (inline) or fit the overview (fullscreen)
   const focusBoardAt = useCallback(
     (index: number, mode: DisplayMode = displayMode) => {
       const vp = viewportRef.current
@@ -417,17 +459,17 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
       if (mode === 'fullscreen') {
         const count = Math.max(1, job.pages.length)
         const totalW = count * ARTBOARD_W + Math.max(0, count - 1) * ARTBOARD_GAP
-        const fitScale = Math.min(0.94, Math.max(0.46, (vw - 96) / Math.max(totalW, ARTBOARD_W)))
+        const fitScale = Math.min(0.92, Math.max(0.45, (vw - 110) / Math.max(totalW, ARTBOARD_W)))
         const boardCenterX = index * ARTBOARD_STEP + ARTBOARD_W / 2
-        const targetX = totalW * fitScale <= vw - 96 ? (vw - totalW * fitScale) / 2 : vw / 2 - boardCenterX * fitScale
-        camTarget.current = { x: targetX, y: Math.max(88, (vh - 480 * fitScale) / 2), scale: fitScale }
+        const targetX = totalW * fitScale <= vw - 110 ? (vw - totalW * fitScale) / 2 : vw / 2 - boardCenterX * fitScale
+        camTarget.current = { x: targetX, y: Math.max(132, (vh - 460 * fitScale) / 2), scale: fitScale }
       } else {
-        // Inline: active page is large and crystal clear; neighbours are just hinted at on the sides.
-        const fitScale = Math.min(0.92, Math.max(0.68, (vw - 44) / ARTBOARD_W))
+        // Inline: zero clipping! Scale smoothly so prompt + plot + sliders + Check + Claude pill sit clearly above page strip.
+        const fitScale = Math.min(0.86, Math.max(0.66, (vw - 44) / ARTBOARD_W))
         const boardCenterX = index * ARTBOARD_STEP + ARTBOARD_W / 2
         camTarget.current = {
           x: vw / 2 - boardCenterX * fitScale,
-          y: 68,
+          y: 66,
           scale: fitScale,
         }
       }
@@ -436,14 +478,12 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     [displayMode, job.pages.length, startCameraLoop],
   )
 
-  // Follow the AI smoothly whenever activeIndex or displayMode changes
   useEffect(() => {
     if (!following) return
     setFocusedIndex(activeIndex)
     focusBoardAt(activeIndex, displayMode)
-  }, [activeIndex, following, displayMode, focusBoardAt])
+  }, [activeIndex, following, displayMode, focusBoardAt, sidebarOpen])
 
-  // Re-center on viewport resize
   useEffect(() => {
     const vp = viewportRef.current
     if (!vp) return
@@ -454,7 +494,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     return () => ro.disconnect()
   }, [activeIndex, displayMode, focusBoardAt, following])
 
-  // Pan on canvas drag in Full Screen only (inline card stays still and easy to click/play)
+  // Pan on canvas drag in Full Screen only
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (displayMode !== 'fullscreen' || e.button !== 0) return
     dragRef.current = {
@@ -487,15 +527,13 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     } catch {}
   }
 
-  // Wheel / pinch zoom in Full Screen only (inline card never hijacks chat scrolling)
   const onWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
     if (displayMode !== 'fullscreen') return
     e.preventDefault()
     setFollowing(false)
     if (e.ctrlKey || e.metaKey) {
       const factor = Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * 0.008)
-      const nextScale = Math.min(1.35, Math.max(0.35, camTarget.current.scale * factor))
-      camTarget.current.scale = nextScale
+      camTarget.current.scale = Math.min(1.35, Math.max(0.35, camTarget.current.scale * factor))
     } else {
       camTarget.current.x -= e.deltaX
       camTarget.current.y -= e.deltaY
@@ -511,6 +549,8 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
 
   const toggleFullscreen = useCallback(async () => {
     const target: DisplayMode = displayMode === 'fullscreen' ? 'inline' : 'fullscreen'
+    setAgentCardOpen(false)
+    if (target === 'inline') setTool('play')
     try {
       const res = await app.requestDisplayMode({ mode: target })
       setDisplayMode(res.mode)
@@ -520,16 +560,21 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
   }, [app, displayMode])
 
   useEffect(() => {
-    if (displayMode !== 'fullscreen' || publishOpen) return
+    if (publishOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        event.preventDefault()
-        void toggleFullscreen()
+        if (agentCardOpen) {
+          event.preventDefault()
+          setAgentCardOpen(false)
+        } else if (displayMode === 'fullscreen') {
+          event.preventDefault()
+          void toggleFullscreen()
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [displayMode, publishOpen, toggleFullscreen])
+  }, [displayMode, publishOpen, agentCardOpen, toggleFullscreen])
 
   const handleSaveWord = (pageId: string, pageNumber: number, nextText: string) => {
     setWordEdits(prev => {
@@ -537,10 +582,24 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
       recordWordEdit(app, job.courseId, pageId, pageNumber, nextText, updated)
       return updated
     })
+    showToast(`Saved wording on page ${pageNumber}`)
+  }
+
+  const commitCourseRename = () => {
+    const trimmed = courseTitleDraft.trim()
+    setRenamingCourse(false)
+    if (trimmed && trimmed !== effectiveCourseName) {
+      setCourseTitleOverride(trimmed)
+      void app.updateModelContext({
+        content: [{ type: 'text', text: `The author renamed the course to "${trimmed}".` }],
+      }).catch(() => {})
+      showToast(`Renamed to "${trimmed}"`)
+    }
   }
 
   const handlePressPublish = () => {
     if (job.phase !== 'ready') return
+    setAgentCardOpen(false)
     setPublishOpen(true)
   }
 
@@ -555,15 +614,23 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
 
   const handleOpenCourse = () => {
     if (job.url) void app.openLink({ url: job.url })
-    setOpenNotice(true)
-    window.setTimeout(() => setOpenNotice(false), 2600)
+    showToast(`Opened ${effectiveCourseName} in Syntax`)
+  }
+
+  const handleOpenInCreate = () => {
+    setAgentCardOpen(false)
+    void app.openLink({ url: '#/create' })
+    showToast('Opening in Syntax Create with full studio controls')
   }
 
   const ai = aiChoice(job.ai)
   const slots = Math.max(job.plannedPages ?? 0, job.pages.length)
   const waitingCount = making || job.phase === 'stopped' ? Math.max(0, slots - job.pages.length) : 0
   const hasAlert =
-    job.phase === 'stopped' || job.phase === 'problem' || job.phase === 'disconnected' || job.phase === 'offline'
+    (job.phase === 'stopped' || job.phase === 'problem' || job.phase === 'disconnected' || job.phase === 'offline') &&
+    dismissedAlertPhase !== job.phase
+  const isFullDesktop = displayMode === 'fullscreen' && !isPhone
+  const connected = job.phase !== 'disconnected' && job.phase !== 'offline'
 
   const renderPrimaryAction = () => {
     if (job.phase === 'published') {
@@ -588,213 +655,441 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     )
   }
 
-  const canvasElement = (
-    <m.section
-      layout={!still}
-      layoutId="sx-paper-canvas"
-      transition={{ duration: still ? 0 : 0.34, ease: [0.2, 0.85, 0.25, 1] }}
-      className={`sx-paper-canvas${displayMode === 'fullscreen' && !isPhone ? ' is-fullscreen' : ''}`}
-      aria-label={`Syntax, ${job.courseName}`}
-      data-phase={job.phase}
-      data-testid="ai-window"
-    >
-      {/* Floating top-left status capsule (Excalidraw / Paper minimal chrome) */}
-      <div className="sx-paper-hud-left">
-        <span className="sx-paper-brand" aria-hidden="true">
-          <img src={ai.mark} alt="" />
-        </span>
-        <span className="sx-paper-course-name">{job.courseName}</span>
-        <span className="sx-paper-sep" aria-hidden="true">/</span>
-        <span className="sx-paper-status" role="status" aria-live="polite">
-          {(making || checking || job.phase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
-          <span>{statusText(job)}</span>
-        </span>
-      </div>
-
-      {/* Floating top-right toolbar (adapted from excalidraw-mcp .toolbar) */}
-      <div className="sx-paper-hud-right">
-        {renderPrimaryAction()}
-        <button
-          type="button"
-          className="sx-paper-glass-btn"
-          onClick={() => void toggleFullscreen()}
-          aria-label={displayMode === 'fullscreen' ? 'Exit Full Screen' : 'Full Screen'}
-          title={displayMode === 'fullscreen' ? 'Exit Full Screen (Escape)' : 'Full Screen'}
-          data-testid={displayMode === 'fullscreen' ? 'ai-window-fullscreen-close' : 'ai-window-fullscreen-btn'}
-        >
-          {displayMode === 'fullscreen' ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
-        </button>
-      </div>
-
-      {/* Problem / offline / stopped / disconnected floating toast */}
-      {hasAlert && job.problem && (
-        <div className={`sx-paper-alert is-${job.phase}`} role="alert" data-testid="ai-window-banner">
-          {job.phase === 'offline' ? <WifiOff size={15} aria-hidden="true" /> : <AlertCircle size={15} aria-hidden="true" />}
-          <span>{job.problem}</span>
-          {job.phase === 'stopped' && onResume && (
-            <button type="button" className="sx-paper-alert-btn" onClick={onResume}>
-              Keep Building
-            </button>
-          )}
-        </div>
-      )}
-
-      {openNotice && (
-        <div className="sx-paper-alert is-info" role="status">
-          Opened {job.courseName} in Syntax
-        </div>
-      )}
-
-      {/* Interactive pan/zoom Paper canvas */}
-      <div
-        ref={viewportRef}
-        className="sx-paper-viewport"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onWheel={onWheel}
-        data-testid={displayMode === 'fullscreen' ? 'ai-window-fullscreen-grid' : 'ai-window-stage'}
+  return (
+    <>
+      <m.section
+        layout={!still}
+        layoutId="sx-paper-canvas"
+        transition={{ duration: still ? 0 : 0.34, ease: [0.2, 0.85, 0.25, 1] }}
+        className={`sx-paper-canvas${isFullDesktop ? ' is-fullscreen' : ''}`}
+        aria-label={`Syntax, ${effectiveCourseName}`}
+        data-phase={job.phase}
+        data-testid="ai-window"
       >
-        <div ref={worldRef} className="sx-paper-world">
-          {job.pages.length === 0 ? (
-            <div className="sx-paper-board-wrap" style={{ width: ARTBOARD_W }}>
-              <div className="sx-paper-board-meta">
-                <span className="sx-paper-board-title">01 Planning</span>
-                <span className="sx-paper-ai-pill">{ai.label}</span>
-              </div>
-              <div className="sx-paper-board is-building is-planning">
-                <span className="sx-paper-ghost-line" />
-                <span className="sx-paper-ghost-line is-short" />
-                <span className="sx-paper-ghost-line is-tall" />
-              </div>
-            </div>
-          ) : (
-            <>
-              {job.pages.map((item, idx) => {
-                const isHintedNeighbour = displayMode === 'inline' && idx !== focusedIndex
-                return (
-                <div
-                  key={item.id}
-                  className={`sx-paper-slot${isHintedNeighbour ? ' is-neighbour' : ''}`}
-                  style={{ width: ARTBOARD_W }}
+        {/* Paper-style collapsible left outline (Full Screen desktop only) */}
+        {isFullDesktop && sidebarOpen && (
+          <aside className="sx-paper-sidebar" aria-label="Course Outline" data-testid="ai-window-sidebar">
+            <div className="sx-paper-sidebar-head">
+              {renamingCourse ? (
+                <form
+                  className="sx-paper-rename-form"
+                  onSubmit={e => {
+                    e.preventDefault()
+                    commitCourseRename()
+                  }}
                 >
-                  <CourseArtboard
-                    item={item}
-                    pageNumber={idx + 1}
-                    isBuilding={making && idx === activeIndex}
-                    isProblem={job.phase === 'problem' && item.id === job.problemPageId}
-                    aiLabel={ai.label}
-                    editedHeadline={wordEdits[item.id]}
-                    onSaveHeadline={next => handleSaveWord(item.id, idx + 1, next)}
-                    onFocusBoard={() => {
-                      setFollowing(idx === activeIndex)
-                      setFocusedIndex(idx)
-                      focusBoardAt(idx, displayMode)
-                    }}
+                  <input
+                    type="text"
+                    className="sx-paper-rename-input"
+                    value={courseTitleDraft}
+                    onChange={e => setCourseTitleDraft(e.target.value)}
+                    onBlur={commitCourseRename}
+                    autoFocus
+                    aria-label="Course Name"
                   />
-                </div>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="sx-paper-sidebar-title"
+                  onClick={() => {
+                    setCourseTitleDraft(effectiveCourseName)
+                    setRenamingCourse(true)
+                  }}
+                  title="Click to rename course"
+                >
+                  <span>{effectiveCourseName}</span>
+                  <Pencil size={12} className="sx-paper-title-pencil" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                className="sx-paper-sidebar-close"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Hide Outline"
+                title="Hide Outline"
+              >
+                <PanelLeft size={15} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="sx-paper-sidebar-section">Pages</div>
+            <ol className="sx-paper-outline-list">
+              {job.pages.map((p, idx) => {
+                const isSelected = idx === focusedIndex
+                const isAiHere = making && idx === activeIndex
+                return (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      className={`sx-paper-outline-row${isSelected ? ' is-on' : ''}`}
+                      onClick={() => {
+                        setFollowing(idx === activeIndex)
+                        setFocusedIndex(idx)
+                        focusBoardAt(idx, 'fullscreen')
+                      }}
+                    >
+                      <span className="sx-paper-outline-num">{String(idx + 1).padStart(2, '0')}</span>
+                      <span className="sx-paper-outline-name">{p.lessonName}</span>
+                      {isAiHere && <span className="sx-paper-dot" aria-hidden="true" />}
+                    </button>
+                  </li>
                 )
               })}
               {Array.from({ length: waitingCount }, (_, idx) => (
-                <div key={`ghost-${idx}`} className="sx-paper-slot is-neighbour" style={{ width: ARTBOARD_W }} aria-hidden="true">
-                  <div className="sx-paper-board-meta">
-                    <span className="sx-paper-board-title">
-                      <span className="sx-paper-board-num">{String(job.pages.length + idx + 1).padStart(2, '0')}</span>
-                    </span>
-                  </div>
-                  <div className="sx-paper-board is-ghost">
-                    <span className="sx-paper-ghost-line" />
-                    <span className="sx-paper-ghost-line is-short" />
-                  </div>
-                </div>
+                <li key={`ol-w-${idx}`} className="sx-paper-outline-wait" aria-hidden="true">
+                  <span className="sx-paper-outline-num">{String(job.pages.length + idx + 1).padStart(2, '0')}</span>
+                  <span>Waiting</span>
+                </li>
               ))}
-            </>
-          )}
-        </div>
-      </div>
+            </ol>
 
-      {/* Quiet bottom HUD: tiny page dots + Follow AI + zoom controls in Full Screen */}
-      <div className="sx-paper-hud-bottom">
-        <div className="sx-paper-dots" role="tablist" aria-label="Course Pages">
-          {job.pages.map((p, i) => {
-            const on = i === focusedIndex
-            const isAiHere = making && i === activeIndex
-            return (
+            <div className="sx-paper-sidebar-foot">
+              <button type="button" className="sx-paper-agent-row" onClick={() => setAgentCardOpen(o => !o)}>
+                <img src={ai.mark} alt="" className="sx-paper-agent-row-icon" />
+                <span className="sx-paper-agent-row-text">
+                  <strong>{ai.label}</strong>
+                  <span>{connected ? 'Connected' : 'Disconnected'}</span>
+                </span>
+                <span className={`sx-paper-live-dot${connected ? ' is-live' : ''}`} aria-hidden="true" />
+              </button>
+              <button type="button" className="sx-paper-create-link" onClick={handleOpenInCreate}>
+                <span>Open in Syntax Create</span>
+                <ExternalLink size={13} aria-hidden="true" />
+              </button>
+            </div>
+          </aside>
+        )}
+
+        {/* Main canvas area (flex-1 beside optional Paper outline) */}
+        <div className="sx-paper-main">
+          {/* Paper-style ultra-thin vertical tool rail in Full Screen */}
+          {isFullDesktop && (
+            <div className="sx-paper-tool-rail" role="toolbar" aria-label="Canvas Tools">
+              {!sidebarOpen && (
+                <button
+                  type="button"
+                  className="sx-paper-tool-btn"
+                  onClick={() => setSidebarOpen(true)}
+                  aria-label="Show Outline"
+                  title="Show Outline"
+                >
+                  <PanelLeft size={15} aria-hidden="true" />
+                </button>
+              )}
               <button
-                key={p.id}
                 type="button"
-                role="tab"
-                aria-selected={on}
-                aria-label={`Page ${i + 1}, ${p.lessonName}`}
-                data-page-id={p.id}
-                className={`sx-paper-dot-btn${on ? ' is-on' : ''}${isAiHere ? ' is-ai' : ''}`}
-                onClick={() => {
-                  const isLive = i === activeIndex
-                  setFollowing(isLive)
-                  setFocusedIndex(i)
-                  focusBoardAt(i, displayMode)
-                }}
+                className={`sx-paper-tool-btn${tool === 'play' ? ' is-on' : ''}`}
+                onClick={() => setTool('play')}
+                aria-label="Select and Play"
+                title="Select and Play"
               >
-                {i + 1}
-              </button>
-            )
-          })}
-          {Array.from({ length: waitingCount }, (_, i) => (
-            <span key={`w-${i}`} className="sx-paper-dot-btn is-waiting" aria-hidden="true">
-              {job.pages.length + i + 1}
-            </span>
-          ))}
-        </div>
-
-        <div className="sx-paper-hud-bottom-right">
-          {making && !following && (
-            <button
-              type="button"
-              className="sx-paper-follow"
-              onClick={() => {
-                setFollowing(true)
-                focusBoardAt(activeIndex, displayMode)
-              }}
-              data-testid="ai-window-follow"
-            >
-              <span className="sx-paper-dot" aria-hidden="true" />
-              Follow {ai.label}
-            </button>
-          )}
-          {displayMode === 'fullscreen' && !isPhone && (
-            <div className="sx-paper-zoom-group" aria-label="Canvas Zoom">
-              <button type="button" className="sx-paper-glass-btn is-sm" onClick={() => nudgeZoom(-0.14)} aria-label="Zoom Out">
-                <Minus size={14} aria-hidden="true" />
+                <MousePointer2 size={15} aria-hidden="true" />
               </button>
               <button
                 type="button"
-                className="sx-paper-glass-btn is-sm"
+                className={`sx-paper-tool-btn${tool === 'pan' ? ' is-on' : ''}`}
+                onClick={() => setTool('pan')}
+                aria-label="Pan Canvas"
+                title="Pan Canvas"
+              >
+                <Hand size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={`sx-paper-tool-btn${tool === 'edit' ? ' is-on' : ''}`}
+                onClick={() => setTool(t => (t === 'edit' ? 'play' : 'edit'))}
+                aria-label="Edit Wording"
+                title="Edit Wording (click any page)"
+                data-testid="ai-window-edit-tool"
+              >
+                <Pencil size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="sx-paper-tool-btn"
                 onClick={() => focusBoardAt(focusedIndex, 'fullscreen')}
                 aria-label="Fit All"
+                title="Fit All"
               >
-                Fit
-              </button>
-              <button type="button" className="sx-paper-glass-btn is-sm" onClick={() => nudgeZoom(0.14)} aria-label="Zoom In">
-                <Plus size={14} aria-hidden="true" />
+                <Scan size={15} aria-hidden="true" />
               </button>
             </div>
           )}
+
+          {/* Floating top-left connected AI + course capsule (click to inspect AI connection) */}
+          <button
+            type="button"
+            className="sx-paper-hud-left"
+            onClick={() => setAgentCardOpen(o => !o)}
+            aria-expanded={agentCardOpen}
+            aria-label={`${ai.label} connection and ${effectiveCourseName}`}
+            data-testid="ai-window-agent-pill"
+          >
+            <span className="sx-paper-brand" aria-hidden="true">
+              <img src={ai.mark} alt="" />
+              <span className={`sx-paper-brand-dot${connected ? ' is-live' : ''}`} />
+            </span>
+            <span className="sx-paper-course-name">{effectiveCourseName}</span>
+            <span className="sx-paper-sep" aria-hidden="true">/</span>
+            <span className="sx-paper-status" role="status" aria-live="polite">
+              {(making || checking || job.phase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
+              <span>{statusText(job)}</span>
+            </span>
+          </button>
+
+          {/* Paper-style floating Connected AI card (non-blocking, dismissible, inspired by Paper 03-welcome-canvas) */}
+          {agentCardOpen && (
+            <div className="sx-paper-agent-card" data-testid="ai-window-agent-card">
+              <div className="sx-paper-agent-card-top">
+                <span className="sx-paper-agent-card-logo">
+                  <img src={ai.mark} alt="" />
+                </span>
+                <div className="sx-paper-agent-card-info">
+                  <strong>{ai.label} {connected ? 'Connected' : 'Disconnected'}</strong>
+                  <span>{connected ? 'Connected via Syntax MCP' : 'Reconnect in Syntax Create'}</span>
+                </div>
+                <button
+                  type="button"
+                  className="sx-paper-card-x"
+                  onClick={() => setAgentCardOpen(false)}
+                  aria-label="Close"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="sx-paper-agent-card-desc">
+                {making
+                  ? `${ai.label} is editing this draft live. You can play any page or edit wording without stopping it.`
+                  : 'Your draft is synced to your Syntax account. Open Syntax Create for full studio controls and run history.'}
+              </p>
+              <div className="sx-paper-agent-card-actions">
+                <button type="button" className="sx-paper-card-btn is-primary" onClick={handleOpenInCreate}>
+                  <span>Open in Syntax Create</span>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </button>
+                {connected && onDisconnect && (
+                  <button
+                    type="button"
+                    className="sx-paper-card-btn"
+                    onClick={() => {
+                      setAgentCardOpen(false)
+                      onDisconnect()
+                    }}
+                  >
+                    <Unplug size={12} aria-hidden="true" />
+                    <span>Disconnect</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Floating top-right toolbar: Publish Key + Full Screen */}
+          <div className="sx-paper-hud-right">
+            {renderPrimaryAction()}
+            <button
+              type="button"
+              className="sx-paper-glass-btn"
+              onClick={() => void toggleFullscreen()}
+              aria-label={displayMode === 'fullscreen' ? 'Exit Full Screen' : 'Full Screen'}
+              title={displayMode === 'fullscreen' ? 'Exit Full Screen (Escape)' : 'Full Screen'}
+              data-testid={displayMode === 'fullscreen' ? 'ai-window-fullscreen-close' : 'ai-window-fullscreen-btn'}
+            >
+              {displayMode === 'fullscreen' ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+            </button>
+          </div>
+
+          {/* Interactive viewport: still inline, pan/zoom in Full Screen */}
+          <div
+            ref={viewportRef}
+            className={`sx-paper-viewport${isFullDesktop && tool === 'pan' ? ' is-pan-tool' : ''}`}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onWheel={onWheel}
+            data-testid={displayMode === 'fullscreen' ? 'ai-window-fullscreen-grid' : 'ai-window-stage'}
+          >
+            <div ref={worldRef} className="sx-paper-world">
+              {isFullDesktop && (
+                <div className="sx-paper-world-heading" aria-hidden="true">
+                  <div className="sx-paper-world-title">{effectiveCourseName}</div>
+                  <div className="sx-paper-world-sub">
+                    {job.pages.length} {job.pages.length === 1 ? 'page' : 'pages'} · Built with {ai.label}
+                  </div>
+                </div>
+              )}
+              {job.pages.length === 0 ? (
+                <div className="sx-paper-board-wrap" style={{ width: ARTBOARD_W }}>
+                  <div className="sx-paper-board-meta">
+                    <span className="sx-paper-board-title">01 Planning</span>
+                  </div>
+                  <div className="sx-paper-board is-building is-planning">
+                    <span className="sx-paper-ghost-line" />
+                    <span className="sx-paper-ghost-line is-short" />
+                    <span className="sx-paper-ghost-line is-tall" />
+                  </div>
+                  <div className="sx-paper-below-pill" aria-hidden="true">
+                    <span className="sx-paper-ai-pill">{ai.label}</span>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {job.pages.map((item, idx) => {
+                    const isHintedNeighbour = displayMode === 'inline' && idx !== focusedIndex
+                    return (
+                      <div
+                        key={item.id}
+                        className={`sx-paper-slot${isHintedNeighbour ? ' is-neighbour' : ''}`}
+                        style={{ width: ARTBOARD_W }}
+                      >
+                        <CourseArtboard
+                          item={item}
+                          pageNumber={idx + 1}
+                          isBuilding={making && idx === activeIndex}
+                          isProblem={job.phase === 'problem' && item.id === job.problemPageId}
+                          aiLabel={ai.label}
+                          editMode={isFullDesktop && tool === 'edit'}
+                          editedHeadline={wordEdits[item.id]}
+                          onSaveHeadline={next => handleSaveWord(item.id, idx + 1, next)}
+                          onFocusBoard={() => {
+                            setFollowing(idx === activeIndex)
+                            setFocusedIndex(idx)
+                            focusBoardAt(idx, displayMode)
+                          }}
+                        />
+                      </div>
+                    )
+                  })}
+                  {Array.from({ length: waitingCount }, (_, idx) => (
+                    <div key={`ghost-${idx}`} className="sx-paper-slot is-neighbour" style={{ width: ARTBOARD_W }} aria-hidden="true">
+                      <div className="sx-paper-board-meta">
+                        <span className="sx-paper-board-title">
+                          <span className="sx-paper-board-num">{String(job.pages.length + idx + 1).padStart(2, '0')}</span>
+                        </span>
+                      </div>
+                      <div className="sx-paper-board is-ghost">
+                        <span className="sx-paper-ghost-line" />
+                        <span className="sx-paper-ghost-line is-short" />
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Calm Paper-style non-blocking notification card (tucked cleanly bottom-right, never clips artboards) */}
+          {hasAlert && job.problem && (
+            <div className={`sx-paper-notice is-${job.phase}`} role="alert" data-testid="ai-window-banner">
+              <div className="sx-paper-notice-row">
+                <span className="sx-paper-notice-icon" aria-hidden="true">
+                  {job.phase === 'offline' ? <WifiOff size={15} /> : <AlertCircle size={15} />}
+                </span>
+                <p className="sx-paper-notice-msg">{job.problem}</p>
+                <button
+                  type="button"
+                  className="sx-paper-card-x"
+                  onClick={() => setDismissedAlertPhase(job.phase)}
+                  aria-label="Dismiss"
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </div>
+              {job.phase === 'stopped' && onResume && (
+                <div className="sx-paper-notice-actions">
+                  <button type="button" className="sx-paper-card-btn is-primary" onClick={onResume}>
+                    Keep Building
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {toast && (
+            <div className="sx-paper-toast" role="status">
+              {toast}
+            </div>
+          )}
+
+          {/* Quiet bottom HUD: page strip + Follow AI + zoom controls in Full Screen */}
+          <div className="sx-paper-hud-bottom">
+            <div className="sx-paper-dots" role="tablist" aria-label="Course Pages">
+              {job.pages.map((p, i) => {
+                const on = i === focusedIndex
+                const isAiHere = making && i === activeIndex
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    aria-label={`Page ${i + 1}, ${p.lessonName}`}
+                    data-page-id={p.id}
+                    className={`sx-paper-dot-btn${on ? ' is-on' : ''}${isAiHere ? ' is-ai' : ''}`}
+                    onClick={() => {
+                      const isLive = i === activeIndex
+                      setFollowing(isLive)
+                      setFocusedIndex(i)
+                      focusBoardAt(i, displayMode)
+                    }}
+                  >
+                    {i + 1}
+                  </button>
+                )
+              })}
+              {Array.from({ length: waitingCount }, (_, i) => (
+                <span key={`w-${i}`} className="sx-paper-dot-btn is-waiting" aria-hidden="true">
+                  {job.pages.length + i + 1}
+                </span>
+              ))}
+            </div>
+
+            <div className="sx-paper-hud-bottom-right">
+              {making && !following && (
+                <button
+                  type="button"
+                  className="sx-paper-follow"
+                  onClick={() => {
+                    setFollowing(true)
+                    focusBoardAt(activeIndex, displayMode)
+                  }}
+                  data-testid="ai-window-follow"
+                >
+                  <span className="sx-paper-dot" aria-hidden="true" />
+                  Follow {ai.label}
+                </button>
+              )}
+              {isFullDesktop && (
+                <div className="sx-paper-zoom-group" aria-label="Canvas Zoom">
+                  <button type="button" className="sx-paper-glass-btn is-sm" onClick={() => nudgeZoom(-0.14)} aria-label="Zoom Out">
+                    <Minus size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="sx-paper-glass-btn is-sm"
+                    onClick={() => focusBoardAt(focusedIndex, 'fullscreen')}
+                    aria-label="Fit All"
+                  >
+                    Fit
+                  </button>
+                  <button type="button" className="sx-paper-glass-btn is-sm" onClick={() => nudgeZoom(0.14)} aria-label="Zoom In">
+                    <Plus size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </m.section>
-  )
+      </m.section>
 
-  return (
-    <>
-      {canvasElement}
-
-      {/* On a phone, Full Screen opens inside Syntax's shared Sheet so swipe-down closes it (N93). */}
+      {/* Phone Full Screen uses Syntax's shared Sheet so swipe-down closes it natively (N93). */}
       {isPhone && (
         <Sheet
           open={displayMode === 'fullscreen'}
           onClose={() => void toggleFullscreen()}
-          title={job.courseName}
+          title={effectiveCourseName}
           description={statusText(job)}
           width="gallery"
           testId="ai-window-fullscreen"
@@ -809,6 +1104,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
                 isBuilding={making && idx === activeIndex}
                 isProblem={job.phase === 'problem' && item.id === job.problemPageId}
                 aiLabel={ai.label}
+                editMode={false}
                 editedHeadline={wordEdits[item.id]}
                 onSaveHeadline={next => handleSaveWord(item.id, idx + 1, next)}
                 onFocusBoard={() => setFocusedIndex(idx)}
@@ -845,7 +1141,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
         <div className="sx-aiw-publish-body">
           <div className="sx-aiw-publish-row">
             <span className="sx-aiw-publish-label">Course</span>
-            <strong className="sx-aiw-publish-value">{job.courseName}</strong>
+            <strong className="sx-aiw-publish-value">{effectiveCourseName}</strong>
           </div>
           <div className="sx-aiw-publish-row">
             <span className="sx-aiw-publish-label">Pages</span>
