@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOp, builtInKinds, checkCourse, kindReference, newCourse, taskOf, type CourseDoc } from '../src/index.js'
+import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc } from '../src/index.js'
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
 import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
 import { putInOrderKind, judge as judgePutInOrder, shuffled } from '../src/kinds/put-in-order.js'
@@ -202,7 +202,6 @@ describe('task lines', () => {
     expect(taskOf({ kind: 'choose-many' }, all)).toBe('Choose all that apply')
     expect(taskOf({ kind: 'keypad' }, all)).toBe('Type the number')
     expect(taskOf({ kind: 'build-from-tiles' }, all)).toBe('Build the expression')
-    expect(kindReference(kinds)).toContain('Usual task: Match the pairs')
   })
 
   it('sets a task line on a page, and undo clears it', () => {

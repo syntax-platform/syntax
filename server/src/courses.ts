@@ -9,12 +9,11 @@ import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, courseJsonSchema, listOps, publicCheck, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
+import { applyOps, checkCourse, listKinds, listOps, publicCheck, readKind, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
 import { ROLES, type ErrorCode, type Maker, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
-import { z } from 'zod'
 import type { Db } from './db/index.ts'
 import { courseChanges, courseMembers, courses, makers, releases, runs } from './db/schema.ts'
 import { log } from './log.ts'
@@ -640,31 +639,18 @@ export function checkWholeCourse(input: unknown) {
 
 // What a course may be made of. A short list first, so a small AI reads it whole; each kind in full on asking.
 // `version` changes whenever any kind or edit does.
-const answers = (courseJsonSchema(kinds).$defs ?? {}) as Record<string, { 'x-answer'?: unknown }>
-const kindDetails = new Map(kinds.list().map(k => {
-  const answer = answers[`kind:${k.kind}`]?.['x-answer']
-  return [k.kind, {
-    kind: k.kind, purpose: k.purpose, task: k.task,
-    input: z.toJSONSchema(k.input as z.ZodType, { unrepresentable: 'any' }),
-    ...(answer ? { answer } : {}),
-    example: k.example, advice: k.advice,
-  }]
-}))
-const referenceVersion = createHash('sha256').update(JSON.stringify([listOps(), [...kindDetails.values()]])).digest('hex').slice(0, 12)
+const referenceVersion = createHash('sha256')
+  .update(JSON.stringify([listOps(), kinds.names().map(name => readKind(kinds, name))]))
+  .digest('hex')
+  .slice(0, 12)
 
 /** Every kind and every edit, a line each. */
-export function kindList() {
-  return {
-    version: referenceVersion,
-    kinds: [...kindDetails.values()].map(({ kind, purpose, task }) => ({ kind, purpose, task })),
-    ops: listOps().map(({ op, purpose }) => ({ op, purpose })),
-  }
-}
+export const kindList = () => ({ version: referenceVersion, ...listKinds(kinds) })
 
-/** One kind whole: its input schema, answer shape, an example that passes the checker, and advice. */
+/** One kind whole, or a refusal that lists the kinds there are. */
 export function kindOf(name: string): Done<{ version: string }> {
-  const kind = kindDetails.get(name)
-  if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${[...kindDetails.keys()].join(', ')}.`)
+  const kind = readKind(kinds, name)
+  if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kinds.names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }
 }
 
