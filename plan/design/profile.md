@@ -56,7 +56,7 @@ One row of four large numbers: Lessons Finished, Courses Finished, Days You Lear
 
 ## 3a. Your picture
 
-Everywhere you appear (the top bar on a desk and a phone, the phone's menu, Profile's head, the account window) shows one picture, decided in one place, `src/site/profile/profilePicture.ts`. It is your Sema unless you chose **Your Photo** under **Picture** in Edit Profile and your account has a photo. A demo learner and a signed-in learner follow the same rule; signed out, the bar shows the plain person outline. The choice is kept with the banner and the line about you (N111). On Profile's head the picture is 156 pixels on a desk (92 on a phone) and overlaps the banner so its bottom meets the bottom of the Accolades row beside it (the owner, N1xx).
+Everywhere you appear (the top bar on a desk and a phone, the phone's menu, Profile's head, the account window) shows one picture, decided in one place, `src/site/profile/profilePicture.ts`. It is your Sema unless you chose **Your Photo** under **Picture** in Edit Profile and your account has a photo. A demo learner and a signed-in learner follow the same rule; signed out, the bar shows the plain person outline. The choice is kept with the banner and the line about you (N111). On Profile's head the picture is 156 pixels on a desk (92 on a phone) and overlaps the banner so its bottom meets the bottom of the Accolades row beside it (the owner, N157).
 
 ## 4. Signed out
 
