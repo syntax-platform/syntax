@@ -10,14 +10,6 @@
   padding-bottom: 16px;
 }
 
-.sx-set-title {
-  margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 650;
-  line-height: var(--sx-leading-tight);
-  letter-spacing: -0.02em;
-}
-
 .sx-set-edge {
   display: block;
   height: 0;
@@ -28,9 +20,6 @@
   position: sticky;
   top: var(--set-top);
   z-index: 4;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
   margin-block: -8px;
   padding-block: 8px;
   background: var(--sx-bg);
@@ -41,7 +30,7 @@
 }
 
 /* Scrolled down, the held switch rises into the site bar's spare room, clear of its fade, and its name grows smaller. */
-.sx-set-title {
+.sx-set-bar .sx-page-head-words {
   transform-origin: left center;
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -50,8 +39,8 @@ html[data-bar-compact] .sx-set-bar[data-stuck] {
   transform: translateY(-3px);
 }
 
-html[data-bar-compact] .sx-set-bar[data-stuck] .sx-set-title {
-  transform: scale(0.78);
+html[data-bar-compact] .sx-set-bar[data-stuck] .sx-page-head-words {
+  transform: scale(0.86);
 }
 
 /* Held under the site bar, the page slides away under a short fade instead of being cut in a hard line. */
@@ -97,7 +86,7 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-set-title {
   }
 
   .sx-set-bar,
-  .sx-set-title {
+  .sx-set-bar .sx-page-head-words {
     transition: none;
   }
 
@@ -245,7 +234,7 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-set-title {
   }
 
   /* The phone's top bar says Settings, at the size of a page's name. */
-  .sx-set-title {
+  .sx-set-bar .sx-page-name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -254,8 +243,21 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-set-title {
     white-space: nowrap;
   }
 
-  .sx-set-bar {
-    display: flex;
+  /* On a phone the plate holds only the tabs, so it is no plate. */
+  .sx-set-bar .sx-page-head {
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+    background: none;
+  }
+
+  .sx-set-bar .sx-page-icon {
+    display: none;
+  }
+
+  .sx-set-bar .sx-page-actions {
+    flex: 1;
+    min-width: 0;
   }
 
   /* The tabs share the width of the screen equally, as on Profile. */

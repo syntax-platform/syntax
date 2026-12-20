@@ -21,6 +21,18 @@ Each screen set its own widths, made its own boxes and drew its own rows. Home, 
 - The main column is `minmax(0, 1fr)`, so a long name shortens instead of pushing the page sideways.
 - The side column stays in view while the main one scrolls.
 
+## The title plate
+
+The owner: page titles "just look like text ... it could be spruced up, maybe a background". Decision N1xx.
+
+- `PageTitle` (in `Page.tsx`) draws every page's name: a plate in one of the course covers' colours (Profile's banner is one too, so they are one family), the page's icon on a raised tile with a lip, as a lesson button stands, the name at 30 px (26 on a phone) and heavier, one line under it, and the actions at the end.
+- `Page` draws it from `title`, `icon` and `hue`. Settings, which holds its title in its own sticky bar, uses `PageTitle` directly with its tabs as the actions. On a phone the top bar already says Settings, so there it is only the tabs, with no plate.
+- Library is violet, Settings blue, What's New amber.
+- A page inside another page's plate (Add Tools or Files, under Settings) keeps a plain title: two plates on top of each other were too heavy.
+- Card headings (`IslandHeader`) and `Section` headings are not changed, because they are Profile's too and the owner wants Profile kept exactly. The course page's name gets the same weight as the plate's.
+- The waiting shapes have the plate: `PageSkeleton`'s title in `loading.css` and the Library's in `index.html`.
+- Tried as pictures and rejected: a taller banner with a pixel dot pattern (too tall, and it fought Settings' held bar), and larger type with no ground ("just text" still).
+
 ## What is raised
 
 A raised key means "press this, it is the main thing here", so a screen has one. Lists, filters, settings and posts are flat: rows with a hairline, covers with a name under them. This is what makes the one raised thing stand out.
@@ -44,4 +56,4 @@ Installed is part of the Library. `/installed` and `/others` open `/library`.
 
 ## Proof
 
-`v3-tabbar.test.tsx` (the tabs in both modes, the class name, the old address, the lesson tab), `v3-home-tabbar.test.tsx` (the phone bar), `shortNames.test.ts`. Screens at 1440x900 and 390x844, light and dark, with no sideways scroll on any of them.
+`page-title.test.tsx` (the plate, its icon, colour and one h1). `v3-tabbar.test.tsx` (the tabs in both modes, the class name, the old address, the lesson tab), `v3-home-tabbar.test.tsx` (the phone bar), `shortNames.test.ts`. Screens at 1440x900 and 390x844, light and dark, with no sideways scroll on any of them.
