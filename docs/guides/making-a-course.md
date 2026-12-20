@@ -5,14 +5,14 @@ description: One course file, checked before anyone sees it.
 
 A course is one file: `<course-id>.syntax`, plain JSON. It has lessons, each lesson has pages, and each page is one kind of question with its own input. Every part has an id that never changes, so progress stays with the right page when you edit.
 
-Syntax's own courses are in the `courses/` folder of the repository. Read one beside this page.
+Syntax's own courses live in the [official course repository](https://github.com/syntax-platform/syntax-official-extensions/tree/main/courses), and `npm ci` puts a copy in the `courses/` folder. Read one beside this page.
 
 ## Start One
 
 The `syntax-course` command comes with the repository (`packages/course`).
 
 ```sh
-npx syntax-course new my-course "My Course" > my-course.syntax
+npx syntax-course new my-course "My Course"
 npx syntax-course check my-course.syntax
 ```
 
@@ -31,7 +31,7 @@ npx syntax-course check my-course.syntax
 | `keypad` | Types a number or an expression |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
 
-`npx syntax-course kinds` prints each kind with an example input and advice. `npx syntax-course schema` prints the JSON Schema for a whole course.
+`npx syntax-course kinds` lists the kinds, and `npx syntax-course kinds plot` shows one whole, with an example and advice. `npx syntax-course schema` prints the JSON Schema for a whole course.
 
 ## Say Why a Wrong Answer is Wrong
 
@@ -65,10 +65,10 @@ npx syntax-course work my-course.syntax
 ## Try It as a Learner
 
 ```sh
-npx syntax-course play my-course.syntax first-lesson progress.json
+npx syntax-course play my-course.syntax
 ```
 
-`play` runs a lesson in the terminal: type an answer as JSON, then `check`, `try-again`, `show-answer`, `continue`, `restart` or `quit`.
+`play` runs the course in the terminal: choose a lesson, answer with the arrow keys, Space and Enter, and see what a learner sees after each answer. Add a lesson id and a file name (`play my-course.syntax first-lesson progress.json`) to keep your place. Run by an AI or through a pipe, it takes one line at a time instead: an answer as JSON, then `check`, `try-again`, `show-answer`, `continue`, `restart` or `quit`. Every command takes `--json` for an answer a program can read, in the same shape the course server's actions give.
 
 ## Edit with Named Steps
 

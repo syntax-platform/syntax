@@ -37,7 +37,7 @@ export function LibraryToolbar({ query, onQuery, narrowings, onClearNarrowings, 
   return (
     <div className="sx-library-bar">
       <div className="sx-library-tools">
-        <SearchBox className="sx-library-search" value={query} onChange={onQuery} label={isPhone ? 'Search' : 'Search Lessons'} testId="library-search-input" />
+        <SearchBox className="sx-library-search" value={query} onChange={onQuery} label={isPhone ? 'Search' : 'Search Courses'} testId="library-search-input" />
         {narrowings.length > 0 && (
           <FilterMenu
             className="sx-tool-menu"
