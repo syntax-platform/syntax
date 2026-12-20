@@ -7,7 +7,7 @@ import { sessionGeneration } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
 import { callAction, serverUrl, type ServerReply } from '../core/server'
 import { siteCourseKinds } from '../course/kinds'
-import { acknowledgeSave, installSiteExtension, readInstalledExtensions, readLeftLibrary, rememberMaker } from './deviceStore'
+import { acknowledgeSave, forgetServerCourse, installSiteExtension, readInstalledExtensions, readLeftLibrary, rememberMaker } from './deviceStore'
 import type { SiteExtensionRecord } from './types'
 
 /** No server in this build, or nobody signed in: there is nothing to do and nothing to say. */
@@ -68,6 +68,16 @@ async function sync(generation: number) {
   if (!listed.ok || !Array.isArray(listed.value.courses)) {
     logWarn('courses', 'courses.server_list_failed', 'Your courses could not be loaded. Try signing in again.', { status: listed.ok ? 200 : listed.status })
     return
+  }
+  // The account's list is the whole truth: a copy of a server course it no longer has leaves this
+  // device's Library, unless it holds an unsaved change of the person's own.
+  const onAccount = new Set(listed.value.courses.map(item => item?.id))
+  for (const record of readInstalledExtensions()) {
+    if (!record.serverId || onAccount.has(record.serverId) || record.pendingSave) continue
+    if (generation !== sessionGeneration()) return
+    if (forgetServerCourse(record.id)) {
+      logInfo('courses', 'courses.server_course_gone', 'A course is no longer on your account, so it left your Library.', { id: record.id, serverId: record.serverId })
+    }
   }
   for (const item of listed.value.courses) {
     if (generation !== sessionGeneration()) return
