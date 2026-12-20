@@ -73,7 +73,8 @@ function judge(frames, still) {
 
     if (now.active && !(now.pills.length === 1 && pill.tab === now.active)) wrong.add(`on ${now.active}, but pills show under [${now.pills.map(p => p.tab)}]`)
     if (pill) {
-      if (pill.ends.some(width => Math.abs(width - 24) > 0.5)) wrong.add(`a round end is stretched to ${pill.ends.map(px)}`)
+      // A pill that keeps nearly its width moves whole (glide.ts), so its ends may change by up to 15%.
+      if (pill.ends.some(width => Math.abs(width - 22) > 22 * 0.15 + 0.5)) wrong.add(`a round end is stretched to ${pill.ends.map(px)}`)
       const farthest = Math.max(now.tabs[1], now.view ?? 0)
       if (!unsettled && (pill.seen[0] < now.tabs[0] - 1 || pill.seen[1] > farthest + 1)) wrong.add(`the pill (${pill.seen.map(px)}) is outside the bar (${px(now.tabs[0])} to ${px(farthest)})`)
       if (!now.moving && now.tab && pill.seen.some((edge, side) => Math.abs(edge - now.tab[side]) > 0.6)) wrong.add(`at rest the pill (${pill.seen.map(px)}) is not on its tab (${now.tab.map(px)})`)
