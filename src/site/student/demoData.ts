@@ -82,18 +82,6 @@ export interface DemoClass {
   stream: readonly ClassStreamItem[]
 }
 
-export type BundleStanding = 'official' | 'community' | 'ai'
-
-export interface DemoBundle {
-  id: string
-  name: string
-  description: string
-  makerId: string
-  standing: BundleStanding
-  colour: CourseCoverHue
-  courseIds: readonly string[]
-}
-
 export interface DemoFriendInvite {
   id: string
   friendId: string
@@ -156,47 +144,6 @@ export const DEMO_TEACHERS: Readonly<Record<string, DemoTeacher>> = {
     role: 'friend',
   },
 }
-
-export const DEMO_BUNDLES: readonly DemoBundle[] = [
-  {
-    id: 'bundle-math-friday',
-    name: "Study Kit for Friday's Math Test",
-    description: 'Counting, clocks, and reading charts in one focused review pack.',
-    makerId: 'teacher-a',
-    standing: 'official',
-    colour: 'blue',
-    courseIds: [
-      'sample-counting-arrangements',
-      'sample-modular-clocks',
-      'sample-charts-that-tell-truth',
-    ],
-  },
-  {
-    id: 'bundle-waves-motion',
-    name: 'Waves and Motion Lab Pack',
-    description: 'Springs, orbits, and sound patterns collected together for lab week.',
-    makerId: 'student-a',
-    standing: 'community',
-    colour: 'orange',
-    courseIds: [
-      'sample-springs-and-pendulums',
-      'sample-orbits-and-gravity',
-      'sample-patterns-in-sound',
-    ],
-  },
-  {
-    id: 'bundle-ai-practice',
-    name: 'Quick Practice Draft',
-    description: 'Extra review lessons drafted with AI for quick warm-up practice.',
-    makerId: 'friend-a',
-    standing: 'ai',
-    colour: 'violet',
-    courseIds: [
-      'sample-sorting-and-order',
-      'sample-modular-clocks',
-    ],
-  },
-]
 
 export const DEMO_CLASSES: readonly DemoClass[] = [
   {
@@ -798,9 +745,3 @@ export function getClassUpcomingDue(
   return best?.label ?? null
 }
 
-/** Plain words label for bundle standing (R14: never uses sparkle glyphs). */
-export function bundleStandingLabel(standing: BundleStanding): string {
-  if (standing === 'official') return 'Official'
-  if (standing === 'ai') return 'Made With AI'
-  return 'Community'
-}

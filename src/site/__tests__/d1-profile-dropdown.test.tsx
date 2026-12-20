@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS_ORIGIN, parseSiteRoute } from '../frame/routeState'
 import { profileSummary, type ProfileMenuModel } from '../frame/ProfileMenu'
 import type { SiteAccount } from '../account'
 import { resetAccountStoreForTest } from '../account'
-import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
+import { signInTestPerson } from './testCourses'
 import { SiteApp } from './site-app-warm'
 import { GAZE_CELL } from '../sema/pixel/faceState'
 import {
@@ -40,17 +40,13 @@ beforeEach(() => {
   localStorage.clear()
   window.scrollTo = vi.fn()
   resetAccountStoreForTest()
-  resetAccountStateForTest()
-  setAccountChannel('dev')
   look = CHOSEN
 })
 
 afterEach(() => {
   vi.useRealTimers()
   cleanup()
-  if (isDemoActive()) leaveDemo('test')
   resetAccountStoreForTest()
-  resetAccountStateForTest()
 })
 
 // ---------------------------------------------------------------- the engine
@@ -451,8 +447,8 @@ describe('D1 profile dropdown', () => {
 
 // ---------------------------------------------------------------- in the app
 
-describe('D1 profile dropdown in the app (demo)', () => {
-  it('the demo shows "Demo Account" and "Leave the Demo", which leaves through the existing path; Settings reach both Semas', async () => {
+describe('D1 profile dropdown in the app', () => {
+  it('signed in: the name, the counts and Sign Out; Settings reach both Semas', async () => {
     localStorage.setItem(
       'syntax.site.prefs.v1',
       JSON.stringify({
@@ -462,12 +458,12 @@ describe('D1 profile dropdown in the app (demo)', () => {
         onboarding: { status: 'skipped', step: 1, subject: null, goal: null },
       }),
     )
-    startDemo('test')
+    signInTestPerson()
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     const bar = screen.getByTestId('desktop-bar')
     const btn = within(bar).getByTestId('profile-button')
-    expect(btn.getAttribute('aria-label')).toBe('Profile, demo account')
+    expect(btn.getAttribute('aria-label')).toBe('Profile')
     const buttonStage = within(btn).getByTestId('profile-button-sema').querySelector('[data-sema-renderer]')!
     expect(buttonStage.getAttribute('data-sema-shape')).toBe('squircle')
     expect(buttonStage.getAttribute('data-sema-expression')).toBe('curious')
@@ -476,7 +472,7 @@ describe('D1 profile dropdown in the app (demo)', () => {
       fireEvent.click(btn)
     })
     const p = within(bar).getByTestId('profile-panel')
-    expect(within(p).getByTestId('profile-panel-sub').textContent).toBe('Demo Account')
+    expect(within(p).getByTestId('profile-panel-name').textContent).toBe('Ada')
     const stats = Array.from(within(p).getByTestId('profile-panel-stats').children).map(s => s.textContent)
     expect(stats[0]).toMatch(/^\d+ Lessons?$/)
     expect(stats[1]).toMatch(/^\d+ Courses?$/)
@@ -484,11 +480,6 @@ describe('D1 profile dropdown in the app (demo)', () => {
     expect(header.getAttribute('data-sema-shape')).toBe('squircle')
     expect(header.getAttribute('data-sema-tail')).toBe('bembo')
 
-    const leave = within(p).getByTestId('profile-menu-sign-out')
-    expect(leave.textContent).toBe('Leave the Demo')
-    act(() => {
-      fireEvent.click(leave)
-    })
-    expect(isDemoActive()).toBe(false)
+    expect(within(p).getByTestId('profile-menu-sign-out').textContent).toBe('Sign Out')
   })
 })

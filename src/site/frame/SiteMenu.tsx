@@ -32,8 +32,8 @@ export interface SiteMenuModel {
   showLogs?: boolean
   /** Dev and local: a "States" row opens the States panel. */
   showStates?: boolean
-  /** Sign Out, or Leave the Demo: the last row on a phone, where this menu is also the profile menu. */
-  leave?: { demo: boolean; onSelect: () => void } | null
+  /** Sign Out: the last row on a phone, where this menu is also the profile menu. */
+  onSignOut?: () => void
 }
 
 export interface SiteMenuProps extends SiteMenuModel {
@@ -139,7 +139,7 @@ export function SiteMenu({
   person,
   showLogs = false,
   showStates = false,
-  leave = null,
+  onSignOut,
   onNavigate,
   path,
   channelLabel,
@@ -409,18 +409,18 @@ export function SiteMenu({
           <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
         </div>
 
-        {placement === 'phone' && leave && (
+        {placement === 'phone' && onSignOut && (
           <div className="sx-site-menu-leave">
             <MenuSeparator />
             <MenuItem
-              icon={leave.demo ? <DoorOpen {...ICON} /> : <LogOut {...ICON} />}
+              icon={<LogOut {...ICON} />}
               testId="site-menu-leave"
               onSelect={() => {
                 close(false)
-                leave.onSelect()
+                onSignOut()
               }}
             >
-              {leave.demo ? 'Leave the Demo' : 'Sign Out'}
+              Sign Out
             </MenuItem>
           </div>
         )}

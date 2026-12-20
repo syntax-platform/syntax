@@ -28,15 +28,15 @@ Read on public pages only: Primer's ActionMenu and ActionList guidelines, the WA
 ## 3. The menu now
 
 - **The shared menu.** The panel, edge, shadow, corner, rows, hover, keyboard and motion are `MenuPanel` and `MenuItem` from `ui/menu`, the same as the Menu button beside it. The profile menu adds only its width (300 px) and its header.
-- **The Sema card (B, the default).** A framed card, 1 px border and the small corner, no fill: the full Sema at 72 px with its tail, your name, the account line (your email, or Demo Account), and your two numbers set large over their words, 13 over Lessons and 7 over Courses. The numbers are the finished lessons and the courses that are on, counted as Profile counts them.
+- **The Sema card (B, the default).** A framed card, 1 px border and the small corner, no fill: the full Sema at 72 px with its tail, your name, the account line (your email), and your two numbers set large over their words, 13 over Lessons and 7 over Courses. The numbers are the finished lessons and the courses that are on, counted as Profile counts them.
 - **The compact form (A).** No frame: the full Sema at 56 px, your name, the account line, and one line, "13 lessons finished in 7 courses", then a line before the rows.
 - **The header** in either form cannot be chosen and never lights up.
-- **Rows.** Your Profile and Settings, then a line, then Sign Out or Leave the Demo. Each has a 16 px icon in the muted ink. No chevrons. Nothing was removed or merged. Light, dark and sounds stay in the Menu button's menu, as before.
+- **Rows.** Your Profile and Settings, then a line, then Sign Out. Each has a 16 px icon in the muted ink. No chevrons. Nothing was removed or merged. Light, dark and sounds stay in the Menu button's menu, as before.
 - **Hover.** The row turns a soft grey (`--sx-tint-1`) at once: no fade, no movement, no colour. A press darkens it one step.
 - **Keyboard.** A row reached by keyboard is the same grey with the site's focus ring drawn inside it, so touching rows never overlap. A pointer opening focuses the menu itself, so no row lights until the pointer or a key chooses one. A letter moves to the next row that starts with it (S, then S again, goes from Settings to Sign Out); this now works in every shared menu.
 - **Sema.** It greets you once when the menu opens (a blink and a happy look, then your chosen expression) and does not react to the rows. The button's Sema looks toward the open menu, as before.
 - **Motion.** Opening is the shared 160 ms fade with a 4 px drop; closing is 120 ms. Only `opacity` and `transform`. With reduced motion it simply appears and goes.
-- **Leaving.** Sign Out and Leave the Demo still draw the accent circle around the button (DesktopBar), skipped with reduced motion.
+- **Leaving.** Sign Out still draws the accent circle around the button (DesktopBar), skipped with reduced motion.
 - **Zoom.** At 200 percent the rows keep their words on one line, and the shared menu caps its height to the window and scrolls.
 
 ## 4. Decided

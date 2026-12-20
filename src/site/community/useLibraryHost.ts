@@ -8,12 +8,11 @@ import { useCommunityLessons, type CommunityHost } from './communityHost'
 import { SETTINGS_COMMUNITY } from './communityPath'
 
 /** Community inside Syntax, where the Library is: it says what is added, and adds and opens lessons by itself. */
-export function useLibraryHost({ onNavigate, onNotice, samples }: {
+export function useLibraryHost({ onNavigate, onNotice }: {
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
-  samples?: boolean
 }): CommunityHost {
-  const { courses } = useSiteCourses({ samples })
+  const { courses } = useSiteCourses()
   const mine = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
   const inLibrary = useMemo(() => new Set(mine.keys()), [mine])
   const notice = (message: string) => onNotice?.(message)

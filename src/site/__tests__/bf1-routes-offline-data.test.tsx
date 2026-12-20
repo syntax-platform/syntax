@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import {
   installSiteExtension,
   setSiteExtensionEnabled,
@@ -69,7 +69,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
   it('B4: Back to Library from a course does not reopen the lesson just left', async () => {
     window.location.hash = '#/library?show=not-started'
-    render(<SiteApp channelOverride="dev" samplesOverride={true} preloadLibraryOnIdle={false} />)
+    render(<SiteWithCourses channelOverride="dev" preloadLibraryOnIdle={false} />)
 
     // Open a Not started course (Orbits and Gravity)
     const courseCard = await screen.findByText('Orbits and Gravity')
@@ -157,10 +157,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const loc = memoryLocation({ path: '/course/ext-small-machines' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -185,10 +184,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const locCourse = memoryLocation({ path: '/course/missing-bh1' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={locCourse.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -203,10 +201,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const locLesson = memoryLocation({ path: '/course/sample-boolean-circuits/lesson/missing-bh1' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={locLesson.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -230,7 +227,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
         isOffline={false}
         onRetryCatalog={() => {}}
         onNavigate={onNavigate}
-        samplesOverride={true}
       />,
     )
 
@@ -263,10 +259,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   it('B19: Library search is preserved across course and lesson navigation back to Library', async () => {
     const loc = memoryLocation({ path: '/library' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -312,10 +307,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   it('B26: fullscreen lesson view exposes a main landmark', async () => {
     const loc = memoryLocation({ path: '/course/sample-boolean-circuits/lesson/when-is-a-wire-on' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -330,7 +324,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     window.location.hash = '#/welcome?from=settings'
 
-    render(<SiteApp channelOverride="dev" samplesOverride={true} preloadLibraryOnIdle={false} />)
+    render(<SiteWithCourses channelOverride="dev" preloadLibraryOnIdle={false} />)
 
     await waitFor(() => {
       // v3: #/welcome is the full-screen onboarding (EXPERIENCE.md section 4).
@@ -345,10 +339,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const loc = memoryLocation({ path: '/course/missing-bh1' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -363,7 +356,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   it('B31: a subject chosen on the Library is kept for the visit, across other pages and a reload', () => {
     const loc = memoryLocation({ path: '/library', searchPath: 'subject=Science', record: true })
     const app = () => (
-      <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />
+      <SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />
     )
     const first = render(app())
     const filterOn = () => screen.getByTestId('library-filter').getAttribute('aria-label')
@@ -390,10 +383,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const loc = memoryLocation({ path: '/add' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -421,10 +413,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const loc = memoryLocation({ path: '/' })
 
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )

@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { HomePage } from '../home/HomePage'
-import type { HomeCourseItem } from '../home/homeData'
 import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
+import { saveOwnCourse } from './testCourses'
 import { resetStudentStoreForTest } from '../student/studentStore'
 
 /*
@@ -12,25 +12,6 @@ import { resetStudentStoreForTest } from '../student/studentStore'
  * one screen that never scrolls (DECISIONS N87). A new account sees the same Board, empty, and it fills in.
  * Edit Home moves the cards and puts some away, kept on this device.
  */
-
-function course(id: string, name: string, done = 1): HomeCourseItem {
-  return {
-    id,
-    name,
-    hue: 'blue',
-    art: 'slope',
-    completedLessons: done,
-    totalLessons: 4,
-    hasOpenedLesson: done > 0,
-    nextLessonId: 'lesson-2',
-    nextLessonTitle: 'Next Lesson',
-    nextLessonNumber: done + 1,
-    lastOpenedAt: 1000 - done,
-    installedAt: 500,
-    inLibrary: true,
-    needsConnection: false,
-  }
-}
 
 describe('Home, the core app (School put away)', () => {
   beforeEach(() => {
@@ -45,8 +26,8 @@ describe('Home, the core app (School put away)', () => {
 
   it('is the Board: Welcome, Your Progress, the lead, and up to five of your other lessons with See All', () => {
     const onNavigate = vi.fn()
-    const courses = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf'].map((name, i) => course(name.toLowerCase(), name, i === 0 ? 2 : 1))
-    render(<HomePage firstName="Ada" signedIn={true} onNavigate={onNavigate} showSema={false} fixture={{ firstName: 'Ada', signedIn: true, courses }} />)
+    for (const name of ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf']) saveOwnCourse(name.toLowerCase(), name, { finished: 1, openedAt: 1000 })
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={onNavigate} showSema={false} />)
     const board = document.querySelector('.sx-home-board')!
     expect([...board.querySelectorAll('.sx-home-place')].map(place => place.getAttribute('data-card'))).toEqual(['welcome', 'progress', 'lead', 'lessons'])
     const more = screen.getByTestId('home-more')
@@ -63,7 +44,7 @@ describe('Home, the core app (School put away)', () => {
 
   it('a new account sees the same Board, empty: Start Here, Your Progress waiting, and Add a Lesson', () => {
     const onNavigate = vi.fn()
-    render(<HomePage firstName="Ada" signedIn={true} onNavigate={onNavigate} showSema={false} fixture={{ firstName: 'Ada', signedIn: true, courses: [] }} />)
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={onNavigate} showSema={false} />)
     expect(screen.queryByTestId('home-first-step-join')).toBeNull()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start Here')
     expect(screen.getByTestId('home-progress').textContent).toContain('Finish a lesson to see your progress here')
@@ -77,7 +58,8 @@ describe('Home, the core app (School put away)', () => {
   })
 
   it('Edit Home puts a card away and back, Reset restores the Board, and the layout is kept on the device', () => {
-    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} fixture={{ firstName: 'Ada', signedIn: true, courses: [course('a', 'Alpha', 2)] }} />)
+    saveOwnCourse('a', 'Alpha', { finished: 2, openedAt: 1000 })
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} />)
     fireEvent.click(screen.getByTestId('home-edit'))
     expect(screen.getByTestId('home-edit-bar')).toBeTruthy()
     // The insides of a card rest while editing, so a press moves the card and never opens a lesson.

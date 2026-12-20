@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, type LessonFinishRecord } from './activityStore'
+import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT } from './activityStore'
 import {
   SITE_COURSES_EVENT,
   readAllCourseProgress,
@@ -7,16 +7,7 @@ import {
   readInstalledOrder,
   readLeftLibrary,
 } from './deviceStore'
-import {
-  FIXED_PREVIEW_TODAY,
-  buildSampleActivityRecords,
-  getSampleAvailableCourses,
-  getSampleCourses,
-  getSampleLibraryCourses,
-} from './samples'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
-import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
-import { isDevEmptyCoursesActive } from '../core/dev/devStateFlags'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
 import { realCourses, syntaxCourse } from './realCourses'
 
@@ -26,36 +17,6 @@ export * from './deviceStore'
 export * from './stats'
 export * from './finishedLessons'
 export { coverOfDoc, docFromLegacy, lessonsOfDoc, siteCourseFromDoc } from './fromDoc'
-export {
-  FIXED_PREVIEW_TODAY,
-  buildSampleActivityRecords,
-  buildSampleSiteCourses,
-  getSampleAvailableCourses,
-  getSampleCourses,
-  getSampleLibraryCourses,
-} from './samples'
-
-let samplesFlagOverrideForTest: boolean | null = null
-
-export function setSamplesEnabledForTest(value: boolean | null): void {
-  samplesFlagOverrideForTest = value
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SITE_COURSES_EVENT))
-  }
-}
-
-/**
- * Sample courses appear only in the demo account (account/accountState.ts),
- * which only the Dev site offers. Signed out and signed in, every page shows
- * this device's own saved courses and progress. A unit test may override.
- */
-export function areSamplesEnabled(override?: boolean): boolean {
-  if (override !== undefined) return override
-  if (samplesFlagOverrideForTest !== null) return samplesFlagOverrideForTest
-  if (isDevEmptyCoursesActive()) return false
-  return isDemoActive()
-}
-
 function currentProgress(
   lessons: readonly { id: string }[],
   ids: readonly string[],
@@ -89,7 +50,7 @@ function extensionToSiteCourse(record: SiteExtensionRecord, progressMap: ReturnT
   })
 }
 
-function mergeSampleCourseWithDeviceState(sample: SiteCourse, progressMap: ReturnType<typeof readAllCourseProgress>): SiteCourse {
+function withSavedProgress(sample: SiteCourse, progressMap: ReturnType<typeof readAllCourseProgress>): SiteCourse {
   const saved = progressMap[sample.id]
   if (!saved) return sample
 
@@ -115,11 +76,9 @@ export function officialCourses(): SiteCourse[] {
 
 /**
  * Single course source function called by every screen in the new site.
- * Outside the demo it returns only courses and extensions saved on this
- * device, with Syntax's own courses waiting in `available` to be added.
+ * It returns only courses and extensions saved on this device, with Syntax's own courses waiting in `available` to be added.
  */
-export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourceSnapshot {
-  const samplesEnabled = areSamplesEnabled(options?.samples)
+export function getSiteCourses(): SiteCourseSourceSnapshot {
   const extensions = readInstalledExtensions()
   const progressMap = readAllCourseProgress()
 
@@ -128,32 +87,9 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
     .filter(record => record.kind === 'course')
     .map(record => extensionToSiteCourse(record, progressMap))
 
-  // A sample added again is stored on the device, which would hide the sample's
-  // own progress. Keep that progress and any newer progress on top of it.
-  const sampleById = samplesEnabled
-    ? new Map(getSampleCourses().map(sample => [sample.id, sample]))
-    : null
-
   const coursesById = new Map<string, SiteCourse>()
   for (const course of installedCourses) {
-    if (leftLibrary.has(course.id)) continue
-    const sample = course.isSample ? sampleById?.get(course.id) : undefined
-    coursesById.set(
-      course.id,
-      sample
-        ? mergeSampleCourseWithDeviceState(sample, progressMap)
-        : course,
-    )
-  }
-
-  if (samplesEnabled) {
-    for (const sample of getSampleLibraryCourses()) {
-      if (leftLibrary.has(sample.id) || coursesById.has(sample.id)) continue
-      coursesById.set(
-        sample.id,
-        mergeSampleCourseWithDeviceState(sample, progressMap),
-      )
-    }
+    if (!leftLibrary.has(course.id)) coursesById.set(course.id, course)
   }
 
   const rawCourses = Array.from(coursesById.values())
@@ -171,43 +107,21 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
           return 0
         })
 
-  const available: SiteCourse[] = []
-  if (samplesEnabled) {
-    const pushAvailable = (sample: SiteCourse) => {
-      if (coursesById.has(sample.id)) return
-      available.push(mergeSampleCourseWithDeviceState(sample, progressMap))
-    }
-    for (const sample of getSampleAvailableCourses()) pushAvailable(sample)
-    for (const sample of getSampleLibraryCourses()) {
-      if (leftLibrary.has(sample.id)) pushAvailable(sample)
-    }
-  }
-
-  // Outside the demo, Syntax's own courses are there for everyone to find and add.
-  if (!samplesEnabled) {
-    for (const official of officialCourses()) {
-      if (coursesById.has(official.id)) continue
-      available.push(mergeSampleCourseWithDeviceState(official, progressMap))
-    }
-  }
+  // Syntax's own courses are there for everyone to find and add.
+  const available = officialCourses()
+    .filter(official => !coursesById.has(official.id))
+    .map(official => withSavedProgress(official, progressMap))
 
   const allKnownMap = new Map<string, SiteCourse>()
   for (const c of courses) allKnownMap.set(c.id, c)
   for (const c of available) {
     if (!allKnownMap.has(c.id)) allKnownMap.set(c.id, c)
   }
-  if (samplesEnabled) {
-    for (const s of getSampleCourses()) {
-      if (!allKnownMap.has(s.id)) allKnownMap.set(s.id, s)
-    }
-  }
-
   return {
     courses,
     available,
     allKnown: Array.from(allKnownMap.values()),
     extensions,
-    samplesEnabled,
   }
 }
 
@@ -235,16 +149,7 @@ export function getNextLessonForCourse(course: SiteCourse): {
   }
 }
 
-export function getDefaultSampleActivityRecords(
-  options?: { samples?: boolean; todayKey?: string },
-): LessonFinishRecord[] {
-  if (!areSamplesEnabled(options?.samples)) return []
-  return buildSampleActivityRecords(options?.todayKey ?? FIXED_PREVIEW_TODAY)
-}
-
-export function useSiteCourses(options?: {
-  samples?: boolean
-}): SiteCourseSourceSnapshot & { refresh: () => void } {
+export function useSiteCourses(): SiteCourseSourceSnapshot & { refresh: () => void } {
   const [revision, setRevision] = useState(0)
 
   const refresh = useCallback(() => {
@@ -252,7 +157,7 @@ export function useSiteCourses(options?: {
   }, [])
 
   useEffect(() => {
-    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, DEMO_CHANGED_EVENT, 'storage']
+    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, 'storage']
     for (const evt of events) {
       window.addEventListener(evt, refresh)
     }
@@ -265,8 +170,8 @@ export function useSiteCourses(options?: {
 
   const snapshot = useMemo(() => {
     void revision
-    return getSiteCourses({ samples: options?.samples })
-  }, [options?.samples, revision])
+    return getSiteCourses()
+  }, [revision])
 
   return { ...snapshot, refresh }
 }

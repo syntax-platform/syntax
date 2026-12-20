@@ -4,8 +4,8 @@ The owner asked for a site that loads and moves far more smoothly, above all on 
 
 ## How it is measured
 
-- A production build with the six sample courses (`VITE_SYNTAX_SAMPLES=1`), served gzipped by a plain static server, as a real host would. Vite's own preview server does not compress, so it overstates every download.
-- Chrome through Playwright at 390x844 (device scale 3, touch), CPU slowed 4x, and a slow mobile network (150 ms round trip, 1.6 Mbit/s down). The address carries `?homePreview=forty-samples`, so the pages are full.
+- A production build with the six sample courses (`VITE_SYNTAX_SAMPLES=1`, removed since, DECISIONS N1xx), served gzipped by a plain static server, as a real host would. Vite's own preview server does not compress, so it overstates every download.
+- Chrome through Playwright at 390x844 (device scale 3, touch), CPU slowed 4x, and a slow mobile network (150 ms round trip, 1.6 Mbit/s down). The address carried `?homePreview=forty-samples` (removed since; a check now saves real courses first, `scripts/fill.mjs`), so the pages were full.
 - The Dev feedback tool of the time (Agentation, since removed, DECISIONS N120) was blocked in every run: it was never on the public site. It was blocked through the browser's own request blocking, because Playwright's request routing turns the browser cache off and makes every second visit look cold.
 - Per page: first paint, the moment the real page replaces the start-up screen, a second visit with the cache warm, bytes downloaded before the page shows and in the first 15 seconds, long tasks, the time from a tap to the next frame, canvas draws per second while the page sits still, a scroll trace, and screenshots at 1440x900 and 390x844 in light and dark with reduced motion on, compared pixel by pixel.
 - The scripts live in the planning folder (`perf-2026-12-19/`), not in the repository.

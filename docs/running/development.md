@@ -15,7 +15,7 @@ npm ci
 
 | Command | What opens |
 |---|---|
-| `npm run dev` | The app, on port 5189. Add `VITE_SYNTAX_SAMPLES=1` in front to see the sample courses. |
+| `npm run dev` | The app, on port 5189. States, in the menu, opens the sign-in and welcome screens again and empties the account. |
 | `npm run dev:website` | This website and its pages, on port 5194. |
 | `npm run dev:docs` | These docs, on port 5196. |
 

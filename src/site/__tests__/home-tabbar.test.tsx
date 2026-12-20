@@ -3,11 +3,11 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { resetAccountStateForTest } from '../account/accountState'
 import { readInstalledExtensions } from '../courses'
 import { DUE_ROWS, planHome } from '../home/homePlan'
 import { resetStudentStoreForTest } from '../student/studentStore'
 import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { daysLeftWords, daysUntilDue, dueSoonList, pickNextUp, type HomeAssignment } from '../home/homeSchool'
 import type { HomeCourseItem } from '../home/homeData'
 import { DEMO_CLASSES } from '../student/demoData'
@@ -148,7 +148,6 @@ describe('Home and the tab bar in the app', () => {
     localStorage.clear()
     sessionStorage.clear()
     resetAccountStoreForTest()
-    resetAccountStateForTest()
     syncClerkUser({ uid: 'u-home', displayName: 'Sam', firstName: 'Sam', provider: 'clerk' })
   })
 
@@ -169,7 +168,7 @@ describe('Home and the tab bar in the app', () => {
       joinedClassIds: ['ea-math-10', 'ea-science-10'],
     })
     const loc = memoryLocation({ path: '/', record: true })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} preloadLibraryOnIdle={false} />))
+    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
 
     const home = screen.getByTestId('page-home')
     expect(within(home).getByTestId('home-greeting').textContent).toBe('Welcome, Sam')
@@ -194,7 +193,7 @@ describe('Home and the tab bar in the app', () => {
     turnSchoolOn()
     resetStudentStoreForTest({ onboardingDone: true, mode: 'solo' })
     const loc = memoryLocation({ path: '/' })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} preloadLibraryOnIdle={false} />))
+    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
 
     expect(screen.getByTestId('home-first-step')).toBeTruthy()
     expect(screen.queryByTestId('home-lead')).toBeNull()
@@ -222,7 +221,7 @@ describe('Home and the tab bar in the app', () => {
       joinedClassIds: ['ea-math-10'],
     })
     const loc = memoryLocation({ path: '/school/study-academy', record: true })
-    const first = render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />))
+    const first = render(wrap(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
     const nav = () => within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
     const phone = () => within(screen.getByTestId('phone-bottom-bar')).getByRole('navigation', { name: 'Main' })
     const lessonTab = () => nav().querySelector('[data-nav-tab="course"]')
@@ -233,7 +232,7 @@ describe('Home and the tab bar in the app', () => {
 
     // A fresh load on the course has it too.
     first.unmount()
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />))
+    render(wrap(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
     expect(lessonTab()).toBeTruthy()
 
     act(() => loc.navigate('/'))
@@ -252,7 +251,7 @@ describe('Home and the tab bar in the app', () => {
       joinedClassIds: ['ea-math-10'],
     })
     const loc = memoryLocation({ path: '/' })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} preloadLibraryOnIdle={false} />))
+    render(wrap(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
     const dock = screen.getByTestId('phone-bottom-bar')
     const nav = within(dock).getByRole('navigation', { name: 'Main' })
     expect(within(nav).getAllByRole('link')).toHaveLength(3)

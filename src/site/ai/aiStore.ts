@@ -1,11 +1,9 @@
-// The one place the AI screens read from. It picks the feed (the server, or the demo in a dev build),
-// starts it when the first screen needs it, and starts afresh when a different person signs in.
+// The one place the AI screens read from. It starts the feed
+// when the first screen needs it, and starts afresh when a different person signs in.
 import { useSyncExternalStore } from 'react'
 import { getSessionStatus, getSiteAccount, subscribeAccount } from '../account'
-import { getAccountMode } from '../account/accountState'
 import { logWarn } from '../core/log'
 import { serverUrl } from '../core/server'
-import { readDemoChoice, subscribeDemoChoice } from './demo/demoChoice'
 import { createServerSource } from './serverSource'
 import type { Activity, AiConnection, AiJob, AiSource, ProblemKind, Result, UndoOutcome } from './types'
 
@@ -35,12 +33,10 @@ function set(next: Partial<AiState>) {
 
 const problem = (why: ProblemKind, say: string): Connections => ({ status: 'problem', why, say })
 
-/** Whose AIs to show, as one key: a change of person, or of demo, starts the feed again. */
+/** Whose AIs to show, as one key: a change of person starts the feed again. */
 function wanted(): string {
-  const demo = readDemoChoice()
-  if (demo) return `demo:${demo}`
   if (!serverUrl()) return 'not-set-up'
-  if (getAccountMode() !== 'signed-in') return 'signed-out'
+  if (!getSiteAccount()) return 'signed-out'
   // While sign-in is still answering there is no token to ask with.
   return getSessionStatus() === 'ready' ? `person:${getSiteAccount()?.uid ?? ''}` : 'waiting'
 }
@@ -54,9 +50,7 @@ async function restart() {
   if (key === 'signed-out') return set({ ...LOADING, connections: problem('signed-out', 'Sign in to connect an AI.') })
   set(LOADING)
   if (key === 'waiting') return
-  // The demo's made-up work is its own file, loaded only when a developer asks for it.
-  const next = key.startsWith('demo:') ? (await import('./demo/demoSource')).createDemoSource(readDemoChoice()!) : createServerSource()
-  if (startedFor !== key) return
+  const next = createServerSource()
   source = next
   stopWatching = next.watch(activity => set({ activity }))
   await refreshConnections()
@@ -103,7 +97,7 @@ let unwire: (() => void)[] = []
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) {
-    unwire = [subscribeAccount(restartNow), subscribeDemoChoice(restartNow)]
+    unwire = [subscribeAccount(restartNow)]
     const onFocus = () => document.visibilityState === 'visible' && void refreshConnections()
     document.addEventListener('visibilitychange', onFocus)
     window.addEventListener('online', onFocus)

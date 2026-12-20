@@ -24,7 +24,7 @@ import { NEW_ARRIVALS } from '../community/communityShelves'
 afterEach(cleanup)
 
 /** Community as it stands inside Syntax, in Settings, at one of its addresses. */
-const community = (onNavigate = vi.fn(), path = '/settings/community') => render(<CommunitySection {...({} as SettingsPageProps)} path={path} onNavigate={onNavigate} samples={false} />)
+const community = (onNavigate = vi.fn(), path = '/settings/community') => render(<CommunitySection {...({} as SettingsPageProps)} path={path} onNavigate={onNavigate} />)
 
 describe('Community states', () => {
   it('says when it cannot be read, and Try Again reads it again', () => {

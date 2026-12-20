@@ -26,8 +26,6 @@ export interface SettingsPageProps {
   addSheet: ReactNode
   addOpen: boolean
   onAddOpen: (open: boolean) => void
-  /** Show the demo's sample lessons, as the Library does. */
-  samples?: boolean
   /** The address shown, for Community's own pages inside Settings. */
   path?: string
 }

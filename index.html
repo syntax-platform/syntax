@@ -674,7 +674,7 @@
           // no course ever on this device and onboarding not finished.
           if (path.indexOf('/welcome') === 0) {
             bootRoute = 'welcome'
-          } else if ((path === '' || path === '/') && window.location.search.indexOf('homePreview') < 0) {
+          } else if ((path === '' || path === '/')) {
             var hadCourse = localStorage.getItem('syntax.site.had-course.v1') === '1'
             var onb = ''
             try {

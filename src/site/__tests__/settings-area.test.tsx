@@ -8,6 +8,7 @@ import {
 } from '../courses'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
@@ -255,7 +256,7 @@ describe('Settings, Courses (/settings/courses)', () => {
   it('lists the demo Library courses too, and removing one takes it out of the Library', () => {
     cleanup()
     const loc = memoryLocation({ path: '/settings/courses' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
     const row = screen.getByTestId('extension-row-sample-boolean-circuits')
     expect(row).toBeTruthy()
     fireEvent.click(screen.getByTestId('extension-open-sample-boolean-circuits'))
@@ -357,43 +358,16 @@ describe('Settings, Courses (/settings/courses)', () => {
 })
 
 describe('Add screen (/add)', () => {
-  it('lists tools only, points to Community for lessons, and narrows in place from the top search field', () => {
+  it('lists no lessons, offers a file or a link, and points to Community for lessons', () => {
     const loc = memoryLocation({ path: '/add', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    const rows = () => within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
-    expect(rows()).toHaveLength(2)
+    expect(screen.getByTestId('add-state-empty')).toBeTruthy()
     expect(screen.queryByTestId('add-kind-filter')).toBeNull()
     expect(screen.queryByTestId('add-card-sample-charts-that-tell-truth')).toBeNull()
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'pen' } })
-    expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
-    expect(rows()).toHaveLength(1)
-
     fireEvent.click(screen.getByTestId('add-browse-community'))
     expect(screen.getByTestId('settings-community')).toBeTruthy()
-  })
-
-  it('opens a tool in a look-before-adding sheet with a real cover, and adds it with a notice', async () => {
-    const loc = memoryLocation({ path: '/add', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
-
-    const toolCard = screen.getByTestId('add-card-sample-pen-studio')
-    expect(toolCard.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(toolCard.querySelector('[data-testid="plain-letter-cover"]')).toBeNull()
-    fireEvent.click(toolCard)
-    expect(screen.getByTestId('add-tool-sheet')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('add-tool-add'))
-    expect(readInstalledExtensions().some(r => r.id === 'sample-pen-studio')).toBe(true)
-    expect((await screen.findByTestId('site-notice')).textContent).toContain('See it')
-    // It keeps its place on Add, marked Added (map section 3)
-    expect(screen.getByTestId('add-row-sample-pen-studio').getAttribute('data-added')).toBe('true')
-    expect(screen.getByTestId('add-card-sample-pen-studio').textContent).toContain('Added')
-
   })
 
   it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {

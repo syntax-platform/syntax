@@ -37,10 +37,9 @@ import {
   readAllCourseProgress,
   readLocalLessonActivityRecords,
 } from '../../courses'
-import { isDemoActive, leaveDemo } from '../../account/accountState'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
-import { WELCOME_TAB_EVENT } from '../dev/devStateFlags'
+import { WELCOME_TAB_EVENT } from '../../welcome/welcomeTab'
 import { logInfo, logWarn } from '../log'
 import { readFormAddress } from '../../welcome/returnPath'
 import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer } from '../../welcome/ageAnswer'
@@ -299,10 +298,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
 
     if (user) {
       explicitSignOutRef.current = false
-      // A real account never sees the demo's samples, and they never reach
-      // the account: leave the demo (restoring this device) before anything
-      // is merged or pushed.
-      if (isDemoActive()) leaveDemo('clerk-user')
       const email = user.primaryEmailAddress?.emailAddress
       const rawHandle =
         user.username || (email ? email.split('@')[0] : '') || user.firstName || 'learner'
@@ -357,10 +352,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   const runCloudPush = useCallback(
     async (force = false) => {
       if (!user) return
-      if (isDemoActive()) {
-        logWarn('sync', 'sync.failed', 'Skipped cloud sync during the demo.', { reason: 'demo' })
-        return
-      }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         logWarn('sync', 'sync.failed', 'Skipped cloud sync while offline.', {
           reason: 'offline',

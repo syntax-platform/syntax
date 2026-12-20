@@ -23,7 +23,6 @@ import { isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOr
 import { useTabIntent } from './tabIntent'
 import { useLessonTab } from './lessonTab'
 import { useStillPage } from './useStillPage'
-import { useAccountMode } from '../account/accountState'
 import './frame.css'
 
 interface SitePageErrorBoundaryProps {
@@ -184,7 +183,6 @@ export function SiteFrame({
 
   const hideFrame = route.area === 'lesson' || isFullscreenLesson
   const lesson = useLessonTab(route, courseOrigin)
-  const isDemo = useAccountMode() === 'demo'
 
   // Online / offline status strip with structured logging
   useEffect(() => {
@@ -380,7 +378,6 @@ export function SiteFrame({
         searchContext={searchContext}
         menu={menu}
         account={account}
-        isDemo={isDemo}
       />
 
       {isOffline && (

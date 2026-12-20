@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { LazyMotion, MotionConfig, MotionGlobalConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { resetAccountStateForTest } from '../account/accountState'
 import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
 import { getStudentState, resetStudentStoreForTest } from '../student/studentStore'
 import { OnboardingFlow } from '../onboarding/OnboardingFlow'
@@ -27,7 +26,6 @@ function resetAll() {
   resetStudentStoreForTest()
   resetSiteExtensionsForTest()
   resetAccountStoreForTest()
-  resetAccountStateForTest()
 }
 
 describe('Onboarding while School is put away (DECISIONS N87)', () => {
@@ -89,7 +87,6 @@ describe('Onboarding with School on (AGREED.md section 1, R1, R3, R4, R5, R13, R
     resetStudentStoreForTest()
     resetSiteExtensionsForTest()
     resetAccountStoreForTest()
-    resetAccountStateForTest()
   })
 
   afterEach(async () => {

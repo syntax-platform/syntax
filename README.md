@@ -46,7 +46,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5189/. Add `?homePreview=forty-samples` to the address to see Home and Profile full of sample progress.
+Open http://localhost:5189/.
 
 | Command | What it does |
 | :--- | :--- |

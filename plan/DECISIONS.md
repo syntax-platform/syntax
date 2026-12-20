@@ -58,7 +58,7 @@ The full text of every decision up to N115, with the owner's words, the reasons 
 
 ## The website's screens
 
-- **N46, N47, N48. Signing in.** Sign In lives on Profile, prominent, and in the Sign In window (Sign In and Sign Up tabs with Clerk's form inside, and Demo on the Dev site). Signed out, the profile button is a grey outline with an accent dot.
+- **N46, N47, N48. Signing in.** Sign In lives on Profile, prominent, and in the Sign In window (Sign In and Sign Up tabs with Clerk's form inside; the Demo is gone, N1xxA). Signed out, the profile button is a grey outline with an accent dot.
 - **N68. A tab is where you are.** The address alone decides which tab is lit.
 - **N75. Nothing in the top bar jumps.** The Create button never changes size; search rests as a round button.
 - **N77 item 2. Words on colour read easily**: small text at least 4.5 to 1.
@@ -89,6 +89,7 @@ The full text of every decision up to N115, with the owner's words, the reasons 
 - **N28, N36 item 9, N112. Sema** is kept and polished, as true pixel art, cute and reading as a semicolon. One source for the learner's look (`semaLook.tsx`); the eyes stay a pair; lit as one solid body. Each new version is compared blind with the one it replaces. `plan/design/sema.md` has the account.
 - **N118. Sema's face is the engine's turning face.** Eyes and mouth are shapes on the head's sphere, placed by the gaze each frame, as in bloub. A stamped face was tried, judged "cursed" by the owner, and reverted. Rejected: moving a stamp with the gaze (a second face model).
 - **N119. Sema to the touch** (`plan/design/sema-touch.md`): still at rest, eyes aimed every frame, a squish on press, one delighted face while carried, and a swipe that starts on Sema scrolls the page. Rejected: angry moods while held; blocking scroll on interactive Semas.
+- **N1xxA. No made-up data and no demo** (the owner: "slop"). Gone: the forty-samples preview, `VITE_SYNTAX_SAMPLES`, every made-up person and tool, the Demo account and its sign-in tab. Syntax's own courses are always there to add. States keeps only the screens a builder cannot reach by using Syntax: Sign In, Create Account, the three welcome steps, and New Account (emptied, only with the dev account). Tests and the checks in `scripts/` save real courses at chosen places (`src/site/__tests__/savedCourses.ts`). A browser left inside the old demo gets its own work back once (`endOldDemo.ts`); the demo's keys stay named in `saved.ts`. Rejected: keeping a sample mode for builders (a second way the app runs, and the thing the owner called slop); saved custom states (a real account keeps its own state).
 
 ## Replaced or finished
 

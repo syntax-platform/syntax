@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { DoorOpen, LogOut, Settings, User } from 'lucide-react'
+import { LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { Sema } from '../sema/Sema'
 import { useSemaLook } from '../sema/semaLook'
@@ -9,7 +9,7 @@ import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { logInfo } from '../core/log'
 
 /**
- * The profile menu (plan/design/profile-menu.md). Signed in or in the demo, the round profile button opens it instead
+ * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
  * of going to Profile; a modifier-click still opens #/profile. Signed out, the button stays a plain link to Profile
  * (DesktopBar keeps that path). It is the shared menu (ui/menu) with a header that says who you are, in one of two
  * forms: the Sema card (a framed card with the large Sema and your two numbers) or the compact form (a smaller Sema
@@ -18,7 +18,6 @@ import { logInfo } from '../core/log'
 export interface ProfileMenuModel {
   /** Finished lessons and courses on, counted from the account's own data as Profile counts them. */
   stats?: { lessons: number; courses: number } | null
-  /** Sign out, or leave the demo when in the demo (the app's existing paths). */
   onSignOut?: () => void
 }
 
@@ -28,7 +27,6 @@ export type ProfileMenuForm = 'card' | 'compact'
 export interface ProfileMenuProps extends ProfileMenuModel {
   form?: ProfileMenuForm
   account: SiteAccount | null
-  isDemo: boolean
   /** The current path: a route change closes the menu. */
   path: string
   onNavigate: (path: string) => void
@@ -48,7 +46,6 @@ const ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const
 export function ProfileMenu({
   form = 'card',
   account,
-  isDemo,
   path,
   onNavigate,
   reducedMotion,
@@ -88,7 +85,7 @@ export function ProfileMenu({
     setFocusOnOpen(focus)
     setOpen(true)
     react('open')
-    logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', { focus, demo: isDemo })
+    logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', { focus })
   }
 
   // A route change, from the menu or anywhere else, closes it.
@@ -116,8 +113,8 @@ export function ProfileMenu({
     else onNavigate(to)
   }
 
-  const name = account?.displayName?.trim() || (isDemo ? 'Demo Account' : 'Your Account')
-  const subline = isDemo ? 'Demo Account' : account?.email ?? null
+  const name = account?.displayName?.trim() || 'Your Account'
+  const subline = account?.email ?? null
   const headerCue = sema.snapshot.cues.header
   const compact = form === 'compact'
 
@@ -131,7 +128,6 @@ export function ProfileMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        data-demo={isDemo || undefined}
         data-open={open || undefined}
         data-testid="profile-button"
         onClick={event => {
@@ -205,11 +201,11 @@ export function ProfileMenu({
           <>
             <MenuSeparator />
             <MenuItem
-              icon={isDemo ? <DoorOpen {...ICON} /> : <LogOut {...ICON} />}
+              icon={<LogOut {...ICON} />}
               testId="profile-menu-sign-out"
               onSelect={() => choose('leave')}
             >
-              {isDemo ? 'Leave the Demo' : 'Sign Out'}
+              Sign Out
             </MenuItem>
           </>
         )}

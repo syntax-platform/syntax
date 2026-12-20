@@ -1,5 +1,5 @@
 import { officialCourses, type SiteCourse } from '../courses'
-import { getDemoTeacher, type DemoTeacher } from '../student/demoData'
+import type { DemoTeacher } from '../student/demoData'
 import { getUnitCircleStarterCourse } from '../courses/installCourse'
 import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
 import type { ChoiceGroup } from '../library/choices'
@@ -46,7 +46,7 @@ export function readCommunityLessons(): CommunityLesson[] {
 }
 
 export function bundleMaker(bundle: Bundle): string {
-  return getDemoTeacher(bundle.makerId).name
+  return bundle.maker
 }
 
 /** The day a lesson arrived, for the ones Community calls new. */
@@ -74,7 +74,7 @@ export function readMakers(lessons: readonly CommunityLesson[]): Maker[] {
     return maker
   }
   for (const lesson of lessons) of(lesson.course.author, null).lessons.push(lesson)
-  for (const bundle of COMMUNITY_BUNDLES) of(bundleMaker(bundle), getDemoTeacher(bundle.makerId).avatar).bundles.push(bundle)
+  for (const bundle of COMMUNITY_BUNDLES) of(bundleMaker(bundle), null).bundles.push(bundle)
   const made = (maker: Maker) => maker.lessons.length + maker.bundles.length
   return [...makers.values()].sort((a, b) => made(b) - made(a) || a.name.localeCompare(b.name))
 }

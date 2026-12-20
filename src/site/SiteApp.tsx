@@ -1,23 +1,14 @@
-import { withDoc } from './courses/fromDoc'
 import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { useShownPicture } from './profile/profilePicture'
-import {
-  isDemoActive,
-  isDemoAvailable,
-  leaveDemo,
-  setAccountChannel,
-  startDemo,
-  useAccountState,
-  type AccountMode,
-} from './account/accountState'
+import { useAccountState } from './account/accountState'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
 import { DevStatePanel } from './core/dev/DevStatePanel'
-import { applyPendingDevState, closeDevAccolades, isDevStatesEnabled, useDevStateSnapshot } from './core/dev/devStateStore'
+import { isDevStatesEnabled } from './core/dev/devStates'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
 import { getDemoSchool, RENAMED_SCHOOL_IDS } from './student/demoData'
@@ -42,8 +33,7 @@ import { KeepAlivePane } from './frame/KeepAlivePane'
 import { whenCalm } from './core/whenCalm'
 import { SiteFrame } from './frame/SiteFrame'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
-import { getDevHomePreviewFixture } from './home/homeFixtures'
-import { HomePage, type HomeStateFixture } from './home/HomePage'
+import { HomePage } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { CourseLoading } from './pages/CourseLoading'
@@ -109,8 +99,7 @@ const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPa
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 const SchoolPage = lazyPage('School', () => import('./deprecated/school/SchoolPage').then(mod => mod.SchoolPage))
 const ClassPage = lazyPage('Class', () => import('./deprecated/school/ClassPage').then(mod => mod.ClassPage))
-const DevAccoladesSheet = lazyPage('Accolades', () => import('./accolades/AccoladesSheet').then(mod => mod.AccoladesSheet))
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage, DevAccoladesSheet] as const
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, SchoolPage, ClassPage] as const
 
 /**
  * The pages fetched in the first quiet moment: the ones a person opens next. Create is not one of
@@ -145,10 +134,8 @@ export interface SiteAppProps {
   channelOverride?: SyntaxChannel
   routerHook?: BaseLocationHook
   startedWithoutExtensions?: boolean
-  homeFixture?: HomeStateFixture
   catalogStatusOverride?: SearchCatalogStatus
   isOfflineOverride?: boolean
-  samplesOverride?: boolean
   preloadLibraryOnIdle?: boolean
 }
 
@@ -178,19 +165,13 @@ const useSiteHashSearch: BaseSearchHook = () => {
 function SiteAppInner({
   channelOverride,
   startedWithoutExtensions = false,
-  homeFixture,
   catalogStatusOverride,
   isOfflineOverride,
-  samplesOverride,
   preloadLibraryOnIdle = import.meta.env.MODE !== 'test',
 }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
-  const accountState = useAccountState()
-  const account = accountState.account
-  // A test's samplesOverride={true} stands in for the demo account.
-  const accountMode: AccountMode =
-    samplesOverride === true && accountState.mode === 'signed-out' ? 'demo' : accountState.mode
+  const { account } = useAccountState()
   const auth = useAuthActions()
   const { preference: colorMode, resolved: resolvedTheme, setPreference: setColorModeRaw } =
     useColorMode()
@@ -207,7 +188,7 @@ function SiteAppInner({
     available: availableSiteCourses,
     allKnown: allKnownCourses,
     refresh: refreshCourses,
-  } = useSiteCourses({ samples: samplesOverride })
+  } = useSiteCourses()
 
   const installedCourses = useMemo(
     () => siteCourses.map(siteCourseToLibraryCourse),
@@ -242,69 +223,10 @@ function SiteAppInner({
   const channel = channelOverride ?? getChannel()
   const isOffline = isOfflineOverride ?? browserOffline
 
-  const resolvedHomeFixture = useMemo(() => {
-    if (homeFixture) return homeFixture
-    if ((import.meta.env.DEV || channel === 'dev') && typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      return getDevHomePreviewFixture(params.get('homePreview'))
-    }
-    return undefined
-  }, [homeFixture, channel])
-
-  const effectiveKnownCourses = useMemo<SiteCourse[]>(() => {
-    if (!resolvedHomeFixture) return allKnownCourses
-    const byId = new Map<string, SiteCourse>()
-    for (const c of allKnownCourses) byId.set(c.id, c)
-    const fixtureItems = [
-      ...(Array.isArray(resolvedHomeFixture.courses) ? resolvedHomeFixture.courses : []),
-      ...(Array.isArray(resolvedHomeFixture.tryNext) ? resolvedHomeFixture.tryNext : []),
-    ]
-    for (const item of fixtureItems) {
-      if (byId.has(item.id)) continue
-      byId.set(item.id, withDoc({
-        id: item.id,
-        name: item.name,
-        subject: item.subject ?? null,
-        author: 'Syntax',
-        quietLine: '',
-        cover: {
-          hue: item.hue,
-          art: item.art,
-          description: item.name,
-        },
-        lessons: [
-          {
-            id: item.nextLessonId,
-            name: item.nextLessonTitle,
-          },
-        ],
-        progress: {
-          completedLessonIds: [],
-          lastOpenedLessonId: item.hasOpenedLesson ? item.nextLessonId : null,
-          lastOpenedAt: item.lastOpenedAt || null,
-          finishedAt: null,
-        },
-        addedAt: item.installedAt,
-        enabled: !item.disabled,
-        isSample: true,
-        needsConnection: Boolean(item.needsConnection),
-      }))
-    }
-    return Array.from(byId.values())
-  }, [allKnownCourses, resolvedHomeFixture])
-
   useEffect(() => {
     setLogChannel(channel)
     return () => setLogChannel(null)
   }, [channel])
-
-  const initialDemoUrlRef = useRef<{ search: string; hash: string } | null>(null)
-  if (initialDemoUrlRef.current === null && typeof window !== 'undefined') {
-    initialDemoUrlRef.current = {
-      search: window.location.search,
-      hash: window.location.hash,
-    }
-  }
 
   useEffect(() => {
     logChannelStartup()
@@ -337,23 +259,6 @@ function SiteAppInner({
       window.removeEventListener('unhandledrejection', onUnhandledRejection)
     }
   }, [])
-
-  useEffect(() => {
-    if (channel === 'stable') return
-    const url = initialDemoUrlRef.current
-    if (!url || !/[?&]mods=/.test(`${url.search}${url.hash}`)) return
-    let cancelled = false
-    let cleanup: (() => void) | undefined
-    void import('./slots/demoMods').then(mod => {
-      if (!cancelled) {
-        cleanup = mod.installDevDemoMods(channel, url)
-      }
-    })
-    return () => {
-      cancelled = true
-      cleanup?.()
-    }
-  }, [channel])
 
   useEffect(() => {
     const onOffline = () => setBrowserOffline(true)
@@ -404,10 +309,10 @@ function SiteAppInner({
 
   const resolveCourseName = useCallback(
     (courseId: string) => {
-      const matched = effectiveKnownCourses.find(item => item.id === courseId)
+      const matched = allKnownCourses.find(item => item.id === courseId)
       return matched?.name ?? defaultResolveCourseName(courseId)
     },
-    [effectiveKnownCourses],
+    [allKnownCourses],
   )
 
   const isDevBuild = Boolean(import.meta.env.DEV || channel === 'dev')
@@ -418,21 +323,15 @@ function SiteAppInner({
   )
 
   // Courses on the list that this device does not have yet: their Course page leads with
-  // "Add and start" (map journey 3). Home's "Try next" fixtures count as not yet added.
+  // "Add and start" (map journey 3).
   const availableRouteCourseIds = useMemo(() => {
-    const owned = new Set(siteCourses.map(course => course.id))
-    const ids = new Set(availableSiteCourses.map(course => course.id))
-    const tryNext = resolvedHomeFixture?.tryNext
-    if (Array.isArray(tryNext)) {
-      for (const item of tryNext) if (!owned.has(item.id)) ids.add(item.id)
-    }
-    return ids
-  }, [siteCourses, availableSiteCourses, resolvedHomeFixture])
+    return new Set(availableSiteCourses.map(course => course.id))
+  }, [availableSiteCourses])
 
   const matchedRouteCourse = useMemo(() => {
     if (!parsedRoute.courseId) return null
-    return effectiveKnownCourses.find(item => item.id === parsedRoute.courseId) ?? null
-  }, [effectiveKnownCourses, parsedRoute.courseId])
+    return allKnownCourses.find(item => item.id === parsedRoute.courseId) ?? null
+  }, [allKnownCourses, parsedRoute.courseId])
 
   const matchedRouteLesson = useMemo(() => {
     if (!matchedRouteCourse || !parsedRoute.lessonId) return null
@@ -517,7 +416,6 @@ function SiteAppInner({
     colorMode,
     resolvedTheme,
     isSignedIn: Boolean(account),
-    samplesOverride,
   })
 
   const installedCoursesRef = useRef(installedCourses)
@@ -656,18 +554,9 @@ function SiteAppInner({
     return saved
   }, [])
 
-  const handleLeaveDemo = useCallback(() => {
-    leaveDemo('menu')
-    pushNotice('Left the demo. Your own progress is back.')
-  }, [pushNotice])
-
   const handleSignOut = useCallback(() => {
-    if (accountState.mode === 'demo') {
-      handleLeaveDemo()
-      return
-    }
     void auth.signOut()
-  }, [accountState.mode, auth, handleLeaveDemo])
+  }, [auth])
 
   const handleCourseBack = useCallback(() => {
     navigate(courseOrigin.path)
@@ -787,16 +676,14 @@ function SiteAppInner({
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
       showLogs: shouldShowLogViewer(channel),
       showStates: isDevStatesEnabled(channel),
-      person: accountMode !== 'signed-out' ? {
-        name: account?.displayName?.trim() || 'Your Profile',
-        line: accountMode === 'demo'
-          ? `Demo Account · ${learned.lessons} Finished`
-          : `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
+      person: account ? {
+        name: account.displayName.trim() || 'Your Profile',
+        line: `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
         avatarUrl: photoUrl,
       } : null,
-      leave: accountMode !== 'signed-out' ? { demo: accountMode === 'demo', onSelect: handleSignOut } : null,
+      onSignOut: account ? handleSignOut : undefined,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, channel, account, accountMode, photoUrl, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, channel, account, photoUrl, learned.lessons, handleSignOut],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {
@@ -954,7 +841,6 @@ function SiteAppInner({
   // - #/join/<schoolId> -> School-wide link
   // - #/invite/<inviteId> -> Friend's link (or expired recovery)
   // - #/welcome -> Plain visit (from first sign-up or Settings -> Show the Welcome Again)
-  const devState = useDevStateSnapshot()
   const onboardingStepParam = useMemo(() => {
     const qIdx = location.indexOf('?')
     const rawSearch = searchString || (qIdx >= 0 ? location.slice(qIdx + 1) : '')
@@ -1057,10 +943,7 @@ function SiteAppInner({
           <MemoHomePage
             firstName={firstName}
             signedIn={Boolean(account)}
-            accountMode={accountMode}
             onNavigate={navigate}
-            fixture={resolvedHomeFixture}
-            samplesOverride={samplesOverride}
             showSema={prefs.showSema}
           />
         </KeepAlivePane>
@@ -1078,7 +961,6 @@ function SiteAppInner({
             onNavigate={navigate}
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
-            samplesOverride={samplesOverride}
             onNotice={pushNotice}
           />
         </KeepAlivePane>
@@ -1095,7 +977,6 @@ function SiteAppInner({
               prefs={prefs}
               onNavigate={navigate}
               onNotice={handleProfileNotice}
-              samplesOverride={samplesOverride}
             />
           </Suspense>
         </KeepAlivePane>
@@ -1150,7 +1031,6 @@ function SiteAppInner({
                   onResetAllSettings={resetAllSettings}
                   onNotice={pushNotice}
                   onNavigate={navigate}
-                  samples={samplesOverride}
                   path={route.cleanPath}
                   addOpen={route.cleanPath === '/add'}
                   onAddOpen={open => navigate(open ? '/add' : '/settings/courses')}
@@ -1163,7 +1043,6 @@ function SiteAppInner({
                       onRetryCatalog={refreshCourses}
                       onNavigate={navigate}
                       onNotice={pushActionNotice}
-                      samplesOverride={samplesOverride}
                     />
                   }
                 />
@@ -1240,7 +1119,6 @@ function SiteAppInner({
                   <GetPage
                     kind={params.kind === 'bundle' ? 'bundle' : 'lesson'}
                     id={decodeURIComponent(params.id)}
-                    samples={samplesOverride}
                     onNavigate={navigate}
                   />
                 )}
@@ -1272,11 +1150,6 @@ function SiteAppInner({
         </div>
       )}
       <CreateSheetHost />
-      {devState.accoladesOpen && (
-        <Suspense fallback={null}>
-          <DevAccoladesSheet open={true} onClose={closeDevAccolades} />
-        </Suspense>
-      )}
       <DevStatePanel channel={channel} />
       <LogViewer channel={channel} />
     </SiteFrame>
@@ -1288,56 +1161,30 @@ export function SiteApp({
   channelOverride,
   routerHook,
   startedWithoutExtensions = false,
-  homeFixture,
   catalogStatusOverride,
   isOfflineOverride,
-  samplesOverride,
   preloadLibraryOnIdle,
 }: SiteAppProps) {
   const effectiveHook = routerHook ?? useSiteHashLocation
   const effectiveSearchHook = routerHook ? undefined : useSiteHashSearch
   const channel = channelOverride ?? getChannel()
   useState(() => {
-    setAccountChannel(channel)
-    if (typeof window === 'undefined') return null
     // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
     if (!routerHook) {
-      // A state picked in the States panel (Dev only) is set up here, before anything draws.
-      applyPendingDevState(channel)
       const entered = applyEntryAfterLoad()
       if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
     }
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('homePreview') === 'forty-samples' && isDemoAvailable(channel)) {
-      if (!isDemoActive()) startDemo('link')
-      params.delete('homePreview')
-      const rest = params.toString()
-      try {
-        window.history.replaceState(
-          window.history.state,
-          '',
-          `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`,
-        )
-      } catch {
-        // Some embeds refuse history changes; the demo still runs.
-      }
-    }
     return null
   })
-  useEffect(() => {
-    setAccountChannel(channel)
-  }, [channel])
   const accountState = useAccountState()
   const auth = useAuthActions()
   const welcomeHeld = useWelcomeHold()
-  const bypassGate = samplesOverride === true || Boolean(homeFixture)
   return (
     <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
-      {!bypassGate && (welcomeHeld || accountState.mode === 'signed-out') ? (
+      {welcomeHeld || !accountState.account ? (
         <SignedOutGateWithDevTools
           channel={channel}
           signIn={accountState.signIn}
-          demoAvailable={accountState.demoAvailable}
           channelLabel={getChannelLabel(channel)}
           isClerkActive={auth.isClerkActive}
         />
@@ -1345,10 +1192,8 @@ export function SiteApp({
         <SiteAppInner
           channelOverride={channelOverride}
           startedWithoutExtensions={startedWithoutExtensions}
-          homeFixture={homeFixture}
           catalogStatusOverride={catalogStatusOverride}
           isOfflineOverride={isOfflineOverride}
-          samplesOverride={samplesOverride}
           preloadLibraryOnIdle={preloadLibraryOnIdle}
         />
       )}
@@ -1359,13 +1204,11 @@ export function SiteApp({
 function SignedOutGateWithDevTools({
   channel,
   signIn,
-  demoAvailable,
   channelLabel,
   isClerkActive,
 }: {
   channel: SyntaxChannel
   signIn: ReturnType<typeof useAccountState>['signIn']
-  demoAvailable: boolean
   channelLabel: string | null
   isClerkActive: boolean
 }) {
@@ -1373,7 +1216,6 @@ function SignedOutGateWithDevTools({
     <>
       <WelcomeGate
         signIn={signIn}
-        demoAvailable={demoAvailable}
         channelLabel={channelLabel}
         isClerkActive={isClerkActive}
       />
