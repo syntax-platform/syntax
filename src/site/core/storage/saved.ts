@@ -73,6 +73,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.dev.signed-out.v1', group: 'device' },
   // Dev and local only: States' Offline acts as if the network were gone (core/dev/devStates.ts).
   { key: 'syntax.dev.offline.v1', group: 'device' },
+  { key: 'syntax.dev.create.preset.v1', group: 'device' },
+  { key: 'syntax.dev.create.courses.v1', group: 'device' },
   { key: 'syntax.search.preview-mode', group: 'device' },
   { key: 'syntax.settings.preview-mode', group: 'device' },
   { key: 'syntax.mods.inflight.v1', group: 'device' },

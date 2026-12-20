@@ -5,6 +5,7 @@ import { newCourse } from '@syntax-platform/course'
 import { installSiteExtension, setSiteExtensionEnabled } from '../../courses'
 import { installOfficialCourseById, UNIT_CIRCLE_STARTER_DOC } from '../../courses/installCourse'
 import { draftStore } from '../../create/drafts'
+import { resetDevCreateMemory, setDevCreatePreset, type DevCreatePreset } from '../../create/space/createClient'
 import { realCourses } from '../../courses/realCourses'
 import { markWelcomeDone } from '../../welcome/welcomeDone'
 import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
@@ -57,6 +58,13 @@ function draft(answered: boolean): string {
   return made.id
 }
 
+function createSpacePreset(preset: DevCreatePreset): string {
+  fresh()
+  resetDevCreateMemory()
+  setDevCreatePreset(preset)
+  return '/create'
+}
+
 const at = (finished: Place['finished']): Readonly<Record<string, Place>> => ({ [STATE_COURSE]: { finished, openedHoursAgo: 1 } })
 
 export const DEV_STATES: readonly DevState[] = [
@@ -89,11 +97,21 @@ export const DEV_STATES: readonly DevState[] = [
   },
   { group: 'Course', id: 'lesson', label: 'In a Lesson', needs: 'test-account', shows: 'course:lesson', open: () => (withCourses(at(1)), `/course/${STATE_COURSE}/lesson/${realCourses().get(STATE_COURSE)!.lessons[1]!.id}`) },
 
-  { group: 'Create', id: 'create-start', label: 'Start', needs: 'test-account', shows: 'create:new', open: () => (fresh(), '/create') },
-  { group: 'Create', id: 'create-courses', label: 'Your Courses', needs: 'test-account', shows: 'create:courses', open: () => (draft(true), '/create/courses') },
-  { group: 'Create', id: 'create-made', label: 'Course Made', needs: 'test-account', shows: 'create:course', open: () => `/create/course/${draft(true)}` },
-  { group: 'Create', id: 'create-no-answer', label: 'Empty Draft', needs: 'test-account', shows: 'create:course-no-answer', open: () => `/create/course/${draft(false)}` },
-  { group: 'Create', id: 'create-missing', label: 'Course Not on This Device', needs: 'test-account', shows: 'create:missing', open: () => (fresh(), '/create/course/no-such-course') },
+  { group: 'Create', id: 'create-start', label: 'No AI Connected', needs: 'test-account', shows: 'create:new', open: () => (fresh(), setDevCreatePreset('none'), '/create') },
+  { group: 'Create', id: 'create-connecting', label: 'Connecting AI', needs: 'test-account', shows: 'create:connecting', open: () => createSpacePreset('connecting') },
+  { group: 'Create', id: 'create-connected-empty', label: 'Connected, Nothing Made', needs: 'test-account', shows: 'create:connected-empty', open: () => createSpacePreset('connected-empty') },
+  { group: 'Create', id: 'create-connected-quiet', label: 'Connected and Quiet', needs: 'test-account', shows: 'create:connected-quiet', open: () => createSpacePreset('connected-quiet') },
+  { group: 'Create', id: 'create-working', label: 'AI Working', needs: 'test-account', shows: 'create:working', open: () => createSpacePreset('working') },
+  { group: 'Create', id: 'create-stopped', label: 'Stopped Partway', needs: 'test-account', shows: 'create:stopped', open: () => createSpacePreset('stopped') },
+  { group: 'Create', id: 'create-offline', label: 'Create Offline', needs: 'test-account', shows: 'create:offline', open: () => createSpacePreset('offline') },
+  { group: 'Create', id: 'create-disconnected', label: 'AI Disconnected', needs: 'test-account', shows: 'create:disconnected', open: () => createSpacePreset('disconnected') },
+  { group: 'Create', id: 'create-signed-out', label: 'Create Signed Out', needs: 'test-account', shows: 'create:signed-out', open: () => createSpacePreset('signed-out') },
+  { group: 'Create', id: 'create-two-ais', label: 'Two AIs Connected', needs: 'test-account', shows: 'create:two-ais', open: () => createSpacePreset('two-ais') },
+  { group: 'Create', id: 'create-many-courses', label: '40 Courses', needs: 'test-account', shows: 'create:many-courses', open: () => createSpacePreset('many-courses') },
+  { group: 'Create', id: 'create-courses', label: 'Saved Drafts', needs: 'test-account', shows: 'create:courses', open: () => (draft(true), setDevCreatePreset('none'), '/create/courses') },
+  { group: 'Create', id: 'create-made', label: 'Course Made', needs: 'test-account', shows: 'create:course', open: () => (setDevCreatePreset('none'), `/create/course/${draft(true)}`) },
+  { group: 'Create', id: 'create-no-answer', label: 'Empty Draft', needs: 'test-account', shows: 'create:course-no-answer', open: () => (setDevCreatePreset('none'), `/create/course/${draft(false)}`) },
+  { group: 'Create', id: 'create-missing', label: 'Course Not on This Device', needs: 'test-account', shows: 'create:missing', open: () => (fresh(), setDevCreatePreset('none'), '/create/course/no-such-course') },
 
   { group: 'Community', id: 'community-nothing', label: 'Nothing Added', needs: 'test-account', shows: 'community:nothing-added', open: () => (fresh(), '/settings/community') },
   {
@@ -147,6 +165,8 @@ export async function openDevState(id: DevStateId, signOut: () => Promise<boolea
   if (!state) return
   logInfo('dev', 'dev.state_opened', `Opening the ${state.group}: ${state.label} state.`, { id })
   sessionStorage.removeItem(OFFLINE_KEY)
+  resetDevCreateMemory()
+  setDevCreatePreset(null)
   if (state.shows.startsWith('sign-in:')) {
     sessionStorage.setItem(WELCOME_TAB_STORAGE_KEY, id)
     if (!(await signOut())) return
