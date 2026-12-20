@@ -107,6 +107,44 @@ function formatRefusal(done: Fail, sessionRunId?: string): string {
   return lines.join('\n')
 }
 
+function formatWriteText(name: ActionName, answer: Record<string, unknown>, snapshot: CourseJobSnapshot): string | null {
+  const title = snapshot.courseName ? `"${snapshot.courseName}"` : 'course'
+  if (name === 'create_course') {
+    const lessons = snapshot.outline?.lessons.length ?? 0
+    const pages = snapshot.outline?.lessons.reduce((n, l) => n + l.pages.length, 0) ?? 0
+    return `Created ${title} (courseId: ${answer.id}, version: ${answer.version}, ${lessons} lesson${lessons === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}).`
+  }
+  if (name === 'edit_course') {
+    const change = answer.change as { ops?: unknown[]; summary?: string | null } | undefined
+    const n = change?.ops?.length ?? 1
+    const note = change?.summary ? `: ${change.summary}` : ''
+    return `Saved version ${answer.version} of ${title} (courseId: ${snapshot.courseId}, ${n} edit${n === 1 ? '' : 's'}${note}).`
+  }
+  if (name === 'undo') {
+    const change = answer.change as { undoes?: number | null } | undefined
+    return `Undid version ${change?.undoes ?? '?'} on ${title} (courseId: ${snapshot.courseId}, now version ${answer.version}).`
+  }
+  if (name === 'redo') {
+    const change = answer.change as { undoes?: number | null } | undefined
+    return `Redid version ${change?.undoes ?? '?'} on ${title} (courseId: ${snapshot.courseId}, now version ${answer.version}).`
+  }
+  if (name === 'undo_run') {
+    const undone = (answer.undone as { id: string; name: string }[] | undefined) ?? []
+    const kept = (answer.kept as { id: string; name: string; reason: string }[] | undefined) ?? []
+    const parts = [`Undid ${undone.length} course${undone.length === 1 ? '' : 's'}.`]
+    if (kept.length) parts.push(`Kept ${kept.length}: ${kept.map(k => `${k.name} (${k.reason})`).join('; ')}.`)
+    return parts.join(' ')
+  }
+  if (name === 'prepare_publish') {
+    const ready = answer.ready === true
+    const problems = (answer.problems as { message: string }[] | undefined) ?? []
+    if (ready) return `Ready to publish ${title} (version ${answer.version}). Opened the Publish window for the person.`
+    const summary = problems.slice(0, 3).map(p => p.message).join(' ')
+    return `Not ready to publish ${title} (${problems.length} issue${problems.length === 1 ? '' : 's'}: ${summary}). Opened the Publish window for the person.`
+  }
+  return null
+}
+
 function originAllowed(origin: string, auth: AuthConfig, urls: OAuthUrls): boolean {
   if (auth.origins.includes(origin)) return true
   try {
@@ -409,12 +447,18 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       if (WRITE_ACTIONS.has(name)) session.touchedRun = true
       const answer = done.answer as Record<string, unknown>
       const snapshot = await buildSnapshot(session, name, args, answer)
-      const pointer = snapshot.courseId
-        ? { courseId: snapshot.courseId, version: snapshot.version, runId: snapshot.runId }
-        : undefined
+      const writeText = formatWriteText(name, answer, snapshot)
+      const structured =
+        name === 'undo_run'
+          ? { runId: session.runId, undone: answer.undone, kept: answer.kept }
+          : name === 'prepare_publish'
+            ? { courseId: answer.courseId, version: answer.version, runId: session.runId, ready: answer.ready, publishUrl: answer.publishUrl }
+            : snapshot.courseId
+              ? { courseId: snapshot.courseId, version: snapshot.version, runId: session.runId }
+              : undefined
       return {
-        content: [{ type: 'text', text: JSON.stringify(done.answer) }],
-        ...(pointer ? { structuredContent: pointer } : {}),
+        content: [{ type: 'text', text: writeText ?? JSON.stringify(done.answer) }],
+        ...(structured ? { structuredContent: structured } : {}),
         _meta: { syntax: snapshot },
       }
     })

@@ -94,7 +94,7 @@ it('2. closes an abandoned session by itself and marks its active run stopped', 
       name: 'create_course',
       arguments: { course: sampleCourse('idle-course') },
     })
-    const courseId = JSON.parse((createRes.content as any)[0].text).id as string
+    const courseId = (createRes.structuredContent as { courseId: string }).courseId
     const sessionId = mcp.transport.sessionId!
     assert.ok(sessionId)
 
@@ -232,7 +232,7 @@ it('7. tells the client to re-initialize (404) and stops the interrupted run aft
     const ai = await first.connect(ann, 'Claude')
     const mcp1 = await connectMcp(first.base, ai.tokens.access_token)
     const createRes = await mcp1.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('mcp-restart') } })
-    const courseId = JSON.parse((createRes.content as any)[0].text).id as string
+    const courseId = (createRes.structuredContent as { courseId: string }).courseId
     const oldSessionId = mcp1.transport.sessionId!
     await mcp1.client.close().catch(() => undefined)
     await first.close()
