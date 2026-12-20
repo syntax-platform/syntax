@@ -1519,9 +1519,9 @@
 .sx-aiw-publish-preview {
   display: grid;
   gap: 6px;
-  max-height: 180px;
+  max-height: 252px;
   overflow-y: auto;
-  padding: 2px;
+  padding: 2px 2px 4px;
 }
 
 .sx-aiw-publish-page-pill {
