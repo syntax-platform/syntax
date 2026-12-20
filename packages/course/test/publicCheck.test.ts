@@ -55,6 +55,16 @@ it('allows Syntax links and checked pictures, and checks every other link', () =
   expect(publicCheck({ lessons: [{ pages: [{ before }] }] }, site)[0]?.at).toBe('lessons[0].pages[0].before[0].alt')
 })
 
+it('reads a code comment as a comment, and a package name in code as code, but still checks addresses in code', () => {
+  const code = '// Main.java\nimport java.io.*;\nScanner in = new Scanner(System.in);\nSystem.out.println(x); // 13'
+  expect(publicCheck({ before: [{ figure: { type: 'code', code } }], body: 'Everything after // on a line is a comment.' }, site)).toEqual([])
+  for (const address of ['// see https://outside.test/', 'url = "//outside.test/x"', '// www.outside.test'])
+    expect(publicCheck({ figure: { type: 'code', code: address } }, site)[0]?.code).toBe('public-link')
+  expect(publicCheck({ body: 'Connect it to the keyboard: new Scanner(System.in)' }, site)).toEqual([])
+  expect(publicCheck({ body: 'Read about java.io at example.org' }, site)[0]?.code).toBe('public-link')
+  expect(publicCheck({ body: 'Download it (from oracle.com).' }, site)[0]?.code).toBe('public-link')
+})
+
 it('limits posts to 500 characters without shortening lesson text', () => {
   const post = 'a'.repeat(500)
   expect(publicCheck({ post, body: post + 'b' })).toEqual([])
