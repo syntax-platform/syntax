@@ -18,7 +18,8 @@ export function CreateSheet({ request }: { request: CreateSheetRequest | null })
   const [page, setPage] = useState<CreatePage>('make')
 
   useEffect(() => {
-    if (request) setPage(request.start)
+    // Your AI is a tab of the Create space; with no AI yet, the pop-up shows how to connect one.
+    if (request) setPage(request.start === 'ai' ? 'connect' : request.start)
   }, [request])
 
   const preset = readDevCreatePreset()

@@ -17,7 +17,7 @@ import { LoadingBlock } from '../../ui/loading'
 import { Row, RowList } from '../../ui/page'
 import { StateBlock } from '../../ui/state'
 import { aiChoice } from '../ai'
-import { CONNECT_ROUTES, connectLink } from '../connect/routes'
+import { CONNECT_ROUTES, mcpAddress } from '../connect/routes'
 import type { AiName } from '../contract'
 import { readDevCreatePreset } from './createClient'
 import { aiHrefForName, aiKeyForName, formatSince } from './spaceHelpers'
@@ -50,7 +50,7 @@ export function YourAiTab({
   const [showAddress, setShowAddress] = useState(false)
   const [copiedAddr, setCopiedAddr] = useState(false)
 
-  const link = connectLink() ?? `${window.location.origin}/mcp`
+  const link = mcpAddress()
   const connectedIds = new Set(connections.map(item => aiKeyForName(item.name)).filter(Boolean))
   const otherAis = (['claude', 'chatgpt', 'gemini'] as AiName[])
     .filter(id => !connectedIds.has(id))
