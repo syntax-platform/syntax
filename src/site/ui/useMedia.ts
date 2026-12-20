@@ -6,7 +6,7 @@ function matches(query: string): boolean {
     : false
 }
 
-function useMedia(query: string): boolean {
+export function useMedia(query: string): boolean {
   const [value, setValue] = useState(() => matches(query))
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return

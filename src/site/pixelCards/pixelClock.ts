@@ -12,6 +12,9 @@ type Paint = (sec: number) => void
 
 const lively = new Set<Paint>()
 const turns: Paint[] = []
+/** The pictures being looked at, whether or not they are on screen right now. */
+const looked = new WeakSet<Paint>()
+const running = new Set<Paint>()
 let frame = 0
 let next = 0
 let lastLively = 0
@@ -40,9 +43,21 @@ function tick(now: number) {
   }
 }
 
-function start(paint: Paint, priority: boolean) {
-  if (priority) lively.add(paint)
-  else if (!turns.includes(paint)) turns.push(paint)
+/** Puts a running picture with the one being looked at, or back among those taking turns. */
+function place(paint: Paint) {
+  const at = turns.indexOf(paint)
+  if (looked.has(paint)) {
+    lively.add(paint)
+    if (at >= 0) turns.splice(at, 1)
+  } else {
+    lively.delete(paint)
+    if (at < 0) turns.push(paint)
+  }
+}
+
+function start(paint: Paint) {
+  running.add(paint)
+  place(paint)
   if (frame) return
   lastTick = 0
   turnCredit = 1
@@ -51,6 +66,7 @@ function start(paint: Paint, priority: boolean) {
 }
 
 function stop(paint: Paint) {
+  running.delete(paint)
   lively.delete(paint)
   const at = turns.indexOf(paint)
   if (at >= 0) turns.splice(at, 1)
@@ -60,11 +76,22 @@ function stop(paint: Paint) {
   window.removeEventListener('scroll', onScroll, { capture: true })
 }
 
+/**
+ * Moves a picture to full speed while it is looked at, and back to taking turns. It keeps its place in its loop, so
+ * nothing jumps and nothing is set up again: a card under the pointer simply starts moving faster.
+ */
+export function setLooked(paint: Paint, on: boolean): void {
+  if (on) looked.add(paint)
+  else looked.delete(paint)
+  if (running.has(paint)) place(paint)
+}
+
 /** Keeps a picture moving for as long as its canvas can be seen. Returns the way to stop it. */
 export function animatePixels(canvas: HTMLCanvasElement, paint: Paint, priority: boolean): () => void {
   if (typeof IntersectionObserver === 'undefined') return () => {}
+  setLooked(paint, priority)
   const seen = new IntersectionObserver(([entry]) => {
-    if (entry?.isIntersecting) start(paint, priority)
+    if (entry?.isIntersecting) start(paint)
     else stop(paint)
   })
   seen.observe(canvas)

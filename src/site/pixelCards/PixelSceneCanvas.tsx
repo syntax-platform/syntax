@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { buildPixelPalette, type SyntaxHue } from './palette'
-import { animatePixels } from './pixelClock'
+import { animatePixels, setLooked } from './pixelClock'
 import { renderPixelScene, type SceneId } from './scenes'
 import { PixelStage, PORTRAIT_H, PORTRAIT_W, STAGE_H, STAGE_W } from './stage'
 import './pixels.css'
@@ -33,6 +33,10 @@ export interface PixelSceneCanvasProps {
 /** One of the pixel scenes, alive while it is on screen. */
 export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = false, still = false, priority = false, bare = false, light, className }: PixelSceneCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // Being looked at changes only how often it is drawn. Kept out of the drawing's setup, so pointing at a card never
+  // sets its picture up again or shows its first frame for a moment.
+  const paintRef = useRef<((sec: number) => void) | null>(null)
+  const priorityRef = useRef(priority)
   const stillNow = usePrefersReducedMotion() || still
   const w = portrait ? PORTRAIT_W : STAGE_W
   const h = portrait ? PORTRAIT_H : STAGE_H
@@ -53,8 +57,14 @@ export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = fa
       stage.blit(ctx, image)
     }
     paint(STILL_AT)
-    return stillNow ? undefined : animatePixels(canvas, paint, priority)
-  }, [scene, hue, dark, foil, stillNow, priority, bare, light, w, h])
+    paintRef.current = paint
+    return stillNow ? undefined : animatePixels(canvas, paint, priorityRef.current)
+  }, [scene, hue, dark, foil, stillNow, bare, light, w, h])
+
+  useEffect(() => {
+    priorityRef.current = priority
+    if (paintRef.current) setLooked(paintRef.current, priority)
+  }, [priority])
 
   return <canvas ref={canvasRef} width={w} height={h} aria-hidden="true" className={className ? `sx-pixels ${className}` : 'sx-pixels'} />
 }

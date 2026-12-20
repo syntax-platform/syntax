@@ -80,7 +80,8 @@ export function LibraryItem({
         }}
       />
       </Part>
-      <div className="sx-library-item-more">
+      {/* Laid over the card and part of it: pointing at it keeps the card as it was under the pointer (PressFace). */}
+      <div className="sx-library-item-more" data-press-keep>
         <button
           ref={dotsRef}
           type="button"
