@@ -6,9 +6,9 @@ import { siteCourseToLibraryCourse } from '../../library/libraryData'
 import type { CommunityCourse } from '../community'
 
 const params = () => new URLSearchParams(window.location.search)
-export const trialLook = (): 'a' | 'b' | 'c' => {
+export const trialLook = (): 'a' | 'b' | 'c' | 'tabs' => {
   const look = params().get('look')
-  return look === 'b' || look === 'c' ? look : 'a'
+  return look === 'a' || look === 'b' || look === 'c' ? look : 'tabs'
 }
 const makersMode = () => params().get('makers')
 
