@@ -78,7 +78,7 @@ export interface CourseJobSnapshot {
   problems?: readonly { pageId?: string; message: string; fix?: string }[]
   /** True when the AI asked to prepare publishing so the card opens the human-only Publish window. */
   promptPublish?: boolean
-  urls?: { publish: string; create: string; open?: string; ops?: string }
+  urls?: { publish: string; create: string; open?: string }
 }
 
 const CourseId = z.string().min(1).max(64).describe('Server course id from list_courses.')
@@ -121,6 +121,8 @@ interface Action {
   /** Words after a colon are input fields. */
   path: string
   gate: Gate
+  /** Only the course card calls it, never the model: the MCP marks it for the app alone. */
+  appOnly?: true
   input: z.ZodObject
   answer: z.ZodObject
 }
@@ -213,6 +215,19 @@ export const ACTIONS = {
       ops: z.unknown().optional().describe('Edits in order, e.g. [{ "op": "lesson.rename", "args": { "lessonId": "intro", "name": "Start" } }].'),
       baseVersion: Version.optional().describe('Version you read; refused if stale.'),
       summary: z.string().optional().describe('One-line summary kept in history.'),
+      requestId: RequestId,
+    }),
+    answer: Changed,
+  },
+  person_edit: {
+    does: "Save the person's own edit to a page's words, made in the course card. Only the card calls it.",
+    // Over HTTP a signed-in person's edit_course is already theirs, so this is the same route.
+    method: 'POST', path: '/api/courses/:courseId/ops', gate: 'editor', appOnly: true,
+    input: z.object({
+      courseId: CourseId,
+      ops: z.unknown().optional().describe('page.set, lesson.rename or course.rename edits.'),
+      baseVersion: Version.optional(),
+      summary: z.string().optional(),
       requestId: RequestId,
     }),
     answer: Changed,

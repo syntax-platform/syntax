@@ -43,12 +43,17 @@ const UI_ACTIONS = new Set<ActionName>([
 const FULL_PAGES_LIMIT = 12
 const DEFAULT_APP_HTML_PATH = fileURLToPath(new URL('../../dist/mcp-app/course-window-1.html', import.meta.url))
 
+const appOnly = (name: ActionName) => 'appOnly' in ACTIONS[name]
 const TOOLS = ACTION_NAMES.map(name => ({
   name,
   description: ACTIONS[name].does,
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
   ...(UI_ACTIONS.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI } } } : {}),
+  // Hosts hide an app-only tool from the model; only the card calls it (MCP Apps, `visibility`).
+  ...(appOnly(name) ? { _meta: { ui: { visibility: ['app'] } } } : {}),
 }))
+/** The MCP Apps extension a host declares when it draws cards (`io.modelcontextprotocol/ui`). */
+const APPS_EXTENSION = 'io.modelcontextprotocol/ui'
 
 const MCP_INSTRUCTIONS = [
   'Syntax lets learners learn by doing. Build interactive courses using these tools:',
@@ -135,6 +140,7 @@ function formatWriteText(name: ActionName, answer: Record<string, unknown>, snap
     if (kept.length) parts.push(`Kept ${kept.length}: ${kept.map(k => `${k.name} (${k.reason})`).join('; ')}.`)
     return parts.join(' ')
   }
+  if (name === 'person_edit') return `Saved the person's edit as version ${answer.version} of ${title}.`
   if (name === 'prepare_publish') {
     const ready = answer.ready === true
     const problems = (answer.problems as { message: string }[] | undefined) ?? []
@@ -306,7 +312,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
         if (lesson) pages = lesson.pages.map(page => ({ lessonId: lesson.id, lessonName: lesson.name, page }))
       } else if (totalPages <= FULL_PAGES_LIMIT || name === 'create_course' || name === 'read_course') {
         pages = allWindowPages(doc)
-      } else if (name === 'edit_course') {
+      } else if (name === 'edit_course' || name === 'person_edit') {
         const touched = touchedKeysFromOps(args.ops)
         pages = allWindowPages(doc).filter(p => touched.has(`${p.lessonId}/${p.page.id}`))
       } else {
@@ -343,7 +349,6 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
             urls: {
               publish: `${urls.site}/#/create?publish=${encodedId}`,
               create: `${urls.site}/#/create?course=${encodedId}`,
-              ops: `${urls.server}/api/courses/${encodedId}/ops`,
               ...(liveRow?.listed ? { open: `${urls.site}/#/course/${encodedId}` } : {}),
             },
           }
@@ -375,7 +380,11 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       transport: null as unknown as WebStandardStreamableHTTPServerTransport,
     }
 
-    server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
+    // An app-only tool is listed only to a host that draws cards; one that does not could show it to the model.
+    server.setRequestHandler(ListToolsRequestSchema, async () => {
+      const drawsCards = !!(server.getClientCapabilities() as { extensions?: Record<string, unknown> } | undefined)?.extensions?.[APPS_EXTENSION]
+      return { tools: drawsCards ? TOOLS : TOOLS.filter(tool => !appOnly(tool.name)) }
+    })
 
     server.setRequestHandler(ListResourcesRequestSchema, async () => ({
       resources: [
@@ -384,7 +393,6 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
           name: 'Syntax Course Window',
           description: 'Live interactive Syntax course preview card.',
           mimeType: MCP_APP_MIME_TYPE,
-          _meta: { ui: { csp: { connectDomains: [urls.server] } } },
         },
       ],
     }))
@@ -405,7 +413,6 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
             uri: MCP_APP_RESOURCE_URI,
             mimeType: MCP_APP_MIME_TYPE,
             text: html,
-            _meta: { ui: { csp: { connectDomains: [urls.server] } } },
           },
         ],
       }
@@ -424,7 +431,21 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       }
       const rawArgs = (request.params.arguments ?? {}) as Record<string, unknown>
       const args = name === 'undo_run' && !rawArgs.runId ? { ...rawArgs, runId: session.runId } : rawArgs
-      const done = await runAction(db, session.caller, session.actor, name, args, urls.site)
+      // A person's edit in the card is theirs, outside the AI's run, so undo_run never takes it back.
+      const actor: Actor = name === 'person_edit' ? { kind: 'person', id: session.userId } : session.actor
+      const callArgs = name === 'person_edit' && !args.summary ? { ...args, summary: `Edited in the card in ${session.aiName ?? 'an AI app'}` } : args
+      // The run is Working only while a write is being made, and settles when the call settles.
+      const writes = WRITE_ACTIONS.has(name)
+      if (writes) {
+        session.touchedRun = true
+        await setRun(db, session.actor, session.runId, { status: 'working' }).catch(() => undefined)
+      }
+      let done: Awaited<ReturnType<typeof runAction>>
+      try {
+        done = await runAction(db, session.caller, actor, name, callArgs, urls.site)
+      } finally {
+        if (writes) await setRun(db, session.actor, session.runId, { status: 'finished' }).catch(() => undefined)
+      }
       if (!done.ok) {
         log('warn', 'mcp.tool_refused', { tool: name, code: done.code, status: done.status, runId: session.runId })
         const courseId = typeof args.courseId === 'string' ? args.courseId : null
@@ -444,7 +465,6 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
           ...(snapshot ? { _meta: { syntax: snapshot } } : {}),
         }
       }
-      if (WRITE_ACTIONS.has(name)) session.touchedRun = true
       const answer = done.answer as Record<string, unknown>
       const snapshot = await buildSnapshot(session, name, args, answer)
       const writeText = formatWriteText(name, answer, snapshot)
@@ -490,9 +510,6 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       return c.json({ code: 'not_signed_in', error: `Not signed in: ${checked.reason}.` }, 401)
     }
     const { caller } = checked
-    if (caller.via === 'person-edit') {
-      return c.json({ code: 'not_allowed', error: 'This edit token is only for saving edits to its course.' }, 403)
-    }
     const sessionId = c.req.header('mcp-session-id')
     if (sessionId) {
       const existing = sessions.get(sessionId)

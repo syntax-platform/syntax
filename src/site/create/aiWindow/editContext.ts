@@ -1,7 +1,7 @@
-// Person edits from the chat card: saves directly to the course server via `POST /api/courses/:id/ops`
-// using a person-only `spe_` edit token (Mismatch 4 / Row C) so edits count as `actor.kind = 'person'`,
-// appear live in Create, force `stale_version` if the AI doesn't re-read, and survive `undo_run`.
-// Also persists locally as a fallback and syncs `updateModelContext` (adapted from excalidraw-mcp, MIT).
+// Person edits from the chat card: saved through the host with the app-only `person_edit` tool, so they
+// count as the person's (never the AI's run), appear live in Create, make the AI's next stale edit refuse,
+// and survive `undo_run`. Also kept locally and told to the AI with `updateModelContext`
+// (adapted from excalidraw-mcp, MIT).
 import type { OpCall } from '@syntax-platform/course'
 import type { McpAppBridge } from './mcpBridge'
 
@@ -13,8 +13,7 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null
 export type PageWordEdits = Record<string, string>
 
 export interface SavePersonEditParams {
-  opsUrl: string
-  editToken: string
+  courseId: string
   baseVersion?: number | null
   ops: readonly OpCall[]
   summary?: string
@@ -45,38 +44,19 @@ export function clearWordEdits(courseId: string): void {
   }
 }
 
-/**
- * Persists a person's page edit directly to `POST /api/courses/:id/ops` with a person-only `spe_` token.
- * The server attributes it to `actor: { kind: 'person', id: userId }` (never to the AI's `runId`),
- * broadcasts live to Create, and keeps it intact if the AI's run is undone.
- */
-export async function savePersonEditToServer({
-  opsUrl,
-  editToken,
-  baseVersion,
-  ops,
-  summary,
-}: SavePersonEditParams): Promise<SavePersonEditResult> {
+/** Saves a person's edit through the host: the card has no network of its own. */
+export async function savePersonEdit(app: McpAppBridge, { courseId, baseVersion, ops, summary }: SavePersonEditParams): Promise<SavePersonEditResult> {
   try {
-    const res = await fetch(opsUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${editToken}`,
-      },
-      body: JSON.stringify({
-        ops,
-        ...(typeof baseVersion === 'number' ? { baseVersion } : {}),
-        ...(summary ? { summary } : {}),
-      }),
+    const result = await app.callServerTool({
+      name: 'person_edit',
+      arguments: { courseId, ops, ...(typeof baseVersion === 'number' ? { baseVersion } : {}), ...(summary ? { summary } : {}) },
     })
-    const body = (await res.json().catch(() => ({}))) as { version?: number; error?: string }
-    if (!res.ok) {
-      return { ok: false, error: body.error ?? `Save failed (${res.status}).` }
-    }
-    return { ok: true, version: body.version }
+    const text = result.content?.find(part => part.type === 'text')?.text
+    if (result.isError) return { ok: false, error: text ?? 'Could not save. Try again.' }
+    const version = (result._meta?.syntax as { version?: unknown } | undefined)?.version
+    return { ok: true, ...(typeof version === 'number' ? { version } : {}) }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Network error while saving.' }
+    return { ok: false, error: err instanceof Error ? err.message : 'Could not reach Syntax. Try again.' }
   }
 }
 

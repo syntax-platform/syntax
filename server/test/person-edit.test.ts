@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import WebSocket from 'ws'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { sampleCourse, setText, setupHttp, token } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
@@ -43,88 +45,83 @@ function openWs(url: string) {
   return { send, next, close }
 }
 
-it('saves a person edit via a person-only edit token, broadcasts live, blocks AI forgery and survives undo_run', async () => {
+/** An MCP client that says it draws cards, as Claude and ChatGPT do (the MCP Apps extension). */
+async function connectCardHost(accessToken: string, drawsCards = true) {
+  const transport = new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), {
+    requestInit: { headers: { authorization: `Bearer ${accessToken}` } },
+  })
+  const client = new Client(
+    { name: 'card-host', version: '0.1.0' },
+    { capabilities: drawsCards ? { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } as any : {} },
+  )
+  await client.connect(transport)
+  return { client, close: async () => { await transport.terminateSession().catch(() => undefined); await client.close().catch(() => undefined) } }
+}
+
+it("saves a person's edit from the card through the app-only person_edit tool, as theirs, live, and kept by undo_run", async () => {
   const ann = 'user_card_edit_ann'
   const bob = 'user_card_edit_bob'
-  const ai = (await t.connect(ann, 'Claude')).tokens.access_token
-
-  // Claude creates course A and starts a run on it; Ann also owns course B.
-  const madeA = await t.call('POST', '/api/courses', ai, { course: sampleCourse('card-edit-a') }, { 'x-syntax-run': 'run-card-1' })
-  assert.equal(madeA.status, 201)
-  const idA = madeA.body.id as string
-  const madeB = await t.call('POST', '/api/courses', ann, { course: sampleCourse('card-edit-b') })
-  const idB = madeB.body.id as string
-
-  // AI token CANNOT mint a person edit token (403); stranger gets 404.
-  assert.equal((await t.call('POST', `/api/courses/${idA}/edit-token`, ai)).status, 403)
-  assert.equal((await t.call('POST', `/api/courses/${idA}/edit-token`, bob)).status, 404)
-
-  // Signed-in person mints a short-lived spe_ token scoped to course A.
-  const minted = await t.call('POST', `/api/courses/${idA}/edit-token`, ann)
-  assert.equal(minted.status, 200)
-  const editToken = minted.body.token as string
-  assert.match(editToken, /^spe_/)
-  assert.equal(minted.body.opsUrl, `${t.base}/api/courses/${idA}/ops`)
-
-  // Sandboxed MCP App iframes (origin null or host sandbox) pass CORS preflight on /ops only.
-  const preflight = await fetch(`${t.base}/api/courses/${idA}/ops`, {
-    method: 'OPTIONS',
-    headers: { Origin: 'https://sandbox.claudemcpcontent.com', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type' },
-  })
-  assert.equal(preflight.headers.get('access-control-allow-origin'), '*')
-
-  // spe_ token is refused on another course, on publish, on connections, on edit-token, and on /mcp.
-  assert.equal((await t.call('POST', `/api/courses/${idB}/ops`, editToken, { ops: [setText('steeper', 'compare', 'No')] })).status, 403)
-  assert.equal((await t.call('POST', `/api/courses/${idA}/publish`, editToken, {})).status, 403)
-  assert.equal((await t.call('GET', '/api/connections', editToken)).status, 403)
-  assert.equal((await t.call('POST', `/api/courses/${idA}/edit-token`, editToken)).status, 403)
-  assert.equal((await t.call('POST', '/mcp', editToken, {})).status, 403)
-
-  // Watch course A live as Create would.
+  const annAi = (await t.connect(ann, 'Claude')).tokens.access_token
+  const bobAi = (await t.connect(bob, 'Claude')).tokens.access_token
+  const host = await connectCardHost(annAi)
+  const plain = await connectCardHost(annAi, false)
+  const bobHost = await connectCardHost(bobAi)
   const ws = openWs(t.wsUrl)
   try {
-    await ws.send({ type: 'hello', token: await token(ann), courseId: idA, since: 1 })
+    // Listed, hidden from the model, only to a host that draws cards.
+    const tool = (await host.client.listTools()).tools.find(x => x.name === 'person_edit')
+    assert.deepEqual((tool?._meta as any)?.ui?.visibility, ['app'])
+    assert.equal((await plain.client.listTools()).tools.some(x => x.name === 'person_edit'), false)
+
+    // The AI makes the course in its run; the run settles when the call does.
+    const made = await host.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('card-edit-a') } })
+    const snap = (made._meta as any).syntax
+    const courseId = snap.courseId as string
+    assert.equal(snap.state, 'finished')
+    assert.equal(snap.urls.ops, undefined)
+
+    await ws.send({ type: 'hello', token: await token(ann), courseId, since: 1 })
     await ws.next(m => m.type === 'ready')
 
-    // Person edits words in the card using the spe_ token -> lands as actor.kind = 'person', no runId.
-    const saved = await t.call('POST', `/api/courses/${idA}/ops`, editToken, {
-      baseVersion: 1,
-      ops: [setText('steeper', 'compare', 'Person words from card')],
-      summary: 'Edited in card',
+    // The card saves the person's words: recorded as the person's, outside the run.
+    const saved = await host.client.callTool({
+      name: 'person_edit',
+      arguments: { courseId, baseVersion: 1, ops: [setText('steeper', 'compare', 'Person words from card')] },
     })
-    assert.equal(saved.status, 200)
-    assert.equal(saved.body.version, 2)
-    assert.equal(saved.body.change.actor.kind, 'person')
-    assert.equal(saved.body.change.actor.id, ann)
-    assert.equal(saved.body.change.actor.runId, undefined)
-    assert.equal(saved.body.change.actor.connectionId, undefined)
+    assert.notEqual(saved.isError, true, JSON.stringify(saved.content))
+    assert.equal((saved._meta as any).syntax.version, 2)
+    const live = await ws.next(m => m.type === 'change' && m.version === 2)
+    assert.equal(live.actor.kind, 'person')
+    assert.equal(live.actor.runId, undefined)
+    assert.match(live.summary, /in the card in Claude/)
 
-    // Create's live room hears the person's change immediately.
-    const liveChange = await ws.next(m => m.type === 'change' && m.version === 2)
-    assert.equal(liveChange.actor.kind, 'person')
+    // Only words: a page's kind, or anything else, is refused.
+    const kind = await host.client.callTool({ name: 'person_edit', arguments: { courseId, ops: [{ op: 'page.set', args: { lessonId: 'steeper', pageId: 'compare', kind: 'read', input: {} } }] } })
+    assert.equal(kind.isError, true)
+    const other = await host.client.callTool({ name: 'person_edit', arguments: { courseId, ops: [{ op: 'lesson.remove', args: { lessonId: 'steeper' } }] } })
+    assert.equal(other.isError, true)
+    // Someone else's course is not theirs to edit.
+    const stranger = await bobHost.client.callTool({ name: 'person_edit', arguments: { courseId, ops: [setText('steeper', 'compare', 'Bob')] } })
+    assert.equal(stranger.isError, true)
 
-    // AI sending stale baseVersion 1 gets 409 stale_version, so it cannot silently overwrite the person's edit.
-    const stale = await t.call('POST', `/api/courses/${idA}/ops`, ai, {
-      baseVersion: 1,
-      ops: [setText('rise-over-run', 'intro', 'AI edit')],
-    }, { 'x-syntax-run': 'run-card-1' })
-    assert.equal(stale.status, 409)
-    assert.equal(stale.body.code, 'stale_version')
+    // The AI with a stale version is refused, so it cannot write over the person's words.
+    const stale = await host.client.callTool({ name: 'edit_course', arguments: { courseId, baseVersion: 1, ops: [setText('rise-over-run', 'intro', 'AI edit')] } })
+    assert.equal(stale.isError, true)
+    assert.match((stale.content as any)[0].text, /version 2/)
 
-    // AI re-reads and edits a different page at baseVersion 2: person's words stay intact.
-    const aiEdit = await t.call('POST', `/api/courses/${idA}/ops`, ai, {
-      baseVersion: 2,
-      ops: [setText('rise-over-run', 'intro', 'AI intro edit')],
-    }, { 'x-syntax-run': 'run-card-1' })
-    assert.equal(aiEdit.status, 200)
-
-    // Undoing the AI's run refuses to delete the course because the person added work; person's words survive!
-    const undone = await t.call('POST', '/api/runs/run-card-1/undo', ann)
-    assert.equal(undone.status, 200)
-    assert.equal(undone.body.kept.length, 1)
-    const final = (await t.call('GET', `/api/courses/${idA}`, ann)).body
+    // Undoing the AI's run keeps the course, because the person's work is in it.
+    const undone = await host.client.callTool({ name: 'undo_run', arguments: {} })
+    assert.match((undone.content as any)[0].text, /Kept 1/)
+    const final = (await t.call('GET', `/api/courses/${courseId}`, ann)).body
     assert.equal(final.course.lessons[1].pages[0].input.body, 'Person words from card')
+
+    // The old edit key and its route are gone.
+    const gone = await fetch(`${t.base}/api/courses/${courseId}/edit-token`, { method: 'POST', headers: { authorization: `Bearer ${await token(ann)}` } })
+    assert.equal(gone.status, 404)
   } finally {
     await ws.close()
+    await host.close()
+    await plain.close()
+    await bobHost.close()
   }
 })

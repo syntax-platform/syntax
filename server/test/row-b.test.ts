@@ -85,7 +85,8 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
     const { snapshot: snap1 } = snapshotFromPayload(createResult)
     assert.ok(snap1, 'CARD snapshotFromPayload must parse create_course _meta.syntax')
     assert.equal(snap1.aiName, 'Claude')
-    assert.equal(snap1.state, 'working')
+    // The run settles when its call settles: Working only while a write is being made.
+    assert.equal(snap1.state, 'finished')
     assert.equal(snap1.courseName, 'Slopes')
     assert.equal(snap1.maker?.name, 'Ann')
     assert.equal(snap1.courseStatus, 'draft')
@@ -96,8 +97,9 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
     assert.equal(cardPages[0]!.page.id, 'intro')
     assert.equal(cardPages[1]!.page.id, 'compare')
 
-    const liveRun1 = await accountWs.next(m => m.type === 'run' && m.run.id === snap1.runId, 'live run working')
-    assert.equal(liveRun1.run.status, 'working')
+    const working1 = await accountWs.next(m => m.type === 'run' && m.run.id === snap1.runId, 'live run working')
+    assert.equal(working1.run.status, 'working')
+    const liveRun1 = await accountWs.next(m => m.type === 'run' && m.run.id === snap1.runId && m.run.status === 'finished', 'live run settled')
     assert.equal(liveRun1.run.aiName, 'Claude')
     assert.equal(liveRun1.run.courseId, snap1.courseId)
 
@@ -137,14 +139,12 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
     assert.equal(runsRes.body.runs.length, 1)
     assert.equal(runsRes.body.runs[0].id, snap1.runId)
     assert.equal(runsRes.body.runs[0].aiName, 'Claude')
-    assert.equal(runsRes.body.runs[0].status, 'working')
+    assert.equal(runsRes.body.runs[0].status, 'finished')
     assert.equal(changesRes.body.changes.length, 2)
     assert.equal(outlineRes.body.version, 2)
 
-    // 5. MCP session ends cleanly -> CREATE's live room hears `finished` and /runs flips to `finished`.
+    // 5. MCP session ends cleanly -> the settled run stays `finished`.
     await transport.terminateSession()
-    const liveFinished = await accountWs.next(m => m.type === 'run' && m.run.id === snap1.runId && m.run.status === 'finished', 'live run finished')
-    assert.equal(liveFinished.run.status, 'finished')
 
     const runsAfter = await t.call('GET', `/api/courses/${snap1.courseId}/runs`, ann)
     assert.equal(runsAfter.body.runs[0].status, 'finished')

@@ -32,7 +32,7 @@ import {
   type CanvasTool,
   type PageDraftOverride,
 } from './cardHelpers'
-import { clearWordEdits, loadWordEdits, recordWordEdit, savePersonEditToServer, type PageWordEdits } from './editContext'
+import { clearWordEdits, loadWordEdits, recordWordEdit, savePersonEdit, type PageWordEdits } from './editContext'
 import {
   mergeCardPages,
   snapshotFromPayload,
@@ -48,15 +48,13 @@ import './aiWindow.css'
 
 export interface SyntaxCourseAppCoreProps {
   app: McpAppBridge
-  /** Person-only `spe_` edit token (from `POST /api/courses/:id/edit-token`) for saving card edits as `actor.kind = 'person'` (Mismatch 4). */
-  editToken?: string | null
   /** Prototype-only hook: confirms publish locally. Live MCP Apps open `#/create?publish=<id>` via host `openLink`. */
   onConfirmPublish?: () => void
   onResume?: () => void
   onDisconnect?: () => void
 }
 
-export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume, onDisconnect }: SyntaxCourseAppCoreProps) {
+export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconnect }: SyntaxCourseAppCoreProps) {
   const still = useReducedMotion() ?? false
   const isPhone = usePhone()
   const stageRef = useRef<CanvasStageHandle>(null)
@@ -233,20 +231,18 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
       return updated
     })
 
-    const opsUrl = snapshot.urls?.ops
-    if (opsUrl && editToken) {
+    if (snapshot.courseId) {
       const ops: OpCall[] = []
       if (next.input) ops.push({ op: 'page.set', args: { lessonId: item.lessonId, pageId, input: next.input } })
       if (next.lessonName && next.lessonName !== item.lessonName) {
         ops.push({ op: 'lesson.rename', args: { lessonId: item.lessonId, name: next.lessonName } })
       }
       if (ops.length > 0) {
-        void savePersonEditToServer({
-          opsUrl,
-          editToken,
+        void savePersonEdit(app, {
+          courseId: snapshot.courseId,
           baseVersion: snapshot.version,
           ops,
-          summary: `Edited page ${pageNumber} from chat card`,
+          summary: `Edited page ${pageNumber} in the card`,
         }).then(res => {
           if (res.ok) {
             if (typeof res.version === 'number') setSnapshot(prev => ({ ...prev, version: res.version! }))
@@ -267,14 +263,12 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     if (trimmed && trimmed !== effectiveCourseName) {
       setCourseTitleOverride(trimmed)
       void app.updateModelContext({ content: [{ type: 'text', text: `The author renamed the course to "${trimmed}".` }] }).catch(() => {})
-      const opsUrl = snapshot.urls?.ops
-      if (opsUrl && editToken) {
-        void savePersonEditToServer({
-          opsUrl,
-          editToken,
+      if (snapshot.courseId) {
+        void savePersonEdit(app, {
+          courseId: snapshot.courseId,
           baseVersion: snapshot.version,
           ops: [{ op: 'course.rename', args: { name: trimmed } }],
-          summary: `Renamed course to "${trimmed}" from chat card`,
+          summary: `Renamed the course to "${trimmed}" in the card`,
         }).then(res => {
           if (res.ok && typeof res.version === 'number') setSnapshot(prev => ({ ...prev, version: res.version! }))
           showToast(res.ok ? `Renamed to "${trimmed}"` : (res.error ?? 'Could not rename course'))
