@@ -16,7 +16,7 @@ target and ringing each click.
    perform the steps, then `preview_recording_stop`. Clicks, hovers, and drags glide the cursor while a recording
    runs; thinking time between steps becomes dead air the script cuts.
 4. Run `npm run clip -- <recording> --gif` (`--help` lists the flags). It keeps 400 ms of each pause, writes a
-   30 fps H.264 MP4, a WebP poster, and a GIF for pull request bodies, and fails with the measured size and
+   30 fps H.264 MP4, a WebP poster (PNG where ffmpeg has no WebP encoder), and a GIF for pull request bodies, and fails with the measured size and
    duration when the clip is over budget. Over budget: record fewer steps rather than raising the limits.
 5. Watch the clip and look at the poster at full size before sharing. Check that each step is visible, nothing
    private shows, and no frame is blank or stale. Re-record instead of shipping a rough take.

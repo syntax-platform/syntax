@@ -73,13 +73,15 @@ export async function makeClip({ recording: given, output: wanted, holdMs, maxBy
   const recording = path.resolve(given)
   if (!existsSync(recording)) throw new Error(`No recording at ${recording}.`)
   await run('ffmpeg', ['-version'])
+  // Some builds of ffmpeg (Homebrew's among them) have no WebP encoder: the poster is then a PNG.
+  const webp = (await run('ffmpeg', ['-hide_banner', '-encoders'])).includes('libwebp')
   await run('ffprobe', ['-version'])
 
   const parsed = path.parse(recording)
   const output = wanted ? path.resolve(wanted) : path.join(parsed.dir, `${parsed.name}.clip.mp4`)
   mkdirSync(path.dirname(output), { recursive: true })
   const base = output.replace(/\.mp4$/i, '')
-  const poster = `${base}.webp`
+  const poster = `${base}.${webp ? 'webp' : 'png'}`
   const gif = `${base}.gif`
 
   // Recordings are variable frame rate; both passes resample to the output rate first so the times found here are the
@@ -96,7 +98,7 @@ export async function makeClip({ recording: given, output: wanted, holdMs, maxBy
   const clipSeconds = await probeSeconds(output)
   const clipBytes = statSync(output).size
   const at = Math.min(Math.max(0, posterAt ?? clipSeconds / 2), Math.max(0, clipSeconds - 0.05))
-  await run('ffmpeg', ['-hide_banner', '-y', '-ss', String(at), '-i', output, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '85', poster])
+  await run('ffmpeg', ['-hide_banner', '-y', '-ss', String(at), '-i', output, '-frames:v', '1', ...(webp ? ['-c:v', 'libwebp', '-quality', '85'] : []), poster])
   if (withGif) {
     const palette = `fps=${GIF_FRAME_RATE},scale='min(${GIF_WIDTH},iw)':-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`
     await run('ffmpeg', ['-hide_banner', '-y', '-i', output, '-vf', palette, gif])
@@ -110,7 +112,7 @@ export async function makeClip({ recording: given, output: wanted, holdMs, maxBy
     throw new Error(`${output} is ${formatBytes(clipBytes)} and ${clipSeconds.toFixed(2)} s; the budget is ${formatBytes(maxBytes)} and ${maxSeconds} s. Record fewer steps, or raise --max-bytes / --max-seconds.`)
 }
 
-const HELP = `Cut dead air from a preview recording and write a 30 fps H.264 clip, a WebP poster, and optionally a GIF.
+const HELP = `Cut dead air from a preview recording and write a 30 fps H.264 clip, a WebP poster (PNG where ffmpeg has no WebP), and optionally a GIF.
 
   npm run clip -- <recording> [flags]
 
