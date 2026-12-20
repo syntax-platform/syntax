@@ -30,10 +30,11 @@ import { CourseCover, resolveSharedCourseCoverStyle } from '../../components/Cou
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
 import { notify } from '../../notice/notify'
-import { Button } from '../../ui/action'
+import { Button, TextInput } from '../../ui/action'
 import { ConfirmDialog, Dialog } from '../../ui/dialog'
 import { Key } from '../../ui/key'
 import { LoadingBlock } from '../../ui/loading'
+import { Row, RowList, Section } from '../../ui/page'
 import { Sheet } from '../../ui/sheet'
 import { StateBlock } from '../../ui/state'
 import { CapsuleControl } from '../../ui/tabs'
@@ -331,14 +332,14 @@ export function CreateSpaceBody({
           <div className="sx-space-bar-left">
             <Button
               ref={backRef}
-              variant="outline"
-              className="sx-back-bubble"
+              variant="quiet"
+              className="sx-space-back-btn"
               aria-label="Back to Syntax"
               data-testid="create-space-back"
               onClick={onClose}
             >
               <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-              <span className="sx-back-bubble-label">Back</span>
+              Back
             </Button>
             <span className="sx-space-brand">Syntax Create</span>
           </div>
@@ -554,17 +555,18 @@ function YourCoursesTab({
 
         <div className="sx-space-head-actions">
           {showSearch && (
-            <label className="sx-space-search">
-              <Search size={15} strokeWidth={2} aria-hidden="true" />
-              <input
+            <div className="sx-space-search-wrap">
+              <Search className="sx-space-search-icon" size={15} strokeWidth={2} aria-hidden="true" />
+              <TextInput
                 type="search"
+                className="sx-space-search-input"
                 placeholder="Find a course"
                 aria-label="Find a course"
                 value={query}
                 onChange={event => setQuery(event.target.value)}
                 data-testid="space-course-search"
               />
-            </label>
+            </div>
           )}
           {primaryAi && (
             <Key
@@ -861,9 +863,9 @@ function CourseDetailView({
 
   return (
     <div className="sx-space-course-detail" data-testid="space-course-detail">
-      <Button variant="outline" className="sx-back-bubble sx-space-back" onClick={onBack} data-testid="space-course-back">
+      <Button variant="quiet" className="sx-space-back sx-space-back-btn" onClick={onBack} data-testid="space-course-back">
         <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-        <span className="sx-back-bubble-label">Your Courses</span>
+        Your Courses
       </Button>
 
       <div className="sx-space-course-top">
@@ -892,6 +894,7 @@ function CourseDetailView({
           <p className="sx-space-lead">
             {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}
             {pageTotal > 0 ? ` · ${pageTotal} ${pageTotal === 1 ? 'page' : 'pages'}` : ''}
+            {course.aiName ? ` · With ${course.aiName}` : ''}
             {` · ${formatChanged(course.updatedAt)}`}
           </p>
 
@@ -1045,9 +1048,8 @@ function CourseDetailView({
         >
           <label className="sx-edit-group">
             <span className="sx-edit-label">Course Name</span>
-            <input
+            <TextInput
               type="text"
-              className="sx-edit-input"
               value={renameValue}
               onChange={event => setRenameValue(event.target.value)}
               data-testid="space-rename-input"
@@ -1251,56 +1253,60 @@ function YourAiTab({
           primaryAction={{ label: 'Connect an AI', onClick: onConnect }}
         />
       ) : (
-        <ul className="sx-space-ai-list" data-testid="space-ai-list">
+        <RowList data-testid="space-ai-list">
           {connections.map(connection => {
             const working = jobs.some(job => job.state === 'working' && job.aiName === connection.name)
             return (
-              <li key={connection.id} className="sx-space-device" data-testid={`space-ai-${connection.id}`}>
-                <AiMark name={connection.name} size={42} live={working} />
-                <span className="sx-space-device-text">
-                  <span className="sx-space-device-name">{connection.name}</span>
-                  <span className="sx-space-device-meta">
-                    Connected {formatSince(connection.allowedAt)}
-                    {connection.lastUsedAt ? ` · Used ${whenWords(connection.lastUsedAt).toLowerCase()}` : ' · Not used yet'}
+              <Row
+                key={connection.id}
+                testId={`space-ai-${connection.id}`}
+                icon={<AiMark name={connection.name} size={36} live={working} />}
+                title={connection.name}
+                meta={`Connected ${formatSince(connection.allowedAt)}${connection.lastUsedAt ? ` · Used ${whenWords(connection.lastUsedAt).toLowerCase()}` : ' · Not used yet'}`}
+                end={
+                  <span className="sx-space-device-actions">
+                    <Key
+                      tone="quiet"
+                      size="small"
+                      width="words"
+                      href={aiHrefForName(connection.name)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open {connection.name}
+                      <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
+                    </Key>
+                    <Button
+                      size="compact"
+                      variant="danger-outline"
+                      onClick={() => setLeaving(connection)}
+                      data-testid={`space-disconnect-${connection.id}`}
+                    >
+                      Disconnect
+                    </Button>
                   </span>
-                </span>
-                <span className="sx-space-device-actions">
-                  <Key
-                    tone="quiet"
-                    size="small"
-                    width="words"
-                    href={aiHrefForName(connection.name)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open {connection.name}
-                    <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
-                  </Key>
-                  <Button
-                    variant="outline"
-                    onClick={() => setLeaving(connection)}
-                    data-testid={`space-disconnect-${connection.id}`}
-                  >
-                    Disconnect
-                  </Button>
-                </span>
-              </li>
+                }
+              />
             )
           })}
-        </ul>
+        </RowList>
       )}
 
-      <button type="button" className="sx-connect-ai sx-space-add sx-pressable" onClick={onConnect} data-testid="space-connect-another">
-        <span className="sx-connect-mark sx-space-plus">
-          <Plus size={20} strokeWidth={2} aria-hidden="true" />
-        </span>
-        <span className="sx-connect-ai-text">
-          <span className="sx-connect-ai-name">Connect Another AI</span>
-          <span className="sx-connect-ai-who">
-            {otherAis.length > 0 ? otherAis.join(' or ') : 'ChatGPT, Gemini, or Claude'}
-          </span>
-        </span>
-      </button>
+      <div className="sx-space-add-wrap">
+        <RowList>
+          <Row
+            testId="space-connect-another"
+            icon={
+              <span className="sx-space-plus-icon" aria-hidden="true">
+                <Plus size={18} strokeWidth={2} />
+              </span>
+            }
+            title="Connect Another AI"
+            meta={otherAis.length > 0 ? otherAis.join(' or ') : 'ChatGPT, Gemini, or Claude'}
+            onPress={onConnect}
+          />
+        </RowList>
+      </div>
 
       <div className="sx-space-address-row">
         {!showAddress ? (
@@ -1329,58 +1335,62 @@ function YourAiTab({
         )}
       </div>
 
-      <h2 className="sx-space-label">{historyHeading}</h2>
-      {jobs.length === 0 ? (
-        <p className="sx-space-empty-line">Nothing yet. Ask your AI for a course and each change appears here.</p>
-      ) : (
-        <ol className="sx-space-jobs" data-testid="space-job-list">
-          {jobs.map(job => {
-            const firstStep = job.steps[0]
-            const title = job.undone
-              ? `Undid ${firstStep?.words ?? `work on ${job.aiName}`}`
-              : firstStep?.words ?? `${job.aiName} worked on a course`
-            const when =
-              job.state === 'working'
-                ? 'Working now'
-                : job.state === 'stopped'
-                  ? `Stopped partway · ${whenWords(job.lastAt)}`
-                  : whenWords(job.lastAt)
-            return (
-              <li key={job.id} className="sx-space-job-row" data-undone={job.undone || undefined}>
-                <button
-                  type="button"
-                  className="sx-space-job-open"
-                  onClick={() => {
-                    if (!firstStep) return
-                    if (firstStep.place.courseId.startsWith('dev-made-')) {
-                      onOpenCourse(firstStep.place.courseId)
-                    } else {
-                      void openPlace(firstStep.place, onNavigate)
+      <div className="sx-space-history-section">
+        <Section title={historyHeading} testId="space-job-list">
+          {jobs.length === 0 ? (
+            <p className="sx-space-empty-line">Nothing yet. Ask your AI for a course and each change appears here.</p>
+          ) : (
+            <RowList>
+              {jobs.map(job => {
+                const firstStep = job.steps[0]
+                const title = job.undone
+                  ? `Undid ${firstStep?.words ?? `work on ${job.aiName}`}`
+                  : firstStep?.words ?? `${job.aiName} worked on a course`
+                const when =
+                  job.state === 'working'
+                    ? 'Working now'
+                    : job.state === 'stopped'
+                      ? `Stopped partway · ${whenWords(job.lastAt)}`
+                      : whenWords(job.lastAt)
+                return (
+                  <Row
+                    key={job.id}
+                    title={title}
+                    meta={`${connections.length > 1 ? `${job.aiName} · ` : ''}${when}`}
+                    onPress={
+                      firstStep
+                        ? () => {
+                            if (firstStep.place.courseId.startsWith('dev-made-')) {
+                              onOpenCourse(firstStep.place.courseId)
+                            } else {
+                              void openPlace(firstStep.place, onNavigate)
+                            }
+                          }
+                        : undefined
                     }
-                  }}
-                >
-                  <span className="sx-space-job-title">{title}</span>
-                  <span className="sx-space-job-meta">
-                    {connections.length > 1 ? `${job.aiName} · ` : ''}
-                    {when}
-                  </span>
-                </button>
-                {job.canUndo && !job.undone && (
-                  <Button
-                    size="compact"
-                    variant="outline"
-                    onClick={() => setUndoing(job)}
-                    data-testid={`space-undo-job-${job.id}`}
-                  >
-                    <Undo2 size={14} strokeWidth={2} aria-hidden="true" />
-                    Undo
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ol>
-      )}
+                    end={
+                      job.canUndo && !job.undone ? (
+                        <Button
+                          size="compact"
+                          variant="outline"
+                          onClick={event => {
+                            event.stopPropagation()
+                            setUndoing(job)
+                          }}
+                          data-testid={`space-undo-job-${job.id}`}
+                        >
+                          <Undo2 size={14} strokeWidth={2} aria-hidden="true" />
+                          Undo
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                )
+              })}
+            </RowList>
+          )}
+        </Section>
+      </div>
 
       {connections[0] && aiKeyForName(connections[0].name) && (
         <p className="sx-connect-rules">{CONNECT_ROUTES[aiKeyForName(connections[0].name)!].ask}</p>

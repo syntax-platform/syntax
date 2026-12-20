@@ -116,9 +116,9 @@ export function CreateEdit({
     return (
       <div className="sx-edit">
         <div className="sx-edit-top">
-          <Button variant="outline" className="sx-back-bubble" onClick={onBack}>
+          <Button variant="quiet" className="sx-space-back-btn" onClick={onBack}>
             <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-            <span className="sx-back-bubble-label">{course.name}</span>
+            {course.name}
           </Button>
         </div>
         <p className="sx-space-lead">This course has no pages yet.</p>
@@ -133,9 +133,9 @@ export function CreateEdit({
   return (
     <div className="sx-edit" data-testid="create-edit">
       <div className="sx-edit-top">
-        <Button variant="outline" className="sx-back-bubble" onClick={onBack} data-testid="create-edit-back">
+        <Button variant="quiet" className="sx-space-back-btn" onClick={onBack} data-testid="create-edit-back">
           <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-          <span className="sx-back-bubble-label">{course.name}</span>
+          {course.name}
         </Button>
         <span className="sx-edit-saved" role="status">
           <Check size={15} strokeWidth={2.4} aria-hidden="true" />
