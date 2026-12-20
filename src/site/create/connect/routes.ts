@@ -18,30 +18,42 @@ export interface ConnectRoute {
 export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
   chatgpt: {
     openHref: 'https://chatgpt.com/plugins',
-    who: 'School and work accounts',
+    who: 'Business, Enterprise, or Edu accounts',
     add: 'Press the plus, then Add custom MCP server. Name it Syntax, paste the link and press Create as a plugin.',
     signIn: 'Use your Syntax account when ChatGPT asks.',
     ask: 'In a new chat, type @ and choose Syntax. Then say what you want to learn.',
     rules:
-      'On a computer, with a Business, Enterprise or Edu account. Whoever runs the account may need to allow it first.',
+      'Adding a server by address is documented only for Business, Enterprise, and Edu accounts on a computer. Personal ChatGPT accounts cannot add it yet.',
   },
   gemini: {
     openHref: 'https://gemini.google.com/apps',
-    who: '18 and over, in the US',
+    who: '18 and over, in the US (text only)',
     add: 'Under Custom apps, press Add a custom app. Paste the link and press Next.',
     signIn: 'Use your Syntax account when Gemini asks.',
     ask: 'In a chat, type @ and choose Syntax. Then say what you want to learn.',
     rules:
-      'Set it up on a computer, with your own Google account and History on. After that it works on your phone too.',
+      'Set it up on a computer with a US personal Google account and History on. Gemini does not show interactive course cards in chat, so open your courses in Syntax Create.',
   },
   claude: {
     openHref: 'https://claude.ai/customize/connectors',
-    who: '18 and over, free accounts too',
-    add: 'Press Add, then Add custom connector. Paste the link, press Continue, then Add.',
+    who: 'Recommended · Free and paid accounts',
+    add: 'Press Add to Claude. Syntax is already filled in, so press Add.',
     signIn: 'Press Connect, then use your Syntax account.',
     ask: 'In a chat, press the plus and turn Syntax on. Then say what you want to learn.',
-    rules: 'Set it up on a computer. A free account can have one connection of this kind.',
+    rules: 'Works on web, desktop, and phone, including interactive course cards. A free Claude account can hold one custom connector.',
   },
+}
+
+/** Pre-filled Claude custom connector link when Syntax's MCP address is configured. */
+export function claudeConnectHref(link: string | null): string {
+  const base = CONNECT_ROUTES.claude.openHref
+  if (!link) return base
+  const params = new URLSearchParams({
+    modal: 'add-custom-connector',
+    connectorName: 'Syntax',
+    connectorUrl: link,
+  })
+  return `${base}?${params.toString()}`
 }
 
 /** Syntax's link for an AI, or null while this build has none to give. */

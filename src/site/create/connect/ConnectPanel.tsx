@@ -6,7 +6,7 @@ import { logInfo, logWarn } from '../../core/log'
 import { AI_CHOICES, aiChoice } from '../ai'
 import type { AiName } from '../contract'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
-import { CONNECT_ROUTES, connectLink } from './routes'
+import { CONNECT_ROUTES, claudeConnectHref, connectLink } from './routes'
 
 export const CONNECT_TITLE = 'How to Connect Your AI'
 export const CONNECT_LEAD = 'Connect it once. Then ask it for any course.'
@@ -105,6 +105,9 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
     })
   }
 
+  const isClaude = ai === 'claude'
+  const openHref = isClaude ? claudeConnectHref(link) : route.openHref
+
   return (
     <div data-testid={`create-route-${ai}`}>
       <div className="sx-connect-route-head">
@@ -121,25 +124,100 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
       </div>
 
       <ol className="sx-connect-steps">
-        <Step
-          n={1}
-          done={copied}
-          title="Copy Syntax's link"
-          detail={link ? `It tells ${label} where Syntax is.` : 'It is not switched on yet. You can read the steps now.'}
-        >
+        {isClaude ? (
+          <>
+            <Step
+              n={1}
+              done={opened}
+              title="Add Syntax to Claude"
+              detail={link ? route.add : 'It is not switched on yet. You can read the steps now.'}
+            >
+              <a
+                className="sx-connect-action sx-pressable"
+                href={openHref}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="create-open-ai"
+                onClick={() => {
+                  setOpened(true)
+                  logInfo('create', 'create.ai_opened', `Opened ${label}.`, { ai })
+                }}
+              >
+                Add to Claude
+                <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
+              </a>
+            </Step>
+            <Step n={2} title="Sign in to Syntax" detail={route.signIn} />
+            <Step n={3} title="Ask for a course" detail={route.ask} />
+          </>
+        ) : (
+          <>
+            <Step
+              n={1}
+              done={copied}
+              title="Copy Syntax's link"
+              detail={link ? `It tells ${label} where Syntax is.` : 'It is not switched on yet. You can read the steps now.'}
+            >
+              <button
+                type="button"
+                className="sx-connect-action sx-pressable"
+                data-testid="create-copy-link"
+                disabled={!link}
+                onClick={copy}
+              >
+                {copied ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
+                {copied ? 'Copied' : link ? 'Copy' : 'Soon'}
+              </button>
+            </Step>
+            {held && link && (
+              <li className="sx-connect-held">
+                <div className="sx-create-held" role="status">
+                  <p>The browser did not copy it, so it is selected below.</p>
+                  <input
+                    type="text"
+                    readOnly
+                    value={link}
+                    aria-label="Syntax link to copy"
+                    onFocus={event => event.currentTarget.select()}
+                  />
+                </div>
+              </li>
+            )}
+            <Step n={2} done={opened} title={`Add it to ${label}`} detail={route.add}>
+              <a
+                className="sx-connect-action sx-pressable"
+                href={openHref}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="create-open-ai"
+                onClick={() => {
+                  setOpened(true)
+                  logInfo('create', 'create.ai_opened', `Opened ${label}.`, { ai })
+                }}
+              >
+                Open
+                <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
+              </a>
+            </Step>
+            <Step n={3} title="Sign in to Syntax" detail={route.signIn} />
+            <Step n={4} title="Ask for a course" detail={route.ask} />
+          </>
+        )}
+      </ol>
+
+      {isClaude && (
+        <div className="sx-connect-manual">
           <button
             type="button"
-            className="sx-connect-action sx-pressable"
+            className="sx-connect-back sx-pressable"
             data-testid="create-copy-link"
             disabled={!link}
             onClick={copy}
           >
-            {copied ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
-            {copied ? 'Copied' : link ? 'Copy' : 'Soon'}
+            {copied ? <Check size={15} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={15} strokeWidth={2} aria-hidden="true" />}
+            {copied ? 'Copied' : link ? 'Or copy the address manually' : 'Address not switched on yet'}
           </button>
-        </Step>
-        {held && link && (
-          <li className="sx-connect-held">
+          {held && link && (
             <div className="sx-create-held" role="status">
               <p>The browser did not copy it, so it is selected below.</p>
               <input
@@ -150,27 +228,9 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
                 onFocus={event => event.currentTarget.select()}
               />
             </div>
-          </li>
-        )}
-        <Step n={2} done={opened} title={`Add it to ${label}`} detail={route.add}>
-          <a
-            className="sx-connect-action sx-pressable"
-            href={route.openHref}
-            target="_blank"
-            rel="noreferrer"
-            data-testid="create-open-ai"
-            onClick={() => {
-              setOpened(true)
-              logInfo('create', 'create.ai_opened', `Opened ${label}.`, { ai })
-            }}
-          >
-            Open
-            <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
-          </a>
-        </Step>
-        <Step n={3} title="Sign in to Syntax" detail={route.signIn} />
-        <Step n={4} title="Ask for a course" detail={route.ask} />
-      </ol>
+          )}
+        </div>
+      )}
 
       <p className="sx-connect-rules">{route.rules}</p>
     </div>
