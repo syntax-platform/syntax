@@ -1,6 +1,4 @@
-// Clickable prototype of the Syntax MCP course card inside a pretend AI chat.
-// Runs the exact same SyntaxCourseAppCore component that plugs into @modelcontextprotocol/ext-apps,
-// driven by devMock.ts (adapted from excalidraw-mcp, MIT).
+// Frameless pretend AI chat hosting SyntaxCourseAppCore (adapted from excalidraw-mcp/src/dev.tsx, MIT).
 import { useEffect, useMemo, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import type { AiName } from '../contract'
@@ -10,18 +8,18 @@ import { createMockCourseApp, type DemoScenario, type DemoSpeed } from './devMoc
 import { PROTOTYPE_COURSE_ID } from './prototypeCourse'
 
 const SCENARIOS: readonly { id: DemoScenario; label: string }[] = [
-  { id: 'live', label: 'Live Build' },
+  { id: 'live', label: 'Live' },
   { id: 'ready', label: 'Ready' },
-  { id: 'stopped', label: 'Stopped Partway' },
-  { id: 'problem', label: 'Check Failed' },
+  { id: 'stopped', label: 'Stopped' },
+  { id: 'problem', label: 'Failed Check' },
   { id: 'disconnected', label: 'Disconnected' },
-  { id: 'offline', label: 'No Connection' },
+  { id: 'offline', label: 'Offline' },
 ]
 
 const SPEEDS: readonly { id: DemoSpeed; label: string }[] = [
-  { id: 'slow', label: 'Slow' },
-  { id: 'normal', label: 'Normal' },
-  { id: 'fast', label: 'Fast' },
+  { id: 'slow', label: '0.5x' },
+  { id: 'normal', label: '1x' },
+  { id: 'fast', label: '2x' },
 ]
 
 const AIS: readonly { id: AiName; label: string }[] = [
@@ -49,7 +47,6 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
   const mock = useMemo(() => createMockCourseApp(), [])
 
   useEffect(() => {
-    // Allow SyntaxCourseAppCore's effect to attach MCP handlers before emitting the first stream.
     const frame = requestAnimationFrame(() => {
       mock.jumpTo(initialScenario, 'claude')
     })
@@ -89,95 +86,94 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
   const activeAi = aiChoice(ai)
 
   return (
-    <div className="sx-aiw-proto" data-testid="ai-window-prototype">
-      {/* Unobtrusive controls outside the pretend chat */}
-      <aside className="sx-aiw-proto-controls" aria-label="Prototype Controls">
-        <div className="sx-aiw-proto-top">
-          <p className="sx-aiw-proto-note">
-            A pretend chat with a pretend AI. Everything inside the card uses Syntax&apos;s real lesson pages.
-          </p>
-          <div className="sx-aiw-proto-row">
-            <button type="button" className="sx-aiw-pill is-active" onClick={handleStartOver} data-testid="proto-start-over">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <RotateCcw size={12} aria-hidden="true" />
-                Start Over
-              </span>
-            </button>
-            <div className="sx-aiw-proto-group" role="group" aria-label="Build Speed">
-              {SPEEDS.map(item => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`sx-aiw-pill${speed === item.id ? ' is-active' : ''}`}
-                  onClick={() => handleSpeed(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <div className="sx-aiw-proto-group" role="group" aria-label="Theme">
-              {(['light', 'dark'] as const).map(mode => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={`sx-aiw-pill${theme === mode ? ' is-active' : ''}`}
-                  onClick={() => setTheme(mode)}
-                  data-testid={`proto-theme-${mode}`}
-                >
-                  {mode === 'light' ? 'Light' : 'Dark'}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+    <div className="sx-aiw-proto-page" data-testid="ai-window-prototype">
+      <div className="sx-aiw-proto-shell">
+        <p className="sx-aiw-proto-caption">
+          Pretend chat with a pretend AI. Everything on the canvas uses Syntax&apos;s real lesson pages.
+        </p>
 
-        <div className="sx-aiw-proto-row">
-          <div className="sx-aiw-proto-group" role="group" aria-label="Jump to State">
-            {SCENARIOS.map(item => (
-              <button
-                key={item.id}
-                type="button"
-                className={`sx-aiw-pill${scenario === item.id ? ' is-active' : ''}`}
-                onClick={() => handleScenario(item.id)}
-                data-testid={`proto-state-${item.id}`}
-              >
-                {item.label}
-              </button>
-            ))}
+        <div className="sx-aiw-chat">
+          <div className="sx-aiw-bubble is-you">
+            Make me a short course on the slope of a line, with an interactive graph and a few practice questions.
           </div>
-          <div className="sx-aiw-proto-group" role="group" aria-label="AI Provider">
-            {AIS.map(item => (
-              <button
-                key={item.id}
-                type="button"
-                className={`sx-aiw-pill${ai === item.id ? ' is-active' : ''}`}
-                onClick={() => handleAi(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
+          <div className="sx-aiw-bubble is-ai">
+            <span className="sx-aiw-chat-avatar" aria-hidden="true">
+              <img src={activeAi.mark} alt="" />
+            </span>
+            <span>Building Slope of a Line in Syntax. Drag the canvas or click any page while I work.</span>
           </div>
-        </div>
-      </aside>
 
-      {/* The pretend chat */}
-      <div className="sx-aiw-chat">
-        <div className="sx-aiw-bubble is-you">
-          Make me a short course on the slope of a line, with an interactive graph and a few practice questions.
+          <SyntaxCourseAppCore
+            app={mock.app}
+            onConfirmPublish={() => mock.publishNow()}
+            onResume={() => handleScenario('live')}
+          />
         </div>
-        <div className="sx-aiw-bubble is-ai">
-          <span className="sx-aiw-chat-avatar" aria-hidden="true">
-            <img src={activeAi.mark} alt="" />
-          </span>
-          <span>Building Slope of a Line in Syntax. You can click and try any page while I work.</span>
-        </div>
-
-        <SyntaxCourseAppCore
-          app={mock.app}
-          onConfirmPublish={() => mock.publishNow()}
-          onResume={() => handleScenario('live')}
-        />
       </div>
+
+      {/* Compact floating control dock outside the pretend chat (excalidraw-mcp dev.tsx style) */}
+      <aside className="sx-aiw-dock" aria-label="Prototype Controls">
+        <button type="button" className="sx-aiw-dock-btn is-on" onClick={handleStartOver} data-testid="proto-start-over">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <RotateCcw size={12} aria-hidden="true" />
+            Replay
+          </span>
+        </button>
+
+        <span className="sx-aiw-dock-sep" aria-hidden="true" />
+
+        {SCENARIOS.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            className={`sx-aiw-dock-btn${scenario === item.id ? ' is-on' : ''}`}
+            onClick={() => handleScenario(item.id)}
+            data-testid={`proto-state-${item.id}`}
+          >
+            {item.label}
+          </button>
+        ))}
+
+        <span className="sx-aiw-dock-sep" aria-hidden="true" />
+
+        {SPEEDS.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            className={`sx-aiw-dock-btn${speed === item.id ? ' is-on' : ''}`}
+            onClick={() => handleSpeed(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+
+        <span className="sx-aiw-dock-sep" aria-hidden="true" />
+
+        {AIS.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            className={`sx-aiw-dock-btn${ai === item.id ? ' is-on' : ''}`}
+            onClick={() => handleAi(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+
+        <span className="sx-aiw-dock-sep" aria-hidden="true" />
+
+        {(['light', 'dark'] as const).map(mode => (
+          <button
+            key={mode}
+            type="button"
+            className={`sx-aiw-dock-btn${theme === mode ? ' is-on' : ''}`}
+            onClick={() => setTheme(mode)}
+            data-testid={`proto-theme-${mode}`}
+          >
+            {mode === 'light' ? 'Light' : 'Dark'}
+          </button>
+        ))}
+      </aside>
     </div>
   )
 }
