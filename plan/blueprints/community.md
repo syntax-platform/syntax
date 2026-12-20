@@ -1,6 +1,6 @@
 # Community: subjects, the official check, and moving around
 
-Three small designs that Community stands on (N1xx). The screens themselves are in `src/site/community/`.
+Three small designs that Community stands on (N122 to N125). The screens themselves are in `src/site/community/`.
 
 ## Who made it, and the official check
 
