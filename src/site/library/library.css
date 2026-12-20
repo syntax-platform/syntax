@@ -436,14 +436,13 @@
     color: var(--sx-bg);
   }
 
-  /* Browse All is its compass alone, round. Its name is read out. */
+  /* Browse All is its compass and the one word Browse, so it is plain what it does. Its whole name is read out. */
   .sx-browse-all {
-    justify-content: center;
-    width: 44px;
-    padding: 0;
+    gap: 6px;
+    padding-inline: 13px 16px;
   }
 
-  .sx-browse-all-words,
+  .sx-browse-all-more,
   .sx-browse-all-go {
     display: none;
   }
