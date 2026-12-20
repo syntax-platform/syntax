@@ -68,7 +68,7 @@ The full text of every decision up to N115, with the owner's words, the reasons 
 - **N85. A lesson draws with the site's own colours**, read from the site's tokens.
 - **N86. One page shape:** every screen uses `Page` from `src/site/ui/page` (`plan/blueprints/page-layout.md`). One raised key per screen.
 - **N87, N108. School and classes are put away.** One switch, `schoolIsOn()` (`VITE_SYNTAX_SCHOOL=1`); saved schools and classes are never rewritten. The code is in `src/site/deprecated/`. Onboarding is three screens.
-- **N89, N92, N94, N99, N102. Community** is a website of its own (`community.html`) that adds lessons to Syntax through an arrival screen (`#/get/lesson/<id>`), and a tab of Settings inside Syntax. It is the one way to add a lesson. Every lesson shows once, marked Added when it is in the Library.
+- **N89, N92, N94, N99, N102. Community** is a website of its own (`community.html`) that adds courses to Syntax through an arrival screen (`#/get/course/<id>`), and a tab of Settings inside Syntax. It is the one way to add a course. Every course shows once, marked Added when it is in the Library.
 - **N90, N97. What's New** opens once on Home after each update, one update at a time; its list is `src/site/whatsNew/changes.ts`.
 - **N91. Folders are named for what they hold**, and code nothing uses is deleted.
 - **N93. Every pop-up closes with a swipe down on a phone**: use `Sheet`, `MenuPanel`, `Dialog` or `ConfirmDialog`. `popups-swipe.test.ts` fails otherwise.
@@ -81,6 +81,10 @@ The full text of every decision up to N115, with the owner's words, the reasons 
 - **N111. Your picture is your choice, Sema by default**, decided in `src/site/profile/profilePicture.ts`.
 
 - **N117. A page that fits stays still.** A page with nothing to scroll is marked (`data-fits`, `useStillPage.ts`) and Safari's pull is off there only. Home gives way down to the least its cards can stand in, pictures first, then scrolls rather than cut words; `scripts/check-home-fits.mjs` checks it. Rejected: shrinking words; turning the pull off on every page.
+- **N1xx. The official check belongs to an account.** (`plan/blueprints/community.md`) An admin gives it to a maker on the server; the app draws what the server says, and Syntax's built-in courses carry one fixed maker. The name Syntax is kept back. Rejected: trusting the author's name in a file (the owner: "a sign of a bad system"); a list of official course ids in the app.
+- **N1xx. Community stands in subjects.** The subject stays free text in the course and one table in the course core says which shelf it stands on; unknown or missing is Other. Rejected: a fixed list in the document.
+- **N1xx. Course is the word for the whole thing** in Community, the Library and the arrival screen, in addresses too. Older links that say `/lesson/<id>`, `/lessons` or `#/get/lesson/<id>` open the same screens.
+- **N1xx. Community's moves are one piece** (`CommunityScreens`): out, then in; pressed opens at the top, Back where you left it. Rejected: each page scrolling for itself, which opened items at their bottom.
 - **N120. Agentation is removed** (the owner: "completely"). Builds are laid out exactly as the public site. Dev's States panel opens from the menu, or Ctrl and the full stop. Ends N44.
 - **N121. The phone's tabs answer the finger** and keep their look at rest: the pill sets off as the finger lands and can be dragged, and the page slides in already half seen (`plan/blueprints/tabs.md`). Rejected: a small centred capsule; see-through blur.
 

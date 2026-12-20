@@ -26,7 +26,7 @@ export function ItemPage({
   /** The list it belongs to. */
   trail: { label: string; path: string }
   picture: ReactNode
-  /** A person's picture is round; a lesson's is a cover. */
+  /** A person's picture is round; a course's is a cover. */
   round?: boolean
   name: string
   badge?: ReactNode

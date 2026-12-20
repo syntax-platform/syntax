@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
-import { sampleCourse, setText, setup } from './helpers.ts'
+import { ADMIN, sampleCourse, setText, setup } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
 before(async () => (t = await setup()))
@@ -46,6 +46,32 @@ it('asks for a maker name and only lets the person read or change it', async () 
   assert.equal((await course.publish()).body.number, 1)
 })
 
+it('gives the official check to an account an admin chose, and to nothing a course says about itself', async () => {
+  const user = 'user_official'
+  const made = await t.call('POST', '/api/courses', user, { course: { ...sampleCourse(), author: 'Syntax' } })
+  const path = '/api/courses/' + made.body.id
+  const maker = async () => (await t.call('GET', '/api/courses', user)).body.courses[0].maker
+  assert.equal(await maker(), null)
+  assert.equal((await t.call('PUT', '/api/maker', user, { displayName: 'Syntax' })).status, 422)
+  await name(user)
+  assert.equal((await maker()).official, false)
+
+  const grant = (as: string, official: unknown = true) => t.call('PUT', `/api/makers/${user}/official`, as, { official })
+  assert.equal((await grant(user)).status, 403)
+  assert.equal((await grant((await t.connect(ADMIN)).tokens.access_token)).status, 403)
+  assert.equal((await grant(ADMIN, 'yes')).status, 400)
+  assert.equal((await t.call('PUT', '/api/makers/user_nobody/official', ADMIN, { official: true })).status, 404)
+  assert.equal((await maker()).official, false)
+
+  assert.equal((await grant(ADMIN)).body.maker.official, true)
+  assert.equal((await maker()).official, true)
+  assert.equal((await t.call('PUT', '/api/maker', user, { displayName: 'Syntax' })).status, 200)
+  await t.call('POST', path + '/publish', user, {})
+  assert.deepEqual((await t.call('GET', '/api/published/course/' + made.body.id)).body.maker, await maker())
+  assert.equal((await grant(ADMIN, false)).body.maker.official, false)
+  assert.equal((await maker()).official, false)
+})
+
 it('keeps each numbered release separate from later drafts and the newest copy', async () => {
   const user = 'user_releases'
   const course = await draft(user)
@@ -54,7 +80,8 @@ it('keeps each numbered release separate from later drafts and the newest copy',
   assert.deepEqual((await course.publish('First')).body, { number: 1, publishedVersion: 1 })
   const first = (await t.call('GET', course.latest + '/1')).body
   assert.equal(first.note, 'First')
-  assert.equal(first.maker, 'Alex')
+  assert.deepEqual({ ...first.maker, id: typeof first.maker.id }, { id: 'string', name: 'Alex', official: false })
+  assert.doesNotMatch(JSON.stringify(first), /user_releases/)
   assert.equal(first.publishedBy, undefined)
   await course.edit('Second draft')
   await course.edit('Ready for class')

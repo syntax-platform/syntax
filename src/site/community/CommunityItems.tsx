@@ -1,14 +1,15 @@
+import { shelfOf } from '@syntax-platform/course'
 import { Check } from 'lucide-react'
-import { getNextLessonForCourse } from '../courses'
+import { getNextLessonForCourse, isOfficial } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { getCourseState } from '../library/libraryModel'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import { Key } from '../ui/key'
 import { pressLink, Row, RowList, Section } from '../ui/page'
 import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
-import { ARRIVED_ON, bundleMaker, countOf, dayOf, readMakers, type CommunityLesson } from './community'
+import { ARRIVED_ON, bundleMaker, countOf, dayOf, readMakers, type CommunityCourse } from './community'
 import { OfficialMark } from '../components/OfficialMark'
-import { Added, BundleFan, BundleGrid, LessonTiles, LessonRows, makerFacts, MakerPicture, SideCard } from './CommunityLists'
+import { Added, BundleFan, BundleGrid, CourseTiles, CourseRows, makerFacts, MakerPicture, SideCard } from './CommunityLists'
 import { useCommunity } from './communityHost'
 import { CommunityMissing } from './CommunityStates'
 import { ItemPage } from './ItemPage'
@@ -26,10 +27,10 @@ const DOES: Record<string, string> = {
   plot: 'Move a Graph',
 }
 
-export function CommunityLessonPage({ id }: { id: string }) {
-  const { lessons, mine, paths, go, addLesson, start } = useCommunity()
-  const item = lessons.find(lesson => lesson.course.id === id)
-  if (!item) return <CommunityMissing what="Lesson" />
+export function CommunityCoursePage({ id }: { id: string }) {
+  const { courses, mine, paths, go, addCourse, start } = useCommunity()
+  const item = courses.find(other => other.course.id === id)
+  if (!item) return <CommunityMissing what="Course" />
 
   const { site } = item
   const added = mine.get(id)
@@ -39,16 +40,16 @@ export function CommunityLessonPage({ id }: { id: string }) {
   const does = [...new Set(site.lessons.flatMap(step => step.pages?.map(page => page.kind) ?? []))].flatMap(kind => DOES[kind] ?? [])
   const bundles = COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.includes(id))
   const arrived = ARRIVED_ON.get(id)
-  const more = alike(item, lessons)
-  const maker = { name: site.author, path: paths.maker(site.author) }
+  const more = alike(item, courses)
+  const maker = site.author ? { name: site.author, path: paths.maker(site.author) } : undefined
 
   return (
     <ItemPage
-      testId="community-lesson-page"
-      trail={{ label: 'Lessons', path: paths.place('lessons') }}
+      testId="community-course-page"
+      trail={{ label: 'Courses', path: paths.place('courses') }}
       picture={<LessonPicture lesson={item.course} size="large" />}
       name={site.name}
-      badge={site.author === 'Syntax' && <OfficialMark />}
+      badge={isOfficial(site) && <OfficialMark />}
       maker={maker}
       about={site.quietLine}
       facts={[site.subject, countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
@@ -58,8 +59,8 @@ export function CommunityLessonPage({ id }: { id: string }) {
             {OPEN_WORDS[getCourseState(course)]}
           </Key>
         ) : (
-          <Key size="small" width="words" data-testid="community-add" onClick={() => addLesson.run(site)}>
-            {addLesson.label}
+          <Key size="small" width="words" data-testid="community-add" onClick={() => addCourse.run(site)}>
+            {addCourse.label}
           </Key>
         )
       }
@@ -76,7 +77,7 @@ export function CommunityLessonPage({ id }: { id: string }) {
                 ['Subject', site.subject],
                 ['Lessons', String(site.lessons.length)],
                 ['Pages', pages > 0 ? String(pages) : null],
-                ['Made By', site.author],
+                ['Made By', site.author || null],
                 ['New On', arrived ? dayOf(arrived) : null],
                 ['In Your Library', start ? (added ? 'Yes' : 'Not Yet') : null],
               ]}
@@ -91,7 +92,7 @@ export function CommunityLessonPage({ id }: { id: string }) {
                     <li key={bundle.id}>
                       <a href={`#${path}`} onClick={event => pressLink(event, () => go(path))}>
                         <span>{bundle.name}</span>
-                        <small>{countOf(bundle.courseIds.length, 'Lesson')} by {bundleMaker(bundle)}</small>
+                        <small>{countOf(bundle.courseIds.length, 'Course')} by {bundleMaker(bundle)}</small>
                       </a>
                     </li>
                   )
@@ -117,25 +118,25 @@ export function CommunityLessonPage({ id }: { id: string }) {
       </Section>
       {more.length > 0 && (
         <Section title="More Like This" testId="community-more">
-          <LessonTiles lessons={more} />
+          <CourseTiles courses={more} />
         </Section>
       )}
     </ItemPage>
   )
 }
 
-/** Up to three more: the same subject first, then whatever else there is that is not in the Library's way. */
-function alike(item: CommunityLesson, lessons: readonly CommunityLesson[]): CommunityLesson[] {
-  return lessons.filter(lesson => lesson !== item && lesson.course.subject === item.course.subject).slice(0, 3)
+/** Up to three more on the same subject. */
+function alike(item: CommunityCourse, courses: readonly CommunityCourse[]): CommunityCourse[] {
+  return courses.filter(other => other !== item && shelfOf(other.course.subject) === shelfOf(item.course.subject)).slice(0, 3)
 }
 
 export function CommunityBundlePage({ id }: { id: string }) {
-  const { lessons, inLibrary, paths, addBundle, seeBundle } = useCommunity()
+  const { courses, inLibrary, paths, addBundle, seeBundle } = useCommunity()
   const bundle = COMMUNITY_BUNDLES.find(item => item.id === id)
   if (!bundle) return <CommunityMissing what="Bundle" />
 
-  const inside = bundle.courseIds.flatMap(courseId => lessons.find(lesson => lesson.course.id === courseId) ?? [])
-  const subjects = [...new Set(inside.flatMap(lesson => lesson.course.subject ?? []))]
+  const inside = bundle.courseIds.flatMap(courseId => courses.find(other => other.course.id === courseId) ?? [])
+  const subjects = [...new Set(inside.flatMap(other => other.course.subject ?? []))]
   const missing = missingFrom(bundle, inLibrary).length
   const total = bundle.courseIds.length
   const maker = bundleMaker(bundle)
@@ -147,10 +148,9 @@ export function CommunityBundlePage({ id }: { id: string }) {
       trail={{ label: 'Bundles', path: paths.place('bundles') }}
       picture={<BundleFan bundle={bundle} />}
       name={bundle.name}
-      badge={maker === 'Syntax' && <OfficialMark />}
       maker={{ name: maker, path: paths.maker(maker) }}
       about={bundle.description}
-      facts={[countOf(total, 'Lesson'), ...(bundle.standing === 'ai' ? ['Made With AI'] : [])]}
+      facts={[countOf(total, 'Course'), ...(bundle.standing === 'ai' ? ['Made With AI'] : [])]}
       action={
         missing > 0 ? (
           <Key size="small" width="words" data-testid="community-bundle-add" onClick={() => addBundle.run(bundle)}>
@@ -169,7 +169,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
           <Facts
             rows={[
               [subjects.length === 1 ? 'Subject' : 'Subjects', subjects.join(', ')],
-              ['Lessons', String(total)],
+              ['Courses', String(total)],
               ['Made By', maker],
               ['In Your Library', !seeBundle ? null : missing === 0 ? 'All of It' : missing === total ? 'Not Yet' : `${total - missing} of ${total}`],
             ]}
@@ -178,7 +178,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
       }
     >
       <Section title="Inside This Bundle" testId="community-inside">
-        <LessonRows lessons={inside} />
+        <CourseRows courses={inside} />
       </Section>
       {others.length > 0 && (
         <Section title="Other Bundles">
@@ -190,13 +190,13 @@ export function CommunityBundlePage({ id }: { id: string }) {
 }
 
 export function CommunityMakerPage({ id }: { id: string }) {
-  const { lessons, inLibrary, paths } = useCommunity()
-  const maker = readMakers(lessons).find(item => item.name === id)
+  const { courses, inLibrary, paths } = useCommunity()
+  const maker = readMakers(courses).find(item => item.name === id)
   if (!maker) return <CommunityMissing what="Maker" />
-  const subjects = [...new Set([...maker.lessons.map(lesson => lesson.course.subject), ...maker.bundles.flatMap(bundle => bundle.courseIds.map(courseId => lessons.find(lesson => lesson.course.id === courseId)?.course.subject))])].filter(
+  const subjects = [...new Set([...maker.courses.map(other => other.course.subject), ...maker.bundles.flatMap(bundle => bundle.courseIds.map(courseId => courses.find(other => other.course.id === courseId)?.course.subject))])].filter(
     (subject): subject is string => Boolean(subject),
   )
-  const owned = maker.lessons.filter(lesson => inLibrary.has(lesson.course.id)).length
+  const owned = maker.courses.filter(other => inLibrary.has(other.course.id)).length
   return (
     <ItemPage
       testId="community-maker-page"
@@ -204,8 +204,8 @@ export function CommunityMakerPage({ id }: { id: string }) {
       round
       picture={<MakerPicture maker={maker} size={112} />}
       name={maker.name}
-      badge={maker.name === 'Syntax' && <OfficialMark />}
-      about={maker.name === 'Syntax' ? 'The lessons that come with Syntax, made by the people who build it.' : 'Shares lessons on Community.'}
+      badge={maker.official && <OfficialMark />}
+      about={maker.official ? 'The courses that come with Syntax, made by the people who build it.' : 'Shares courses on Community.'}
       facts={[makerFacts(maker)]}
       action={owned > 0 && <Added />}
       side={
@@ -219,9 +219,9 @@ export function CommunityMakerPage({ id }: { id: string }) {
           <BundleGrid bundles={maker.bundles} />
         </Section>
       )}
-      {maker.lessons.length > 0 && (
-        <Section title="Lessons">
-          <LessonTiles lessons={maker.lessons} />
+      {maker.courses.length > 0 && (
+        <Section title="Courses">
+          <CourseTiles courses={maker.courses} />
         </Section>
       )}
     </ItemPage>

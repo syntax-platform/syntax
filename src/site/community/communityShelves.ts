@@ -1,6 +1,6 @@
 /**
  * What Community puts first, chosen by hand: Featured, and what is New with the day it arrived. Newest
- * first. A lesson named here that does not exist is left out, so a stale id never breaks the page.
+ * first. A course named here that does not exist is left out, so a stale id never breaks the page.
  */
 export const FEATURED_IDS: readonly string[] = ['sample-boolean-circuits', 'sample-orbits-and-gravity']
 

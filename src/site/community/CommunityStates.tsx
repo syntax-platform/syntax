@@ -7,7 +7,7 @@ export function CommunityFailed() {
     <StateBlock
       art="failed"
       title="Community Could Not Be Shown"
-      description="Your own lessons are safe. Try again, and if it still fails, reload the page."
+      description="Your own courses are safe. Try again, and if it still fails, reload the page."
       primaryAction={{ label: 'Try Again', onClick: tryAgain, testId: 'community-try-again' }}
       role="alert"
       testId="community-failed"

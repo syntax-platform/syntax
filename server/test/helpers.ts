@@ -8,6 +8,7 @@ import { setQuiet } from '../src/log.ts'
 
 setQuiet(true)
 export const ORIGIN = 'http://localhost:5189'
+export const ADMIN = 'user_admin'
 export const URLS = { server: 'http://localhost:8787', site: ORIGIN }
 const keys = await generateKeyPair('RS256')
 export const auth = { jwtKey: await exportSPKI(keys.publicKey), origins: [ORIGIN] }
@@ -27,7 +28,7 @@ export async function token(sub: string, options: { azp?: string; expiresIn?: nu
 
 export async function setup() {
   const { db, close } = await openDb()
-  const app = createApp(db, auth, URLS)
+  const app = createApp(db, auth, URLS, [ADMIN])
   /** Calls the app in-process. `as` is a user id (a Clerk token is made) or a raw bearer value. */
   const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
     const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.split('.').length === 3 ? as : await token(as)

@@ -20,7 +20,6 @@ const watchPath = (onChange: () => void) => {
 
 function go(path: string) {
   window.location.hash = path
-  window.scrollTo({ top: 0 })
 }
 
 /** Syntax Community, the website: the mark, its four places, the way to Syntax, and the screen for the address. */
@@ -61,8 +60,7 @@ export function CommunityWebsite() {
           </Key>
         </header>
         <main className="sx-website-main">
-          {place && <h1 className="sx-website-title">{place.view === 'discover' ? 'Find Something to Learn' : place.label}</h1>}
-          <CommunityScreens screen={screen} />
+          <CommunityScreens screen={screen} titled />
         </main>
         <SiteToaster />
       </div>

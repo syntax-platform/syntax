@@ -21,7 +21,8 @@ type Env = { Variables: { caller: Caller; actor: Actor } }
 /** A run is one AI's session of work: its changes share a run id so the steps panel can group them. */
 const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
 
-export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
+/** `admins` are the accounts that may make another account official (SYNTAX_ADMIN_USER_IDS). */
+export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: readonly string[] = []) {
   const app = new Hono<Env>()
 
   /** A route for one of the course actions: its input is the JSON body and the path's words. */
@@ -134,6 +135,17 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
   app.put('/api/maker', async c => {
     const refused = personOnly(c, 'Sign in to Syntax to change your maker name.')
     return refused ?? reply(c, await courses.setMakerName(db, c.get('caller').userId, (await json(c)).displayName))
+  })
+
+  app.put('/api/makers/:userId/official', async c => {
+    const refused = personOnly(c)
+    if (refused) return refused
+    const adminId = c.get('caller').userId
+    if (!admins.includes(adminId)) {
+      log('warn', 'maker.official_refused', { userId: adminId })
+      return c.json({ error: 'Only an admin of Syntax can make an account official.' }, 403)
+    }
+    return reply(c, await courses.setOfficial(db, adminId, c.req.param('userId'), (await json(c)).official))
   })
 
   app.get('/api/courses', act('list_courses'))
