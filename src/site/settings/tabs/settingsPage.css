@@ -288,8 +288,8 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-page-head-words {
 
 /* General on a wide desk (mockup choice, 2026-12-19): the short cards on the left, Sema standing tall
    on the right with its picture on top, so the whole tab is seen at once. The order a keyboard and a
-   screen reader follow is unchanged. With Sema put away there is no right column, so the cards take the whole width
-   like every other tab instead of leaving an empty half. */
+   screen reader follow is unchanged. With Sema put away the cards share two columns instead, so no row is so wide that
+   a label sits far from its switch, and no half of the tab is left empty. */
 @media (min-width: 1200px) {
   .sx-set-panel[data-tab='general']:has(> .sx-set-card-sema) {
     display: grid;
@@ -298,7 +298,13 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-page-head-words {
     align-items: start;
   }
 
-  .sx-set-panel[data-tab='general'] > .sx-set-card:not(.sx-set-card-sema) {
+  .sx-set-panel[data-tab='general']:not(:has(> .sx-set-card-sema)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .sx-set-panel[data-tab='general']:has(> .sx-set-card-sema) > .sx-set-card:not(.sx-set-card-sema) {
     grid-column: 1;
   }
 
