@@ -34,11 +34,12 @@ const INITIAL_JOB: AiWindowJob = {
   activePageId: null,
 }
 
-// Scene layout constants (in canvas world px, matching Paper's calm horizontal artboard spread)
-const ARTBOARD_W = 420
-const ARTBOARD_GAP = 56
+// Scene layout constants (world px): inline shows one large centered artboard with neighbours hinted;
+// Full Screen lays them out on an infinite pan/zoom Paper canvas.
+const ARTBOARD_W = 460
+const ARTBOARD_GAP = 48
 const ARTBOARD_STEP = ARTBOARD_W + ARTBOARD_GAP
-const LERP_SPEED = 0.11
+const LERP_SPEED = 0.12
 
 function statusText(job: AiWindowJob): string {
   const count = job.pages.length
@@ -411,21 +412,22 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     (index: number, mode: DisplayMode = displayMode) => {
       const vp = viewportRef.current
       if (!vp) return
-      const vw = vp.clientWidth || 680
-      const vh = vp.clientHeight || 500
+      const vw = vp.clientWidth || 720
+      const vh = vp.clientHeight || 580
       if (mode === 'fullscreen') {
         const count = Math.max(1, job.pages.length)
         const totalW = count * ARTBOARD_W + Math.max(0, count - 1) * ARTBOARD_GAP
-        const fitScale = Math.min(0.95, Math.max(0.46, (vw - 96) / Math.max(totalW, ARTBOARD_W)))
+        const fitScale = Math.min(0.94, Math.max(0.46, (vw - 96) / Math.max(totalW, ARTBOARD_W)))
         const boardCenterX = index * ARTBOARD_STEP + ARTBOARD_W / 2
         const targetX = totalW * fitScale <= vw - 96 ? (vw - totalW * fitScale) / 2 : vw / 2 - boardCenterX * fitScale
-        camTarget.current = { x: targetX, y: Math.max(84, (vh - 480 * fitScale) / 2), scale: fitScale }
+        camTarget.current = { x: targetX, y: Math.max(88, (vh - 480 * fitScale) / 2), scale: fitScale }
       } else {
-        const fitScale = Math.min(0.88, Math.max(0.62, (vw - 64) / ARTBOARD_W))
+        // Inline: active page is large and crystal clear; neighbours are just hinted at on the sides.
+        const fitScale = Math.min(1, Math.max(0.68, (vw - 40) / ARTBOARD_W))
         const boardCenterX = index * ARTBOARD_STEP + ARTBOARD_W / 2
         camTarget.current = {
           x: vw / 2 - boardCenterX * fitScale,
-          y: 66,
+          y: 68,
           scale: fitScale,
         }
       }
@@ -452,9 +454,9 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     return () => ro.disconnect()
   }, [activeIndex, displayMode, focusBoardAt, following])
 
-  // Pan on canvas drag (Excalidraw / Paper feel)
+  // Pan on canvas drag in Full Screen only (inline card stays still and easy to click/play)
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return
+    if (displayMode !== 'fullscreen' || e.button !== 0) return
     dragRef.current = {
       active: true,
       startX: e.clientX,
@@ -485,9 +487,9 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
     } catch {}
   }
 
-  // Wheel / pinch zoom in Full Screen (and Ctrl/Meta+wheel inline so normal page scroll stays natural)
+  // Wheel / pinch zoom in Full Screen only (inline card never hijacks chat scrolling)
   const onWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
-    if (displayMode !== 'fullscreen' && !e.ctrlKey && !e.metaKey) return
+    if (displayMode !== 'fullscreen') return
     e.preventDefault()
     setFollowing(false)
     if (e.ctrlKey || e.metaKey) {
@@ -588,6 +590,9 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
 
   const canvasElement = (
     <m.section
+      layout={!still}
+      layoutId="sx-paper-canvas"
+      transition={{ duration: still ? 0 : 0.34, ease: [0.2, 0.85, 0.25, 1] }}
       className={`sx-paper-canvas${displayMode === 'fullscreen' && !isPhone ? ' is-fullscreen' : ''}`}
       aria-label={`Syntax, ${job.courseName}`}
       data-phase={job.phase}
@@ -666,8 +671,14 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
             </div>
           ) : (
             <>
-              {job.pages.map((item, idx) => (
-                <div key={item.id} className="sx-paper-slot" style={{ width: ARTBOARD_W }}>
+              {job.pages.map((item, idx) => {
+                const isHintedNeighbour = displayMode === 'inline' && idx !== focusedIndex
+                return (
+                <div
+                  key={item.id}
+                  className={`sx-paper-slot${isHintedNeighbour ? ' is-neighbour' : ''}`}
+                  style={{ width: ARTBOARD_W }}
+                >
                   <CourseArtboard
                     item={item}
                     pageNumber={idx + 1}
@@ -677,15 +688,16 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
                     editedHeadline={wordEdits[item.id]}
                     onSaveHeadline={next => handleSaveWord(item.id, idx + 1, next)}
                     onFocusBoard={() => {
-                      setFollowing(false)
+                      setFollowing(idx === activeIndex)
                       setFocusedIndex(idx)
                       focusBoardAt(idx, displayMode)
                     }}
                   />
                 </div>
-              ))}
+                )
+              })}
               {Array.from({ length: waitingCount }, (_, idx) => (
-                <div key={`ghost-${idx}`} className="sx-paper-slot" style={{ width: ARTBOARD_W }} aria-hidden="true">
+                <div key={`ghost-${idx}`} className="sx-paper-slot is-neighbour" style={{ width: ARTBOARD_W }} aria-hidden="true">
                   <div className="sx-paper-board-meta">
                     <span className="sx-paper-board-title">
                       <span className="sx-paper-board-num">{String(job.pages.length + idx + 1).padStart(2, '0')}</span>
