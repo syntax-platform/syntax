@@ -1,32 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BookmarkPlus, Check, ChevronDown, ChevronUp, Layers, RotateCcw, Trash2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import type { SyntaxChannel } from '../channel'
-import { getSiteAccount } from '../../account'
+import { isClerkActiveHere } from '../../account'
+import { useAccountState } from '../../account/accountState'
 import { useAuthActions } from '../auth/clerkAuth'
-import {
-  DEV_PRESETS,
-  DEV_STATE_GROUPS,
-  deleteCustomDevState,
-  isDevStatesEnabled,
-  requestDevState,
-  saveCustomDevState,
-  useDevStateSnapshot,
-  type DevStateRequest,
-} from './devStateStore'
+import { DEV_STATE_GROUPS, DEV_STATES, isDevStatesEnabled, openDevState, type DevStateId } from './devStates'
 import { setDevStatesMenuOpen, toggleDevStatesMenu, useDevStatesMenuOpen } from './devStatesMenu'
 import './devStatePanel.css'
 
-export interface DevStatePanelProps {
-  channel: SyntaxChannel
-}
-
 /**
- * The States panel (Dev builds, previews and local dev; never Stable or Beta). It opens from
- * the menu's States row, or with Ctrl and the full stop, and puts the whole site into any state in one
- * press: signed out, each welcome path and step, home, school, settings, saved states.
+ * The States panel (Dev builds, previews and local dev; never Stable or Beta). It opens from the menu's States row, or
+ * with Ctrl and the full stop.
  */
-export function DevStatePanel({ channel }: DevStatePanelProps) {
+export function DevStatePanel({ channel }: { channel: SyntaxChannel }) {
   const open = useDevStatesMenuOpen()
   const enabled = isDevStatesEnabled(channel)
   useEffect(() => {
@@ -44,38 +31,10 @@ export function DevStatePanel({ channel }: DevStatePanelProps) {
 }
 
 function DevStatesPanelBody() {
-  const [customName, setCustomName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [more, setMore] = useState({ up: false, down: false })
   const rootRef = useRef<HTMLElement>(null)
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const snapshot = useDevStateSnapshot()
+  const signedIn = useAccountState().account !== null
   const auth = useAuthActions()
-
-  // Arrows and fades show only at an end of the list that has more past it.
-  useLayoutEffect(() => {
-    const body = bodyRef.current
-    if (!body) return
-    const sync = () => {
-      const up = body.scrollTop > 1
-      const down = body.scrollTop + body.clientHeight < body.scrollHeight - 1
-      setMore(prev => (prev.up === up && prev.down === down ? prev : { up, down }))
-    }
-    sync()
-    body.addEventListener('scroll', sync, { passive: true })
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync)
-    observer?.observe(body)
-    return () => {
-      body.removeEventListener('scroll', sync)
-      observer?.disconnect()
-    }
-  }, [snapshot.customStates.length])
-
-  const scrollList = (direction: 1 | -1) => {
-    const body = bodyRef.current
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    body?.scrollBy({ top: direction * Math.max(120, body.clientHeight * 0.6), behavior: reduced ? 'auto' : 'smooth' })
-  }
 
   useEffect(() => {
     rootRef.current?.focus({ preventScroll: true })
@@ -100,195 +59,60 @@ function DevStatesPanelBody() {
     }
   }, [])
 
-  const go = (req: DevStateRequest) => {
-    if (busy) return
+  const pick = (id: DevStateId) => {
     setBusy(true)
-    void requestDevState(req, {
-      signedIn: Boolean(getSiteAccount()) || auth.isSignedIn,
-      signOut: auth.signOut,
-    }).then(ok => {
-      if (!ok) setBusy(false)
-    })
+    void openDevState(id, async () => {
+      return signedIn ? auth.signOut() : true
+    }).finally(() => setBusy(false))
   }
 
-  const handleSaveCustom = (event: FormEvent) => {
-    event.preventDefault()
-    const saved = saveCustomDevState(customName)
-    if (saved) setCustomName('')
-  }
+  // Emptying a real account would only last until its cloud copy came back.
+  const whyNot = (needs: (typeof DEV_STATES)[number]['needs']) =>
+    needs !== 'nothing' && !signedIn ? 'Sign in first'
+    : needs === 'test-account' && isClerkActiveHere() ? 'Only with the dev account, so real progress is never cleared'
+    : undefined
 
   return (
     <aside
       ref={rootRef}
-      id="sx-dev-states-panel"
       className="sx-dev-states-panel"
       role="dialog"
       aria-label="States"
       tabIndex={-1}
       data-syntax-dev-layer="true"
       data-testid="dev-states-panel"
-      data-active-state={snapshot.active?.id ?? ''}
-      aria-busy={busy || undefined}
-      data-more-up={more.up || undefined}
-      data-more-down={more.down || undefined}
     >
       <header className="sx-dev-states-head">
-        <div className="sx-dev-states-head-copy">
-          <Layers size={15} strokeWidth={2.2} aria-hidden="true" />
-          <h2 className="sx-dev-states-title">States</h2>
-          {snapshot.active && (
-            <span className="sx-dev-states-badge" data-testid="dev-states-active-label">
-              {snapshot.active.label}
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          className="sx-dev-states-close"
-          aria-label="Close States"
-          data-testid="dev-states-close"
-          onClick={() => setDevStatesMenuOpen(false)}
-        >
+        <h2 className="sx-dev-states-title">States</h2>
+        <button type="button" className="sx-dev-states-close" aria-label="Close States" data-testid="dev-states-close" onClick={() => setDevStatesMenuOpen(false)}>
           <X size={15} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </header>
-
-      <div className="sx-dev-states-scroll">
-        <button
-          type="button"
-          className="sx-dev-states-arrow"
-          data-side="up"
-          aria-label="Scroll Up"
-          tabIndex={-1}
-          data-testid="dev-states-arrow-up"
-          onClick={() => scrollList(-1)}
-        >
-          <ChevronUp size={16} strokeWidth={2.4} aria-hidden="true" />
-        </button>
-        <div ref={bodyRef} className="sx-dev-states-body" data-testid="dev-states-body">
-          {DEV_STATE_GROUPS.map(group => {
-            const items = DEV_PRESETS.filter(p => p.group === group.id)
-            const useTwoCol = group.id === 'account' || group.id === 'app' || group.id === 'settings'
-            return (
-              <section
-                key={group.id}
-                className="sx-dev-states-group"
-                aria-label={group.title}
-                data-testid={`dev-states-group-${group.id}`}
-              >
-                <h3 className="sx-dev-states-group-title">{group.title}</h3>
-                <div className={useTwoCol ? 'sx-dev-states-grid' : 'sx-dev-states-list'}>
-                  {items.map(preset => {
-                    const active = snapshot.active?.kind === 'preset' && snapshot.active.id === preset.id
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        className="sx-dev-states-btn"
-                        title={preset.description}
-                        disabled={busy}
-                        data-active={active ? 'true' : undefined}
-                        aria-pressed={active}
-                        data-testid={`dev-state-${preset.id}`}
-                        onClick={() => go({ kind: 'preset', id: preset.id })}
-                      >
-                        <span className="sx-dev-states-btn-label">{preset.label}</span>
-                        {active && <Check size={14} strokeWidth={2.8} className="sx-dev-states-btn-check" aria-hidden="true" />}
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
-            )
-          })}
-
-          <section className="sx-dev-states-group" aria-label="Saved States" data-testid="dev-states-group-custom">
-            <h3 className="sx-dev-states-group-title">Saved States</h3>
-            <form className="sx-dev-states-save-form" onSubmit={handleSaveCustom}>
-              <input
-                type="text"
-                className="sx-dev-states-input"
-                placeholder="Name This State"
-                aria-label="State Name"
-                data-testid="dev-states-custom-input"
-                value={customName}
-                onChange={e => setCustomName(e.target.value)}
-              />
-              <button
-                type="submit"
-                className="sx-dev-states-save-btn"
-                disabled={!customName.trim() || busy}
-                data-testid="dev-states-save-current"
-              >
-                <BookmarkPlus size={14} strokeWidth={2.2} aria-hidden="true" />
-                <span>Save</span>
-              </button>
-            </form>
-
-            {snapshot.customStates.length === 0 ? (
-              <p className="sx-dev-states-empty" data-testid="dev-states-custom-empty">
-                Save this screen under a name to come back to it later.
-              </p>
-            ) : (
-              <div className="sx-dev-states-list" data-testid="dev-states-custom-list">
-                {snapshot.customStates.map(item => {
-                  const active = snapshot.active?.kind === 'custom' && snapshot.active.id === item.id
-                  return (
-                    <div key={item.id} className="sx-dev-states-custom-row" data-testid={`dev-custom-row-${item.id}`}>
-                      <button
-                        type="button"
-                        className="sx-dev-states-btn"
-                        disabled={busy}
-                        data-active={active ? 'true' : undefined}
-                        aria-pressed={active}
-                        data-testid={`dev-custom-load-${item.id}`}
-                        onClick={() => go({ kind: 'custom', id: item.id })}
-                      >
-                        <span className="sx-dev-states-btn-label">{item.name}</span>
-                        {active && <Check size={14} strokeWidth={2.8} className="sx-dev-states-btn-check" aria-hidden="true" />}
-                      </button>
-                      <button
-                        type="button"
-                        className="sx-dev-states-del-btn"
-                        aria-label={`Delete ${item.name}`}
-                        disabled={busy}
-                        data-testid={`dev-custom-delete-${item.id}`}
-                        onClick={() => deleteCustomDevState(item.id)}
-                      >
-                        <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" />
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+      <div className="sx-dev-states-list">
+        {DEV_STATE_GROUPS.map(group => (
+          <section key={group} className="sx-dev-states-group" aria-label={group} data-testid={`dev-states-group-${group}`}>
+            <h3 className="sx-dev-states-group-title">{group}</h3>
+            <div className="sx-dev-states-group-items">
+              {DEV_STATES.filter(state => state.group === group).map(state => {
+                const reason = whyNot(state.needs)
+                return (
+                  <button
+                    key={state.id}
+                    type="button"
+                    className="sx-dev-states-btn"
+                    title={reason}
+                    disabled={busy || reason !== undefined}
+                    data-testid={`dev-state-${state.id}`}
+                    onClick={() => pick(state.id)}
+                  >
+                    {state.label}
+                  </button>
+                )
+              })}
+            </div>
           </section>
-        </div>
-        <button
-          type="button"
-          className="sx-dev-states-arrow"
-          data-side="down"
-          aria-label="Scroll Down"
-          tabIndex={-1}
-          data-testid="dev-states-arrow-down"
-          onClick={() => scrollList(1)}
-        >
-          <ChevronDown size={16} strokeWidth={2.4} aria-hidden="true" />
-        </button>
+        ))}
       </div>
-
-      <footer className="sx-dev-states-foot">
-        <button
-          type="button"
-          className="sx-dev-states-reset-btn"
-          disabled={busy}
-          data-testid="dev-state-reset-everything"
-          onClick={() => go({ kind: 'reset' })}
-        >
-          <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" />
-          <span>Reset Everything</span>
-        </button>
-      </footer>
     </aside>
   )
 }

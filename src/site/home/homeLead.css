@@ -92,16 +92,6 @@
   font-weight: 600;
 }
 
-.sx-home-lead-due {
-  padding: 3px 10px;
-  border-radius: var(--sx-radius-pill);
-  background: #ffd76a;
-  color: #4a3300;
-  font-size: var(--sx-text-meta);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 .sx-home-lead-stage {
   position: relative;
   display: block;

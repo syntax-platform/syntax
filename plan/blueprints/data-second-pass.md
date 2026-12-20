@@ -106,7 +106,7 @@ The first download hardly moves: what goes is mostly server code and rarely used
 
 The saved-progress proof: the build before this pass was opened in a browser, a course was added, a lesson finished and the next one left on an answered page with a hint showing. The build after it was then opened in the same browser. Every saved key was the same on opening, the Library showed the course under Continue with its first lesson done, and the lesson opened on the same page with the same answer and hint.
 
-## A course is only where the account has it (N1xx)
+## A course is only where the account has it (N149)
 
 The owner kept seeing a course on an account that did not have it, once with no courses at all on the account. Every way in was walked:
 

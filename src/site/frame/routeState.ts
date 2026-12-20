@@ -1,15 +1,13 @@
-import { schoolIsOn } from '../core/schoolSwitch'
 import { SETTINGS_COMMUNITY } from '../community/communityPath'
-import { getDemoClass, getDemoSchool } from '../student/demoData'
 
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
-export type MainTab = 'home' | 'library' | `school:${string}`
+export type MainTab = 'home' | 'library'
 export type PhoneTab = 'home' | 'library' | 'profile'
-export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'classes' | 'courses' | 'community' | 'ai'
+export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'courses' | 'community' | 'ai'
 
 /** Profile's tabs, each at its own address: `/profile` is Overview, the others are `/profile/<tab>`. */
 /** 'account' is not a tab any more: its address opens Overview with the account window (EXPERIENCE.md 7b). */
-export const PROFILE_TABS = ['overview', 'classes', 'statistics', 'account'] as const
+export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
 /** The Profile tab an address opens, or null when it is not a Profile address. */
@@ -17,12 +15,22 @@ export function profileTabOf(path: string): ProfileTab | null {
   const clean = (path.split('?')[0] ?? '').replace(/\/$/, '')
   if (clean === '/profile') return 'overview'
   const tab = clean.startsWith('/profile/') ? clean.slice('/profile/'.length) : ''
-  // School is put away for now (DECISIONS N87): its old address opens Overview.
-  if (tab === 'classes' && !schoolIsOn()) return 'overview'
   return tab !== 'overview' && (PROFILE_TABS as readonly string[]).includes(tab) ? (tab as ProfileTab) : null
 }
 
 /** The address of a Profile tab. */
+/**
+ * Where an address of something taken out of Syntax now leads: School and its links (DECISIONS N144) open Home,
+ * its tabs in Settings and Profile open those pages. Null for every other address.
+ */
+export function movedAddress(path: string): string | null {
+  const clean = (path.split('?')[0] ?? '').replace(/\/$/, '')
+  if (/^\/(school|join|invite)(\/|$)/.test(clean)) return '/'
+  if (clean === '/settings/classes') return '/settings'
+  if (clean === '/profile/classes') return '/profile'
+  return null
+}
+
 export function profilePath(tab: ProfileTab): string {
   return tab === 'overview' ? '/profile' : `/profile/${tab}`
 }
@@ -50,8 +58,6 @@ export interface RouteState {
   courseId: string | null
   courseName: string | null
   lessonId: string | null
-  schoolId?: string | null
-  classId?: string | null
   isNotHere: boolean
   showSearchInPhoneTop: boolean
 }
@@ -152,58 +158,8 @@ export function parseSiteRoute(
       courseId: null,
       courseName: null,
       lessonId: null,
-      schoolId: null,
-      classId: null,
       isNotHere: false,
       showSearchInPhoneTop: true,
-    }
-  }
-
-  if (cleanPath.startsWith('/school/')) {
-    const rest = cleanPath.slice('/school/'.length)
-    const parts = rest.split('/').filter(Boolean)
-    const schoolId = parts[0] ? safeDecode(parts[0]) : null
-    if (schoolId) {
-      const school = getDemoSchool(schoolId)
-      const schoolName = school?.name ?? defaultResolveCourseName(schoolId)
-      if (parts.length === 1) {
-        return {
-          cleanPath,
-          area: 'main',
-          pageKey: `school:${schoolId}`,
-          screenTitle: schoolName,
-          mainTab: `school:${schoolId}`,
-          phoneTab: 'library',
-          settingsTab: null,
-          courseId: null,
-          courseName: null,
-          lessonId: null,
-          schoolId,
-          classId: null,
-          isNotHere: false,
-          showSearchInPhoneTop: false,
-        }
-      }
-      if (parts[1] === 'class' && parts[2] && parts.length === 3) {
-        const classId = safeDecode(parts[2])
-        const cls = getDemoClass(classId)
-        return {
-          cleanPath,
-          area: 'main',
-          pageKey: `class:${schoolId}:${classId}`,
-          screenTitle: cls?.name ?? defaultResolveCourseName(classId),
-          mainTab: `school:${schoolId}`,
-          phoneTab: 'library',
-          settingsTab: null,
-          courseId: null,
-          courseName: null,
-          lessonId: null,
-          schoolId,
-          classId,
-          isNotHere: false,
-          showSearchInPhoneTop: false,
-        }
-      }
     }
   }
 
@@ -224,13 +180,12 @@ export function parseSiteRoute(
     }
   }
 
-  // Settings (EXPERIENCE.md section 9): General, Classes, Courses and Community. The old addresses of
+  // Settings (EXPERIENCE.md section 9): General, Courses and Community. The old addresses of
   // Courses and Tools and of Add open Courses (Add opens its sheet).
   // Its tabs share one page, as Profile's do, so moving between them keeps the page and the pill slides across
   // instead of the whole page being built again.
   const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
     '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
-    '/settings/classes': { tab: 'classes', pageKey: 'settings', title: 'Settings' },
     '/settings/courses': { tab: 'courses', pageKey: 'settings', title: 'Settings' },
     '/settings/community': { tab: 'community', pageKey: 'settings', title: 'Settings' },
     '/settings/ai': { tab: 'ai', pageKey: 'settings-ai', title: 'AI' },
@@ -472,8 +427,6 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
     }
   } else if (route.cleanPath === '/library') {
     next = { path: '/library', label: 'Library', phoneTab: 'library' }
-  } else if (route.schoolId) {
-    next = { path: route.cleanPath, label: route.screenTitle, phoneTab: 'library' }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: route.cleanPath, label: 'Profile', phoneTab: 'profile' }
   } else {
@@ -502,16 +455,12 @@ export function nextCourseOrigin(
   let next: CourseOrigin
   if (route.cleanPath === '/library') {
     next = { path: fullPath, label: 'Library', fromHistory: true }
-  } else if (route.schoolId) {
-    next = { path: fullPath, label: route.screenTitle, fromHistory: true }
   } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
     next = { path: fullPath, label: 'Courses', fromHistory: true }
   } else if (route.settingsTab === 'community') {
     next = { path: fullPath, label: 'Community', fromHistory: true }
-  } else if (route.cleanPath === '/settings/classes') {
-    next = { path: fullPath, label: 'Classes', fromHistory: true }
   } else if (route.cleanPath === '/settings') {
     next = { path: fullPath, label: 'Settings', fromHistory: true }
   } else if (route.cleanPath === '/welcome') {

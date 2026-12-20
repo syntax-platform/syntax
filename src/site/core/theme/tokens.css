@@ -514,22 +514,3 @@ p {
 }
 
 /* A school's mark (SchoolCrest): its letters on a rounded square in its colour. */
-.sx-school-mark {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--mark-size);
-  height: var(--mark-size);
-  border-radius: calc(var(--mark-size) * 0.3);
-  background: var(--mark-light);
-  color: #fff;
-  font-size: calc(var(--mark-size) * 0.42);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-[data-theme='dark'] .sx-school-mark {
-  background: var(--mark-dark);
-  color: #0b0d12;
-}

@@ -1,6 +1,5 @@
 import { SUBJECT_SHELVES, shelfOf } from '@syntax-platform/course'
 import { isOfficial, officialCourses, type SiteCourse } from '../courses'
-import { getDemoTeacher, type DemoTeacher } from '../student/demoData'
 import { getUnitCircleStarterCourse } from '../courses/installCourse'
 import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
 import type { ChoiceGroup } from '../library/choices'
@@ -47,7 +46,7 @@ export function readCommunityCourses(): CommunityCourse[] {
 }
 
 export function bundleMaker(bundle: Bundle): string {
-  return getDemoTeacher(bundle.makerId).name
+  return bundle.maker
 }
 
 /** The day a course arrived, for the ones Community calls new. */
@@ -64,20 +63,18 @@ export interface CommunityMaker {
   official: boolean
   courses: CommunityCourse[]
   bundles: Bundle[]
-  /** The drawn picture of a maker who has one. The others wear Sema. */
-  avatar: DemoTeacher['avatar'] | null
 }
 
 /** Everyone who made something on Community, with what they made. The official first, then by how much they made. */
 export function readMakers(courses: readonly CommunityCourse[]): CommunityMaker[] {
   const makers = new Map<string, CommunityMaker>()
-  const of = (name: string, official: boolean, avatar: CommunityMaker['avatar']) => {
-    const maker = makers.get(name) ?? { name, official, courses: [], bundles: [], avatar }
+  const of = (name: string, official: boolean) => {
+    const maker = makers.get(name) ?? { name, official, courses: [], bundles: [] }
     makers.set(name, maker)
     return maker
   }
-  for (const item of courses) if (item.course.author) of(item.course.author, isOfficial(item.site), null).courses.push(item)
-  for (const bundle of COMMUNITY_BUNDLES) of(bundleMaker(bundle), false, getDemoTeacher(bundle.makerId).avatar).bundles.push(bundle)
+  for (const item of courses) if (item.course.author) of(item.course.author, isOfficial(item.site)).courses.push(item)
+  for (const bundle of COMMUNITY_BUNDLES) of(bundleMaker(bundle), true).bundles.push(bundle)
   const made = (maker: CommunityMaker) => maker.courses.length + maker.bundles.length
   return [...makers.values()].sort((a, b) => Number(b.official) - Number(a.official) || made(b) - made(a) || a.name.localeCompare(b.name))
 }

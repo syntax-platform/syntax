@@ -21,7 +21,7 @@ export interface ProfileHeadProps {
   onPlanetFocus: (id: string | null) => void
   onPlanetToggle: (id: string) => void
   /** Reports whether the head is on screen (and the tab visible). */
-  onVisibleChange: (visible: boolean) => void
+  onVisibleChange?: (visible: boolean) => void
   /** The name, what stands under it, and the keys. */
   children: ReactNode
 }
@@ -56,7 +56,7 @@ export function ProfileHead({
     return () => watch.disconnect()
   }, [])
 
-  useEffect(() => onVisibleChange(visible), [visible, onVisibleChange])
+  useEffect(() => onVisibleChange?.(visible), [visible, onVisibleChange])
 
   const scene = isPhone ? SCENE.phone : SCENE.desk
   const planetMax = isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max

@@ -5,7 +5,6 @@ import {
   recordCourseProgressOpened,
   removeSiteExtension,
   setSiteExtensionEnabled,
-  areSamplesEnabled,
   type SiteCourse,
 } from '../courses'
 import { logInfo, logWarn } from '../core/log'
@@ -148,8 +147,8 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
     removeSiteExtension(course.id)
     logInfo('library', 'library.course_removed', `Removed ${course.name} from the Library.`, { courseId: course.id })
     onNotice?.(`${course.name} removed`)
-    // A sample stays on its page, ready to add again. A course from a file does not.
-    if (!(course.isSample && areSamplesEnabled())) onNavigate('/library')
+    // Syntax's own course stays on its page, ready to add again. A course from a file does not.
+    if (!course.isSample) onNavigate('/library')
   }
 
   const handleCard = () => {

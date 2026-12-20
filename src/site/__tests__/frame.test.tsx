@@ -13,7 +13,7 @@ import {
   nextSettingsOrigin,
   parseSiteRoute,
 } from '../frame/routeState'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { Slot } from '../slots/Part'
 
@@ -152,7 +152,7 @@ describe('Slot isolation primitive', () => {
     )
 
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     // Frame and Home still render normally
     expect(screen.getByTestId('page-home')).toBeTruthy()
@@ -183,7 +183,7 @@ describe('Slot isolation primitive', () => {
 describe('SiteApp navigation, pill movement, search shortcut, and lesson frame hiding', () => {
   it('moves the active pill to the pressed tab and updates settings origin cleanly', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const nav = deskBar.querySelector('nav.sx-capsule')!
@@ -207,7 +207,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
   it.each([false, true])('keeps the tab indicator in sync with navigation history (phone: %s)', phone => {
     mockMatchMedia({ phone })
     const { hook, navigate } = memoryLocation({ path: '/library' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const bar = screen.getByTestId(phone ? 'phone-bottom-bar' : 'desktop-bar')
     const home = bar.querySelector<HTMLElement>('[data-nav-tab="home"]')!
@@ -228,7 +228,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
   it.each([false, true])('honors the last of two tab presses before a render (phone: %s)', phone => {
     mockMatchMedia({ phone })
     const { hook, history } = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const bar = screen.getByTestId(phone ? 'phone-bottom-bar' : 'desktop-bar')
     const home = bar.querySelector<HTMLElement>('[data-nav-tab="home"]')!
@@ -250,7 +250,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
 
   it('focuses the search field on Ctrl+K', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -263,7 +263,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
   it('focuses the phone search input after opening it with Ctrl+K', () => {
     mockMatchMedia({ phone: true })
     const { hook } = memoryLocation({ path: '/library' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
     const bar = screen.getByTestId('phone-top-bar')
     expect(bar.querySelector('input[type="search"]')).toBeNull()
 
@@ -277,7 +277,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
     const { hook } = memoryLocation({
       path: '/course/sample-boolean-circuits/lesson/when-is-a-wire-on',
     })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     expect(screen.getByTestId('site-frame-fullscreen')).toBeTruthy()
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
@@ -291,7 +291,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
   it('shows Not here page inside the frame for unknown routes', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { hook } = memoryLocation({ path: '/no-such-page' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     expect(screen.getByTestId('desktop-bar')).toBeTruthy()
     expect(screen.getByTestId('page-not-here')).toBeTruthy()

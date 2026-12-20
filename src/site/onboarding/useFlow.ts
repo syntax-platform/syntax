@@ -6,7 +6,7 @@ import type { Draft, StepId } from './flow'
 const HISTORY_KEY = 'syntaxOnboarding'
 
 interface Place {
-  /** Which arrival this belongs to, so one link's place never opens on another. */
+  /** Which flow this belongs to, so another flow's place is never opened. */
   arrival: string
   step: StepId
   draft: Draft

@@ -1,6 +1,6 @@
 export const HAD_COURSE_STORAGE_KEY = 'syntax.site.had-course.v1'
 
-/** Whether this device has ever had a course. Kept for the demo's copy of the device (DEMO_DEVICE_KEYS). */
+/** Whether this device has ever had a course. */
 export function readHasEverHadCourse(): boolean {
   try {
     return localStorage.getItem(HAD_COURSE_STORAGE_KEY) === '1'

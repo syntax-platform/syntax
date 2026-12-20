@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { SiteMenu } from '../frame/SiteMenu'
 import { DEFAULT_SETTINGS_ORIGIN, nextSettingsOrigin, parseSiteRoute } from '../frame/routeState'
 import { resetPartsRegistry } from '../slots/registry'
@@ -49,7 +49,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     for (const [path, label] of [['/settings', 'General'], ['/settings/extensions', 'Courses'], ['/add', 'Courses']] as const) {
       cleanup()
       const { hook } = memoryLocation({ path })
-      render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+      render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
       // One way to move between sections: the page's own list, never a second dock.
       const dock = screen.getByTestId('phone-bottom-bar')
@@ -62,7 +62,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
 
   it("opening Settings from the bar's gear on the Library opens General, and the gear, now open, goes back to Library", async () => {
     const { hook, navigate } = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
     act(() => navigate('/library'))
     const phoneBar = screen.getByTestId('phone-top-bar')
     fireEvent.click(within(phoneBar).getByRole('button', { name: 'Settings' }))
@@ -79,7 +79,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     for (const path of ['/settings', '/settings/extensions', '/add']) {
       cleanup()
       const { hook } = memoryLocation({ path })
-      render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+      render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
       const phoneBar = screen.getByTestId('phone-top-bar')
       if (path === '/add') {
@@ -101,7 +101,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
   it('puts Add search in the phone top bar, in place of the screen name', () => {
     expect(parseSiteRoute('/add').showSearchInPhoneTop).toBe(false)
     const { hook } = memoryLocation({ path: '/add' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const phoneBar = screen.getByTestId('phone-top-bar')
     expect(within(phoneBar).queryByTestId('phone-search-trigger')).toBeNull()
@@ -155,7 +155,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
   it('applies sx-page-enter consistently on initial load as well as navigation (C59)', () => {
     const { hook } = memoryLocation({ path: '/' })
     const { container } = render(
-      <SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />,
+      <SiteWithCourses channelOverride="dev" routerHook={hook} />,
     )
 
     const homePane = container.querySelector('[data-keepalive-tab="home"]') as HTMLElement
@@ -165,7 +165,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
   it('on a desk the tabs are the centred switch, as on Profile, each one an address (C47)', () => {
     mockMatchMedia({ phone: false })
     const { hook, history } = memoryLocation({ path: '/settings', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     // The bar keeps no settings nav of its own; the page's switch is the one way between tabs.
     expect(screen.queryByTestId('settings-back-bubble')).toBeNull()

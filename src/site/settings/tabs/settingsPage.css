@@ -34,6 +34,24 @@
   margin-block: -8px;
   padding-block: 8px;
   background: var(--sx-bg);
+  /* Its ground reaches the screen's sides and a little above it, under the soft foot of the site bar, so no card shows
+     beside it or over it. Painted outside its box, so nothing is laid out wider. */
+  border-image: linear-gradient(var(--sx-bg), var(--sx-bg)) fill 0 / 0 / 8px 100vmax 0;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scrolled down, the held switch rises into the site bar's spare room, clear of its fade, and its name grows smaller. */
+.sx-set-title {
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-bar-compact] .sx-set-bar[data-stuck] {
+  transform: translateY(-3px);
+}
+
+html[data-bar-compact] .sx-set-bar[data-stuck] .sx-set-title {
+  transform: scale(0.78);
 }
 
 /* Held under the site bar, the page slides away under a short fade instead of being cut in a hard line. */
@@ -42,7 +60,7 @@
   position: absolute;
   inset: 100% 0 auto;
   height: 16px;
-  background: linear-gradient(var(--sx-bg), transparent);
+  border-image: linear-gradient(var(--sx-bg), transparent) fill 0 / 0 / 0 100vmax;
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
@@ -78,6 +96,11 @@
     animation: none;
   }
 
+  .sx-set-bar,
+  .sx-set-title {
+    transition: none;
+  }
+
   .sx-set-bar::after {
     transition: none;
   }
@@ -98,12 +121,6 @@
   flex-direction: column;
   gap: inherit;
   min-width: 0;
-}
-
-.sx-set-none {
-  margin: 0;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
 }
 
 .sx-set-slot:empty {
