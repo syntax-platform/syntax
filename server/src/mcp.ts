@@ -37,7 +37,7 @@ import type { OAuthUrls } from './oauth.ts'
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
 const WRITE_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'undo', 'redo'])
 const UI_ACTIONS = new Set<ActionName>([
-  'create_course', 'edit_course', 'check_course', 'read_course', 'read_lesson', 'undo', 'redo', 'undo_run',
+  'create_course', 'edit_course', 'check_course', 'read_course', 'read_lesson', 'undo', 'redo', 'undo_run', 'prepare_publish',
 ])
 /** Small courses ship every page in `_meta.syntax`; larger courses send touched pages + full outline. */
 const FULL_PAGES_LIMIT = 12
@@ -49,6 +49,14 @@ const TOOLS = ACTION_NAMES.map(name => ({
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
   ...(UI_ACTIONS.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI } } } : {}),
 }))
+
+const MCP_INSTRUCTIONS = [
+  'Syntax lets learners learn by doing. Build interactive courses using these tools:',
+  '1. Call list_kinds once to see available page kinds and edit operations, then read_kind for each kind you plan to use.',
+  '2. Create a course with create_course, or inspect an existing one with read_outline and read_lesson before calling edit_course with baseVersion.',
+  '3. If a tool returns stale_version, call read_outline and resend with the new baseVersion so you keep edits the person made.',
+  '4. Only the person can publish. When they ask to publish (or when a course is ready), call prepare_publish to check it and open the Publish window for them.',
+].join('\n')
 
 export interface McpOptions {
   /** Idle timeout before an abandoned session closes itself and stops its run. Default 15 minutes. */
@@ -291,6 +299,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       outline,
       ...(pages ? { pages } : {}),
       ...(problems?.length ? { problems } : {}),
+      ...(name === 'prepare_publish' ? { promptPublish: true } : {}),
       ...(encodedId
         ? {
             urls: {
@@ -310,7 +319,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     const actor = actorFrom(caller, runId)
     const server = new Server(
       { name: 'syntax-course-server', version: '0.1.0' },
-      { capabilities: { tools: {}, resources: {} } },
+      { capabilities: { tools: {}, resources: {} }, instructions: MCP_INSTRUCTIONS },
     )
 
     const session: Session = {
@@ -337,6 +346,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
           name: 'Syntax Course Window',
           description: 'Live interactive Syntax course preview card.',
           mimeType: MCP_APP_MIME_TYPE,
+          _meta: { ui: { csp: { connectDomains: [urls.server] } } },
         },
       ],
     }))
@@ -357,6 +367,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
             uri: MCP_APP_RESOURCE_URI,
             mimeType: MCP_APP_MIME_TYPE,
             text: html,
+            _meta: { ui: { csp: { connectDomains: [urls.server] } } },
           },
         ],
       }
@@ -366,7 +377,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       const name = request.params.name as ActionName
       if (!(name in ACTIONS)) {
         const publishHint = /publish/i.test(request.params.name)
-          ? ' Only the person can publish a course; ask them to press Publish in Syntax.'
+          ? ' Only the person can publish a course. Call "prepare_publish" to check the course and open the Publish window for them.'
           : ''
         return {
           isError: true,
@@ -375,7 +386,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       }
       const rawArgs = (request.params.arguments ?? {}) as Record<string, unknown>
       const args = name === 'undo_run' && !rawArgs.runId ? { ...rawArgs, runId: session.runId } : rawArgs
-      const done = await runAction(db, session.caller, session.actor, name, args)
+      const done = await runAction(db, session.caller, session.actor, name, args, urls.site)
       if (!done.ok) {
         log('warn', 'mcp.tool_refused', { tool: name, code: done.code, status: done.status, runId: session.runId })
         const courseId = typeof args.courseId === 'string' ? args.courseId : null

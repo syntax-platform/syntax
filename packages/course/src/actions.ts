@@ -76,10 +76,12 @@ export interface CourseJobSnapshot {
   outline?: CourseJobOutline | null
   pages?: readonly CourseWindowPage[]
   problems?: readonly { pageId?: string; message: string; fix?: string }[]
+  /** True when the AI asked to prepare publishing so the card opens the human-only Publish window. */
+  promptPublish?: boolean
   urls?: { publish: string; create: string; open?: string; ops?: string }
 }
 
-const CourseId = z.string().min(1).max(64).describe("The course's id on the server, from list_courses.")
+const CourseId = z.string().min(1).max(64).describe('Server course id from list_courses.')
 const RequestId = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,64}$/, 'A requestId is 1 to 64 letters, digits, underscores or hyphens.')
@@ -141,7 +143,7 @@ export const ACTIONS = {
     }),
   },
   read_course: {
-    does: 'Read a whole course with its version. For a long course, read_outline and read_lesson are shorter.',
+    does: 'Read a whole course. For long courses, prefer read_outline and read_lesson.',
     method: 'GET', path: '/api/courses/:courseId', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: z.object({
@@ -154,7 +156,7 @@ export const ACTIONS = {
     }),
   },
   read_outline: {
-    does: "Read a course's fields and each lesson and page by id, kind and task line, with the checker's warnings. No page contents.",
+    does: "Read a course's fields, lessons, pages (id, kind, task) and warnings without page contents.",
     method: 'GET', path: '/api/courses/:courseId/outline', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: Course.omit({ lessons: true }).extend({
@@ -198,19 +200,19 @@ export const ACTIONS = {
     answer: Checked,
   },
   create_course: {
-    does: 'Make a new course from a whole course document. It is checked first and refused with every problem. Read it back with read_outline.',
+    does: 'Make a new course from a course document. Checked first; read back with read_outline.',
     method: 'POST', path: '/api/courses', gate: 'signed-in',
     input: z.object({ course: z.unknown().optional(), requestId: RequestId }),
     answer: z.object({ id: z.string(), version: Version }),
   },
   edit_course: {
-    does: 'Change a course with checked edits, all or none. Each is refused with what to write instead if it would add a problem.',
+    does: 'Change a course with checked edits, all or none.',
     method: 'POST', path: '/api/courses/:courseId/ops', gate: 'editor',
     input: z.object({
       courseId: CourseId,
-      ops: z.unknown().optional().describe('The edits, in order, like [{ "op": "lesson.rename", "args": { "lessonId": "intro", "name": "Start Here" } }].'),
-      baseVersion: Version.optional().describe('The version you read. If the course has changed since, nothing is changed and you are told.'),
-      summary: z.string().optional().describe('One line saying what this change does, kept in the history.'),
+      ops: z.unknown().optional().describe('Edits in order, e.g. [{ "op": "lesson.rename", "args": { "lessonId": "intro", "name": "Start" } }].'),
+      baseVersion: Version.optional().describe('Version you read; refused if stale.'),
+      summary: z.string().optional().describe('One-line summary kept in history.'),
       requestId: RequestId,
     }),
     answer: Changed,
@@ -228,12 +230,25 @@ export const ACTIONS = {
     answer: Changed,
   },
   undo_run: {
-    does: 'Take back a whole job: every change made with this run id, on every course, newest first. Courses it made go to Removed.',
+    does: 'Take back every change made with this run id across courses, newest first.',
     method: 'POST', path: '/api/runs/:runId/undo', gate: 'signed-in',
     input: z.object({ runId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'A runId is 1 to 64 letters, digits, underscores or hyphens.') }),
     answer: z.object({
       undone: z.array(z.object({ id: z.string(), name: z.string() })),
       kept: z.array(z.object({ id: z.string(), name: z.string(), reason: z.string() })),
+    }),
+  },
+  prepare_publish: {
+    does: 'Check a saved course for publishing and show the Publish window to the person. Only the person publishes.',
+    method: 'POST', path: '/api/courses/:courseId/prepare-publish', gate: 'owner',
+    input: z.object({ courseId: CourseId }),
+    answer: z.object({
+      ready: z.boolean(),
+      courseId: z.string(),
+      version: Version,
+      maker: MakerShape.nullable(),
+      problems: z.array(ProblemShape),
+      publishUrl: z.string(),
     }),
   },
 } as const satisfies Record<string, Action>

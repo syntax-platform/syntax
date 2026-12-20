@@ -11,7 +11,7 @@ import { log } from './log.ts'
 type Answer = Record<string, unknown>
 /** An action's answer is kept apart from `ok`, because a course check's own answer has an `ok` of its own. */
 export type Result = { ok: true; answer: Answer } | Fail
-type Work = (db: Db, actor: Actor, input: Record<string, any>, role: Role | null) => Promise<Result> | Result
+type Work = (db: Db, actor: Actor, input: Record<string, any>, role: Role | null, site?: string) => Promise<Result> | Result
 
 const answer = (value: object): Result => ({ ok: true, answer: value as Answer })
 const settle = (done: Done<object>): Result => {
@@ -54,13 +54,14 @@ const WORK: Record<ActionName, Work> = {
   undo: async (db, actor, { courseId, version, requestId }) => settle(await courses.undoChange(db, courseId, actor, version, requestId)),
   redo: async (db, actor, { courseId, requestId }) => settle(await courses.redoChange(db, courseId, actor, requestId)),
   undo_run: async (db, actor, { runId }) => settle(await courses.undoRun(db, actor, runId)),
+  prepare_publish: async (db, actor, { courseId }, _role, site) => settle(await courses.preparePublish(db, courseId, actor.id, site)),
 }
 
 /**
  * Runs one action for a signed-in caller, or for nobody when the action is open to anyone.
  * A wrong input is refused before anything is read, naming the field and what it must be.
  */
-export async function runAction(db: Db, caller: Caller | null, actor: Actor | null, name: ActionName, input: unknown): Promise<Result> {
+export async function runAction(db: Db, caller: Caller | null, actor: Actor | null, name: ActionName, input: unknown, site = ''): Promise<Result> {
   const action = ACTIONS[name]
   const parsed = action.input.safeParse(input ?? {})
   if (!parsed.success) {
@@ -78,5 +79,5 @@ export async function runAction(db: Db, caller: Caller | null, actor: Actor | nu
     if (!allowed.ok) return allowed
     role = allowed.role
   }
-  return WORK[name](db, actor!, fields, role)
+  return WORK[name](db, actor!, fields, role, site)
 }
