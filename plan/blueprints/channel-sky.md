@@ -14,11 +14,11 @@ Status: built 2026-12-19 (DECISIONS N127).
 ## Rules
 
 - How it is built follows T3 Code's `SidebarStageBackdrop.tsx` (MIT, THIRD-PARTY-NOTICES.md). The drawings and colours are ours.
-- It is only paint, on a `::before` behind each bar: no element is added and nothing changes size or place. It melts away in the 12 to 18 pixels under a bar, or in the bar's own last 11 where the page starts right at it.
+- It is only paint, on a `::before` behind each bar: no element is added and nothing changes size or place. It softens only in the bar's own last 8 pixels and never hangs over the page: a long fade from black into a light page reads as a grey smear (the owner: the fade was "too much").
 - It is in the page before the app, so the loading screen's bar is the same sky and nothing flashes.
 - Both are near black, as T3 Code's are in the dark; the two are told apart by their colour and Dev's lines.
-- Readable first: white words, every button on solid ground with a light ring (an outline, so it follows the button's shape and gives way to the focus ring), and the mark's second word a glowing gradient in the channel's colours, keeping the rainbow's drift.
-- Words are read over it, so it is quiet: stars under a pixel wide, a faint grid, clouds only at the foot. Dev's plans show only on a wide desk bar, away from the mark.
+- Readable first: white words, every control dark glass the sky shows through, with one hairline in the channel's colour, as T3 Code's sit on its art. The colours change on the controls, never on the bar, so menus keep theirs; an open search field keeps its own look, and the mark's second word drifts as the rainbow did, through light and deep shades of the channel's one colour, sharp, with no glow (the owner asked why it was blurred).
+- Words are read over it, so it is quiet: stars under a pixel wide, a faint grid, clouds only at the foot. Dev's plans show once, in the empty middle of a desk bar 1400 wide or more, clear of the tabs and the buttons, since the glass lets them through.
 - A pseudo-element cannot stand inside `:is()`: the whole rule is dropped. Name the bars one by one.
 - A new kind of top bar is added to the list at the top of `sky.css`. Sign-in and onboarding have no bar, so no sky.
 - The channel rule runs before any script file loads, so it is written twice: `core/channel.ts` and `channelScript`. `channel-sky.test.ts` runs both on the same addresses and fails if they differ.
