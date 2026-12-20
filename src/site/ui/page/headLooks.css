@@ -215,10 +215,6 @@ html[data-look='split'] .sx-page-actions {
 }
 
 /* Settings held under the site bar: the world goes up under the bar and only the row with the tabs stays. */
-html[data-look='banner'] .sx-set-bar {
-  top: calc(var(--set-top) - 204px);
-}
-
 html[data-look='osu'] .sx-set-bar {
   top: calc(var(--set-top) - 124px);
 }
@@ -229,10 +225,6 @@ html[data-look='split'] .sx-set-bar {
 
 html[data-look] .sx-set-bar[data-stuck] .sx-page-head-words {
   transform: none;
-}
-
-html[data-look='banner'] .sx-set-bar[data-stuck] .sx-page-icon {
-  opacity: 0;
 }
 
 html[data-look='split'] .sx-set-bar[data-stuck] .sx-page-head-words {
@@ -363,58 +355,93 @@ html[data-look='osu'] .sx-page-icon[data-pixel] {
   }
 }
 
-/* Settings in the banner look: one row under the picture, in the middle: the tile, the name and the tabs side by
-   side, so the cards start soon after the picture. The tile does not stand on the picture, so nothing in it is hidden. */
+/* Settings in the banner look: a tight stack down the middle: the picture, the tile with the name, the tabs, and on
+   Community its own smaller tabs. Held under the site bar, the picture and the name have gone up past it and only the
+   rows of tabs stay. --above is everything over the tabs, so nothing changes size when it is held. */
+html[data-look='banner'] .sx-settings {
+  --art: 180px;
+  --name: 52px;
+  --above: calc(var(--art) + var(--name) + 20px);
+}
+
+html[data-look='banner'] .sx-set-bar {
+  top: calc(var(--set-top) - var(--above));
+}
+
 html[data-look='banner'] .sx-set-bar .sx-page-head {
-  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
-  grid-template-areas: 'art art art art' '. words actions .';
-  align-items: center;
-  column-gap: 28px;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--art) var(--name) auto;
+  grid-template-areas: 'art' 'words' 'actions';
+  gap: 10px;
 }
 
 html[data-look='banner'] .sx-set-bar .sx-ph-art {
-  justify-self: stretch;
+  height: var(--art);
 }
 
 html[data-look='banner'] .sx-set-bar .sx-page-head-words {
+  align-self: center;
+  justify-self: center;
+  align-items: center;
+  gap: 12px;
   margin-top: 0;
   padding-left: 0;
-  align-items: center;
-  gap: 14px;
+  transform: none;
 }
 
 html[data-look='banner'] .sx-set-bar .sx-page-icon,
 html[data-look='banner'] .sx-set-bar .sx-page-icon[data-pixel] {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  box-shadow: inset 0 -4px 0 var(--sx-cov-md);
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  box-shadow: none;
 }
 
 html[data-look='banner'] .sx-set-bar .sx-page-name {
   padding-bottom: 0;
+  font-size: 36px;
 }
 
 html[data-look='banner'] .sx-set-bar .sx-page-actions {
+  justify-content: center;
+  justify-self: center;
   padding-bottom: 0;
 }
 
-/* Held under the site bar, only the tabs stay, still in the middle. */
-html[data-look='banner'] .sx-set-bar[data-stuck] .sx-page-head-words {
+.sx-set-sub {
   display: none;
 }
 
-html[data-look='banner'] .sx-set-bar[data-stuck] .sx-page-head {
-  grid-template-areas: 'art art art art' '. actions actions .';
+html[data-look] .sx-set-sub {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.sx-set-sub .sx-capsule-item {
+  block-size: 32px;
+  font-size: var(--sx-text-meta);
 }
 
 /* On a phone the name is in the top bar, so under the picture there are only the tabs, across the whole width. */
 @media (max-width: 639px) {
-  html[data-look='banner'] .sx-set-bar .sx-page-head,
-  html[data-look='banner'] .sx-set-bar[data-stuck] .sx-page-head {
-    grid-template-columns: minmax(0, 1fr);
+  html[data-look='banner'] .sx-settings {
+    --art: 124px;
+    --above: calc(var(--art) + 10px);
+  }
+
+  html[data-look='banner'] .sx-set-bar .sx-page-head {
+    grid-template-rows: var(--art) auto;
     grid-template-areas: 'art' 'actions';
-    row-gap: 12px;
+  }
+
+  /* Only read out here, so it takes no cell of its own. */
+  html[data-look='banner'] .sx-set-bar .sx-page-head-words {
+    position: absolute;
+  }
+
+  html[data-look='banner'] .sx-set-bar .sx-page-actions {
+    justify-self: stretch;
   }
 }
-

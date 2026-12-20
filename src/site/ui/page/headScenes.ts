@@ -107,7 +107,7 @@ function turned(cx: number, cy: number, w: number, h: number, angle: number) {
 }
 
 function gearTest(cx: number, cy: number, R: number, teeth: number, phase: number, holes: number) {
-  const tooth = Math.max(2, R * 0.27)
+  const tooth = clamp(R * 0.27, 2, 4)
   const hub = R * 0.22
   return (x: number, y: number) => {
     const dx = x - cx
@@ -490,26 +490,16 @@ const OAK_DAY: readonly RGB[] = [[74, 42, 28], [106, 62, 38], [142, 86, 50], [17
 const OAK_NIGHT: readonly RGB[] = [[56, 33, 26], [82, 49, 33], [112, 69, 43], [136, 86, 53], [156, 102, 63], [176, 118, 76], [196, 136, 88], [224, 172, 120]]
 
 /**
- * A wooden table seen from a little above. Its top is a plane going back into the room, narrowing a touch with
- * distance, made of three planks with their seams, butt joints, grain and a knot. Its front edge is thick and rounded,
- * catching the light on its lip. Under it an apron with a drawer and a brass knob, and four shaped legs with brass feet,
- * the back two further away so their feet stand higher on the floor. Returns the line things rest on.
+ * An oak top seen from a little above: a plane going back into the room, narrowing a touch with distance, made of three
+ * planks with their seams, butt joints, grain and a knot, and a thick rounded front edge catching the light on its lip.
+ * Returns how deep it goes and how much narrower its back edge is.
  */
-function table(s: PixelStage, pal: PixelPalette, dl: number, dr: number, by: number, dark: boolean, drawerAt: number): number {
+function oakTop(s: PixelStage, dl: number, dr: number, by: number, dark: boolean): { D: number; backInset: number } {
   const o = dark ? OAK_NIGHT : OAK_DAY
   const D = Math.max(8, Math.round(s.h * 0.16))
   const backInset = Math.round(D * 0.6)
-  const footFront = s.h - 3
-  const footBack = s.h - 7
   const mid = (dl + dr) / 2
   const put = (x: number, y: number, i: number, z: number) => s.plot3D(x, y, z, o[i]!, i, 1)
-  s.drawCastShadow(mid + 3, s.h - 4, (dr - dl) / 2 + 5, 3.4, pal, 0.85)
-
-  // The back legs, deep in the shade under the top.
-  for (const lx of [dl + backInset + 3, dr - backInset - 6]) {
-    for (let y = by + 4; y <= footBack; y++) for (let x = lx; x < lx + 3; x++) put(x, y, x === lx ? 2 : 1, 2)
-  }
-
   // The top: three planks from the front to the back, each its own shade, joined end to end at a different place.
   const plankOf = (k: number) => (k < D / 3 ? 0 : k < (2 * D) / 3 ? 1 : 2)
   const joints = [dl + (dr - dl) * 0.62, dl + (dr - dl) * 0.27, dl + (dr - dl) * 0.81]
@@ -555,6 +545,26 @@ function table(s: PixelStage, pal: PixelPalette, dl: number, dr: number, by: num
     put(x, by + 2, end ? 3 : 4, 5)
     put(x, by + 3, end ? 1 : 2, 5)
   }
+  return { D, backInset }
+}
+
+/**
+ * A table: the oak top, and under it an apron with a drawer and a brass knob, and four shaped legs with brass feet, the
+ * back two further away so their feet stand higher on the floor. Returns the line things rest on.
+ */
+function table(s: PixelStage, pal: PixelPalette, dl: number, dr: number, by: number, dark: boolean, drawerAt: number): number {
+  const o = dark ? OAK_NIGHT : OAK_DAY
+  const { D, backInset } = oakTop(s, dl, dr, by, dark)
+  const footFront = s.h - 3
+  const footBack = s.h - 7
+  const mid = (dl + dr) / 2
+  const put = (x: number, y: number, i: number, z: number) => s.plot3D(x, y, z, o[i]!, i, 1)
+  s.drawCastShadow(mid + 3, s.h - 4, (dr - dl) / 2 + 5, 3.4, pal, 0.85)
+
+  // The back legs, deep in the shade under the top.
+  for (const lx of [dl + backInset + 3, dr - backInset - 6]) {
+    for (let y = by + 4; y <= footBack; y++) for (let x = lx; x < lx + 3; x++) put(x, y, x === lx ? 2 : 1, 2)
+  }
 
   // The apron, set back in the shade of the top, with a drawer: a raised front and a brass knob.
   const ay0 = by + 4
@@ -575,7 +585,7 @@ function table(s: PixelStage, pal: PixelPalette, dl: number, dr: number, by: num
     for (let y = ay0; y <= footFront; y++) {
       const taper = y > ay0 + (footFront - ay0) * 0.55 ? 1 : 0
       const foot = y >= footFront - 1
-      for (let x = lx + (taper && lx === dl + 1 ? 0 : 0); x < lx + 4 - taper; x++) {
+      for (let x = lx; x < lx + 4 - taper; x++) {
         const c = x - lx
         if (foot) {
           s.plot3D(x, y, 5.5, pal.gold[c === 0 ? 4 : c === 1 ? 3 : 1]!, 5, 1)
@@ -753,58 +763,153 @@ function libraryOpenBook(s: PixelStage, dark: boolean, f: HeadFrame) {
   s.applySelOut(pal)
 }
 
-/** B: a shelf of chunky books of every size, one pulled out and glowing, a stack lying beside. */
+/** A low oak cabinet with three doors, its top a plane like the table's. Returns the line things rest on. */
+function cabinet(s: PixelStage, pal: PixelPalette, dl: number, dr: number, by: number, dark: boolean): number {
+  const o = dark ? OAK_NIGHT : OAK_DAY
+  const put = (x: number, y: number, i: number, z: number) => s.plot3D(x, y, z, o[i]!, i, 1)
+  const foot = s.h - 4
+  s.drawCastShadow((dl + dr) / 2 + 3, foot, (dr - dl) / 2 + 5, 3.2, pal, 0.9)
+  const { D } = oakTop(s, dl, dr, by, dark)
+  const l = dl + 3
+  const r = dr - 3
+  for (let y = by + 4; y <= foot; y++) for (let x = l; x <= r; x++) put(x, y, y === by + 4 ? 1 : x === l ? 6 : x === r ? 2 : y >= foot - 1 ? 2 : 4, 3)
+  const doors = 3
+  const dw = (r - l - 2) / doors
+  for (let d = 0; d < doors; d++) {
+    const x0 = Math.round(l + 2 + d * dw)
+    const x1 = Math.round(l + (d + 1) * dw) - 1
+    for (let y = by + 6; y <= foot - 2; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const edge = y === by + 6 || x === x0 ? 6 : y === foot - 2 || x === x1 ? 2 : 5
+        const inner = x > x0 + 2 && x < x1 - 2 && y > by + 7 && y < foot - 3
+        put(x, y, inner ? (y === by + 8 || x === x0 + 3 ? 3 : 4) : edge, 3.5)
+      }
+    }
+    const kx = d === 0 ? x1 - 1 : x0 + 1
+    s.plot3D(kx, by + 9, 6, pal.gold[4]!, 7, 3)
+    s.plot3D(kx, by + 10, 6, pal.gold[2]!, 4, 3)
+  }
+  return by - Math.round(D * 0.4)
+}
+
+/** A window in the wall with the weather of the hour: sun and cloud by day, a moon and stars by night. */
+function windowPane(s: PixelStage, x0: number, y0: number, w: number, h: number, dark: boolean) {
+  const o = dark ? OAK_NIGHT : OAK_DAY
+  const high: RGB = dark ? [22, 26, 70] : [86, 170, 244]
+  const low: RGB = dark ? [58, 52, 124] : [188, 230, 255]
+  for (let y = y0; y < y0 + h; y++) {
+    for (let x = x0; x < x0 + w; x++) {
+      const frame = x < x0 + 2 || x >= x0 + w - 2 || y < y0 + 2 || y >= y0 + h - 2
+      const bar = x === x0 + Math.floor(w / 2) || y === y0 + Math.floor(h * 0.45)
+      if (frame || bar) {
+        s.setBgPixel(x, y, o[frame && (x === x0 || y === y0) ? 6 : bar ? 4 : 3]!)
+        continue
+      }
+      const t = (y - y0) / h
+      s.setBgPixel(x, y, mixRgb(high, low, Math.round(clamp(t + (bayer(x, y) - 0.5) * 0.25, 0, 1) * 4) / 4))
+    }
+  }
+  const glass = (x: number, y: number, c: RGB) => {
+    if (x < x0 + 2 || x >= x0 + w - 2 || y < y0 + 2 || y >= y0 + h - 2) return
+    if (x === x0 + Math.floor(w / 2) || y === y0 + Math.floor(h * 0.45)) return
+    s.setBgPixel(x, y, c)
+  }
+  const disc = (cx: number, cy: number, r: number, c: RGB, bite?: [number, number]) => {
+    for (let y = Math.floor(cy - r); y <= cy + r; y++) {
+      for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+        if (Math.hypot(x - cx, y - cy) > r) continue
+        if (bite && Math.hypot(x - bite[0], y - bite[1]) < r) continue
+        glass(x, y, c)
+      }
+    }
+  }
+  if (dark) {
+    disc(x0 + w * 0.7, y0 + h * 0.26, 3.4, [255, 240, 196], [x0 + w * 0.7 + 2.2, y0 + h * 0.26 - 1.4])
+    for (let i = 0; i < 9; i++) glass(x0 + 3 + Math.floor(hash(i + 300) * (w - 6)), y0 + 3 + Math.floor(hash(i + 330) * (h - 6)), i % 3 ? [170, 176, 232] : WHITE)
+  } else {
+    disc(x0 + w * 0.26, y0 + h * 0.24, 3.2, [255, 222, 110])
+    disc(x0 + w * 0.6, y0 + h * 0.74, 3, WHITE)
+    disc(x0 + w * 0.74, y0 + h * 0.69, 3.6, WHITE)
+    disc(x0 + w * 0.88, y0 + h * 0.76, 2.6, WHITE)
+  }
+  // The sill: a lit board wider than the frame.
+  for (let x = x0 - 2; x < x0 + w + 2; x++) {
+    s.setBgPixel(x, y0 + h, o[7]!)
+    s.setBgPixel(x, y0 + h + 1, o[4]!)
+    s.setBgPixel(x, y0 + h + 2, o[1]!)
+  }
+}
+
+/** B: a reading corner: a row of books on a low oak cabinet under a window, the gold one lit up, and a globe. */
 function libraryShelf(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal, floor } = base(s, 'violet', dark)
   bookcase(s, pal, floor, dark)
-  const cx = Math.round(clamp(s.w * f.focus, 44, s.w - 44))
-  const by = floor + 1
-  const books: { w: number; h: number; hue: SyntaxHue; label?: boolean }[] = [
-    { w: 9, h: 33, hue: 'rose' },
-    { w: 12, h: 40, hue: 'blue', label: true },
-    { w: 8, h: 30, hue: 'teal' },
-    { w: 13, h: 45, hue: 'amber', label: true },
-    { w: 10, h: 36, hue: 'sky' },
-    { w: 8, h: 31, hue: 'emerald' },
-    { w: 11, h: 39, hue: 'plum', label: true },
-  ]
-  const total = books.reduce((a, b) => a + b.w, 0) + 14
-  let x = cx - Math.round(total / 2)
+  const roomy = s.w - f.clear > 150
+  const half = roomy ? 70 : 60
+  const cx = Math.round(clamp(s.w * f.focus, f.clear + half + 2, Math.max(f.clear + half + 2, s.w - half - 3)))
+  const dl = Math.max(cx - half, f.clear + 2)
+  const dr = Math.min(cx + half, s.w - 3)
+  const by = s.h - Math.round(s.h * 0.29)
   const light: RGB = dark ? [255, 214, 140] : [255, 246, 214]
-  pool(s, cx, by - 18, 76, 40, pal.wallLit, 0.9)
-  s.drawCastShadow(cx + 4, by + 1, total / 2 + 16, 4.6, pal, 0.95)
-  const glowAt = 3
-  let gx = 0
-  let gy = 0
-  books.forEach((b, i) => {
-    const pulled = i === glowAt
-    const bh = Math.round(b.h * 0.82)
-    const y = by - bh + (pulled ? 1 : 0)
-    if (pulled) {
-      gx = x + b.w / 2
-      gy = y
-      s.drawGlow(gx, y + bh / 2, 30, dark ? [255, 200, 90] : [255, 236, 170], dark ? 0.7 : 0.8)
-      // Light pouring up out of the top of the glowing book.
+  pool(s, cx, by - 18, half + 14, 40, pal.wallLit, 0.9)
+  if (roomy) windowPane(s, dl + 6, 5, 30, by - 24, dark)
+  const rest = cabinet(s, pal, dl, dr, by, dark)
+
+  const books: { w: number; h: number; hue: SyntaxHue; label?: boolean }[] = [
+    { w: 8, h: 25, hue: 'rose' },
+    { w: 10, h: 30, hue: 'blue', label: true },
+    { w: 7, h: 23, hue: 'teal' },
+    { w: 11, h: 33, hue: 'amber', label: true },
+    { w: 9, h: 27, hue: 'sky' },
+    { w: 8, h: 24, hue: 'emerald' },
+  ]
+  const total = books.reduce((n, b) => n + b.w, 0)
+  let x = roomy ? cx - 25 : dl + 9
+  const start = x
+  tableShadow(s, x + total / 2 + 5, rest, total / 2 + 12, 2.4)
+  for (const b of books) {
+    const gold = b.hue === 'amber'
+    const y = rest - b.h
+    if (gold) {
+      const gx = x + b.w / 2
+      s.drawGlow(gx, y + 4, 26, dark ? [255, 200, 90] : [255, 236, 170], dark ? 0.7 : 0.6)
+      // Light rising out of the top of its pages.
       for (let ry = 0; ry < y; ry++) {
-        const spread = 3 + (y - ry) * 0.7
+        const spread = 4 + (y - ry) * 0.6
         for (let rx = Math.round(gx - spread); rx <= gx + spread; rx++) {
-          const k = (1 - Math.abs(rx - gx) / spread) * (ry / y) * 0.5
-          if (k > bayer(rx, ry) * 0.4) s.blendBgPixel(rx, ry, light, Math.min(0.6, k), true)
+          const k = (1 - Math.abs(rx - gx) / spread) * ((ry + 5) / (y + 5)) * 0.6
+          if (k > bayer(rx, ry) * 0.45) s.blendBgPixel(rx, ry, light, Math.min(0.6, k), true)
         }
       }
+      s.drawSparkle(gx + 9, y - 3, 2, WHITE, pal.gold[3])
+      s.drawSparkle(gx - 8, y - 4, 1, WHITE, pal.gold[3])
     }
-    const ramp = pulled ? [...pal.gold.slice(0, 1), ...pal.gold, pal.gold[4]!] : P(b.hue, dark).ramp
-    drawBook(s, x, y, b.w, bh, ramp, pal.ivory, pulled ? pal.ivory : pal.gold, pulled ? 22 : 8 + (i % 2), { label: b.label || pulled, deep: dark && !pulled })
+    const ramp = gold ? [pal.gold[0]!, ...pal.gold, pal.gold[4]!] : P(b.hue, dark).ramp
+    drawBook(s, x, y, b.w, b.h, ramp, pal.ivory, gold ? pal.ivory : pal.gold, gold ? 22 : 9, { label: b.label, deep: dark && !gold })
     x += b.w
-  })
-  s.drawSparkle(gx + 9, gy - 4, 2, WHITE, pal.gold[3])
-  s.drawSparkle(gx - 10, gy - 6, 1, WHITE, pal.gold[3])
-  drawBook(s, x + 1, by - 29, 10, 29, P('coral', dark).ramp, pal.ivory, pal.gold, 9, { lean: 0.32, label: true, deep: dark })
-  const left = cx - Math.round(total / 2) - 36
-  if (left > 2) {
-    s.drawCastShadow(left + 15, by + 1, 19, 3.2, pal, 0.8)
-    drawBook(s, left, by - 8, 30, 8, P('sky', dark).ramp, pal.ivory, pal.gold, 12, { lying: true, deep: dark })
-    drawBook(s, left + 3, by - 15, 25, 7, P('rose', dark).ramp, pal.ivory, pal.gold, 13, { lying: true, deep: dark })
+  }
+  // The last one leans on the row.
+  drawBook(s, x + 1, rest - 23, 8, 23, P('coral', dark).ramp, pal.ivory, pal.gold, 8, { lean: 0.3, label: true, deep: dark })
+
+  // A globe in a brass arm on the right, or two books lying down on the left where there is room.
+  const gx = dr - 17
+  if (gx - 9 > x + 16) {
+    tableShadow(s, gx + 1, rest, 8, 1.6)
+    s.drawBevelBox3D(gx - 5, rest - 3, 11, 3, 2, -1, 10, pal.gold, { radius: 1 })
+    s.drawTubeLine(gx, rest - 3, gx, rest - 7, 1, pal.gold, 10, { glossy: true })
+    const gy = rest - 15
+    s.drawSphere3D(gx, gy, 14, 7.5, P('blue', dark).ramp.slice(0, 6), { glossy: true })
+    // Land: a few green shapes kept inside the ball.
+    const land = P('emerald', dark).ramp
+    const shape = ['..##...', '.####..', '..###..', '...#...', '...##..', '...##..', '...#...']
+    shape.forEach((row, j) => [...row].forEach((c, i) => c === '#' && s.plot3D(gx - 5 + i, gy - 4 + j, 40, land[i < 3 ? 4 : 3]!, 4, 1)))
+    for (const [lx, ly] of [[4, -3], [5, -2], [4, -2], [5, -1], [4, 3], [5, 3]] as const) s.plot3D(gx + lx, gy + ly, 40, land[2]!, 3, 1)
+    for (let a = -1.9; a < 1.7; a += 0.08) s.plot3D(Math.round(gx + Math.cos(a) * 9.4), Math.round(gy + Math.sin(a) * 9.4), 18, pal.gold[a < -0.6 ? 4 : 2]!, 5, 1)
+  }
+  if (start - dl > 44) {
+    tableShadow(s, start - 21, rest, 17, 1.8)
+    drawBook(s, start - 37, rest - 6, 27, 6, P('sky', dark).ramp, pal.ivory, pal.gold, 10, { lying: true, deep: dark, depth: 4 })
+    drawBook(s, start - 34, rest - 11, 22, 5, P('rose', dark).ramp, pal.ivory, pal.gold, 11, { lying: true, deep: dark, depth: 4 })
   }
   motes(s, 23, dark ? [220, 190, 255] : [255, 255, 255], f.quietLeft)
   s.applySelOut(pal)
@@ -812,112 +917,217 @@ function libraryShelf(s: PixelStage, dark: boolean, f: HeadFrame) {
 
 /* ---------- Settings ---------- */
 
-/** A: a chunky control board with two knobs, a switch, sliders, lights and a small screen. */
+/** A workshop wall: a board of pegs with quiet tools hanging on it, in the wall's own colours, behind everything. */
+function pegboard(s: PixelStage, pal: PixelPalette, floor: number, dark: boolean) {
+  const hole = mixRgb(pal.wallDeep, [0, 0, 0], dark ? 0.3 : 0.12)
+  const tool = mixRgb(pal.wallDeep, [0, 0, 0], dark ? 0.2 : 0.08)
+  const edge = mixRgb(pal.wallMid, WHITE, dark ? 0.1 : 0.16)
+  for (let y = 4; y < floor - 4; y += 5) for (let x = 3; x < s.w; x += 5) s.blendBgPixel(x, y, hole, 0.7)
+  const shapes: ((x: number, y: number) => boolean)[] = [
+    // A spanner.
+    (x, y) => (Math.abs(x) <= 1.5 && y > 5 && y < 27) || (Math.hypot(x, y - 4) < 4.6 && !(Math.abs(x) < 1.6 && y < 4)) || (Math.hypot(x, y - 28) < 4 && Math.hypot(x, y - 28) > 1.4),
+    // A hammer.
+    (x, y) => (Math.abs(x) <= 1.2 && y >= 5 && y < 31) || (y >= 0 && y < 6 && x >= -6 && x <= 4) || (y >= 1 && y < 4 && x > 4 && x <= 8),
+    // A set square.
+    (x, y) => x >= -9 && x <= 9 && y >= 2 && y <= 22 && y >= 22 - (x + 9) * 1.1 && !(x > 0 && x < 6 && y > 12 && y < 19 && y > 25 - (x + 9) * 1.1),
+    // A screwdriver.
+    (x, y) => (Math.abs(x) <= 2.4 && y >= 0 && y < 11) || (Math.abs(x) <= 0.8 && y >= 11 && y < 29),
+    // A saw.
+    (x, y) => x >= -13 && x <= 13 && y >= 6 && y <= 15 - (x + 13) * 0.2 - (x % 2 === 0 ? 1 : 0) && !(x < -7 && x > -11 && y > 8 && y < 12),
+  ]
+  let i = 0
+  for (let cx = 16; cx < s.w - 10; cx += 31, i++) {
+    const shape = shapes[i % shapes.length]!
+    const top = 5 + Math.round(hash(i + 400) * 5)
+    for (let y = 0; y < 34; y++) {
+      for (let x = -15; x <= 15; x++) {
+        if (!shape(x, y) || top + y >= floor - 3) continue
+        s.setBgPixel(cx + x, top + y, shape(x - 1, y) && shape(x, y - 1) ? tool : edge)
+      }
+    }
+  }
+}
+
+/** A: a workbench: the control box with its screen, dials and switch thrown on, wired to a bulb it lights. */
 function settingsBoard(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal, floor } = base(s, 'blue', dark)
-  const cx = Math.round(clamp(s.w * f.focus, 50, s.w - 50))
-  const by = floor + 1
-  const W = 78
-  const H = 38
-  const x0 = Math.round(cx - W / 2) - 8
-  const y0 = by - H
-  s.drawCastShadow(cx, by + 2, W / 2 + 10, 5, pal, 0.9)
-  s.drawGlow(cx - 8, y0 + 8, 46, dark ? [140, 190, 255] : [235, 246, 255], dark ? 0.5 : 0.55)
-  s.drawBevelBox3D(x0, y0, W, H, 6, -4, 8, pal.ivory, { radius: 5, rimColor: WHITE })
-  s.drawBevelBox3D(x0 + 6, by - 1, 8, 3, 1, -1, 7, pal.ramp, { radius: 1 })
-  s.drawBevelBox3D(x0 + W - 14, by - 1, 8, 3, 1, -1, 7, pal.ramp, { radius: 1 })
-  // A screen with a gold wave.
-  const scr = P('indigo', dark)
-  s.drawBevelBox3D(x0 + 6, y0 + 6, 30, 26, 0, 0, 10, scr.ramp.slice(0, 3), { radius: 3 })
-  s.drawGlow(x0 + 21, y0 + 19, 16, pal.gold[2]!, 0.45)
-  for (let i = 0; i < 26; i++) {
-    const wx = x0 + 8 + i
-    const wy = y0 + 19 + Math.round(Math.sin(i * 0.5) * 6)
-    s.plot3D(wx, wy, 12, pal.gold[4]!, 7, 2)
-    s.plot3D(wx, wy + 1, 12, pal.gold[2]!, 5, 2)
+  pegboard(s, pal, floor, dark)
+  const roomy = s.w > 150
+  const half = Math.min(86, Math.floor(s.w / 2) - 4)
+  const cx = Math.round(clamp(s.w * f.focus, half + 3, Math.max(half + 3, s.w - half - 4)))
+  const by = s.h - Math.round(s.h * 0.29)
+  const dl = cx - half
+  const dr = cx + half
+  pool(s, cx, by - 20, 84, 38, pal.wallLit, 0.9)
+  const rest = table(s, pal, dl, dr, by, dark, cx + 4)
+  const W = 70
+  const H = 29
+  const x0 = cx - (roomy ? 40 : 36)
+  const y0 = rest - H
+  tableShadow(s, x0 + W / 2 + 4, rest, W / 2 + 6, 2.2)
+  s.drawBevelBox3D(x0 + 6, rest - 2, 7, 3, 1, -1, 7, pal.ramp.slice(0, 4), { radius: 1 })
+  s.drawBevelBox3D(x0 + W - 13, rest - 2, 7, 3, 1, -1, 7, pal.ramp.slice(0, 4), { radius: 1 })
+  s.drawBevelBox3D(x0, y0, W, H - 2, 6, -5, 8, pal.ivory, { radius: 4, rimColor: WHITE })
+
+  // The screen: sunk into the box, dark glass, one clean gold wave.
+  const scr = P('indigo', dark).ramp
+  for (let y = y0 + 4; y <= y0 + 22; y++) {
+    for (let x = x0 + 5; x <= x0 + 33; x++) {
+      const rim = y === y0 + 4 || x === x0 + 5 ? pal.ivory[1]! : y === y0 + 22 || x === x0 + 33 ? WHITE : null
+      const gridLine = (x - x0 - 5) % 7 === 0 || (y - y0 - 4) % 6 === 0
+      s.plot3D(x, y, 12, rim ?? (gridLine ? mixRgb(scr[0]!, scr[2]!, 0.55) : scr[0]!), rim ? 5 : 1, 1)
+    }
   }
-  // Two big knobs, their marks turned.
-  const knob = (kx: number, ky: number, r: number, ramp: readonly RGB[], turn: number) => {
-    s.drawSphere3D(kx + 0.5, ky + 1, 11, r + 2, pal.ivory.slice(0, 3), {})
-    s.drawSphere3D(kx, ky, 14, r, ramp, { glossy: true, rimColor: WHITE })
-    s.drawTubeLine(kx, ky, kx + Math.cos(turn) * (r - 1.5), ky + Math.sin(turn) * (r - 1.5), 1, pal.ivory, 24, { glossy: true })
+  let last = 0
+  for (let i = 0; i <= 25; i++) {
+    const wy = y0 + 13 + Math.round(Math.sin(i * 0.49) * 5.4)
+    const from = i ? Math.min(last, wy) : wy
+    const to = i ? Math.max(last, wy) : wy
+    for (let y = from; y <= to; y++) s.plot3D(x0 + 7 + i, y, 14, pal.gold[4]!, 7, 3)
+    s.blendBgPixel(x0 + 7 + i, to + 1, pal.gold[2]!, 0.5)
+    last = wy
   }
-  knob(x0 + 49, y0 + 12, 7, pal.gold, -2.3)
-  knob(x0 + 67, y0 + 12, 6, P('rose', dark).ramp, -0.6)
-  // A big switch, thrown on, its light lit.
-  const on = P('emerald', dark)
-  s.drawBevelBox3D(x0 + 42, y0 + 25, 18, 8, 1, -1, 11, pal.ramp.slice(0, 4), { radius: 4 })
-  s.drawGlow(x0 + 56, y0 + 29, 7, on.ramp[6]!, 0.6)
-  s.drawSphere3D(x0 + 56, y0 + 29, 16, 3.6, on.ramp, { glossy: true, rimColor: WHITE })
-  s.drawGlow(x0 + 68, y0 + 29, 6, P('amber', dark).ramp[6]!, 0.7)
-  s.drawSphere3D(x0 + 68, y0 + 29, 14, 2.4, pal.gold, { glossy: true })
-  // A cable off the side to a glowing bulb.
-  const bx = Math.min(s.w - 10, x0 + W + 40)
-  const px = (t: number) => x0 + W + 4 + t * (bx - x0 - W - 4)
-  const py = (t: number) => by - 4 + Math.sin(t * Math.PI) * 3 - t * t * 24
-  for (let i = 0; i < 14; i++) s.drawTubeLine(px(i / 14), py(i / 14), px((i + 1) / 14), py((i + 1) / 14), 1.5, pal.ramp, 6, { glossy: true })
-  s.drawGlow(bx, by - 33, 16, pal.gold[3]!, 0.8)
-  s.drawBevelBox3D(bx - 3, by - 29, 6, 4, 1, -1, 16, pal.ivory, { radius: 1 })
-  s.drawSphere3D(bx, by - 33, 18, 5, pal.gold, { glossy: true })
-  s.drawSparkle(bx + 8, by - 40, 2, WHITE, pal.gold[3])
+  // Two dials, each a cap on a dark seat, with its mark.
+  const dial = (kx: number, ky: number, r: number, ramp: readonly RGB[], mx: number, my: number) => {
+    for (let y = -r - 2; y <= r + 2; y++) for (let x = -r - 2; x <= r + 2; x++) if (Math.hypot(x, y) <= r + 1.4) s.plot3D(kx + x, ky + y, 11, pal.ivory[y > 0 ? 1 : 0]!, 2, 1)
+    s.drawSphere3D(kx, ky, 14, r, ramp, { glossy: false })
+    for (let t = 1; t < r; t++) s.plot3D(kx + Math.round(mx * t), ky + Math.round(my * t), 40, WHITE, 7, 3)
+  }
+  dial(x0 + 43, y0 + 9, 5, pal.gold.slice(0, 4), -0.7, -0.7)
+  dial(x0 + 58, y0 + 9, 5, P('rose', dark).ramp.slice(0, 5), 0.7, -0.7)
+  // The switch, thrown on, and its light.
+  const on = P('emerald', dark).ramp
+  for (let y = 0; y < 7; y++) {
+    for (let x = 0; x < 16; x++) {
+      if ((x === 0 || x === 15) && (y < 2 || y > 4)) continue
+      if ((x === 1 || x === 14) && (y === 0 || y === 6)) continue
+      s.plot3D(x0 + 37 + x, y0 + 17 + y, 12, y === 0 ? on[1]! : on[3]!, 3, 1)
+    }
+  }
+  s.drawSphere3D(x0 + 49, y0 + 20, 16, 2.6, pal.ivory, { glossy: true })
+  s.drawGlow(x0 + 60, y0 + 20, 5, on[5]!, 0.6)
+  s.drawSphere3D(x0 + 60, y0 + 20, 14, 2, on.slice(2), { glossy: true })
+
+  // The bulb in its holder at the end of the bench, the wire lying across the wood to it.
+  const bx = dr - 16
+  const bulb = rest - 17
+  if (bx - 8 > x0 + W + 4) {
+    const wire = P('rose', dark).ramp.slice(0, 5)
+    let px = x0 + W + 4
+    let py = rest - 5
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12
+      const nx = x0 + W + 4 + t * (bx - 4 - x0 - W - 4)
+      const ny = rest - 5 + t * 4 + Math.sin(t * Math.PI) * 3
+      s.drawTubeLine(px, py, nx, ny, 0.9, wire, 9, {})
+      px = nx
+      py = ny
+    }
+    tableShadow(s, bx + 1, rest, 9, 1.7)
+    const lit: RGB = dark ? [255, 214, 120] : [255, 240, 180]
+    s.drawGlow(bx, bulb, dark ? 24 : 17, lit, dark ? 0.95 : 0.8)
+    s.drawBevelBox3D(bx - 6, rest - 4, 13, 4, 2, -2, 10, P('teal', dark).ramp.slice(0, 5), { radius: 1, rimColor: WHITE })
+    for (let y = 0; y < 5; y++) for (let x = -3; x <= 3; x++) s.plot3D(bx + x, rest - 9 + y, 12, pal.ivory[y % 2 ? 1 : x < 0 ? 4 : 3]!, y % 2 ? 2 : 5, 1)
+    // Glass: a round top drawn in to a neck.
+    for (let y = -7; y <= 8; y++) {
+      const r = y <= 2 ? Math.sqrt(Math.max(0, 49 - y * y)) : 6.6 - (y - 2) * 0.6
+      for (let x = -7; x <= 7; x++) {
+        if (Math.abs(x) > r) continue
+        const d = Math.hypot(x, y)
+        const c = d < 3.4 ? WHITE : x < -2 && y < -2 && d > 4.4 && d < 6 ? WHITE : pal.gold[d > 6 ? 2 : d > 4.6 ? 3 : 4]!
+        s.plot3D(bx + x, bulb + y, 14, c, 6, 1)
+      }
+    }
+    for (const [x, y] of [[-2, 3], [-2, 2], [-1, 1], [0, 2], [1, 1], [2, 2], [2, 3]] as const) s.plot3D(bx + x, bulb + y, 15, pal.gold[1]!, 5, 3)
+  }
+  // A screwdriver left lying at the other end.
+  if (x0 - dl > 36) {
+    const hx = dl + 12
+    tableShadow(s, hx + 11, rest, 14, 1.4)
+    s.drawTubeLine(hx + 10, rest - 2, hx + 23, rest - 2, 0.8, pal.ivory, 10, { glossy: true })
+    s.drawTubeLine(hx, rest - 2, hx + 9, rest - 2, 2.2, P('coral', dark).ramp.slice(0, 5), 11, { glossy: true })
+  }
   motes(s, 37, dark ? [150, 190, 255] : [255, 255, 255], f.quietLeft)
   s.applySelOut(pal)
 }
 
-/** B: big cogs turning together, one standing on the floor, two meshing above it. */
+/** B: a machine on the workbench: three cogs whose teeth really meet, on a backing plate, turned by a crank. */
 function settingsCogs(s: PixelStage, dark: boolean, f: HeadFrame) {
   const { pal, floor } = base(s, 'blue', dark)
-  const cx = Math.round(clamp(s.w * f.focus, 50, s.w - 50))
-  const by = floor + 1
-  const R1 = 21
-  const c1 = [cx - 6, by - R1 - 1] as const
-  const R2 = 14
-  const a2 = -0.3
-  const d2 = R1 + R2 - 5
-  const c2 = [c1[0] + Math.cos(a2) * d2, c1[1] + Math.sin(a2) * d2] as const
-  const R3 = 10
-  const a3 = Math.PI + 0.5
-  const d3 = R1 + R3 - 4
-  const c3 = [c1[0] + Math.cos(a3) * d3, c1[1] + Math.sin(a3) * d3] as const
-  s.drawCastShadow(c1[0] + 4, by + 2, R1 + 12, 5, pal, 0.9)
-  s.drawGlow(c1[0], c1[1], 44, dark ? [140, 190, 255] : [235, 246, 255], dark ? 0.5 : 0.55)
-  s.drawGlow(c2[0], c2[1], 22, pal.gold[3]!, 0.45)
-  const gear = (c: readonly [number, number], R: number, teeth: number, phase: number, depth: number, ramp: readonly RGB[], z: number, hub: readonly RGB[]) => {
-    const inside = gearTest(c[0], c[1], R, teeth, phase, 0)
-    const ring = R * 0.62
-    extrude(s, inside, [c[0] - R, c[1] - R, c[0] + R, c[1] + R], depth, ramp, z, {
+  pegboard(s, pal, floor, dark)
+  const half = Math.min(80, Math.floor(s.w / 2) - 4)
+  const cx = Math.round(clamp(s.w * f.focus, half + 3, Math.max(half + 3, s.w - half - 4)))
+  const by = s.h - Math.round(s.h * 0.27)
+  pool(s, cx, by - 20, 84, 38, pal.wallLit, 0.9)
+  const rest = table(s, pal, cx - half, cx + half, by, dark, cx)
+  const plate = P('indigo', dark).ramp.slice(0, 4)
+
+  // The plate stands on the bench on a heavy foot, a rivet in each corner.
+  const pw = 92
+  const ph = Math.min(37, rest - 6)
+  const px = cx - pw / 2 - 3
+  const py = rest - ph
+  tableShadow(s, cx + 2, rest, pw / 2 + 7, 2.2)
+  s.drawBevelBox3D(px, py, pw, ph - 2, 4, -3, 6, plate, { radius: 4, rimColor: P('sky', dark).ramp[5]! })
+  s.drawBevelBox3D(px - 3, rest - 4, pw + 6, 4, 4, -3, 7, pal.ivory, { radius: 1, rimColor: WHITE })
+  for (const [rx, ry] of [[px + 3, py + 3], [px + pw - 4, py + 3], [px + 3, rest - 8], [px + pw - 4, rest - 8]] as const) {
+    s.plot3D(rx, ry, 9, pal.gold[4]!, 7, 3)
+    s.plot3D(rx + 1, ry, 9, pal.gold[2]!, 5, 3)
+    s.plot3D(rx, ry + 1, 9, pal.gold[2]!, 5, 3)
+    s.plot3D(rx + 1, ry + 1, 9, pal.gold[0]!, 2, 3)
+  }
+
+  const TAU = Math.PI * 2
+  const tooth = (R: number) => clamp(R * 0.27, 2, 4)
+  const gear = (x: number, y: number, R: number, teeth: number, phase: number, ramp: readonly RGB[], z: number, hub: readonly RGB[]) => {
+    const inside = gearTest(x, y, R, teeth, phase, 0)
+    const ring = (R - tooth(R)) * 0.66
+    extrude(s, (u, v) => inside(u, v) || Math.hypot(u - x, v - y) < R * 0.3, [x - R, y - R, x + R, y + R], 2, ramp, z, {
       rim: WHITE,
-      glossy: true,
-      // A pressed ring on the face, so it reads as a cog, not a flower.
-      face: (x, y) => {
-        const d = Math.hypot(x - c[0], y - c[1])
-        if (Math.abs(d - ring) < 0.8) return ramp[Math.max(0, ramp.length - 4)]!
-        if (Math.abs(d - ring - 1) < 0.6 && y > c[1] - ring) return ramp[ramp.length - 1]!
+      face: (u, v) => {
+        const d = Math.hypot(u - x, v - y)
+        // The web between the rim and the hub is sunk: dark along its top left, lit along its lower right.
+        if (d < ring && d > R * 0.34) return ramp[Math.max(0, ramp.length - (d > ring - 1.2 && u + v < x + y ? 5 : 4))]!
         return null
       },
     })
-    s.drawSphere3D(c[0], c[1], z + 6, R * 0.24, hub, { glossy: true })
+    s.drawSphere3D(x, y, z + 6, Math.max(1.6, R * 0.2), hub, { glossy: true })
   }
-  gear(c3, R3, 8, 0.1, 3, P('rose', dark).ramp, 8, pal.ivory)
-  gear(c1, R1, 12, 0.25, 3, pal.ivory, 12, pal.gold)
-  gear(c2, R2, 9, 0.6, 3, pal.gold, 16, pal.ivory)
-  s.drawSparkle(c2[0] + R2 + 3, c2[1] - R2 + 2, 2, WHITE, pal.gold[3])
-  // A spanner and a small cog lying on the floor beside them.
-  const fx = c1[0] + R1 + 24
-  if (fx < s.w - 12) {
-    s.drawCastShadow(fx + 2, by + 1, 10, 2.6, pal, 0.7)
-    gear([fx, by - 6], 7, 7, 0.3, 2, P('sky', dark).ramp, 10, pal.gold)
-  }
-  const sx = c1[0] - R1 - 30
-  if (sx > 6) {
-    // A nut lying on the floor.
-    s.drawCastShadow(sx + 8, by + 1, 9, 2.2, pal, 0.7)
-    const hex = (x: number, y: number) => {
-      const dx = Math.abs(x - (sx + 8))
-      const dy = Math.abs(y - (by - 4))
-      return dx <= 6 && dy <= 3 && dx + dy * 0.9 <= 7.5 && !(dx <= 1.5 && dy <= 1)
-    }
-    extrude(s, hex, [sx + 1, by - 8, sx + 15, by], 2, pal.ivory, 10, { rim: WHITE, glossy: true })
+  // Where one cog has a tooth toward its neighbour, the neighbour has a gap.
+  const meet = (teeth: number, angle: number, at: number) => at - (angle / TAU) * teeth
+  const R1 = Math.min(15, Math.floor((ph - 6) / 2))
+  const R2 = R1 - 4
+  const R3 = R1 - 6
+  const c1 = [cx - 6, rest - 5 - R1] as const
+  const a2 = -0.32
+  const d2 = R1 + R2 - 3
+  const c2 = [c1[0] + Math.cos(a2) * d2, c1[1] + Math.sin(a2) * d2] as const
+  const a3 = Math.PI + 0.42
+  const d3 = R1 + R3 - 2.6
+  const c3 = [c1[0] + Math.cos(a3) * d3, c1[1] + Math.sin(a3) * d3] as const
+  const n1 = 12
+  const p1 = meet(n1, a2, 0.2)
+  const toward3 = (a3 / TAU) * n1 + p1
+  gear(c1[0], c1[1], R1, n1, p1, pal.ivory, 12, pal.gold)
+  gear(c2[0], c2[1], R2, 9, meet(9, a2 + Math.PI, 0.7), pal.gold, 12, pal.ivory)
+  gear(c3[0], c3[1], R3, 7, meet(7, a3 + Math.PI, 0.9 - (toward3 - Math.floor(toward3))), P('rose', dark).ramp.slice(0, 6), 12, pal.ivory)
+  // The crank on the gold cog: an arm and a round red grip.
+  const hx = c2[0] + 11
+  const hy = c2[1] - 8
+  s.drawTubeLine(c2[0], c2[1], hx, hy, 1.4, pal.ivory, 26, { glossy: true })
+  s.drawSphere3D(hx, hy, 30, 3, P('coral', dark).ramp.slice(0, 6), { glossy: true, rimColor: WHITE })
+
+  // An oil can at the left end, a nut and a spare cog at the right, where the bench has room.
+  if (half > 70) {
+    const ox = cx - half + 13
+    const oil = P('teal', dark).ramp.slice(0, 5)
+    tableShadow(s, ox + 1, rest, 8, 1.6)
+    extrude(s, (x, y) => y <= rest && y > rest - 10 && Math.abs(x - ox) <= 2 + (y - (rest - 10)) * 0.42, [ox - 7, rest - 10, ox + 7, rest - 1], 1, oil, 12, { rim: WHITE })
+    s.drawTubeLine(ox, rest - 10, ox + 7, rest - 19, 0.8, pal.gold, 12, { glossy: true })
+    s.plot3D(ox + 8, rest - 17, 12, pal.gold[4]!, 6, 1)
+    const nx = cx + half - 13
+    tableShadow(s, nx + 1, rest, 8, 1.5)
+    gear(nx, rest - 7, 7, 8, 0.3, P('sky', dark).ramp.slice(0, 6), 12, pal.gold)
   }
   motes(s, 41, dark ? [150, 190, 255] : [255, 255, 255], f.quietLeft)
   s.applySelOut(pal)
@@ -1061,33 +1271,82 @@ function newsGift(s: PixelStage, dark: boolean, f: HeadFrame) {
   s.applySelOut(pal)
 }
 
-/** B: a big gold star in a ring, small stars drifting across the band. */
+/** B: a telescope on a hill, looking up at a big gold star shooting across the sky. */
 function newsStar(s: PixelStage, dark: boolean, f: HeadFrame) {
-  const { pal, floor } = base(s, 'amber', dark)
-  const cx = Math.round(clamp(s.w * f.focus, 40, s.w - 40))
-  const by = floor + 1
-  const cy = by - 27
-  s.drawCastShadow(cx + 4, by + 2, 22, 4, pal, 0.85)
-  s.drawGlow(cx, cy, 42, dark ? [255, 220, 130] : [255, 250, 225], 0.8)
-  const ring = P('violet', dark)
-  s.drawRing3D(cx, cy + 1, 15, 25, 30, 0.28, -0.16, ring.ramp)
-  extrude(s, starTest(cx, cy, 23, 10, 0.1), [cx - 23, cy - 23, cx + 23, cy + 23], 5, pal.gold, 16, { rim: WHITE, glossy: true })
-  // Two small planets riding the ring.
-  s.drawSphere3D(cx - 27, cy + 5, 24, 3, P('sky', dark).ramp, { glossy: true })
-  s.drawSphere3D(cx + 24, cy - 6, 6, 2.4, P('rose', dark).ramp, { glossy: true })
-  s.drawSparkle(cx + 26, cy - 20, 2, WHITE, pal.gold[3])
-  s.drawSparkle(cx - 24, cy - 16, 2, WHITE, pal.gold[3])
-  const count = Math.round(s.w / 40)
+  const { pal } = base(s, 'amber', dark)
+  const cx = Math.round(clamp(s.w * f.focus, f.clear + 50, s.w - 62))
+  const sky = pal.wallDeep
+  // Hills, the far one paler, over the whole width.
+  const far = (x: number) => s.h - 11 - Math.sin(x * 0.034 + 1) * 4 - Math.sin(x * 0.08) * 1.5
+  const near = (x: number) => s.h - 7 - 5 * Math.exp(-(((x - cx + 22) / 40) ** 2)) - Math.sin(x * 0.05) * 1.5
+  const farC = mixRgb(sky, pal.wallLit, dark ? 0.35 : 0.45)
+  const nearC = mixRgb(sky, [60, 20, 10], dark ? 0.45 : 0.35)
+  const hill = (top: (x: number) => number, c: RGB, lit: RGB) => {
+    for (let x = 0; x < s.w; x++) {
+      const t = Math.round(top(x))
+      for (let y = t; y < s.h; y++) s.setBgPixel(x, y, y === t ? lit : (y - t) / 14 > bayer(x, y) ? mixRgb(c, [0, 0, 0], 0.12) : c)
+    }
+  }
+  const starX = cx + 34
+  const starY = Math.round(s.h * 0.33)
+  s.drawGlow(starX, starY, 40, dark ? [255, 220, 130] : [255, 250, 225], 0.85)
+
+  // Its tail: three ribbons streaming back and up to the right, thinning out and breaking up.
+  const tail = Math.min(96, s.w - starX - 4)
+  const hot: RGB[] = [pal.gold[4]!, WHITE, P('coral', dark).ramp[4]!]
+  for (let i = 6; i < tail; i++) {
+    const u = i / tail
+    for (let k = -1; k <= 1; k++) {
+      const mid = starY - i * 0.16 + k * (4.6 - u * 2.4)
+      const wide = (k === 0 ? 2.4 : 1.6) * (1 - u)
+      for (let v = -Math.ceil(wide); v <= Math.ceil(wide); v++) {
+        if (Math.abs(v) > wide || 1 - u * (k === 0 ? 0.9 : 1.15) < bayer(starX + i, Math.round(mid) + v)) continue
+        s.blendBgPixel(starX + i, Math.round(mid) + v, hot[k + 1]!, 0.85)
+      }
+    }
+  }
+  const R = Math.min(15, starY - 4)
+  extrude(s, starTest(starX, starY, R, R * 0.5, -0.16), [starX - R, starY - R, starX + R, starY + R], 3, pal.gold, 16, { rim: WHITE, glossy: true })
+
+  hill(far, farC, mixRgb(farC, WHITE, 0.16))
+  hill(near, nearC, mixRgb(nearC, pal.gold[3]!, 0.35))
+
+  // The telescope: a brass-bound tube on three oak legs, aimed at the star.
+  const o = dark ? OAK_NIGHT : OAK_DAY
+  const jx = cx - 22
+  const ground = Math.round(near(jx)) + 2
+  const jy = ground - 20
+  s.drawCastShadow(jx + 2, ground + 1, 16, 2, pal, 0.8)
+  const legs: RGB[] = [o[1]!, o[3]!, o[4]!, o[5]!, o[6]!, o[7]!]
+  s.drawTubeLine(jx, jy + 2, jx + 2, ground - 1, 0.9, legs.slice(0, 3), 6, {})
+  s.drawTubeLine(jx, jy + 2, jx - 10, ground + 1, 1.1, legs, 8, {})
+  s.drawTubeLine(jx, jy + 2, jx + 11, ground + 1, 1.1, legs, 8, {})
+  s.drawTubeLine(jx - 5, jy + 12, jx + 6, jy + 12, 0.6, pal.gold, 7, {})
+  const ang = Math.atan2(starY - jy, starX - jx)
+  const ux = Math.cos(ang)
+  const uy = Math.sin(ang)
+  const at = (d: number): [number, number] => [jx + ux * d, jy + uy * d]
+  const tube = (a: number, b: number, r: number, ramp: readonly RGB[], z: number) => s.drawTubeLine(...at(a), ...at(b), r, ramp, z, { glossy: true })
+  const body = P('violet', dark).ramp.slice(0, 5)
+  tube(-18, -13, 1.6, pal.ivory, 12)
+  tube(-13, -4, 2.6, body, 13)
+  tube(-4, 16, 3.8, body, 14)
+  tube(-5, -3.6, 4.2, pal.gold, 17)
+  tube(6, 7, 4.2, pal.gold, 17)
+  tube(16, 18.5, 5, pal.gold, 17)
+  s.drawSphere3D(jx, jy + 3, 22, 2.4, pal.gold, { glossy: true })
+
+  // Quiet company for the big one: small stars of three sizes, clear of it and of the telescope.
+  const count = Math.round(s.w / 26)
   for (let i = 0; i < count; i++) {
-    const px = hash(200 + i) * (s.w - 10) + 5
-    const py = 6 + hash(220 + i * 3) * (s.h - 26)
-    if (Math.abs(px - cx) < 38) continue
-    if (f.quietLeft && px < s.w * 0.4 && py > s.h * 0.4) continue
-    const size = hash(240 + i) > 0.5 ? 9 : 7
-    const hue: SyntaxHue = i % 3 === 0 ? 'rose' : i % 3 === 1 ? 'sky' : 'amber'
-    const ramp = hue === 'amber' ? pal.gold : P(hue, dark).ramp.slice(2)
-    s.drawGlow(px, py, size * 1.3, ramp[2]!, 0.35)
-    spriteStar(s, px, py, size as 7 | 9, ramp, 12)
+    const x = 5 + ((i + hash(200 + i) * 0.8) / count) * (s.w - 10)
+    const y = 6 + hash(220 + i * 3) * (s.h * 0.5)
+    if (x > jx - 26 && x < starX + tail * 0.75) continue
+    if (f.quietLeft && x < s.w * 0.4 && y > s.h * 0.45) continue
+    const size = ([5, 7, 5, 9] as const)[i % 4]!
+    const ramp = i % 3 === 1 ? P('rose', dark).ramp.slice(2) : pal.gold
+    s.drawGlow(x, y, size * 1.3, ramp[2]!, 0.35)
+    spriteStar(s, x, y, size, ramp, 12)
   }
   motes(s, 61, dark ? [255, 220, 140] : [255, 255, 255], f.quietLeft)
   s.applySelOut(pal)
