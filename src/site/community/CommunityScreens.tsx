@@ -6,6 +6,8 @@ import { CommunityFailed, CommunityMissing } from './CommunityStates'
 import { CommunityBundlePage, CommunityCoursePage, CommunityMakerPage } from './CommunityItems'
 import { CommunityHostProvider, useCommunity } from './communityHost'
 import { COMMUNITY_PLACES, type CommunityScreen } from './communityPath'
+import { AllCoursesA, AllCoursesB, DiscoverA, DiscoverB, MakerPageA, MakerPageB, MakersPlace } from './trial/Browse'
+import { trialLook } from './trial/trial'
 import './community.css'
 
 const ITEM_PAGES = { course: CommunityCoursePage, bundle: CommunityBundlePage, maker: CommunityMakerPage }
@@ -94,6 +96,20 @@ function Standing({ scroll }: { scroll: () => number }) {
 function Screen({ screen, end, titled, kept }: { screen: CommunityScreen | null; end?: ReactNode; titled?: boolean; kept: KeptBrowse }) {
   const { failed } = useCommunity()
   if (screen === null) return <CommunityMissing what="Page" />
+  const b = trialLook() === 'b'
+  if (screen.kind === 'place' && screen.view !== 'bundles') {
+    const Place = screen.view === 'discover' ? (b ? DiscoverB : DiscoverA) : screen.view === 'courses' ? (b ? AllCoursesB : AllCoursesA) : MakersPlace
+    return (
+      <>
+        {titled && screen.view === 'discover' && <PlaceHead view={screen.view} />}
+        <Place end={end} />
+      </>
+    )
+  }
+  if (screen.kind === 'maker' && !failed) {
+    const Maker = b ? MakerPageB : MakerPageA
+    return <Maker id={screen.id} />
+  }
   if (screen.kind === 'place') {
     return (
       <>
