@@ -543,11 +543,17 @@ const redoOf = (undo: Row): Plan => ({
 
 export async function changesAfter(db: Db, courseId: string, after: number): Promise<Change[]> {
   const rows = await db
-    .select()
+    .select({
+      row: courseChanges,
+      aiName: sql<string | null>`coalesce(${oauthClients.name}, ${runs.aiName})`,
+    })
     .from(courseChanges)
+    .leftJoin(aiConnections, eq(aiConnections.id, courseChanges.connectionId))
+    .leftJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
+    .leftJoin(runs, eq(runs.id, courseChanges.runId))
     .where(and(eq(courseChanges.courseId, courseId), gt(courseChanges.version, after)))
     .orderBy(asc(courseChanges.version))
-  return rows.map(row => changeOf(row))
+  return rows.map(({ row, aiName }) => changeOf(row, aiName))
 }
 
 /** An account's id as others see it, so the sign-in id itself is never public. */
