@@ -105,3 +105,26 @@ it('makes a course that leaves out schemaVersion and kind, and answers changes w
   const edit = await t.call('POST', `/api/courses/${made.body.id}/ops`, ann, { ops: [setText('steeper', 'compare', 'Now')] })
   assert.deepEqual(Object.keys(edit.body).sort(), ['change', 'version'])
 })
+
+it("tells someone a course was never shared with that there is no such course, on every course address", async () => {
+  const made = await t.call('POST', '/api/courses', ann, { course: sampleCourse('door-stranger') })
+  const url = `/api/courses/${made.body.id}`
+  const carol = 'user_door_carol'
+  const tries: [string, string, unknown?][] = [
+    ['GET', url], ['GET', url + '/outline'], ['GET', url + '/lessons/steeper'], ['GET', url + '/changes'],
+    ['POST', url + '/ops', { ops: [setText('steeper', 'compare', 'x')] }], ['POST', url + '/undo', {}], ['POST', url + '/redo', {}],
+    ['POST', url + '/publish', {}], ['GET', url + '/members'], ['PUT', url + '/members', { userId: carol, role: 'editor' }],
+    ['GET', url + '/runs'], ['PUT', url + '/runs/r1', { name: 'x' }], ['PUT', url + '/link', { access: 'editor' }],
+    ['POST', url + '/restore', {}],
+  ]
+  for (const [method, path, body] of tries) {
+    const answer = await t.call(method, path, carol, body)
+    assert.equal(answer.status, 404, `${method} ${path}: ${answer.status} ${answer.body.error}`)
+    assert.equal(answer.body.code, 'not_found', `${method} ${path}`)
+  }
+  // A course reached by its link can be read, but it is never in that person's own list.
+  assert.equal((await t.call('PUT', url + '/link', ann, { access: 'viewer' })).status, 200)
+  assert.equal((await t.call('GET', url, carol)).status, 200)
+  const listed = await t.call('GET', '/api/courses', carol)
+  assert.equal(listed.body.courses.some((course: { id: string }) => course.id === made.body.id), false)
+})
