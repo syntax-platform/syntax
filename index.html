@@ -951,11 +951,8 @@
           } catch (e3) {}
           if (prefs.showSema === false) document.documentElement.dataset.bootSema = 'off'
           // Signed out, the app opens on the sign-in screen (SiteApp.tsx), so this draws its shape, never the app's
-          // inside: no account kept on this device, no demo, no sample Home. The form is the one useSignInAddress.ts opens.
-          var signedOut =
-            !localStorage.getItem('syntax.account.v3') &&
-            localStorage.getItem('syntax.demo.active.v1') !== '1' &&
-            window.location.search.indexOf('homePreview') < 0
+          // inside, unless an account is kept on this device. The form is the one useSignInAddress.ts opens.
+          var signedOut = !localStorage.getItem('syntax.account.v3')
           if (signedOut) {
             bootRoute = 'sign-in'
             var named = /^\/(sign-in|sign-up)(?=[/?]|$)/.exec(path)
