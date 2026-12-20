@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest } from '../account'
 import { CreateSpace } from '../create/space/CreateSpace'
-import { resetDevCreateMemory, setDevCreatePreset } from '../create/space/createClient'
+import { resetDevCreateMemory, setDevCreatePreset } from '../core/dev/devCreatePresets'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
 import { openDevHome } from './devHome'
 import { signInTestPerson } from './testCourses'

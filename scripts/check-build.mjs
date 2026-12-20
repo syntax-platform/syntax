@@ -15,7 +15,12 @@ const MARKERS = [
   { text: '/__syntax-dev/session-token', what: "the dev server's token address" },
 ]
 const withDevHome = !process.argv.includes('--public') && holdsDevHome(process.env)
-if (!withDevHome) MARKERS.push({ text: 'dev@localhost', what: 'the dev account' }, { text: 'syntaxDevHome={', what: "Dev's home" }, { text: 'window.syntaxDevHome = ', what: "Dev's home" })
+if (!withDevHome) MARKERS.push(
+  { text: 'dev@localhost', what: 'the dev account' },
+  { text: 'syntaxDevHome={', what: "Dev's home" },
+  { text: 'window.syntaxDevHome = ', what: "Dev's home" },
+  { text: 'dev-made-', what: 'Create pretend courses' },
+)
 const semaOn = /export const SEMA_ON: boolean = true/.test(readFileSync('src/site/semaSwitch.tsx', 'utf8'))
 if (!semaOn) MARKERS.push({ text: 'data-sema-renderer', what: 'Sema, whose switch is off' })
 
