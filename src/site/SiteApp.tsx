@@ -1,4 +1,4 @@
-import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
@@ -7,8 +7,7 @@ import { useShownPicture } from './profile/profilePicture'
 import { useAccountState } from './account/accountState'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
-import { DevStatePanel } from './core/dev/DevStatePanel'
-import { isDevStatesEnabled } from './core/dev/devStates'
+import { hasDevHome } from './core/dev/devHome'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
 import type { SiteSearchContext } from './components/SearchField'
@@ -72,7 +71,17 @@ import { PageSkeleton } from './ui/loading'
 // Pages off the first screen load in their own chunks, so the first paint
 // carries only Home, Library and the frame. See lazyPage.ts. Every split page
 // is listed for the tests; pagesToPreload says which are fetched when calm.
+// Builders' States, on a Dev page only: a Beta or public build folds this to null and has none of it.
+const DevStatePanel = import.meta.env.VITE_SYNTAX_DEV_HOME === '1' ? lazy(() => import('./core/dev/DevStatePanel')) : null
+const States = () =>
+  DevStatePanel && hasDevHome() ? (
+    <Suspense fallback={null}>
+      <DevStatePanel />
+    </Suspense>
+  ) : null
+
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
+const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage), 'profile')
 const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
 const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
 const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
@@ -649,7 +658,7 @@ function SiteAppInner({
       showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
       showLogs: shouldShowLogViewer(channel),
-      showStates: isDevStatesEnabled(channel),
+      showStates: hasDevHome(),
       person: account ? {
         name: account.displayName.trim() || 'Your Profile',
         line: `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
@@ -822,13 +831,16 @@ function SiteAppInner({
   if (route.cleanPath === '/welcome') {
     // Setting up an account is its own full-screen experience: no site bar, no tabs, nothing over it.
     return (
-      <OnboardingFlow
-        // A new address or step starts cleanly on the requested onboarding screen.
-        key={welcomeStep ?? ''}
-        initialStep={welcomeStep}
-        showSema={showSema}
-        onFinished={target => navigate(target)}
-      />
+      <>
+        <OnboardingFlow
+          // A new address or step starts cleanly on the requested onboarding screen.
+          key={welcomeStep ?? ''}
+          initialStep={welcomeStep}
+          showSema={showSema}
+          onFinished={target => navigate(target)}
+        />
+        <States />
+      </>
     )
   }
 
@@ -1035,11 +1047,11 @@ function SiteAppInner({
               <Route path="/create/courses">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>
-              <Route path="/create/waiting/:id">
-                <CreateApp onNavigate={navigate} showSema={showSema} />
-              </Route>
               <Route path="/create/course/:id">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
+              </Route>
+              <Route path="/maker/:id">
+                {params => <MakerProfilePage makerId={decodeURIComponent(params.id)} onNavigate={navigate} />}
               </Route>
 
               <Route>
@@ -1050,7 +1062,7 @@ function SiteAppInner({
         </div>
       )}
       <CreateSheetHost />
-      <DevStatePanel channel={channel} />
+      <States />
       <LogViewer channel={channel} />
     </SiteFrame>
   )
@@ -1118,7 +1130,7 @@ function SignedOutGateWithDevTools({
         channelLabel={channelLabel}
         isClerkActive={isClerkActive}
       />
-      <DevStatePanel channel={channel} />
+      <States />
       <LogViewer channel={channel} />
     </>
   )

@@ -4,7 +4,7 @@ import { logInfo, logWarn } from '../core/log'
 import { readInstalledExtensions, removeSiteExtension } from '../courses/deviceStore'
 import { syncCoursesWithServer } from '../courses/serverCourses'
 import { buildJobs, RECENT_MS, type CourseLog } from './jobs'
-import { openLiveRoom, type LiveRoom } from './liveRoom'
+import { openAccountLiveRoom, openLiveRoom, type LiveRoom } from './liveRoom'
 import type { Activity, AiConnection, AiJob, AiSource, PersonHere, Result, UndoOutcome } from './types'
 import { callAction, callServer } from '../core/server'
 import type { RoomMessage, WireChange, WireCourse, WirePerson, WireRun } from './wire'
@@ -154,6 +154,17 @@ export function createServerSource(): AiSource {
     watch(onChange) {
       tell = onChange
       void look()
+      const accountRoom =
+        typeof WebSocket === 'undefined'
+          ? null
+          : openAccountLiveRoom({
+              message: message => {
+                if (message.type === 'run' || message.type === 'course' || message.type === 'connection_revoked') {
+                  window.clearTimeout(timer)
+                  timer = window.setTimeout(() => void look(), 200)
+                }
+              },
+            })
       const seen = () => document.visibilityState === 'visible' && void look()
       document.addEventListener('visibilitychange', seen)
       window.addEventListener('online', lookIfSeen)
@@ -161,6 +172,7 @@ export function createServerSource(): AiSource {
         tell = null
         window.clearTimeout(timer)
         window.clearTimeout(home)
+        accountRoom?.close()
         document.removeEventListener('visibilitychange', seen)
         window.removeEventListener('online', lookIfSeen)
         for (const room of rooms.values()) room.close()

@@ -45,9 +45,6 @@ export interface CourseFlowProps {
   draft: Draft
   onChange: (draft: Draft) => void
   onAddToLibrary: () => void
-  onAskForChanges: () => void
-  /** Copies the message that asks for the pages that could not be used. */
-  onAskForLeft?: () => void
 }
 
 type UndoStep =
@@ -121,7 +118,7 @@ function hintAt(session: DragSession, x: number, y: number): Hint | null {
   return null
 }
 
-export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, onAskForLeft }: CourseFlowProps) {
+export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps) {
   const course = draft.course
   const reduce = useReducedMotion()
   const titleId = useId()
@@ -131,8 +128,6 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
   onChangeRef.current = onChange
   const onAddRef = useRef(onAddToLibrary)
   onAddRef.current = onAddToLibrary
-  const onAskRef = useRef(onAskForChanges)
-  onAskRef.current = onAskForChanges
 
   const [stack, setStack] = useState<UndoStep[]>([])
   const stackRef = useRef(stack)
@@ -330,7 +325,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
       warned.current = true
       logWarn('create', 'flow.no_course', 'Opened the course page before a course was ready.', {
         draftId: draft.id,
-        next: 'Go back and paste the answer from your AI.',
+        next: 'Ask your connected AI to make a course.',
       })
     }
   }, [course, draft.id])
@@ -503,7 +498,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     return (
       <section className="sx-flow sx-flow-missing" data-testid="flow-root">
         <h1>No course yet</h1>
-        <p>Go back and paste the answer from your AI. This page will be here when you return.</p>
+        <p>Ask your connected AI to make a course. This page will show it once it starts.</p>
       </section>
     )
   }
@@ -622,23 +617,13 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
         {markCount > 0 ? (
           <div className="sx-flow-marks" data-testid="flow-marks" role="status">
             <p>{markedLine(markCount)}</p>
-            <Button
-              variant="primary"
-              data-testid="flow-ask"
-              onClick={() => {
-                logInfo('create', 'flow.ask', 'Asked for changes to the marked pages.', { draftId: draft.id, pages: markCount })
-                onAskRef.current()
-              }}
-            >
-              {askLabel(draft.ai)}
-            </Button>
             <Button variant="quiet" data-testid="flow-clear" onClick={clearMarks}>
               Clear
             </Button>
           </div>
         ) : null}
 
-        {draft.left?.length && draft.fixMessage && onAskForLeft ? (
+        {draft.left?.length ? (
           <div className="sx-flow-left" data-testid="flow-left" role="status">
             <div className="sx-flow-left-words">
               <p>
@@ -652,16 +637,6 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
                 ))}
               </ul>
             </div>
-            <Button
-              variant="outline"
-              data-testid="flow-ask-left"
-              onClick={() => {
-                logInfo('create', 'flow.ask_left', 'Asked again for the pages that could not be used.', { draftId: draft.id, pages: draft.left?.length ?? 0 })
-                onAskForLeft()
-              }}
-            >
-              {draft.left.length === 1 ? 'Ask for It Again' : 'Ask for Them Again'}
-            </Button>
           </div>
         ) : null}
 

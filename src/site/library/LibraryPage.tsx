@@ -119,6 +119,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
       title="Library"
       icon={LibraryBig}
       hue="violet"
+      scene="library"
       className="sx-library"
       testId="page-library"
       actions={lessons.length > 0 && (

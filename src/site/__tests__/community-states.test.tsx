@@ -20,7 +20,7 @@ import { CommunitySection } from '../settings/tabs/CommunitySection'
 import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
 import { arrangeCommunity, readCommunityCourses } from '../community/community'
 import { CommunityHostProvider } from '../community/communityHost'
-import { CourseTiles } from '../community/CommunityLists'
+import { CourseRows } from '../community/CommunityCards'
 import { NEW_ARRIVALS } from '../community/communityShelves'
 
 afterEach(cleanup)
@@ -75,6 +75,7 @@ describe('Community states', () => {
       expect(paths.parse(paths.course('a b/c'))).toEqual({ kind: 'course', id: 'a b/c' })
       expect(paths.parse(paths.bundle('x'))).toEqual({ kind: 'bundle', id: 'x' })
       expect(paths.parse(paths.maker('Ada L'))).toEqual({ kind: 'maker', id: 'Ada L' })
+      expect(paths.parse(paths.subject('Math'))).toEqual({ kind: 'place', view: 'courses', subject: 'Math' })
       // Links from before a course was called a course.
       expect(paths.parse(`${base}/lessons`)).toEqual({ kind: 'place', view: 'courses' })
       expect(paths.parse(`${base}/lesson/%E0%A4%A`)).toEqual({ kind: 'course', id: '%E0%A4%A' })
@@ -116,7 +117,7 @@ describe('What is already added', () => {
     for (const shelf of shelves) expect(last(shelf.courses).every(item => added.has(item.course.id))).toBe(true)
     render(
       <CommunityHostProvider value={{ courses, inLibrary: added, paths: SETTINGS_COMMUNITY, go: vi.fn() } as never}>
-        <CourseTiles courses={shown} />
+        <CourseRows courses={shown} />
       </CommunityHostProvider>,
     )
     const tile = screen.getByTestId('community-course-sample-boolean-circuits')
@@ -129,21 +130,50 @@ describe('What is already added', () => {
 })
 
 describe('Moving around Community', () => {
+  it('a name opens that person\'s profile, drawn at once, with what they made', () => {
+    read.mode = 'real'
+    const onNavigate = vi.fn()
+    const { unmount } = community(onNavigate)
+    fireEvent.click(within(screen.getByTestId('community-featured-sample-boolean-circuits')).getByText('Syntax'))
+    expect(onNavigate).toHaveBeenCalledWith('/settings/community/by/Syntax')
+    unmount()
+    community(onNavigate, '/settings/community/by/Syntax')
+    const page = screen.getByTestId('community-maker-page')
+    expect(within(page).getByRole('heading', { level: 1 }).textContent).toContain('Syntax')
+    expect(within(page).getByTestId('community-course-sample-boolean-circuits')).toBeTruthy()
+  })
+
+  it('holds only its own tabs at the top while it is shown, and lets go when it is left', () => {
+    read.mode = 'real'
+    const { unmount } = community()
+    expect(document.documentElement.hasAttribute('data-community-bar')).toBe(true)
+    expect(screen.getByRole('group', { name: 'Community' }) ?? screen.getByLabelText('Community')).toBeTruthy()
+    unmount()
+    expect(document.documentElement.hasAttribute('data-community-bar')).toBe(false)
+  })
+
   it('opens a course at its top, and comes back to the list where it was left, with its search', async () => {
     read.mode = 'real'
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(((to: ScrollToOptions) => Object.assign(window, { scrollY: to.top })) as never)
-    const at = (path: string, go = vi.fn()) => <CommunitySection {...({} as SettingsPageProps)} path={path}onNavigate={go} />
+    const at = (path: string, go = vi.fn()) => <CommunitySection {...({} as SettingsPageProps)} path={path} onNavigate={go} />
+    // The bar's marker stands 120 px down the page.
+    const rect = Element.prototype.getBoundingClientRect
+    const edge = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return this.classList.contains('cp-edge') ? ({ top: 120 - window.scrollY } as DOMRect) : rect.call(this)
+    })
     const { rerender } = render(at('/settings/community/courses'))
     fireEvent.change(screen.getByTestId('community-search'), { target: { value: 'clock' } })
     Object.assign(window, { scrollY: 640 })
     fireEvent.click(screen.getByTestId('community-course-sample-modular-clocks'))
     rerender(at('/settings/community/course/sample-modular-clocks'))
     await screen.findByTestId('community-course-page')
-    expect(window.scrollY).toBe(0)
+    // Pressed, it opens at the top of its own content, with the bar still held at the top.
+    expect(window.scrollY).toBe(120)
     rerender(at('/settings/community/courses'))
     expect(((await screen.findByTestId('community-search')) as HTMLInputElement).value).toBe('clock')
     expect(window.scrollY).toBe(640)
     scrollTo.mockRestore()
+    edge.mockRestore()
     Object.assign(window, { scrollY: 0 })
   })
 })

@@ -69,10 +69,17 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.library.visit.v1', group: 'device' },
   { key: 'syntax.v3.accolades.seenCount.v1', group: 'device' },
   { key: 'syntax.welcome.tab.v1', group: 'device' },
-  // `npm run dev` only: the dev account was signed out (core/auth/devAccount.tsx).
+  // Dev keeps all of these again for its own account, under `syntax-dev/` and the same names (devHomeScript.ts). The
+  // next five are only ever there: signed out of the dev account, which dev account it is (core/auth/devAccount.tsx),
+  // States' Offline, and, outside that home, a tab that chose a real account and the state it asked for.
   { key: 'syntax.dev.signed-out.v1', group: 'device' },
-  // Dev and local only: States' Offline acts as if the network were gone (core/dev/devStates.ts).
+  { key: 'syntax.dev.account.v1', group: 'device' },
   { key: 'syntax.dev.offline.v1', group: 'device' },
+  { key: 'syntax.dev.real-account.v1', group: 'device' },
+  { key: 'syntax.dev.open-state.v1', group: 'device' },
+  { key: 'syntax.dev.states-panel.v1', group: 'device' },
+  { key: 'syntax.dev.create.preset.v1', group: 'device' },
+  { key: 'syntax.dev.create.courses.v1', group: 'device' },
   { key: 'syntax.search.preview-mode', group: 'device' },
   { key: 'syntax.settings.preview-mode', group: 'device' },
   { key: 'syntax.mods.inflight.v1', group: 'device' },

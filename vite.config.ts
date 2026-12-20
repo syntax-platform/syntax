@@ -9,6 +9,8 @@ import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator
 import { buildAddresses } from './address'
 import { writeChannelSky } from './src/site/channelSky/channelSky'
 import { devCourseServer } from './scripts/dev-server.mjs'
+import { holdsDevHome } from './scripts/dev-home.mjs'
+import { writeDevHome } from './src/site/core/dev/devHomeScript'
 
 // Syntax's own courses come from the official course repository; `npm ci` puts them in courses/. Without
 // them the app would open with an empty Library and no error, so the build, Dev and the tests stop here.
@@ -120,6 +122,18 @@ function channelSky(): Plugin {
   }
 }
 
+/** Dev's own account and data, first in the head of both pages (DECISIONS N1xxA). `npm run dev` is Dev whatever it is dressed as. */
+function devHome(serving: boolean): Plugin {
+  let setting = ''
+  return {
+    name: 'syntax-dev-home',
+    configResolved(config) {
+      setting = serving ? 'local' : (config.env.VITE_SYNTAX_CHANNEL ?? '')
+    },
+    transformIndexHtml: { order: 'post', handler: html => writeDevHome(html, setting) },
+  }
+}
+
 const root = path.dirname(fileURLToPath(import.meta.url))
 const courseSrc = path.resolve(root, 'packages/course/src').replace(/\\/g, '/')
 
@@ -138,11 +152,14 @@ export default defineConfig(({ command }) => {
   // Beside the app on one host the website is a path, so any host that serves the build works.
   const websiteFromApp = command === 'build' && appBase !== '/' ? websiteBase : website
   const commit = readBuildCommit()
+  const serving = command === 'serve'
+  const withDevHome = serving || holdsDevHome(process.env)
   return {
     base,
     resolve: { alias: coursePackageAlias() },
     define: {
       'import.meta.env.VITE_SYNTAX_COMMIT': JSON.stringify(commit),
+      'import.meta.env.VITE_SYNTAX_DEV_HOME': JSON.stringify(withDevHome ? '1' : ''),
       'import.meta.env.VITE_SYNTAX_WEBSITE_URL': JSON.stringify(websiteFromApp),
     },
     plugins: [
@@ -152,8 +169,9 @@ export default defineConfig(({ command }) => {
       generateOfflineServiceWorker(),
       buildCommitMeta(commit),
       channelSky(),
-      // Dev only: the course server in memory and the dev account (scripts/dev-server.mjs). Never in a build.
-      ...(command === 'serve' ? [devCourseServer({ root })] : []),
+      ...(withDevHome ? [devHome(serving)] : []),
+      // `npm run dev` only: the course server beside the app (scripts/dev-server.mjs). Never in a build.
+      ...(serving ? [devCourseServer({ root })] : []),
     ],
     // Two pages from one build: Syntax, and Syntax Community beside it (DECISIONS N99).
     // The website (website/) builds into dist/ first; the app goes in dist/app/ beside it.
@@ -168,7 +186,6 @@ export default defineConfig(({ command }) => {
     },
     server: {
       host: '0.0.0.0',
-      port: 5189,
       strictPort: true,
       allowedHosts: true,
     },
