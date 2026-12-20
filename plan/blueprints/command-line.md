@@ -15,7 +15,7 @@ Syntax takes the thought, not the code. The course server's actions in `actions.
 - Every refusal says what to write instead: a wrong command gets "Did you mean", a missing argument gets the whole command, a wrong kind lists the kinds. With `--json` a refusal is `{ code, error }` on stdout, the server's refusal shape.
 - Plain output ends with the next step.
 - `play` never shows a hint, an answer or a reason before it is earned, so an AI plays a lesson as a learner would. A page answered with actions (keypad, plot, tiles) lists each action once as a JSON line that can be sent as it is. A line that changes nothing says so and gives the next step, instead of printing the page again.
-- The help is the guide: the order that works, the exit codes and a piped `play` example. The skill in `skills/make-a-syntax-course/SKILL.md` says the same at more length, with what makes a good lesson, and ships in the package so it always matches the version.
+- The help is the guide: the order that works, the exit codes and a piped `play` example. The skill in `skills/make-a-course/SKILL.md` says the same at more length, with what makes a good lesson, and ships in the package so it always matches the version.
 
 The rules follow the common advice for command lines agents use: no blocking prompts, structured output on request, stable exit codes, errors that say the fix ([Speakeasy](https://www.speakeasy.com/blog/engineering-agent-friendly-cli), [Agentic CLI Design](https://dev.to/tumf/agentic-cli-design-7-principles-for-designing-cli-as-a-protocol-for-ai-agents-2c10)).
 

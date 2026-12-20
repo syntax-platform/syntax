@@ -66,7 +66,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
 
     // Resources: ui://syntax/course-window-1.html is listed and readable with MCP App MIME type.
     const resources = await mcpAnn.client.listResources()
-    assert.equal(resources.resources.length, 1)
+    assert.equal(resources.resources.length, 2) // the card, and the make-a-course skill
     assert.equal(resources.resources[0]!.uri, MCP_APP_RESOURCE_URI)
     assert.equal(resources.resources[0]!.mimeType, MCP_APP_MIME_TYPE)
     const htmlRes = await mcpAnn.client.readResource({ uri: MCP_APP_RESOURCE_URI })

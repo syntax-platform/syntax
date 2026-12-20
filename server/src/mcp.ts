@@ -1,7 +1,7 @@
 // The MCP endpoint (/mcp) on the course server: Streamable HTTP via the official MCP SDK.
 // One tool per action in packages/course/src/actions.ts, each running through server/src/door.ts.
 // One MCP session equals one run. Publishing, unpublishing, removing and restoring stay person-only.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,11 +11,15 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import {
   CallToolRequestSchema,
+  ErrorCode,
+  McpError,
   ListResourcesRequestSchema,
   ListToolsRequestSchema,
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
+import { INSTRUCTIONS, SKILLS } from '@syntax-platform/course/directions'
+import { z } from 'zod'
 import {
   ACTIONS,
   MCP_APP_MIME_TYPE,
@@ -54,14 +58,24 @@ const TOOLS = ACTION_NAMES.map(name => ({
 /** The MCP Apps extension a host declares when it draws cards (`io.modelcontextprotocol/ui`). */
 const APPS_EXTENSION = 'io.modelcontextprotocol/ui'
 
-const MCP_INSTRUCTIONS = [
-  'Syntax lets learners learn by doing. Build interactive courses using these tools:',
-  '1. Call list_kinds once to see available page kinds and edit operations, then read_kind for each kind you plan to use.',
-  '2. Create a course with create_course, or inspect an existing one with read_outline and read_lesson before calling edit_course with baseVersion.',
-  '3. If a tool returns stale_version, call read_outline and resend with the new baseVersion so you keep edits the person made.',
-  '4. With the first change of each request, send asked: what the person asked for, in one sentence.',
-  '5. Only the person can publish. When the course is ready, call ask_to_publish; Syntax shows them its Publish window. read_session later shows what they chose.',
-].join('\n')
+/** Skills served to the AI (SEP-2640, `io.modelcontextprotocol/skills`) and as plain resources for hosts without it. */
+const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills'
+const SKILL_TTL_MS = 60 * 60_000
+const SERVED_SKILLS = SKILLS.map(skill => {
+  const uri = `skill://${skill.name}/SKILL.md`
+  const bytes = Buffer.from(skill.text, 'utf8')
+  return {
+    ...skill,
+    uri,
+    entry: {
+      uri,
+      frontmatter: { name: skill.name, description: skill.description },
+      resources: [{ uri, digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`, size: bytes.length }],
+    },
+  }
+})
+const SkillsListRequest = z.object({ method: z.literal('skills/list'), params: z.object({ cursor: z.string().optional() }).passthrough().optional() })
+const SkillsGetRequest = z.object({ method: z.literal('skills/get'), params: z.object({ uri: z.string() }).passthrough() })
 
 export interface McpOptions {
   /** Idle timeout before an abandoned session closes itself and stops its run. Default 15 minutes. */
@@ -356,7 +370,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     const actor = actorFrom(caller, runId)
     const server = new Server(
       { name: 'syntax-course-server', version: '0.1.0' },
-      { capabilities: { tools: {}, resources: {} }, instructions: MCP_INSTRUCTIONS },
+      { capabilities: { tools: {}, resources: {}, extensions: { [SKILLS_EXTENSION]: {} } }, instructions: INSTRUCTIONS },
     )
 
     const session: Session = {
@@ -388,10 +402,20 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
           description: 'Live interactive Syntax course preview card.',
           mimeType: MCP_APP_MIME_TYPE,
         },
+        ...SERVED_SKILLS.map(skill => ({ uri: skill.uri, name: skill.name, description: skill.description, mimeType: 'text/markdown' })),
       ],
     }))
 
+    server.setRequestHandler(SkillsListRequest, async () => ({ skills: SERVED_SKILLS.map(skill => skill.entry), ttlMs: SKILL_TTL_MS, cacheScope: 'public' }))
+    server.setRequestHandler(SkillsGetRequest, async request => {
+      const skill = SERVED_SKILLS.find(s => s.uri === request.params.uri)
+      if (!skill) throw new McpError(ErrorCode.InvalidParams, `No skill at ${request.params.uri}. skills/list gives the skills.`)
+      return { skill: skill.entry, ttlMs: SKILL_TTL_MS, cacheScope: 'public' }
+    })
+
     server.setRequestHandler(ReadResourceRequestSchema, async request => {
+      const skill = SERVED_SKILLS.find(s => s.uri === request.params.uri)
+      if (skill) return { contents: [{ uri: skill.uri, mimeType: 'text/markdown', text: skill.text }] }
       if (request.params.uri !== MCP_APP_RESOURCE_URI) {
         throw new Error(`Unknown resource: ${request.params.uri}`)
       }
