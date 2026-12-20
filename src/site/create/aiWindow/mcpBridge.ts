@@ -37,7 +37,9 @@ export interface McpAppBridge {
   requestDisplayMode(opts: { mode: DisplayMode }): Promise<{ mode: DisplayMode }>
   callServerTool(opts: { name: string; arguments: Record<string, unknown> }): Promise<ToolResultPayload>
   getHostContext(): HostContext | undefined
-  openLink(opts: { url: string }): Promise<void>
+  getHostCapabilities?(): Record<string, unknown> | undefined
+  openLink(opts: { url: string }): Promise<{ isError?: boolean } | void>
+  sendMessage?(opts: { role: 'user'; content: Array<{ type: 'text'; text: string }> }): Promise<{ isError?: boolean }>
   updateModelContext(opts: { content: Array<{ type: 'text'; text: string }> }): Promise<void>
   sendLog?(opts: { level: string; logger: string; data: string }): void
 }

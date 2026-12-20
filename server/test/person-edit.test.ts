@@ -66,6 +66,13 @@ it('saves a person edit via a person-only edit token, broadcasts live, blocks AI
   assert.match(editToken, /^spe_/)
   assert.equal(minted.body.opsUrl, `${t.base}/api/courses/${idA}/ops`)
 
+  // Sandboxed MCP App iframes (origin null or host sandbox) pass CORS preflight on /ops only.
+  const preflight = await fetch(`${t.base}/api/courses/${idA}/ops`, {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://sandbox.claudemcpcontent.com', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type' },
+  })
+  assert.equal(preflight.headers.get('access-control-allow-origin'), '*')
+
   // spe_ token is refused on another course, on publish, on connections, on edit-token, and on /mcp.
   assert.equal((await t.call('POST', `/api/courses/${idB}/ops`, editToken, { ops: [setText('steeper', 'compare', 'No')] })).status, 403)
   assert.equal((await t.call('POST', `/api/courses/${idA}/publish`, editToken, {})).status, 403)

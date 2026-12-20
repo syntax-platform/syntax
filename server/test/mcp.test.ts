@@ -49,12 +49,13 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
+    assert.match(mcpAnn.client.getInstructions() ?? '', /list_kinds.*read_kind.*prepare_publish/s)
     // 1. Tool list: unique names matching ACTIONS, under 6.8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
     assert.equal(new Set(names).size, names.length, 'tool names must be unique')
     assert.deepEqual([...names].sort(), Object.keys(ACTIONS).sort())
-    assert.equal(names.some(n => /publish|remove|restore|member|link/.test(n)), false)
+    assert.equal(names.some(n => /^(publish|remove|restore|member|link)/.test(n)), false)
     const modelSize = JSON.stringify(listed.tools.map(({ _meta: _, ...rest }) => rest)).length
     assert.ok(modelSize < 6600, `MCP model-visible tool list is ${modelSize} bytes (must be under 6600)`)
     const totalSize = JSON.stringify(listed.tools).length
@@ -69,6 +70,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     assert.equal(resources.resources[0]!.mimeType, MCP_APP_MIME_TYPE)
     const htmlRes = await mcpAnn.client.readResource({ uri: MCP_APP_RESOURCE_URI })
     assert.equal(htmlRes.contents[0]!.mimeType, MCP_APP_MIME_TYPE)
+    assert.deepEqual((htmlRes.contents[0]!._meta as any)?.ui?.csp?.connectDomains, [t.base])
     assert.match((htmlRes.contents[0] as any).text, /<html/i)
 
     // 2. Discover every page kind via list_kinds + read_kind and build a course with one page of every kind.
@@ -149,6 +151,16 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     const lesson = parseJson(await mcpAnn.client.callTool({ name: 'read_lesson', arguments: { courseId, lessonId: 'lesson-all' } }))
     assert.equal(lesson.lesson.name, 'Every Single Kind')
     assert.equal(lesson.lesson.pages.length, allKindNames.length + 1)
+
+    // 3b. prepare_publish checks the course without publishing and sets promptPublish: true for the card.
+    const prepRes = await mcpAnn.client.callTool({ name: 'prepare_publish', arguments: { courseId } })
+    const prep = parseJson(prepRes)
+    assert.equal(prep.courseId, courseId)
+    assert.equal(prep.ready, false) // Ann has no maker name yet
+    assert.match(prep.publishUrl, new RegExp(`#/create\\?publish=${courseId}$`))
+    const prepMeta = (prepRes._meta as any)?.syntax as CourseJobSnapshot
+    assert.equal(prepMeta.promptPublish, true)
+    assert.equal(prepMeta.courseStatus, 'draft') // still a draft, never published by AI!
 
     // 4. Useful refusals: stale baseVersion and unknown lesson.
     const staleRes = await mcpAnn.client.callTool({
