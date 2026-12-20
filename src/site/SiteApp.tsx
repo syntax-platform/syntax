@@ -373,7 +373,7 @@ function SiteAppInner({
     }
   }, [location, searchString, setLocation])
 
-  // School and its links were taken out (DECISIONS N1xxB): their addresses open the nearest page still here.
+  // School and its links were taken out (DECISIONS N144): their addresses open the nearest page still here.
   useLayoutEffect(() => {
     const moved = movedAddress(location)
     if (!moved) return

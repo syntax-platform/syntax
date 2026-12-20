@@ -82,7 +82,7 @@ const AuthActionsContext = createContext<AuthActions>(DEFAULT_AUTH_ACTIONS)
 /**
  * The person signing out, from pressing Sign Out until Clerk's hooks no longer hold them. Clerk can say it is done a
  * moment before then; the sign-in screen must not take that last glimpse of them for someone signing in, which would
- * load the page again and sign them back in (DECISIONS N1xxE).
+ * load the page again and sign them back in (DECISIONS N147).
  */
 let signingOutUserId: string | null = null
 export const isSigningOut = (userId: string | undefined): boolean => userId !== undefined && userId === signingOutUserId

@@ -55,9 +55,9 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.demo.active.v1', group: 'device' },
   { key: 'syntax.demo.device-backup.v1', group: 'device' },
   // Whether the welcome after signing up was seen, as `onboardingDone` (welcomeDone.ts). Its other fields are the
-  // schools and classes of before (DECISIONS N1xxB), kept and never read.
+  // schools and classes of before (DECISIONS N144), kept and never read.
   { key: 'syntax.v3.student.v1', group: 'device' },
-  // School is gone (DECISIONS N1xxB). Nothing reads or writes these; they stay named so an older browser's copy is
+  // School is gone (DECISIONS N144). Nothing reads or writes these; they stay named so an older browser's copy is
   // never mistaken for something else.
   { key: 'syntax.home.school-invite-hidden.v1', group: 'device' },
   { key: 'syntax.school.last-class.v1', group: 'device' },

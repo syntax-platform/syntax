@@ -162,7 +162,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     expect(profileTabOf('/profile/')).toBe('overview')
     expect(profileTabOf('/profile/account?x=1')).toBe('account')
     expect(profileTabOf('/profile/overview')).toBeNull()
-    // School was taken out (DECISIONS N1xxB): its old address is not a tab, and opens Overview (reload-and-renames).
+    // School was taken out (DECISIONS N144): its old address is not a tab, and opens Overview (reload-and-renames).
     expect(profileTabOf('/profile/classes')).toBeNull()
     expect(profileTabOf('/profile/settings')).toBeNull()
     expect(profileTabOf('/profiles')).toBeNull()

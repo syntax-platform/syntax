@@ -29,7 +29,7 @@ A raised key means "press this, it is the main thing here", so a screen has one.
 
 `mainTabs.ts` works the tabs out once. The desktop bar and the phone bar draw the same list.
 
-- Home and Library. (Each school had a tab of its own until School was taken out, DECISIONS N1xxB.)
+- Home and Library. (Each school had a tab of its own until School was taken out, DECISIONS N144.)
 
 Installed is part of the Library. `/installed` and `/others` open `/library`.
 

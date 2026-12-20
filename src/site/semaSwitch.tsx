@@ -3,7 +3,7 @@ import type { Sema as SemaDrawing } from './sema/Sema'
 
 /**
  * Sema is put away for now (the owner, 2026-12-19: "not to show Sema right now"). This is the one switch (DECISIONS
- * N1xxC). Off, Sema is drawn nowhere and none of its code is in the build: every Sema in the site is the one below,
+ * N145). Off, Sema is drawn nowhere and none of its code is in the build: every Sema in the site is the one below,
  * and the build drops the import of `sema/` when it sees the switch is off. `true` brings Sema back where it was, in
  * the look chosen in Settings; its code is kept as it was in `sema/`.
  */
