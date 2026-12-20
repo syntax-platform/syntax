@@ -1,6 +1,6 @@
 # Page heads
 
-Written 2026-12-20 (N1xx, after N151). The owner liked the pixel pictures over Library, Settings and What's New, then asked for "just as good compact art", the full size "only on big screens", a head that does not change size "as you scroll" in Settings, the empty Library moved up, and, on their own Profile, a picture "a little larger so it can line up the bottom with the accolades".
+Written 2026-12-20 (N157, after N151). The owner liked the pixel pictures over Library, Settings and What's New, then asked for "just as good compact art", the full size "only on big screens", a head that does not change size "as you scroll" in Settings, the empty Library moved up, and, on their own Profile, a picture "a little larger so it can line up the bottom with the accolades".
 
 ## What a person sees
 
