@@ -9,7 +9,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { holdsDevHome } from './dev-home.mjs'
 
-const APP = path.resolve(process.argv.slice(2).find(arg => !arg.startsWith('--')) ?? 'dist/app')
+// The whole site: the app, and the website, which runs the same Dev home script.
+const APP = path.resolve(process.argv.slice(2).find(arg => !arg.startsWith('--')) ?? 'dist')
 const MARKERS = [
   { text: '/__syntax-dev/session-token', what: "the dev server's token address" },
 ]
