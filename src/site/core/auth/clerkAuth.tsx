@@ -10,6 +10,7 @@ import {
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
 import { syncCoursesWithServer } from '../../courses/serverCourses'
 import { setSessionTokenGetter } from './sessionToken'
+import { claimDevice } from './deviceOwner'
 import {
   getClerkPublishableKey,
   getSiteAccount,
@@ -88,24 +89,7 @@ const BASE_ALLOWED_REDIRECT_ORIGINS = [
 
 let warnedMissingClerkKey = false
 
-/** The account whose saved progress is on this device; set at each sign-in, kept after signing out. */
-export const DEVICE_OWNER_KEY = 'syntax.device.owner.v1'
-
-function readDeviceOwner(): string | null {
-  try {
-    return localStorage.getItem(DEVICE_OWNER_KEY)
-  } catch {
-    return null
-  }
-}
-
-function writeDeviceOwner(uid: string): void {
-  try {
-    localStorage.setItem(DEVICE_OWNER_KEY, uid)
-  } catch {
-    // Without storage nothing outlives the visit anyway.
-  }
-}
+export { DEVICE_OWNER_KEY } from './deviceOwner'
 
 /** How long Clerk may take to load before Sign in says it isn't loading. */
 export const CLERK_LOAD_TIMEOUT_MS = 10_000
@@ -248,6 +232,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       setSessionTokenGetter(null)
       return
     }
+    // Before any course on this device is read or sent: another account's are never this one's.
+    claimDevice(user.id)
     setSessionTokenGetter(() => getToken())
     const sync = () => { void syncCoursesWithServer() }
     sync()
@@ -403,15 +389,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     if (hydratedUserIdRef.current === user.id) return
     hydratedUserIdRef.current = user.id
 
-    // Saved progress on this device that belongs to a different account (someone signed out
-    // here, and someone else signed in) is not given to the new person: it is already in its own
-    // account. Progress with no owner, made before any account, joins this one.
-    const owner = readDeviceOwner()
-    if (owner && owner !== user.id) {
-      clearAllLocalAccountData()
-      logInfo('sync', 'sync.other_account_cleared', "Cleared another account's progress from this device before signing in.", {})
-    }
-    writeDeviceOwner(user.id)
+    // Already claimed when the session started (above); claimed here too in case that has not run.
+    claimDevice(user.id)
 
     // The age answer lives on the account; this device learns it at sign in.
     const age = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]

@@ -204,7 +204,6 @@ function SiteAppInner({
   )
   const {
     courses: siteCourses,
-    available: availableSiteCourses,
     allKnown: allKnownCourses,
     refresh: refreshCourses,
   } = useSiteCourses({ samples: samplesOverride })
@@ -417,17 +416,14 @@ function SiteAppInner({
     [location, resolveCourseName, isDevBuild],
   )
 
-  // Courses on the list that this device does not have yet: their Course page leads with
-  // "Add and start" (map journey 3). Home's "Try next" fixtures count as not yet added.
-  const availableRouteCourseIds = useMemo(() => {
-    const owned = new Set(siteCourses.map(course => course.id))
-    const ids = new Set(availableSiteCourses.map(course => course.id))
-    const tryNext = resolvedHomeFixture?.tryNext
-    if (Array.isArray(tryNext)) {
-      for (const item of tryNext) if (!owned.has(item.id)) ids.add(item.id)
-    }
+  // The courses in this Library. Any other known course opens only as a preview of its course page,
+  // never as a lesson. Home's preview fixture counts its own courses as added.
+  const libraryCourseIds = useMemo(() => {
+    const ids = new Set(siteCourses.map(course => course.id))
+    const fixtureCourses = resolvedHomeFixture?.courses
+    if (Array.isArray(fixtureCourses)) for (const item of fixtureCourses) ids.add(item.id)
     return ids
-  }, [siteCourses, availableSiteCourses, resolvedHomeFixture])
+  }, [siteCourses, resolvedHomeFixture])
 
   const matchedRouteCourse = useMemo(() => {
     if (!parsedRoute.courseId) return null
@@ -1186,7 +1182,7 @@ function SiteAppInner({
                       onGoBack={handleCourseBack}
                       onNavigate={navigate}
                       onNotice={pushActionNotice}
-                      isAvailableToAdd={availableRouteCourseIds.has(route.courseId)}
+                      inLibrary={libraryCourseIds.has(route.courseId)}
                       showSema={prefs.showSema}
                       courseLayout={prefs.courseLayout}
                       soundOn={soundOn}
