@@ -32,7 +32,7 @@ Use `[[rise|change in height]]` to define a word.
 
 ## The CLI
 
-On npm as `@syntax-platform/course`: `npm install -g @syntax-platform/course`, or `npx @syntax-platform/course` in place of `syntax-course`. An AI learns it from the skill in `skills/make-a-syntax-course/SKILL.md`, which ships in the package.
+On npm as `@syntax-platform/course`: `npm install -g @syntax-platform/course`, or `npx @syntax-platform/course` in place of `syntax-course`. An AI learns it from the skill in `skills/make-a-course/SKILL.md`, which ships in the package; Syntax's server serves the same skill to a connected AI.
 
 ```sh
 syntax-course help                            # every command, and the order that works
