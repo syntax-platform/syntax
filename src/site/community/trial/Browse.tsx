@@ -293,8 +293,8 @@ function ShelfRow({ courses }: { courses: readonly CommunityCourse[] }) {
     <ul className="cx-shelf-row">
       {courses.map(({ course, site }) => (
         <li key={course.id}>
-          <a className={`cx-tile sx-lib-hue-${course.hue}`} data-added={inLibrary.has(course.id) || undefined} {...link(paths.course(course.id))}>
-            <span className="cx-tile-pic">
+          <div className={`cx-tile sx-lib-hue-${course.hue}`} data-added={inLibrary.has(course.id) || undefined}>
+            <a className="cx-tile-pic" {...link(paths.course(course.id))} tabIndex={-1} aria-hidden="true">
               <LessonPicture lesson={course} />
               {inLibrary.has(course.id) && (
                 <span className="cx-tile-added">
@@ -302,13 +302,15 @@ function ShelfRow({ courses }: { courses: readonly CommunityCourse[] }) {
                   Added
                 </span>
               )}
-            </span>
-            <span className="cx-tile-name">{course.name}</span>
-            <span className="cx-tile-by">
-              {isOfficial(site) && <OfficialMark size={13} />}
-              {course.author}
-            </span>
-          </a>
+            </a>
+            <a className="cx-tile-name" {...link(paths.course(course.id))}>{course.name}</a>
+            {course.author && (
+              <span className="cx-tile-by">
+                <a className="cx-maker-link" {...link(paths.maker(course.author))}>{course.author}</a>
+                {isOfficial(site) && <OfficialMark size={13} />}
+              </span>
+            )}
+          </div>
         </li>
       ))}
     </ul>
@@ -742,9 +744,7 @@ export function MakerPageB({ id }: { id: string }) {
       <Trail here="Makers" />
       <div className="cx-split cx-split-maker">
         <aside className={`cx-mcard sx-lib-hue-${hueOf(maker.name)}`} aria-label="About">
-          <span className="cx-mcard-band" aria-hidden="true">
-            {oncePerName(maker.courses).slice(0, 3).map(item => <LessonPicture key={item.course.id} lesson={item.course} />)}
-          </span>
+          <span className="cx-mcard-band" aria-hidden="true" />
           <span className="cx-mcard-face">
             <InitialPicture name={maker.name} colour={hueOf(maker.name)} />
           </span>
@@ -800,7 +800,7 @@ export function MakerPageB({ id }: { id: string }) {
 /* ------------------------------------------------------------------------------------------------------------------ */
 
 export function DiscoverC({ end }: { end?: ReactNode }) {
-  const { courses, paths, inLibrary } = useCommunity()
+  const { courses, paths, inLibrary, go } = useCommunity()
   const makers = useMakers()
   const [query, setQuery] = useState('')
   const isPhone = usePhone()
@@ -813,7 +813,7 @@ export function DiscoverC({ end }: { end?: ReactNode }) {
   const foundMakers = makers.filter(maker => maker.name.toLowerCase().includes(words))
   const newest = oncePerName(mixMakers([...arranged.shown].reverse())).slice(0, 10)
   const all = paths.place('courses')
-  const bundleCovers = COMMUNITY_BUNDLES.flatMap(bundle => courses.find(item => item.course.id === bundle.courseIds[1]) ?? [])
+  const bundleCovers = (COMMUNITY_BUNDLES[1] ?? COMMUNITY_BUNDLES[0])?.courseIds.flatMap(id => courses.find(item => item.course.id === id) ?? []) ?? []
   return (
     <div className="cx-page cx-front" data-look="c" data-testid="community-discover">
       <div className="cx-front-bar">
@@ -881,6 +881,22 @@ export function DiscoverC({ end }: { end?: ReactNode }) {
           </Section>
           <Section title="New on Community" testId="community-new">
             <ShelfRow courses={newest} />
+          </Section>
+          <Section title="Makers" href={`#${paths.place('makers')}`} onOpen={() => go(paths.place('makers'))} testId="community-people">
+            <ul className="cx-people">
+              {makers.slice(0, 12).map(maker => (
+                <li key={maker.name}>
+                  <a className="cx-person" {...link(paths.maker(maker.name))}>
+                    <MakerFace name={maker.name} size={isPhone ? 64 : 80} />
+                    <span className="cx-person-name">
+                      {maker.name}
+                      {maker.official && <OfficialMark size={13} />}
+                    </span>
+                    <span className="cx-person-facts">{countOf(maker.courses.length, 'Course')}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </Section>
         </>
       )}
