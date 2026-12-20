@@ -95,6 +95,7 @@ const CourseRemakePage = lazyPage(
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
+const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
@@ -1068,6 +1069,9 @@ function SiteAppInner({
               </Route>
               <Route path="/create/course/:id">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
+              </Route>
+              <Route path="/connect">
+                <ConnectPage />
               </Route>
               <Route path="/maker/:id">
                 {params => <MakerProfilePage makerId={decodeURIComponent(params.id)} onNavigate={navigate} />}
