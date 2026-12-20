@@ -3,6 +3,7 @@ import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } fr
 import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
+import { PageSkeleton } from '../ui/loading'
 import { Page } from '../ui/page'
 import { useStudentState } from '../student/studentStore'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
@@ -31,7 +32,7 @@ export interface LibraryPageProps {
 
 /** Every course on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
 export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOverride, onNotice }: LibraryPageProps) {
-  const { courses, extensions, refresh } = useSiteCourses({ samples: samplesOverride })
+  const { courses, extensions, refresh, waiting } = useSiteCourses({ samples: samplesOverride })
   const student = useStudentState()
   const isOffline = useOffline()
   const { filters, justAddedId, choose } = useLibraryVisit()
@@ -97,6 +98,9 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   }
 
   const nothingFound = yours.shown.length === 0
+
+  // The account has not said what is in its Library yet: show its shape, never a course it may not have.
+  if (waiting) return <PageSkeleton shape="library" label="Loading your Library" />
 
   return (
     <Page

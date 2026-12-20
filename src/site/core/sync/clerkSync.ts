@@ -12,6 +12,7 @@ import {
   readAllCourseProgress,
   readLocalLessonActivityRecords,
 } from '../../courses'
+import { forgetAccountLibrary, matchAccountLibrary, officialLibraryIds } from '../../courses/accountLibrary'
 import { logWarn } from '../log'
 import { storedKeysOf } from '../storage/saved'
 import { clearRecentSearches } from '../../search/searchData'
@@ -110,6 +111,7 @@ export function collectLocalCloudSnapshot(): SyntaxCloudPayload {
     },
     ...(Object.keys(progress).length > 0 ? { progress } : {}),
     ...(activity.length > 0 ? { activity } : {}),
+    library: officialLibraryIds(),
   }
 
   // Keep payload comfortably under Clerk's 8 KB unsafeMetadata ceiling.
@@ -161,6 +163,8 @@ export function mergeCloudIntoLocal(remote: SyntaxCloudPayload): SyntaxCloudPayl
   if (remote.activity && remote.activity.length > 0) {
     mergeRemoteLessonActivityRecords(remote.activity)
   }
+  // The account's Library wins. An account saved before it kept one takes this device's.
+  if (remote.library) matchAccountLibrary(remote.library)
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(CLOUD_SYNC_APPLIED_EVENT, { detail: remote }))
@@ -217,6 +221,7 @@ export async function clearCloudAccountData(user: ClerkMetadataUser): Promise<vo
 
 export function clearAllLocalAccountData(): void {
   clearAllDeviceCoursesAndProgress()
+  forgetAccountLibrary()
   clearAllLocalActivityAndRecency()
   clearRecentSearches()
   saveSitePrefs({ ...DEFAULT_SITE_PREFS })

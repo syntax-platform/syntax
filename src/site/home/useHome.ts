@@ -53,7 +53,7 @@ export function useHome({
   signedIn: boolean
   samples?: boolean
 }): HomeView {
-  const { courses, available } = useSiteCourses({ samples })
+  const { courses, available, waiting } = useSiteCourses({ samples })
   const student = useStudentState()
   const online = useOnline()
   const offline = fixture?.offline ?? !online
@@ -83,7 +83,7 @@ export function useHome({
   const failed = loading === 'timed-out' || (Boolean(fixture?.loadError) && !retried)
 
   return {
-    status: loading === 'loading' ? 'loading' : failed ? 'failed' : plan.state,
+    status: loading === 'loading' || (waiting && !fixture) ? 'loading' : failed ? 'failed' : plan.state,
     plan,
     offline,
     school,

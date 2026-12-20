@@ -20,6 +20,8 @@ import { isDevEmptyCoursesActive } from '../core/dev/devStateFlags'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
 import { SYNTAX_MAKER } from './maker'
 import { realCourses, syntaxCourse } from './realCourses'
+import { libraryWaiting } from './libraryGate'
+import { subscribeAccount } from '../account'
 
 export * from './types'
 export * from './maker'
@@ -123,6 +125,8 @@ export function officialCourses(): SiteCourse[] {
 export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourceSnapshot {
   const samplesEnabled = areSamplesEnabled(options?.samples)
   const extensions = readInstalledExtensions()
+  // Until the account says what is in its Library, nothing from this device's copy shows.
+  if (!samplesEnabled && libraryWaiting()) return { courses: [], available: [], allKnown: [], extensions: [], samplesEnabled, waiting: true }
   const progressMap = readAllCourseProgress()
 
   const leftLibrary = readLeftLibrary()
@@ -210,6 +214,7 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
     allKnown: Array.from(allKnownMap.values()),
     extensions,
     samplesEnabled,
+    waiting: false,
   }
 }
 
@@ -254,11 +259,14 @@ export function useSiteCourses(options?: {
   }, [])
 
   useEffect(() => {
-    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, DEMO_CHANGED_EVENT, 'storage']
+    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, DEMO_CHANGED_EVENT, 'storage', 'online', 'offline']
     for (const evt of events) {
       window.addEventListener(evt, refresh)
     }
+    // Signing in or out, or sign-in failing to load, changes whether the Library waits.
+    const offAccount = subscribeAccount(refresh)
     return () => {
+      offAccount()
       for (const evt of events) {
         window.removeEventListener(evt, refresh)
       }
