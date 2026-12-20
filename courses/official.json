@@ -1,6 +1,6 @@
 {
   "repository": "syntax-platform/syntax-official-extensions",
-  "commit": "eba932f0affde20cc04da2541c4076eb27f07877",
+  "commit": "89741e05967094374c6457431fbe3ff4cc89bb86",
   "files": {
     "sample-boolean-circuits.syntax": "09a501e7bd7f0e06af3d991d4fb91328a7179d6ce950c55e63d49cdddc0115cd",
     "sample-charts-that-tell-truth.syntax": "ee4fe66478f5834df1514c5565a129e7f025d7dc0df940f2b3ac1d5d665f799f",

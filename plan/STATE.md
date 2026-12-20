@@ -12,7 +12,7 @@ The owner then asked for a complete refresh, run by several agents at once:
 - **Community and the website's screens**, with osu! as the bar for smoothness: courses split by subject, a course is the whole thing and lessons are what is inside it, the official check belongs to an account (`plan/blueprints/community.md`; courses by other people are not listed yet, because nothing in the app publishes to the server), Edit Profile shows changes live and puts them back when you leave without saving, sign-in with a way back to the landing page and three pixel pictures that fade from one to the next, drawn from the first moment while it loads, never the inside of the app (`plan/design/sign-in.md`), one plain menu with each group on a rounded plate, tabs that answer the press on a desk too, and pop-ups that keep Tab inside and fade out.
 - **The landing page:** human words, larger, the space picture and the tilt, Continue Learning when signed in, docs hidden for now.
 - **The top bar as space** on Dev and Beta, Dev with its own (N127): built, not yet judged by the owner.
-- **The repositories and Beta:** Syntax's courses now come from the official course repository (N128, its pull request 11 waits for the owner); Beta is ready to switch on by pushing to the branch `beta` (N129); old repositories are archived only with the owner's yes; the command line tool draws with motion (N131); the MCP's tool list is 6 KB (N130).
+- **The repositories and Beta:** Syntax's courses now come from the official course repository (N128, pinned to the official repository's `main`); Beta is ready to switch on by pushing to the branch `beta` (N129); old repositories are archived only with the owner's yes; the command line tool is made for an AI first and is on npm as `@syntax-platform/course` (N131, N133); the MCP's tool list is 6 KB (N130).
 - **With the owner:** pictures of the MCP's work, drawn as HTML.
 
 ## After the core app
@@ -30,7 +30,6 @@ Nothing blocks work.
 - A licence for the public repositories, and what to do with another product's material in the public history (N10).
 - Whether "stuff WILL be copied" reaches further than our own rebuilt code after an origin check (N32).
 - Buying a domain; until then the GitHub address is used (N115).
-- Merging syntax-official-extensions pull request 11, then `npm run courses -- --update` here.
 - The course tool is on npm as `@syntax-platform/course` 0.1.0 (2026-12-20, account tjninja, organisation syntax-platform). Left: the owner confirms `npm trust github` when the first pull request that raises its version is ready (`plan/blueprints/publish-course.md`).
 - Which old repositories to archive: syntax-mcp (replaced by the MCP planned inside the course server), syntax-community and the extensions folders of syntax-official-extensions (the original app's catalogue), syntax-sdks (already archived).
 
