@@ -113,16 +113,19 @@ function HeadArt({ scene }: { scene: HeadScene }) {
   useEffect(() => {
     const node = box.current
     if (!node || typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(([entry]) => {
-      const r = entry!.contentRect
+    const measure = () => {
+      const r = node.getBoundingClientRect()
       const px = headPx(r.height)
       const w = Math.ceil(r.width / px)
       const h = Math.ceil(r.height / px)
       setSize(old => (old && old.w === w && old.h === h && old.px === px ? old : { w, h, px }))
-    })
+    }
+    // Measured now as well: the box was hidden until a look was chosen, and a hidden box is not always reported.
+    measure()
+    const watch = new ResizeObserver(measure)
     watch.observe(node)
     return () => watch.disconnect()
-  }, [])
+  }, [look])
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx || !size || size.w < 8 || size.h < 8) return
