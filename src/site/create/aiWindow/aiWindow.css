@@ -653,18 +653,25 @@
   position: absolute;
   top: 0;
   left: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 48px;
   transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Each artboard animates smoothly between vertical downward (inline) and horizontal spread (Full Screen) */
+.sx-paper-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
   will-change: transform;
 }
 
 /* Paper's calm floating title over the artboard row in Full Screen */
 .sx-paper-world-heading {
   position: absolute;
-  top: -66px;
+  top: -74px;
   left: 0;
+  white-space: nowrap;
   pointer-events: none;
 }
 

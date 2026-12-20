@@ -56,7 +56,8 @@ const INITIAL_JOB: AiWindowJob = {
 
 const ARTBOARD_W = 460
 const ARTBOARD_GAP = 48
-const ARTBOARD_STEP = ARTBOARD_W + ARTBOARD_GAP
+const ARTBOARD_STEP_X = ARTBOARD_W + ARTBOARD_GAP
+const ARTBOARD_STEP_Y = 590
 const LERP_SPEED = 0.12
 
 function statusText(job: AiWindowJob): string {
@@ -460,16 +461,17 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
         const count = Math.max(1, job.pages.length)
         const totalW = count * ARTBOARD_W + Math.max(0, count - 1) * ARTBOARD_GAP
         const fitScale = Math.min(0.92, Math.max(0.45, (vw - 110) / Math.max(totalW, ARTBOARD_W)))
-        const boardCenterX = index * ARTBOARD_STEP + ARTBOARD_W / 2
+        const boardCenterX = index * ARTBOARD_STEP_X + ARTBOARD_W / 2
         const targetX = totalW * fitScale <= vw - 110 ? (vw - totalW * fitScale) / 2 : vw / 2 - boardCenterX * fitScale
         camTarget.current = { x: targetX, y: Math.max(132, (vh - 460 * fitScale) / 2), scale: fitScale }
       } else {
-        // Inline: zero clipping! Scale smoothly so prompt + plot + sliders + Check + Claude pill sit clearly above page strip.
-        const fitScale = Math.min(0.86, Math.max(0.66, (vw - 44) / ARTBOARD_W))
-        const boardCenterX = index * ARTBOARD_STEP + ARTBOARD_W / 2
+        // Inline: vertical downward stream! Active page centered cleanly, previous hinted above, next below.
+        const fitScale = Math.min(0.88, Math.max(0.66, (vw - 48) / ARTBOARD_W))
+        const targetX = (vw - ARTBOARD_W * fitScale) / 2
+        const targetY = 72 - index * ARTBOARD_STEP_Y * fitScale
         camTarget.current = {
-          x: vw / 2 - boardCenterX * fitScale,
-          y: 66,
+          x: targetX,
+          y: targetY,
           scale: fitScale,
         }
       }
@@ -938,11 +940,16 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                 <>
                   {job.pages.map((item, idx) => {
                     const isHintedNeighbour = displayMode === 'inline' && idx !== focusedIndex
+                    const slotX = isFullDesktop ? idx * ARTBOARD_STEP_X : 0
+                    const slotY = isFullDesktop ? 0 : idx * ARTBOARD_STEP_Y
                     return (
                       <div
                         key={item.id}
                         className={`sx-paper-slot${isHintedNeighbour ? ' is-neighbour' : ''}`}
-                        style={{ width: ARTBOARD_W }}
+                        style={{
+                          width: ARTBOARD_W,
+                          transform: `translate3d(${slotX}px, ${slotY}px, 0)`,
+                        }}
                       >
                         <CourseArtboard
                           item={item}
@@ -962,11 +969,23 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                       </div>
                     )
                   })}
-                  {Array.from({ length: waitingCount }, (_, idx) => (
-                    <div key={`ghost-${idx}`} className="sx-paper-slot is-neighbour" style={{ width: ARTBOARD_W }} aria-hidden="true">
+                  {Array.from({ length: waitingCount }, (_, idx) => {
+                    const globalIdx = job.pages.length + idx
+                    const slotX = isFullDesktop ? globalIdx * ARTBOARD_STEP_X : 0
+                    const slotY = isFullDesktop ? 0 : globalIdx * ARTBOARD_STEP_Y
+                    return (
+                    <div
+                      key={`ghost-${idx}`}
+                      className="sx-paper-slot is-neighbour"
+                      style={{
+                        width: ARTBOARD_W,
+                        transform: `translate3d(${slotX}px, ${slotY}px, 0)`,
+                      }}
+                      aria-hidden="true"
+                    >
                       <div className="sx-paper-board-meta">
                         <span className="sx-paper-board-title">
-                          <span className="sx-paper-board-num">{String(job.pages.length + idx + 1).padStart(2, '0')}</span>
+                          <span className="sx-paper-board-num">{String(globalIdx + 1).padStart(2, '0')}</span>
                         </span>
                       </div>
                       <div className="sx-paper-board is-ghost">
@@ -974,7 +993,8 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                         <span className="sx-paper-ghost-line is-short" />
                       </div>
                     </div>
-                  ))}
+                    )
+                  })}
                 </>
               )}
             </div>
