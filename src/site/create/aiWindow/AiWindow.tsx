@@ -22,7 +22,6 @@ import {
 import type { OpCall } from '@syntax-platform/course'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
 import { Key } from '../../ui/key'
-import { Sheet } from '../../ui/sheet'
 import { usePhone } from '../../ui/useMedia'
 import { AgentCard } from './AgentCard'
 import { CanvasStage, type CanvasStageHandle } from './CanvasStage'
@@ -33,7 +32,6 @@ import {
   type CanvasTool,
   type PageDraftOverride,
 } from './cardHelpers'
-import { CourseArtboard } from './CourseArtboard'
 import { clearWordEdits, loadWordEdits, recordWordEdit, savePersonEditToServer, type PageWordEdits } from './editContext'
 import {
   mergeCardPages,
@@ -321,11 +319,11 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     stageRef.current?.focusBoardAt(idx, mode)
   }
 
-  const isFullDesktop = displayMode === 'fullscreen' && !isPhone
+  const isFullDesktop = displayMode === 'fullscreen'
   const connected = snapshot.connected && localPhase !== 'offline'
   const statusLine = derivedStatusText(snapshot, localPhase, pages.length)
   const hostModes = app.getHostContext()?.availableDisplayModes
-  const supportsSidePanel = !isPhone && (!hostModes || hostModes.includes('fullscreen'))
+  const supportsSidePanel = !hostModes || hostModes.includes('fullscreen')
 
   const alertKind: NoticeAlertKind | null =
     localPhase === 'offline'
@@ -742,39 +740,6 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
           )}
         </div>
       </m.section>
-
-      {isPhone && (
-        <Sheet
-          open={displayMode === 'fullscreen'}
-          onClose={() => void toggleFullscreen()}
-          title={effectiveCourseName}
-          description={statusLine}
-          width="gallery"
-          testId="ai-window-fullscreen"
-          footer={renderPrimaryAction()}
-        >
-          <div className="sx-paper-phone-list" data-testid="ai-window-fullscreen-grid">
-            {pages.map((item, idx) => (
-              <CourseArtboard
-                key={item.page.id}
-                item={item}
-                pageNumber={idx + 1}
-                isBuilding={making && idx === activeIndex}
-                isSelected={false}
-                isProblem={Boolean(firstProblem && item.page.id === firstProblem.pageId)}
-                isSolved={Boolean(solvedIds[item.page.id])}
-                aiLabel={snapshot.aiName}
-                editMode={false}
-                panMode={false}
-                override={overrides[item.page.id]}
-                onSaveOverride={patch => handleSaveOverride(item, idx + 1, patch)}
-                onSolved={() => setSolvedIds(prev => (prev[item.page.id] ? prev : { ...prev, [item.page.id]: true }))}
-                onFocusBoard={() => setFocusedIndex(idx)}
-              />
-            ))}
-          </div>
-        </Sheet>
-      )}
 
       <PublishSheet
         open={publishOpen}
