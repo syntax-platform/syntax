@@ -55,13 +55,17 @@ function actorFrom(caller: Caller, runId: string): Actor {
   return { kind: 'person', id: caller.userId, runId }
 }
 
-function formatRefusal(done: Fail): string {
+function formatRefusal(done: Fail, sessionRunId?: string): string {
   const lines = [done.error]
   if (done.problems?.length) {
     for (const p of done.problems.slice(0, 8)) {
-      lines.push(`- ${p.at}: ${p.message}${p.fix ? ` ${p.fix}` : ''}`)
+      const fix = p.fix && p.fix !== p.message ? ` ${p.fix}` : ''
+      lines.push(`- ${p.at}: ${p.message}${fix}`)
     }
     if (done.problems.length > 8) lines.push(`- and ${done.problems.length - 8} more problems.`)
+  }
+  if (sessionRunId && done.status === 403 && /belongs to someone else/i.test(done.error)) {
+    lines.push(`Your current session runId is "${sessionRunId}".`)
   }
   return lines.join('\n')
 }
@@ -171,18 +175,22 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     server.setRequestHandler(CallToolRequestSchema, async request => {
       const name = request.params.name as ActionName
       if (!(name in ACTIONS)) {
+        const publishHint = /publish/i.test(request.params.name)
+          ? ' Only the person can publish a course; ask them to press Publish in Syntax.'
+          : ''
         return {
           isError: true,
-          content: [{ type: 'text', text: `Unknown tool "${request.params.name}". The tools are: ${ACTION_NAMES.join(', ')}.` }],
+          content: [{ type: 'text', text: `Unknown tool "${request.params.name}".${publishHint} The tools are: ${ACTION_NAMES.join(', ')}.` }],
         }
       }
-      const args = (request.params.arguments ?? {}) as Record<string, unknown>
+      const rawArgs = (request.params.arguments ?? {}) as Record<string, unknown>
+      const args = name === 'undo_run' && !rawArgs.runId ? { ...rawArgs, runId: session.runId } : rawArgs
       const done = await runAction(db, session.caller, session.actor, name, args)
       if (!done.ok) {
         log('warn', 'mcp.tool_refused', { tool: name, code: done.code, status: done.status, runId: session.runId })
         return {
           isError: true,
-          content: [{ type: 'text', text: formatRefusal(done) }],
+          content: [{ type: 'text', text: formatRefusal(done, name === 'undo_run' ? session.runId : undefined) }],
         }
       }
       if (WRITE_ACTIONS.has(name)) session.touchedRun = true
