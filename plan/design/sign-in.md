@@ -1,6 +1,6 @@
 # The Sign-In Screen
 
-Written 2026-12-20. Decisions N138 and N1xx. The screen a signed-out person sees: the form in one calm column, and on a desk (1024 px and wider) a picture beside it.
+Written 2026-12-20. Decisions N138 and N140. The screen a signed-out person sees: the form in one calm column, and on a desk (1024 px and wider) a picture beside it.
 
 The owner: the lessons picture "looks weird", there should be a clear way back to the landing page, and the other side should show "really cool Syntax pixel art ... three of them at least so it can fade between them every little bit and on click it fades to show the next one". A version with Sema drawn into each picture was built and rejected by the owner, so the pictures have no Sema.
 
