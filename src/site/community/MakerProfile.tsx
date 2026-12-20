@@ -30,8 +30,10 @@ export function MakerProfile({ id }: { id: string }) {
         <Face name={maker.name} size={96} />
         <div className="cp-about-words">
           <h1>
-            <span data-carry="name">{maker.name}</span>
-            {maker.official && <OfficialMark size={20} />}
+            <span className="cp-about-name" data-carry="name">
+              <span>{maker.name}</span>
+              {maker.official && <OfficialMark size={20} />}
+            </span>
           </h1>
           <p>{maker.official ? 'The courses that come with Syntax, made by the people who build it.' : 'Shares courses on Community.'}</p>
         </div>
