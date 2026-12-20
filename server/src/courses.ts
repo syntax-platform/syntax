@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { applyOps, checkCourse, listKinds, listOps, publicCheck, readKind, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
-import { LINK_ACCESS, ROLES, type ErrorCode, type Maker, type Role } from '@syntax-platform/course/actions'
+import { JOB_STATES, LINK_ACCESS, ROLES, type CourseStatus, type ErrorCode, type JobState, type Maker, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
@@ -56,7 +56,7 @@ export type Fail = {
 export type Done<T> = ({ ok: true } & T) | Fail
 const fail = (status: Fail['status'], error: string, code?: ErrorCode): Fail => ({ ok: false, status, error, ...(code ? { code } : {}) })
 
-export type RunStatus = 'working' | 'finished' | 'stopped'
+export type RunStatus = JobState
 
 export interface RunSummary {
   id: string
@@ -80,7 +80,7 @@ export interface CourseEvent {
   courseId: string
   version: number
   kind: string
-  status: 'draft' | 'published'
+  status: CourseStatus
   lastAi: string | null
 }
 
@@ -854,7 +854,7 @@ export function kindOf(name: string): Done<{ version: string }> {
 
 const wrongRun = () => fail(403, 'This job belongs to someone else. Start a new job.')
 
-const RUN_STATUSES: readonly RunStatus[] = ['working', 'finished', 'stopped']
+const RUN_STATUSES: readonly RunStatus[] = JOB_STATES
 const normalizeRunStatus = (value: string): RunStatus =>
   value === 'running' ? 'working' : value === 'ended' ? 'finished' : RUN_STATUSES.includes(value as RunStatus) ? (value as RunStatus) : 'stopped'
 
