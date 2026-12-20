@@ -100,7 +100,7 @@ export function AiWindowDevPage({ initialScenario = 'live', initialTheme, onChan
             <span className="sx-aiw-chat-avatar" aria-hidden="true">
               <img src={activeAi.mark} alt="" />
             </span>
-            <span>Building Slope of a Line in Syntax. Drag the canvas or click any page while I work.</span>
+            <span>Building Slope of a Line in Syntax. Click any page to try it while I work, or open Full Screen.</span>
           </div>
 
           <SyntaxCourseAppCore

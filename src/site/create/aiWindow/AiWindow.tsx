@@ -423,7 +423,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume }: SyntaxC
         camTarget.current = { x: targetX, y: Math.max(88, (vh - 480 * fitScale) / 2), scale: fitScale }
       } else {
         // Inline: active page is large and crystal clear; neighbours are just hinted at on the sides.
-        const fitScale = Math.min(1, Math.max(0.68, (vw - 40) / ARTBOARD_W))
+        const fitScale = Math.min(0.92, Math.max(0.68, (vw - 44) / ARTBOARD_W))
         const boardCenterX = index * ARTBOARD_STEP + ARTBOARD_W / 2
         camTarget.current = {
           x: vw / 2 - boardCenterX * fitScale,
