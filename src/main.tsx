@@ -1,3 +1,5 @@
+// First: anything below may read what is saved on this device.
+import './site/core/storage/endOldDemo'
 import React, { startTransition } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig } from 'framer-motion'

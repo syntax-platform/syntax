@@ -11,10 +11,10 @@ import { getSiteCourses, resetSiteExtensionsForTest, type SiteCourse } from '../
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { NotHerePage } from '../pages/Placeholders'
 
-function getSampleCourse(): SiteCourse {
-  const { allKnown } = getSiteCourses({ samples: true })
+function firstCourse(): SiteCourse {
+  const { allKnown } = getSiteCourses()
   const course = allKnown[0]
-  if (!course) throw new Error('Expected at least one sample course')
+  if (!course) throw new Error('Expected at least one course')
   return course
 }
 
@@ -31,7 +31,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
   })
 
   it('C5 & C42: Course stage uses Island and primary action opens the next available lesson instead of leaving to Library', () => {
-    const course = getSampleCourse()
+    const course = firstCourse()
     const onNavigate = vi.fn()
     render(
       <CourseRemakePage
@@ -68,7 +68,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
   })
 
   it('C42 and F2: a lesson has one Close at the left, and the stage is its first page', () => {
-    const course = getSampleCourse()
+    const course = firstCourse()
     const firstLesson = course.lessons[0]!
     const onNavigate = vi.fn()
     render(
@@ -116,7 +116,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(screen.getByText("There's nothing at this address.")).toBeTruthy()
 
     // Unknown lesson in a known course
-    const course = getSampleCourse()
+    const course = firstCourse()
     rerender(
       <CourseRemakePage
         courseId={course.id}

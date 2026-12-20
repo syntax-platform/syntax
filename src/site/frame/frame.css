@@ -352,20 +352,21 @@ html[data-fits] {
   padding: 8px 10px 10px 4px;
 }
 
-.sx-profile-menu-head-sema {
+.sx-profile-menu-head-picture {
   flex: none;
   display: grid;
-  width: 56px;
-  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
   line-height: 0;
   pointer-events: none;
   user-select: none;
 }
 
-.sx-profile-menu-head-sema img {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+.sx-profile-menu-head-picture img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 

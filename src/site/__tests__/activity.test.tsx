@@ -9,11 +9,7 @@ import {
   type LessonFinishRecord,
 } from '../courses'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import {
-  FIXED_PREVIEW_TODAY,
-  SAMPLE_ACTIVITY_RECORDS,
-  SAMPLE_COURSES_THREE_IN_PROGRESS,
-} from '../home/homeFixtures'
+import { finishLog, placedCourses, THREE_COURSES, TODAY } from './testCourses'
 import {
   buildActivityIndex,
   buildCalendarModel,
@@ -24,8 +20,7 @@ import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
 
 /**
  * A dense year of finishes in three courses, for the timeline's interaction
- * tests (popups, capsules, bars). These are not the preview samples: the
- * preview's activity log is built from the sample courses' own progress.
+ * tests (popups, capsules, bars).
  */
 const THREE_COURSE_IDS = [
   'sample-boolean-circuits',
@@ -72,7 +67,7 @@ function buildThreeCourseRecords(todayKey: string): LessonFinishRecord[] {
   return out
 }
 
-const THREE_COURSE_RECORDS = buildThreeCourseRecords(FIXED_PREVIEW_TODAY)
+const THREE_COURSE_RECORDS = buildThreeCourseRecords(TODAY)
 
 function mockMatchMedia(overrides?: { reducedMotion?: boolean; dark?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -94,11 +89,8 @@ function mockMatchMedia(overrides?: { reducedMotion?: boolean; dark?: boolean })
   })
 }
 
-const SAMPLE_COURSES = SAMPLE_COURSES_THREE_IN_PROGRESS.map(c => ({
-  id: c.id,
-  name: c.name,
-  hue: c.hue,
-}))
+const COURSES = placedCourses(THREE_COURSES).map(c => ({ id: c.id, name: c.name, hue: c.cover.hue }))
+const RECORDS = finishLog(placedCourses(THREE_COURSES), TODAY)
 
 beforeEach(() => {
   mockMatchMedia()
@@ -120,7 +112,7 @@ describe('Activity calendar math and deduplication', () => {
         { courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-06' },
         { courseId: 'sample-boolean-circuits', lessonId: 'both-have-to-be-on', localDay: '2026-12-08' },
       ],
-      courseHints: SAMPLE_COURSES,
+      courseHints: COURSES,
       todayKey: '2026-12-06',
     })
     const calSunday = buildCalendarModel({
@@ -141,9 +133,9 @@ describe('Activity calendar math and deduplication', () => {
 
     // Monday 2026-12-07 gives 366 days starting Sunday 2025-12-07 across 53 Sunday-first weeks.
     const indexMonday = buildActivityIndex({
-      records: SAMPLE_ACTIVITY_RECORDS,
-      courseHints: SAMPLE_COURSES,
-      todayKey: FIXED_PREVIEW_TODAY,
+      records: RECORDS,
+      courseHints: COURSES,
+      todayKey: TODAY,
     })
     const calMonday = buildCalendarModel({
       index: indexMonday,
@@ -200,15 +192,15 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
   it('opens day popup on hover, tap, and keyboard focus with date, total, and per-course lines, and Escape closes it', () => {
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         fixtureRecords={THREE_COURSE_RECORDS}
         fixtureState="ready"
       />,
     )
 
     const grid = screen.getByTestId('activity-calendar-grid')
-    const todayCell = grid.querySelector<HTMLButtonElement>(`[data-date="${FIXED_PREVIEW_TODAY}"]`)!
+    const todayCell = grid.querySelector<HTMLButtonElement>(`[data-date="${TODAY}"]`)!
     const emptyCell = grid.querySelector<HTMLButtonElement>('[data-date="2026-12-05"]')!
     const popup = screen.getByTestId('activity-popup')
 
@@ -261,8 +253,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         fixtureRecords={THREE_COURSE_RECORDS}
         fixtureState="ready"
       />,
@@ -300,7 +292,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     expect(chartHeadline.textContent).toBe(initialChartText)
 
     // Day popup under single-course filter shows only that course
-    const todayCell = screen.getByTestId('activity-calendar-grid').querySelector<HTMLButtonElement>(`[data-date="${FIXED_PREVIEW_TODAY}"]`)!
+    const todayCell = screen.getByTestId('activity-calendar-grid').querySelector<HTMLButtonElement>(`[data-date="${TODAY}"]`)!
     fireEvent.pointerOver(todayCell, { pointerType: 'mouse' })
     const popup = screen.getByTestId('activity-popup')
     expect(popup.textContent).toContain('3 lessons finished')
@@ -317,9 +309,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
   it('keeps stacked bar totals equal to the sum of their course segments and shares cover colours', () => {
     const index = buildActivityIndex({
-      records: SAMPLE_ACTIVITY_RECORDS,
-      courseHints: SAMPLE_COURSES,
-      todayKey: FIXED_PREVIEW_TODAY,
+      records: RECORDS,
+      courseHints: COURSES,
+      todayKey: TODAY,
     })
 
     for (const period of ['week', 'month', 'year'] as const) {
@@ -335,9 +327,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
-        fixtureRecords={SAMPLE_ACTIVITY_RECORDS}
+        courses={COURSES}
+        todayKey={TODAY}
+        fixtureRecords={RECORDS}
         fixtureState="ready"
       />,
     )
@@ -386,8 +378,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
   it('renders loading, empty, and failed states with exact words and working retry', async () => {
     const { rerender } = render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         fixtureState="loading"
         fixtureRecords={[]}
       />,
@@ -400,8 +392,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     rerender(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         fixtureState="empty"
         fixtureRecords={[]}
       />,
@@ -415,7 +407,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     // Failed state with retry transitioning to ready via async loader
     let attempts = 0
     const recordsAfterRetry: LessonFinishRecord[] = [
-      { courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: FIXED_PREVIEW_TODAY },
+      { courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: TODAY },
     ]
     const loader = vi.fn(async () => {
       attempts += 1
@@ -428,8 +420,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     cleanup()
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         loadActivity={loader}
       />,
     )
@@ -458,9 +450,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
-        fixtureRecords={SAMPLE_ACTIVITY_RECORDS}
+        courses={COURSES}
+        todayKey={TODAY}
+        fixtureRecords={RECORDS}
         fixtureState="ready"
       />,
     )
@@ -474,9 +466,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     const expectedWeekTotal = buildChartModel({
       index: buildActivityIndex({
-        records: SAMPLE_ACTIVITY_RECORDS,
-        courseHints: SAMPLE_COURSES,
-        todayKey: FIXED_PREVIEW_TODAY,
+        records: RECORDS,
+        courseHints: COURSES,
+        todayKey: TODAY,
       }),
       period: 'week',
       locale: 'en-US',

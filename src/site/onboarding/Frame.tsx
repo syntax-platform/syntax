@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Sema, type SemaState } from '../sema/Sema'
+import { Sema, type SemaState } from '../semaSwitch'
 import { Key } from '../ui/key'
 
 /**
- * The top of every onboarding screen: Back, the thin progress line, one quiet word at the right.
+ * The top of every onboarding screen: Back and the thin progress line.
  * It stays put while the screens change under it, so the line can move instead of jump.
  */
 export function OnboardingHeader({
   onBack,
   progress,
-  corner,
 }: {
   onBack: (() => void) | null
   progress: number
-  corner: ReactNode
 }) {
   return (
     <header className="sx-onb-header">
@@ -35,17 +33,8 @@ export function OnboardingHeader({
       >
         <span className="sx-onb-progress-fill" style={{ transform: `scaleX(${progress})` }} />
       </div>
-      <div className="sx-onb-corner">{corner}</div>
+      <span className="sx-onb-corner" aria-hidden="true" />
     </header>
-  )
-}
-
-/** A quiet word in the header's corner: Skip, Not Now, Not Your School? */
-export function CornerLink({ testId, onClick, children }: { testId: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className="sx-onb-quiet" data-testid={testId} onClick={onClick}>
-      {children}
-    </button>
   )
 }
 

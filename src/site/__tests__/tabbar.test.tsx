@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { saveCourses } from './testCourses'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { resetAccountStateForTest } from '../account/accountState'
-import { resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../student/studentStore'
 import { SiteApp } from './site-app-warm'
-import { turnSchoolOn } from './schoolOn'
 
 function wrap(node: React.ReactNode) {
   return (
@@ -16,71 +14,40 @@ function wrap(node: React.ReactNode) {
   )
 }
 
-describe('The tab bar On My Own and With My School', () => {
+describe('The tab bar', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
     resetAccountStoreForTest()
-    resetAccountStateForTest()
-    resetStudentStoreForTest()
     syncClerkUser({ uid: 'u-tab', displayName: 'Sam', firstName: 'Sam', provider: 'clerk' })
   })
 
   afterEach(() => {
     cleanup()
     localStorage.clear()
-    resetStudentStoreForTest()
     resetAccountStoreForTest()
   })
 
-  const open = (path: string, samplesOverride?: boolean) => {
+  const open = (path: string) => {
     const loc = memoryLocation({ path, record: true })
-    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={samplesOverride} preloadLibraryOnIdle={false} />))
+    render(wrap(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
     return { loc, nav: within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' }) }
   }
   const names = (nav: HTMLElement) => within(nav).getAllByRole('link').map(link => link.textContent)
 
-  it('shows Home and Library On My Own', () => {
-    resetStudentStoreForTest({ onboardingDone: true, mode: 'solo', joinedSchoolIds: [] })
+  it('shows Home and Library', () => {
     expect(names(open('/').nav)).toEqual(['Home', 'Library'])
-  })
-
-  it('keeps a saved school out of sight while School is put away, and keeps it saved', () => {
-    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
-    expect(names(open('/').nav)).toEqual(['Home', 'Library'])
-    expect(JSON.parse(localStorage.getItem(STUDENT_STORAGE_KEY) ?? '{}').mode).toBe('school')
-  })
-
-  it('shows Home, each school by name, and Library With My School', () => {
-    turnSchoolOn()
-    resetStudentStoreForTest({
-      onboardingDone: true,
-      mode: 'school',
-      joinedSchoolIds: ['study-academy', 'example-tutoring'],
-      joinedClassIds: ['ea-math-10'],
-    })
-    const { nav } = open('/')
-    expect(names(nav)).toEqual(['Home', 'The Study Academy', 'Example Tutoring', 'Library'])
-  })
-
-  it('keeps the school name while one of its classes is open', () => {
-    turnSchoolOn()
-    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
-    const { nav } = open('/school/study-academy/class/ea-math-10')
-    expect(names(nav)).toEqual(['Home', 'The Study Academy', 'Library'])
-    expect(within(nav).getByRole('link', { name: 'The Study Academy' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('opens the Library from the old Installed address', () => {
-    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
     const { loc, nav } = open('/installed')
     expect(loc.history?.at(-1)).toBe('/library')
     expect(within(nav).getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('shows the course you are in at the end of the bar, and takes it away when another tab is pressed', () => {
-    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
-    const { nav } = open('/library', true)
+    saveCourses()
+    const { nav } = open('/library')
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
     expect(nav.querySelector('[data-nav-tab="course"]')?.getAttribute('aria-current')).toBe('page')
     expect(within(nav).getByRole('link', { name: 'Library' }).getAttribute('data-parent')).toBe('true')

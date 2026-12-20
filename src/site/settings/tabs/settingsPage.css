@@ -123,12 +123,6 @@ html[data-bar-compact] .sx-set-bar[data-stuck] .sx-set-title {
   min-width: 0;
 }
 
-.sx-set-none {
-  margin: 0;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-}
-
 .sx-set-slot:empty {
   display: none;
 }

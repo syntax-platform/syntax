@@ -209,11 +209,6 @@
   border-radius: var(--sx-radius-md);
 }
 
-.sx-skeleton-block {
-  height: 240px;
-  border-radius: var(--sx-radius-lg);
-}
-
 @media (max-width: 959px) {
   .sx-skeleton-grid {
     --library-columns: 4;

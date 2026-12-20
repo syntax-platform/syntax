@@ -1,63 +1,42 @@
-import { isCourseInProgress, type HomeCourseItem } from './homeData'
-import { dueSoonList, isDayOne, pickNextUp, type HomeAssignment } from './homeSchool'
+import { isCourseFinished, isCourseInProgress, type HomeCourseItem } from './homeData'
 
-/*
- * What Home shows, decided once and away from how it is drawn: the one lesson to do now, the class work due after
- * it, and the courses you can switch Home to.
- */
+/* What Home shows, decided once and away from how it is drawn: the one lesson to do now, and your other lessons. */
 
 export interface HomeLeadPlan {
   course: HomeCourseItem
-  /** The class work this lesson belongs to, if a class set it. */
-  assignment: HomeAssignment | null
-  /** Offline, and no lesson on this device opens without a connection. */
-  unavailable: boolean
 }
 
 export interface HomePlan {
   state: 'ready' | 'finished' | 'empty'
   lead: HomeLeadPlan | null
-  due: HomeAssignment[]
-  /** Everything you have going, in the order the course picker lists it. */
+  /** Everything you have going: the lessons you were in, newest first, then the rest from the newest added. */
   courses: HomeCourseItem[]
-  /** Nothing has been done yet, so Home says Welcome and not Welcome Back. */
+  /** Nothing has been added yet, so Home says Welcome and not Welcome Back. */
   firstVisit: boolean
 }
 
-/** As many rows as stand beside the lead without making it taller. */
-export const DUE_ROWS = 4
+/**
+ * The one thing to do now: the lesson you last opened and did not finish, otherwise the newest one you added and
+ * have not started.
+ */
+export function pickNextUp(installed: readonly HomeCourseItem[]): HomeCourseItem | null {
+  const open = installed.filter(course => !isCourseFinished(course))
+  const opened = open.filter(isCourseInProgress).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt || b.installedAt - a.installedAt)[0]
+  return opened ?? open.sort((a, b) => b.installedAt - a.installedAt)[0] ?? null
+}
 
-export function planHome(input: {
-  installed: readonly HomeCourseItem[]
-  /** The work your classes set; empty when you are on your own. */
-  assignments: readonly HomeAssignment[]
-  offline: boolean
-}): HomePlan {
-  const { installed, assignments, offline } = input
-  const usable = (course: HomeCourseItem) => !(offline && course.needsConnection)
-  // Right after joining a class. On your own, lessons that were never opened may be a second device.
-  const firstVisit = assignments.length > 0 && isDayOne(assignments, installed)
+export function planHome(installed: readonly HomeCourseItem[]): HomePlan {
+  if (installed.length === 0) return { state: 'empty', lead: null, courses: [], firstVisit: true }
 
-  if (installed.length === 0 && assignments.length === 0) {
-    return { state: 'empty', lead: null, due: [], courses: [], firstVisit: true }
-  }
-
-  // The lesson you were in first, then class work, then your own from the newest.
   const courses = [
     ...new Map(
       [
-        ...[...assignments.map(a => a.course), ...installed].filter(isCourseInProgress).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt),
-        ...assignments.map(a => a.course),
+        ...installed.filter(isCourseInProgress).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt),
         ...[...installed].sort((a, b) => b.installedAt - a.installedAt),
       ].map(course => [course.id, course]),
     ).values(),
   ]
-
-  const ready = pickNextUp({ assignments, installed, usable })
-  const pick = ready ?? pickNextUp({ assignments, installed })
-  const lead = pick && { course: pick.course, assignment: pick.assignment, unavailable: !ready }
-
-  const due = dueSoonList(assignments, pick?.course.id ?? null).slice(0, DUE_ROWS)
-
-  return { state: lead ? 'ready' : 'finished', lead, due, courses, firstVisit }
+  const pick = pickNextUp(installed)
+  const lead = pick && { course: pick }
+  return { state: lead ? 'ready' : 'finished', lead, courses, firstVisit: false }
 }

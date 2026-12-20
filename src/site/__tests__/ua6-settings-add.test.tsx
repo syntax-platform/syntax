@@ -4,6 +4,7 @@ import { memoryLocation } from 'wouter/memory-location'
 import { resetSiteExtensionsForTest } from '../courses'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
@@ -48,9 +49,9 @@ afterEach(() => {
 })
 
 describe('UA6: Add audit fixes (Settings ones moved to settings-area)', () => {
-  it('C20, C43, C56, C57: Add has its own search row, Tools filter works, and no-matches uses neutral wording and restores focus', () => {
+  it('C20, C43, C56, C57: Add has its own search row, and an empty list offers a file or a link', () => {
     const { hook } = memoryLocation({ path: '/add' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     // C20: dedicated search row inside Add page
     const searchRow = screen.getByTestId('add-search-row')
@@ -58,27 +59,12 @@ describe('UA6: Add audit fixes (Settings ones moved to settings-area)', () => {
     expect(searchInput).toBeTruthy()
     expect(searchInput.placeholder).toBe('Search Tools')
 
-    // C56: Add lists the tools (lessons are on Community, N91)
+    // C56: there are no tools to list yet, so Add offers a file or a link (lessons are on Community, N91)
     expect(screen.queryByTestId('add-kind-filter')).toBeNull()
-    const toolRows = within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
-    expect(toolRows.length).toBe(2)
-    expect(screen.getByTestId('add-row-sample-formula-playbook')).toBeTruthy()
-    expect(screen.getByTestId('add-row-sample-pen-studio')).toBeTruthy()
-
-    // C57 & C43: no-matches heading treats both courses and tools equally, and Clear search returns focus
-    fireEvent.change(searchInput, { target: { value: 'zzzz-no-such-item' } })
-    const noMatch = screen.getByTestId('add-state-nothing-found')
-    expect(within(noMatch).getByText('No matches for "zzzz-no-such-item"')).toBeTruthy()
-    expect(
-      within(noMatch).getByText(
-        'Check the spelling, or add a course or tool from a file or a link.',
-      ),
-    ).toBeTruthy()
-
-    const clearBtn = within(noMatch).getByRole('button', { name: 'Clear Search' })
-    fireEvent.click(clearBtn)
-    expect(searchInput.value).toBe('')
-    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(2)
+    const empty = screen.getByTestId('add-state-empty')
+    expect(within(empty).getByText('Nothing in the List Yet')).toBeTruthy()
+    expect(within(empty).getByRole('button', { name: 'From a File' })).toBeTruthy()
+    expect(within(empty).getByRole('button', { name: 'From a Link' })).toBeTruthy()
   })
 
   it('C55: removes the hidden file input from keyboard Tab order while keeping Choose a file wired', () => {

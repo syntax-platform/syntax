@@ -20,13 +20,12 @@ export function lessonPath(course: HomeCourseItem, lessonId = course.nextLessonI
 /** Opens a lesson, the course's next one unless another is named. A lesson a class set is added to this device the first time it is opened. */
 export function useOpenLesson(
   onNavigate: (path: string) => void,
-  shouldFail = false,
 ): (course: HomeCourseItem, lesson?: LessonChoice) => void {
   return useCallback(
     function open(course: HomeCourseItem, lesson: LessonChoice = { id: course.nextLessonId, name: course.nextLessonTitle }) {
       dismissNotice(NOTICE_ID)
       const about = { courseId: course.id, lessonId: lesson.id, source: 'home' }
-      if (shouldFail || (!course.inLibrary && !installOfficialCourseById(course.id))) {
+      if (!course.inLibrary && !installOfficialCourseById(course.id)) {
         logError('course', 'course.lesson_open_failed', `${lesson.name} could not be added to this device.`, about)
         notify(`${lesson.name} didn't open`, {
           id: NOTICE_ID,
@@ -41,6 +40,6 @@ export function useOpenLesson(
       logInfo('course', 'course.lesson_opened', `Opened lesson "${lesson.name}".`, about)
       onNavigate(lessonPath(course, lesson.id))
     },
-    [onNavigate, shouldFail],
+    [onNavigate],
   )
 }

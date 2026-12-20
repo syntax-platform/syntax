@@ -21,7 +21,6 @@ import {
   buildAddCatalogEntries,
   filterAddCatalogEntries,
   formatAddCount,
-  getSampleAvailableTools,
   readAddPreviewMode,
   type AddCatalogEntry,
 } from './addData'
@@ -39,7 +38,6 @@ export interface AddPageProps {
   onNavigate: (path: string) => void
   onNotice?: (message: string, action?: AddNoticeAction) => void
   entriesOverride?: AddCatalogEntry[]
-  samplesOverride?: boolean
 }
 
 export interface AddNoticeAction {
@@ -64,10 +62,8 @@ export function AddPage({
   onNavigate,
   onNotice,
   entriesOverride,
-  samplesOverride,
 }: AddPageProps) {
-  const { courses: installedCourses, available: availableCourses, extensions, samplesEnabled } =
-    useSiteCourses({ samples: samplesOverride })
+  const { courses: installedCourses, available: availableCourses, extensions } = useSiteCourses()
 
   // Capture what was already in Library or Extensions when Add opened so newly added
   // items keep their place marked "Added" until Add is next opened (SITE.md section 3).
@@ -82,13 +78,10 @@ export function AddPage({
   // Keep a snapshot of the catalog entries present when Add opened so clicking Add
   // does not immediately make the row vanish out from under the pointer.
   const initialCatalogRef = useRef<AddCatalogEntry[] | null>(null)
-  const initialSamplesRef = useRef<boolean>(samplesEnabled)
-  if (initialCatalogRef.current === null || initialSamplesRef.current !== samplesEnabled) {
-    initialSamplesRef.current = samplesEnabled
+  if (initialCatalogRef.current === null) {
     initialCatalogRef.current = buildAddCatalogEntries(
       availableCourses,
       initialInstalledIdsRef.current,
-      samplesEnabled ? getSampleAvailableTools() : [],
     )
   }
 
@@ -132,7 +125,7 @@ export function AddPage({
   const allEntries = useMemo(() => {
     if (entriesOverride) return entriesOverride
     return (initialCatalogRef.current ?? []).filter(entry => entry.kind === 'tool')
-  }, [entriesOverride, samplesEnabled])
+  }, [entriesOverride])
 
   const hasCourses = useMemo(() => allEntries.some(e => e.kind === 'course'), [allEntries])
   const hasTools = useMemo(() => allEntries.some(e => e.kind === 'tool'), [allEntries])
@@ -281,7 +274,6 @@ export function AddPage({
       ? ''
       : formatAddCount(filteredEntries.length, allEntries.length, isNarrowed, hasCourses, hasTools)
 
-  const hasAnyInstalled = installedCourses.length > 0
   const trimmedSearch = searchValue.trim()
 
   return (
@@ -397,17 +389,7 @@ export function AddPage({
           role="alert"
         />
       ) : allEntries.length === 0 ? (
-        hasAnyInstalled ? (
-          <SettingsStateBlock
-            art="empty"
-            title="You already have everything in the list"
-            subtitle="You can still add a course or tool from a file or a link."
-            primaryLabel="Open Your Library"
-            onPrimary={() => onNavigate('/library')}
-            testId="add-state-all-added"
-          />
-        ) : (
-          <SettingsStateBlock
+        <SettingsStateBlock
             art="empty"
             title="Nothing in the List Yet"
             subtitle="You can still add a course or tool from a file or a link."
@@ -417,7 +399,6 @@ export function AddPage({
             onSecondary={() => setImportMode('link')}
             testId="add-state-empty"
           />
-        )
       ) : filteredEntries.length === 0 ? (
         <SettingsStateBlock
           art="search"
