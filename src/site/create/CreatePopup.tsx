@@ -92,7 +92,7 @@ export function CreatePopup({
 
 /**
  * A lesson being made. It plays forward once and rests on the finished lesson: three lines are written in, each gets a
- * check, then Publish rises and the card lifts. Write, Check and Publish light up in turn below it and stay lit.
+ * check, then Publish is pressed in and the card lifts. Write, Check and Publish light up in turn below it and stay lit.
  */
 function MakingPicture() {
   return (
@@ -104,14 +104,18 @@ function MakingPicture() {
         </div>
         {[0, 1, 2].map(i => (
           <div key={i} className="sx-make-row" style={{ ['--i' as string]: i }}>
-            <span className="sx-make-row-line" />
+            <span className="sx-make-row-track">
+              <span className="sx-make-row-line" />
+              <span className="sx-make-tip" />
+            </span>
             <span className="sx-make-row-check">
               <Check size={12} strokeWidth={3.2} />
             </span>
           </div>
         ))}
-        <span className="sx-make-publish">Publish</span>
-        <span className="sx-make-cursor" />
+        <span className="sx-make-publish">
+          <span className="sx-make-publish-face">Publish</span>
+        </span>
       </div>
       <ol className="sx-make-beats">
         <li>Write</li>

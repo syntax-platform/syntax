@@ -27,7 +27,7 @@ The full course server, with Postgres and Clerk, is for the released sites; `ser
 
 ## Dev, Beta and the Public Site
 
-A copy on your own computer is Dev, and its top bar is near-black space in teal, with faint blueprint lines. Beta's is the same night in violet. The public site's bar is plain.
+A copy on your own computer is Dev, and its top bar is a teal and blue sky with blueprint lines: day in light mode, night in dark mode. Beta's is violet, with stars. The public site's bar is plain.
 
 The address decides which one it is (`src/site/core/channel.ts`). `VITE_SYNTAX_CHANNEL` (`dev`, `beta` or `stable`) decides it for you: `VITE_SYNTAX_CHANNEL=stable npm run dev` shows the plain bar.
 

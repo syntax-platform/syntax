@@ -15,7 +15,7 @@ What was adapted, and into which Syntax file:
 | `apps/marketing/src/pages/404.astro` | `website/src/pages/404.astro` | The layout of the page |
 | `apps/marketing/src/lib/homeMotion.ts` | `website/src/lib/pageMotion.ts` | Leaning toward the pointer, and looping only while on screen |
 | `apps/marketing/scripts/copy-docs.mjs` | `website/scripts/copy-docs.mjs` | Copying the built docs beside the website |
-| `apps/web/src/components/SidebarStageBackdrop.tsx`, its styles in `apps/web/src/index.css` | `src/site/channelSky/` | How the top bar on Dev and Beta is painted: a still sky or blueprint behind the bar, built from a ground, tiny stars, blurred clouds or a grid, melting into the page at its foot, with white words on it |
+| `apps/web/src/components/SidebarStageBackdrop.tsx`, its styles in `apps/web/src/index.css` | `src/site/channelSky/` | How the top bar on Dev and Beta is painted: a sky or blueprint behind the bar, built from a ground with pools of light, tiny stars, blurred clouds, squared paper, a ruler and measuring lines, melting into the page at its foot, with white words and borderless controls on it |
 | `apps/docs/blume.config.ts` | `website/docs/blume.config.ts` | Building the docs sidebar from a list in the docs' front page |
 | `apps/docs/theme.css` | `website/docs/theme.css` | The docs frame, sidebar and type scale |
 
