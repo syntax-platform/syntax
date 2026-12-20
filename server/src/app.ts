@@ -76,21 +76,12 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   app.route('/', oauthRoutes(db, urls))
   app.get('/api/reference', act('list_kinds'))
   app.get('/api/reference/:kind', act('read_kind'))
-  app.post('/api/check-page', async c => {
-    const body = await json(c)
-    return c.json(courses.checkPage(body.kind, body.input))
-  })
   app.post('/api/check-course', act('check_course'))
   app.get('/api/published/course/:id/:number?', async c => {
     const raw = c.req.param('number')
     if (raw !== undefined && !/^[1-9]\d{0,8}$/.test(raw)) return refuse(c, 400, 'Choose a release number starting at 1.')
     const release = await courses.readRelease(db, c.req.param('id'), raw === undefined ? undefined : Number(raw))
     return release ? c.json(release) : refuse(c, 404, 'This release is unavailable. Ask the maker for a current link.')
-  })
-  app.get('/api/published/:id', async c => {
-    const release = await courses.readRelease(db, c.req.param('id'))
-    if (!release) return refuse(c, 404, 'This course is not published.')
-    return c.json({ version: release.version, course: release.course })
   })
 
   /* everything below needs a signed-in caller */
