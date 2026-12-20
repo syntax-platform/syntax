@@ -11,7 +11,8 @@ The owner, 2026-12-19: "making [tab nav] an extremely good library to use, way l
 ## What the person sees
 
 - The same look as before: a raised pill in an outlined capsule, the same sizes, counts and overflow arrows.
-- A press moves the pill in 340 ms from where it is seen: the edge in front leads and the one behind catches up, so the pill stretches on its way and settles without passing its place. Pressing again in the middle of a move turns it from that very point. A pill that keeps step with a lesson tab sliding open or shut does not stretch (280 ms).
+- A press moves the pill in 280 ms from where it is seen, on a curve that covers most of the way in the first 100 ms and settles without passing its place. It keeps its width on the way: it never stretches. Pressing again in the middle of a move turns it from that very point.
+- No seam ever shows in the pill or the desk bar's outline, on a plain page or on the Dev and Beta sky, at rest or moving.
 - On a phone the pill sets off as the finger lands, before the page has any work to do. The finger can slide along the bar: the pill follows, and letting go picks the tab under it. Sliding off the bar, up or down, picks nothing.
 - The tab's picture melts from outline to solid, and the solid one lands with a small spring.
 - The new page comes in from its side already half seen, so no empty page flashes between two tabs, and nothing it does can change the bar's size.
@@ -25,7 +26,7 @@ The owner, 2026-12-19: "making [tab nav] an extremely good library to use, way l
 | File | Why |
 |---|---|
 | `src/site/ui/tabs/Tabs.tsx` | `Tabs`, the row, and `Tab`, a link or a button in it. |
-| `src/site/ui/tabs/Plate.tsx` | The rounded shape that can change width without being stretched. The pill and the desk bar's outline are plates. |
+| `src/site/ui/tabs/Plate.tsx` | The rounded shape that can change width without being stretched, drawn as one shape at rest. The pill and the desk bar's outline are plates. |
 | `src/site/ui/tabs/glide.ts` | All the motion: one duration, one curve. |
 | `src/site/frame/usePressedTab.ts` | The touch of both bars: the tab under the finger or mouse is held, and picked when it lifts. |
 | `src/site/ui/tabs/usePassingTabs.ts` | Tabs at the end of a bar that are only there while you are somewhere. |
@@ -51,7 +52,9 @@ Two leftovers, each for one reason: `components/capsule/CapsuleControl.tsx` is o
 
 - **At rest nothing is measured.** Every `Tab` holds a plate that fills it, and only the active tab's shows. So the browser's own layout keeps the pill under its word through a resize, a zoom, a late font, a hidden page or a new tab beside it. There is no size observer, no "ready" flag and no first position to get wrong.
 - **A move is played in from the past.** When `active` changes, the new tab's pill is already in place. `movePill` reads where the old one is seen at that moment, even mid-move, stops it, and plays the new one from there with the Web Animations API. A pill has one move at a time.
-- **Never stretched.** A plate is a middle and two round ends. A move slides the ends and scales only the middle, which is the same all the way along. Only `transform` and `opacity` change (N41), so the browser runs it apart from the page's work, and it stays smooth while a page is built.
+- **One shape, so no seams.** A plate is drawn as one rounded shape (`::before`). A pill whose width changes by 15% or less (the phone's equal tabs always; Home and Library on a desk) moves whole, by one `translateX` and `scaleX`, so nothing can part on the way. Only a move that changes the width more (a pill going to a lesson tab, the outline following one) shows the plate's three parts instead, a middle and two round ends that meet edge to edge and never lie over each other: the ends slide and only the middle is scaled, so the round ends keep their shape. The parts give way to the one shape again when that move ends. The shadow is cast by the whole plate (`filter: drop-shadow`), never by a part. Only `transform` and `opacity` change (N41), so the browser runs it apart from the page's work, and it stays smooth while a page is built.
+- **Why the parts never overlap (N152).** They used to lie 1px over each other. On the Dev and Beta sky the pill and the outline are see-through, so that pixel was drawn twice and showed as a line; on a phone the pill's thin outline showed it as dots. Cutting each part's shadow exactly at its edge leaves a dark hairline instead, because the cut and the edge land on different pixels, which is why the shadow belongs to the whole plate.
+- **No elastic stretch (N152).** For a while the pill's front edge led and its back edge caught up over 340 ms. On a phone it widened by a fifth and was still catching up at 300 ms; the owner felt it as slow and "stretching like a worm". Atsumaru's bar, the owner's reference, has no moving shape at all: its picture turns solid at once. We keep the pill, but it moves as one quick shape.
 - **The finger, not the click.** A click comes after the finger lifts, and the page it opens is built in one go, so a pill that waited for it stood still first. `usePressedTab` holds the tab from `pointerdown`, on the phone bar and the desk bar alike (N134: on a desk the pill used to wait about half a second for the next page at 4x slowdown); the browser then runs the pill by itself while the page is built. The tab boxes are read once at the press, and the move and the lift are heard on the window, not by capturing the pointer, so a quick flick that leaves the bar still counts as leaving it (Safari on iOS 18 lost that lift and opened the tab). The click that follows a press of ours is swallowed only when it came from a pointer (`detail > 0`), with no clock, so a keyboard, a screen reader and a press with a modifier key go through the tab as before.
 - **Melting is a transition, not an entrance.** An entrance on the tab's picture would play again when the page has arrived (loading.md).
 - **The page is clipped at the screen's sides** (`.sx-site-root`). Sliding in from the side, it used to make a phone's whole screen wider for a moment, and the fixed bar with it.
@@ -87,10 +90,10 @@ React and the tokens. `frame/`, the website's pages and `ui/activity` may use it
 
 ## Tests
 
-- `tabs.test.tsx`: where the pill is, where a move starts, one move at a time, a pill coming back mid-fade, only our moves stopped, moves ended by a change of width and not of height, reduced motion, modifier and other-button presses, a turned-off link, arrows with Home and End and right to left; passing tabs opening, closing, cut short, turning back, going from one to another, and focus kept in the bar.
+- `tabs.test.tsx`: where the pill is, where a move starts, a pill of nearly the same width moving whole, one move at a time, a pill coming back mid-fade, only our moves stopped, moves ended by a change of width and not of height, reduced motion, modifier and other-button presses, a turned-off link, arrows with Home and End and right to left; passing tabs opening, closing, cut short, turning back, going from one to another, and focus kept in the bar.
 - `pressed-tab.test.tsx`: the press, the slide, letting go off the bar, a press taken away, a second finger, keyboard and modifier keys.
 - `tabbar`, `home-tabbar`, `f4-nav-profile-logs`, `tab-switch`: the lesson tab in the app goes by itself.
-- `scripts/check-tabs.mjs`: Chrome, on every frame, in 18 ways (with course to course, focus on the lesson tab when Back is pressed, and high contrast) of using the tabs. It fails when the pill is under the wrong tab, jumps farther than the curve allows, leaves the bar, has a stretched end, is off its tab at rest, when the outline and the lesson tab part by a pixel, or when a tab's scroll position is lost.
+- `scripts/check-tabs.mjs`: Chrome, on every frame, in 18 ways (with course to course, focus on the lesson tab when Back is pressed, and high contrast) of using the tabs. It fails when the pill is under the wrong tab, jumps farther than the curve allows, leaves the bar, has a round end changed by more than 15%, is off its tab at rest, when the outline and the lesson tab part by a pixel, or when a tab's scroll position is lost.
 
 ## Other ways
 
