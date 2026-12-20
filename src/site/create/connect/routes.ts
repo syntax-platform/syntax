@@ -1,6 +1,7 @@
 // How a person connects each AI to Syntax, once: they add Syntax's link in their AI, sign in, and after
 // that they only ask. The steps use each company's own button names, read from its own help pages on
 // 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors).
+import { serverUrl } from '../../core/server'
 import type { AiName } from '../contract'
 
 export interface ConnectRoute {
@@ -56,8 +57,8 @@ export function claudeConnectHref(link: string | null): string {
   return `${base}?${params.toString()}`
 }
 
-/** Syntax's link for an AI, or null while this build has none to give. */
+/** Syntax's link for an AI: the course server's own `/mcp`, or null while this build has no server. */
 export function connectLink(): string | null {
-  const raw = (import.meta.env.VITE_SYNTAX_CONNECT_URL as string | undefined)?.trim()
-  return raw || null
+  const server = serverUrl()
+  return server ? `${server}/mcp` : null
 }
