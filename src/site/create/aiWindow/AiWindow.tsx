@@ -1230,35 +1230,38 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
                   const slotX = isFullDesktop ? idx * ARTBOARD_STEP_X : 0
                   const slotY = isFullDesktop ? 0 : idx * ARTBOARD_STEP_Y
                   return (
-                    <m.div
+                    <div
                       key={item.page.id}
                       className={`sx-paper-slot${isHintedNeighbour ? ' is-neighbour' : ''}`}
-                      initial={{ opacity: 0, scale: still ? 1 : 0.96 }}
-                      animate={{ opacity: isHintedNeighbour ? 0.42 : 1, scale: 1 }}
-                      transition={{ duration: still ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
                       style={{
                         width: ARTBOARD_W,
                         transform: `translate3d(${slotX}px, ${slotY}px, 0)`,
                       }}
                     >
-                      <CourseArtboard
-                        item={item}
-                        pageNumber={idx + 1}
-                        isBuilding={making && idx === activeIndex}
-                        isSelected={isFullDesktop && idx === focusedIndex}
-                        isProblem={Boolean(firstProblem && item.page.id === firstProblem.pageId)}
-                        aiLabel={snapshot.aiName}
-                        editMode={isFullDesktop && tool === 'edit'}
-                        panMode={isFullDesktop && tool === 'pan'}
-                        override={overrides[item.page.id]}
-                        onSaveOverride={patch => handleSaveOverride(item, idx + 1, patch)}
-                        onFocusBoard={() => {
-                          setFollowing(idx === activeIndex)
-                          setFocusedIndex(idx)
-                          focusBoardAt(idx, displayMode)
-                        }}
-                      />
-                    </m.div>
+                      <m.div
+                        initial={{ opacity: 0, scale: still ? 1 : 0.96 }}
+                        animate={{ opacity: isHintedNeighbour ? 0.42 : 1, scale: 1 }}
+                        transition={{ duration: still ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <CourseArtboard
+                          item={item}
+                          pageNumber={idx + 1}
+                          isBuilding={making && idx === activeIndex}
+                          isSelected={isFullDesktop && idx === focusedIndex}
+                          isProblem={Boolean(firstProblem && item.page.id === firstProblem.pageId)}
+                          aiLabel={snapshot.aiName}
+                          editMode={isFullDesktop && tool === 'edit'}
+                          panMode={isFullDesktop && tool === 'pan'}
+                          override={overrides[item.page.id]}
+                          onSaveOverride={patch => handleSaveOverride(item, idx + 1, patch)}
+                          onFocusBoard={() => {
+                            setFollowing(idx === activeIndex)
+                            setFocusedIndex(idx)
+                            focusBoardAt(idx, displayMode)
+                          }}
+                        />
+                      </m.div>
+                    </div>
                   )
                 })
               )}
