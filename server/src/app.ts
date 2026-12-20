@@ -183,6 +183,20 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     return reply(c, await courses.publishCourse(db, courseId, c.get('caller').userId, (await json(c)).note, urls.site))
   })
 
+  app.post('/api/courses/:id/unpublish', async c => {
+    const refused = await gate(c, 'owner')
+    if (refused) return refused
+    const signInRequired = personOnly(c, 'Only the person can unpublish. Ask them to do it in Syntax.')
+    return signInRequired ?? reply(c, await courses.unpublishCourse(db, c.req.param('id'), c.get('caller').userId))
+  })
+
+  app.delete('/api/courses/:id', async c => {
+    const refused = await gate(c, 'owner')
+    if (refused) return refused
+    const signInRequired = personOnly(c, 'Only the person can remove a course. Ask them to do it in Syntax.')
+    return signInRequired ?? reply(c, await courses.removeCourse(db, c.req.param('id'), c.get('caller').userId))
+  })
+
   app.get('/api/courses/:id/members', async c => {
     const refused = await gate(c, 'viewer')
     return refused ?? c.json({ members: await courses.listMembers(db, c.req.param('id')) })
