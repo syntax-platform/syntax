@@ -77,6 +77,16 @@ describe('how to connect your AI', () => {
     expect(open.getAttribute('target')).toBe('_blank')
   })
 
+  it('pre-fills Claude custom connector form when Syntax link is configured', async () => {
+    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/mcp')
+    wrap(<ConnectPanel />)
+    await choose('claude')
+    const open = screen.getByTestId('create-open-ai')
+    expect(open.getAttribute('href')).toBe(
+      'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Syntax&connectorUrl=https%3A%2F%2Fsyntax.test%2Fmcp',
+    )
+  })
+
   it("copies Syntax's link and nothing else", async () => {
     vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/connect')
     vi.stubGlobal('isSecureContext', true)
