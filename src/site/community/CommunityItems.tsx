@@ -13,6 +13,11 @@ import { Added, BundleFan, BundleGrid, CourseTiles, CourseRows, makerFacts, Make
 import { useCommunity } from './communityHost'
 import { CommunityMissing } from './CommunityStates'
 import { ItemPage } from './ItemPage'
+import { BundleCards, BundlePics, CourseRows as TabRows } from './trial/Place'
+import { trialLook } from './trial/trial'
+
+// TRIAL ONLY: the course and bundle pages wear the same cards as the lists.
+const tabs = trialLook() === 'tabs'
 
 const OPEN_WORDS = { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' } as const
 
@@ -118,7 +123,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
       </Section>
       {more.length > 0 && (
         <Section title="More Like This" testId="community-more">
-          <CourseTiles courses={more} />
+          {tabs ? <TabRows courses={more} /> : <CourseTiles courses={more} />}
         </Section>
       )}
     </ItemPage>
@@ -146,7 +151,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
     <ItemPage
       testId="community-bundle-page"
       trail={{ label: 'Bundles', path: paths.place('bundles') }}
-      picture={<BundleFan bundle={bundle} />}
+      picture={tabs ? <BundlePics bundle={bundle} /> : <BundleFan bundle={bundle} />}
       name={bundle.name}
       maker={{ name: maker, path: paths.maker(maker) }}
       about={bundle.description}
@@ -178,11 +183,11 @@ export function CommunityBundlePage({ id }: { id: string }) {
       }
     >
       <Section title="Inside This Bundle" testId="community-inside">
-        <CourseRows courses={inside} />
+        {tabs ? <TabRows courses={inside} about byline={false} /> : <CourseRows courses={inside} />}
       </Section>
       {others.length > 0 && (
         <Section title="Other Bundles">
-          <BundleGrid bundles={others} />
+          {tabs ? <BundleCards bundles={others} /> : <BundleGrid bundles={others} />}
         </Section>
       )}
     </ItemPage>

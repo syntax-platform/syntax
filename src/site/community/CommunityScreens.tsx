@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { logWarn } from '../core/log'
 import { CommunityBrowser, type KeptBrowse } from './CommunityBrowser'
@@ -8,6 +8,7 @@ import { CommunityHostProvider, useCommunity } from './communityHost'
 import { COMMUNITY_PLACES, type CommunityScreen } from './communityPath'
 import { AllCoursesA, AllCoursesB, DiscoverA, DiscoverB, DiscoverC, MakerPageA, MakerPageB, MakersPlace } from './trial/Browse'
 import { trialLook } from './trial/trial'
+import { MakerProfile, PlaceBar, PLACES } from './trial/Place'
 import './community.css'
 
 const ITEM_PAGES = { course: CommunityCoursePage, bundle: CommunityBundlePage, maker: CommunityMakerPage }
@@ -60,6 +61,11 @@ export function CommunityScreens({ screen, end, titled }: { screen: CommunityScr
     pressed.current = false
   }, [key])
 
+  const tabbed = trialLook() === 'tabs'
+  const [queries, setQueries] = useState<Record<string, string>>({})
+  const query = queries[key] ?? ''
+  const setQuery = (next: string) => setQueries(now => ({ ...now, [key]: next }))
+
   const go = (path: string) => {
     pressed.current = true
     host.go(path)
@@ -67,6 +73,8 @@ export function CommunityScreens({ screen, end, titled }: { screen: CommunityScr
 
   return (
     <CommunityHostProvider value={{ ...host, go }}>
+      {tabbed && titled && screen?.kind === 'place' && <PlaceHead view={screen.view} />}
+      {tabbed && !host.failed && host.courses.length > 0 && <PlaceBar screen={screen} query={query} onQuery={setQuery} end={end} tabs={!titled} />}
       <AnimatePresence mode="wait" initial={false}>
         <m.div
           key={key}
@@ -76,7 +84,7 @@ export function CommunityScreens({ screen, end, titled }: { screen: CommunityScr
           exit={{ opacity: 0, transition: { duration: 0.09, ease: 'linear' } }}
         >
           <Standing scroll={() => keptFor(key).scroll} />
-          <Screen screen={screen} end={end} titled={titled} kept={keptFor(key)} />
+          <Screen screen={screen} end={end} titled={titled} kept={keptFor(key)} query={query} onQuery={setQuery} />
         </m.div>
       </AnimatePresence>
     </CommunityHostProvider>
@@ -93,9 +101,16 @@ function Standing({ scroll }: { scroll: () => number }) {
   return null
 }
 
-function Screen({ screen, end, titled, kept }: { screen: CommunityScreen | null; end?: ReactNode; titled?: boolean; kept: KeptBrowse }) {
-  const { failed } = useCommunity()
+function Screen({ screen, end, titled, kept, query, onQuery }: { screen: CommunityScreen | null; end?: ReactNode; titled?: boolean; kept: KeptBrowse; query: string; onQuery: (next: string) => void }) {
+  const { failed, courses } = useCommunity()
   if (screen === null) return <CommunityMissing what="Page" />
+  if (trialLook() === 'tabs' && !failed && courses.length > 0) {
+    if (screen.kind === 'place') {
+      const Place = PLACES[screen.view]
+      return <Place query={query} onQuery={onQuery} />
+    }
+    if (screen.kind === 'maker') return <MakerProfile id={screen.id} />
+  }
   const b = trialLook() === 'b'
   if (screen.kind === 'place' && screen.view !== 'bundles') {
     const Place = screen.view === 'discover' ? (trialLook() === 'c' ? DiscoverC : b ? DiscoverB : DiscoverA) : screen.view === 'courses' ? (b ? AllCoursesB : AllCoursesA) : MakersPlace
