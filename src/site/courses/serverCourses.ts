@@ -7,7 +7,7 @@ import { sessionGeneration } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
 import { callAction, serverUrl, type ServerReply } from '../core/server'
 import { siteCourseKinds } from '../course/kinds'
-import { acknowledgeSave, forgetServerCourse, installSiteExtension, readInstalledExtensions, readLeftLibrary, rememberMaker } from './deviceStore'
+import { acknowledgeSave, forgetCourseCopy, installSiteExtension, readInstalledExtensions, readLeftLibrary, rememberMaker } from './deviceStore'
 import type { SiteExtensionRecord } from './types'
 
 /** No server in this build, or nobody signed in: there is nothing to do and nothing to say. */
@@ -75,7 +75,7 @@ async function sync(generation: number) {
   for (const record of readInstalledExtensions()) {
     if (!record.serverId || onAccount.has(record.serverId) || record.pendingSave) continue
     if (generation !== sessionGeneration()) return
-    if (forgetServerCourse(record.id)) {
+    if (forgetCourseCopy(record.id)) {
       logInfo('courses', 'courses.server_course_gone', 'A course is no longer on your account, so it left your Library.', { id: record.id, serverId: record.serverId })
     }
   }

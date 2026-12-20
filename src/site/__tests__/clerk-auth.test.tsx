@@ -71,7 +71,10 @@ import {
   resetMissingClerkKeyWarningForTest,
   SyntaxAuthProvider,
 } from '../core/auth/clerkAuth'
-import { resetCloudSyncStoreForTest } from '../core/sync/clerkSync'
+import { collectLocalCloudSnapshot, resetCloudSyncStoreForTest } from '../core/sync/clerkSync'
+import { installOfficialCourseById } from '../courses/installCourse'
+import { forgetAccountLibrary } from '../courses/accountLibrary'
+import { forgetLibraryConfirmation } from '../courses/libraryGate'
 import {
   installSiteExtension,
   markCourseLessonFinished,
@@ -111,6 +114,8 @@ beforeEach(() => {
   setLogRoute(null)
   resetAccountStoreForTest()
   resetCloudSyncStoreForTest()
+  forgetLibraryConfirmation()
+  forgetAccountLibrary()
   resetMissingClerkKeyWarningForTest()
   clerkMock.user = null
   clerkMock.isLoaded = true
@@ -555,7 +560,7 @@ describe('Account states with Clerk: edge cases', () => {
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
   })
 
-  it("another account's courses on this device are gone before anything shows, plays or is sent", () => {
+  it("another account's courses on this device are gone before anything shows, plays or is sent", async () => {
     addLocalCourse()
     localStorage.setItem('syntax.device.owner.v1', 'user_someone_else')
     clerkMock.user = adaUser()
@@ -571,7 +576,7 @@ describe('Account states with Clerk: edge cases', () => {
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual([])
     expect(localStorage.getItem('syntax.device.owner.v1')).toBe('user_edge_1')
     expect(getLogEntries().some(e => e.event === 'sync.other_account_cleared')).toBe(true)
-    expect(screen.getByTestId('page-not-here')).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('page-not-here')).toBeTruthy())
   })
 
   it("signing out and in as someone else: the first account's course never opens for the second", async () => {
@@ -601,6 +606,67 @@ describe('Account states with Clerk: edge cases', () => {
     await waitFor(() => expect(screen.getByTestId('page-not-here')).toBeTruthy())
     expect(readInstalledExtensions().some(record => record.id === 'local-edge')).toBe(false)
     expect(localStorage.getItem('syntax.device.owner.v1')).toBe('user_edge_2')
+  })
+
+  it('a course the account does not have never shows, not even while the account answers', async () => {
+    const course = officialCourses()[0]!
+    installOfficialCourseById(course.id)
+    localStorage.setItem('syntax.device.owner.v1', 'user_edge_1')
+    syncClerkUser({ uid: 'user_edge_1', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
+    clerkMock.isLoaded = false
+    const loc = memoryLocation({ path: '/library', record: true })
+    const app = () => (
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>
+    )
+    const { rerender } = render(app())
+    // While the account loads, the Library shows its shape and no course from this device.
+    expect(screen.getByTestId('page-loading')).toBeTruthy()
+    expect(document.body.textContent).not.toContain(course.name)
+
+    clerkMock.isLoaded = true
+    clerkMock.isSignedIn = true
+    clerkMock.user = { ...adaUser(), unsafeMetadata: { syntaxCloudV1: { v: 1, updatedAt: '2026-12-20T00:00:00.000Z', library: [] } } }
+    rerender(app())
+    await waitFor(() => expect(screen.getByTestId('page-library')).toBeTruthy())
+    expect(document.body.textContent).not.toContain(course.name)
+    expect(readInstalledExtensions().some(record => record.id === course.id)).toBe(false)
+    expect(getLogEntries().some(e => e.event === 'courses.library_matched')).toBe(true)
+  })
+
+  it('a course added on another device is in the Library here, and the account keeps the list', async () => {
+    const course = officialCourses()[0]!
+    const update = vi.fn().mockResolvedValue(undefined)
+    clerkMock.user = { ...adaUser(update), unsafeMetadata: { syntaxCloudV1: { v: 1, updatedAt: '2026-12-20T00:00:00.000Z', library: [course.id, 'a-course-from-a-newer-syntax'] } } }
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: '/library', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('page-library').textContent).toContain(course.name))
+    // An id this copy of Syntax does not know stays on the account.
+    expect(collectLocalCloudSnapshot().library).toEqual([course.id, 'a-course-from-a-newer-syntax'])
+  })
+
+  it("an account saved before it kept a Library takes this device's", async () => {
+    const course = officialCourses()[0]!
+    installOfficialCourseById(course.id)
+    localStorage.setItem('syntax.device.owner.v1', 'user_edge_1')
+    const update = vi.fn().mockResolvedValue(undefined)
+    clerkMock.user = { ...adaUser(update), unsafeMetadata: { syntaxCloudV1: { v: 1, updatedAt: '2026-12-20T00:00:00.000Z' } } }
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: '/library', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls.at(-1)![0].unsafeMetadata.syntaxCloudV1.library).toEqual([course.id])
+    expect(screen.getByTestId('page-library').textContent).toContain(course.name)
   })
 
   it('a lesson of a course not in the Library says so and offers to add it, and saves nothing until then', async () => {

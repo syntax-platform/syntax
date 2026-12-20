@@ -284,10 +284,11 @@ export function removeSiteExtension(id: string): boolean {
 }
 
 /**
- * The account no longer has this server course (its owner removed it, or took this person off it).
- * The copy leaves the Library; progress stays, and the course comes back if the account gets it again.
+ * The account no longer has this course (removed on another device, or a server course its owner
+ * removed or took this person off). The copy leaves the Library; progress stays, and the course
+ * comes back if the account gets it again.
  */
-export function forgetServerCourse(id: string): boolean {
+export function forgetCourseCopy(id: string): boolean {
   return dropRecord(id)
 }
 

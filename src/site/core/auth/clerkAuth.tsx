@@ -11,6 +11,8 @@ import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
 import { syncCoursesWithServer } from '../../courses/serverCourses'
 import { setSessionTokenGetter } from './sessionToken'
 import { claimDevice } from './deviceOwner'
+import { forgetAccountLibrary } from '../../courses/accountLibrary'
+import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
 import {
   getClerkPublishableKey,
   getSiteAccount,
@@ -315,6 +317,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
 
     signedInUserIdRef.current = null
     hydratedUserIdRef.current = null
+    forgetLibraryConfirmation()
+    forgetAccountLibrary()
     lastPushedFingerprintRef.current = ''
     setCloudSyncState({ status: 'local-only', lastSyncedAt: null, lastError: null })
 
@@ -431,6 +435,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     } else {
       void runCloudPush(true)
     }
+    // The account has said what is in the Library; once the course server has too, it shows.
+    confirmLibraryAfter(user.id, syncCoursesWithServer())
   }, [isLoaded, user, runCloudPush])
 
   // 4. Debounced live auto-sync whenever progress, preferences, or theme change

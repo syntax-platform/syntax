@@ -205,6 +205,7 @@ function SiteAppInner({
   const {
     courses: siteCourses,
     allKnown: allKnownCourses,
+    waiting: libraryWaiting,
     refresh: refreshCourses,
   } = useSiteCourses({ samples: samplesOverride })
 
@@ -436,7 +437,7 @@ function SiteAppInner({
   }, [matchedRouteCourse, parsedRoute.lessonId])
 
   const route = useMemo(() => {
-    if (parsedRoute.area === 'course' && !matchedRouteCourse) {
+    if (!libraryWaiting && parsedRoute.area === 'course' && !matchedRouteCourse) {
       return {
         ...parsedRoute,
         area: 'main' as const,
@@ -450,7 +451,7 @@ function SiteAppInner({
         showSearchInPhoneTop: false,
       }
     }
-    if (parsedRoute.area === 'lesson' && !matchedRouteCourse) {
+    if (!libraryWaiting && parsedRoute.area === 'lesson' && !matchedRouteCourse) {
       return {
         ...parsedRoute,
         area: 'main' as const,
@@ -471,7 +472,7 @@ function SiteAppInner({
       }
     }
     return parsedRoute
-  }, [parsedRoute, matchedRouteCourse, matchedRouteLesson])
+  }, [parsedRoute, matchedRouteCourse, matchedRouteLesson, libraryWaiting])
 
   // Installed and Others were places of their own once. Their old links open the Library.
   useEffect(() => {
@@ -1167,6 +1168,8 @@ function SiteAppInner({
 
               <Route path="/course/:courseId/*?">
                 {() => {
+                  // Until the account says what is in its Library, a course neither opens nor is called missing.
+                  if (libraryWaiting && !resolvedHomeFixture) return <RouteLoadingFallback />
                   // An unknown lesson inside a known course opens the course page's own
                   // "Back to course" recovery state, not the generic Not here page.
                   if (!route.courseId || !matchedRouteCourse) {
