@@ -2,7 +2,7 @@
 
 Written 2026-12-13. The menu that opens from the round profile button at the top right, signed in or in the demo, on a desk. The owner: "Completely remake the dropdown for the profile. I hate the hovering thing. It's so distracting and annoying. Completely remake it to actually look really good." Three directions were shown side by side in a private preview. The owner chose **B, Sema Card**, and kept **A, Quiet List** as the compact form.
 
-**Where each form is used:** the Sema card everywhere, and the compact form on Profile and in Create (the owner: "it was profile and create"), where the page already shows you large. `DesktopBar` chooses it with the `form` prop of `ProfileMenu`.
+**Changed 2026-12-20 (N135):** the owner found both menus "looks terrible". There is now one form everywhere and one look for both desk menus and the phone sheet: a plain list of rows, each group on its own rounded plate (the owner: "instead of flat lines ... they should be curved"), the plates nesting inside the menu's corner. The card and the two large numbers are gone. Section 3 says what is there now; the card and the compact form below are history.
 
 ## 1. What was wrong
 
@@ -28,10 +28,10 @@ Read on public pages only: Primer's ActionMenu and ActionList guidelines, the WA
 ## 3. The menu now
 
 - **The shared menu.** The panel, edge, shadow, corner, rows, hover, keyboard and motion are `MenuPanel` and `MenuItem` from `ui/menu`, the same as the Menu button beside it. The profile menu adds only its width (300 px) and its header.
-- **The Sema card (B, the default).** A framed card, 1 px border and the small corner, no fill: the full Sema at 72 px with its tail, your name, the account line (your email), and your two numbers set large over their words, 13 over Lessons and 7 over Courses. The numbers are the finished lessons and the courses that are on, counted as Profile counts them.
-- **The compact form (A).** No frame: the full Sema at 56 px, your name, the account line, and one line, "13 lessons finished in 7 courses", then a line before the rows.
+- **The head.** Your chosen picture (your photo, or your initial on your banner's colour), your name, the account line (your email) and one line, "13 lessons finished" or "No lessons finished yet", counted as Profile counts them. The same on every page.
+- **Groups on plates.** Each group of rows sits on a soft rounded plate (`--sx-tint-1`, 14 px corner, 4 px inset); the menu's corner is 20 px, the plate's plus the 6 px gap, and a row's is 10 px, so every curve runs parallel to the one around it. Air, not a line, parts the groups. A row under the pointer turns one step darker than its plate.
 - **The header** in either form cannot be chosen and never lights up.
-- **Rows.** Your Profile and Settings, then a line, then Sign Out. Each has a 16 px icon in the muted ink. No chevrons. Nothing was removed or merged. Light, dark and sounds stay in the Menu button's menu, as before.
+- **Rows.** Your Profile and Settings on one plate, then Sign Out on its own. Each has an 18 px icon in the muted ink. No chevrons. Nothing was removed or merged. Light, dark and sounds stay in the Menu button's menu, as before.
 - **Hover.** The row turns a soft grey (`--sx-tint-1`) at once: no fade, no movement, no colour. A press darkens it one step.
 - **Keyboard.** A row reached by keyboard is the same grey with the site's focus ring drawn inside it, so touching rows never overlap. A pointer opening focuses the menu itself, so no row lights until the pointer or a key chooses one. A letter moves to the next row that starts with it (S, then S again, goes from Settings to Sign Out); this now works in every shared menu.
 - **Sema.** It greets you once when the menu opens (a blink and a happy look, then your chosen expression) and does not react to the rows. The button's Sema looks toward the open menu, as before.
@@ -41,7 +41,7 @@ Read on public pages only: Primer's ActionMenu and ActionList guidelines, the WA
 
 ## 4. Decided
 
-- **On a phone, one menu.** The owner merged the two on 2026-12-19 (DECISIONS N104): the phone's top bar has no menu button, and your picture opens the site menu's sheet, which is your profile menu too. It starts with you as a card (picture, name, Demo Account and lessons finished; press it for Profile), or Sign In when signed out, and ends with Leave the Demo or Sign Out. Settings is not in it: it has its own gear in the bar (N107). Home and Library are not in it either, since the tab bar holds them, so its tiles are Community and What's New. Its look (owner, 2026-12-19, "could look a LOT better"): a stack of soft cards on the sheet's own edges, with gaps and no lines between groups. You come first and largest, then the two place tiles, then one card of what is yours to manage (Create first, each sign on a plate of the sheet's colour, hairlines starting where the words do), then one card of settings (each name left, its switch right), then Leave the Demo as its own quiet card (N105).
+- **On a phone, one menu.** The owner merged the two on 2026-12-19 (DECISIONS N104): the phone's top bar has no menu button, and your picture opens the site menu's sheet, which is your profile menu too. It starts with you as a card (picture, name and lessons finished; press it for Profile), or Sign In when signed out, and ends with Sign Out. Settings is not in it: it has its own gear in the bar (N107). Home and Library are not in it either, since the tab bar holds them. It is the desk's site menu, larger: you first on your own plate (the sheet's X beside you, so it needs no title), then Create, Community and What's New, then Your Courses, Add Tools or Files and Edit Home, then Theme and Sounds (and Show Sema while Sema is on), then Sign Out, each group on its own rounded plate (N135, replacing the stack of cards and tiles of N105).
 - **No raised key inside the menu.** A menu holds only menu rows, so focus always stays on rows (Primer); a key there would be a second kind of control.
 - **No library.** The shared menu already does the work. Radix Dropdown Menu was checked before (#384) and would need its own handling for the modifier-click that opens Profile in a new tab.
 - **Sign Out is not red.** Signing out loses nothing and can be undone by signing in, so it is not a destructive action.

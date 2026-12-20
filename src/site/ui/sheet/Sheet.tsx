@@ -15,6 +15,8 @@ export interface SheetProps {
   backdropTestId?: string
   /** On a desk: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide collections like Accolades. */
   width?: 'normal' | 'reading' | 'wide' | 'gallery'
+  /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
+  aside?: boolean
   /** What has focus as it opens. Otherwise the sheet itself, so no button looks chosen. */
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Its keys, the main one last. They stay in view at the foot while what is over them scrolls. */
@@ -33,6 +35,7 @@ export function Sheet({
   testId,
   backdropTestId,
   width = 'normal',
+  aside = false,
   initialFocusRef,
   footer,
   children,
@@ -87,6 +90,14 @@ export function Sheet({
     initialFocusRef.current.focus()
   }
 
+  // The phone sheet does not move focus in by itself, so Tab could walk out of it onto the page behind. Focus goes to
+  // the chosen control, or to the sheet itself, and the sheet's focus trap then keeps Tab inside.
+  const focusIn = (event: Event) => {
+    event.preventDefault()
+    const target = initialFocusRef?.current ?? (event.currentTarget as HTMLElement | null)
+    target?.focus({ preventScroll: true })
+  }
+
   if (isPhone) {
     return (
       <Drawer.Root
@@ -102,12 +113,13 @@ export function Sheet({
         shouldScaleBackground={false}
       >
         <Drawer.Portal>
-          <Drawer.Overlay className="sx-sheet-overlay" data-testid={backdropTestId} />
+          <Drawer.Overlay className="sx-sheet-overlay" data-aside={aside || undefined} data-testid={backdropTestId} />
           <Drawer.Content
             className="sx-sheet-content"
+            data-aside={aside || undefined}
             data-testid={testId}
             data-sheet-mode="phone"
-            onOpenAutoFocus={focusFirst}
+            onOpenAutoFocus={focusIn}
             data-sx-portal="true"
           >
             <div className="sx-sheet-handle-row">
@@ -150,8 +162,9 @@ export function Sheet({
       modal={true}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="sx-sheet-overlay" data-testid={backdropTestId} />
-        <div className="sx-sheet-dialog-wrap">
+        <Dialog.Overlay className="sx-sheet-overlay" data-aside={aside || undefined} data-testid={backdropTestId} />
+        {/* The wrap is what Radix waits for on closing, so it has an exit of its own (sheet.css). */}
+        <div className="sx-sheet-dialog-wrap" data-state={open ? 'open' : 'closed'} data-aside={aside || undefined}>
           <Dialog.Content
             className="sx-sheet-dialog"
             data-width={width}

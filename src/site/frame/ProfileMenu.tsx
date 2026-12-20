@@ -7,21 +7,17 @@ import { logInfo } from '../core/log'
 /**
  * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
  * of going to Profile; a modifier-click still opens #/profile. Signed out, the button stays a plain link to Profile
- * (DesktopBar keeps that path). It is the shared menu (ui/menu) with a header that says who you are, in one of two
- * forms: the card (a framed card with your picture large and your two numbers) or the compact form (a smaller picture
- * and one line about your progress).
+ * (DesktopBar keeps that path). It is the shared menu (ui/menu) with a header that says who you are: your picture, your
+ * name, your account and one line about your progress.
  */
 export interface ProfileMenuModel {
-  /** Finished lessons and courses on, counted from the account's own data as Profile counts them. */
-  stats?: { lessons: number; courses: number } | null
+  /** Finished lessons, counted from the account's own data as Profile counts them. */
+  stats?: { lessons: number } | null
+  /** Sign out (the app's existing path). */
   onSignOut?: () => void
 }
 
-/** "card" by default; "compact" on Profile and in Create (DesktopBar chooses). */
-export type ProfileMenuForm = 'card' | 'compact'
-
 export interface ProfileMenuProps extends ProfileMenuModel {
-  form?: ProfileMenuForm
   account: SiteAccount | null
   /** The current path: a route change closes the menu. */
   path: string
@@ -31,15 +27,12 @@ export interface ProfileMenuProps extends ProfileMenuModel {
   picture: ReactNode
 }
 
-const HEADER_PICTURE_SIZE: Record<ProfileMenuForm, number> = { card: 64, compact: 48 }
-
 type FocusOnOpen = 'first' | 'last' | 'panel'
 type CloseReason = 'dismiss' | 'escape' | 'route' | 'select' | 'toggle'
 
-const ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const
+const ICON = { size: 18, strokeWidth: 1.9, 'aria-hidden': true } as const
 
 export function ProfileMenu({
-  form = 'card',
   account,
   path,
   onNavigate,
@@ -57,7 +50,10 @@ export function ProfileMenu({
   const close = useCallback(
     (reason: CloseReason, returnFocus: boolean) => {
       setOpen(prev => {
-        if (prev) logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', { reason })
+        if (prev)
+          logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', {
+            reason,
+          })
         return false
       })
       if (!returnFocus) return
@@ -75,7 +71,9 @@ export function ProfileMenu({
   const openMenu = (focus: FocusOnOpen) => {
     setFocusOnOpen(focus)
     setOpen(true)
-    logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', { focus })
+    logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', {
+      focus,
+    })
   }
 
   // A route change, from the menu or anywhere else, closes it.
@@ -105,7 +103,6 @@ export function ProfileMenu({
 
   const name = account?.displayName?.trim() || 'Your Account'
   const subline = account?.email ?? null
-  const compact = form === 'compact'
 
   return (
     <div ref={wrapRef} className="sx-profile-menu" data-testid="profile-menu" data-open={open || undefined}>
@@ -142,13 +139,8 @@ export function ProfileMenu({
         testId="profile-panel"
         className="sx-profile-panel"
       >
-        <div className="sx-profile-menu-head" data-form={form} data-testid="profile-panel-head">
-          <span
-            className="sx-profile-menu-head-picture"
-            aria-hidden="true"
-            data-testid="profile-header-picture"
-            style={{ width: HEADER_PICTURE_SIZE[form], height: HEADER_PICTURE_SIZE[form] }}
-          >
+        <div className="sx-profile-menu-head" data-testid="profile-panel-head">
+          <span className="sx-profile-menu-head-picture" aria-hidden="true" data-testid="profile-header-picture">
             {picture}
           </span>
           <span className="sx-profile-menu-head-who">
@@ -160,36 +152,34 @@ export function ProfileMenu({
                 {subline}
               </span>
             )}
-            {stats &&
-              (compact ? (
-                <span className="sx-profile-menu-head-line" data-testid="profile-panel-summary">
-                  {profileSummary(stats.lessons, stats.courses)}
-                </span>
-              ) : (
-                <span className="sx-profile-menu-head-stats" data-testid="profile-panel-stats">
-                  <Stat value={stats.lessons} one="Lesson" many="Lessons" />
-                  <Stat value={stats.courses} one="Course" many="Courses" />
-                </span>
-              ))}
+            {stats && (
+              <span className="sx-profile-menu-head-line" data-testid="profile-panel-summary">
+                {profileSummary(stats.lessons)}
+              </span>
+            )}
           </span>
         </div>
-        {compact && <MenuSeparator />}
-        <MenuItem icon={<User {...ICON} />} testId="profile-menu-profile" onSelect={() => choose('/profile')}>
-          Your Profile
-        </MenuItem>
-        <MenuItem icon={<Settings {...ICON} />} testId="profile-menu-settings" onSelect={() => choose('/settings')}>
-          Settings
-        </MenuItem>
+        <MenuSeparator />
+        <div className="sx-site-menu-group">
+          <MenuItem icon={<User {...ICON} />} testId="profile-menu-profile" onSelect={() => choose('/profile')}>
+            Your Profile
+          </MenuItem>
+          <MenuItem icon={<Settings {...ICON} />} testId="profile-menu-settings" onSelect={() => choose('/settings')}>
+            Settings
+          </MenuItem>
+        </div>
         {onSignOut && (
           <>
             <MenuSeparator />
-            <MenuItem
-              icon={<LogOut {...ICON} />}
-              testId="profile-menu-sign-out"
-              onSelect={() => choose('leave')}
-            >
-              Sign Out
-            </MenuItem>
+            <div className="sx-site-menu-group">
+              <MenuItem
+                icon={<LogOut {...ICON} />}
+                testId="profile-menu-sign-out"
+                onSelect={() => choose('leave')}
+              >
+                Sign Out
+              </MenuItem>
+            </div>
           </>
         )}
       </MenuPanel>
@@ -197,18 +187,9 @@ export function ProfileMenu({
   )
 }
 
-/** The compact form's line: "12 lessons finished in 3 courses". */
-export function profileSummary(lessonsFinished: number, courses: number): string {
-  if (courses <= 0) return 'No courses yet'
-  const lessons = `${lessonsFinished} ${lessonsFinished === 1 ? 'lesson' : 'lessons'} finished`
-  return `${lessons} in ${courses} ${courses === 1 ? 'course' : 'courses'}`
-}
-
-/** One number set large over its word: "13" over "Lessons". */
-function Stat({ value, one, many }: { value: number; one: string; many: string }) {
-  return (
-    <span className="sx-profile-menu-head-stat">
-      <strong>{value}</strong> {value === 1 ? one : many}
-    </span>
-  )
+/** The header's line: "12 lessons finished". */
+export function profileSummary(lessonsFinished: number): string {
+  return lessonsFinished === 0
+    ? 'No lessons finished yet'
+    : `${lessonsFinished} ${lessonsFinished === 1 ? 'lesson' : 'lessons'} finished`
 }

@@ -17,7 +17,7 @@ The command is `syntax-course`. Run it with `npx -y @syntax-platform/course <com
 4. Write the lessons into the file. Each page is `{ "id", "kind", "input" }`.
 5. `syntax-course work <file>` if the course has keypad or build-from-tiles pages. It works out their answers into the file.
 6. `syntax-course check <file>` lists every problem with where it is and what to write instead. Fix them all and check again until it says "no problems".
-7. `syntax-course play <file> <lesson-id> <save-file>` plays a lesson as a learner. Send it lines on stdin: an answer as JSON, then `check`, then `continue`. Answer wrong on purpose once per question to read the feedback the learner gets. It saves the place in the save file between runs.
+7. `syntax-course play <file> <lesson-id> <save-file>` plays a lesson as a learner. Send it lines on stdin, then read what it says. A choice is answered with its id as JSON (`"five"`), then `check`, then `continue`. A keypad, plot or tiles page lists the actions that answer it as ready JSON lines, such as `{"action":"write","text":"9"}`. Answer wrong on purpose once per question to read the feedback the learner gets, then right. Every reply ends with `Next:`. It keeps the place in the save file between runs.
 
 ## What makes a good lesson
 
@@ -34,7 +34,7 @@ The command is `syntax-course`. Run it with `npx -y @syntax-platform/course <com
 
 ## Hand it to the person
 
-When the check passes, the last line says how the person can try the course in their own terminal, drawn and with the arrow keys. Give them that line. To open it in Syntax itself, they use Add from a file in Create.
+When the check passes, tell the person where the file is. They try it in Syntax with Add from a file, which opens the course as a learner sees it.
 
 ## Changing a course that exists
 

@@ -29,3 +29,8 @@ export function usePrefersReducedMotion(): boolean {
 export function usePhone(): boolean {
   return useMedia('(max-width: 639px)')
 }
+
+/** A desk wide enough for a second column beside the main one, as the sign-in screen draws it. */
+export function useWideDesk(): boolean {
+  return useMedia('(min-width: 1024px)')
+}

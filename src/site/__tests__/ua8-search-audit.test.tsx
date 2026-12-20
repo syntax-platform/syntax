@@ -79,7 +79,7 @@ describe('UA8 shared CourseCard and MenuPanel fixes', () => {
     expect(card.getAttribute('tabindex')).toBe('0')
   })
 
-  it('MenuPanel moves keyboard focus into the menu when opened and closes on Tab', () => {
+  it('MenuPanel moves keyboard focus into the menu when opened and keeps Tab inside', () => {
     function TestMenu({ initialFocus = 'first' as 'first' | 'last' }) {
       const [open, setOpen] = useState(false)
       const triggerRef = useRef<HTMLButtonElement>(null)
@@ -118,7 +118,10 @@ describe('UA8 shared CourseCard and MenuPanel fixes', () => {
     expect(document.activeElement).toBe(screen.getByTestId('item-1'))
 
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Tab' })
-    expect(screen.queryByTestId('menu-panel')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByTestId('item-2'))
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Tab' })
+    expect(document.activeElement).toBe(screen.getByTestId('item-1'))
+    expect(screen.getByTestId('menu-panel')).toBeTruthy()
 
     cleanup()
     render(<TestMenu initialFocus="last" />)
