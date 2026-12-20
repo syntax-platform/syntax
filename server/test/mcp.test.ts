@@ -69,6 +69,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     assert.equal(resources.resources[0]!.mimeType, MCP_APP_MIME_TYPE)
     const htmlRes = await mcpAnn.client.readResource({ uri: MCP_APP_RESOURCE_URI })
     assert.equal(htmlRes.contents[0]!.mimeType, MCP_APP_MIME_TYPE)
+    assert.deepEqual((htmlRes.contents[0]!._meta as any)?.ui?.csp?.connectDomains, [t.base])
     assert.match((htmlRes.contents[0] as any).text, /<html/i)
 
     // 2. Discover every page kind via list_kinds + read_kind and build a course with one page of every kind.

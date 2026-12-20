@@ -338,6 +338,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
           name: 'Syntax Course Window',
           description: 'Live interactive Syntax course preview card.',
           mimeType: MCP_APP_MIME_TYPE,
+          _meta: { ui: { csp: { connectDomains: [urls.server] } } },
         },
       ],
     }))
@@ -358,6 +359,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
             uri: MCP_APP_RESOURCE_URI,
             mimeType: MCP_APP_MIME_TYPE,
             text: html,
+            _meta: { ui: { csp: { connectDomains: [urls.server] } } },
           },
         ],
       }
