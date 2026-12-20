@@ -18,6 +18,7 @@
         --boot-line: rgba(0, 0, 0, 0.1);
         --boot-shine: rgba(255, 255, 255, 0.75);
         --boot-float: rgba(255, 255, 255, 0.92);
+        --boot-tint2: #eaecef;
       }
       html[data-theme='dark'] {
         --boot-bg: #111215;
@@ -28,6 +29,7 @@
         --boot-line: rgba(255, 255, 255, 0.12);
         --boot-shine: rgba(255, 255, 255, 0.045);
         --boot-float: rgba(24, 26, 31, 0.92);
+        --boot-tint2: #24272e;
         background: #111215;
         color: #f4f5f7;
         color-scheme: dark;
@@ -293,20 +295,29 @@
         height: 11px;
       }
 
-      /* Library and Profile: a title, the controls, then rows of lesson buttons. */
+      /* Library and Profile: a title, the controls, then rows of lesson buttons. The Library's title stands on its
+         plate (PageTitle in src/site/ui/page, page.css): an icon tile, then the name. */
       .sx-boot-title {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        min-height: 44px;
+        gap: 12px;
+        box-sizing: border-box;
+        min-height: 72px;
+        padding: 14px;
+        border-radius: 22px;
+        background: var(--boot-tint);
       }
-      .sx-boot-title .b {
+      .sx-boot .sx-boot-title .b {
         width: 116px;
         height: 30px;
+        background: var(--boot-tint2);
       }
-      .sx-boot-title .sx-boot-o {
-        width: 156px;
-        height: 44px;
+      .sx-boot .sx-boot-title .sx-boot-ic {
+        flex: none;
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: var(--boot-bg);
       }
       .sx-boot-tools {
         display: flex;
@@ -498,8 +509,15 @@
         .sx-boot-main {
           padding: 32px 24px 0;
         }
-        .sx-boot-title .sx-boot-o {
-          width: 156px;
+        .sx-boot-title {
+          gap: 14px;
+          min-height: 84px;
+          padding: 18px 18px 18px 20px;
+        }
+        .sx-boot .sx-boot-title .sx-boot-ic {
+          width: 48px;
+          height: 48px;
+          border-radius: 16px;
         }
         .sx-boot-tools .sx-boot-o {
           flex: none;
@@ -659,11 +677,9 @@
         font-size: 16px;
         line-height: 1.5;
         --boot-control: #808794;
-        --boot-tint2: #eaecef;
       }
       html[data-theme='dark'] .sx-boot-in {
         --boot-control: #737a87;
-        --boot-tint2: #24272e;
       }
       .sx-boot-in .is-in,
       html[data-boot-form='sign-in'] .sx-boot-in .is-up {
@@ -1004,7 +1020,7 @@
           </div>
         </div>
         <div class="sx-boot-lib">
-          <span class="sx-boot-title"><i class="b"></i><i class="sx-boot-o"></i></span>
+          <span class="sx-boot-title"><i class="sx-boot-ic"></i><i class="b"></i></span>
           <span class="sx-boot-tools"><i class="sx-boot-o"></i><i class="sx-boot-o"></i><i class="sx-boot-o"></i></span>
           <i class="b sx-boot-label"></i>
           <span class="sx-boot-wide"><i class="sx-boot-tile"></i><i class="sx-boot-tile"></i><i class="sx-boot-tile"></i></span>

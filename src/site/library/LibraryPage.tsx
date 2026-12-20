@@ -1,3 +1,4 @@
+import { LibraryBig } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
@@ -101,6 +102,8 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, samplesOv
   return (
     <Page
       title="Library"
+      icon={LibraryBig}
+      hue="violet"
       className="sx-library"
       testId="page-library"
     >
