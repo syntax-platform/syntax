@@ -6,7 +6,10 @@ import { siteCourseToLibraryCourse } from '../../library/libraryData'
 import type { CommunityCourse } from '../community'
 
 const params = () => new URLSearchParams(window.location.search)
-export const trialLook = (): 'a' | 'b' => (params().get('look') === 'b' ? 'b' : 'a')
+export const trialLook = (): 'a' | 'b' | 'c' => {
+  const look = params().get('look')
+  return look === 'b' || look === 'c' ? look : 'a'
+}
 const makersMode = () => params().get('makers')
 
 /** Test accounts, named as what they are, that published copies of Syntax's own course files. */

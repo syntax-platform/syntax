@@ -6,7 +6,7 @@ import { CommunityFailed, CommunityMissing } from './CommunityStates'
 import { CommunityBundlePage, CommunityCoursePage, CommunityMakerPage } from './CommunityItems'
 import { CommunityHostProvider, useCommunity } from './communityHost'
 import { COMMUNITY_PLACES, type CommunityScreen } from './communityPath'
-import { AllCoursesA, AllCoursesB, DiscoverA, DiscoverB, MakerPageA, MakerPageB, MakersPlace } from './trial/Browse'
+import { AllCoursesA, AllCoursesB, DiscoverA, DiscoverB, DiscoverC, MakerPageA, MakerPageB, MakersPlace } from './trial/Browse'
 import { trialLook } from './trial/trial'
 import './community.css'
 
@@ -98,7 +98,7 @@ function Screen({ screen, end, titled, kept }: { screen: CommunityScreen | null;
   if (screen === null) return <CommunityMissing what="Page" />
   const b = trialLook() === 'b'
   if (screen.kind === 'place' && screen.view !== 'bundles') {
-    const Place = screen.view === 'discover' ? (b ? DiscoverB : DiscoverA) : screen.view === 'courses' ? (b ? AllCoursesB : AllCoursesA) : MakersPlace
+    const Place = screen.view === 'discover' ? (trialLook() === 'c' ? DiscoverC : b ? DiscoverB : DiscoverA) : screen.view === 'courses' ? (b ? AllCoursesB : AllCoursesA) : MakersPlace
     return (
       <>
         {titled && screen.view === 'discover' && <PlaceHead view={screen.view} />}
