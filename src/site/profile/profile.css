@@ -587,27 +587,8 @@ button.sx-profile-badge:focus-visible {
   }
 }
 
-.sx-profile-avatar-sema {
-  /* Sema in the orbit, as it was at f980f19 (owner, 2026-12-08: "before was
-     perfect"): a tinted circle with a 2px line, Sema's whole drawing inside
-     it, never clipped. Only the top bar's profile button is a clipped,
-     smooth round picture (frame.css .sx-profile-sema). */
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 2px solid var(--sx-tab-line);
-  background-color: var(--sx-tint-1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
-  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-@media (hover: hover) {
-  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema {
-    border-color: var(--sx-ink-subtle);
-  }
+.sx-profile-avatar-shell .sx-initial {
+  box-shadow: 0 0 0 2px var(--sx-tab-line);
 }
 
 /* --------------------------------------------------------------------------
@@ -884,7 +865,6 @@ a.sx-profile-row-copy:focus-visible {
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .sx-profile-avatar-img,
-  .sx-profile-avatar-sema,
   .sx-orbit-planet-btn,
   .sx-orbit-planet-btn .sx-planet,
   .sx-profile-progress-island .sx-donut-segment {
@@ -997,7 +977,8 @@ a.sx-profile-row-copy:focus-visible {
   margin-bottom: 6px;
 }
 
-.sx-aw-img {
+.sx-aw-img,
+.sx-aw-initial {
   width: 96px;
   height: 96px;
   border-radius: 50%;

@@ -238,8 +238,8 @@ describe('F1 items 1, 2, 5, and 10: Welcome tab, pixel Sema, progress bar, and r
     const greeting = screen.getByTestId('home-greeting')
     expect(greeting.tagName).toBe('H1')
     const welcome = greeting.closest('.sx-home-welcome')!
-    expect(welcome.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-    expect(welcome.querySelectorAll('canvas').length).toBe(3)
+    // Sema is put away (semaSwitch.tsx): nothing is drawn beside the words.
+    expect(welcome.querySelector('[data-sema-renderer]')).toBeNull()
     expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
     // The Board is back (owner, 2026-12-19): Your Progress shows its ring on Home.
     expect(screen.getByTestId('home-progress')).toBeTruthy()

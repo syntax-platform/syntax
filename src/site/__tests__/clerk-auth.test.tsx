@@ -231,8 +231,8 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     await waitFor(() => {
       expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
     })
-    // Sema is the default picture; the photo shows once chosen in Edit Profile.
-    expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
+    // The initial is the default picture; the photo shows once chosen in Edit Profile.
+    expect(screen.getByTestId('profile-initial-avatar').textContent).toBe('A')
     act(() => {
       saveProfileCard({ bio: '', banner: 'blue', picture: 'photo' })
     })

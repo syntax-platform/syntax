@@ -75,7 +75,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     expect(bar.contains(screen.getByTestId('profile-edit'))).toBe(true)
     expect(bar.contains(screen.getByTestId('profile-open-account'))).toBe(true)
     expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('420')
-    expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
+    expect(screen.getByTestId('profile-initial-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 

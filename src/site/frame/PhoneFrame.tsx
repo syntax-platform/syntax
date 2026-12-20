@@ -1,11 +1,10 @@
 import { memo, type CSSProperties, type RefObject } from 'react'
 import { ArrowLeft, User } from 'lucide-react'
-import { useReducedMotion } from 'framer-motion'
 import type { SyntaxChannel } from '../core/channel'
 import { HomeTabIcon, LibraryTabIcon } from '../components/FrameIcons'
 import type { SiteAccount } from '../account'
 import type { LessonTab } from './lessonTab'
-import { ProfileButtonSema } from './DesktopBar'
+import { InitialPicture } from '../profile/InitialPicture'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
@@ -70,7 +69,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   menu,
   account = null,
 }: PhoneTopBarProps) {
-  const reducedMotion = useReducedMotion() ?? false
   // A course page shows its name big in its own panel: the bar's copy waits until that scrolls away.
   const nameOnScreen = useNameOnScreen(route.area === 'course' ? 'course-title' : null, route.cleanPath)
   const isPrimaryTop =
@@ -111,10 +109,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
       placement="phone"
       face={{
         content: (
-          <ProfileFace
-            account={account}
-            reducedMotion={reducedMotion}
-          />
+          <ProfileFace account={account} />
         ),
         label: account ? 'Menu and profile' : 'Menu, sign in',
         active: profileTabOf(route.cleanPath) !== null,
@@ -123,7 +118,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   ) : (
     <PhoneProfileButton
       account={account}
-      reducedMotion={reducedMotion}
       active={profileTabOf(route.cleanPath) !== null}
       onNavigate={onNavigate}
     />
@@ -238,12 +232,10 @@ export const PhoneTopBar = memo(function PhoneTopBar({
 
 function PhoneProfileButton({
   account,
-  reducedMotion,
   active,
   onNavigate,
 }: {
   account: SiteAccount | null
-  reducedMotion: boolean
   active: boolean
   onNavigate: (path: string) => void
 }) {
@@ -261,22 +253,13 @@ function PhoneProfileButton({
         onNavigate('/profile')
       }}
     >
-      <ProfileFace
-        account={account}
-        reducedMotion={reducedMotion}
-      />
+      <ProfileFace account={account} />
     </a>
   )
 }
 
-/** What the phone's profile button shows: the picture you chose (your Sema or your photo), or a sign-in mark. */
-function ProfileFace({
-  account,
-  reducedMotion,
-}: {
-  account: SiteAccount | null
-  reducedMotion: boolean
-}) {
+/** What the phone's profile button shows: your photo or your initial, or a sign-in mark. */
+function ProfileFace({ account }: { account: SiteAccount | null }) {
   const picture = useShownPicture(account)
   return (
     <>
@@ -288,7 +271,7 @@ function ProfileFace({
     ) : picture.kind === 'photo' ? (
       <img src={picture.url} alt="" className="sx-profile-avatar" />
     ) : (
-      <ProfileButtonSema reducedMotion={reducedMotion} />
+      <InitialPicture name={account.displayName} />
     )}
     </>
   )

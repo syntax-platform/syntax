@@ -9,6 +9,7 @@ import {
 } from '../settings/settingsModel'
 import { SiteWithCourses } from './testCourses'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
+import { SEMA_ON } from '../semaSwitch'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -45,7 +46,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Show Sema setting', () => {
+describe.skipIf(!SEMA_ON)('Show Sema setting', () => {
   it('defaults to on in storage and renders Sema on Settings and Home', () => {
     expect(loadSitePrefs().showSema).toBe(true)
     expect(
@@ -108,7 +109,7 @@ describe('Show Sema setting', () => {
   })
 })
 
-describe('Sema head choices', () => {
+describe.skipIf(!SEMA_ON)('Sema head choices', () => {
   it('offers all ten heads, Circle included, and saves Circle when chosen', () => {
     const loc = memoryLocation({ path: '/settings' })
     render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)

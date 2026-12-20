@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Sema, type SemaState } from '../sema/Sema'
+import { Sema, type SemaState } from '../semaSwitch'
 import { Key } from '../ui/key'
 
 /**

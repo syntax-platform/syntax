@@ -1,4 +1,4 @@
-import { Sema } from '../../sema/Sema'
+import { Sema } from '../../semaSwitch'
 import { Step } from '../Frame'
 import type { StepProps } from '../flow'
 

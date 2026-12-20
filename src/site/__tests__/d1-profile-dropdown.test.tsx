@@ -204,11 +204,11 @@ describe('D1 profile dropdown', () => {
     }
   })
 
-  it('shows the Sema card: the large Sema, the name and email, the two numbers, and Title Case rows with no em dash', () => {
+  it('shows the card: your picture large, the name and email, the two numbers, and Title Case rows with no em dash', () => {
     renderBar(<DesktopBar {...barProps()} />)
     openByClick()
     const p = panel()!
-    expect(within(p).getByTestId('profile-header-sema')).toBeTruthy()
+    expect(within(p).getByTestId('profile-header-picture').textContent).toBe('A')
     expect(within(p).getByTestId('profile-panel-name').textContent).toBe('Ada Lovelace')
     expect(within(p).getByTestId('profile-panel-sub').textContent).toBe('ada@example.com')
     const stats = Array.from(within(p).getByTestId('profile-panel-stats').children).map(s => s.textContent)
@@ -220,7 +220,7 @@ describe('D1 profile dropdown', () => {
     expect(p.querySelector('[role="menuitemradio"]')).toBeNull()
   })
 
-  it('on Profile and in Create the menu is the compact form: a smaller Sema and one line, no card and no large numbers', () => {
+  it('on Profile and in Create the menu is the compact form: a smaller picture and one line, no card and no large numbers', () => {
     const { rerender } = renderBar(<DesktopBar {...barProps({ route: parseSiteRoute('/profile') })} />)
     openByClick()
     expect(screen.getByTestId('profile-panel-head').getAttribute('data-form')).toBe('compact')
@@ -364,24 +364,6 @@ describe('D1 profile dropdown', () => {
     }
   })
 
-  it('Sema does not react to the rows: pointing at or focusing a row leaves both Semas as they are', () => {
-    renderBar(<DesktopBar {...barProps()} />)
-    openByClick()
-    const p = panel()!
-    const header = () => within(p).getByTestId('profile-header-sema').querySelector('[data-sema-renderer]')!
-    const buttonStage = () => within(button()).getByTestId('profile-button-sema').querySelector('[data-sema-renderer]')!
-    const look = () => [header().outerHTML, buttonStage().outerHTML]
-    const before = look()
-    fireEvent.pointerEnter(screen.getByTestId('profile-menu-settings'))
-    fireEvent.pointerMove(screen.getByTestId('profile-menu-settings'))
-    fireEvent.pointerEnter(screen.getByTestId('profile-menu-sign-out'))
-    act(() => {
-      screen.getByTestId('profile-menu-sign-out').focus()
-    })
-    fireEvent.pointerLeave(p)
-    expect(look()).toEqual(before)
-  })
-
   it('keyboard: a first letter moves to the next row that starts with it', async () => {
     renderBar(<DesktopBar {...barProps()} />)
     openByClick()
@@ -394,43 +376,6 @@ describe('D1 profile dropdown', () => {
     expect(document.activeElement).toBe(screen.getByTestId('profile-menu-profile'))
     fireEvent.keyDown(document.activeElement!, { key: 'q' })
     expect(document.activeElement).toBe(screen.getByTestId('profile-menu-profile'))
-  })
-
-  it('while open the button Sema perks up (attentive); closed it is back to the chosen expression', () => {
-    renderBar(<DesktopBar {...barProps()} />)
-    const buttonStage = () => within(button()).getByTestId('profile-button-sema').querySelector('[data-sema-renderer]')!
-    expect(buttonStage().getAttribute('data-sema-expression')).toBe('proud')
-    openByClick()
-    expect(buttonStage().getAttribute('data-sema-expression')).toBe('attentive')
-    act(() => {
-      fireEvent.keyDown(document, { key: 'Escape' })
-    })
-    expect(buttonStage().getAttribute('data-sema-expression')).toBe('proud')
-  })
-
-  it('the head, tail and expression from Settings reach both Semas, and follow a change at once', () => {
-    vi.useFakeTimers()
-    const props = barProps()
-    const { rerender } = renderBar(<DesktopBar {...props} />)
-    const buttonStage = () => within(button()).getByTestId('profile-button-sema').querySelector('[data-sema-renderer]')!
-    expect(buttonStage().getAttribute('data-sema-shape')).toBe('circle')
-    openByClick()
-    const headerStage = () => screen.getByTestId('profile-header-sema').querySelector('[data-sema-renderer]')!
-    expect(headerStage().getAttribute('data-sema-shape')).toBe('circle')
-    expect(headerStage().getAttribute('data-sema-tail')).toBe('garamond')
-    expect(headerStage().getAttribute('data-sema-variant')).toBe('full')
-
-    look = { shape: 'hexagon', tail: 'didot', expression: 'curious' }
-    rerender(<DesktopBar {...props} />)
-    expect(buttonStage().getAttribute('data-sema-shape')).toBe('hexagon')
-    expect(headerStage().getAttribute('data-sema-shape')).toBe('hexagon')
-    expect(headerStage().getAttribute('data-sema-tail')).toBe('didot')
-    // Once the greeting settles, the header Sema wears the newly chosen expression.
-    expect(headerStage().getAttribute('data-sema-expression')).toBe('happy')
-    act(() => {
-      vi.advanceTimersByTime(GREET_MS)
-    })
-    expect(headerStage().getAttribute('data-sema-expression')).toBe('curious')
   })
 
   it('signed out, the button stays a plain link to Profile with no menu', () => {
@@ -448,38 +393,25 @@ describe('D1 profile dropdown', () => {
 // ---------------------------------------------------------------- in the app
 
 describe('D1 profile dropdown in the app', () => {
-  it('signed in: the name, the counts and Sign Out; Settings reach both Semas', async () => {
-    localStorage.setItem(
-      'syntax.site.prefs.v1',
-      JSON.stringify({
-        semaShape: 'squircle',
-        semaTail: 'bembo',
-        semaExpression: 'curious',
-        onboarding: { status: 'skipped', step: 1, subject: null, goal: null },
-      }),
-    )
+  it('signed in: your initial on the button and in the menu, the name, the counts and Sign Out', async () => {
     signInTestPerson()
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     const bar = screen.getByTestId('desktop-bar')
     const btn = within(bar).getByTestId('profile-button')
     expect(btn.getAttribute('aria-label')).toBe('Profile')
-    const buttonStage = within(btn).getByTestId('profile-button-sema').querySelector('[data-sema-renderer]')!
-    expect(buttonStage.getAttribute('data-sema-shape')).toBe('squircle')
-    expect(buttonStage.getAttribute('data-sema-expression')).toBe('curious')
+    expect(btn.textContent).toBe('A')
+    expect(document.querySelector('[data-sema-renderer]')).toBeNull()
 
     act(() => {
       fireEvent.click(btn)
     })
     const p = within(bar).getByTestId('profile-panel')
     expect(within(p).getByTestId('profile-panel-name').textContent).toBe('Ada')
+    expect(within(p).getByTestId('profile-header-picture').textContent).toBe('A')
     const stats = Array.from(within(p).getByTestId('profile-panel-stats').children).map(s => s.textContent)
     expect(stats[0]).toMatch(/^\d+ Lessons?$/)
     expect(stats[1]).toMatch(/^\d+ Courses?$/)
-    const header = within(p).getByTestId('profile-header-sema').querySelector('[data-sema-renderer]')!
-    expect(header.getAttribute('data-sema-shape')).toBe('squircle')
-    expect(header.getAttribute('data-sema-tail')).toBe('bembo')
-
     expect(within(p).getByTestId('profile-menu-sign-out').textContent).toBe('Sign Out')
   })
 })

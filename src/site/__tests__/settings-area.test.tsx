@@ -66,12 +66,6 @@ function pick(control: string, word: string) {
   fireEvent.click(within(screen.getByTestId(control)).getByRole('button', { name: new RegExp(`^${word}`) }))
 }
 
-/** Picks a choice in a row's menu (Sema's shape, tail and expression). */
-function choose(menu: string, value: string) {
-  fireEvent.click(screen.getByTestId(menu))
-  fireEvent.click(screen.getByTestId(`${menu}-${value}`))
-}
-
 const pressed = (control: string) =>
   within(screen.getByTestId(control)).getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
 
@@ -114,9 +108,6 @@ describe('Settings, General (/settings)', () => {
     fireEvent.click(screen.getByTestId('settings-sound'))
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
-    choose('settings-sema-shape', 'cloud')
-    choose('settings-sema-tail', 'palatino')
-    choose('settings-sema-expression', 'happy')
     pick('settings-logo-target', 'Library')
 
     cleanup()
@@ -124,10 +115,8 @@ describe('Settings, General (/settings)', () => {
     expect(pressed('settings-color-mode')).toBe('Dark')
     expect(screen.getByTestId('settings-sound').getAttribute('aria-checked')).toBe('false')
     expect(pressed('settings-logo-target')).toBe('Library')
-    expect(screen.getByTestId('settings-sema-shape').textContent).toBe('Cloud')
-    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-shape="cloud"]')).toBeTruthy()
-    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-tail="palatino"]')).toBeTruthy()
-    expect(screen.getByTestId('settings-sema-preview').querySelector('[data-sema-expression="happy"]')).toBeTruthy()
+    // Sema is put away (semaSwitch.tsx), so Settings has no Sema rows.
+    expect(screen.queryByTestId('settings-sema-shape')).toBeNull()
   })
 
   it('keeps Reset last, asks first, and restores the defaults on confirm', () => {

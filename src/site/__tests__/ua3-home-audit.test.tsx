@@ -4,6 +4,7 @@ import { HomePage } from '../home/HomePage'
 import { LessonSteps } from '../home/HomeDecor'
 import { CourseCover } from '../components/CourseCover'
 import { saveCourses } from './testCourses'
+import { SEMA_ON } from '../semaSwitch'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -103,7 +104,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(fill?.style.transform).toBe('scaleX(0.5)')
   })
 
-  it('HomeSema observes visibility via IntersectionObserver and disconnect on unmount', () => {
+  it.skipIf(!SEMA_ON)('HomeSema observes visibility via IntersectionObserver and disconnect on unmount', () => {
     const observe = vi.fn()
     const disconnect = vi.fn()
     class MockIntersectionObserver {

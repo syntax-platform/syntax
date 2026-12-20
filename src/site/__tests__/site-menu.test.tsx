@@ -70,7 +70,7 @@ describe('Site menu', () => {
     const trigger = screen.getByTestId('site-menu-trigger')
     fireEvent.keyDown(trigger, { key: 'ArrowUp' })
     await flushFrame()
-    expect(document.activeElement).toBe(screen.getByTestId('site-menu-sema'))
+    expect(document.activeElement).toBe(screen.getByTestId('site-menu-sound'))
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Home' }))
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
@@ -90,7 +90,7 @@ describe('Site menu', () => {
     expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Dark' }))
   })
 
-  it('changes color mode, sounds and Sema without closing', async () => {
+  it('changes color mode and sounds without closing, and has no Sema switch while Sema is put away', async () => {
     const { props } = setup()
     fireEvent.click(screen.getByTestId('site-menu-trigger'))
     await flushFrame()
@@ -103,8 +103,7 @@ describe('Site menu', () => {
     expect(sound.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(sound)
     expect(props.onSound).toHaveBeenCalledWith(false)
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Show Sema' }))
-    expect(props.onShowSema).toHaveBeenCalledWith(false)
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Show Sema' })).toBeNull()
     expect(screen.getByTestId('site-menu-dropdown')).toBeTruthy()
   })
 

@@ -365,17 +365,14 @@ html[data-fits] {
   border-color: transparent;
 }
 
-.sx-profile-menu-head-sema {
+.sx-profile-menu-head-picture {
   flex: none;
   display: inline-flex;
-  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
   line-height: 0;
   pointer-events: none;
   user-select: none;
-}
-
-.sx-profile-menu-head[data-form='compact'] .sx-profile-menu-head-sema {
-  width: 60px;
 }
 
 .sx-profile-menu-head-who {

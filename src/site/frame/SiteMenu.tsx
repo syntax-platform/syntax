@@ -8,7 +8,8 @@ import { IconButton } from '../ui/action'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { AI_CHOICES } from '../create/ai'
 import { openCreate } from '../create/createSheetState'
-import { Sema } from '../sema/Sema'
+import { SEMA_ON } from '../semaSwitch'
+import { InitialPicture } from '../profile/InitialPicture'
 import { setHomeEditing } from '../home/homeEditing'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 
@@ -295,7 +296,7 @@ export function SiteMenu({
               {person.avatarUrl ? (
                 <img src={person.avatarUrl} alt="" />
               ) : (
-                <Sema variant="face" size={46} edge="smooth" interactive={false} followCursor={false} decorative animationPaused />
+                <InitialPicture name={person.name} />
               )}
             </span>
             <span className="sx-menu-item-label">
@@ -406,7 +407,7 @@ export function SiteMenu({
             <MenuModeSwitchRow colorMode={colorMode} onColorMode={onColorMode} labelledBy={`${menuId}-mode`} />
           </div>
           <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
-          <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
+          {SEMA_ON && <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />}
         </div>
 
         {placement === 'phone' && onSignOut && (

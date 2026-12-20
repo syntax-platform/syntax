@@ -17,7 +17,7 @@ export const BANNER_COLOURS: ReadonlyArray<{ id: CourseCoverHue; label: string }
 /** Long enough for a sentence or two, short enough to stay a line about yourself. */
 export const BIO_LIMIT = 160
 
-/** What stands for you: your Sema, or the photo on your account. */
+/** What stands for you: your initial, or the photo on your account. Saved as 'sema', its name from before (N1xxC). */
 export type PictureChoice = 'sema' | 'photo'
 
 /** What a learner says about themselves and how they look. Their name and photo come from their account. */
@@ -38,7 +38,7 @@ export function parseProfileCard(raw: string | null): ProfileCard {
     return {
       bio: typeof saved?.bio === 'string' ? saved.bio.slice(0, BIO_LIMIT) : '',
       banner: BANNER_COLOURS.find(colour => colour.id === saved?.banner)?.id ?? DEFAULT_PROFILE_CARD.banner,
-      // Saved before the choice existed: Sema.
+      // Saved before the choice existed: the initial.
       picture: saved?.picture === 'photo' ? 'photo' : 'sema',
     }
   } catch {

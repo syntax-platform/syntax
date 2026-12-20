@@ -11,7 +11,7 @@ import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
 import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
 import { ChoiceMenu } from './RowControls'
-import { SemaSettings } from './SemaSettings'
+import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
 
 const COLOR_MODES: readonly { value: ColorModePreference; label: string; ariaLabel?: string }[] = [
@@ -99,7 +99,7 @@ export function GeneralSection({
         </RowList>
       </Section>
 
-      <SemaSettings prefs={prefs} onChange={(patch, what) => saved(onPatchPrefs(patch), what)} />
+      <SemaSettingsSection prefs={prefs} onChange={(patch, what) => saved(onPatchPrefs(patch), what)} />
 
       <Section title="More">
         <RowList>
