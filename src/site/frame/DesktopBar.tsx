@@ -208,8 +208,6 @@ export const DesktopBar = memo(function DesktopBar({
                   }
                   profileMenu.onSignOut?.()
                 })}
-                // The compact form on Profile and in Create (owner, 2026-12-13); the Sema card everywhere else.
-                form={subSite === 'create' || route.cleanPath === '/profile' || route.cleanPath.startsWith('/profile/') ? 'compact' : 'card'}
                 account={account}
                 path={route.cleanPath}
                 onNavigate={onNavigate}

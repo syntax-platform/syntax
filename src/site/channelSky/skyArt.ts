@@ -24,9 +24,8 @@ const clouds = (colors: readonly [string, string, string]) =>
 const grid =
   '<path stroke="#fff" stroke-opacity=".045" stroke-width=".5" d="M8 0v32M16 0v32M24 0v32M0 8h32M0 16h32M0 24h32"/><path stroke="#fff" stroke-opacity=".08" stroke-width=".6" d="M0 0v32M0 0h32"/>'
 
-/** A planet, its orbit, a moon and a rocket as a draughtsman would set them out, with measuring lines. Empty from 510 on:
- * the mark stands there on a desk. */
-const plans = `<g stroke="#8ff3ff" stroke-width=".8" stroke-linecap="round" stroke-opacity=".42"><circle cx="150" cy="30" r="11"/><ellipse cx="150" cy="30" rx="24" ry="6" transform="rotate(-18 150 30)" stroke-dasharray="3 3"/><path d="M150 12v36M132 30h36" stroke-opacity=".25"/><path d="M196 48h92M196 45v6M288 45v6" stroke-dasharray="5 4"/><circle cx="356" cy="22" r="5"/><path d="M330 22a26 26 0 0 0 52 0" stroke-dasharray="2.5 3.5"/><path d="M470 30h24l12 5-12 5h-24zM470 30l-7-5M470 40l-7 5M484 30v10"/><path d="M463 52h43M463 49.5v5M506 49.5v5" stroke-opacity=".35"/></g>`
+/** A planet, its orbit and a moon as a draughtsman would set them out, with measuring lines. */
+const plans = `<g stroke="#8ff3ff" stroke-width=".8" stroke-linecap="round" stroke-opacity=".42"><circle cx="150" cy="30" r="11"/><ellipse cx="150" cy="30" rx="24" ry="6" transform="rotate(-18 150 30)" stroke-dasharray="3 3"/><path d="M150 12v36M132 30h36" stroke-opacity=".25"/><path d="M196 48h92M196 45v6M288 45v6" stroke-dasharray="5 4"/><circle cx="356" cy="22" r="5"/><path d="M330 22a26 26 0 0 0 52 0" stroke-dasharray="2.5 3.5"/></g>`
 
 /** A drawing as a CSS picture. */
 function picture(width: number, height: number, inner: string): string {
@@ -40,5 +39,5 @@ export const SKY_PICTURES = {
   dev: `${picture(360, 60, stars)} 30% 0, ${picture(760, 100, clouds(['#1fd1b9', '#2a8cf0', '#38e0f0']))} 20% calc(100% + 16px) repeat-x, ${picture(32, 32, grid)} 50% 0`,
 }
 
-/** Dev's plans, shown only where no words stand on them. */
-export const PLANS = `${picture(760, 64, plans)} 50% 0 repeat-x`
+/** Dev's plans, once, in the empty middle of a wide bar: from 100 left of its middle to 282 right of it, between the tabs and the buttons. */
+export const PLANS = `${picture(760, 64, plans)} calc(50% + 280px) 0 no-repeat`

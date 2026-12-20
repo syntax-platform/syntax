@@ -1,4 +1,4 @@
-/* The wall of lessons: sign-in on a desk and the onboarding welcome. */
+/* The wall of lessons on the onboarding welcome. */
 .sx-lesson-wall {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

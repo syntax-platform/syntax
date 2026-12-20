@@ -637,7 +637,7 @@ function SiteAppInner({
   // The menus count what Profile counts: finished lessons of the courses that are on.
   const learned = useMemo(() => {
     const onCourses = siteCourses.filter(course => course.enabled !== false)
-    return { lessons: onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0), courses: onCourses.length }
+    return { lessons: onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0) }
   }, [siteCourses])
 
   const shown = useShownPicture(account)

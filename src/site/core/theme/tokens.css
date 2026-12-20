@@ -374,6 +374,7 @@ p {
 
 /* Base focus ring: one consistent ring across the product and all portals (RULES.md rule 8, C58) */
 .sx-site-root :focus-visible,
+.sx-phone-bottom-dock :focus-visible,
 [data-sx-portal='true'] :focus-visible,
 [data-sx-dialog-portal='true'] :focus-visible,
 .sx-sheet-content :focus-visible,

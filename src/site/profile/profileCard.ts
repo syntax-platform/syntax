@@ -47,9 +47,12 @@ export function parseProfileCard(raw: string | null): ProfileCard {
 }
 
 const listeners = new Set<() => void>()
+/** What Edit Profile is trying on. Everything that draws the profile shows it; nothing is saved until Save. */
+let tryingOn: ProfileCard | null = null
 let cached: { raw: string | null; card: ProfileCard } = { raw: null, card: DEFAULT_PROFILE_CARD }
 
 function read(): ProfileCard {
+  if (tryingOn) return tryingOn
   let raw: string | null = null
   try {
     raw = localStorage.getItem(PROFILE_CARD_KEY)
@@ -58,6 +61,12 @@ function read(): ProfileCard {
   }
   if (raw !== cached.raw) cached = { raw, card: parseProfileCard(raw) }
   return cached.card
+}
+
+/** Shows this card everywhere without saving it. Null puts the saved one back. */
+export function tryOnProfileCard(card: ProfileCard | null): void {
+  tryingOn = card
+  listeners.forEach(listener => listener())
 }
 
 /** Keeps the card on this device. False when the browser would not keep it. */
@@ -72,6 +81,7 @@ export function saveProfileCard(card: ProfileCard): boolean {
   return true
 }
 
+/** The profile as it looks now: what is being tried on in Edit Profile, or what is saved. */
 export function useProfileCard(): ProfileCard {
   return useSyncExternalStore(
     listener => {

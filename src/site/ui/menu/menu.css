@@ -2,7 +2,7 @@
    Shared Menu Shell (src/site/ui/menu/)
    C25 (viewport-bounded height + 44px phone rows), C63 (160ms 4px entrance),
    C67 (14px radius, 1px border, 6px inset, 10px row corners).
-   On a phone it is a sheet: icons on tinted tiles, rows that press in under the thumb.
+   On a phone it is a sheet: rows that press in under the thumb.
    ========================================================================== */
 
 .sx-menu-panel {
@@ -93,26 +93,16 @@
   transform: scale(0.98);
 }
 
-/* Each sign sits on its own tinted tile, so a long list scans like a phone's own settings. */
-.sx-menu-sheet .sx-menu-item[role='menuitem'] .sx-menu-item-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
-}
-
 .sx-menu-sheet .sx-menu-item[role='menuitem'][data-tone='danger'] .sx-menu-item-icon {
   color: var(--sx-danger-ink);
 }
 
 .sx-menu-sheet .sx-menu-item-icon svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
-.sx-menu-sheet .sx-menu-item[role='menuitemradio'] .sx-menu-item-icon,
-.sx-menu-sheet .sx-menu-item[role='menuitemcheckbox'] .sx-menu-item-icon {
+.sx-menu-sheet .sx-menu-item-icon {
   width: 20px;
   height: 20px;
 }
@@ -133,8 +123,8 @@
   }
 }
 
-/* A row reached by keyboard is the same grey, with the site's ring drawn inside it so rows that touch never overlap. */
-.sx-menu-panel .sx-menu-item:focus-visible {
+/* A row reached by keyboard is the same grey, with the site's ring drawn inside it, where no edge can cut it. */
+:is(.sx-menu-panel, .sx-menu-sheet) .sx-menu-item:focus-visible {
   background-color: var(--sx-tint-1);
   outline-offset: -2px;
 }

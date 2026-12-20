@@ -19,7 +19,7 @@ npm trusts the workflow file itself ([trusted publishing](https://docs.npmjs.com
 npm will only trust a workflow for a package that exists, so the first version goes from the owner's machine:
 
 1. The owner signs in to npm (`npm login`, in a browser) with two-step sign-in on, and makes the free organisation `syntax-platform` on npmjs.com.
-2. `npm publish` in `packages/course`, from a clean build, confirmed in the browser.
+2. `npm publish --auth-type=web` in `packages/course`, from a clean build, confirmed in the browser. It must run in a terminal: without one npm hides the link and stops. Done for 0.1.0 on 2026-12-20. npm also lists `0.0.0-stage`, its own placeholder made when a package is first created; it is not ours to remove.
 3. When the pull request that first raises the version is ready to merge: `npm trust github @syntax-platform/course --file publish-course.yml --repo syntax-platform/syntax --env npm --allow-publish`, confirmed in the browser. A trust that has not published within two days lapses and is made again, so it is made then, not before.
 4. In GitHub, the `npm` environment, limited to `next` (made 2026-12-19).
 

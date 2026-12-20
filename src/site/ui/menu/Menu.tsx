@@ -142,7 +142,13 @@ function DeskMenu({
         onCloseRef.current(true)
         anchorRef?.current?.focus()
       } else if (event.key === 'Tab') {
-        onCloseRef.current(false)
+        // Tab stays in the open menu, from row to row and round again. Escape leaves it.
+        const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR) ?? [])
+        if (items.length === 0) return
+        event.preventDefault()
+        const at = items.indexOf(document.activeElement as HTMLElement)
+        const next = event.shiftKey ? (at > 0 ? at - 1 : items.length - 1) : (at + 1) % items.length
+        items[next]!.focus()
       }
     }
 
