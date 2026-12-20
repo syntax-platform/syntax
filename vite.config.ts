@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -6,6 +7,12 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator'
 import { buildAddresses } from './address'
+
+// Syntax's own courses come from the official course repository; `npm ci` puts them in courses/. Without
+// them the app would open with an empty Library and no error, so the build, Dev and the tests stop here.
+if (!existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'courses/sample-modular-clocks.syntax'))) {
+  throw new Error("Syntax's courses are not in courses/. Run: npm run courses")
+}
 
 function rewritePublicCssUrls(base: string): Plugin {
   const normalizedBase = base.endsWith('/') ? base : `${base}/`
