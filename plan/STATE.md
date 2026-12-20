@@ -11,7 +11,7 @@ The owner then asked for a complete refresh, run by several agents at once:
 - **Simpler code:** sample and demo data, the forty-samples preview, School and the old canvas removed; Sema shown nowhere for now; Dev skips sign-in with a dev account and a light server; signing out stays signed out.
 - **Community and the website's screens**, with osu! as the bar for smoothness: courses split by subject, a course is the whole thing and lessons are what is inside it, the official check belongs to an account (`plan/blueprints/community.md`; courses by other people are not listed yet, because nothing in the app publishes to the server), Edit Profile shows changes live, and sign-in polish with a way back to the landing page.
 - **The landing page:** human words, larger, the space picture and the tilt, Continue Learning when signed in, docs hidden for now.
-- **The top bar as space** on Dev and Beta, Dev with its own (N1xx): built, not yet judged by the owner.
+- **The top bar as space** on Dev and Beta, Dev with its own (N127): built, not yet judged by the owner.
 - **The repositories and Beta:** starter courses move to the official course repository, old repositories archived only with the owner's yes, a command line tool with good motion.
 - **With the owner:** pictures of the MCP's work, drawn as HTML.
 
