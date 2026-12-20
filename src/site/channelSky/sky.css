@@ -1,0 +1,76 @@
+/* On Dev and Beta the top bar itself is space: near-black space, violet on Beta and teal with a
+   draughtsman's lines on Dev. It is painted behind the bar,
+   which keeps its size and everything in it, and melts into the page at its foot, as T3 Code's does (MIT,
+   THIRD-PARTY-NOTICES.md). channelSky.ts writes this into the page, so the bar is a sky from the first paint. Nothing
+   moves. */
+html[data-channel='beta'] {
+  --sky: #0d0920;
+  --sky-ground: radial-gradient(30% 140% at 78% 0, rgb(120 80 255 / 26%), transparent), radial-gradient(26% 120% at 22% 100%, rgb(200 80 220 / 18%), transparent),
+    linear-gradient(#08061a, #1a1145);
+  --sky-second-word: #d5c8ff;
+}
+html[data-channel='dev'] {
+  --sky: #041318;
+  --sky-ground: radial-gradient(30% 140% at 76% 0, rgb(30 200 220 / 22%), transparent), radial-gradient(26% 120% at 24% 100%, rgb(40 120 255 / 20%), transparent),
+    linear-gradient(#030b10, #0a2630);
+  --sky-second-word: #a6f4ec;
+}
+
+/* The bars. A pseudo-element cannot stand inside :is(), so each rule names them one by one. */
+html[data-channel] .sx-desk-bar,
+html[data-channel] .sx-phone-header-shell,
+html[data-channel] .sx-website-bar,
+html[data-channel] .sx-lesson-bar { background: none; box-shadow: none; }
+html[data-channel] .sx-lesson-bar { position: relative; z-index: 1; }
+html[data-channel] .sx-boot,
+html[data-channel] .sx-boot-bar { position: relative; }
+html[data-channel] .sx-desk-bar::before,
+html[data-channel] .sx-phone-header-shell::before,
+html[data-channel] .sx-website-bar::before,
+html[data-channel] .sx-lesson-bar::before,
+html[data-channel] .sx-boot::before {
+  --melt: 18px; /* how much of it melts away */
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -18px; /* the melt hangs below the bar, in the page's own margin */
+  background: var(--sky-pictures), var(--sky-ground);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--melt)), rgb(0 0 0 / 70%) calc(100% - var(--melt) * 0.7), rgb(0 0 0 / 24%) calc(100% - var(--melt) * 0.35), transparent);
+  mask-image: linear-gradient(#000 calc(100% - var(--melt)), rgb(0 0 0 / 70%) calc(100% - var(--melt) * 0.7), rgb(0 0 0 / 24%) calc(100% - var(--melt) * 0.35), transparent);
+  pointer-events: none;
+}
+@media (min-width: 1200px) {
+  html[data-channel='dev'] .sx-desk-bar::before,
+  html[data-channel='dev'] .sx-website-bar::before,
+  html[data-channel='dev'] .sx-boot::before { background: var(--sky-plans), var(--sky-pictures), var(--sky-ground); }
+}
+/* A lesson starts right at its bar, so there the melt is the bar's own last pixels. */
+html[data-channel] .sx-lesson-bar::before { --melt: 11px; bottom: 0; }
+/* The loading screen's bar (index.html) is narrower than the screen, so its sky hangs on the screen. */
+html[data-channel] .sx-boot::before { z-index: 0; bottom: auto; height: 82px; }
+/* The melt does this job on a course page (coursePage.css). */
+html[data-channel] .sx-desk-bar::after,
+html[data-channel] .sx-phone-header-shell::after { display: none !important; }
+
+@media (max-width: 639px) {
+  html[data-channel] .sx-phone-header-shell::before { --melt: 12px; bottom: -12px; }
+  html[data-channel] .sx-website-bar::before { --melt: 11px; bottom: 0; }
+  html[data-channel] .sx-boot::before { --melt: 12px; height: 68px; }
+}
+
+/* To be read: words straight on the sky are white, the mark's second word a pale tint and not a rainbow, and every
+   button stands on solid ground. */
+html[data-channel] .sx-desk-bar .sx-mark,
+html[data-channel] .sx-phone-header-shell :is(.sx-mark, .sx-phone-top-title),
+html[data-channel] .sx-website-bar .sx-mark,
+html[data-channel] .sx-boot-mark { color: #fff; }
+html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar) .sx-mark .sx-mark-channel,
+html[data-channel] .sx-boot .sx-boot-channel {
+  animation: none;
+  background: none;
+  color: var(--sky-second-word);
+  -webkit-text-fill-color: currentColor;
+}
+html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell) { --sx-acrylic: var(--sx-bg); }
+html[data-channel] .sx-boot .sx-boot-btn { background: var(--boot-bg); }
+html[data-channel][data-theme='dark'] .sx-lesson-bar .sx-key-piece[data-look='todo'] .sx-key-piece-body { background: rgb(255 255 255 / 36%); }

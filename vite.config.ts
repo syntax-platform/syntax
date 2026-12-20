@@ -6,6 +6,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator'
 import { buildAddresses } from './address'
+import { writeChannelSky } from './src/site/channelSky/channelSky'
 
 function rewritePublicCssUrls(base: string): Plugin {
   const normalizedBase = base.endsWith('/') ? base : `${base}/`
@@ -99,6 +100,18 @@ function buildCommitMeta(commit: string): Plugin {
   }
 }
 
+/** The sky in the top bar that marks Dev and Beta, in both pages. */
+function channelSky(): Plugin {
+  let setting = ''
+  return {
+    name: 'syntax-channel-sky',
+    configResolved(config) {
+      setting = config.env.VITE_SYNTAX_CHANNEL ?? ''
+    },
+    transformIndexHtml: html => writeChannelSky(html, setting),
+  }
+}
+
 const root = path.dirname(fileURLToPath(import.meta.url))
 const courseSrc = path.resolve(root, 'packages/course/src').replace(/\\/g, '/')
 
@@ -126,6 +139,7 @@ export default defineConfig(({ command }) => {
       deferEntryStylesheet(),
       generateOfflineServiceWorker(),
       buildCommitMeta(commit),
+      channelSky(),
     ],
     // Two pages from one build: Syntax, and Syntax Community beside it (DECISIONS N99).
     // The website (website/) builds into dist/ first; the app goes in dist/app/ beside it.
