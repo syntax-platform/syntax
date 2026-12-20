@@ -44,7 +44,7 @@ export function LessonObject({ lesson, className }: {
  * the key lifts, its picture comes forward and plays, and the floor rises to show what comes next. The Library and
  * Community draw every lesson this way; `large` is the Library's Continue row.
  */
-export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted = false, justAdded = false, progress = false, large = false, official = false, corner, testId }: {
+export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted = false, justAdded = false, progress = false, large = false, official = false, added = false, badge, corner, testId }: {
   lesson: CourseCoverCourse
   /** The quiet line under the name. */
   line: ReactNode
@@ -64,6 +64,10 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
   official?: boolean
   /** A word or a mark in the picture's corner, where a finished lesson has its tick. */
   corner?: ReactNode
+  /** Already in the Library, seen from a place that offers more: greyed and still, still readable and pressable. */
+  added?: boolean
+  /** A mark at the picture's top left, such as Featured. */
+  badge?: ReactNode
   testId?: string
 }) {
   const dark = useShownTheme() === 'dark'
@@ -81,6 +85,7 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
       data-large={large || undefined}
       data-finished={finished || undefined}
       data-muted={muted || undefined}
+      data-added={added || undefined}
       data-just-added={justAdded || undefined}
       style={courseColorVars(lesson.hue)}
       onClick={onClick}
@@ -89,9 +94,9 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
     >
       <span className="sx-lesson-tile-window">
         <span className="sx-lesson-tile-scene">
-          <PixelSceneCanvas scene={sceneForLesson(lesson.id, lesson.art)} hue={lesson.hue} dark={dark} still={muted} priority={held} />
+          <PixelSceneCanvas scene={sceneForLesson(lesson.id, lesson.art)} hue={lesson.hue} dark={dark} still={muted || added} priority={held} />
         </span>
-        <Slot id="library.card.badge@1" model={{ course: lesson }} className="sx-lesson-tile-badge" />
+        {badge ? <span className="sx-lesson-tile-mark">{badge}</span> : <Slot id="library.card.badge@1" model={{ course: lesson }} className="sx-lesson-tile-badge" />}
         {finished && (
           <span className="sx-lesson-tile-done" data-testid="course-done-tick">
             <Check size={14} strokeWidth={3.2} aria-hidden="true" />
