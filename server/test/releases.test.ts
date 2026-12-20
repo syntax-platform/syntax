@@ -25,7 +25,10 @@ async function draft(user: string) {
 
 async function name(user: string) {
   const saved = await t.call('PUT', '/api/maker', user, { displayName: '  Alex  ' })
-  assert.deepEqual(saved.body, { displayName: 'Alex' })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.body.displayName, 'Alex')
+  assert.equal(saved.body.official, false)
+  assert.equal(typeof saved.body.id, 'string')
 }
 
 it('asks for a maker name and only lets the person read or change it', async () => {
