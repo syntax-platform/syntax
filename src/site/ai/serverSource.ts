@@ -167,17 +167,41 @@ export function createServerSource(): AiSource {
                   timer = window.setTimeout(() => void look(), 200)
                 }
               },
+              live: live => {
+                const wasDown = down.has('__account__')
+                if (live) down.delete('__account__')
+                else down.add('__account__')
+                publish()
+                if (live && wasDown) {
+                  window.dispatchEvent(new Event('syntax:ai-connections-changed'))
+                  void look()
+                }
+              },
             })
+      const onOffline = () => {
+        down.add('__offline__')
+        publish()
+      }
+      const onOnline = () => {
+        down.delete('__offline__')
+        publish()
+        lookIfSeen()
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        down.add('__offline__')
+      }
       const seen = () => document.visibilityState === 'visible' && void look()
       document.addEventListener('visibilitychange', seen)
-      window.addEventListener('online', lookIfSeen)
+      window.addEventListener('offline', onOffline)
+      window.addEventListener('online', onOnline)
       return () => {
         tell = null
         window.clearTimeout(timer)
         window.clearTimeout(home)
         accountRoom?.close()
         document.removeEventListener('visibilitychange', seen)
-        window.removeEventListener('online', lookIfSeen)
+        window.removeEventListener('offline', onOffline)
+        window.removeEventListener('online', onOnline)
         for (const room of rooms.values()) room.close()
         rooms.clear()
       }

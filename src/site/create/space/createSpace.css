@@ -421,15 +421,25 @@
 }
 
 /* Course detail view */
-.sx-space-back {
-  margin-bottom: 16px;
+.sx-space-course-detail {
+  display: grid;
+  gap: 20px;
+}
+
+.sx-space-detail-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sx-space-course-hero {
+  padding: 24px;
 }
 
 .sx-space-course-top {
   display: flex;
-  gap: 24px;
-  align-items: flex-start;
-  margin-bottom: 24px;
+  gap: 28px;
+  align-items: center;
 }
 
 .sx-space-art-big {
@@ -449,12 +459,36 @@
   flex: 1;
 }
 
+.sx-space-course-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.sx-space-more-wrap {
+  position: relative;
+}
+
+.sx-space-course-desc {
+  margin: 6px 0 0;
+  font-size: var(--sx-text-body);
+  line-height: 1.5;
+  color: var(--sx-ink-muted);
+  max-width: 56ch;
+}
+
 .sx-space-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 16px;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.sx-space-lessons-island {
+  padding: 24px;
 }
 
 /* Real page previews inside Course detail */
@@ -866,12 +900,27 @@
   gap: 12px;
 }
 
+.sx-edit-top-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
 .sx-edit-saved {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-size: var(--sx-text-meta);
   color: var(--sx-ink-muted);
+}
+
+.sx-edit-dirty-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d97706;
+  flex: none;
 }
 
 .sx-edit-top-keys {
@@ -882,9 +931,37 @@
 
 .sx-edit-cols {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+}
+
+.sx-edit-outline-island {
+  padding: 16px;
+}
+
+.sx-edit-sheet-island {
+  padding: 24px 28px;
+  display: grid;
+  gap: 20px;
+}
+
+.sx-edit-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sx-border);
+}
+
+.sx-edit-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sx-border);
 }
 
 .sx-edit-outline {
@@ -1118,8 +1195,16 @@
     margin-bottom: 12px;
   }
 
+  .sx-space-course-hero,
+  .sx-space-lessons-island,
+  .sx-edit-sheet-island {
+    padding: 16px;
+  }
+
   .sx-space-course-top {
     flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
   }
 
   .sx-space-art-big {
