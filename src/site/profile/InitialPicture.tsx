@@ -6,7 +6,7 @@ import './initialPicture.css'
 
 /**
  * The picture of someone with no photo chosen: the first letter of their name on their banner's colour, so it is
- * theirs and matches their profile (DECISIONS N1xxC). It fills the round space it is put in. Without a colour it is
+ * theirs and matches their profile (DECISIONS N145). It fills the round space it is put in. Without a colour it is
  * yours, in your own banner's colour.
  */
 export function InitialPicture({ name, colour, testId }: { name: string; colour?: CourseCoverHue; testId?: string }) {

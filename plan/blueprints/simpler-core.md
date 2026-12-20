@@ -1,8 +1,8 @@
 # A smaller core
 
-The owner asked for the codebase to be reduced: "just removing, simplifying, reducing down the codebase", and for Dev to be fast. This blueprint covers the few new pieces that removing things needed. Each piece is small; most of the work is deletion. The decisions are N1xxA to N1xxE.
+The owner asked for the codebase to be reduced: "just removing, simplifying, reducing down the codebase", and for Dev to be fast. This blueprint covers the few new pieces that removing things needed. Each piece is small; most of the work is deletion. The decisions are N143 to N147.
 
-## 1. No made-up data and no demo (N1xxA)
+## 1. No made-up data and no demo (N143)
 
 Removed: the forty-samples Home preview (`homeFixtures.ts`, `?homePreview`), the sample switch (`samples.ts`, `VITE_SYNTAX_SAMPLES`, every `samples` and `samplesOverride` prop), the Demo account (its mode in `accountState.ts`, Leave the Demo, the sign-in tab), the AI demo source, the demo extensions (`slots/demoMods.tsx`, `?mods=`), the two made-up tools on Add, the made-up bundle makers, and the saved custom States (`devStateStore.ts`, `devStateFlags.ts`). Home's pretend states (`fixture`, `loading`, `loadFailed`, `openLessonShouldFail`) went with them. The account has two modes: signed out and signed in.
 
@@ -18,7 +18,7 @@ Other ways, rejected: a sample mode kept for builders only (a second way the app
 
 Deleted with no replacement: ten old Playwright scripts (`verify-site-*.mjs`, `verify-dev-states.mjs`, `verify-sema-fixes.mjs`) that pointed at another person's computer and at the removed previews, and their `npm run verify:*` lines.
 
-## 2. School, classes and the old canvas taken out (N1xxB)
+## 2. School, classes and the old canvas taken out (N144)
 
 Removed: `src/site/deprecated/` (School, classes, the old canvas), `student/` (the made-up schools, teachers, classes and friend invites, and the student store), `core/schoolSwitch.ts` and `VITE_SYNTAX_SCHOOL`, Home's class work (`homeSchool.ts`, `HomeDue`, `HomeInvite`, `HomeStart`, `LessonPicker`), Settings' Classes tab, Profile's School tab, the welcome's school, friend and expired-link screens (`arrivalLink.ts`, `CircleJoin`), the sign-in screen's arrival strip, the school seal and teacher on Accolade cards, and the school tabs in the bar. The Accolade glyphs moved to `accolades/Glyphs.tsx`.
 
@@ -33,7 +33,7 @@ New or changed pieces:
 
 Other ways, rejected: keeping School behind its switch (the owner asked for less code; git history keeps it); moving `onboardingDone` to a key of its own (a migration, for one field, that every older browser would need).
 
-## 3. Sema put away behind one switch (N1xxC)
+## 3. Sema put away behind one switch (N145)
 
 - `src/site/semaSwitch.tsx`: `SEMA_ON` (false), and the three ways the site reaches Sema: `Sema` (any drawing), `SemaSettingsSection` (Settings' Sema rows) and `DevSemaSizes` (`#/dev/sema`). Each is a `lazy` import written only in this file, behind the switch, so the build drops it when the switch is off. Types come from `sema/` as type-only imports, which leave nothing in the build.
 - `src/site/semaDrawn.tsx`, loaded only while the switch is on: Sema in the look saved in Settings, checking the saved names against Sema's own lists. `settingsModel.ts` no longer imports Sema's lists: it keeps any saved look name as it is (a learner's choice is never dropped while Sema is away) and writes Syntax's own look as plain names.
@@ -43,7 +43,7 @@ Other ways, rejected: keeping School behind its switch (the owner asked for less
 
 Other ways, rejected: each screen importing Sema behind `SEMA_ON && ...` (the import would still put Sema in the build); deleting Sema (the owner wants it back).
 
-## 4. Dev signs in by itself, with a light course server (N1xxD)
+## 4. Dev signs in by itself, with a light course server (N146)
 
 - `scripts/dev-server.mjs`, `devCourseServer({ root })`: a Vite plugin with `apply: 'serve'`, added only when Vite serves, so a build never holds it. It picks a free port, sets `VITE_SYNTAX_SERVER_URL=/` and `VITE_SYNTAX_DEV_ACCOUNT=1` for the app, and proxies `/api` (with the live websocket) to the server. When Vite listens it starts `server/src/main.ts`, unchanged, with `DATABASE_URL=memory://`, its own origin as the only allowed site, and the public half of an RSA key made for this run as `CLERK_JWT_KEY`. `GET /__syntax-dev/session-token` returns a Clerk-shaped RS256 token for `dev-account` that lasts a minute. The first run installs `server/node_modules`; a failed install or a server that stops says so in the terminal, and the app goes on without saving to the server. `VITE_SYNTAX_DEV_ACCOUNT=0` turns all of it off.
 - `src/site/core/server.ts`: an address that starts with `/` is this site's own.
@@ -54,7 +54,7 @@ Other ways, rejected: each screen importing Sema behind `SEMA_ON && ...` (the im
 
 Other ways, rejected: a bypass in the server's sign-in check (it would be in the released server); a mock server (it drifts); loading the server inside Vite's process (`ssrLoadModule`), which mixes two programs' dependencies for no gain.
 
-## 5. Signing out stays signed out (N1xxE)
+## 5. Signing out stays signed out (N147)
 
 The cause, found by reading the code and proved by a test that failed before the fix: `signOut` in `clerkAuth.tsx` dropped the account (`syncClerkUser(null)`) before awaiting `clerk.signOut`. The account gone, the sign-in screen opened at once, while Clerk's `user` was still set; its `enter()` treated that as a fresh sign-in with a kept address (such as `/profile`) and loaded the page again (`enterAfterLoad`), which cancelled Clerk's sign-out in flight. The next page was signed in. A second, smaller cause: when Clerk had not loaded, or its sign-out threw, the code went on as if it had worked.
 
@@ -68,7 +68,7 @@ The cause, found by reading the code and proved by a test that failed before the
 - `needsConnection`, `loadFailed` and the Home lead's `unavailable` state: nothing set them once every course lives on the device, so the "Needs a connection" and "Didn't load" branches of Home, the Library and the covers went with them. `planHome(installed)` and `pickNextUp(installed)` take only the courses.
 - About 260 style rules whose classes no code uses any more (School cards, the Home invite and picker, the profile Sema button, old placeholders, an unused select and switch). Found with a throwaway script that lists rules whose `sx-` classes appear in no source file, counting classes built from parts (`sx-lib-hue-${hue}`); Sema's own dev page was left alone.
 
-## 7. States covers every state (N1xxF)
+## 7. States covers every state (N148)
 
 - `src/site/core/dev/devStates.ts`: `DEV_STATE_GROUPS` and `DEV_STATES`, each `{ id, group, label, needs, shows, open() }`. `open()` saves what the state needs and returns the address; `openDevState(id, signOut)` signs out for the Sign In group, then loads that address on a fresh page. `shows` is `screen:state`. Presets that replace saved work need the dev account (`needs: 'test-account'`), so a real account's progress is never cleared. Offline keeps `syntax.dev.offline.v1` for the page and makes `navigator.onLine` false as the file loads (`applyDevOffline`); any other state clears it.
 - `src/site/core/dev/savedWork.ts` (moved from the tests): Syntax's own courses at chosen places, saved as the app saves them. States, the tests (`__tests__/savedCourses.ts` re-exports it) and the browser checks share it. A course being made is saved with the real draft store; its answer is one of Syntax's own course documents.

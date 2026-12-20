@@ -7,7 +7,7 @@ const COPY = 'syntax.demo.device-backup.v1'
 /**
  * Syntax once had a demo account. It put this device's own progress aside in a copy and filled the same keys with
  * made-up work. The demo is gone, so a browser that still holds one gets its own progress back, once, before anything
- * reads it (DECISIONS N1xx). A copy that cannot be read is kept for recovery.
+ * reads it (DECISIONS N143). A copy that cannot be read is kept for recovery.
  */
 export function endOldDemo(): void {
   try {

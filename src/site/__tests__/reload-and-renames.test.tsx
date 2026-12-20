@@ -54,7 +54,7 @@ describe('A page whose file is gone after a new version', () => {
   })
 })
 
-describe('Addresses of School, which was taken out (DECISIONS N1xxB)', () => {
+describe('Addresses of School, which was taken out (DECISIONS N144)', () => {
   beforeEach(() => {
     syncClerkUser({ uid: 'u-away', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
   })

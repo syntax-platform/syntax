@@ -3,7 +3,7 @@ import { logWarn } from '../core/log'
 /**
  * Whether the person on this browser has been through the welcome after signing up. It is `onboardingDone` in the
  * key School and classes once shared. Their other fields stay there as they were, never read, so saved data is never
- * rewritten into something else (DECISIONS N1xxB).
+ * rewritten into something else (DECISIONS N144).
  */
 const KEY = 'syntax.v3.student.v1'
 

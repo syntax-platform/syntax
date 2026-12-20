@@ -17,7 +17,7 @@ export const BANNER_COLOURS: ReadonlyArray<{ id: CourseCoverHue; label: string }
 /** Long enough for a sentence or two, short enough to stay a line about yourself. */
 export const BIO_LIMIT = 160
 
-/** What stands for you: your initial, or the photo on your account. Saved as 'sema', its name from before (N1xxC). */
+/** What stands for you: your initial, or the photo on your account. Saved as 'sema', its name from before (N145). */
 export type PictureChoice = 'sema' | 'photo'
 
 /** What a learner says about themselves and how they look. Their name and photo come from their account. */

@@ -20,7 +20,7 @@ export function profileTabOf(path: string): ProfileTab | null {
 
 /** The address of a Profile tab. */
 /**
- * Where an address of something taken out of Syntax now leads: School and its links (DECISIONS N1xxB) open Home,
+ * Where an address of something taken out of Syntax now leads: School and its links (DECISIONS N144) open Home,
  * its tabs in Settings and Profile open those pages. Null for every other address.
  */
 export function movedAddress(path: string): string | null {

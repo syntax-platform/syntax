@@ -3,7 +3,7 @@ import { useProfileCard, type PictureChoice } from './profileCard'
 
 /**
  * What every profile picture shows: the photo on your account, or your initial on your banner's colour
- * (InitialPicture, DECISIONS N1xxC). The person's own choice, for everyone.
+ * (InitialPicture, DECISIONS N145). The person's own choice, for everyone.
  */
 export type ShownPicture = { kind: 'photo'; url: string } | { kind: 'initial' }
 
