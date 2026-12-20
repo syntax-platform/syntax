@@ -90,7 +90,6 @@ export function CommunityBrowser({ view, end, kept = {} }: { view: CommunityPlac
   const orderLabel = COMMUNITY_ORDERS.find(option => option.id === order)?.label ?? ''
   const makerLabel = choice.maker ?? 'Anyone'
   const shownCourses = have === 'added' ? arranged.alreadyHere : have === 'to-add' ? arranged.newToYou : arranged.shown
-  const shelves = arranged.shelves.map(shelf => ({ ...shelf, courses: shelf.courses.filter(item => shownCourses.includes(item)) })).filter(shelf => shelf.courses.length > 0)
   // Choosing something swaps what is listed, and the new list fades in. The first one arrives with the page, and typing
   // narrows the list where it stands.
   const chosen = [choice.subject, choice.maker, order, have].join('|')
@@ -210,7 +209,7 @@ export function CommunityBrowser({ view, end, kept = {} }: { view: CommunityPlac
           )}
           {shows.courses && arranged.shown.length > 0 && (
             <Section
-              title={arranged.shelves.length > 0 || !choice.subject ? 'All Courses' : choice.subject}
+              title={choice.subject ?? 'All Courses'}
               hideTitle={view === 'courses' && !start}
               testId="library-community-courses"
               control={
@@ -236,15 +235,18 @@ export function CommunityBrowser({ view, end, kept = {} }: { view: CommunityPlac
                 <p className="sx-community-none" data-testid="community-have-none">
                   {have === 'added' ? 'None of these are in your Library yet.' : 'You have added every one of these.'}
                 </p>
-              ) : shelves.length > 0 ? (
-                shelves.map(shelf => (
-                  <Section key={shelf.subject} title={shelf.subject} size={view === 'courses' && !start ? undefined : 'small'} className="sx-community-shelf" testId={`community-shelf-${shelf.subject}`}>
-                    <CourseTiles courses={shelf.courses} />
-                  </Section>
-                ))
               ) : (
                 <CourseTiles courses={shownCourses} />
               )}
+            </Section>
+          )}
+          {shows.courses && arranged.shelves.length > 1 && (
+            <Section title="By Subject" testId="community-shelves">
+              {arranged.shelves.map(shelf => (
+                <Section key={shelf.subject} title={shelf.subject} size="small" className="sx-community-shelf" testId={`community-shelf-${shelf.subject}`}>
+                  <CourseTiles courses={shelf.courses} row />
+                </Section>
+              ))}
             </Section>
           )}
           <p className="sx-library-note" data-testid="library-community-note">

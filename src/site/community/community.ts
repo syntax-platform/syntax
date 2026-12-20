@@ -87,7 +87,7 @@ export interface CommunityChoice {
   maker: string | null
 }
 
-/** Community: Featured and New when browsing, then bundles and courses by subject, narrowed by search, subject and maker. */
+/** Community: Featured when browsing, the bundles, every course (those to add first), and shelves by subject, narrowed by search, subject and maker. */
 export function arrangeCommunity(input: {
   courses: readonly CommunityCourse[]
   inLibrary: ReadonlySet<string>
@@ -129,7 +129,10 @@ export function arrangeCommunity(input: {
     const ranked = order === 'longest' ? -size : order === 'shortest' ? size : order === 'newest' ? day(b).localeCompare(day(a)) : 0
     return ranked || a.course.name.localeCompare(b.course.name)
   }
-  const found = courses.filter(item => courseFits(item, { subject, maker })).sort(byOrder)
+  // What is still to add comes first in every list and shelf; what is already in the Library waits at the end.
+  const added = (item: CommunityCourse) => Number(inLibrary.has(item.course.id))
+  const byStanding = (a: CommunityCourse, b: CommunityCourse) => added(a) - added(b) || byOrder(a, b)
+  const found = courses.filter(item => courseFits(item, { subject, maker })).sort(byStanding)
   const bundles = COMMUNITY_BUNDLES.filter(bundle => bundleFits(bundle, { subject, maker }))
 
   const groups: ChoiceGroup[] = [
@@ -157,12 +160,9 @@ export function arrangeCommunity(input: {
   const byId = new Map(courses.map(item => [item.course.id, item]))
   const featured = browsing ? FEATURED_IDS.flatMap(id => byId.get(id) ?? []) : []
 
-  // Looking through everything in its usual order, the courses stand under their subjects. A search, a filter or another
-  // order is one list, because the order asked for runs across subjects.
-  const shelves =
-    browsing && order === 'name'
-      ? subjects.map(name => ({ subject: name, courses: found.filter(item => shelf(item) === name) }))
-      : []
+  // While browsing, every course also stands on a shelf for its subject, under the whole list. Once a subject, a maker or
+  // a search is chosen, the one list is the answer.
+  const shelves = browsing ? subjects.map(name => ({ subject: name, courses: found.filter(item => shelf(item) === name) })) : []
 
   return {
     groups,

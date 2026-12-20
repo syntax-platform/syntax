@@ -19,6 +19,8 @@ import { COMMUNITY_PLACES, SETTINGS_COMMUNITY, communityPaths } from '../communi
 import { CommunitySection } from '../settings/tabs/CommunitySection'
 import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
 import { arrangeCommunity, readCommunityCourses } from '../community/community'
+import { CommunityHostProvider } from '../community/communityHost'
+import { CourseTiles } from '../community/CommunityLists'
 import { NEW_ARRIVALS } from '../community/communityShelves'
 
 afterEach(cleanup)
@@ -100,6 +102,29 @@ describe('Community states', () => {
     expect(shelves.at(-1)!.courses.map(item => item.course.id).sort()).toEqual([first!, second!].map(item => item.course.id).sort())
     expect(shelves.flatMap(shelf => shelf.courses)).toHaveLength(shown.length)
     expect(arrange('Other').shown).toHaveLength(2)
+  })
+})
+
+describe('What is already added', () => {
+  it('waits at the end of the list and of every shelf, greyed, with Featured still on its card', async () => {
+    read.mode = 'real'
+    const courses = readCommunityCourses()
+    const added = new Set(['sample-boolean-circuits', 'sample-modular-clocks'])
+    const { shown, shelves } = arrangeCommunity({ courses, inLibrary: added, choice: { subject: null, maker: null }, query: '', order: 'name', onChoose: vi.fn() })
+    const last = (list: readonly { course: { id: string } }[]) => list.slice(list.length - list.filter(item => added.has(item.course.id)).length)
+    expect(last(shown).map(item => item.course.id).sort()).toEqual([...added].sort())
+    for (const shelf of shelves) expect(last(shelf.courses).every(item => added.has(item.course.id))).toBe(true)
+    render(
+      <CommunityHostProvider value={{ courses, inLibrary: added, paths: SETTINGS_COMMUNITY, go: vi.fn() } as never}>
+        <CourseTiles courses={shown} />
+      </CommunityHostProvider>,
+    )
+    const tile = screen.getByTestId('community-course-sample-boolean-circuits')
+    expect(tile.hasAttribute('data-added')).toBe(true)
+    expect(within(tile).getByText('Added')).toBeTruthy()
+    expect(within(tile).getByText('Featured')).toBeTruthy()
+    expect(screen.getByTestId('community-course-sample-orbits-and-gravity').hasAttribute('data-added')).toBe(false)
+    expect(within(screen.getByTestId('community-course-sample-orbits-and-gravity')).getByText('Featured')).toBeTruthy()
   })
 })
 
