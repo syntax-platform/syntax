@@ -237,7 +237,7 @@ export function parseSiteRoute(
     '/settings/extensions': { tab: 'courses', pageKey: 'settings', title: 'Settings' },
     '/add': { tab: 'courses', pageKey: 'add', title: 'Add Lessons' },
   }
-  // Community inside Settings has a page for each of its places and for every lesson, bundle and maker on it.
+  // Community inside Settings has a page for each of its places and for every course, bundle and maker on it.
   const section = settingsSections[cleanPath] ?? (SETTINGS_COMMUNITY.parse(cleanPath) ? settingsSections['/settings/community'] : undefined)
   if (section) {
     return {
@@ -341,7 +341,7 @@ export function parseSiteRoute(
   }
 
   // Something handed over by the Community website, being added to the Library (GetPage.tsx).
-  if (/^\/get\/(lesson|bundle)\/[^/]+$/.test(cleanPath)) {
+  if (/^\/get\/(course|lesson|bundle)\/[^/]+$/.test(cleanPath)) {
     return {
       cleanPath,
       area: 'main',

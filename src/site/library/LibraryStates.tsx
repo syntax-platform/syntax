@@ -7,8 +7,8 @@ export function EmptyLibrary({ onBrowse }: { onBrowse: () => void }) {
   return (
     <StateBlock
       art="empty"
-      title="No Lessons Yet"
-      description="Every lesson you add is kept here, with your place in it."
+      title="No Courses Yet"
+      description="Every course you add is kept here, with your place in it."
       primaryAction={{ label: 'Browse All', onClick: onBrowse, testId: 'library-browse-community' }}
       testId="library-empty"
     />
@@ -19,7 +19,7 @@ export function UnreadableLibrary({ onTryAgain }: { onTryAgain: () => void }) {
   return (
     <StateBlock
       art="failed"
-      title="Your Lessons Could Not Be Read"
+      title="Your Courses Could Not Be Read"
       description="They are still saved. This browser is not letting Syntax see them, so check that it allows saved data for this website."
       primaryAction={{ label: 'Try Again', onClick: onTryAgain }}
       role="alert"
@@ -45,12 +45,12 @@ export function NothingFound({
   return (
     <StateBlock
       art="search"
-      title={words ? `No Lessons Match "${words}"` : 'No Lessons Match These Filters'}
+      title={words ? `No Courses Match "${words}"` : 'No Courses Match These Filters'}
       description={elsewhere ? `${communityMatches} on Community ${communityMatches === 1 ? 'does' : 'do'}.` : undefined}
       primaryAction={
         elsewhere
           ? { label: 'See on Community', onClick: onSeeCommunity, testId: 'library-see-community' }
-          : { label: 'Show All Lessons', onClick: onClear, testId: 'library-clear-filter' }
+          : { label: 'Show All Courses', onClick: onClear, testId: 'library-clear-filter' }
       }
       testId="library-nothing-found"
     />

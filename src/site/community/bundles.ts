@@ -6,7 +6,7 @@ export type Bundle = DemoBundle
 /** The bundles on Community. They are samples until the community has its own. */
 export const COMMUNITY_BUNDLES: readonly Bundle[] = DEMO_BUNDLES
 
-/** A bundle is in the Library once every lesson in it is. */
+/** A bundle is in the Library once every course in it is. */
 export function bundlesInLibrary(inLibrary: ReadonlySet<string>): readonly Bundle[] {
   return COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.every(id => inLibrary.has(id)))
 }

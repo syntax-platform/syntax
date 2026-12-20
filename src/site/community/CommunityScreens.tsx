@@ -1,24 +1,108 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { AnimatePresence, m } from 'framer-motion'
 import { logWarn } from '../core/log'
-import { CommunityBrowser } from './CommunityBrowser'
+import { CommunityBrowser, type KeptBrowse } from './CommunityBrowser'
 import { CommunityFailed, CommunityMissing } from './CommunityStates'
-import { CommunityBundlePage, CommunityLessonPage, CommunityMakerPage } from './CommunityItems'
-import { useCommunity } from './communityHost'
-import type { CommunityScreen } from './communityPath'
+import { CommunityBundlePage, CommunityCoursePage, CommunityMakerPage } from './CommunityItems'
+import { CommunityHostProvider, useCommunity } from './communityHost'
+import { COMMUNITY_PLACES, type CommunityScreen } from './communityPath'
 import './community.css'
 
-const ITEM_PAGES = { lesson: CommunityLessonPage, bundle: CommunityBundlePage, maker: CommunityMakerPage }
+const ITEM_PAGES = { course: CommunityCoursePage, bundle: CommunityBundlePage, maker: CommunityMakerPage }
 
-/** Any screen of Community: one of its lists, or the page of one thing on it. */
-export function CommunityScreens({ screen, end }: { screen: CommunityScreen | null; end?: ReactNode }) {
-  const { failed } = useCommunity()
+/** How a screen was left: how far down it was and, for a list, what was typed and chosen. */
+interface Kept extends KeptBrowse {
+  scroll: number
+}
+
+const keyOf = (screen: CommunityScreen | null) =>
+  screen === null ? 'missing' : screen.kind === 'place' ? screen.view : `${screen.kind}:${screen.id}`
+
+/**
+ * Any screen of Community: one of its lists, or the page of one thing on it. The one being left fades out where it
+ * stands, then the next fades in: at its top when you pressed your way to it, and where you left it when you come back.
+ * `titled` says the place's name over its list, where nothing around it does.
+ */
+export function CommunityScreens({ screen, end, titled }: { screen: CommunityScreen | null; end?: ReactNode; titled?: boolean }) {
+  const host = useCommunity()
+  const key = keyOf(screen)
+  const kept = useRef(new Map<string, Kept>())
+  const keptFor = (name: string) => {
+    const known = kept.current.get(name) ?? { scroll: 0 }
+    kept.current.set(name, known)
+    return known
+  }
+  const pressed = useRef(false)
+
   useEffect(() => {
     if (screen === null) logWarn('community', 'community.page_missing', 'A Community address led nowhere.')
-  }, [screen])
+  }, [screen === null])
 
+  // The browser would put the old screen at the new one's place while it is still fading out.
+  useEffect(() => {
+    const before = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    return () => {
+      history.scrollRestoration = before
+    }
+  }, [])
+
+  // The address has changed and the old screen still stands, so this is how far down it was.
+  const standing = useRef(key)
+  useLayoutEffect(() => {
+    if (standing.current === key) return
+    keptFor(standing.current).scroll = window.scrollY
+    standing.current = key
+    // Something pressed opens at its top. A list, and anything Back leads to, opens where it was left.
+    if (pressed.current && screen?.kind !== 'place') keptFor(key).scroll = 0
+    pressed.current = false
+  }, [key])
+
+  const go = (path: string) => {
+    pressed.current = true
+    host.go(path)
+  }
+
+  return (
+    <CommunityHostProvider value={{ ...host, go }}>
+      <AnimatePresence mode="wait" initial={false}>
+        <m.div
+          key={key}
+          className="sx-community-screen"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
+          exit={{ opacity: 0, transition: { duration: 0.09, ease: 'linear' } }}
+        >
+          <Standing scroll={() => keptFor(key).scroll} />
+          <Screen screen={screen} end={end} titled={titled} kept={keptFor(key)} />
+        </m.div>
+      </AnimatePresence>
+    </CommunityHostProvider>
+  )
+}
+
+/** Puts the page at its place before the screen it stands in is first painted. */
+function Standing({ scroll }: { scroll: () => number }) {
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    if (first.current && window.scrollY !== scroll()) window.scrollTo({ top: scroll(), behavior: 'instant' as ScrollBehavior })
+    first.current = false
+  }, [])
+  return null
+}
+
+function Screen({ screen, end, titled, kept }: { screen: CommunityScreen | null; end?: ReactNode; titled?: boolean; kept: KeptBrowse }) {
+  const { failed } = useCommunity()
   if (screen === null) return <CommunityMissing what="Page" />
-  if (screen.kind === 'place') return <CommunityBrowser key={screen.view} view={screen.view} end={end} />
+  if (screen.kind === 'place') {
+    return (
+      <>
+        {titled && <h1 className="sx-community-title">{COMMUNITY_PLACES.find(place => place.view === screen.view)!.title}</h1>}
+        <CommunityBrowser view={screen.view} end={end} kept={kept} />
+      </>
+    )
+  }
   if (failed) return <CommunityFailed />
   const Item = ITEM_PAGES[screen.kind]
-  return <Item key={screen.id} id={screen.id} />
+  return <Item id={screen.id} />
 }

@@ -20,7 +20,8 @@ if (!auth.jwtKey && !auth.secretKey) log('warn', 'boot.no_clerk_key', { hint: 'S
 const { db, close } = await openDb(env.DATABASE_URL || './data/pg')
 const port = Number(env.PORT ?? 8787)
 const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site: env.SYNTAX_SITE_URL ?? 'http://localhost:5189' }
-const app = createApp(db, auth, urls)
+const admins = (env.SYNTAX_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean)
+const app = createApp(db, auth, urls, admins)
 const purgeReports = () => void sweepReports(db).catch(() => log('error', 'reports.sweep_failed'))
 purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()
