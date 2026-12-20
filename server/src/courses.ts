@@ -19,11 +19,12 @@ import { events, fail, serialize, type Actor, type Change, type Done, type Fail,
 import { makersOf } from './makers.ts'
 import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
+import { lastRunByCourse } from './notes.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
 export { makerForOwner, makerInfo, publicMakerId, readPublicProfile, setMakerName, setOfficial } from './makers.ts'
 export { listAccountRuns, listRuns, readRun, recoverRuns, setRun, stopRunsForConnection } from './runs.ts'
-export { preparePublish, publishCourse, readRelease, unpublishCourse } from './releases.ts'
+export { askToPublish, closePublish, preparePublish, publishCourse, readRelease, unpublishCourse } from './releases.ts'
 
 export const kinds = courseKinds()
 
@@ -105,6 +106,7 @@ export async function listCourses(db: Db, userId: string, removed = false) {
       colour: sql<string | null>`${courses.document} ->> 'colour'`,
       picture: sql<string | null>`${courses.document} ->> 'picture'`,
       lessons: sql<number>`coalesce(jsonb_array_length(${courses.document} -> 'lessons'), 0)::int`,
+      pages: sql<number>`(select coalesce(sum(jsonb_array_length(l -> 'pages')), 0) from jsonb_array_elements(${courses.document} -> 'lessons') l)::int`,
       version: courses.version,
       listed: courses.listed,
       publishedVersion: courses.publishedVersion,
@@ -116,10 +118,11 @@ export async function listCourses(db: Db, userId: string, removed = false) {
       : and(isNull(courses.removedAt), or(eq(courses.ownerId, userId), inArray(courses.id, memberOf))))
     .orderBy(desc(courses.updatedAt))
   const courseIds = rows.map(row => row.id)
-  const [memberRows, makerByOwner, lastAi] = await Promise.all([
+  const [memberRows, makerByOwner, lastAi, lastRun] = await Promise.all([
     db.select().from(courseMembers).where(eq(courseMembers.userId, userId)),
     makersOf(db, [...new Set(rows.map(row => row.ownerId))]),
     lastAiByCourse(db, courseIds),
+    lastRunByCourse(db, courseIds),
   ])
   const roles = new Map(memberRows.map(m => [m.courseId, m.role]))
   return rows.map(row => ({
@@ -137,6 +140,8 @@ export async function listCourses(db: Db, userId: string, removed = false) {
     listed: row.listed,
     publishedVersion: row.publishedVersion,
     lastAi: lastAi.get(row.id) ?? null,
+    pages: Number(row.pages),
+    run: lastRun.get(row.id) ?? null,
     updatedAt: row.updatedAt,
   }))
 }

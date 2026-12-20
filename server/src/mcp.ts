@@ -36,9 +36,8 @@ import type { OAuthUrls } from './oauth.ts'
 
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
 const WRITE_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'undo', 'redo'])
-const UI_ACTIONS = new Set<ActionName>([
-  'create_course', 'edit_course', 'check_course', 'read_course', 'read_lesson', 'undo', 'redo', 'undo_run', 'prepare_publish',
-])
+/** The tools that show the card. Only these three, so a chat holds one card per piece of work (create-together point 9). */
+const UI_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'ask_to_publish'])
 /** Small courses ship every page in `_meta.syntax`; larger courses send touched pages + full outline. */
 const FULL_PAGES_LIMIT = 12
 const DEFAULT_APP_HTML_PATH = fileURLToPath(new URL('../../dist/mcp-app/course-window-1.html', import.meta.url))
@@ -60,7 +59,8 @@ const MCP_INSTRUCTIONS = [
   '1. Call list_kinds once to see available page kinds and edit operations, then read_kind for each kind you plan to use.',
   '2. Create a course with create_course, or inspect an existing one with read_outline and read_lesson before calling edit_course with baseVersion.',
   '3. If a tool returns stale_version, call read_outline and resend with the new baseVersion so you keep edits the person made.',
-  '4. Only the person can publish. When they ask to publish (or when a course is ready), call prepare_publish to check it and open the Publish window for them.',
+  '4. With the first change of each request, send asked: what the person asked for, in one sentence.',
+  '5. Only the person can publish. When the course is ready, call ask_to_publish; Syntax shows them its Publish window. read_session later shows what they chose.',
 ].join('\n')
 
 export interface McpOptions {
@@ -141,13 +141,7 @@ function formatWriteText(name: ActionName, answer: Record<string, unknown>, snap
     return parts.join(' ')
   }
   if (name === 'person_edit') return `Saved the person's edit as version ${answer.version} of ${title}.`
-  if (name === 'prepare_publish') {
-    const ready = answer.ready === true
-    const problems = (answer.problems as { message: string }[] | undefined) ?? []
-    if (ready) return `Ready to publish ${title} (version ${answer.version}). Opened the Publish window for the person.`
-    const summary = problems.slice(0, 3).map(p => p.message).join(' ')
-    return `Not ready to publish ${title} (${problems.length} issue${problems.length === 1 ? '' : 's'}: ${summary}). Opened the Publish window for the person.`
-  }
+  if (name === 'ask_to_publish') return String(answer.message)
   return null
 }
 
@@ -343,7 +337,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       outline,
       ...(pages ? { pages } : {}),
       ...(problems?.length ? { problems } : {}),
-      ...(name === 'prepare_publish' ? { promptPublish: true } : {}),
+      ...(name === 'ask_to_publish' && answer?.asked === true ? { promptPublish: true } : {}),
       ...(encodedId
         ? {
             urls: {
@@ -422,7 +416,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       const name = request.params.name as ActionName
       if (!(name in ACTIONS)) {
         const publishHint = /publish/i.test(request.params.name)
-          ? ' Only the person can publish a course. Call "prepare_publish" to check the course and open the Publish window for them.'
+          ? ' Only the person can publish a course. Call "ask_to_publish" and Syntax shows them its Publish window.'
           : ''
         return {
           isError: true,
@@ -466,8 +460,8 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       const structured =
         name === 'undo_run'
           ? { runId: session.runId, undone: answer.undone, kept: answer.kept }
-          : name === 'prepare_publish'
-            ? { courseId: answer.courseId, version: answer.version, runId: session.runId, ready: answer.ready, publishUrl: answer.publishUrl }
+          : name === 'ask_to_publish'
+            ? { courseId: answer.courseId, version: answer.version, runId: session.runId, asked: answer.asked, ready: answer.ready, publishUrl: answer.publishUrl }
             : snapshot.courseId
               ? { courseId: snapshot.courseId, version: snapshot.version, runId: session.runId }
               : undefined

@@ -81,12 +81,12 @@ export interface CourseJobSnapshot {
   urls?: { publish: string; create: string; open?: string }
 }
 
-const CourseId = z.string().min(1).max(64).describe('Server course id from list_courses.')
+const CourseId = z.string().min(1).max(64).describe('From list_courses.')
 const RequestId = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,64}$/, 'A requestId is 1 to 64 letters, digits, underscores or hyphens.')
   .optional()
-  .describe('Any id of your own. Send the same one again to retry safely: the change is made once.')
+  .describe('Your own id: resent, the change is made once.')
 const Version = z.int().min(1)
 const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
@@ -129,7 +129,7 @@ interface Action {
 
 export const ACTIONS = {
   list_courses: {
-    does: 'List the courses you own or were given, newest change first.',
+    does: 'Your courses and ones shared with you, newest first.',
     method: 'GET', path: '/api/courses', gate: 'signed-in',
     input: z.object({}),
     answer: z.object({
@@ -140,12 +140,14 @@ export const ACTIONS = {
         status: z.enum(['draft', 'published']),
         listed: z.boolean(), publishedVersion: Version.nullable(),
         lastAi: z.string().nullable().describe('The AI app that last worked on this course, or null.'),
+        pages: z.int(),
+        run: z.object({ state: z.enum(JOB_STATES), aiName: z.string().nullable() }).nullable().describe('The newest AI run on it.'),
         maker: MakerShape.nullable().describe('The account the course belongs to. Null until its owner chooses a maker name.'),
       })),
     }),
   },
   read_course: {
-    does: 'Read a whole course. For long courses, prefer read_outline and read_lesson.',
+    does: 'Read a whole course. For long ones, read_outline and read_lesson.',
     method: 'GET', path: '/api/courses/:courseId', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: z.object({
@@ -158,7 +160,7 @@ export const ACTIONS = {
     }),
   },
   read_outline: {
-    does: "Read a course's fields, lessons, pages (id, kind, task) and warnings without page contents.",
+    does: "A course's outline: fields, lessons, pages (id, kind, task), warnings.",
     method: 'GET', path: '/api/courses/:courseId/outline', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: Course.omit({ lessons: true }).extend({
@@ -177,7 +179,7 @@ export const ACTIONS = {
     answer: z.object({ version: Version, lesson: z.custom<LessonDoc>() }),
   },
   list_kinds: {
-    does: 'List the page kinds a course can use and the edits there are, a line each. read_kind gives one kind whole.',
+    does: 'The page kinds and the edits, a line each. read_kind gives one kind whole.',
     method: 'GET', path: '/api/reference', gate: 'anyone',
     input: z.object({}),
     answer: z.object({
@@ -187,7 +189,7 @@ export const ACTIONS = {
     }),
   },
   read_kind: {
-    does: "Read one page kind whole: its input's schema, its answer, an example that passes the checker, and advice.",
+    does: "One page kind whole: input schema, answer, a passing example, advice.",
     method: 'GET', path: '/api/reference/:kind', gate: 'anyone',
     input: z.object({ kind: z.string().min(1).describe('A kind from list_kinds, like "choose-one".') }),
     answer: z.object({
@@ -196,7 +198,7 @@ export const ACTIONS = {
     }),
   },
   check_course: {
-    does: 'Check a whole course as saving it would, without saving. Every problem says where it is and what to write.',
+    does: 'Check a whole course without saving. Each problem says where and what to write.',
     method: 'POST', path: '/api/check-course', gate: 'anyone',
     input: z.object({ course: z.unknown().optional() }),
     answer: Checked,
@@ -204,17 +206,22 @@ export const ACTIONS = {
   create_course: {
     does: 'Make a new course from a course document. Checked first; read back with read_outline.',
     method: 'POST', path: '/api/courses', gate: 'signed-in',
-    input: z.object({ course: z.unknown().optional(), requestId: RequestId }),
+    input: z.object({
+      course: z.unknown().optional(),
+      asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
+      requestId: RequestId,
+    }),
     answer: z.object({ id: z.string(), version: Version }),
   },
   edit_course: {
-    does: 'Change a course with checked edits, all or none.',
+    does: 'Change a course with checked edits.',
     method: 'POST', path: '/api/courses/:courseId/ops', gate: 'editor',
     input: z.object({
       courseId: CourseId,
-      ops: z.unknown().optional().describe('Edits in order, e.g. [{ "op": "lesson.rename", "args": { "lessonId": "intro", "name": "Start" } }].'),
+      ops: z.unknown().optional().describe('Edits in order, all or none.'),
       baseVersion: Version.optional().describe('Version you read; refused if stale.'),
       summary: z.string().optional().describe('One-line summary kept in history.'),
+      asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
       requestId: RequestId,
     }),
     answer: Changed,
@@ -233,7 +240,7 @@ export const ACTIONS = {
     answer: Changed,
   },
   undo: {
-    does: 'Undo your latest change on a course, or the change at a version. Undoing an undo redoes it.',
+    does: 'Undo your latest change, or the one at a version. Undoing an undo redoes it.',
     method: 'POST', path: '/api/courses/:courseId/undo', gate: 'editor',
     input: z.object({ courseId: CourseId, version: Version.optional(), requestId: RequestId }),
     answer: Changed,
@@ -245,7 +252,7 @@ export const ACTIONS = {
     answer: Changed,
   },
   undo_run: {
-    does: 'Take back every change made with this run id across courses, newest first.',
+    does: 'Take back every change of this run, newest first.',
     method: 'POST', path: '/api/runs/:runId/undo', gate: 'signed-in',
     input: z.object({ runId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'A runId is 1 to 64 letters, digits, underscores or hyphens.') }),
     answer: z.object({
@@ -253,17 +260,39 @@ export const ACTIONS = {
       kept: z.array(z.object({ id: z.string(), name: z.string(), reason: z.string() })),
     }),
   },
-  prepare_publish: {
-    does: 'Check a saved course for publishing and show the Publish window to the person. Only the person publishes.',
-    method: 'POST', path: '/api/courses/:courseId/prepare-publish', gate: 'owner',
+  ask_to_publish: {
+    does: 'Ask the person to publish; Syntax shows them its Publish window.',
+    method: 'POST', path: '/api/courses/:courseId/ask-to-publish', gate: 'signed-in',
     input: z.object({ courseId: CourseId }),
     answer: z.object({
-      ready: z.boolean(),
+      asked: z.boolean().describe('False when no ask could be made; message says why.'),
       courseId: z.string(),
-      version: Version,
-      maker: MakerShape.nullable(),
+      version: Version.nullable(),
+      ready: z.boolean(),
       problems: z.array(ProblemShape),
-      publishUrl: z.string(),
+      publishUrl: z.string().nullable(),
+      message: z.string(),
+    }),
+  },
+  read_session: {
+    does: 'What happened on a course, newest first.',
+    method: 'GET', path: '/api/courses/:courseId/session', gate: 'editor',
+    input: z.object({
+      courseId: CourseId,
+      before: z.coerce.number().int().min(1).optional().describe('An earlierPosition.'),
+    }),
+    answer: z.object({
+      course: z.object({
+        name: z.string(), status: z.enum(COURSE_STATUSES), version: Version, publishedVersion: Version.nullable(),
+        waitingForPublish: z.boolean(),
+      }),
+      entries: z.array(z.object({
+        position: z.int(), at: z.number(), who: z.string(), kind: z.string(), text: z.string(),
+        version: Version.nullable(), run: z.string().nullable(),
+      })),
+      earlierPosition: z.int().nullable(),
+      hasMore: z.boolean(),
+      note: z.string(),
     }),
   },
 } as const satisfies Record<string, Action>

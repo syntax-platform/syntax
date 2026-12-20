@@ -53,7 +53,7 @@ export async function callServer<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', p
   }
 }
 
-/** Calls one action by name. The path's words (`:courseId`) come from the input; the rest is the body. */
+/** Calls one action by name. The path's words (`:courseId`) come from the input; the rest is the body, or a GET's query. */
 export function callAction<N extends ActionName>(name: N, input: ActionInput<N>): Promise<ServerReply<ActionAnswer<N>>> {
   const { method, path } = ACTIONS[name]
   const rest: Record<string, unknown> = { ...input }
@@ -62,5 +62,7 @@ export function callAction<N extends ActionName>(name: N, input: ActionInput<N>)
     delete rest[word]
     return encodeURIComponent(value)
   })
-  return callServer(method, filled, method === 'POST' ? rest : undefined)
+  if (method === 'POST') return callServer(method, filled, rest)
+  const query = new URLSearchParams(Object.entries(rest).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)]))
+  return callServer(method, query.size ? `${filled}?${query}` : filled)
 }

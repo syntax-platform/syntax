@@ -49,7 +49,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
-    assert.match(mcpAnn.client.getInstructions() ?? '', /list_kinds.*read_kind.*prepare_publish/s)
+    assert.match(mcpAnn.client.getInstructions() ?? '', /list_kinds.*read_kind.*asked.*ask_to_publish/s)
     // 1. Tool list: unique names matching ACTIONS, under 6.8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
@@ -158,11 +158,12 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     assert.equal(lesson.lesson.name, 'Every Single Kind')
     assert.equal(lesson.lesson.pages.length, allKindNames.length + 1)
 
-    // 3b. prepare_publish checks the course without publishing and sets promptPublish: true for the card.
-    const prepRes = await mcpAnn.client.callTool({ name: 'prepare_publish', arguments: { courseId } })
+    // 3b. ask_to_publish asks the person without publishing and sets promptPublish: true for the card.
+    const prepRes = await mcpAnn.client.callTool({ name: 'ask_to_publish', arguments: { courseId } })
     assert.notEqual(prepRes.isError, true)
-    assert.match((prepRes.content as any)[0].text, /Opened the Publish window/i)
-    const prep = prepRes.structuredContent as { courseId: string; ready: boolean; publishUrl: string }
+    assert.match((prepRes.content as any)[0].text, /Asked the person to publish.*only they can publish.*maker name.*read_session/is)
+    const prep = prepRes.structuredContent as { courseId: string; ready: boolean; publishUrl: string; asked: boolean }
+    assert.equal(prep.asked, true)
     assert.equal(prep.courseId, courseId)
     assert.equal(prep.ready, false) // Ann has no maker name yet
     assert.match(prep.publishUrl, new RegExp(`#/create\\?publish=${courseId}$`))

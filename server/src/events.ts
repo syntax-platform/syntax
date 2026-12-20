@@ -73,6 +73,7 @@ export const events = new EventEmitter<{
   run: [run: RunSummary]
   course: [update: CourseEvent]
   connection_revoked: [connectionId: string, userId: string]
+  publish_asked: [ask: { userId: string; courseId: string; version: number; aiName: string | null }]
 }>()
 
 /** One change at a time per course, in the order they arrived. The SQL version check still
