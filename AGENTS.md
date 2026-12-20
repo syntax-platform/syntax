@@ -69,7 +69,7 @@ The most common failure here is a change that is right where its author looked a
 ## Verifying
 
 - `npm ci`, then `npx tsc -b` and `npm test`. While you work, `npm run test:changed` runs only the tests your change reaches; leave the full run for the end, CI runs it on every pull request. `npm run build` must pass before a pull request.
-- `npm run dev` serves the app on 5189, signed in as the dev account with the course server beside it in memory (`scripts/dev-server.mjs`); States in the menu (or Ctrl and the full stop) opens the screens you cannot reach by using it, and tests save real courses with `src/site/__tests__/savedCourses.ts`. `npm run dev:website` and `npm run dev:docs` serve the website and docs. `npm run preview` serves the built `dist/` as it will be hosted ([docs/running/development.md](docs/running/development.md)).
+- `npm run dev` serves the app on 5189, or a port of its own in a worktree, signed in as Dev's own account with the course server beside it. Dev's account and saved data are apart from any real one, in Dev builds too (`plan/blueprints/dev-home.md`); States in the menu (or Ctrl and the full stop) opens the screens you cannot reach by using it, and tests save real courses with `src/site/__tests__/savedCourses.ts`. `npm run dev:website` and `npm run dev:docs` serve the website and docs. `npm run preview` serves the built `dist/` as it will be hosted ([docs/running/development.md](docs/running/development.md)).
 - Every slice ends with screenshots at 1440x900 and 390x844, light and dark. A change to a page shows a scroll trace at 4x CPU slowdown with Paint near 0 while scrolling.
 - A picture opened as a file may reach you as nothing, with no error. Judge a look only as [plan/PROCESS.md](plan/PROCESS.md) section 7 says.
 - Say what you checked and what you did not. "Not run" is an acceptable answer; a guess presented as a result is not.
@@ -108,7 +108,7 @@ The most common failure here is a change that is right where its author looked a
 | `website/` | The landing page, the changelog (Astro) and the docs build (blume, from `docs/`). |
 | `docs/` | Guides for learners and authors, how Syntax is built, and running it. |
 | `plan/` | Vision, state, method, decisions. Blueprints in `plan/blueprints/`. |
-| `.claude/skills/` | `write-a-blueprint`, `review-a-change`, `council`. |
+| `.claude/skills/` | `write-a-blueprint`, `review-a-change`, `council`; from T3 Code, `test-syntax`, `test-syntax-phone`, `record-feature-clip`, `launch-video`. |
 | `.review-service/` | The service that reviews each ready pull request into `next`. What is on `next` there runs on the owner's machine: read `HOW-IT-RUNS.md` before changing it. |
 
 ## Taste

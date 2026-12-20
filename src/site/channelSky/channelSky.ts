@@ -5,24 +5,26 @@ import { PLANS, SKY_PICTURES } from './skyArt'
 const SKY = { beta: '#08061a', dev: '#030b10' }
 
 /**
- * Names the channel on the page (<html data-channel>) before anything is drawn, by the rule in core/channel.ts; a test
- * holds the two together. On the public site it names nothing, and the bar
- * is as it always is.
+ * The channel, worked out in the page before anything loads, by the rule in core/channel.ts; a test holds the two
+ * together. Text for a script: the sky and Dev's own home (core/dev/devHomeScript.ts) both ask it.
  */
-export function channelScript(setting: string): string {
-  return `;(function () {
+export const channelRule = (setting: string): string => `(function () {
   var host = location.hostname.toLowerCase()
   var path = location.pathname.toLowerCase()
   var channel = ${JSON.stringify(setting)}
-  if (!/^(stable|beta|dev|local)$/.test(channel)) {
-    channel =
-      /^(localhost|127\\.0\\.0\\.1|::1|\\[::1\\])$|\\.local$|^10(\\.\\d{1,3}){3}$|^172\\.(1[6-9]|2\\d|3[01])(\\.\\d{1,3}){2}$|^192\\.168(\\.\\d{1,3}){2}$|^100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])(\\.\\d{1,3}){2}$/.test(host) ? 'local'
-      : /^dev\\.|-dev\\./.test(host) ? 'dev'
-      : /^beta\\.|-beta\\./.test(host) ? 'beta'
-      : /^\\/(syntax-)?dev(\\/|$)/.test(path) ? 'dev'
-      : /^\\/(syntax-)?beta(\\/|$)/.test(path) ? 'beta'
-      : 'stable'
-  }
+  if (/^(stable|beta|dev|local)$/.test(channel)) return channel
+  return /^(localhost|127\\.0\\.0\\.1|::1|\\[::1\\])$|\\.local$|^10(\\.\\d{1,3}){3}$|^172\\.(1[6-9]|2\\d|3[01])(\\.\\d{1,3}){2}$|^192\\.168(\\.\\d{1,3}){2}$|^100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])(\\.\\d{1,3}){2}$/.test(host) ? 'local'
+    : /^dev\\.|-dev\\./.test(host) ? 'dev'
+    : /^beta\\.|-beta\\./.test(host) ? 'beta'
+    : /^\\/(syntax-)?dev(\\/|$)/.test(path) ? 'dev'
+    : /^\\/(syntax-)?beta(\\/|$)/.test(path) ? 'beta'
+    : 'stable'
+})()`
+
+/** Names the channel on the page (<html data-channel>). On the public site it names nothing, and the bar is as it always is. */
+export function channelScript(setting: string): string {
+  return `;(function () {
+  var channel = ${channelRule(setting)}
   if (channel === 'stable') return
   if (channel === 'local') channel = 'dev'
   document.documentElement.dataset.channel = channel

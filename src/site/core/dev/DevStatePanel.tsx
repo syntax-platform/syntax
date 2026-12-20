@@ -1,23 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import type { SyntaxChannel } from '../channel'
-import { isClerkActiveHere } from '../../account'
 import { useAccountState } from '../../account/accountState'
 import { useAuthActions } from '../auth/clerkAuth'
-import { DEV_STATE_GROUPS, DEV_STATES, isDevStatesEnabled, openDevState, type DevStateId } from './devStates'
+import { takeOpenState, usingRealAccount } from './devHome'
+import { DEV_STATE_GROUPS, DEV_STATES, openDevState, type DevStateId } from './devStates'
 import { setDevStatesMenuOpen, toggleDevStatesMenu, useDevStatesMenuOpen } from './devStatesMenu'
 import './devStatePanel.css'
 
 /**
- * The States panel (Dev builds, previews and local dev; never Stable or Beta). It opens from the menu's States row, or
- * with Ctrl and the full stop.
+ * The States panel, on every Dev page (SiteApp loads it only where there is a Dev home, so never on Beta or the public
+ * site). It opens from the menu's States row, or with Ctrl and the full stop.
  */
-export function DevStatePanel({ channel }: { channel: SyntaxChannel }) {
+export default function DevStatePanel() {
   const open = useDevStatesMenuOpen()
-  const enabled = isDevStatesEnabled(channel)
+  const { signOut } = useAuthActions()
   useEffect(() => {
-    if (!enabled) return
+    // A state asked for while a real account was in use: this page has Dev's own home now, so it can open.
+    const asked = takeOpenState()
+    if (asked) void openDevState(asked, signOut)
+  }, [signOut])
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.ctrlKey || event.key !== '.') return
       event.preventDefault()
@@ -25,8 +28,8 @@ export function DevStatePanel({ channel }: { channel: SyntaxChannel }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [enabled])
-  if (!enabled || !open || typeof document === 'undefined') return null
+  }, [])
+  if (!open || typeof document === 'undefined') return null
   return createPortal(<DevStatesPanelBody />, document.body)
 }
 
@@ -66,11 +69,8 @@ function DevStatesPanelBody() {
     }).finally(() => setBusy(false))
   }
 
-  // Emptying a real account would only last until its cloud copy came back.
-  const whyNot = (needs: (typeof DEV_STATES)[number]['needs']) =>
-    needs !== 'nothing' && !signedIn ? 'Sign in first'
-    : needs === 'test-account' && isClerkActiveHere() ? 'Only with the dev account, so real progress is never cleared'
-    : undefined
+  const real = usingRealAccount()
+  const change = real ? auth.signInAsDev : auth.useRealAccount
 
   return (
     <aside
@@ -88,27 +88,31 @@ function DevStatesPanelBody() {
           <X size={15} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </header>
+      <p className="sx-dev-states-whose" data-testid="dev-states-whose">
+        {real ? 'You are using a real account. A state opens in Dev\'s own account and leaves it as it is.' : 'Dev has its own account and saved data, apart from yours.'}
+        {change && (
+          <button type="button" data-testid="dev-states-change-account" onClick={change}>
+            {real ? 'Use the Dev Account' : 'Use a Real Account'}
+          </button>
+        )}
+      </p>
       <div className="sx-dev-states-list">
         {DEV_STATE_GROUPS.map(group => (
           <section key={group} className="sx-dev-states-group" aria-label={group} data-testid={`dev-states-group-${group}`}>
             <h3 className="sx-dev-states-group-title">{group}</h3>
             <div className="sx-dev-states-group-items">
-              {DEV_STATES.filter(state => state.group === group).map(state => {
-                const reason = whyNot(state.needs)
-                return (
-                  <button
-                    key={state.id}
-                    type="button"
-                    className="sx-dev-states-btn"
-                    title={reason}
-                    disabled={busy || reason !== undefined}
-                    data-testid={`dev-state-${state.id}`}
-                    onClick={() => pick(state.id)}
-                  >
-                    {state.label}
-                  </button>
-                )
-              })}
+              {DEV_STATES.filter(state => state.group === group).map(state => (
+                <button
+                  key={state.id}
+                  type="button"
+                  className="sx-dev-states-btn"
+                  disabled={busy}
+                  data-testid={`dev-state-${state.id}`}
+                  onClick={() => pick(state.id)}
+                >
+                  {state.label}
+                </button>
+              ))}
             </div>
           </section>
         ))}

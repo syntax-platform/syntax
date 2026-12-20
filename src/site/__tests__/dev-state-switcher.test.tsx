@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { memoryLocation } from 'wouter/memory-location'
-import { resetAccountStoreForTest, setClerkActive } from '../account'
-import { DevStatePanel } from '../core/dev/DevStatePanel'
-import { applyDevOffline, DEV_STATE_GROUPS, DEV_STATES, isDevStatesEnabled, setDevStateReloadForTest } from '../core/dev/devStates'
+import { resetAccountStoreForTest } from '../account'
+import { SyntaxAuthProvider } from '../core/auth/clerkAuth'
+import DevStatePanel from '../core/dev/DevStatePanel'
+import { DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest } from '../core/dev/devStates'
+import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
 import type { StepId } from '../onboarding/flow'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
@@ -12,7 +14,7 @@ import { parseCreateLocation } from '../create/CreateApp'
 import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
 import { SiteApp } from './site-app-warm'
-import { signInTestPerson } from './testCourses'
+import { openDevHome } from './devHome'
 
 const wrap = (node: React.ReactNode) => (
   <LazyMotion features={domAnimation}>
@@ -20,26 +22,35 @@ const wrap = (node: React.ReactNode) => (
   </LazyMotion>
 )
 
-const openSite = (path: string, channelOverride: 'dev' | 'stable' = 'dev') =>
-  render(wrap(<SiteApp channelOverride={channelOverride} routerHook={memoryLocation({ path }).hook} preloadLibraryOnIdle={false} />))
+/** The whole app as a Dev page has it: its own account, signed in by itself. */
+const openSite = (path: string) =>
+  render(wrap(<SyntaxAuthProvider><SiteApp channelOverride="dev" routerHook={memoryLocation({ path }).hook} preloadLibraryOnIdle={false} /></SyntaxAuthProvider>))
+
+const openPanel = () => {
+  act(() => setDevStatesMenuOpen(true))
+  render(wrap(<SyntaxAuthProvider><DevStatePanel /></SyntaxAuthProvider>))
+  return screen.findByTestId('dev-states-panel')
+}
 
 /** Presses a state, then opens the site fresh where the page load would land. */
 async function press(id: string): Promise<string> {
-  act(() => setDevStatesMenuOpen(true))
-  render(wrap(<DevStatePanel channel="dev" />))
+  await openPanel()
   await act(async () => {
     fireEvent.click(screen.getByTestId(`dev-state-${id}`))
   })
   const route = window.location.hash.slice(1)
   cleanup()
   act(() => setDevStatesMenuOpen(false))
-  // What a fresh page does as States' file loads.
-  applyDevOffline()
+  // What a fresh Dev page does first.
+  close()
+  close = openDevHome()
+  resetAccountStoreForTest()
   openSite(route)
   return route
 }
 
 let reloads = 0
+let close: () => void = () => {}
 function resetAll() {
   localStorage.clear()
   sessionStorage.clear()
@@ -51,6 +62,7 @@ function resetAll() {
 
 beforeEach(() => {
   resetAll()
+  close = openDevHome()
   reloads = 0
   setDevStateReloadForTest(() => {
     reloads += 1
@@ -60,29 +72,25 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  // The Offline state's stand-in for the network, taken off again.
-  delete (navigator as { onLine?: boolean }).onLine
+  close()
   setDevStateReloadForTest(null)
   resetAll()
 })
 
 describe('States', () => {
-  it('is on Dev and local builds only', () => {
-    expect(isDevStatesEnabled('dev')).toBe(true)
-    expect(isDevStatesEnabled('local')).toBe(true)
-    expect(isDevStatesEnabled('stable')).toBe(false)
-    expect(isDevStatesEnabled('beta')).toBe(false)
-    openSite('/', 'stable')
+  it('is on a Dev page only', async () => {
+    close()
     act(() => setDevStatesMenuOpen(true))
+    openSite('/')
+    await act(async () => {})
     expect(screen.queryByTestId('dev-states-panel')).toBeNull()
   })
 
-  it("opens from the menu's States row, and with Ctrl and the full stop where there is no menu", () => {
-    signInTestPerson()
+  it("opens from the menu's States row, and with Ctrl and the full stop where there is no menu", async () => {
     openSite('/')
-    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    fireEvent.click(await screen.findByTestId('site-menu-trigger'))
     fireEvent.click(screen.getAllByTestId('site-menu-states')[0]!)
-    expect(screen.getByTestId('dev-states-panel')).toBeTruthy()
+    expect(await screen.findByTestId('dev-states-panel')).toBeTruthy()
     fireEvent.keyDown(window, { key: '.', ctrlKey: true })
     expect(screen.queryByTestId('dev-states-panel')).toBeNull()
     fireEvent.keyDown(window, { key: '.', ctrlKey: true })
@@ -90,31 +98,31 @@ describe('States', () => {
     expect(isDevStatesMenuOpen()).toBe(false)
   })
 
-  it('signed out, offers only what works there, in its groups', () => {
-    act(() => setDevStatesMenuOpen(true))
-    render(wrap(<DevStatePanel channel="dev" />))
-    const off = (id: string) => (screen.getByTestId(`dev-state-${id}`) as HTMLButtonElement).disabled
-    expect([off('sign-in'), off('page-missing'), off('welcome'), off('library-full')]).toEqual([false, false, true, true])
+  it.each(['welcome', 'sign-in', 'lesson', 'create-start'])('opens over the %s state too, where there may be no menu', async id => {
+    await press(id)
+    await act(async () => {})
+    fireEvent.keyDown(window, { key: '.', ctrlKey: true })
+    expect(await screen.findByTestId('dev-states-panel')).toBeTruthy()
+  })
+
+  it('refuses nothing, signed out too, in its groups', async () => {
+    localStorage.setItem(SIGNED_OUT_KEY, '1')
+    await openPanel()
+    expect(DEV_STATES.filter(state => (screen.getByTestId(`dev-state-${state.id}`) as HTMLButtonElement).disabled)).toEqual([])
     for (const group of DEV_STATE_GROUPS) expect(screen.getByTestId(`dev-states-group-${group}`)).toBeTruthy()
   })
 
-  it('never empties a real account', () => {
-    signInTestPerson()
-    setClerkActive(true)
-    act(() => setDevStatesMenuOpen(true))
-    render(wrap(<DevStatePanel channel="dev" />))
-    expect((screen.getByTestId('dev-state-library-full') as HTMLButtonElement).disabled).toBe(true)
-    setClerkActive(false)
+  it('opened signed out, a state signs the dev account back in', async () => {
+    localStorage.setItem(SIGNED_OUT_KEY, '1')
+    await press('library-full')
+    await REACHED['library:full']!()
   })
 
-  it.each(DEV_STATES.filter(state => state.needs !== 'nothing' || !state.shows.startsWith('sign-in')).map(state => [state.id, state.shows]))(
-    '%s opens on its screen, in that state (%s)',
-    async (id, shows) => {
-      signInTestPerson()
-      await press(id)
-      await REACHED[shows]!()
-    },
-  )
+  it.each(DEV_STATES.map(state => [state.id, state.shows]))('%s opens on its screen, in that state (%s)', async (id, shows) => {
+    await press(id)
+    expect(reloads).toBe(1)
+    await REACHED[shows]!()
+  })
 
   it('has a state for every state a screen can be in, so a new one cannot be left out', () => {
     const shown = new Set(DEV_STATES.map(state => state.shows))
@@ -143,8 +151,8 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
 const findId = (id: string) => screen.findByTestId(id, {}, { timeout: 10_000 })
 const attr = async (id: string, name: string, value: string) => expect((await findId(id)).getAttribute(name)).toBe(value)
 const REACHED: Record<string, () => Promise<unknown>> = {
-  'sign-in:sign-in': () => findId('welcome'),
-  'sign-in:sign-up': () => findId('welcome'),
+  'sign-in:sign-in': () => findId('welcome-dev'),
+  'sign-in:sign-up': () => findId('welcome-dev'),
   'welcome:welcome': () => findId('onboarding-welcome'),
   'welcome:starters': () => findId('onboarding-starters'),
   'welcome:all-set': () => findId('onboarding-all-set'),
@@ -170,7 +178,8 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'create:course-no-answer': () => screen.findByText('The answer is not here yet.', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText("That course isn't on this device.", {}, { timeout: 10_000 }),
   'community:nothing-added': async () => expect((await findId('community-have')).textContent).toMatch(/Added\D*0/),
-  'community:everything-added': async () => expect((await findId('community-have')).textContent).toMatch(/To Add\D*0/),
+  // The Library shows once the account has answered, so the counts settle a moment after the page.
+  'community:everything-added': () => waitFor(() => expect(screen.getByTestId('community-have').textContent).toMatch(/To Add\D*0/), { timeout: 10_000 }),
   'problems:offline': () => findId('offline-strip'),
   'problems:page-missing': () => findId('page-not-here'),
   'problems:course-missing': () => findId('page-not-here'),

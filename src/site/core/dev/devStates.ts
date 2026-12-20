@@ -1,6 +1,7 @@
-import type { SyntaxChannel } from '../channel'
 import { logInfo } from '../log'
-import { clearAllLocalAccountData } from '../sync/clerkSync'
+import { keepSignedIn, startNewDevAccount } from '../auth/devAccount'
+import { chooseDevHome, inDevHome, usingRealAccount } from './devHome'
+import { OFFLINE_KEY } from './devHomeKeys'
 import { newCourse } from '@syntax-platform/course'
 import { installSiteExtension, setSiteExtensionEnabled } from '../../courses'
 import { installOfficialCourseById, UNIT_CIRCLE_STARTER_DOC } from '../../courses/installCourse'
@@ -15,17 +16,14 @@ import { saveCourses, type Place } from './savedWork'
  * courses at chosen places the way using the app would, then opens the screen on a fresh page. Nothing is pretend, so
  * what a state shows is what a person in that place sees (plan/blueprints/simpler-core.md, section 7).
  *
- * `needs`: `nothing` works signed out; `account` needs someone signed in; `test-account` replaces what is saved on this
- * device, so it works only with the dev account, never a real one (its cloud copy would come back, or be overwritten).
+ * They work on every Dev page, because Dev has an account and saved data of its own (devHomeScript.ts): a state starts
+ * a new dev account and fills it. Asked for while a real account is in use, it goes back to Dev's own home first.
  * `shows` names the screen and the state it reaches; `dev-states.test.tsx` fails if a screen state has none.
  */
-type Needs = 'nothing' | 'account' | 'test-account'
-
 interface DevState {
   id: string
   group: DevStateGroup
   label: string
-  needs: Needs
   shows: string
   /** Saves what the state needs and says where it opens. */
   open: () => string
@@ -36,11 +34,10 @@ export type DevStateGroup = (typeof DEV_STATE_GROUPS)[number]
 
 /** Course the course states open: Syntax's own, so it is always there. */
 export const STATE_COURSE = 'sample-modular-clocks'
-const OFFLINE_KEY = 'syntax.dev.offline.v1'
 
-/** Empties this device for the person signed in, and marks the welcome seen, as a real new account would be. */
+/** A new dev account with nothing in it, and the welcome seen, as a real new account would be. */
 function fresh(): void {
-  clearAllLocalAccountData()
+  startNewDevAccount()
   markWelcomeDone()
 }
 
@@ -60,74 +57,54 @@ function draft(answered: boolean): string {
 const at = (finished: Place['finished']): Readonly<Record<string, Place>> => ({ [STATE_COURSE]: { finished, openedHoursAgo: 1 } })
 
 export const DEV_STATES: readonly DevState[] = [
-  { group: 'Sign In', id: 'sign-in', label: 'Sign In', needs: 'nothing', shows: 'sign-in:sign-in', open: () => '/' },
-  { group: 'Sign In', id: 'sign-up', label: 'Create Account', needs: 'nothing', shows: 'sign-in:sign-up', open: () => '/' },
+  { group: 'Sign In', id: 'sign-in', label: 'Sign In', shows: 'sign-in:sign-in', open: () => '/' },
+  { group: 'Sign In', id: 'sign-up', label: 'Create Account', shows: 'sign-in:sign-up', open: () => '/' },
 
-  { group: 'Welcome', id: 'welcome', label: 'Welcome', needs: 'account', shows: 'welcome:welcome', open: () => '/welcome?step=welcome' },
-  { group: 'Welcome', id: 'starters', label: 'Pick a Few Lessons', needs: 'account', shows: 'welcome:starters', open: () => '/welcome?step=starters' },
-  { group: 'Welcome', id: 'all-set', label: "You're All Set", needs: 'account', shows: 'welcome:all-set', open: () => '/welcome?step=all-set' },
+  { group: 'Welcome', id: 'welcome', label: 'Welcome', shows: 'welcome:welcome', open: () => '/welcome?step=welcome' },
+  { group: 'Welcome', id: 'starters', label: 'Pick a Few Lessons', shows: 'welcome:starters', open: () => '/welcome?step=starters' },
+  { group: 'Welcome', id: 'all-set', label: "You're All Set", shows: 'welcome:all-set', open: () => '/welcome?step=all-set' },
 
-  { group: 'Home', id: 'home-new', label: 'New Learner', needs: 'test-account', shows: 'home:empty', open: () => (fresh(), '/') },
-  { group: 'Home', id: 'home-returning', label: 'Returning Learner', needs: 'test-account', shows: 'home:ready', open: () => (withCourses(), '/') },
-  { group: 'Home', id: 'home-finished', label: 'Every Course Finished', needs: 'test-account', shows: 'home:finished', open: () => (withCourses(at('all')), '/') },
+  { group: 'Home', id: 'home-new', label: 'New Learner', shows: 'home:empty', open: () => (fresh(), '/') },
+  { group: 'Home', id: 'home-returning', label: 'Returning Learner', shows: 'home:ready', open: () => (withCourses(), '/') },
+  { group: 'Home', id: 'home-finished', label: 'Every Course Finished', shows: 'home:finished', open: () => (withCourses(at('all')), '/') },
 
-  { group: 'Library', id: 'library-empty', label: 'Empty', needs: 'test-account', shows: 'library:empty', open: () => (fresh(), '/library') },
-  { group: 'Library', id: 'library-full', label: 'Full', needs: 'test-account', shows: 'library:full', open: () => (withCourses(), '/library') },
+  { group: 'Library', id: 'library-empty', label: 'Empty', shows: 'library:empty', open: () => (fresh(), '/library') },
+  { group: 'Library', id: 'library-full', label: 'Full', shows: 'library:full', open: () => (withCourses(), '/library') },
 
-  { group: 'Course', id: 'course-not-added', label: 'Not Added', needs: 'test-account', shows: 'course:not-added', open: () => (fresh(), `/course/${STATE_COURSE}`) },
-  { group: 'Course', id: 'course-not-started', label: 'Added, Not Started', needs: 'test-account', shows: 'course:not-started', open: () => (withCourses({ [STATE_COURSE]: { finished: 0 } }), `/course/${STATE_COURSE}`) },
-  { group: 'Course', id: 'course-part-way', label: 'Part Way', needs: 'test-account', shows: 'course:part-way', open: () => (withCourses(at(2)), `/course/${STATE_COURSE}`) },
-  { group: 'Course', id: 'course-finished', label: 'Finished', needs: 'test-account', shows: 'course:finished', open: () => (withCourses(at('all')), `/course/${STATE_COURSE}`) },
+  { group: 'Course', id: 'course-not-added', label: 'Not Added', shows: 'course:not-added', open: () => (fresh(), `/course/${STATE_COURSE}`) },
+  { group: 'Course', id: 'course-not-started', label: 'Added, Not Started', shows: 'course:not-started', open: () => (withCourses({ [STATE_COURSE]: { finished: 0 } }), `/course/${STATE_COURSE}`) },
+  { group: 'Course', id: 'course-part-way', label: 'Part Way', shows: 'course:part-way', open: () => (withCourses(at(2)), `/course/${STATE_COURSE}`) },
+  { group: 'Course', id: 'course-finished', label: 'Finished', shows: 'course:finished', open: () => (withCourses(at('all')), `/course/${STATE_COURSE}`) },
   {
-    group: 'Course', id: 'course-turned-off', label: 'Turned Off', needs: 'test-account', shows: 'course:turned-off',
+    group: 'Course', id: 'course-turned-off', label: 'Turned Off', shows: 'course:turned-off',
     open: () => (withCourses(at(1)), setSiteExtensionEnabled(STATE_COURSE, false), `/course/${STATE_COURSE}`),
   },
   {
-    group: 'Course', id: 'course-no-lessons', label: 'No Lessons Yet', needs: 'test-account', shows: 'course:no-lessons',
+    group: 'Course', id: 'course-no-lessons', label: 'No Lessons Yet', shows: 'course:no-lessons',
     // A course of your own, just begun, as Create makes it before any lesson is written.
     open: () => (fresh(), installSiteExtension({ kind: 'course', id: 'dev-empty-course', name: 'A Course With No Lessons', doc: newCourse('dev-empty-course', 'A Course With No Lessons'), source: 'device' }), '/course/dev-empty-course'),
   },
-  { group: 'Course', id: 'lesson', label: 'In a Lesson', needs: 'test-account', shows: 'course:lesson', open: () => (withCourses(at(1)), `/course/${STATE_COURSE}/lesson/${realCourses().get(STATE_COURSE)!.lessons[1]!.id}`) },
+  { group: 'Course', id: 'lesson', label: 'In a Lesson', shows: 'course:lesson', open: () => (withCourses(at(1)), `/course/${STATE_COURSE}/lesson/${realCourses().get(STATE_COURSE)!.lessons[1]!.id}`) },
 
-  { group: 'Create', id: 'create-start', label: 'Start', needs: 'test-account', shows: 'create:new', open: () => (fresh(), '/create') },
-  { group: 'Create', id: 'create-courses', label: 'Your Courses', needs: 'test-account', shows: 'create:courses', open: () => (draft(true), '/create/courses') },
-  { group: 'Create', id: 'create-waiting', label: 'Waiting for the Answer', needs: 'test-account', shows: 'create:waiting', open: () => `/create/waiting/${draft(false)}` },
-  { group: 'Create', id: 'create-made', label: 'Course Made', needs: 'test-account', shows: 'create:course', open: () => `/create/course/${draft(true)}` },
-  { group: 'Create', id: 'create-no-answer', label: 'Opened Before the Answer', needs: 'test-account', shows: 'create:course-no-answer', open: () => `/create/course/${draft(false)}` },
-  { group: 'Create', id: 'create-missing', label: 'Course Not on This Device', needs: 'test-account', shows: 'create:missing', open: () => (fresh(), '/create/course/no-such-course') },
+  { group: 'Create', id: 'create-start', label: 'Start', shows: 'create:new', open: () => (fresh(), '/create') },
+  { group: 'Create', id: 'create-courses', label: 'Your Courses', shows: 'create:courses', open: () => (draft(true), '/create/courses') },
+  { group: 'Create', id: 'create-waiting', label: 'Waiting for the Answer', shows: 'create:waiting', open: () => `/create/waiting/${draft(false)}` },
+  { group: 'Create', id: 'create-made', label: 'Course Made', shows: 'create:course', open: () => `/create/course/${draft(true)}` },
+  { group: 'Create', id: 'create-no-answer', label: 'Opened Before the Answer', shows: 'create:course-no-answer', open: () => `/create/course/${draft(false)}` },
+  { group: 'Create', id: 'create-missing', label: 'Course Not on This Device', shows: 'create:missing', open: () => (fresh(), '/create/course/no-such-course') },
 
-  { group: 'Community', id: 'community-nothing', label: 'Nothing Added', needs: 'test-account', shows: 'community:nothing-added', open: () => (fresh(), '/settings/community') },
+  { group: 'Community', id: 'community-nothing', label: 'Nothing Added', shows: 'community:nothing-added', open: () => (fresh(), '/settings/community') },
   {
-    group: 'Community', id: 'community-everything', label: 'Everything Added', needs: 'test-account', shows: 'community:everything-added',
+    group: 'Community', id: 'community-everything', label: 'Everything Added', shows: 'community:everything-added',
     open: () => (withCourses(Object.fromEntries([...realCourses().keys()].map(id => [id, { finished: 0 }]))), installOfficialCourseById(UNIT_CIRCLE_STARTER_DOC.id), '/settings/community'),
   },
 
-  { group: 'Problems', id: 'offline', label: 'Offline', needs: 'test-account', shows: 'problems:offline', open: () => (withCourses(), sessionStorage.setItem(OFFLINE_KEY, '1'), '/') },
-  { group: 'Problems', id: 'page-missing', label: 'Page Not Found', needs: 'nothing', shows: 'problems:page-missing', open: () => '/no-such-page' },
-  { group: 'Problems', id: 'course-missing', label: 'Course Not Found', needs: 'test-account', shows: 'problems:course-missing', open: () => (fresh(), '/course/no-such-course') },
+  { group: 'Problems', id: 'offline', label: 'Offline', shows: 'problems:offline', open: () => (withCourses(), sessionStorage.setItem(OFFLINE_KEY, '1'), '/') },
+  { group: 'Problems', id: 'page-missing', label: 'Page Not Found', shows: 'problems:page-missing', open: () => '/no-such-page' },
+  { group: 'Problems', id: 'course-missing', label: 'Course Not Found', shows: 'problems:course-missing', open: () => (fresh(), '/course/no-such-course') },
 ]
 
 export type DevStateId = string
-
-/** On Dev builds, PR previews and local dev only; never on Stable or Beta. */
-export function isDevStatesEnabled(channel: SyntaxChannel): boolean {
-  return channel === 'dev' || channel === 'local'
-}
-
-/**
- * The Offline state: this page acts as if the network were gone, until another state is opened. Read when this file
- * loads, before the site first asks whether it is online.
- */
-export function applyDevOffline(): void {
-  try {
-    if (sessionStorage.getItem(OFFLINE_KEY) !== '1') return
-    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
-    logInfo('dev', 'dev.offline', 'States: acting as if offline. Open any other state to come back.')
-  } catch {
-    // No session storage: the state does nothing.
-  }
-}
-if (typeof window !== 'undefined') applyDevOffline()
 
 let loadPage = (): void => window.location.reload()
 
@@ -146,11 +123,17 @@ function go(route: string): void {
 export async function openDevState(id: DevStateId, signOut: () => Promise<boolean>): Promise<void> {
   const state = DEV_STATES.find(item => item.id === id)
   if (!state) return
+  if (usingRealAccount()) {
+    // Nothing is saved or signed out here: this page still has the real account's storage. The next one has Dev's.
+    chooseDevHome(id)
+    return loadPage()
+  }
+  if (!inDevHome()) return
   logInfo('dev', 'dev.state_opened', `Opening the ${state.group}: ${state.label} state.`, { id })
   sessionStorage.removeItem(OFFLINE_KEY)
   if (state.shows.startsWith('sign-in:')) {
     sessionStorage.setItem(WELCOME_TAB_STORAGE_KEY, id)
     if (!(await signOut())) return
-  }
+  } else keepSignedIn(true)
   go(state.open())
 }
