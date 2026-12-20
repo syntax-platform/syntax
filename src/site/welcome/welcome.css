@@ -85,8 +85,124 @@
 }
 
 @keyframes sx-wel-wait {
+  from {
+    opacity: 1;
+  }
+
   to {
-    opacity: 0.5;
+    opacity: 0.45;
+  }
+}
+
+/* The shape of Clerk's form while it loads (FormShape in ClerkForm.tsx). Every gap and height is the real form's,
+   measured in Chrome at 1440x900 and 390x844 (Clerk 2026-12): title 26, subtitle 20, buttons 44 with 10 between,
+   "or" 18, a label 21 over its field 48, Continue 52, and the "Secured by" lines. Change them together with Clerk. */
+.sx-wel-shape {
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-wel-shape > .sx-ck-title,
+.sx-wel-shape > .sx-ck-subtitle {
+  text-align: center;
+}
+
+.sx-wel-shape > .sx-ck-title {
+  margin: 0;
+  min-height: 26px;
+}
+
+.sx-wel-shape > .sx-ck-subtitle {
+  margin: 3.5px 0 0;
+  min-height: 20px;
+}
+
+.sx-wel-shape-social {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.sx-wel-shape-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 18px;
+  margin-top: 20px;
+}
+
+.sx-wel-shape-or::before,
+.sx-wel-shape-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--sx-border);
+}
+
+.sx-wel-shape-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7.5px;
+  margin-top: 24px;
+}
+
+.sx-wel-shape-or + .sx-wel-shape-field {
+  margin-top: 20px;
+}
+
+.sx-wel-shape-field > .sx-ck-label {
+  line-height: 21px;
+}
+
+.sx-wel-shape-box {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--sx-control-border);
+}
+
+/* The inside breathes; only its opacity moves. */
+.sx-wel-shape-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sx-tint-1);
+  animation: sx-wel-wait 1.1s ease-in-out infinite alternate;
+}
+
+.sx-wel-shape-box.is-capsule {
+  height: 44px;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-wel-shape-box.is-input {
+  height: 48px;
+  border-radius: var(--sx-radius-md);
+}
+
+.sx-wel-shape-box.is-key {
+  height: 52px;
+  margin: 18px 0 4px;
+  border: 0;
+  border-radius: 24px;
+}
+
+.sx-wel-shape-box.is-key::after {
+  background: var(--sx-tint-2);
+}
+
+.sx-wel-shape-foot {
+  height: 28px;
+}
+
+.sx-wel-shape[data-dev] .sx-wel-shape-foot {
+  height: 61px;
+}
+
+@media (max-width: 639px) {
+  .sx-wel-shape-social {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -117,7 +233,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-wel-loading-field {
+  .sx-wel-loading-field,
+  .sx-wel-shape-box::after {
     animation: none;
   }
 }
@@ -267,110 +384,6 @@
 
 .sx-wel-art-dots > span[data-on] {
   opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-wel-loading-field {
-    animation: none;
-  }
-}
-
-/* The way back to the landing page: in the corner, out of the form's way. */
-.sx-wel-back {
-  position: absolute;
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  left: var(--sx-gutter);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  margin-left: -10px;
-  padding: 0 14px 0 10px;
-  border-radius: var(--sx-radius-pill);
-  color: var(--sx-ink-muted);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.sx-wel-back > svg {
-  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-wel-back:focus-visible {
-  outline: 2px solid var(--sx-accent);
-}
-
-@media (hover: hover) {
-  .sx-wel-back:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-
-  .sx-wel-back:hover > svg {
-    transform: translateX(-3px);
-  }
-}
-
-/* Each form settles in where its shape was waiting. */
-.sx-wel-clerk .sx-ck-root {
-  animation: sx-page-fade-in 220ms var(--sx-ease-out) backwards;
-}
-
-/* On a desk the pictures stand beside the form, alive, with a margin all round so they read as a picture. */
-.sx-wel-side {
-  display: none;
-}
-
-@media (min-width: 1024px) {
-  .sx-wel {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding: 0;
-  }
-
-  .sx-wel-column {
-    justify-content: safe center;
-    padding: 72px var(--sx-gutter) var(--sx-space-8);
-  }
-
-  .sx-wel-back {
-    left: 28px;
-  }
-
-  .sx-wel-side {
-    position: sticky;
-    top: 16px;
-    display: block;
-    height: calc(100dvh - 32px);
-    margin: 16px 16px 16px 0;
-    overflow: hidden;
-    border-radius: var(--sx-radius-lg);
-  }
-
-  .sx-wel-side canvas {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .sx-wel-side p {
-    position: absolute;
-    inset: auto 0 0;
-    margin: 0;
-    padding: 96px 40px 36px;
-    background: linear-gradient(to top, rgb(12 10 40 / 0.82), transparent);
-    color: rgb(255 255 255 / 0.86);
-    font-size: 1.125rem;
-    line-height: 1.5;
-  }
-
-  .sx-wel-side strong {
-    display: block;
-    color: #fff;
-    font-size: 2rem;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
