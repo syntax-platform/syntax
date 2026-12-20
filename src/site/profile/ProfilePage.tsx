@@ -16,6 +16,7 @@ import {
   readLocalLessonActivityRecords,
   siteCoursesToStatInputs,
   toLocalDayKey,
+  isOfficial,
   useSiteCourses,
 } from '../courses'
 import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
@@ -566,7 +567,7 @@ function ProfileAccountPage({
                 href={`#/course/${encodeURIComponent(course.id)}`}
                 line={`${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}`}
                 progress
-                official={course.isSample || course.author === 'Syntax'}
+                official={isOfficial(course)}
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                   event.preventDefault()

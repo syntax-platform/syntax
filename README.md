@@ -55,7 +55,7 @@ Open http://localhost:5189/.
 | `npm run build` | Checks types and builds the site. It must pass before a pull request. |
 | `npm run preview` | Serves the built site. |
 
-To check a course file: `cd packages/course && npm install && npx syntax-course check ../../courses/sample-modular-clocks.syntax`. The server has its own steps in [`server/README.md`](server/README.md).
+To check a course file: `cd packages/course && npm install && npx syntax-course check ../../courses/sample-modular-clocks.syntax`. Syntax's own courses live in the official course repository, [syntax-official-extensions](https://github.com/syntax-platform/syntax-official-extensions/tree/main/courses); `npm ci` puts the files `courses/official.json` names in `courses/`. The server has its own steps in [`server/README.md`](server/README.md).
 
 ## Contributing
 

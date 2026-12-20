@@ -1,0 +1,1 @@
+ALTER TABLE "makers" ADD COLUMN "official" boolean DEFAULT false NOT NULL;

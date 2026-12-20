@@ -42,6 +42,8 @@ export interface SearchFieldProps {
   collapsibleOnPhone?: boolean
   /** In the desk bar: one round button that opens into a field over the empty room at its left. */
   inDeskBar?: boolean
+  /** The page shown has its own search, so this one fades out and cannot be reached. */
+  away?: boolean
   onLibraryKeyAction?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
 }
@@ -77,6 +79,7 @@ export function SearchField({
   focusSignal = 0,
   collapsibleOnPhone = false,
   inDeskBar = false,
+  away = false,
   onLibraryKeyAction,
   searchContext,
 }: SearchFieldProps) {
@@ -568,6 +571,8 @@ export function SearchField({
   return (
     <div
       ref={containerRef}
+      inert={away}
+      data-away={away || undefined}
       className={`sx-search-field-shell${collapsibleOnPhone && isPhoneExpanded ? ' is-phone-expanded' : ''}${inDeskBar ? ' is-desk' : ''}`}
       onBlur={event => {
         if (!showPanel && !deskOpen) return

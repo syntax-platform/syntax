@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { CourseCover } from '../../components/CourseCover'
 import { getOnboardingStarterCourses } from '../../courses/installCourse'
-import { readCommunityLessons } from '../../community/community'
+import { readCommunityCourses } from '../../community/community'
 import { Choice, Choices } from '../Choice'
 import { Step } from '../Frame'
 import type { StepProps } from '../flow'
@@ -9,7 +9,7 @@ import type { StepProps } from '../flow'
 /** On My Own only (AGREED R13): three lessons, Unit Circle first, none chosen for the person. */
 export function StartersStep({ draft, choose, next, showSema }: StepProps) {
   const courses = useMemo(() => getOnboardingStarterCourses(), [])
-  const covers = useMemo(() => new Map(readCommunityLessons().map(({ course }) => [course.id, course])), [])
+  const covers = useMemo(() => new Map(readCommunityCourses().map(({ course }) => [course.id, course])), [])
   const toggle = (id: string) =>
     choose({ starterIds: draft.starterIds.includes(id) ? draft.starterIds.filter(x => x !== id) : [...draft.starterIds, id] })
   return (

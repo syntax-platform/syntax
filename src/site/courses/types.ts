@@ -1,4 +1,5 @@
 import type { CourseDoc, PageDoc } from '@syntax-platform/course'
+import type { Maker } from './maker'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 
 export type SiteCoursePage = PageDoc
@@ -27,7 +28,10 @@ export interface SiteCourse {
   id: string
   name: string
   subject: string | null
+  /** The maker's name to show. Empty when nobody is named. */
   author: string
+  /** The account that made it. Null when only the file says who did. */
+  maker?: Maker | null
   quietLine: string
   cover: SiteCourseCover
   lessons: readonly SiteCourseLesson[]
@@ -62,6 +66,8 @@ export interface SiteExtensionRecord {
   serverId?: string
   serverVersion?: number
   pendingSave?: boolean
+  /** The account it belongs to on the course server, as the server last said. */
+  maker?: Maker | null
 }
 
 export interface SiteCourseSourceSnapshot {

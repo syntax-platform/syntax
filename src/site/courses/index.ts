@@ -9,9 +9,11 @@ import {
 } from './deviceStore'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
+import { SYNTAX_MAKER } from './maker'
 import { realCourses, syntaxCourse } from './realCourses'
 
 export * from './types'
+export * from './maker'
 export * from './activityStore'
 export * from './deviceStore'
 export * from './stats'
@@ -37,8 +39,8 @@ function extensionToSiteCourse(record: SiteExtensionRecord, progressMap: ReturnT
   const saved = progressMap[record.id]
   const lastOpenedAt = saved?.lastOpenedAt ?? null
   return siteCourseFromDoc(doc, {
-    author: record.author,
-    quietLine: record.quietLine,
+    maker: file ? SYNTAX_MAKER : record.maker,
+    ...(file ? {} : { author: record.author, quietLine: record.quietLine }),
     progress: {
       ...currentProgress(doc.lessons, saved?.completedLessonIds ?? [], saved?.finishedAt, lastOpenedAt),
       lastOpenedLessonId: saved?.lastOpenedLessonId ?? null,
@@ -71,7 +73,7 @@ function withSavedProgress(sample: SiteCourse, progressMap: ReturnType<typeof re
 
 /** Syntax's own courses, from the course files, as nobody has started them. */
 export function officialCourses(): SiteCourse[] {
-  return [...realCourses().values()].map(doc => siteCourseFromDoc(doc, { isSample: true }))
+  return [...realCourses().values()].map(doc => siteCourseFromDoc(doc, { isSample: true, maker: SYNTAX_MAKER }))
 }
 
 /**

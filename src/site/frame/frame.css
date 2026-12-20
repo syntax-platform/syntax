@@ -1525,16 +1525,15 @@ button.sx-site-menu-switch-row .sx-switch::before {
   }
 }
 
-/* Where the page has its own search (Community in Settings), the bar's search fades out, and back in on leaving. */
+/* Where the page has its own search (Community in Settings), the bar's search fades out, and back in on leaving.
+   Opacity alone: its round glass and its words each change visibility in their own time, so hiding it that way
+   brought the icon back first and its circle a third of a second later. */
 .sx-search-field-shell {
-  transition: opacity 140ms var(--sx-ease-out), visibility 0s linear 0s;
+  transition: opacity 140ms var(--sx-ease-out);
 }
 
-[data-search-away] .sx-search-field-shell {
+.sx-search-field-shell[data-away] {
   opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 140ms var(--sx-ease-out), visibility 0s linear 140ms;
 }
 
 /* ==========================================================================

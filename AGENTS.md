@@ -26,6 +26,7 @@ Decide as a senior engineer and designer would, and show a real thing they can o
 ## Terminology
 
 - **you** is the agent reading this file. **The owner** owns Syntax and judges the result. **We** is everyone working on it.
+- **Course**: the whole thing a learner adds, opens and finishes. **Lesson**: one of the activities inside a course. A **page** is one step inside a lesson. Never call a whole course a lesson, on screen or in code.
 - **Learner** takes courses. **Author**, a person or an AI, makes them. **Builder** changes Syntax itself.
 - **Extension**: a course, a tool or a change to Syntax, written as real code. Never "plugin".
 - **Component**: one ready-made interactive thing an author puts on a lesson page, such as the graph with its sliders or tiles to put in order. It has its declaration, its drawing and its checker, and lives in `packages/course`. Its smaller pieces (a slider, an axis) are its **parts**. The buttons and menus of the website's own screens are **controls**. Older files say "block", "piece" or "SDK".

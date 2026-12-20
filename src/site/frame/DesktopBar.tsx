@@ -217,12 +217,7 @@ export const DesktopBar = memo(function DesktopBar({
           </Part>
         </div>
 
-        <div
-          className="sx-desk-bar-right"
-          ref={rightRef}
-          // The Library and Community have their own search, so the bar's search steps aside there.
-          data-search-away={route.settingsTab === 'community' || undefined}
-        >
+        <div className="sx-desk-bar-right" ref={rightRef}>
           <SearchField
             inputRef={searchRef}
             value={searchValue}
@@ -230,6 +225,8 @@ export const DesktopBar = memo(function DesktopBar({
             mode={searchMode}
             showShortcutHint={true}
             inDeskBar={true}
+            // Community has its own search.
+            away={route.settingsTab === 'community'}
             onNavigate={onNavigate}
             globalOpenSignal={globalSearchSignal}
             onLibraryKeyAction={onLibrarySearchKey}

@@ -17,6 +17,7 @@ import {
 } from '../courses'
 import { siteCourseToHomeItem, type HomeCourseItem } from '../home/homeData'
 import { installOfficialCourseById } from '../courses/installCourse'
+import { SYNTAX_MAKER } from '../courses/maker'
 import { realCourses } from '../courses/realCourses'
 
 const BASE = 1_765_000_000_000
@@ -66,6 +67,7 @@ export function placedCourses(places: Readonly<Record<string, Place>> = FULL_LIB
       },
       addedAt: BASE - (place.addedDaysAgo ?? 1) * DAY,
       isSample: true,
+      maker: SYNTAX_MAKER,
     })
   })
 }

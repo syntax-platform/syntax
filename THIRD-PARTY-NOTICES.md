@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Syntax's website adapts code from T3 Code, which is under the MIT License. Its notice is kept here as that licence asks.
+Syntax adapts code from T3 Code, which is under the MIT License. Its notice is kept here as that licence asks.
 
 ## T3 Code
 
@@ -11,14 +11,15 @@ What was adapted, and into which Syntax file:
 | T3 Code file | Syntax file | What was kept |
 |---|---|---|
 | `apps/marketing/src/layouts/Layout.astro` | `website/src/layouts/Layout.astro` | The page frame: the bar that gains a line on scroll, the container, the rise-in on load, the footer's shape |
-| `apps/marketing/src/pages/[...locale]/index.astro` | `website/src/pages/index.astro` | The home page's shape: a centred hero with marks floating around the title, a large framed picture of the app, alternating sections, a terminal beside a short list, a closing call |
+| `apps/marketing/src/pages/[...locale]/index.astro` | `website/src/pages/index.astro` | The top of the home page: a centred title over a large framed picture of the app, in a box of its own so rising in and tilting do not fight |
 | `apps/marketing/src/pages/404.astro` | `website/src/pages/404.astro` | The layout of the page |
-| `apps/marketing/src/lib/homeMotion.ts` | `website/src/lib/homeMotion.ts` | Moving the floating marks and the caret only while they are on screen |
+| `apps/marketing/src/lib/homeMotion.ts` | `website/src/lib/pageMotion.ts` | Leaning toward the pointer, and looping only while on screen |
 | `apps/marketing/scripts/copy-docs.mjs` | `website/scripts/copy-docs.mjs` | Copying the built docs beside the website |
+| `apps/web/src/components/SidebarStageBackdrop.tsx`, its styles in `apps/web/src/index.css` | `src/site/channelSky/` | How the top bar on Dev and Beta is painted: a still sky or blueprint behind the bar, built from a ground, tiny stars, blurred clouds or a grid, melting into the page at its foot, with white words on it |
 | `apps/docs/blume.config.ts` | `website/docs/blume.config.ts` | Building the docs sidebar from a list in the docs' front page |
 | `apps/docs/theme.css` | `website/docs/theme.css` | The docs frame, sidebar and type scale |
 
-Nothing else was taken: no name, logo, picture, icon, font, testimonial or wording. The words, colours, type, pictures and links on the website are Syntax's own.
+Nothing else was taken: no name, logo, picture, icon, font, testimonial or wording. The words, colours, type, pictures and links are Syntax's own, the drawings in the top bar included.
 
 ```
 MIT License

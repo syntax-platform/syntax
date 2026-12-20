@@ -95,8 +95,8 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     const shown = screen.getAllByTestId('library-course-card')
     expect(shown).toHaveLength(1)
     expect(shown[0]!.textContent).toContain('Circuits That Decide')
-    fireEvent.change(input, { target: { value: 'zzzz no such lesson' } })
-    expect(screen.getByTestId('library-nothing-found').textContent).toContain('No Lessons Match')
+    fireEvent.change(input, { target: { value: 'zzzz no such course' } })
+    expect(screen.getByTestId('library-nothing-found').textContent).toContain('No Courses Match')
     fireEvent.click(screen.getByTestId('library-clear-filter'))
     expect(screen.getAllByTestId('library-course-card')).toHaveLength(7)
   })
@@ -138,7 +138,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
 
   it('shows an empty Library with one way forward, to Community in Settings', () => {
     const { onNavigate } = renderLibrary({}, '/library', false)
-    expect(within(screen.getByTestId('library-empty')).getByText('No Lessons Yet')).toBeTruthy()
+    expect(within(screen.getByTestId('library-empty')).getByText('No Courses Yet')).toBeTruthy()
     // Nothing to search, filter or sort, so no controls for it.
     expect(screen.queryByTestId('library-search-input')).toBeNull()
     expect(screen.queryByTestId('library-sort')).toBeNull()
@@ -152,30 +152,33 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     expect(screen.getByTestId('settings-community')).toBeTruthy()
   })
 
-  it('Community, in Settings, searches as you type, narrows by subject chip, and opens a lesson on its page', () => {
+  it('Community, in Settings, searches as you type, narrows by subject chip, and opens a course on its page', () => {
     const onNavigate = vi.fn()
     render(<CommunitySection {...({} as SettingsPageProps)} path="/settings/community" onNavigate={onNavigate} />)
     const browser = screen.getByTestId('community-browser')
-    // Browsing opens on Featured, then every lesson once; choosing anything shows only the results.
+    // Browsing opens on Featured, then every course once in the whole list, then again on its subject's shelf at the
+    // bottom; choosing anything shows only the results.
     expect(within(browser).getByTestId('community-featured-sample-boolean-circuits')).toBeTruthy()
-    expect(within(browser).getAllByTestId('community-lesson-sample-boolean-circuits')).toHaveLength(1)
+    expect(within(within(browser).getByTestId('library-community-courses')).getAllByTestId('community-course-sample-boolean-circuits')).toHaveLength(1)
+    expect(within(within(browser).getByTestId('community-shelves')).getAllByTestId('community-course-sample-boolean-circuits')).toHaveLength(1)
     // To Add and Added split the one list by what is in the Library.
     const added = Number(within(browser).getByTestId('community-have').textContent?.match(/Added\s*(\d+)/)?.[1])
     fireEvent.click(within(within(browser).getByTestId('community-have')).getByRole('button', { name: /^Added/ }))
-    expect(within(within(browser).getByTestId('library-community-lessons')).queryAllByTestId(/^community-lesson-/)).toHaveLength(added)
+    expect(within(within(browser).getByTestId('library-community-courses')).queryAllByTestId(/^community-course-/)).toHaveLength(added)
     fireEvent.click(within(within(browser).getByTestId('community-have')).getByRole('button', { name: /^All/ }))
     fireEvent.click(within(browser).getByTestId('community-subject-Math'))
     expect(within(browser).queryByTestId('library-community-featured')).toBeNull()
     expect(within(browser).getByTestId('community-subject-Math').getAttribute('aria-pressed')).toBe('true')
-    expect(within(browser).queryByTestId('community-lesson-sample-boolean-circuits')).toBeNull()
+    expect(within(browser).queryByTestId('community-shelves')).toBeNull()
+    expect(within(browser).queryByTestId('community-course-sample-boolean-circuits')).toBeNull()
     fireEvent.click(within(browser).getByTestId('community-subject-all'))
-    fireEvent.change(within(browser).getByTestId('community-search'), { target: { value: 'zzzz no such lesson' } })
+    fireEvent.change(within(browser).getByTestId('community-search'), { target: { value: 'zzzz no such course' } })
     fireEvent.click(within(browser).getByTestId('community-clear'))
     expect(screen.getByTestId('library-community-note').textContent).toContain('Syntax made these')
-    const card = screen.getByTestId('community-lesson-sample-boolean-circuits')
+    const card = within(screen.getByTestId('library-community-courses')).getByTestId('community-course-sample-boolean-circuits')
     expect(within(card).getByLabelText('Official')).toBeTruthy()
     fireEvent.click(card)
-    expect(onNavigate).toHaveBeenCalledWith('/settings/community/lesson/sample-boolean-circuits')
+    expect(onNavigate).toHaveBeenCalledWith('/settings/community/course/sample-boolean-circuits')
   })
 
   it('opens the lesson page from a cover inside the site', () => {
