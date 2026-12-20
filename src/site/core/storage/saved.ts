@@ -69,6 +69,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.library.visit.v1', group: 'device' },
   { key: 'syntax.v3.accolades.seenCount.v1', group: 'device' },
   { key: 'syntax.welcome.tab.v1', group: 'device' },
+  // `npm run dev` only: the dev account was signed out (core/auth/devAccount.tsx).
+  { key: 'syntax.dev.signed-out.v1', group: 'device' },
   { key: 'syntax.search.preview-mode', group: 'device' },
   { key: 'syntax.settings.preview-mode', group: 'device' },
   { key: 'syntax.mods.inflight.v1', group: 'device' },

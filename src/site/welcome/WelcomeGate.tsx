@@ -3,6 +3,7 @@ import { useUser } from '@clerk/react'
 import { signInProblem, type SignInAvailability } from '../account/accountState'
 import { logInfo, logWarn } from '../core/log'
 import { Key } from '../ui/key'
+import { useAuthActions } from '../core/auth/clerkAuth'
 import { ClerkForm } from './ClerkForm'
 import { clearReturnRoute, readReturnRoute, routeOfHash } from './returnPath'
 import { setHash, useSignInAddress } from './useSignInAddress'
@@ -22,14 +23,31 @@ export function WelcomeGate({ signIn, channelLabel, isClerkActive }: WelcomeGate
   return <SignInScreen signIn={signIn} channelLabel={channelLabel} />
 }
 
-/** This copy of Syntax has no account service (a fork, a local build), so there is nothing to press. */
+/**
+ * This copy of Syntax has no account service (a fork, a local build), so there is nothing to press. On Dev
+ * (`npm run dev`) the one key signs back in as the dev account.
+ */
 function NoSignInHere({ channelLabel }: { channelLabel: string | null }) {
+  const { signInAsDev } = useAuthActions()
   useEffect(() => {
-    logInfo('welcome', 'welcome.shown', 'Showed the sign-in screen (sign-in unavailable).', { mode: 'not-configured' })
-  }, [])
+    logInfo('welcome', 'welcome.shown', 'Showed the sign-in screen (sign-in unavailable).', { mode: signInAsDev ? 'dev-account' : 'not-configured' })
+  }, [signInAsDev])
   return (
     <WelcomeLayout channelLabel={channelLabel}>
-      <WelcomeMessage {...signInProblem('not-configured')!} testId="welcome-not-available" />
+      {signInAsDev ? (
+        <WelcomeMessage
+          title="Signed Out"
+          body="This is Dev. Sign back in as the dev account to keep going."
+          testId="welcome-dev"
+          action={
+            <Key width="full" data-testid="welcome-dev-sign-in" onClick={signInAsDev}>
+              Sign In as the Dev Account
+            </Key>
+          }
+        />
+      ) : (
+        <WelcomeMessage {...signInProblem('not-configured')!} testId="welcome-not-available" />
+      )}
     </WelcomeLayout>
   )
 }
