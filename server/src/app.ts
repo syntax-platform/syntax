@@ -6,7 +6,7 @@ import { HTTPException } from 'hono/http-exception'
 import { cors } from 'hono/cors'
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
-import { authenticate, type AuthConfig, type Caller } from './auth.ts'
+import { authenticate, mintPersonEditToken, type AuthConfig, type Caller } from './auth.ts'
 import * as courses from './courses.ts'
 import { ACTIONS, codeOf, type ActionName } from '@syntax-platform/course/actions'
 import { runAction } from './door.ts'
@@ -100,6 +100,12 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
       return c.json({ code: 'not_signed_in', error: `Not signed in: ${checked.reason}.` }, 401)
     }
     const { caller } = checked
+    if (caller.via === 'person-edit') {
+      const expectedPath = `/api/courses/${encodeURIComponent(caller.courseId)}/ops`
+      if (c.req.method !== 'POST' || c.req.path !== expectedPath) {
+        return refuse(c, 403, 'This edit token is only for saving edits to its course.')
+      }
+    }
     /* A person is a person. A connection is an AI, with an optional run id, unless it says it is the CLI. */
     let actor: Actor = { kind: 'person', id: caller.userId }
     if (caller.via === 'connection') {
@@ -174,6 +180,16 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     const raw = c.req.query('after') ?? '0'
     if (!/^\d{1,9}$/.test(raw)) return refuse(c, 400, 'after must be a version number, like ?after=3.')
     return c.json({ changes: await courses.changesAfter(db, c.req.param('id'), Number(raw)) })
+  })
+
+  app.post('/api/courses/:id/edit-token', async c => {
+    const refused = await gate(c, 'editor')
+    if (refused) return refused
+    const signInRequired = personOnly(c, 'Only the signed-in person can mint a course edit token.')
+    if (signInRequired) return signInRequired
+    const courseId = c.req.param('id')
+    const { token, expiresAt } = mintPersonEditToken(c.get('caller').userId, courseId)
+    return c.json({ token, expiresAt, opsUrl: `${urls.server}/api/courses/${encodeURIComponent(courseId)}/ops` })
   })
 
   app.post('/api/courses/:id/ops', act('edit_course'))

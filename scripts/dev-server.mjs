@@ -53,7 +53,13 @@ export function devCourseServer({ root }) {
         server: {
           // --port wins. Otherwise each worktree has a port of its own, so several can run at once.
           port: config.server?.port ?? (await findDevPort(resolveGitWorktreePath(root))),
-          proxy: { ...config.server?.proxy, '/api': { target: `http://127.0.0.1:${port}`, ws: true } },
+          proxy: {
+            ...config.server?.proxy,
+            '/api': { target: `http://127.0.0.1:${port}`, ws: true },
+            '/mcp': { target: `http://127.0.0.1:${port}` },
+            '/oauth': { target: `http://127.0.0.1:${port}` },
+            '/.well-known': { target: `http://127.0.0.1:${port}` },
+          },
         },
       }
     },
@@ -70,7 +76,12 @@ export function devCourseServer({ root }) {
       })
       vite.httpServer?.once('listening', async () => {
         const address = vite.httpServer.address()
-        origin = `http://localhost:${typeof address === 'object' && address ? address.port : vite.config.server.port}`
+        const listenPort = typeof address === 'object' && address ? address.port : vite.config.server.port
+        const host = typeof address === 'object' && address && address.address && address.address !== '::' && address.address !== '0.0.0.0'
+          ? address.address
+          : 'localhost'
+        origin = `http://${host}:${listenPort}`
+        const origins = host === 'localhost' ? origin : `${origin},http://localhost:${listenPort}`
         if (!existsSync(path.join(serverDir, 'node_modules'))) {
           vite.config.logger.info('Installing the course server for the first time (npm ci --prefix server)...')
           const installed = spawnSync('npm', ['ci', '--prefix', serverDir, '--no-audit', '--no-fund'], { stdio: 'inherit' })
@@ -92,7 +103,7 @@ export function devCourseServer({ root }) {
             DATABASE_URL: busy ? 'memory://' : path.join(stateDir, 'server'),
             CLERK_JWT_KEY: publicKey.export({ type: 'spki', format: 'pem' }),
             CLERK_SECRET_KEY: '',
-            SYNTAX_ORIGINS: origin,
+            SYNTAX_ORIGINS: origins,
             SYNTAX_SITE_URL: origin,
             SYNTAX_SERVER_URL: origin,
           },

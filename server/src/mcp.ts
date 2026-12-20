@@ -296,6 +296,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
             urls: {
               publish: `${urls.site}/#/create?publish=${encodedId}`,
               create: `${urls.site}/#/create?course=${encodedId}`,
+              ops: `${urls.server}/api/courses/${encodedId}/ops`,
               ...(liveRow?.listed ? { open: `${urls.site}/#/course/${encodedId}` } : {}),
             },
           }
@@ -377,7 +378,14 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       const done = await runAction(db, session.caller, session.actor, name, args)
       if (!done.ok) {
         log('warn', 'mcp.tool_refused', { tool: name, code: done.code, status: done.status, runId: session.runId })
-        const problems = done.problems?.map(p => ({ message: p.message, ...(p.fix ? { fix: p.fix } : {}) }))
+        const courseId = typeof args.courseId === 'string' ? args.courseId : null
+        const row = courseId ? await readCourse(db, courseId) : null
+        const doc = row && row.removedAt === null ? row.document : null
+        const problems = done.problems?.map(p => {
+          const match = /^lessons\[(\d+)\]\.pages\[(\d+)\]/.exec(p.at)
+          const pageId = match && doc ? doc.lessons[Number(match[1])]?.pages[Number(match[2])]?.id : undefined
+          return { ...(pageId ? { pageId } : {}), message: p.message, ...(p.fix ? { fix: p.fix } : {}) }
+        })
         const snapshot = UI_ACTIONS.has(name)
           ? await buildSnapshot(session, name, args, null, problems?.length ? problems : [{ message: done.error }])
           : undefined
@@ -390,8 +398,12 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       if (WRITE_ACTIONS.has(name)) session.touchedRun = true
       const answer = done.answer as Record<string, unknown>
       const snapshot = await buildSnapshot(session, name, args, answer)
+      const pointer = snapshot.courseId
+        ? { courseId: snapshot.courseId, version: snapshot.version, runId: snapshot.runId }
+        : undefined
       return {
         content: [{ type: 'text', text: JSON.stringify(done.answer) }],
+        ...(pointer ? { structuredContent: pointer } : {}),
         _meta: { syntax: snapshot },
       }
     })
@@ -423,6 +435,9 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       return c.json({ code: 'not_signed_in', error: `Not signed in: ${checked.reason}.` }, 401)
     }
     const { caller } = checked
+    if (caller.via === 'person-edit') {
+      return c.json({ code: 'not_allowed', error: 'This edit token is only for saving edits to its course.' }, 403)
+    }
     const sessionId = c.req.header('mcp-session-id')
     if (sessionId) {
       const existing = sessions.get(sessionId)
