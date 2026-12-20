@@ -97,7 +97,7 @@ function Screen({ screen, end, titled, kept }: { screen: CommunityScreen | null;
   if (screen.kind === 'place') {
     return (
       <>
-        {titled && <h1 className="sx-community-title">{COMMUNITY_PLACES.find(place => place.view === screen.view)!.title}</h1>}
+        {titled && <PlaceHead view={screen.view} />}
         <CommunityBrowser view={screen.view} end={end} kept={kept} />
       </>
     )
@@ -105,4 +105,15 @@ function Screen({ screen, end, titled, kept }: { screen: CommunityScreen | null;
   if (failed) return <CommunityFailed />
   const Item = ITEM_PAGES[screen.kind]
   return <Item id={screen.id} />
+}
+
+/** The place's name and one line about it, centred over its list, in the shared page title's style (ui/page). */
+function PlaceHead({ view }: { view: CommunityScreen extends infer S ? (S extends { kind: 'place'; view: infer V } ? V : never) : never }) {
+  const place = COMMUNITY_PLACES.find(item => item.view === view)!
+  return (
+    <header className="sx-community-head">
+      <h1 className="sx-page-name">{place.title}</h1>
+      <p className="sx-page-lead">{place.lead}</p>
+    </header>
+  )
 }

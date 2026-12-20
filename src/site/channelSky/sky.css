@@ -52,6 +52,8 @@ html[data-channel] .sx-phone-header-shell::after { display: none !important; }
 
 @media (max-width: 639px) {
   html[data-channel] .sx-boot::before { height: 56px; }
+  /* The phone's bar holds 44 pixel buttons in 56, so its foot softens in less, leaving them a little room above it. */
+  html[data-channel] .sx-phone-header-shell::before { --melt: 4px; }
 }
 
 /* To be read, quietly, as T3 Code's controls sit on its art: words straight on the sky are white, and every control
