@@ -265,6 +265,8 @@ html[data-fits] {
   height: 40px;
   border-radius: var(--sx-radius-pill);
   border: 0;
+  /* Not the browser's own padding, which squeezed the picture into an oval on a phone. */
+  padding: 0;
   transition: background-color var(--sx-dur-base) ease;
   color: var(--sx-ink);
   overflow: hidden;

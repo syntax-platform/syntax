@@ -1,13 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { PLANS, SKY_PICTURES } from './skyArt'
-
-/** The sky's own colour (--sky in sky.css), worn by an iPhone's status bar above the bar. */
-const SKY = { beta: '#08061a', dev: '#030b10' }
+import { skyPictures, type Channel, type Scheme } from './skyArt'
 
 /**
  * Names the channel on the page (<html data-channel>) before anything is drawn, by the rule in core/channel.ts; a test
- * holds the two together. On the public site it names nothing, and the bar
- * is as it always is.
+ * holds the two together. On the public site it names nothing, and the bar is as it always is. On Dev and Beta it also
+ * gives an iPhone's status bar the sky's colour (--sky-status, which colorMode.ts keeps up when the scheme changes) and
+ * rests the sky's breath while the page is hidden.
  */
 export function channelScript(setting: string): string {
   return `;(function () {
@@ -25,16 +23,34 @@ export function channelScript(setting: string): string {
   }
   if (channel === 'stable') return
   if (channel === 'local') channel = 'dev'
-  document.documentElement.dataset.channel = channel
+  var root = document.documentElement
+  root.dataset.channel = channel
   var color = document.querySelector('meta[name="theme-color"]')
-  if (color) color.setAttribute('content', ${JSON.stringify(SKY)}[channel])
+  var status = getComputedStyle(root).getPropertyValue('--sky-status').trim()
+  if (color && status) color.setAttribute('content', status)
+  var rest = function () {
+    if (document.hidden) root.dataset.skyRest = ''
+    else delete root.dataset.skyRest
+  }
+  document.addEventListener('visibilitychange', rest)
+  rest()
 })()`
+}
+
+const LOOKS: readonly (readonly [Channel, Scheme])[] = [['beta', 'light'], ['beta', 'dark'], ['dev', 'light'], ['dev', 'dark']]
+
+/** The pictures of each look, as the custom properties sky.css paints with. */
+function pictureRules(): string {
+  return LOOKS.map(([channel, scheme]) => {
+    const { clouds, art, breath } = skyPictures(channel, scheme)
+    const when = `html[data-channel='${channel}']${scheme === 'dark' ? "[data-theme='dark']" : ''}`
+    return `${when}{--sky-clouds:${clouds};--sky-art:${art};--sky-breath:${breath}}`
+  }).join('\n')
 }
 
 /** Writes the sky and the channel into a page's head. `setting` is VITE_SYNTAX_CHANNEL, or '' to tell from the address. */
 export function writeChannelSky(html: string, setting: string): string {
   const css = readFileSync(new URL('./sky.css', import.meta.url), 'utf8')
-  const pictures = (['beta', 'dev'] as const).map(look => `html[data-channel='${look}']{--sky-pictures:${SKY_PICTURES[look]}}`).join('\n')
   const script = channelScript(setting.trim().toLowerCase())
-  return html.replace('</head>', () => `<style>${css}${pictures}html[data-channel='dev']{--sky-plans:${PLANS}}</style>\n<script>${script}</script>\n</head>`)
+  return html.replace('</head>', () => `<style>${css}${pictureRules()}</style>\n<script>${script}</script>\n</head>`)
 }
