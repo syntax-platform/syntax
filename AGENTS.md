@@ -101,7 +101,7 @@ The most common failure here is a change that is right where its author looked a
 
 | Path | What it is |
 |---|---|
-| `src/site/` | The app: its screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared controls (`ui/`, all shown at `#/dev/ui`, listed in `ui/README.md`), Sema (`sema/`, every size at `#/dev/sema`), accounts, courses, Accolades and the places extensions plug into (`slots/`). Code put away for later is in `deprecated/`, with its own README. |
+| `src/site/` | The app: its screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared controls (`ui/`, all shown at `#/dev/ui`, listed in `ui/README.md`), Sema (`sema/`, every size at `#/dev/sema`), accounts, courses, Accolades and the places extensions plug into (`slots/`). |
 | `packages/course/` | The course core: the document, the checker, the edits, the page kinds, the server's actions and the `syntax-course` command. |
 | `server/` | The course server. |
 | `website/` | The landing page, the changelog (Astro) and the docs build (blume, from `docs/`). |

@@ -4,7 +4,6 @@ import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
 import { Page } from '../ui/page'
-import { useStudentState } from '../student/studentStore'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
 import { readCommunityLessons } from '../community/community'
 import { LessonSheet } from './LessonSheet'
@@ -31,7 +30,6 @@ export interface LibraryPageProps {
 /** Every lesson on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
 export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
   const { courses, extensions, refresh } = useSiteCourses()
-  const student = useStudentState()
   const isOffline = useOffline()
   const { filters, justAddedId, choose } = useLibraryVisit()
 
@@ -46,7 +44,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const [details, setDetails] = useState<{ course: SiteCourse; open: boolean; madeWithAi: boolean } | null>(null)
   const [card, setCard] = useState<{ courseId: string; open: boolean } | null>(null)
 
-  const lessons = useMemo(() => readYourLessons(courses, extensions, student), [courses, extensions, student])
+  const lessons = useMemo(() => readYourLessons(courses, extensions), [courses, extensions])
   const siteById = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
   const inLibrary = useMemo(() => new Set(siteById.keys()), [siteById])
   const communityLessons = useMemo(readCommunityLessons, [])

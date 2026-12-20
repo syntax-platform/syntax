@@ -191,7 +191,6 @@ function AccoladeCard({
   flipped: boolean
   rattle: number
 }) {
-  const className = pocket.kind === 'class' || pocket.kind === 'past' ? pocket.title : null
   if (!isEarned(course)) return <LockedCard key={rattle} course={course} dark={dark} rattling={rattle > 0} />
   return (
     <HoloCard
@@ -200,13 +199,7 @@ function AccoladeCard({
       subject={course.subject ?? 'General'}
       facts={course.doc.facts ?? []}
       earnedDate={earnedLabel(course.progress.finishedAt)}
-      classLabel={className}
-      teacher={pocket.teacher ? { name: pocket.teacher.name, avatar: pocket.teacher.avatar } : null}
-      official={
-        pocket.officialSchool
-          ? { kind: 'school', schoolName: pocket.officialSchool.name, schoolMark: pocket.officialSchool.mark }
-          : course.isSample ? { kind: 'syntax' } : null
-      }
+      official={course.isSample}
       hue={course.cover.hue}
       dark={dark}
       hero={middle}

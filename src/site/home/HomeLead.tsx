@@ -5,7 +5,6 @@ import { PressFace, PressName } from '../ui/key'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
 import { isCourseInProgress } from './homeData'
 import type { HomeLeadPlan } from './homePlan'
-import { dueWords } from './homeSchool'
 import { lessonPath } from './useOpenLesson'
 import './homeLead.css'
 
@@ -19,15 +18,14 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
   eyebrow?: string
   onOpen: () => void
 }) {
-  const { course, assignment, unavailable } = lead
+  const { course, unavailable } = lead
   const verb = isCourseInProgress(course) ? 'Continue' : 'Start'
-  const due = assignment ? dueWords(assignment) : null
   const finished = useFinishedLesson(course.id)
   const rolling = finished !== null
 
   const label = unavailable
     ? `${course.nextLessonTitle}. ${course.name}. Needs a connection.`
-    : `${verb} ${course.nextLessonTitle}. ${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}.${due ? ` ${due}.` : ''}`
+    : `${verb} ${course.nextLessonTitle}. ${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}.`
 
   const press = () => {
     if (!unavailable) onOpen()
@@ -61,7 +59,6 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
       <span className="sx-home-lead-words">
         <span className="sx-home-lead-top">
           <span data-testid="home-lead-verb" data-unavailable={unavailable || undefined}>{eyebrow ?? verb}</span>
-          {due && <span className="sx-home-lead-due" data-testid="home-lead-due">{due}</span>}
         </span>
         <span className="sx-home-lead-stage">
           {rolling && <span className="sx-home-lead-title is-leaving" aria-hidden="true">{finished.prevLessonTitle}</span>}
@@ -71,7 +68,6 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
         </span>
         <span className="sx-home-lead-course" data-testid="home-lead-meta">
           {unavailable ? 'Needs a connection' : course.name}
-          {assignment && !unavailable && <span data-testid="home-lead-class"> in {assignment.cls.name}</span>}
         </span>
         <span className="sx-home-lead-foot">
           <span className="sx-home-lead-place">

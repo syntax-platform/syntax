@@ -24,9 +24,7 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
         subject="Math"
         facts={facts}
         earnedDate="Earned Thursday 12 Dec"
-        classLabel="Math"
-        teacher={{ name: 'Teacher A', avatar: 'teacher-a' }}
-        official={{ kind: 'school', schoolName: 'The Study Academy', schoolMark: 'SA' }}
+        official
         foil={false}
         dark={false}
         flipped={true}
@@ -45,8 +43,6 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
       expect(back.textContent).toContain(fact)
     }
     expect(back.textContent).toContain('Earned Thursday 12 Dec')
-    expect(back.textContent).toContain('Math · Teacher A')
-    expect(back.querySelector('svg[role="img"][aria-label="Teacher A"]')).toBeTruthy()
     expect(back.querySelector('svg.sx-official-seal')).toBeTruthy()
 
     // No serial numbers, rarity tiers, or scores
@@ -60,7 +56,7 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
 
   it('has two looks only, Earned and Foil', () => {
     const card = (foil: boolean) => (
-      <HoloCard scene="unit-circle" hue="blue" title="The Unit Circle" subject="Math" facts={[]} foil={foil} official={{ kind: 'syntax' }} dark={foil} />
+      <HoloCard scene="unit-circle" hue="blue" title="The Unit Circle" subject="Math" facts={[]} foil={foil} official dark={foil} />
     )
     const { container, rerender } = render(card(false))
     expect(container.querySelector('.hc-shell')?.getAttribute('data-look')).toBe('earned')
@@ -79,7 +75,7 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
         subject="Science"
         facts={[]}
         earnedDate="Earned 14 Dec"
-        official={{ kind: 'syntax' }}
+        official
         dark={false}
         flipped={true}
       />,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { finishedLessonCount, useSiteCourses } from '../courses'
-import { AccoladeGlyph } from '../student/Glyphs'
+import { AccoladeGlyph } from './Glyphs'
 
 const SEEN_COUNT_KEY = 'syntax.v3.accolades.seenCount.v1'
 const SEEN_EVENT = 'syntax:accolades-seen'
@@ -48,7 +48,7 @@ export function useAccoladeCount(): { earned: number; hasNew: boolean } {
  * Shared Accolades icon key (R6):
  * One icon key (card glyph) with a small dot when a new card is earned.
  * No number and no word inside; the word shows on hover and to screen readers.
- * On the school bar and the Library's. Profile says it in words, beside the name.
+ * On the Library's bar. Profile says it in words, beside the name.
  */
 export function AccoladesButton({
   onClick,

@@ -5,7 +5,6 @@ import { resolve } from 'node:path'
 import { HomePage } from '../home/HomePage'
 import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
 import { saveOwnCourse } from './testCourses'
-import { resetStudentStoreForTest } from '../student/studentStore'
 
 /*
  * Home is the Board (owner, 2026-12-13, brought back 2026-12-19): Welcome, Your Progress, the lead and your lessons,
@@ -16,7 +15,6 @@ import { resetStudentStoreForTest } from '../student/studentStore'
 describe('Home, the core app (School put away)', () => {
   beforeEach(() => {
     localStorage.clear()
-    resetStudentStoreForTest()
     resetSiteExtensionsForTest()
   })
   afterEach(() => {

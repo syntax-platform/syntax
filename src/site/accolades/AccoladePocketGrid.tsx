@@ -3,8 +3,7 @@ import { Lock } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { PixelSceneCanvas } from '../pixelCards/PixelSceneCanvas'
 import { sceneForLesson } from '../pixelCards/courseSceneMap'
-import { TeacherAvatar } from '../student/TeacherAvatar'
-import { EverythingGlyph, SubjectGlyph } from '../student/Glyphs'
+import { SubjectGlyph } from './Glyphs'
 import { isEarned, type AccoladePocket } from './accoladePockets'
 
 /** How many cards stand up out of a pocket. */
@@ -40,7 +39,7 @@ export function AccoladePocketGrid({
   )
 }
 
-/** A pouch in the class's colour. The cards behind its lip fan out under the mouse. */
+/** A pouch in the subject's colour. The cards behind its lip fan out under the mouse. */
 function Pocket({ pocket, dark, onOpen }: { pocket: AccoladePocket; dark: boolean; onOpen: () => void }) {
   const pair = COURSE_HUE_LINE_COLORS[pocket.hue]
   const peeking = pocket.courses.slice(0, PEEKING)
@@ -49,10 +48,9 @@ function Pocket({ pocket, dark, onOpen }: { pocket: AccoladePocket; dark: boolea
     <button
       type="button"
       className="sx-acc-pocket"
-      data-past={pocket.kind === 'past' || undefined}
       data-pocket={pocket.id}
       data-testid={`accolades-pocket-${pocket.id}`}
-      aria-label={[pocket.title, pocket.subtitle, count].filter(Boolean).join(', ')}
+      aria-label={[pocket.title, count].filter(Boolean).join(', ')}
       style={{ '--pkt-l': pair.light, '--pkt-d': pair.dark } as CSSProperties}
       onClick={onOpen}
     >
@@ -82,17 +80,10 @@ function Pocket({ pocket, dark, onOpen }: { pocket: AccoladePocket; dark: boolea
       </span>
       <span className="sx-acc-pocket-front">
         <span className="sx-acc-pocket-mark">
-          {pocket.teacher ? (
-            <TeacherAvatar avatar={pocket.teacher.avatar} name={pocket.teacher.name} size={40} />
-          ) : pocket.kind === 'subject' ? (
-            <SubjectGlyph subject={pocket.title} size={22} />
-          ) : (
-            <EverythingGlyph size={22} />
-          )}
+          <SubjectGlyph subject={pocket.title} size={22} />
         </span>
         <span className="sx-acc-pocket-words">
           <span className="sx-acc-pocket-title">{pocket.title}</span>
-          {pocket.subtitle && <span className="sx-acc-pocket-sub">{pocket.subtitle}</span>}
         </span>
         {/* Up to three cards stand there to be seen; only a fuller pocket needs the number. */}
         {pocket.courses.length > PEEKING && (

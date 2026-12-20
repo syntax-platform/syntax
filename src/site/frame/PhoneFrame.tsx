@@ -19,7 +19,6 @@ import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
 import { AiActivityButton } from '../ai/AiActivityButton'
 import { useTabIntent } from './tabIntent'
 import { usePressedTab } from './usePressedTab'
-import { SchoolCrest } from '../student/TeacherAvatar'
 import { tabOfPath, useMainTabs, type MainTabKey } from './mainTabs'
 import { Tab, Tabs } from '../ui/tabs'
 
@@ -79,7 +78,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     (route.cleanPath === '/' ||
       route.cleanPath === '/welcome' ||
       route.cleanPath === '/library' ||
-      Boolean(route.schoolId) ||
       profileTabOf(route.cleanPath) !== null)
 
   const isSettingsArea = route.area === 'settings'
@@ -313,7 +311,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
-  const tabs = useMainTabs(route)
+  const tabs = useMainTabs()
   const inSettingsArea = route.area === 'settings'
   // Settings is not a tab's page, so no tab is lit there, as on Profile, Create and What's New.
   const routeKey: MainTabKey | null = route.isNotHere || inSettingsArea
@@ -364,14 +362,8 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                 >
                   <span className="sx-phone-tab-content">
                     <span className="sx-phone-tab-icon" aria-hidden="true">
-                      {tab.school ? (
-                        <SchoolCrest school={tab.school} size={20} />
-                      ) : (
-                        <>
-                          <Icon />
-                          <Icon filled />
-                        </>
-                      )}
+                      <Icon />
+                      <Icon filled />
                     </span>
                     <span className="sx-phone-tab-label">{tab.label}</span>
                   </span>

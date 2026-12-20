@@ -5,8 +5,6 @@ import { lazyPage, pageReload, reloadForNewVersion, RELOAD_FOR_NEW_VERSION_KEY }
 import { getLogEntries, clearLogEntries } from '../core/log'
 import { SiteApp } from './site-app-warm'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { getStudentState, resetStudentStoreForTest, STUDENT_STORAGE_KEY } from '../student/studentStore'
-import { withSchoolOn } from './schoolOn'
 
 function mockReload() {
   return vi.spyOn(pageReload, 'run').mockImplementation(() => {})
@@ -56,62 +54,29 @@ describe('A page whose file is gone after a new version', () => {
   })
 })
 
-describe('School addresses while School is put away (DECISIONS N87)', () => {
+describe('Addresses of School, which was taken out (DECISIONS N1xxB)', () => {
   beforeEach(() => {
     syncClerkUser({ uid: 'u-away', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
   })
   afterEach(() => {
     cleanup()
     resetAccountStoreForTest()
-    resetStudentStoreForTest()
   })
 
-  it('a school or class address goes Home, says why in the log, and keeps the saved school', async () => {
-    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
-    const loc = memoryLocation({ path: '/school/study-academy/class/ea-math-10', record: true })
+  it.each([
+    ['/school/study-academy/class/ea-math-10', '/', 'page-home'],
+    ['/join/study-academy/ea-math-10', '/', 'page-home'],
+    ['/invite/friend-a', '/', 'page-home'],
+    ['/settings/classes', '/settings', 'page-settings'],
+    ['/profile/classes', '/profile', 'page-profile'],
+  ])('%s opens %s, says why in the log, and keeps what was saved', async (from, to, page) => {
+    const saved = JSON.stringify({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
+    localStorage.setItem('syntax.v3.student.v1', saved)
+    const loc = memoryLocation({ path: from, record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-    await waitFor(() => expect(loc.history?.at(-1)).toBe('/'))
-    expect(await screen.findByTestId('page-home')).toBeTruthy()
-    expect(screen.queryByTestId('page-class')).toBeNull()
-    expect(getLogEntries().some(e => e.event === 'app.school_put_away')).toBe(true)
-    expect(getStudentState().joinedClassIds).toEqual(['ea-math-10'])
-  })
-})
-
-describe('School addresses and saved schools after a rename', () => {
-  withSchoolOn()
-  beforeEach(() => {
-    syncClerkUser({ uid: 'u-rename', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
-  })
-  afterEach(() => {
-    resetAccountStoreForTest()
-    resetStudentStoreForTest()
-  })
-
-  it('reads a school saved under its old id under its new one', async () => {
-    localStorage.setItem(
-      STUDENT_STORAGE_KEY,
-      JSON.stringify({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['example-academy'], gradesBySchool: { 'example-academy': 'Grade 10' }, joinedClassIds: ['ea-math-10'] }),
-    )
-    vi.resetModules()
-    const store = await import('../student/studentStore')
-    expect(store.getStudentState().joinedSchoolIds).toEqual(['study-academy'])
-    expect(store.getStudentState().gradesBySchool).toEqual({ 'study-academy': 'Grade 10' })
-  })
-
-  it('opens the old school address under the new name, and sends an unknown school Home calmly', async () => {
-    resetStudentStoreForTest({ onboardingDone: true, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] })
-    const old = memoryLocation({ path: '/school/example-academy', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={old.hook} />)
-    // The old name opens the school under its new one, which goes straight into a class.
-    await waitFor(() => expect(old.history?.at(-1)).toBe('/school/study-academy/class/ea-math-10'))
-    expect(await screen.findByTestId('page-class')).toBeTruthy()
-    cleanup()
-
-    const unknown = memoryLocation({ path: '/school/no-such-school', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={unknown.hook} />)
-    await waitFor(() => expect(unknown.history?.at(-1)).toBe('/'))
-    expect(getLogEntries().some(e => e.event === 'app.school_unknown')).toBe(true)
-    expect(getStudentState().joinedSchoolIds).toEqual(['study-academy'])
+    await waitFor(() => expect(loc.history?.at(-1)).toBe(to))
+    expect(await screen.findByTestId(page)).toBeTruthy()
+    expect(getLogEntries().some(e => e.event === 'app.address_moved')).toBe(true)
+    expect(localStorage.getItem('syntax.v3.student.v1')).toBe(saved)
   })
 })
