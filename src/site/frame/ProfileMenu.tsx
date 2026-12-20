@@ -76,13 +76,14 @@ export function ProfileMenu({
     })
   }
 
-  // A route change, from the menu or anywhere else, closes it.
+  // A route change, from the menu or anywhere else, closes it. With the menu shut it leaves focus alone: taking it put
+  // a ring on the picture after Back.
   const lastPath = useRef(path)
   useEffect(() => {
     if (lastPath.current === path) return
     lastPath.current = path
-    close('route', true)
-  }, [path, close])
+    if (open) close('route', true)
+  }, [path, open, close])
 
   const onButtonKeyDown = (event: KeyboardEvent<HTMLAnchorElement>) => {
     if (event.key === 'ArrowDown' || event.key === ' ' || event.key === 'Enter') {

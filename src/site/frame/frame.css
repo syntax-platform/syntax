@@ -263,8 +263,11 @@ html[data-fits] {
   justify-content: center;
   width: 40px;
   height: 40px;
+  padding: 0; /* On a phone it is a <button>, whose default padding squeezed the round picture into an oval. */
   border-radius: var(--sx-radius-pill);
   border: 0;
+  /* Not the browser's own padding, which squeezed the picture into an oval on a phone. */
+  padding: 0;
   transition: background-color var(--sx-dur-base) ease;
   color: var(--sx-ink);
   overflow: hidden;
