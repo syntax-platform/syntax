@@ -4,6 +4,7 @@
 // AI app is waiting; the browser goes there. Nothing is decided on this screen without the server.
 import { useEffect, useState } from 'react'
 import { useSearch } from 'wouter'
+import { useAccountState } from '../account/accountState'
 import { callServer } from '../core/server'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
@@ -17,9 +18,14 @@ export function ConnectPage() {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
   const clientId = params.get('client_id') ?? ''
   const [ask, setAsk] = useState<Ask>({ status: 'reading' })
+  // Right after signing up, the session is still being made: ask only once the account is settled
+  // and signed in, and again if it changes (a question sent mid-sign-in is refused as signed out).
+  const { settled, account } = useAccountState()
+  const accountId = settled ? (account?.uid ?? null) : undefined
 
   useEffect(() => {
     let alive = true
+    if (accountId === undefined) return
     if (!clientId) {
       logWarn('connect', 'connect.no_request', 'The connect screen opened without an AI app asking.')
       setAsk({ status: 'failed', say: 'No AI app is asking to connect. Start again from your AI app.' })
@@ -36,7 +42,7 @@ export function ConnectPage() {
     return () => {
       alive = false
     }
-  }, [clientId])
+  }, [clientId, accountId])
 
   const answer = async (allow: boolean) => {
     setAsk({ status: 'sending' })
