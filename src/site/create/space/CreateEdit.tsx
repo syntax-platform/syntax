@@ -1,9 +1,10 @@
 // Direct words editor inside Syntax Create: every page on the left, the chosen page edited with the shared
 // PageWordsEditor on the right, saving straight through createClient.
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Check, Play } from 'lucide-react'
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import type { CourseDoc } from '@syntax-platform/course'
 import { Button } from '../../ui/action'
+import { Island } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { notify } from '../../notice/notify'
 import { kindName, previewLine } from '../pagePreview'
@@ -114,6 +115,10 @@ export function CreateEdit({
     )
   }
 
+  const activeIndex = pages.findIndex(item => item.key === page.key)
+  const prevPage = activeIndex > 0 ? pages[activeIndex - 1] : null
+  const nextPage = activeIndex >= 0 && activeIndex < pages.length - 1 ? pages[activeIndex + 1] : null
+
   return (
     <div className="sx-edit" data-testid="create-edit">
       <div className="sx-edit-top">
@@ -121,70 +126,105 @@ export function CreateEdit({
           <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
           {course.name}
         </Button>
-        <span className="sx-edit-saved" role="status">
-          <Check size={15} strokeWidth={2.4} aria-hidden="true" />
-          {dirty ? 'Unsaved changes' : 'All changes saved'}
-        </span>
-        <span className="sx-edit-top-keys">
-          <Key tone="quiet" size="small" width="words" disabled={!dirty || saving} onClick={() => void saveNow()} data-testid="create-edit-save">
-            {saving ? 'Saving...' : 'Save Changes'}
-          </Key>
-          <Key size="small" width="words" onClick={onOpen}>
-            <Play size={15} strokeWidth={2.2} aria-hidden="true" />
-            Open
-          </Key>
-        </span>
+        <div className="sx-edit-top-right">
+          <span className="sx-edit-saved" data-dirty={dirty || undefined} role="status">
+            {dirty ? (
+              <span className="sx-edit-dirty-dot" aria-hidden="true" />
+            ) : (
+              <Check size={15} strokeWidth={2.4} aria-hidden="true" />
+            )}
+            {dirty ? 'Unsaved changes' : 'Saved'}
+          </span>
+          <span className="sx-edit-top-keys">
+            <Key
+              tone={dirty ? 'ink' : 'quiet'}
+              size="small"
+              width="words"
+              disabled={!dirty || saving}
+              onClick={() => void saveNow()}
+              data-testid="create-edit-save"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </Key>
+            <Button variant="outline" onClick={onOpen}>
+              <Play size={15} strokeWidth={2.2} aria-hidden="true" />
+              Open
+            </Button>
+          </span>
+        </div>
       </div>
 
       <div className="sx-edit-cols">
-        <nav className="sx-edit-outline" aria-label="Every page">
-          {workingDoc.lessons.map((lesson, lessonIndex) => (
-            <section key={lesson.id}>
-              <h3 className="sx-edit-lesson">
-                <span>Lesson {lessonIndex + 1}</span>
-                {lesson.name}
-              </h3>
-              <ol>
-                {pages
-                  .filter(item => item.lessonId === lesson.id)
-                  .map(item => (
-                    <li key={item.key}>
-                      <button
-                        type="button"
-                        className="sx-edit-row"
-                        aria-current={item.key === page.key ? 'page' : undefined}
-                        onClick={() => setAt(item.key)}
-                      >
-                        <span className="sx-edit-row-num">{item.pageIndex + 1}</span>
-                        <span className="sx-edit-row-words">
-                          <span className="sx-edit-row-kind">{kindName(item.kind)}</span>
-                          <span className="sx-edit-row-preview">{previewLine(item.input, item.task)}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-              </ol>
-            </section>
-          ))}
-        </nav>
+        <Island as="div" className="sx-edit-outline-island">
+          <nav className="sx-edit-outline" aria-label="Every page">
+            {workingDoc.lessons.map((lesson, lessonIndex) => (
+              <section key={lesson.id}>
+                <h3 className="sx-edit-lesson">
+                  <span>Lesson {lessonIndex + 1}</span>
+                  {lesson.name}
+                </h3>
+                <ol>
+                  {pages
+                    .filter(item => item.lessonId === lesson.id)
+                    .map(item => (
+                      <li key={item.key}>
+                        <button
+                          type="button"
+                          className="sx-edit-row"
+                          aria-current={item.key === page.key ? 'page' : undefined}
+                          onClick={() => setAt(item.key)}
+                        >
+                          <span className="sx-edit-row-num">{item.pageIndex + 1}</span>
+                          <span className="sx-edit-row-words">
+                            <span className="sx-edit-row-kind">{kindName(item.kind)}</span>
+                            <span className="sx-edit-row-preview">{previewLine(item.input, item.task)}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                </ol>
+              </section>
+            ))}
+          </nav>
+        </Island>
 
-        <div className="sx-edit-canvas">
-          <div className="sx-edit-sheet">
-            <div className="sx-edit-sheet-head">
-              <span className="sx-edit-where">
-                Lesson {page.lessonIndex + 1} · Page {page.pageIndex + 1} · {kindName(page.kind)}
-              </span>
-            </div>
-
-            <PageWordsEditor
-              page={page.page}
-              input={page.input}
-              lessonName={page.lessonName}
-              onLessonNameChange={updateLessonName}
-              onChange={replacePageInput}
-            />
+        <Island as="div" className="sx-edit-sheet-island">
+          <div className="sx-edit-sheet-head">
+            <span className="sx-edit-where">
+              Lesson {page.lessonIndex + 1} · Page {page.pageIndex + 1} of {pages.filter(i => i.lessonId === page.lessonId).length}
+            </span>
+            <span className="sx-space-page-kind">{kindName(page.kind)}</span>
           </div>
-        </div>
+
+          <PageWordsEditor
+            page={page.page}
+            input={page.input}
+            lessonName={page.lessonName}
+            onLessonNameChange={updateLessonName}
+            onChange={replacePageInput}
+          />
+
+          {pages.length > 1 && (
+            <div className="sx-edit-pager">
+              <Button
+                variant="quiet"
+                disabled={!prevPage}
+                onClick={() => prevPage && setAt(prevPage.key)}
+              >
+                <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+                Previous Page
+              </Button>
+              <Button
+                variant="quiet"
+                disabled={!nextPage}
+                onClick={() => nextPage && setAt(nextPage.key)}
+              >
+                Next Page
+                <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </Island>
       </div>
     </div>
   )
