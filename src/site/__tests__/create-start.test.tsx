@@ -5,6 +5,10 @@ import type { ReactNode } from 'react'
 import { ConnectPanel } from '../create/connect/ConnectPanel'
 import { CreateOpenButton } from '../create/CreateOpenButton'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
+import { notify } from '../notice/notify'
+
+// What the person is told is checked here; the notice itself is drawn by the site frame, which is not in these tests.
+vi.mock('../notice/notify', async actual => ({ ...(await actual<typeof import('../notice/notify')>()), notify: vi.fn() }))
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -119,6 +123,36 @@ describe('how to connect your AI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'All AIs' }))
     const claude = await screen.findByTestId('create-ai-claude')
     expect(document.activeElement).toBe(claude)
+  })
+})
+
+describe("the chosen AI's three-dot menu", () => {
+  it.each(['claude', 'chatgpt', 'gemini'])('copies Syntax\'s MCP URL from %s, and says so', async ai => {
+    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/mcp')
+    vi.stubGlobal('isSecureContext', true)
+    wrap(<ConnectPanel />)
+    await choose(ai)
+    const more = screen.getByTestId('create-ai-more')
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(more)
+    const item = await screen.findByTestId('create-copy-mcp-url')
+    expect(item.textContent).toContain('Copy MCP URL')
+    fireEvent.click(item)
+    await vi.waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://syntax.test/mcp'))
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith("Syntax's MCP URL is copied.", expect.objectContaining({ tone: 'success' })))
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('cannot copy before the address is switched on, and says why', async () => {
+    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', '')
+    wrap(<ConnectPanel />)
+    await choose('claude')
+    fireEvent.click(screen.getByTestId('create-ai-more'))
+    const item = (await screen.findByTestId('create-copy-mcp-url')) as HTMLButtonElement
+    expect(item.disabled).toBe(true)
+    expect(item.textContent).toContain('Not switched on yet')
+    fireEvent.click(item)
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled()
   })
 })
 

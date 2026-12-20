@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
+import { LayoutGroup, m } from 'framer-motion'
 import { X } from 'lucide-react'
 import { Drawer } from 'vaul'
 import { Part } from '../../slots/Part'
-import { usePhone } from '../useMedia'
+import { usePhone, usePrefersReducedMotion } from '../useMedia'
 import './sheet.css'
 
 export interface SheetProps {
@@ -21,8 +22,18 @@ export interface SheetProps {
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Its keys, the main one last. They stay in view at the foot while what is over them scrolls. */
   footer?: ReactNode
+  /**
+   * For a sheet whose inside changes size while it is open (a list that becomes steps): it eases to its new size
+   * instead of jumping. Only transforms move, so what is inside is never stretched. Its inside marks the moment with a
+   * `layout` motion element of its own (ConnectPanel does).
+   */
+  resizes?: boolean
   children: ReactNode
 }
+
+/** How a resizing sheet eases to its new size: the pop-ups' own pace. */
+const RESIZE = { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const }
+const RESIZE_CSS = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
 
 /** Open sheets, oldest first. */
 const openSheets: object[] = []
@@ -38,9 +49,13 @@ export function Sheet({
   aside = false,
   initialFocusRef,
   footer,
+  resizes = false,
   children,
 }: SheetProps) {
   const isPhone = usePhone()
+  // Held as state: the phone sheet is drawn a moment after the sheet opens, and the slide starts watching it then.
+  const [phoneSheet, setPhoneSheet] = useState<HTMLDivElement | null>(null)
+  useSlideToNewSize(isPhone && resizes && open ? phoneSheet : null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
   const wasOpenRef = useRef(false)
 
@@ -115,6 +130,7 @@ export function Sheet({
         <Drawer.Portal>
           <Drawer.Overlay className="sx-sheet-overlay" data-aside={aside || undefined} data-testid={backdropTestId} />
           <Drawer.Content
+            ref={setPhoneSheet}
             className="sx-sheet-content"
             data-aside={aside || undefined}
             data-testid={testId}
@@ -165,39 +181,92 @@ export function Sheet({
         <Dialog.Overlay className="sx-sheet-overlay" data-aside={aside || undefined} data-testid={backdropTestId} />
         {/* The wrap is what Radix waits for on closing, so it has an exit of its own (sheet.css). */}
         <div className="sx-sheet-dialog-wrap" data-state={open ? 'open' : 'closed'} data-aside={aside || undefined}>
-          <Dialog.Content
-            className="sx-sheet-dialog"
-            data-width={width}
-            data-testid={testId}
-            data-sheet-mode="desk"
-            onOpenAutoFocus={focusFirst}
-            data-sx-portal="true"
-          >
-            <Part
-              id="ui.sheet@1"
-              model={{ open, title, isPhone: false }}
-              className="sx-part-token-scope sx-sheet-body"
+          {/* One layout group, so a change deep inside a resizing window measures the window too. */}
+          <LayoutGroup>
+            <Dialog.Content
+              asChild
+              data-width={width}
+              data-testid={testId}
+              data-sheet-mode="desk"
+              onOpenAutoFocus={focusFirst}
+              data-sx-portal="true"
             >
-              <div className="sx-sheet-head">
-                <Dialog.Title className="sx-sheet-title">{title}</Dialog.Title>
-                <button
-                  type="button"
-                  className="sx-icon-btn sx-sheet-close"
-                  aria-label="Close"
-                  onClick={onClose}
-                >
-                  <X size={16} strokeWidth={2} aria-hidden="true" />
-                </button>
-              </div>
-              <Dialog.Description className="sx-sheet-sr-only">
-                {description ?? title}
-              </Dialog.Description>
-              <div className="sx-sheet-body">{children}</div>
-              {footer && <div className="sx-sheet-foot">{footer}</div>}
-            </Part>
-          </Dialog.Content>
+              {/* Resizing, the window is a layout box and its lining one too, so the lining's words keep their size. */}
+              <m.div className="sx-sheet-dialog" data-resizes={resizes || undefined} layout={resizes} transition={resizes ? { layout: RESIZE } : undefined}>
+                <Lining resizes={resizes}>
+                  <Part
+                    id="ui.sheet@1"
+                    model={{ open, title, isPhone: false }}
+                    className="sx-part-token-scope sx-sheet-body"
+                  >
+                    <div className="sx-sheet-head">
+                      <Dialog.Title className="sx-sheet-title">{title}</Dialog.Title>
+                      <button
+                        type="button"
+                        className="sx-icon-btn sx-sheet-close"
+                        aria-label="Close"
+                        onClick={onClose}
+                      >
+                        <X size={16} strokeWidth={2} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <Dialog.Description className="sx-sheet-sr-only">
+                      {description ?? title}
+                    </Dialog.Description>
+                    <div className="sx-sheet-body">{children}</div>
+                    {footer && <div className="sx-sheet-foot">{footer}</div>}
+                  </Part>
+                </Lining>
+              </m.div>
+            </Dialog.Content>
+          </LayoutGroup>
         </div>
       </Dialog.Portal>
     </Dialog.Root>
   )
+}
+
+/** Inside a resizing window: it only moves and is never scaled, so the words keep their true size while the window eases. */
+function Lining({ resizes, children }: { resizes: boolean; children: ReactNode }) {
+  if (!resizes) return <>{children}</>
+  return (
+    <m.div className="sx-sheet-lining" layout="position" transition={{ layout: RESIZE }}>
+      {children}
+    </m.div>
+  )
+}
+
+/**
+ * A phone sheet that changes size slides to its new top edge instead of jumping. It stands on the bottom of the screen
+ * and draws its own colour below itself, so it is only moved, never stretched: the moment it changes size it is put
+ * back where its top was, then slides there. Not while a finger drags it, and not with reduced motion.
+ */
+function useSlideToNewSize(sheet: HTMLDivElement | null) {
+  const still = usePrefersReducedMotion()
+  useEffect(() => {
+    if (still || !sheet || typeof ResizeObserver === 'undefined') return
+    let height = -1
+    let settle = 0
+    const watch = new ResizeObserver(([entry]) => {
+      const next = entry?.borderBoxSize?.[0]?.blockSize ?? sheet.offsetHeight
+      const grew = height < 0 ? 0 : next - height
+      height = next
+      if (Math.abs(grew) < 1 || sheet.classList.contains('vaul-dragging')) return
+      sheet.style.transition = 'none'
+      sheet.style.transform = `translate3d(0, ${grew}px, 0)`
+      // The browser takes the starting place before the slide is asked for.
+      void getComputedStyle(sheet).transform
+      sheet.style.transition = RESIZE_CSS
+      sheet.style.transform = 'translate3d(0, 0, 0)'
+      window.clearTimeout(settle)
+      settle = window.setTimeout(() => {
+        sheet.style.transition = ''
+      }, 320)
+    })
+    watch.observe(sheet)
+    return () => {
+      watch.disconnect()
+      window.clearTimeout(settle)
+    }
+  }, [still, sheet])
 }

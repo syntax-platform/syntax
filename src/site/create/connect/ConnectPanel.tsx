@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink, MoreVertical } from 'lucide-react'
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
+import { notify } from '../../notice/notify'
+import { IconButton } from '../../ui/action'
+import { MenuItem, MenuPanel } from '../../ui/menu'
 import { AI_CHOICES, aiChoice } from '../ai'
 import type { AiName } from '../contract'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
@@ -45,7 +48,7 @@ export function ConnectPanel({
       )}
       <AnimatePresence mode="wait" initial={false}>
         {ai === null ? (
-          <m.ul key="choose" className="sx-connect-ais" aria-label="Choose your AI" {...slide}>
+          <m.ul key="choose" className="sx-connect-ais" aria-label="Choose your AI" layout="position" {...slide}>
             {AI_CHOICES.map(choice => (
               <li key={choice.id}>
                 <button
@@ -72,7 +75,7 @@ export function ConnectPanel({
             ))}
           </m.ul>
         ) : (
-          <m.div key={ai} {...slide}>
+          <m.div key={ai} layout="position" {...slide}>
             <Route ai={ai} onBack={() => setAi(null)} />
           </m.div>
         )}
@@ -120,6 +123,7 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
             <img src={mark} alt="" width={18} height={18} />
           </span>
           {label}
+          <AddressMenu ai={ai} label={label} link={link} />
         </span>
       </div>
 
@@ -234,6 +238,70 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
 
       <p className="sx-connect-rules">{route.rules}</p>
     </div>
+  )
+}
+
+/**
+ * A quiet three-dot button beside the chosen AI, for people who add Syntax by hand: one item, Copy MCP URL, so the
+ * address is never shown by itself on the page (owner, 2026-12-20).
+ */
+function AddressMenu({ ai, label, link }: { ai: AiName; label: string; link: string | null }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const menuId = useId()
+
+  function copy() {
+    setOpen(false)
+    if (!link) return
+    void copyText(link, 'create').then(result => {
+      if (result === 'copied') {
+        logInfo('create', 'create.mcp_url_copied', "Copied Syntax's MCP URL.", { ai })
+        notify("Syntax's MCP URL is copied.", { tone: 'success', source: 'create' })
+        return
+      }
+      logWarn('create', 'create.copy_refused', "The browser did not copy Syntax's MCP URL.", { ai })
+      notify(`The browser did not copy it. Press Add to ${label} instead, or try again.`, { tone: 'error', source: 'create' })
+    })
+  }
+
+  return (
+    <span className="sx-connect-more">
+      <IconButton
+        ref={button}
+        className="sx-connect-more-btn"
+        aria-label={`More for ${label}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        data-testid="create-ai-more"
+        onClick={() => setOpen(value => !value)}
+      >
+        <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
+      </IconButton>
+      <MenuPanel
+        open={open}
+        onClose={restoreFocus => {
+          setOpen(false)
+          if (restoreFocus) requestAnimationFrame(() => button.current?.focus())
+        }}
+        id={menuId}
+        ariaLabel={`More for ${label}`}
+        align="end"
+        anchorRef={button}
+        testId="create-ai-more-menu"
+        className="sx-connect-more-menu"
+      >
+        <MenuItem
+          icon={<Copy size={16} strokeWidth={2} />}
+          disabled={!link}
+          hint={link ? undefined : 'Not switched on yet'}
+          onSelect={copy}
+          testId="create-copy-mcp-url"
+        >
+          Copy MCP URL
+        </MenuItem>
+      </MenuPanel>
+    </span>
   )
 }
 

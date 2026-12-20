@@ -226,3 +226,16 @@
   max-height: min(86dvh, 840px);
   padding: 24px 28px;
 }
+
+/* A resizing window's lining (Sheet `resizes`): fills the window, so nothing in it moves at rest. */
+.sx-sheet-lining {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  width: 100%;
+}
+
+/* Its opening keeps no transform once it has played, so the transform that eases its size is not overridden. */
+.sx-sheet-dialog[data-resizes]:not([data-state='closed']) {
+  animation-fill-mode: backwards;
+}

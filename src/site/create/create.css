@@ -1109,3 +1109,36 @@
     transform: none;
   }
 }
+
+/* The quiet three-dot button beside the chosen AI: no fill at rest; its edge lines up with the steps' right edge. */
+.sx-connect-more {
+  position: relative;
+  display: inline-flex;
+  margin: -4px -12px -4px -4px;
+}
+
+.sx-connect-more-btn.sx-icon-btn {
+  background: transparent;
+  color: var(--sx-ink-muted);
+}
+
+@media (hover: hover) {
+  .sx-connect-more-btn.sx-icon-btn:hover {
+    background: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-connect-more-btn.sx-icon-btn[aria-expanded='true'] {
+  background: var(--sx-tint-2);
+  color: var(--sx-ink);
+}
+
+/* One item and, before Syntax's address is switched on, a hint beside it: wide enough for both on one line. */
+.sx-connect-more-menu {
+  width: max-content;
+}
+
+.sx-connect-more-menu .sx-menu-item-label {
+  white-space: nowrap;
+}
