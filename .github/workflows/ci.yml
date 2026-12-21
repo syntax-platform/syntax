@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [next]
+    branches: [main]
   push:
-    branches: [next]
+    branches: [main]
 
 permissions:
   contents: read
@@ -116,8 +116,26 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: node ../scripts/courses.mjs
+      # The server serves the built chat card (dist/mcp-app), and its end-to-end test checks the real one.
+      - run: npm ci && npm run build:mcp-app
+        working-directory: .
       - run: npm run course
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  # The one check main requires before a pull request merges. A job skipped because its files did not change counts
+  # as passing; a failed or cancelled one does not.
+  ci:
+    name: CI
+    needs: [changes, website-build, website-test, course, server]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            if [[ "$result" != success && "$result" != skipped ]]; then exit 1; fi
+          done

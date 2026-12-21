@@ -1,15 +1,6 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
-watchPatterns = [
-  "server/**",
-  "packages/course/**",
-  "src/site/create/aiWindow/**",
-  "vite.mcp-app.config.ts",
-  "courses/**",
-  "Dockerfile",
-  "railway.toml",
-]
 
 [deploy]
 numReplicas = 1

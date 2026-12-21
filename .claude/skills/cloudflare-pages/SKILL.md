@@ -4,7 +4,7 @@ description: >
   Deploy and troubleshoot Syntax's Cloudflare Pages projects (syntax-web,
   syntax-app, syntax-beta) and DNS records for syntax1.one using Wrangler.
   Use when working on Cloudflare Pages deployments, custom domains, GitHub
-  Actions deploy workflows (.github/workflows/release.yml, beta.yml), or
+  Actions deploy workflow (.github/workflows/release.yml), or
   DNS routing for syntax1.one.
 license: Apache-2.0
 ---
@@ -19,7 +19,7 @@ Adapted from the official Cloudflare agent skill (`cloudflare/skills`: `wrangler
 |---|---|---|---|
 | `syntax-web` | `https://syntax1.one` | `web-stage` (Astro website + changelog) | `.github/workflows/release.yml` |
 | `syntax-app` | `https://app.syntax1.one` | `dist/app` (Stable Vite SPA) | `.github/workflows/release.yml` |
-| `syntax-beta` | `https://beta.syntax1.one` | `dist/app` (Beta Vite SPA) | `.github/workflows/beta.yml` |
+| `syntax-beta` | `https://beta.syntax1.one` | `dist/app` (Beta Vite SPA) | `.github/workflows/release.yml` |
 
 DNS for `syntax1.one` also routes Railway API custom domains (`api.syntax1.one` and `api-beta.syntax1.one`) via DNS-only `CNAME` records and `_railway-verify` `TXT` records.
 
@@ -44,5 +44,5 @@ Always check local or CI `wrangler --help` and `wrangler pages deploy --help` if
 
 1. **One address setting.** `ADDRESS` in `address.ts` controls the website, docs, and app URLs (see `docs/running/addresses.md`). Override for a one-off build with `SYNTAX_ADDRESS=https://syntax1.one/ npm run build`.
 2. **Never break saved progress.** Changing origins (`syntax-platform.github.io` vs `app.syntax1.one`) isolates browser storage. Follow the carry-page plan in `docs/running/addresses.md` before changing the live domain.
-3. **Never trigger a live release by hand.** Do not run `.github/workflows/release.yml` manually or push `v*` tags.
+3. **Never deploy by hand.** Every deploy is a release (`docs/running/releases.md`). Do not run `wrangler pages deploy`, start a `channel=stable` release without the owner's yes, or push `v*` tags.
 4. **Verify after deploy.** Check `<meta name="syntax-build">` on the deployed page to confirm the expected commit SHA is live, and confirm `SYNTAX_ORIGINS` on Railway includes the deployed origin.

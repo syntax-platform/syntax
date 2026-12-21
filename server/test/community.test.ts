@@ -35,10 +35,12 @@ it('reports live Postgres health and sets security headers', async () => {
   assert.equal(res.status, 200)
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
   assert.equal(res.headers.get('x-frame-options'), 'DENY')
-  const body = (await res.json()) as { ok: boolean; db: string; uptimeSec: number }
+  const body = (await res.json()) as { ok: boolean; db: string; uptimeSec: number; commit: unknown }
   assert.equal(body.ok, true)
   assert.equal(body.db, 'ok')
   assert.equal(typeof body.uptimeSec, 'number')
+  // Only a server Railway built from GitHub knows its commit.
+  assert.equal(body.commit, null)
 })
 
 it('serves listed published courses at GET /api/community with subject, search, and unpublish updates', async () => {
