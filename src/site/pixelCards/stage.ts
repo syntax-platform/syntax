@@ -490,15 +490,14 @@ export class PixelStage {
     const rimColor = opts?.rimColor
     const bandSpin = opts?.bandSpin
     const bandFreq = opts?.bandFreq ?? 5.5
-    const invR = 1 / r
 
     for (let y = y0; y <= y1; y++) {
-      const ny = (y - cy) * invR
+      const ny = (y - cy) / r
       const ny2 = ny * ny
       if (ny2 > 1) continue
       const nyFreq = ny * bandFreq
       for (let x = x0; x <= x1; x++) {
-        const nx = (x - cx) * invR
+        const nx = (x - cx) / r
         const d2 = nx * nx + ny2
         if (d2 > 1) continue
         const nz = Math.sqrt(1 - d2)
