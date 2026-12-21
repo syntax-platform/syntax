@@ -13,6 +13,7 @@ import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 import { setDevStateOpened } from './devStatesMenu'
 import { keepDevPresses, type DevPress } from './devPresses'
 import { saveCourses, type Place } from './savedWork'
+import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
 
 /**
  * Every state a builder needs to see, each one real: it signs out, or empties this device and saves Syntax's own
@@ -199,6 +200,7 @@ export function setDevStateReloadForTest(next: (() => void) | null): void {
 function go(route: string): void {
   // Also drops a query outside the hash, or a welcome step in it would follow into the next state.
   window.history.replaceState(window.history.state, '', `${window.location.pathname}#${route}`)
+  skipIntroOnNextLoad()
   // A fresh page, so no sheet or half-finished screen from the old state is left over.
   loadPage()
 }

@@ -128,6 +128,52 @@ Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70
 |---|---|---|
 | `skills/wrangler/SKILL.md` | `.claude/skills/cloudflare-pages/SKILL.md` | Wrangler CLI inspection and deployment guidance, adapted for Syntax's Cloudflare Pages projects (`syntax-web`, `syntax-app`, `syntax-beta`) |
 
+## osu! and osu-framework
+
+Source: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. Copyright (c) ppy Pty Ltd.
+
+The welcome intro (Labs, Welcome Intro) is ported from osu!'s own. The ported code sits in `src/site/welcome/intro/` with ppy's licence in its `LICENCE` file, and each file names the osu! file it came from.
+
+| osu! file | Syntax file | What was kept |
+|---|---|---|
+| `osu.Game/Screens/Menu/IntroWelcome.cs` | `src/site/welcome/intro/welcomeIntroSequence.ts` | The sequence: its 2142 ms length, the circle growing from 0.9 to 1 and fading in over 1800 ms, the words opening from flat in 400 ms, and the menu taking over |
+| `osu.Game/Screens/Menu/LogoVisualisation.cs` | `src/site/welcome/intro/welcomeIntroSequence.ts` | The ring of bars: 200 bars in 5 rounds, their length, how they rise every 50 ms and decay each frame |
+| `osu.Game/Screens/Menu/IntroScreen.cs`, `MainMenu.cs` | `src/site/welcome/intro/welcomeIntroSequence.ts` | The black background, the 8 second safety net, and the 500 ms fade as the menu arrives |
+| `osu.Game/Graphics/Containers/ScalingContainer.cs` | `src/site/welcome/intro/welcomeIntroSequence.ts` | The 1024x768 layout scaled to fit the screen |
+| osu-framework `osu.Framework/Graphics/Transforms/DefaultEasingFunction.cs` | `src/site/welcome/intro/easing.ts` | The easing curves the intro uses |
+
+Nothing of osu!'s name, logo, pictures or brand was taken: ppy's licence does not cover them. The words, wordmark and colour on screen are Syntax's own.
+
+```
+Copyright (c) 2025 ppy Pty Ltd <contact@ppy.sh>.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+## osu!resources
+
+Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2f466bc9728a2df`. Licensed under Creative Commons Attribution-NonCommercial 4.0 International (https://creativecommons.org/licenses/by-nc/4.0/). Copyright (c) ppy Pty Ltd. The music track is "welcome to osu!" by nekodex.
+
+`src/site/welcome/intro/audio/welcome-intro.m4a` is made from three of its files: `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3`, and `welcome.ogg` inside `Tracks/welcome.osz`. `src/site/welcome/intro/audio/pianoLevels.ts` holds levels measured from the piano sample. What changed, and the full notice, are in `src/site/welcome/intro/audio/LICENCE.md`.
+
+This material may be used only in a non-commercial way. If Syntax is ever offered commercially, this sound must be replaced first.
+
 ## Official vendor agent skills, unchanged
 
 Installed as published in `.claude/skills/` (mirrored at `.agents/skills/`), next to the Syntax-specific `clerk`, `railway`, and `cloudflare-pages` skills above:

@@ -47,6 +47,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.home.layout.v1', group: 'settings' },
   { key: 'syntax.prefs.updated-at.v1', group: 'settings' },
   { key: 'syntax.labs.v1', group: 'settings' },
+  { key: 'syntax.welcome-intro.every-time.v1', group: 'settings' },
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },
@@ -77,6 +78,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.library.visit.v1', group: 'device' },
   { key: 'syntax.v3.accolades.seenCount.v1', group: 'device' },
   { key: 'syntax.welcome.tab.v1', group: 'device' },
+  { key: 'syntax.welcome-intro.seen.v1', group: 'device' },
   // Dev keeps all of these again for its own account, under `syntax-dev/` and the same names (devHomeScript.ts). The
   // next five are only ever there: signed out of the dev account, which dev account it is (core/auth/devAccount.tsx),
   // States' Offline, and, outside that home, a tab that chose a real account and the state it asked for.
@@ -89,6 +91,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.dev.create.preset.v1', group: 'device' },
   { key: 'syntax.dev.create.courses.v1', group: 'device' },
   { key: 'syntax.dev.open-presses.v1', group: 'device' },
+  { key: 'syntax.dev.skip-intro-once.v1', group: 'device' },
   { key: 'syntax.search.preview-mode', group: 'device' },
   { key: 'syntax.settings.preview-mode', group: 'device' },
   { key: 'syntax.mods.inflight.v1', group: 'device' },

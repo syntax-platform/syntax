@@ -13,6 +13,7 @@ import {
   type SitePrefs,
 } from '../settings/settingsModel'
 import { markHasHadCourse, readHasEverHadCourse } from '../welcome/hadCourse'
+import { writeIntroEveryTime } from '../welcome/welcomeIntro'
 
 /**
  * Manages persisted user preferences (color mode, sound, site prefs, and first-course flag),
@@ -78,7 +79,8 @@ export function useSitePreferences(installedCourseCount: number) {
     const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
     const soundSaved = updateSound(DEFAULT_SOUND_ON)
     const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS })
-    return colorSaved && soundSaved && prefsSaved
+    const introSaved = writeIntroEveryTime(false)
+    return colorSaved && soundSaved && prefsSaved && introSaved
   }, [setColorMode, updateSound, patchPrefs])
 
   return {

@@ -12,6 +12,7 @@ import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 import { logWarn } from './site/core/log'
 import { settle } from './site/core/arrival'
+import { maybePlayWelcomeIntro } from './site/welcome/welcomeIntro'
 
 // Migrate legacy #/... URLs to clean History API paths before routing starts. The move to Beta, when the learner
 // chose it, already happened in the page's first script (channelSky/channelSky.ts).
@@ -95,6 +96,8 @@ if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (location.pathname === '/de
   // A visit that starts on a page with a file of its own (Profile, Settings, a lesson) fetches that file now. When the
   // start-up screen already stands for the page, it waits for the file, at most START_PAGE_WAIT_MS, so the page takes
   // its place in one step (plan/blueprints/performance.md).
+  // Covers the start-up screen in black before Syntax shows, when the welcome intro plays.
+  maybePlayWelcomeIntro()
   const startPage = startPageFile(location.pathname || location.hash)
   if (startPage?.hold) {
     void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)

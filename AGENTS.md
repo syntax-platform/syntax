@@ -24,6 +24,8 @@ Courses, tools, and extensions are real code with real power, and core Syntax ke
 
 We study great products to understand why they work, then build in our own code and style. Never bring in third-party proprietary code, fonts, artwork, sounds, stylesheets, or wording. Openly licensed material is allowed only with attribution recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
+The owner approved osu! material: osu! and osu-framework code (MIT) and osu!resources files (CC BY-NC 4.0, non-commercial) may be used with their notices, never osu!'s name or logo.
+
 ## A note from the owner
 
 The owner is not a developer and dictates by voice, so read their messages for intent rather than literal transcription.

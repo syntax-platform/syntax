@@ -1,0 +1,70 @@
+/* The intro is black in light and dark mode alike. --sx-intro-unit is one unit of the 1024x768 layout. */
+.sx-intro-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sx-intro-text {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.28em;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  font-size: calc(var(--sx-intro-unit) * 44);
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.9, 0);
+  pointer-events: none;
+  user-select: none;
+}
+
+.sx-intro-lead {
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+
+.sx-intro-mark {
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.sx-intro-prompt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font: 500 15px/1.3 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  animation: sx-intro-prompt-in 600ms ease-out 300ms both;
+}
+
+.sx-intro-prompt:focus-visible {
+  outline: none;
+}
+
+.sx-intro-hint {
+  color: rgba(255, 255, 255, 0.38);
+  font-size: 12px;
+}
+
+@keyframes sx-intro-prompt-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
