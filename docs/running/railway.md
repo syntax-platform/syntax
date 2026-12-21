@@ -9,10 +9,10 @@ Syntax's backend (`server/`) runs as one always-on Node container beside Railway
 
 Railway hosts the two shared environments in project `syntax` (`ebb160a6-8f56-4c58-b3a7-076bac7f2e05`). Local **Dev** (`npm run dev`) runs its own isolated course server inside each worktree's `.syntax-dev/` directory and never uses Railway.
 
-| Environment | Purpose | Railway domain | Custom domain | Git branch |
+| Environment | Purpose | Railway domain | Custom domain | Deployed by |
 |---|---|---|---|---|
-| `beta` | Server & DB staging sandbox | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | `beta` |
-| `production` | Unified account, courses & MCP API (shared by Stable & Beta web apps) | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `main` |
+| `beta` | Staging server with its own database | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | Every Beta release (each merge to `main`) |
+| `production` | Unified account, courses & MCP API (shared by Stable & Beta web apps) | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | Every Stable release |
 
 Both **Stable** (`https://app.syntax1.one`) and **Beta** (`https://beta.syntax1.one`) web apps connect to `production` (`https://api.syntax1.one`), so learners keep the exact same account, AI connections, courses, and progress when switching between Stable and Beta. The `beta` Railway environment (`api-beta.syntax1.one`) has its own isolated Postgres database for staging server and migration changes before promoting them to `production`.
 
@@ -39,16 +39,9 @@ Set these variables per environment on the `syntax-server` service:
 
 Migrations in `server/drizzle/` run automatically when the container starts.
 
-## 3. Connect GitHub autodeploys
+## 3. Deploys come from releases
 
-Once the Railway GitHub App is installed on `syntax-platform/syntax`, connect each environment's `syntax-server` service to its branch so pushes deploy automatically:
-
-```bash
-railway service source connect --repo syntax-platform/syntax --branch beta --service syntax-server --environment beta
-railway service source connect --repo syntax-platform/syntax --branch main --service syntax-server --environment production
-```
-
-Connect `production` to `main` only after the rebuild ships on `main` (while `main` still holds `baseline-original`, deploy with `railway up --service syntax-server --environment <env> --ci`). You can also connect the repo in the Railway dashboard under **syntax-server -> Settings -> Source -> Connect Repo**.
+Railway does not watch GitHub. `.github/workflows/release.yml` uploads the release's commit with the Railway CLI, using a project token kept in the matching GitHub environment (`syntax-beta` or `production`, secret `RAILWAY_TOKEN`), and writes `server/build.json` first so `/health` names the release. Each upload's message on Railway is the release tag and commit. See [Releasing Syntax](releases.md).
 
 ## 4. Bind custom domains
 
@@ -63,6 +56,6 @@ Add the CNAME record Railway prints at your DNS provider. After TLS becomes acti
 
 ## 5. Verify a deployment
 
-1. Open `https://<domain>/health` and confirm `{"ok":true,"db":"ok"}`.
+1. Open `https://<domain>/health` and confirm `"ok":true`, `"db":"ok"` and the expected `release.tag` (`null` means the server was not deployed by a release).
 2. Open `https://<domain>/api/community` and confirm HTTP `200` with `{"courses":[...],"subjects":[...],"total":...}`.
 3. Confirm the matching frontend workflow builds with `VITE_SYNTAX_SERVER_URL` pointing to `https://<domain>`.

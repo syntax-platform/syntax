@@ -1,4 +1,4 @@
-// The review service. It finds every open pull request into `next` that is ready for review and comes from
+// The review service. It finds every open pull request into `main` that is ready for review and comes from
 // this repository, has Claude Code review it, and posts the review as a comment on the pull request.
 // One pull request gets two reviews at most. The plan behind every line is plan/blueprints/review-service.md.
 //
@@ -17,12 +17,12 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 const REPOSITORY = 'syntax-platform/syntax'
-const BASE_BRANCH = 'next'
+const BASE_BRANCH = 'main'
 const MODEL = 'claude-fable-5-2'
 // The only GitHub login this service posts as, and the only one whose comments it trusts.
 const REVIEW_ACCOUNT = 'diddletime'
 // The files the reviewer is given from the base branch. The one home of this list.
-const RULE_FILES = ['REVIEW.md', 'AGENTS.md', 'plan/PROCESS.md']
+const RULE_FILES = ['REVIEW.md', 'AGENTS.md', 'plan/archive/PROCESS.md']
 // The flags every call to Claude Code uses, so the probe and the review cannot differ. Three read tools and
 // no others, nothing loaded from the checkout or the machine, no outside tool servers, no skills or commands,
 // and no copy of the call kept on disk, where the clean-up of WORK_FOLDER would not reach it.
@@ -46,7 +46,7 @@ const MAX_REVIEW_MINUTES = 40
 const MAX_COMMAND_MINUTES = 5
 // A commit whose review fails this often is left alone until a push, or until a person deletes a failure note.
 const MAX_ATTEMPTS = 3
-// plan/PROCESS.md section 7 gives a pull request two rounds of review.
+// plan/archive/PROCESS.md section 7 gives a pull request two rounds of review.
 const MAX_ROUNDS = 2
 // GitHub refuses a comment over 65,536 characters. Counting bytes is the safe reading of that limit.
 const MAX_COMMENT_BYTES = 60000

@@ -4,17 +4,17 @@ For a person. The plan behind it is [plan/blueprints/review-service.md](../plan/
 
 ## Read this first: the trap
 
-The review machine runs whatever `.review-service/review.mjs` is on `next`, from the first run that starts after a change to `next`: at most three minutes after the run going on at that moment ends. It runs it with the review account's sign-in to GitHub and with the machine's sign-in to the inference service.
+The review machine runs whatever `.review-service/review.mjs` is on `main`, from the first run that starts after a change to `main`: at most three minutes after the run going on at that moment ends. It runs it with the review account's sign-in to GitHub and with the machine's sign-in to the inference service.
 
-So a change to this folder is a change to what runs on the owner's machine. `next` is not a protected branch today, so that covers a direct push by anyone with write access as well as a merge. Review a change here as you would review a change to a server.
+So a change to this folder is a change to what runs on the owner's machine. `main` takes changes only by pull request once the CI check passes, so a change here is a merged pull request. Review a change here as you would review a change to a server.
 
 ## What it does
 
-Three minutes after each run ends, it lists the open pull requests into `next`. For each one that is ready for review, comes from this repository and has a latest commit it has not reviewed, it:
+Three minutes after each run ends, it lists the open pull requests into `main`. For each one that is ready for review, comes from this repository and has a latest commit it has not reviewed, it:
 
 1. Tests the reviewer (the probe, below).
 2. Checks the pull request out in a folder of its own.
-3. Has Claude Code read it against `REVIEW.md`, `AGENTS.md` and `plan/PROCESS.md` as they are on `next`.
+3. Has Claude Code read it against `REVIEW.md`, `AGENTS.md` and `plan/archive/PROCESS.md` as they are on `main`.
 4. Posts what Claude Code wrote as a comment.
 
 It never approves, merges or pushes. Claude Code is given three tools that read and none that write, nothing from the pull request is loaded as a setting or an instruction, and Claude Code keeps no copy of what it read.
@@ -116,8 +116,8 @@ The log says `run.stopped` with a reason. Nothing more is posted or counted afte
 | `` `gh` has no sign-in for diddletime on this machine `` | `gh` on this machine is not signed in as `diddletime`. What `gh` said follows in brackets: if it says the program was not found, `gh` is not on the service's path | `gh auth login`, as that account. Then `gh auth status` should list it. If `gh` was not found, run `install.sh` again with `gh` on the path |
 | `` The token `gh` holds for diddletime belongs to `` | The sign-in is under the wrong name, which the reason gives | `gh auth logout --user diddletime`, then sign in again as that account |
 | `Claude Code could not be started` | `claude` is not on the service's path | Run `install.sh` again, with `claude` on the path |
-| `git fetch failed` | `git` could not fetch `next` from GitHub: the network, or GitHub's git service. It is never the change's fault, so no attempt is counted | Usually passes by itself. If it lasts, run `git fetch origin next` in `~/syntax-review/checkout` |
-| `The review rules could not be read from next` | A file in `RULE_FILES` (in `review.mjs`) is not on `next`: it was renamed or removed. No pull request is reviewed against rules that are not there, and none has an attempt counted against it | Bring the file back, or change `RULE_FILES` to match, in a reviewed pull request |
+| `git fetch failed` | `git` could not fetch `main` from GitHub: the network, or GitHub's git service. It is never the change's fault, so no attempt is counted | Usually passes by itself. If it lasts, run `git fetch origin main` in `~/syntax-review/checkout` |
+| `The review rules could not be read from main` | A file in `RULE_FILES` (in `review.mjs`) is not on `main`: it was renamed or removed. No pull request is reviewed against rules that are not there, and none has an attempt counted against it | Bring the file back, or change `RULE_FILES` to match, in a reviewed pull request |
 | The probe failed: the reviewer gave no answer | The inference service is down, its address changed, or the machine's sign-in to it is missing. The rest of the line is what Claude Code said: "Not logged in" means the sign-in, "did not finish" means the address or the service | Check the inference service. If its address changed, run `install.sh` again with the new one |
 | The probe failed: an instruction file was loaded, a hook ran, a tool server started, the reviewer read a file outside its folder, or the reviewer wrote a file | Claude Code no longer treats its flags as it did. The reviewer is not sealed, so no review is run | Turn the timer off. Find what changed in Claude Code, change `REVIEWER_FLAGS` through a reviewed pull request, and run the checks in section 7 of the blueprint |
 | The probe failed: the reviewer could not read a file in its own folder | The reviewer answered but could not use its tools | Run the dry run, then one run by hand, and read what Claude Code printed |

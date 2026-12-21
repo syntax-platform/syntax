@@ -1,355 +1,351 @@
 name: Release
 
-# Syntax Stable releases (and draft preview dry-runs).
-# Dev is local testing only (`npm run dev`). Beta (nightly-equivalent) lives in
-# .github/workflows/beta.yml. See plan/blueprints/release-channels.md.
+# Every Syntax release, after T3 Code's: docs/running/releases.md explains it.
+# - Beta: cut from every merge to main, or by hand. A numbered prerelease, deployed to
+#   beta.syntax1.one and the Railway `beta` server.
+# - Stable: started by hand from main and approved in the `production` environment. It ships the
+#   commit the newest Beta shipped, deployed to app.syntax1.one, syntax1.one and Railway `production`.
+# - Preview: a draft release from any branch that tests this workflow and deploys nothing.
+# A release is published only after its deploys succeed, so a published release is always live.
 
 on:
   push:
-    tags:
-      - "v*.*.*"
-      - "!v*-nightly.*"
-      - "!v*-preview.*"
+    branches: [main]
   workflow_dispatch:
     inputs:
       channel:
-        description: "Release channel (stable -> production site, preview -> draft dry-run)"
-        required: false
-        default: stable
+        description: "beta: cut a Beta now. stable: promote the newest Beta. preview: a draft that deploys nothing."
+        required: true
+        default: preview
         type: choice
         options:
-          - stable
           - preview
+          - beta
+          - stable
       version:
-        description: "Optional stable version override (for example 0.3.0)."
+        description: "Stable only: its version, such as 0.2.0. Leave empty for the version the newest Beta previewed."
         required: false
         type: string
 
+# One release per channel at a time. A running release is never cancelled half way through a deploy;
+# of the merges waiting behind it, only the newest is released.
 concurrency:
-  group: release-${{ inputs.channel == 'preview' && 'preview' || 'stable' }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.channel == 'stable' && 'stable' || 'beta' }}
   cancel-in-progress: false
 
 permissions:
   contents: read
-  pages: read
-  id-token: none
-
-env:
-  PROD_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL || 'https://api.syntax1.one' }}
-  BETA_SERVER_URL: ${{ vars.SYNTAX_BETA_SERVER_URL || 'https://api-beta.syntax1.one' }}
 
 jobs:
   resolve:
-    name: Resolve release commit & version
-    if: github.repository == 'syntax-platform/syntax'
-    runs-on: ubuntu-latest
+    name: Decide the release
+    # PAUSE_BETA set to true stops the Beta that each merge cuts; Betas by hand still run.
+    if: github.repository == 'syntax-platform/syntax' && (github.event_name != 'push' || vars.PAUSE_BETA != 'true')
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      should_release: ${{ steps.meta.outputs.should_release }}
-      channel: ${{ steps.meta.outputs.channel }}
-      ref: ${{ steps.meta.outputs.ref }}
-      short_sha: ${{ steps.meta.outputs.short_sha }}
-      version: ${{ steps.meta.outputs.version }}
-      tag: ${{ steps.meta.outputs.tag }}
-      release_name: ${{ steps.meta.outputs.release_name }}
-      previous_tag: ${{ steps.meta.outputs.previous_tag }}
-      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
-      make_latest: ${{ steps.meta.outputs.make_latest }}
-      vite_base: ${{ steps.meta.outputs.vite_base }}
-      vite_channel: ${{ steps.meta.outputs.vite_channel }}
-      vite_server_url: ${{ steps.meta.outputs.vite_server_url }}
+      channel: ${{ steps.plan.outputs.channel }}
+      sha: ${{ steps.plan.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      name: ${{ steps.plan.outputs.name }}
+      previous_tag: ${{ steps.plan.outputs.previous_tag }}
     steps:
-      - name: Checkout scripts
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           sparse-checkout: |
-            .github/scripts
+            scripts/release.mjs
             package.json
-
-      - id: meta
-        name: Resolve channel, ref, and tags
-        uses: actions/github-script@v7
-        env:
-          DISPATCH_CHANNEL: ${{ github.event.inputs.channel }}
-          DISPATCH_VERSION: ${{ github.event.inputs.version }}
-          RUN_STARTED_AT: ${{ github.run_started_at }}
-          RUN_NUMBER: ${{ github.run_number }}
-          PROD_SERVER_URL: ${{ env.PROD_SERVER_URL }}
-          BETA_SERVER_URL: ${{ env.BETA_SERVER_URL }}
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
         with:
-          script: |
-            const fs = require('node:fs');
-            const path = require('node:path');
-            const { pathToFileURL } = require('node:url');
-            const mod = await import(pathToFileURL(path.resolve('.github/scripts/check-nightly-release.mjs')).href);
-            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const defaultBranch = context.payload.repository?.default_branch || 'main';
-
-            const channel = context.eventName === 'workflow_dispatch'
-              ? (process.env.DISPATCH_CHANNEL || 'stable')
-              : 'stable';
-
-            const releases = await mod.listPublishedReleases({ github, owner, repo });
-            const latestStable = mod.findLatestRelease(releases, tag => mod.isStableTag(tag));
-
-            let targetSha = context.sha;
-            let version = '';
-            let tag = '';
-            let releaseName = '';
-            let isPrerelease = 'false';
-            let makeLatest = 'false';
-
-            if (channel === 'preview') {
-              const baseVersion = mod.resolveNextBaseVersion({
-                latestStableTag: latestStable?.tagName,
-                pkgVersion: pkg.version,
-              });
-              const dateStr = new Date(process.env.RUN_STARTED_AT || Date.now())
-                .toISOString()
-                .slice(0, 10)
-                .replace(/-/g, '');
-              const formatted = mod.formatPreviewTag({
-                baseVersion,
-                dateStr,
-                runNumber: process.env.RUN_NUMBER,
-              });
-              version = formatted.version;
-              tag = formatted.tag;
-              releaseName = `Syntax Preview ${version} (${targetSha.slice(0, 8)})`;
-              isPrerelease = 'true';
-              makeLatest = 'false';
-            } else {
-              if (context.eventName === 'workflow_dispatch') {
-                if (context.ref !== `refs/heads/${defaultBranch}`) {
-                  throw new Error(`Stable releases must be dispatched from ${defaultBranch}. Use channel=preview for branches.`);
-                }
-                await mod.assertCommitOnDefaultBranch({ github, owner, repo, defaultBranch, sha: targetSha });
-                version = (process.env.DISPATCH_VERSION || mod.resolveNextBaseVersion({
-                  latestStableTag: latestStable?.tagName,
-                  pkgVersion: pkg.version,
-                })).replace(/^v/, '');
-              } else {
-                version = context.ref.replace(/^refs\/tags\/v?/, '');
-                await mod.assertCommitOnDefaultBranch({ github, owner, repo, defaultBranch, sha: targetSha });
-              }
-
-              if (!/^\d+\.\d+\.\d+$/.test(version)) {
-                throw new Error(`Invalid stable semver version: ${version}`);
-              }
-              tag = `v${version}`;
-              releaseName = `Syntax v${version}`;
-              isPrerelease = 'false';
-              makeLatest = 'true';
-            }
-
-            const previousTag = mod.resolvePreviousTag({ releases, channel, currentTag: tag });
-            const viteBase = channel === 'stable' ? '/syntax/' : '/syntax-beta/';
-            const viteChannel = channel === 'stable' ? 'stable' : 'beta';
-            const viteServerUrl = process.env.PROD_SERVER_URL;
-
-            core.setOutput('should_release', 'true');
-            core.setOutput('channel', channel);
-            core.setOutput('ref', targetSha);
-            core.setOutput('short_sha', targetSha.slice(0, 8));
-            core.setOutput('version', version);
-            core.setOutput('tag', tag);
-            core.setOutput('release_name', releaseName);
-            core.setOutput('previous_tag', previousTag);
-            core.setOutput('is_prerelease', isPrerelease);
-            core.setOutput('make_latest', makeLatest);
-            core.setOutput('vite_base', viteBase);
-            core.setOutput('vite_channel', viteChannel);
-            core.setOutput('vite_server_url', viteServerUrl);
-
-  build:
-    name: Verify & build (${{ needs.resolve.outputs.channel }})
-    needs: [resolve]
-    if: needs.resolve.result == 'success' && needs.resolve.outputs.should_release == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout target commit
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.resolve.outputs.ref }}
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Sync published GitHub Releases into What's New
+          node-version: 26
+      - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/sync-whats-new.mjs || true
+          CHANNEL: ${{ inputs.channel }}
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release.mjs resolve
+      - name: Summary
+        env:
+          NAME: ${{ steps.plan.outputs.name }}
+          SHA: ${{ steps.plan.outputs.sha }}
+        run: echo "Releasing **${NAME}** from \`${SHA}\`." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run tests
-        run: npm test
+  test:
+    name: Test the site
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm test
 
-      - name: Build production bundle
+  test_server:
+    name: Test the course server
+    # The built site holds the chat card the server serves (dist/mcp-app), which its end-to-end test checks.
+    needs: [resolve, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # The Node the server runs on Railway (Dockerfile).
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: .
+      - run: node ../scripts/courses.mjs
+      - run: npm run course
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    name: Build the site
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      # Installing also puts Syntax's courses in courses/ (scripts/courses.mjs).
+      - run: npm ci
+      - name: Put published Stable releases in What's New
+        if: needs.resolve.outputs.channel == 'stable'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sync-whats-new.mjs
+      - run: npm run build
         env:
           SYNTAX_ADDRESS: https://syntax1.one/
-          # Read by the app and check-build.mjs: Stable and Beta builds never hold Dev's account or home (N155, N170).
-          VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.vite_channel }}
+          # A preview is built as Beta would be. The channel also keeps Dev's account out (scripts/check-build.mjs).
+          VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.channel == 'stable' && 'stable' || 'beta' }}
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          VITE_SYNTAX_COMMIT: ${{ needs.resolve.outputs.sha }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
-          VITE_SYNTAX_SERVER_URL: ${{ needs.resolve.outputs.vite_server_url }}
-          VITE_SYNTAX_CONNECT_URL: ${{ needs.resolve.outputs.vite_server_url }}/mcp
-        run: npm run build
-
-      - name: Prepare static site archive
-        run: |
-          tar -czf "site-${{ needs.resolve.outputs.channel }}.tar.gz" -C dist .
-
-      - name: Upload release bundle artifact
-        uses: actions/upload-artifact@v4
+          # Beta and Stable share one account server, so courses and AI connections follow a person across both.
+          VITE_SYNTAX_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}
+          VITE_SYNTAX_CONNECT_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}/mcp
+      - run: tar -czf "syntax-site-${{ needs.resolve.outputs.version }}.tar.gz" -C dist .
+      - uses: actions/upload-artifact@v4
         with:
-          name: site-bundle
+          name: site
           path: |
-            site-${{ needs.resolve.outputs.channel }}.tar.gz
-          retention-days: 7
-
-      - name: Upload Cloudflare Pages artifacts (Stable)
-        if: needs.resolve.outputs.channel == 'stable'
-        uses: actions/upload-artifact@v4
-        with:
-          name: stable-dist
-          path: dist
+            dist
+            syntax-site-*.tar.gz
           include-hidden-files: true
           retention-days: 7
 
-  release:
-    name: Publish GitHub Release
-    needs: [resolve, build]
-    if: needs.build.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: read
-      models: read
-    steps:
-      - name: Checkout history for release notes
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.resolve.outputs.ref }}
-          fetch-depth: 0
-          filter: blob:none
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Download built bundle
-        uses: actions/download-artifact@v4
-        with:
-          name: site-bundle
-          path: release-assets
-
-      - name: Generate release notes
-        if: needs.resolve.outputs.channel != 'preview'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          node scripts/generate-release-notes.mjs \
-            --repository "${{ github.repository }}" \
-            --tag "${{ needs.resolve.outputs.tag }}" \
-            --ref "${{ needs.resolve.outputs.ref }}" \
-            --previous-tag "${{ needs.resolve.outputs.previous_tag }}" \
-            --version "${{ needs.resolve.outputs.version }}" \
-            --output release-notes.md
-          if [[ -f release-notes.md ]]; then
-            cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Write preview warning notes
-        if: needs.resolve.outputs.channel == 'preview'
-        run: |
-          cat > release-notes.md <<'EOF'
-          > [!WARNING]
-          > **This is a preview build cut from an unreleased branch.**
-          >
-          > Preview builds stay drafts and never deploy to Syntax Stable or Syntax Beta. For the live app, open [Syntax Stable](https://syntax-platform.github.io/syntax/) or [Syntax Beta](https://syntax-platform.github.io/syntax-beta/).
-
-          Built from `${{ needs.resolve.outputs.ref }}`.
-          EOF
-
-      - name: Create or update GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.resolve.outputs.tag }}
-          TARGET_REF: ${{ needs.resolve.outputs.ref }}
-          RELEASE_NAME: ${{ needs.resolve.outputs.release_name }}
-          CHANNEL: ${{ needs.resolve.outputs.channel }}
-          IS_PRERELEASE: ${{ needs.resolve.outputs.is_prerelease }}
-          MAKE_LATEST: ${{ needs.resolve.outputs.make_latest }}
-        run: |
-          set -euo pipefail
-          EXTRA_ARGS=()
-          if [[ "$IS_PRERELEASE" == "true" ]]; then
-            EXTRA_ARGS+=(--prerelease)
-          fi
-          if [[ "$CHANNEL" == "preview" ]]; then
-            EXTRA_ARGS+=(--draft)
-          fi
-          if [[ "$MAKE_LATEST" == "true" ]]; then
-            EXTRA_ARGS+=(--latest)
-          else
-            EXTRA_ARGS+=(--latest=false)
-          fi
-          if [[ -f release-notes.md ]]; then
-            EXTRA_ARGS+=(--notes-file release-notes.md)
-          else
-            EXTRA_ARGS+=(--generate-notes)
-          fi
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$RELEASE_NAME" "${EXTRA_ARGS[@]}"
-            gh release upload "$TAG" release-assets/*.tar.gz --clobber
-          else
-            gh release create "$TAG" release-assets/*.tar.gz \
-              --target "$TARGET_REF" \
-              --title "$RELEASE_NAME" \
-              "${EXTRA_ARGS[@]}"
-          fi
-
-  deploy_stable:
-    name: Deploy Syntax Stable (syntax1.one + app.syntax1.one)
-    needs: [resolve, build, release]
-    if: needs.release.result == 'success' && needs.resolve.outputs.channel == 'stable'
+  deploy_server:
+    name: Deploy the course server
+    needs: [resolve, test, test_server, build]
+    if: needs.resolve.outputs.channel != 'preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Holds RAILWAY_TOKEN, a Railway token for this channel's environment only. Stable waits here for approval.
     environment:
-      name: production
-      url: https://app.syntax1.one/
-    runs-on: ubuntu-latest
+      name: ${{ needs.resolve.outputs.channel == 'stable' && 'production' || 'syntax-beta' }}
+      url: ${{ steps.server.outputs.url }}
+    env:
+      CHANNEL: ${{ needs.resolve.outputs.channel }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Check no newer Beta is out
+        if: env.CHANNEL == 'beta'
+        run: node scripts/release.mjs newest "$TAG"
+      - id: server
+        env:
+          BETA_SERVER: ${{ vars.SYNTAX_BETA_SERVER_URL }}
+          PROD_SERVER: ${{ vars.SYNTAX_PROD_SERVER_URL }}
+        run: |
+          if [[ "$CHANNEL" == stable ]]; then
+            echo "environment=production" >> "$GITHUB_OUTPUT"
+            echo "url=$PROD_SERVER" >> "$GITHUB_OUTPUT"
+          else
+            echo "environment=beta" >> "$GITHUB_OUTPUT"
+            echo "url=$BETA_SERVER" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Name the release inside the server (server/src/build.ts)
+        run: printf '{"tag":"%s","channel":"%s","commit":"%s"}\n' "$TAG" "$CHANNEL" "$SHA" > server/build.json
+      - name: Deploy to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          ENVIRONMENT: ${{ steps.server.outputs.environment }}
+        run: |
+          if [[ -z "$RAILWAY_TOKEN" ]]; then
+            echo "::error::Add RAILWAY_TOKEN, a Railway project token for the '$ENVIRONMENT' environment, to this GitHub environment (docs/running/releases.md)."
+            exit 1
+          fi
+          npx --yes @railway/cli@5.91.2 up --ci --service syntax-server --environment "$ENVIRONMENT" --message "$TAG ($SHA)"
+      - name: Wait until the server says it is this release
+        env:
+          URL: ${{ steps.server.outputs.url }}
+        run: |
+          for _ in $(seq 60); do
+            live=$(curl -fsS --max-time 10 "$URL/health" | jq -r '.release.tag // empty' || true)
+            if [[ "$live" == "$TAG" ]]; then
+              echo "$URL now runs $TAG." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$URL/health still names '${live:-no release}', not $TAG, after ten minutes."
+          exit 1
+
+  deploy_web:
+    name: Deploy the site
+    needs: [resolve, build, deploy_server]
+    if: needs.resolve.outputs.channel != 'preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: ${{ needs.resolve.outputs.channel == 'stable' && 'production' || 'syntax-beta' }}
+      url: ${{ needs.resolve.outputs.channel == 'stable' && 'https://app.syntax1.one/' || vars.SYNTAX_BETA_ORIGIN }}
+    env:
+      CHANNEL: ${{ needs.resolve.outputs.channel }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.CHANNEL == 'beta'
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/release.mjs
+          sparse-checkout-cone-mode: false
+      - name: Check no newer Beta is out
+        if: env.CHANNEL == 'beta'
+        run: node scripts/release.mjs newest "$TAG"
       - uses: actions/download-artifact@v4
         with:
-          name: stable-dist
-          path: dist
-      - name: Stage landing site (syntax1.one)
-        run: |
-          mkdir -p web-stage
-          cp -R dist/. web-stage/
-          rm -rf web-stage/app web-stage/mcp-app
-      - name: Deploy landing site to Cloudflare Pages (syntax1.one)
+          name: site
+      - name: Deploy Beta (beta.syntax1.one)
+        if: env.CHANNEL == 'beta'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy web-stage --project-name=syntax-web --branch=main
-      - name: Deploy Stable app to Cloudflare Pages (app.syntax1.one)
+          command: pages deploy dist/app --project-name=syntax-beta --branch=main
+      - name: Put the landing site apart from the app
+        if: env.CHANNEL == 'stable'
+        run: |
+          mkdir web
+          cp -R dist/. web/
+          rm -rf web/app web/mcp-app
+      - name: Deploy the landing site (syntax1.one)
+        if: env.CHANNEL == 'stable'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web --project-name=syntax-web --branch=main
+      - name: Deploy Stable (app.syntax1.one)
+        if: env.CHANNEL == 'stable'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist/app --project-name=syntax-app --branch=main
+
+  release:
+    name: Publish the GitHub release
+    needs: [resolve, test, test_server, build, deploy_server, deploy_web]
+    # A preview deploys nothing; every other release is published only once it is live.
+    if: >-
+      !cancelled() && needs.test.result == 'success' && needs.test_server.result == 'success' && needs.build.result == 'success' &&
+      (needs.resolve.outputs.channel == 'preview' || (needs.deploy_server.result == 'success' && needs.deploy_web.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+      # The Stable notes summarise with GitHub Models when no other model key is set (scripts/generate-release-notes.mjs).
+      models: read
+    env:
+      CHANNEL: ${{ needs.resolve.outputs.channel }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      NAME: ${{ needs.resolve.outputs.name }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      PREVIOUS_TAG: ${{ needs.resolve.outputs.previous_tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: Write the Stable notes
+        if: env.CHANNEL == 'stable'
+        continue-on-error: true
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node scripts/generate-release-notes.mjs --repository "$GITHUB_REPOSITORY" --tag "$TAG" --ref "$SHA" \
+            --previous-tag "$PREVIOUS_TAG" --version "$VERSION" --output notes.md
+      - name: Write the preview notes
+        if: env.CHANNEL == 'preview'
+        run: |
+          {
+            echo '> [!WARNING]'
+            echo "> A test of the release workflow, built from \`${SHA}\`. It was never deployed. Delete it when done."
+          } > notes.md
+      - name: Create the release
+        run: |
+          set -euo pipefail
+          args=(--target "$SHA" --title "$NAME")
+          case "$CHANNEL" in
+            stable) args+=(--latest) ;;
+            beta) args+=(--prerelease --latest=false) ;;
+            preview) args+=(--prerelease --latest=false --draft) ;;
+          esac
+          if [[ -s notes.md ]]; then
+            args+=(--notes-file notes.md)
+          else
+            args+=(--generate-notes)
+            if [[ -n "$PREVIOUS_TAG" ]]; then args+=(--notes-start-tag "$PREVIOUS_TAG"); fi
+          fi
+          gh release create "$TAG" site/syntax-site-*.tar.gz "${args[@]}"
+          echo "Published [${NAME}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG})." >> "$GITHUB_STEP_SUMMARY"

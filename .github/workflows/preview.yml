@@ -1,16 +1,16 @@
 name: Preview
 
-# Builds each pull request into next and puts it on the Infra site
+# Builds each pull request into main and puts it on the Infra site
 # (vars.SYNTAX_INFRA_ORIGIN, served by GitHub Pages from the gh-pages branch of
 # vars.SYNTAX_INFRA_REPO) at <origin>/pr-<number>/, then leaves the link as a
 # comment. This repository's own Pages serves the live site, so a preview
 # cannot live here. A merged pull request keeps its preview, so a link already
 # sent still opens; one closed without merging loses it. Only the newest 30
-# previews are kept. See plan/blueprints/pr-preview.md.
+# previews are kept. See plan/archive/blueprints/pr-preview.md.
 
 on:
   pull_request:
-    branches: [next]
+    branches: [main]
     types: [opened, synchronize, reopened, closed]
 
 permissions:
@@ -49,6 +49,8 @@ jobs:
             echo "::error::Set the repository variables SYNTAX_INFRA_ORIGIN and SYNTAX_INFRA_REPO."
             exit 1
           fi
+          # The single quotes keep JavaScript's own ${...} away from the shell.
+          # shellcheck disable=SC2016
           base=$(node -e '
             const u = new URL(process.env.INFRA_ORIGIN.replace(/\/+$/, ""));
             if (u.protocol !== "https:") throw Error("The Infra address must start with https.");
@@ -111,7 +113,7 @@ jobs:
             cp -R ../dist "pr-${NUMBER}"
             printf '%s\n' "$SHA" > "pr-${NUMBER}/preview-commit.txt"
             # Keep the newest 30 previews by pull request number.
-            ls -d pr-*/ 2>/dev/null | tr -d '/' | sed 's/^pr-//' | sort -n | head -n -30 |
+            find . -maxdepth 1 -type d -name 'pr-*' | sed 's#^\./pr-##' | sort -n | head -n -30 |
               while read -r old; do rm -rf "pr-${old}"; done
             git add -A
             if git diff --cached --quiet; then

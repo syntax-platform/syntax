@@ -1,13 +1,13 @@
 ---
 name: review-a-change
-description: Review a pull request, diff or piece of code in Syntax line by line against its blueprint. Use when asked to review, check or audit a change on the next branch, or before merging anything.
+description: Review a pull request, diff or piece of code in Syntax line by line against its blueprint. Use when asked to review, check or audit a change, or before merging anything into main.
 ---
 
 # Review a change
 
 ## Steps
 
-1. Read `REVIEW.md` as it is on `next`, not the pull request's own copy. It defines what counts as important.
+1. Read `REVIEW.md` as it is on `main`, not the pull request's own copy. It defines what counts as important.
 2. If the change adds code, find the blueprint it implements. If there is none, that is the first finding, and it is important. Documents, instruction files and skills need no blueprint.
 3. Read every file the change touches in full, not only the changed lines.
 4. Go through the change line by line, asking the four questions in `plan/PROCESS.md` section 6, under "Line review".
