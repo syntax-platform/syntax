@@ -1,0 +1,468 @@
+/* The Library as a carousel, ported from osu!'s song select (see ./LICENCE and the source named in each .tsx file).
+   osu!'s units are multiplied by --carousel-unit, set from the carousel's height. Only transform and opacity move. */
+
+/* OutQuint and OutElasticQuarter, the curves osu! uses for its panels. */
+.sx-carousel {
+  --carousel-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --carousel-out-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --carousel-radius: calc(10px * var(--carousel-unit));
+  /* SongSelect: the wedge and the carousel share the width, the carousel never narrower than 500. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(min(480px, 100%), 1fr);
+  gap: var(--sx-space-6);
+  height: max(420px, calc(100dvh - var(--library-above, 222px)));
+}
+
+/* The list: panels placed by the frame loop, clipped at its edges, faded where they leave. */
+.sx-carousel-list {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+
+.sx-carousel-list:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--sx-accent);
+}
+
+.sx-carousel-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  will-change: transform;
+  cursor: pointer;
+}
+
+.sx-carousel-panel[data-kind='group'] {
+  cursor: default;
+}
+
+/* Panel.TopLevelContent: wider than the list, so moving right never shows its end; its rest offset eases (400 ms). */
+.sx-carousel-face {
+  position: absolute;
+  inset: 0 -240px 0 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--carousel-radius);
+  transform: translateX(calc(var(--carousel-x) * var(--carousel-x-scale, 1)));
+  transition: transform 400ms var(--carousel-out-quint);
+}
+
+/* The hover layer (fades in in 100 ms, out in 1000) and the chosen panel's ring (in in 100, out in 200). */
+.sx-carousel-face::before,
+.sx-carousel-face::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sx-carousel-face::before {
+  background: rgb(120 170 255 / 0.12);
+  transition: opacity 1000ms var(--carousel-out-quint);
+}
+
+.sx-carousel-face::after {
+  box-shadow: inset 0 0 0 calc(2px * var(--carousel-unit)) rgb(255 255 255 / 0.9), 0 0 0 1px var(--course-l, var(--sx-accent));
+  transition: opacity 200ms var(--carousel-out-quint);
+}
+
+@media (hover: hover) {
+  .sx-carousel-panel:not([data-kind='group']):hover .sx-carousel-face::before {
+    opacity: 1;
+    transition-duration: 100ms;
+  }
+}
+
+.sx-carousel-panel[data-keyboard] .sx-carousel-face::after {
+  opacity: 1;
+  transition-duration: 100ms;
+}
+
+/* PanelGroup: a section's name. */
+.sx-carousel-panel[data-kind='group'] .sx-carousel-face {
+  gap: calc(8px * var(--carousel-unit));
+  padding-left: calc(14px * var(--carousel-unit));
+  background: linear-gradient(90deg, var(--sx-tint-3), var(--sx-tint-1) 60%);
+  color: var(--sx-ink);
+}
+
+.sx-carousel-group-chevron {
+  color: var(--sx-ink-subtle);
+}
+
+.sx-carousel-group-title {
+  font-size: calc(1rem * var(--carousel-unit));
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* PanelBeatmapSet: the course's ground, its picture on the right behind a shade (PanelSetBackground). */
+.sx-carousel-panel[data-kind='course'] .sx-carousel-face {
+  --ground: color-mix(in oklab, var(--course-l) 70%, #000);
+  background-color: var(--ground);
+  color: #fff;
+}
+
+:root[data-theme='dark'] .sx-carousel-panel[data-kind='course'] .sx-carousel-face {
+  --ground: color-mix(in oklab, var(--course-l) 42%, #0c0e14);
+}
+
+.sx-carousel-set-art {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% - 240px - 52%);
+  width: 52%;
+}
+
+.sx-carousel-set-art > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sx-carousel-set-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--ground) calc(100% - 240px - 52%), color-mix(in srgb, var(--ground), transparent 40%) calc(100% - 240px - 30%), transparent);
+}
+
+/* The chevron strip at the left edge, which opens with a little overshoot as the course's lessons show. */
+.sx-carousel-chevron {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  width: calc(18px * var(--carousel-unit));
+  place-items: center;
+  background: #fff;
+  color: var(--ground);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 400ms var(--carousel-out-quint);
+}
+
+.sx-carousel-chevron[data-open] {
+  transform: none;
+  transition: transform 600ms var(--carousel-out-elastic);
+}
+
+.sx-carousel-set-words {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: calc(100% - 240px - 40px);
+  padding: calc(6px * var(--carousel-unit)) 0 calc(8px * var(--carousel-unit)) calc(15px * var(--carousel-unit));
+  transition: transform 400ms var(--carousel-out-quint);
+}
+
+.sx-carousel-set-words[data-open] {
+  transform: translateX(calc(18px * var(--carousel-unit)));
+  transition: transform 600ms var(--carousel-out-elastic);
+}
+
+.sx-carousel-set-name {
+  overflow: hidden;
+  font-size: calc(1.0625rem * var(--carousel-unit));
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-carousel-set-line {
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.78);
+  font-size: calc(0.8125rem * var(--carousel-unit));
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-carousel-set-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: calc(4px * var(--carousel-unit));
+}
+
+.sx-carousel-pill {
+  padding: 1px 7px;
+  border-radius: var(--sx-radius-pill);
+  background: #fff;
+  color: #11141c;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* SpreadDisplay: one mark per lesson, filled once it is done. */
+.sx-carousel-spread {
+  display: flex;
+  gap: 3px;
+}
+
+.sx-carousel-spread > span {
+  width: 10px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.32);
+}
+
+.sx-carousel-spread > [data-done] {
+  background: #fff;
+}
+
+/* PanelBeatmap: one lesson, with the course's colour as its edge. */
+.sx-carousel-panel[data-kind='lesson'] .sx-carousel-face {
+  gap: calc(10px * var(--carousel-unit));
+  padding-left: calc(12px * var(--carousel-unit));
+  box-shadow: inset calc(4px * var(--carousel-unit)) 0 0 var(--course-l);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  outline: 1px solid var(--sx-border);
+  outline-offset: -1px;
+}
+
+:root[data-theme='dark'] .sx-carousel-panel[data-kind='lesson'] .sx-carousel-face {
+  box-shadow: inset calc(4px * var(--carousel-unit)) 0 0 var(--course-d);
+  background: var(--sx-tint-2);
+}
+
+.sx-carousel-panel[data-kind='lesson'] .sx-carousel-face::after {
+  box-shadow: inset 0 0 0 calc(2px * var(--carousel-unit)) var(--course-l);
+}
+
+.sx-carousel-lesson-number {
+  display: grid;
+  flex: none;
+  width: calc(24px * var(--carousel-unit));
+  height: calc(24px * var(--carousel-unit));
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sx-tint-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.sx-carousel-lesson-name {
+  overflow: hidden;
+  max-width: calc(100% - 240px - 110px);
+  font-size: calc(0.9375rem * var(--carousel-unit));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-carousel-lesson-done {
+  flex: none;
+  color: var(--sx-right, #16a34a);
+}
+
+/* BeatmapTitleWedge and the sheared wedge of SongSelect (OsuGame.SHEAR is 0.2, about 11.3 degrees). Only its
+   background leans, so the words stay upright. It enters from the left as the wedge does (600 ms, OutQuint). */
+.sx-carousel-wedge {
+  --course: var(--course-l);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--sx-space-4) var(--sx-space-8) var(--sx-space-4) var(--sx-space-4);
+  animation: sx-carousel-wedge-in 600ms var(--carousel-out-quint);
+}
+
+:root[data-theme='dark'] .sx-carousel-wedge {
+  --course: var(--course-d);
+}
+
+.sx-carousel-wedge::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 -24px;
+  border-radius: 24px;
+  background: var(--sx-tint-1);
+  content: '';
+  transform: skewX(-11.3deg);
+  transform-origin: bottom left;
+}
+
+@keyframes sx-carousel-wedge-in {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+
+.sx-carousel-wedge-art {
+  flex: 0 1 auto;
+  overflow: hidden;
+  height: clamp(110px, 30dvh, 280px);
+  border-radius: 18px;
+  background: var(--course);
+}
+
+.sx-carousel-wedge-art > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sx-carousel-wedge-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-2);
+  min-height: 0;
+}
+
+.sx-carousel-wedge-pill {
+  padding: 2px 9px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  font-size: var(--sx-text-meta);
+  font-weight: 650;
+}
+
+.sx-carousel-wedge-title {
+  margin: 0;
+  font-size: clamp(1.375rem, 3.2dvh, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.sx-carousel-wedge-subtitle,
+.sx-carousel-wedge-about {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+}
+
+.sx-carousel-wedge-about {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.sx-carousel-wedge-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+  margin: var(--sx-space-1) 0 0;
+}
+
+.sx-carousel-wedge-stats > div {
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-carousel-wedge-stats dt {
+  color: var(--sx-ink-muted);
+}
+
+.sx-carousel-wedge-stats dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.sx-carousel-wedge-next {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sx-carousel-wedge-next dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-carousel-wedge-keys {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  margin-top: var(--sx-space-2);
+}
+
+.sx-carousel-wedge-details {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  color: var(--sx-ink);
+  cursor: pointer;
+}
+
+.sx-carousel-wedge-details:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .sx-carousel-wedge-details:hover {
+    background: var(--sx-tint-3);
+  }
+}
+
+/* A phone: the list alone, the whole width; the chosen course's lessons open under it, and a second press opens. */
+@media (max-width: 899px) {
+  .sx-carousel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-carousel-wedge {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-carousel {
+    /* The page title above and the tab bar below. */
+    --library-above: 268px;
+    height: max(360px, calc(100dvh - var(--library-above)));
+  }
+
+  .sx-carousel[data-tools] {
+    --library-above: 393px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-carousel-face,
+  .sx-carousel-face::before,
+  .sx-carousel-face::after,
+  .sx-carousel-chevron,
+  .sx-carousel-set-words {
+    transition: none !important;
+  }
+
+  .sx-carousel-wedge {
+    animation: none;
+  }
+}

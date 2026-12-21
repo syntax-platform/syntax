@@ -26,6 +26,14 @@ export const LABS = {
     defaultEnabled: false,
     stage: 'experimental',
   },
+  newLibrary: {
+    id: 'newLibrary',
+    title: 'New Library',
+    description:
+      'Your Library as one long list you scroll with the wheel, the arrow keys or a swipe. The course you choose grows to show its lessons, and its details sit beside the list. Press a course once to choose it and again to open it.',
+    defaultEnabled: false,
+    stage: 'experimental',
+  },
 } as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>
 
 export type LabId = keyof typeof LABS

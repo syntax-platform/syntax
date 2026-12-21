@@ -21,6 +21,8 @@ import { arrangeYours, FEW_COURSES, readYourLessons } from './yours'
 import { openCreate } from '../create/createSheetState'
 import { BrowseAllButton } from './BrowseAllButton'
 import { YoursView } from './YoursView'
+import { CourseCarousel } from './carousel/CourseCarousel'
+import { useLab } from '../core/labs'
 import './library.css'
 
 export interface LibraryPageProps {
@@ -46,6 +48,7 @@ function smoothly(change: () => void) {
 export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
   const { courses, extensions, refresh, waiting } = useSiteCourses()
   const isOffline = useOffline()
+  const carousel = useLab('newLibrary')
   const { filters, justAddedId, choose } = useLibraryVisit()
 
   const [query, setQuery] = useState(searchValue)
@@ -173,7 +176,17 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
           model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
         >
           <div key={shownKey} className="sx-library-shown" data-filtered={filtered || undefined}>
-            <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
+            {carousel ? (
+              <CourseCarousel
+                withTools={showTools}
+                groups={yours.groups.length > 0 ? yours.groups : [{ state: 'shown', title: yours.bundle?.name ?? (query.trim() ? 'Found' : 'Your Courses'), lessons: yours.shown }]}
+                lastPlayedId={yours.lastPlayedId}
+                onOpen={(lesson, lessonId) => (lessonId ? openLesson(lesson.site, lessonId) : actions.onOpen(lesson))}
+                onDetails={actions.onDetails}
+              />
+            ) : (
+              <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
+            )}
           </div>
         </Part>
       )}
