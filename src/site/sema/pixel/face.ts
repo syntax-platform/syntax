@@ -10,7 +10,7 @@ export const MOUTHS: Record<string, MouthShape> = {
   confused: m(.13, -.045, 0, .028), suspicious: m(.15, 0, 0, .025), shy: m(.12, .06), sleepy: m(.08, .02, .05),
   unimpressed: m(.15, -.012), sad: m(.16, -.075), angry: m(.17, -.065), scared: m(.17, -.05, .1),
   // Only reached by touching Sema.
-  yawn: m(.15, 0, .27), beam: m(.23, .09, .15), dizzy: m(.12, -.03, .1), purr: m(.17, .105), giggle: m(.24, .085, .22), strain: m(.24, -.02, .13), gasp: m(.11, 0, .21),
+  yawn: m(.15, 0, .27), beam: m(.23, .09, .15), dizzy: m(.12, -.03, .1), purr: m(.17, .105), giggle: m(.24, .085, .22), strain: m(.17, -.03, .11), gasp: m(.11, 0, .21),
 }
 export const BLUSH: Record<string, number> = {
   neutral: .75, happy: 1, laughing: 1.15, excited: 1, shy: 1.45, proud: 1, curious: .75, sleepy: .8, purr: 1.5, giggle: 1.25, beam: 1.15,
@@ -38,16 +38,16 @@ export class FaceRig {
   step(key: string, dt: number, pull: { x: number; y: number; amount: number }, squash: number, talk: number, eyeHeight: number) {
     const t = MOUTHS[key] ?? MOUTHS.neutral!
     const p = pull.amount, across = Math.abs(pull.x)
-    // A pull drags the lips wide along its axis, or long across it, on top of the body's own stretch.
-    const wide = 1 + p * (.75 * across - .28 * (1 - across))
+    // A pull drags the lips gently along its axis without pushing the mouth into the outline.
+    const wide = 1 + p * (.22 * across - .18 * (1 - across))
     this.width.step(t.width * wide * (1 + clamp(1 - squash, -.3, .3) * .9), dt)
-    this.open.step(Math.max(t.open, talk) + p * (.05 + .13 * (1 - across)), dt)
+    this.open.step(Math.max(t.open, talk) + p * (.03 + .08 * (1 - across)), dt)
     this.curve.step(t.curve * (1 - p * .35), dt)
-    this.skew.step(t.skew + pull.x * pull.y * p * .16, dt)
-    this.dragX.step(pull.x * p * .1, dt)
-    this.dragY.step(pull.y * p * .07, dt)
+    this.skew.step(t.skew + pull.x * pull.y * p * .08, dt)
+    this.dragX.step(pull.x * p * .035, dt)
+    this.dragY.step(pull.y * p * .025, dt)
     this.blush.step(BLUSH[key] ?? 0, dt)
-    this.teeth.step(key === 'strain' && across > .6 ? 1 : 0, dt)
+    this.teeth.step(0, dt)
     this.lids.step(LIDS[key] ?? 0, dt)
     this.drop.step(Math.max(.375, eyeHeight + .13), dt)
     this.arch.step(ARCH[key] ?? 0, dt)

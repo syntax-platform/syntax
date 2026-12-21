@@ -285,8 +285,13 @@ export class LitRenderer {
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
 
     if (hasFace) {
-      const eyeLow = this.drawEyes(art, r, f, unit, ax, ay, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
-      this.drawMouth(art, basis, { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }, radius, unit, toArt, onBody, skin, eyeLow)
+      const lid = Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x))
+      if (r.dragging || r.stretch > 1.005) {
+        this.drawStretchedFace(art, r, f, basis, radius, unit, toArt, onBody, skin, lid)
+      } else {
+        const eyeLow = this.drawEyes(art, r, f, unit, ax, ay, toArt, onBody, skin, lid)
+        this.drawMouth(art, basis, { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }, radius, unit, toArt, onBody, skin, eyeLow)
+      }
     }
     if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, onBody)
     if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#7c1f52', '#a72a5b', '#d93d63', '#f75f70', '#ff8d88', '#ffc0ad'], bounce: '#a72a5b', rim: '#ff8d88' })
@@ -446,6 +451,329 @@ export class LitRenderer {
       }
     }
     return maxEyeLow
+  }
+
+  /**
+   * Renders a unified stretched face whose eyes match in shape and size and whose
+   * entire eye+mouth layout stays inside the head with at least 2 art pixels of
+   * body color between every face pixel and the outline.
+   */
+  private drawStretchedFace(
+    art: Art,
+    r: RigFrame,
+    f: BotFrame,
+    b: ReturnType<typeof headBasis>,
+    radius: (x: number, y: number) => number,
+    unit: number,
+    toArt: (x: number, y: number) => Pt,
+    onBody: (x: number, y: number) => boolean,
+    skin: Skin,
+    lid: number,
+  ) {
+    const W = art.w, H = art.h
+    const safe = new Uint8Array(W * H)
+    let safeCount = 0, safeSumX = 0, safeSumY = 0
+    let safeMinX = W, safeMaxX = -1, safeMinY = H, safeMaxY = -1
+    for (let y = 2; y < H - 2; y++) {
+      for (let x = 2; x < W - 2; x++) {
+        let ok = true
+        for (let dy = -2; dy <= 2 && ok; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            if (!onBody(x + dx, y + dy)) { ok = false; break }
+          }
+        }
+        if (ok) {
+          safe[y * W + x] = 1
+          safeCount++
+          safeSumX += x
+          safeSumY += y
+          if (x < safeMinX) safeMinX = x
+          if (x > safeMaxX) safeMaxX = x
+          if (y < safeMinY) safeMinY = y
+          if (y > safeMaxY) safeMaxY = y
+        }
+      }
+    }
+    if (safeCount === 0) return
+    const isSafe = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && safe[y * W + x] === 1
+    const safeCx = safeSumX / safeCount
+    const safeCy = safeSumY / safeCount
+    const safeW = safeMaxX - safeMinX + 1
+    const safeH = safeMaxY - safeMinY + 1
+
+    const visEyes = f.eyes.filter(eye => eye.alpha >= .4)
+    if (visEyes.length === 0) return
+
+    const headArtDiameter = 200 / unit
+    const stretchExcess = Math.max(0, r.stretch - 1)
+    const pullCos = Math.abs(Math.cos(r.angle))
+    const pullSin = Math.abs(Math.sin(r.angle))
+    const eyeScaleX = clamp(r.pokeX * (1 + stretchExcess * (0.22 * pullCos - 0.1 * pullSin)), 0.88, 1.14)
+    const eyeScaleY = clamp(r.pokeY * (1 + stretchExcess * (0.22 * pullSin - 0.1 * pullCos)), 0.88, 1.14)
+    const open = Math.max(.02, 1 - lid)
+    const closing = lid > .55 || open < .45
+    const happy = this.face.arch.x > .4
+
+    let sumHalfW = 0, sumHalfH = 0, sumX = 0, sumY = 0
+    const rawPts: Pt[] = []
+    for (const eye of visEyes) {
+      const { hw: baseHw, hh: baseHh } = eyeSize(numbers(eye.d))
+      const [a, b0, c, g, ex, ey] = numbers(eye.matrix) as [number, number, number, number, number, number]
+      const A = eyeScaleX * a, B = eyeScaleY * b0, C = eyeScaleX * c, D = eyeScaleY * g
+      sumHalfW += Math.hypot(baseHw * A, baseHh * C) / unit
+      sumHalfH += Math.hypot(baseHw * B, baseHh * D) / unit * open
+      const pt = toArt(ex, ey)
+      rawPts.push(pt)
+      sumX += pt.x
+      sumY += pt.y
+    }
+    const nEyes = visEyes.length
+    const avgHalfW = sumHalfW / nEyes
+    const avgHalfH = sumHalfH / nEyes
+    const rawMidX = sumX / nEyes
+    const rawMidY = sumY / nEyes
+
+    const isClosed = closing && avgHalfH < 1.35
+    const maxEyeW = Math.max(2, Math.round(headArtDiameter * 0.22))
+    const maxEyeH = Math.max(2, Math.round(headArtDiameter * 0.24))
+    let eyeW = isClosed
+      ? clamp(Math.round(avgHalfW * 2.1), 2, Math.max(2, Math.floor(safeW / 3)))
+      : clamp(Math.round(Math.max(.95, avgHalfW) * 2), 2, maxEyeW)
+    let eyeH = isClosed
+      ? (happy ? 2 : 1)
+      : clamp(Math.round(Math.max(1.05, avgHalfH) * 2), 2, maxEyeH)
+
+    const rawSep = rawPts.length >= 2 ? Math.abs(rawPts[1]!.x - rawPts[0]!.x) : eyeW * 2
+    let sep = Math.max(eyeW + 1, Math.round(rawSep))
+
+    // Mouth sizing from FaceRig, capped to stay cute and proportional to the eyes.
+    const m = this.face
+    const R = radius(b.f[0] * .93 + b.down[0] * .366, b.f[1] * .93 + b.down[1] * .366)
+    let effCurve = m.curve.x
+    const mOpen = Math.max(0, m.open.x)
+    if (mOpen < .05 && Math.abs(effCurve) >= .035 && R > 1) {
+      const minRad = (unit * 1.25) / R
+      if (Math.abs(effCurve) < minRad) effCurve = Math.sign(effCurve) * minRad
+    }
+    const desiredMouthW = clamp(Math.round(clamp(m.width.x, .04, .32) * R * 2 / unit), 3, Math.max(3, Math.round(sep * 0.95)))
+    const openGapPx = mOpen * R * 1.35 / unit
+    let openMouth = openGapPx >= 2.2
+    let mouthW = desiredMouthW
+    let mouthH = openMouth
+      ? clamp(Math.round(openGapPx), 3, Math.max(3, Math.round(headArtDiameter * 0.16)))
+      : (Math.abs(effCurve) >= .035 && mouthW >= 3 ? 2 : 1)
+    let eyeGap = headArtDiameter >= 22 ? 2 : 1
+
+    // Gentle lean toward the stretch direction, bounded inside the safe interior.
+    const desiredCx = safeCx + clamp(rawMidX - safeCx, -safeW * 0.22, safeW * 0.22)
+    const desiredEyeCy = safeCy + clamp(rawMidY - safeCy, -safeH * 0.26, safeH * 0.12)
+
+    const buildEyeMask = (w: number, h: number, closed: boolean): [number, number][] => {
+      const cells: [number, number][] = []
+      if (closed) {
+        if (happy && h >= 2 && w >= 3) {
+          for (let ix = 0; ix < w; ix++) {
+            const iy = ix === 0 || ix === w - 1 ? 1 : 0
+            cells.push([ix, iy])
+          }
+        } else {
+          for (let ix = 0; ix < w; ix++) cells.push([ix, 0])
+        }
+        return cells
+      }
+      if (w >= 7 && h >= 7) {
+        const hw = w / 2, hh = h / 2, rr = Math.min(hw, hh)
+        for (let iy = 0; iy < h; iy++) for (let ix = 0; ix < w; ix++) {
+          const qx = Math.max(0, Math.abs(ix + .5 - hw) - (hw - rr))
+          const qy = Math.max(0, Math.abs(iy + .5 - hh) - (hh - rr))
+          if (qx * qx + qy * qy <= rr * rr + 1e-6) cells.push([ix, iy])
+        }
+        return cells
+      }
+      const trimCorners = (w >= 4 && h >= 4) || (w === 3 && h >= 5) || (h === 3 && w >= 5)
+      for (let iy = 0; iy < h; iy++) for (let ix = 0; ix < w; ix++) {
+        if (trimCorners && (ix === 0 || ix === w - 1) && (iy === 0 || iy === h - 1)) continue
+        cells.push([ix, iy])
+      }
+      return cells
+    }
+
+    const buildMouthCells = (mw: number, mh: number, isOpen: boolean): [number, number, string][] => {
+      const cells: [number, number, string][] = []
+      if (mw <= 0 || mh <= 0) return cells
+      if (!isOpen || mh <= 2) {
+        if (mh >= 2 && Math.abs(effCurve) >= .035 && mw >= 3) {
+          const endY = effCurve > 0 ? 0 : 1
+          const midY = effCurve > 0 ? 1 : 0
+          for (let ix = 0; ix < mw; ix++) {
+            cells.push([ix, ix === 0 || ix === mw - 1 ? endY : midY, skin.mouth])
+          }
+        } else {
+          for (let ix = 0; ix < mw; ix++) cells.push([ix, 0, skin.mouth])
+        }
+        return cells
+      }
+      const set = new Set<number>()
+      const raw: [number, number][] = []
+      const trimCorners = mw >= 4 && mh >= 3
+      for (let iy = 0; iy < mh; iy++) for (let ix = 0; ix < mw; ix++) {
+        if (trimCorners && (ix === 0 || ix === mw - 1) && (iy === 0 || iy === mh - 1)) continue
+        raw.push([ix, iy])
+        set.add(iy * mw + ix)
+      }
+      const has = (x: number, y: number) => x >= 0 && y >= 0 && x < mw && y < mh && set.has(y * mw + x)
+      for (const [ix, iy] of raw) {
+        const edge = !has(ix - 1, iy) || !has(ix + 1, iy) || !has(ix, iy - 1) || !has(ix, iy + 1)
+        const tongue = !edge && mh >= 4 && iy === mh - 2 && ix > 0 && ix < mw - 1
+        cells.push([ix, iy, edge ? skin.mouth : tongue ? skin.tongue : skin.inside])
+      }
+      return cells
+    }
+
+    const tryPlace = (
+      ew: number,
+      eh: number,
+      s: number,
+      gap: number,
+      mw: number,
+      mh: number,
+      isOpen: boolean,
+    ) => {
+      const eyeMask = buildEyeMask(ew, eh, isClosed)
+      const mouthCells = buildMouthCells(mw, mh, isOpen)
+      const eyesSpanW = s + ew
+      const layoutW = Math.max(eyesSpanW, mw)
+      const eyeLeftOff = Math.floor((layoutW - eyesSpanW) / 2)
+      const mouthLeftOff = Math.round((layoutW - mw) / 2)
+      const mouthTopOff = eh + gap
+      const layoutH = mouthCells.length > 0 ? mouthTopOff + mh : eh
+
+      if (layoutW > safeW || layoutH > safeH) return null
+
+      const allPts: [number, number][] = []
+      for (const [ix, iy] of eyeMask) {
+        allPts.push([eyeLeftOff + ix, iy])
+        allPts.push([eyeLeftOff + s + ix, iy])
+      }
+      for (const [ix, iy] of mouthCells) {
+        allPts.push([mouthLeftOff + ix, mouthTopOff + iy])
+      }
+
+      const wantX = Math.round(desiredCx - layoutW / 2)
+      const wantY = Math.round(desiredEyeCy - eh / 2)
+      const fitsAt = (ox: number, oy: number) => {
+        for (let i = 0; i < allPts.length; i++) {
+          if (!isSafe(ox + allPts[i]![0], oy + allPts[i]![1])) return false
+        }
+        return true
+      }
+
+      if (fitsAt(wantX, wantY)) {
+        return { ox: wantX, oy: wantY, eyeLeftOff, mouthLeftOff, mouthTopOff, eyeMask, mouthCells, ew, eh, s }
+      }
+
+      let bestX = 0, bestY = 0, bestScore = Infinity
+      const minOx = safeMinX, maxOx = safeMaxX - layoutW + 1
+      const minOy = safeMinY, maxOy = safeMaxY - layoutH + 1
+      for (let oy = minOy; oy <= maxOy; oy++) {
+        for (let ox = minOx; ox <= maxOx; ox++) {
+          if (!fitsAt(ox, oy)) continue
+          const dWant = (ox - wantX) ** 2 + (oy - wantY) ** 2
+          const dCenter = ((ox + layoutW / 2) - safeCx) ** 2 + ((oy + layoutH / 2) - safeCy) ** 2
+          const score = dWant + dCenter * 0.001
+          if (score < bestScore) {
+            bestScore = score
+            bestX = ox
+            bestY = oy
+          }
+        }
+      }
+      if (!Number.isFinite(bestScore)) return null
+      return { ox: bestX, oy: bestY, eyeLeftOff, mouthLeftOff, mouthTopOff, eyeMask, mouthCells, ew, eh, s }
+    }
+
+    let placed = tryPlace(eyeW, eyeH, sep, eyeGap, mouthW, mouthH, openMouth)
+    for (let step = 0; !placed && step < 24; step++) {
+      if (openMouth && mouthH > 2) {
+        mouthH -= 1
+        if (mouthH <= 2) openMouth = false
+      } else if (mouthH > 1) {
+        mouthH = 1
+      } else if (eyeGap > 1) {
+        eyeGap = 1
+      } else if (mouthW > 3) {
+        mouthW -= 1
+      } else if (sep > eyeW + 1) {
+        sep -= 1
+      } else if (eyeH > 2) {
+        eyeH -= 1
+      } else if (eyeW > 2) {
+        eyeW -= 1
+        sep = Math.min(sep, eyeW + 1)
+      } else if (mouthW > 2) {
+        mouthW -= 1
+      } else if (eyeH > 1) {
+        eyeH = 1
+      } else if (eyeW > 1) {
+        eyeW = 1
+        sep = Math.max(2, Math.min(sep, 2))
+      } else {
+        break
+      }
+      placed = tryPlace(eyeW, eyeH, sep, eyeGap, mouthW, mouthH, openMouth)
+    }
+    if (!placed) {
+      // Extreme tiny fallback: place just the two matching eyes inside safe interior.
+      placed = tryPlace(Math.min(eyeW, 2), 1, Math.min(sep, 3), 0, 0, 0, false)
+        ?? tryPlace(1, 1, 2, 0, 0, 0, false)
+    }
+    if (!placed) return
+
+    const { ox, oy, eyeLeftOff, mouthLeftOff, mouthTopOff, eyeMask, mouthCells, ew, eh, s } = placed
+    const paintEye = (ex0: number, ey0: number) => {
+      const taken = new Set<number>()
+      for (const [ix, iy] of eyeMask) {
+        art.set(ex0 + ix, ey0 + iy, skin.eye)
+        taken.add(iy * ew + ix)
+      }
+      if (isClosed) return
+      const has = (ix: number, iy: number) => ix >= 0 && iy >= 0 && ix < ew && iy < eh && taken.has(iy * ew + ix)
+      if (eh >= 4 && ew >= 3) {
+        const glow = Math.max(1, Math.round(eh * .24))
+        for (const [ix, iy] of eyeMask) {
+          if (iy < eh - 1 && iy >= eh - 1 - glow && has(ix - 1, iy) && has(ix + 1, iy)) {
+            art.set(ex0 + ix, ey0 + iy, skin.iris)
+          }
+        }
+        if (ew === 3 && eh <= 5 && has(1, eh - 2)) {
+          art.set(ex0 + 1, ey0 + eh - 2, skin.iris)
+        }
+      }
+      if (eh < 3 || ew < 2) return
+      const glintSize = eh >= 7 && ew >= 5 ? 2 : 1
+      const glintY = eh >= 4 ? 1 : 0
+      const rowXs = eyeMask.filter(([, iy]) => iy === glintY).map(([ix]) => ix)
+      let gx = (rowXs.length ? Math.min(...rowXs) : 0) + (ew >= 4 && rowXs.length >= 4 ? 1 : 0)
+      if (ew === 3 && eh <= 4 && has(1, glintY)) gx = 1
+      if (!has(gx, glintY) && rowXs.length) gx = Math.min(...rowXs)
+      for (let j = 0; j < glintSize; j++) for (let i = 0; i < glintSize; i++) {
+        if (has(gx + i, glintY + j)) art.set(ex0 + gx + i, ey0 + glintY + j, skin.glint)
+      }
+      const footY = eh >= 6 ? eh - 3 : eh - 2
+      const footXs = eyeMask.filter(([, iy]) => iy === footY).map(([ix]) => ix)
+      if (eh >= 5 && ew >= 4 && footXs.length >= 2) {
+        const fx = Math.max(...footXs) - (footXs.length >= 4 ? 1 : 0)
+        if (has(fx, footY) && (fx !== gx || footY !== glintY)) {
+          art.set(ex0 + fx, ey0 + footY, skin.glint)
+        }
+      }
+    }
+
+    paintEye(ox + eyeLeftOff, oy)
+    paintEye(ox + eyeLeftOff + s, oy)
+    for (const [ix, iy, color] of mouthCells) {
+      art.set(ox + mouthLeftOff + ix, oy + mouthTopOff + iy, color)
+    }
   }
 
   private drawMouth(art: Art, b: ReturnType<typeof headBasis>, off: Pt, radius: (x: number, y: number) => number,
