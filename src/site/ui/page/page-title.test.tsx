@@ -5,7 +5,7 @@ import { Page, PageTitle } from './Page'
 
 /* Every page's name stands on its plate (plan/blueprints/page-layout.md, "The title plate"). */
 describe('the title plate', () => {
-  it('draws the name as the one h1, on a plate in its colour, with its icon and actions', () => {
+  it('draws the name as the one h1, on a plate in its colour, with no icon and its actions', () => {
     const { container } = render(
       <PageTitle title="Library" lead="Everything you added." icon={LibraryBig} hue="violet" actions={<button>Sort</button>} />,
     )
@@ -13,7 +13,7 @@ describe('the title plate', () => {
     const plate = container.querySelector('header')!
     expect(plate.className).toContain('sx-page-head')
     expect(plate.className).toContain('sx-lib-hue-violet')
-    expect(plate.querySelector('.sx-page-icon svg')?.getAttribute('aria-hidden')).toBe('true')
+    expect(plate.querySelector('.sx-page-icon')).toBeNull()
     expect(screen.getByText('Everything you added.').className).toBe('sx-page-lead')
     expect(screen.getByRole('button', { name: 'Sort' })).toBeTruthy()
   })

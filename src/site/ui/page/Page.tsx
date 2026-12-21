@@ -167,7 +167,8 @@ function HeadIcon({ scene, version }: { scene: HeadScene; version: HeadVersion }
 /**
  * A page's name. With a scene: its pixel picture across the top, the page's icon as a small picture on a raised tile
  * standing over the picture's foot, the name beside it and the actions at the end of that row. Without one: the name on
- * a soft plate in one of the covers' colours, the icon on a raised tile.
+ * a soft plate in one of the covers' colours, with no icon. The pixel icons belong to the pictures; a drawn icon on a
+ * page with no picture looked generated (owner, 2026-12-21).
  */
 export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene, centred = false }: PageTitleProps) {
   const dark = useShownTheme() === 'dark'
@@ -182,9 +183,9 @@ export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', clas
     >
       {scene && <PageArt scene={scene} version={version} />}
       <div className="sx-page-head-words">
-        {Icon && (
-          <span className="sx-page-icon" aria-hidden="true" data-pixel={scene ? '' : undefined}>
-            {scene ? <HeadIcon scene={scene} version={version} /> : <Icon size={24} strokeWidth={2} />}
+        {Icon && scene && (
+          <span className="sx-page-icon" aria-hidden="true" data-pixel="">
+            <HeadIcon scene={scene} version={version} />
           </span>
         )}
         <div className="sx-page-head-text">

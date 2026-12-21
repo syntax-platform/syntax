@@ -29,15 +29,14 @@ export function CreatePopup({
   onPage: (next: CreatePage) => void
 }) {
   const reduced = usePrefersReducedMotion()
-  // Later pages come in from the right, earlier ones from the left.
-  const shift = CREATE_PAGES[page].order === 0 ? -40 : 40
+  // The window eases to each page's size on its own, so a page only fades: the old one leaves quickly, the window
+  // settles while it is clear, then the new one fades in. A sideways slide on top of the resize read as warped (owner, 2026-12-21).
   const slide = reduced
     ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
     : {
-        initial: { opacity: 0, x: shift },
-        animate: { opacity: 1, x: 0 },
-        exit: { opacity: 0, x: -shift },
-        transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const },
+        initial: { opacity: 0 },
+        animate: { opacity: 1, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const } },
+        exit: { opacity: 0, transition: { duration: 0.12, ease: [0.4, 0, 1, 1] as const } },
       }
   return (
     <div className="sx-make" data-testid="create-popup" data-page={CREATE_PAGES[page].order + 1}>

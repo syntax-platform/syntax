@@ -55,14 +55,11 @@ function formatRedirectDisplay(raw: string | null): string | null {
   }
 }
 
+/** Syntax's own mark, the S from its app icon (public/favicon.svg), drawn in the badge's colour. */
 function SyntaxMark() {
   return (
-    <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-      <circle cx="18" cy="11" r="4.2" fill="currentColor" />
-      <path
-        d="M14.2 21.2C14.2 19 15.9 17.3 18.1 17.3C20.4 17.3 22 19.1 22 21.5C22 25.4 19.3 28.4 15.2 29.7L14.1 27.1C16.7 26.2 18.2 24.7 18.4 22.8C18.1 22.9 17.7 23 17.3 23C15.5 23 14.2 22.3 14.2 21.2Z"
-        fill="currentColor"
-      />
+    <svg width="40" height="40" viewBox="12.5 15 40 40" fill="none" aria-hidden="true">
+      <path d="M43 19H27a9 9 0 0 0 0 18h10a4 4 0 0 1 0 8H20v6h17a10 10 0 0 0 0-20H27a3 3 0 0 1 0-6h16z" fill="currentColor" />
     </svg>
   )
 }
