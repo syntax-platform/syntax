@@ -221,31 +221,13 @@
   color: var(--sx-ink-muted);
 }
 
-/* A few courses: every section side by side on one row, all the covers one size, a little more air between sections
-   than between covers. A cover's width is the row's columns' width, so it is the size it would be in a full row. */
-.sx-library-together {
-  --cover: calc((100cqw - (var(--library-columns) - 1) * 16px - (var(--library-sets) - 1) * 16px - var(--library-sets) * 2 * var(--library-panel-pad)) / var(--library-columns));
-  display: flex;
-  gap: 16px;
-  container-type: inline-size;
+/* Primary sections (Just Made, Continue) carry stronger headings than Not Started and Finished. */
+.sx-library-panel-primary .sx-section-title {
+  color: var(--sx-ink);
+  font-weight: 700;
 }
 
-.sx-library-together > .sx-section {
-  flex: none;
-}
-
-.sx-library-set {
-  display: flex;
-  flex: 1;
-  gap: 16px;
-}
-
-.sx-library-set > .sx-library-item {
-  flex: none;
-  width: var(--cover);
-}
-
-/* Everything, in sections: Continue large, then the rest. */
+/* Everything, in sections: Just Made and Continue large on top, then Not Started and Finished below. */
 .sx-library-groups {
   display: flex;
   flex-direction: column;
@@ -253,7 +235,8 @@
 }
 
 /* Every section of Yours sits on the same columns, edge to edge, so a row of lessons lines up with the rows above
-   and below it. The lessons you are doing are two columns wide: the same key, bigger, and first. */
+   and below it. Primary covers are two columns wide; the single Last Played cover spans three columns on a wide desk
+   with a wider window aspect ratio so it stays level with its row. */
 .sx-library-grid {
   --library-columns: 6;
   grid-template-columns: repeat(var(--library-columns), minmax(0, 1fr));
@@ -263,9 +246,34 @@
   grid-column: span 2;
 }
 
+.sx-library-continue > .sx-library-item[data-last-played] {
+  grid-column: span 3;
+}
+
+.sx-library-item[data-last-played] .sx-lesson-tile[data-large] .sx-lesson-tile-window {
+  aspect-ratio: 12 / 5;
+}
+
+.sx-library-item[data-last-played] .sx-lesson-tile[data-large] .sx-lesson-tile-name {
+  font-size: 1.25rem;
+}
+
+.sx-library-lead-badge,
+.sx-library-just-made-badge {
+  letter-spacing: -0.01em;
+}
+
 @media (max-width: 1099px) {
   .sx-library-grid {
     --library-columns: 4;
+  }
+
+  .sx-library-continue > .sx-library-item[data-last-played] {
+    grid-column: span 2;
+  }
+
+  .sx-library-item[data-last-played] .sx-lesson-tile[data-large] .sx-lesson-tile-window {
+    aspect-ratio: 16 / 10;
   }
 }
 
@@ -293,7 +301,8 @@
   }
 
   .sx-library-continue > *,
-  .sx-library-continue > :has(.sx-lesson-tile[data-large]) {
+  .sx-library-continue > :has(.sx-lesson-tile[data-large]),
+  .sx-library-continue > .sx-library-item[data-last-played] {
     grid-column: auto;
     scroll-snap-align: start;
   }
@@ -461,7 +470,7 @@
   margin-block: -28px -32px;
 }
 
-/* Each section of the Library on its own soft panel, so Continue, Not Started and Finished read apart (owner, 2026-12-21). */
+/* Each section of the Library on its own soft panel, so Just Made, Continue, Not Started and Finished read apart. */
 .sx-library-panel {
   --library-panel-pad: 20px;
   padding: 16px var(--library-panel-pad) var(--library-panel-pad);
@@ -469,17 +478,9 @@
   background: var(--sx-tint-1);
 }
 
-.sx-library-together {
-  --library-panel-pad: 20px;
-}
-
 @media (max-width: 639px) {
-  .sx-library-panel,
-  .sx-library-together {
-    --library-panel-pad: 12px;
-  }
-
   .sx-library-panel {
+    --library-panel-pad: 12px;
     padding-top: 12px;
     border-radius: 20px;
   }

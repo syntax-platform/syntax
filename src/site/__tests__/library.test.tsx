@@ -9,6 +9,8 @@ import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { CommunitySection } from '../settings/tabs/CommunitySection'
 import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
 import { LibraryPage, type LibraryPageProps } from '../library/LibraryPage'
+import { arrangeYours, isJustMadeAiCourse, type YourLesson } from '../library/yours'
+import { NO_FILTERS } from '../library/useLibraryVisit'
 
 function mockMatchMedia(overrides?: { reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -146,7 +148,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     expect(onNavigate).toHaveBeenCalledWith('/settings/community')
   })
 
-  it('a few courses share one row with no tools; from seven, sections have rows and the tools come back', () => {
+  it('a few courses still stack vertically in hierarchy with no tools; from seven, the tools come back', () => {
     const saveSome = (count: number) => {
       const courses = Array.from({ length: count }, (_, i) => ({
         id: `few-${i}`, kind: 'course', name: `Course ${i}`, enabled: true, installedAt: 1_700_000_000_000 - i,
@@ -158,9 +160,13 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
 
     saveSome(2)
     renderLibrary({}, '/library', false)
-    expect(screen.getByTestId('library-installed-list').className).toContain('sx-library-together')
-    expect(screen.getByTestId('library-group-in-progress')).toBeTruthy()
-    expect(screen.getByTestId('library-group-not-started')).toBeTruthy()
+    const list = screen.getByTestId('library-installed-list')
+    expect(list.className).toContain('sx-library-groups')
+    expect(list.className).not.toContain('sx-library-together')
+    const continueGroup = screen.getByTestId('library-group-in-progress')
+    const notStartedGroup = screen.getByTestId('library-group-not-started')
+    expect(continueGroup.compareDocumentPosition(notStartedGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(continueGroup).getByTestId('library-last-played-badge').textContent).toBe('Last Played')
     expect(screen.queryByTestId('library-search-input')).toBeNull()
     expect(screen.queryByTestId('library-filter')).toBeNull()
     expect(screen.getByTestId('library-browse-all')).toBeTruthy()
@@ -169,9 +175,138 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
 
     saveSome(7)
     renderLibrary({}, '/library', false)
-    expect(screen.getByTestId('library-installed-list').className).not.toContain('sx-library-together')
+    expect(screen.getByTestId('library-installed-list').className).toContain('sx-library-groups')
     expect(screen.getByTestId('library-search-input')).toBeTruthy()
     expect(screen.getByTestId('library-official-only').getAttribute('aria-label')).toBe('Official Only')
+  })
+
+  it('surfaces a course just made with AI first in Just Made without duplicating it, and marks only the most recently played Continue course as Last Played', () => {
+    const now = Date.now()
+    const courses = [
+      {
+        id: 'ai-fresh',
+        kind: 'course',
+        name: 'Linear Algebra With Claude',
+        author: 'Made with AI',
+        enabled: true,
+        installedAt: now - 60_000,
+        lessons: [{ id: 'l1', name: 'Vectors', pages: [] }, { id: 'l2', name: 'Matrices', pages: [] }],
+      },
+      {
+        id: 'played-latest',
+        kind: 'course',
+        name: 'Played Latest',
+        author: 'Syntax',
+        enabled: true,
+        installedAt: now - 10 * 86_400_000,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
+      },
+      {
+        id: 'played-older',
+        kind: 'course',
+        name: 'Played Earlier',
+        author: 'Syntax',
+        enabled: true,
+        installedAt: now - 20 * 86_400_000,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
+      },
+      {
+        id: 'not-started-one',
+        kind: 'course',
+        name: 'Not Started Yet',
+        author: 'Syntax',
+        enabled: true,
+        installedAt: now - 15 * 86_400_000,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }],
+      },
+    ]
+    localStorage.setItem('syntax.site.extensions.v1', JSON.stringify(courses))
+    localStorage.setItem(
+      'syntax.site.progress.v1',
+      JSON.stringify({
+        'played-latest': { completedLessonIds: ['l1'], lastOpenedAt: now - 5_000 },
+        'played-older': { completedLessonIds: ['l1'], lastOpenedAt: now - 500_000 },
+      }),
+    )
+
+    renderLibrary({}, '/library', false)
+
+    const justMadeGroup = screen.getByTestId('library-group-just-made')
+    const continueGroup = screen.getByTestId('library-group-in-progress')
+    const notStartedGroup = screen.getByTestId('library-group-not-started')
+
+    // Order: Just Made -> Continue -> Not Started
+    expect(justMadeGroup.compareDocumentPosition(continueGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(continueGroup.compareDocumentPosition(notStartedGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // Just Made contains the AI course with badge, and it is not duplicated anywhere else.
+    expect(within(justMadeGroup).getAllByTestId('library-course-card')).toHaveLength(1)
+    expect(within(justMadeGroup).getByTestId('library-just-made-badge').textContent).toBe('Just Made')
+    expect(screen.getAllByTestId('library-course-card')).toHaveLength(4)
+    expect(within(notStartedGroup).queryByText('Linear Algebra With Claude')).toBeNull()
+
+    // Only the single most recently played course in Continue gets the Last Played badge and lead marker.
+    const continueCards = within(continueGroup).getAllByTestId('library-course-card')
+    expect(continueCards).toHaveLength(2)
+    expect(continueCards[0]!.getAttribute('data-course-id')).toBe('played-latest')
+    expect(continueCards[0]!.getAttribute('data-large')).toBe('true')
+    expect(continueCards[0]!.getAttribute('aria-label')).toContain('Last played.')
+    expect(within(continueGroup).getAllByTestId('library-last-played-badge')).toHaveLength(1)
+    expect(continueCards[0]!.closest('.sx-library-item')?.getAttribute('data-last-played')).toBe('true')
+    expect(continueCards[1]!.closest('.sx-library-item')?.hasAttribute('data-last-played')).toBe(false)
+  })
+
+  it('arrangeYours keeps finished or older opened AI courses out of Just Made', () => {
+    const now = 1_800_000_000_000
+    const makeLesson = (id: string, overrides: Partial<YourLesson['course']> & { madeWithAi?: boolean } = {}): YourLesson => {
+      const { madeWithAi = true, ...courseOverrides } = overrides
+      return {
+        site: { id, name: id } as YourLesson['site'],
+        origin: 'you',
+        madeWithAi,
+        course: {
+          id,
+          name: id,
+          subject: 'Math',
+          author: madeWithAi ? 'Made with AI' : 'Syntax',
+          completedLessons: 0,
+          totalLessons: 2,
+          hasOpenedLesson: false,
+          lastOpenedAt: null,
+          addedAt: now - 1_000,
+          finishedAt: null,
+          hue: 'blue',
+          art: 'slope',
+          ...courseOverrides,
+        },
+      }
+    }
+
+    const recentUnopened = makeLesson('ai-new-unopened', { addedAt: now - 1_000, hasOpenedLesson: false })
+    const recentOpened = makeLesson('ai-new-opened', { addedAt: now - 2 * 86_400_000, hasOpenedLesson: true, completedLessons: 1, lastOpenedAt: now - 10_000 })
+    const oldUnopened = makeLesson('ai-old-unopened', { addedAt: now - 20 * 86_400_000, hasOpenedLesson: false })
+    const oldOpened = makeLesson('ai-old-opened', { addedAt: now - 20 * 86_400_000, hasOpenedLesson: true, completedLessons: 1, lastOpenedAt: now - 20_000 })
+    const recentFinished = makeLesson('ai-finished', { addedAt: now - 1_000, hasOpenedLesson: true, completedLessons: 2, totalLessons: 2, finishedAt: now - 500 })
+
+    expect(isJustMadeAiCourse(recentUnopened, now)).toBe(true)
+    expect(isJustMadeAiCourse(recentOpened, now)).toBe(true)
+    expect(isJustMadeAiCourse(oldUnopened, now)).toBe(true)
+    expect(isJustMadeAiCourse(oldOpened, now)).toBe(false)
+    expect(isJustMadeAiCourse(recentFinished, now)).toBe(false)
+
+    const arranged = arrangeYours({
+      lessons: [recentUnopened, recentOpened, oldUnopened, oldOpened, recentFinished],
+      filters: NO_FILTERS,
+      query: '',
+      order: 'active',
+      now,
+      onChoose: vi.fn(),
+    })
+
+    expect(arranged.groups.map(group => group.state)).toEqual(['just-made', 'in-progress', 'finished'])
+    expect(arranged.groups[0]!.lessons.map(lesson => lesson.course.id)).toEqual(['ai-new-unopened', 'ai-new-opened', 'ai-old-unopened'])
+    expect(arranged.groups[1]!.lessons.map(lesson => lesson.course.id)).toEqual(['ai-old-opened'])
+    expect(arranged.groups[2]!.lessons.map(lesson => lesson.course.id)).toEqual(['ai-finished'])
   })
 
   it('an old Community link on the Library opens Community in Settings', () => {

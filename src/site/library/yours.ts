@@ -24,8 +24,8 @@ export interface YourLesson {
 }
 
 /**
- * Up to this many courses, one look takes them all in: they share one row of covers on a desk, and there is nothing
- * to search, filter or sort. From one more, the Library offers its tools.
+ * Up to this many courses, the Library keeps the header simple with no search, filter or sort tools. From one more,
+ * the tools appear.
  */
 export const FEW_COURSES = 6
 
@@ -34,12 +34,27 @@ const WORTH_A_SHELF = 10
 const SHELF_LENGTH = 4
 const NEW_FOR_MS = 7 * 86_400_000
 
-/** The Library's sections when nothing is narrowed, in order. The first is drawn large. */
+/** The Library's progress sections when nothing is narrowed, in order. */
 const GROUPS = [
   { state: 'in-progress', title: 'Continue' },
   { state: 'not-started', title: 'Not Started' },
   { state: 'finished', title: 'Finished' },
 ] as const
+
+export type YourGroupState = 'just-made' | (typeof GROUPS)[number]['state']
+
+export interface YourGroup {
+  state: YourGroupState
+  title: string
+  lessons: YourLesson[]
+}
+
+/** A course made with AI that the learner just created or has not opened yet, while not finished. */
+export function isJustMadeAiCourse(lesson: YourLesson, now: number): boolean {
+  if (!lesson.madeWithAi) return false
+  if (getCourseState(lesson.course) === 'finished') return false
+  return !lesson.course.hasOpenedLesson || now - lesson.course.addedAt < NEW_FOR_MS
+}
 
 export function readYourLessons(
   courses: readonly SiteCourse[],
@@ -141,11 +156,24 @@ export function arrangeYours(input: {
   const ids = bundle ? bundle.courseIds : sortLibraryCourses(kept.map(lesson => lesson.course), order).map(course => course.id)
   const shown = ids.flatMap(id => byId.get(id) ?? [])
 
-  // Looking at everything in the usual order, the lessons part done come first and large, then the rest by how far
-  // along: the Library says what to do next, and is not one even wall.
+  // Looking at everything in the usual order, courses just made with AI come first, then Continue (with the last
+  // played course leading), then Not Started and Finished. Each section stacks on its own level, never one even wall.
   const grouped = filterCount === 0 && !query.trim() && order === 'active'
-  const groups = grouped
-    ? GROUPS.map(({ state, title }) => ({ state, title, lessons: shown.filter(lesson => getCourseState(lesson.course) === state) })).filter(group => group.lessons.length > 0)
+  const justMade = grouped
+    ? shown
+        .filter(lesson => isJustMadeAiCourse(lesson, now))
+        .sort((a, b) => b.course.addedAt - a.course.addedAt || a.course.name.localeCompare(b.course.name, undefined, { sensitivity: 'base' }))
+    : []
+  const justMadeIds = new Set(justMade.map(lesson => lesson.course.id))
+  const groups: YourGroup[] = grouped
+    ? [
+        ...(justMade.length > 0 ? [{ state: 'just-made' as const, title: 'Just Made', lessons: justMade }] : []),
+        ...GROUPS.map(({ state, title }) => ({
+          state,
+          title,
+          lessons: shown.filter(lesson => !justMadeIds.has(lesson.course.id) && getCourseState(lesson.course) === state),
+        })).filter(group => group.lessons.length > 0),
+      ]
     : []
 
   const showShelf = !grouped && lessons.length >= WORTH_A_SHELF && filterCount === 0 && !query.trim() && order !== 'added'

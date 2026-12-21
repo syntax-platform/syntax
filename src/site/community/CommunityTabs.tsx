@@ -4,7 +4,7 @@ import { isOfficial } from '../courses'
 import { LessonObject } from '../pixelCards/LessonTile'
 import { FilterMenu } from '../ui/menu/FilterMenu'
 import { Section } from '../ui/page'
-import { COMMUNITY_BUNDLES } from './bundles'
+import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
 import {
   ARRIVED_ON, arrangeCommunity, COMMUNITY_ORDERS, countOf, readCommunityOrder, readMakers, saveCommunityOrder,
   type CommunityChoice, type CommunityCourse, type CommunityOrder,
@@ -58,9 +58,9 @@ function Discover({ query, onQuery }: TabProps) {
       </div>
     )
   }
-  const isAdded = (item: CommunityCourse) => Number(inLibrary.has(item.course.id))
-  const featured = [...arranged.featured].sort((a, b) => isAdded(a) - isAdded(b))
-  const fresh = arranged.shown.filter(item => ARRIVED_ON.has(item.course.id) || !isOfficial(item.site))
+  const featured = arranged.featured.filter(item => !inLibrary.has(item.course.id))
+  const fresh = arranged.shown.filter(item => !inLibrary.has(item.course.id) && (ARRIVED_ON.has(item.course.id) || !isOfficial(item.site)))
+  const bundles = COMMUNITY_BUNDLES.filter(bundle => missingFrom(bundle, inLibrary).length > 0)
   const door = (view: CommunityPlace) => ({ href: `#${paths.place(view)}`, onOpen: () => go(paths.place(view)) })
   return (
     <div className="cp-page" data-testid="community-discover">
@@ -87,8 +87,16 @@ function Discover({ query, onQuery }: TabProps) {
           })}
         </ul>
       </Section>
-      {fresh.length > 0 && <Section title="New" {...door('courses')}><CourseRows courses={oncePerName(fresh).slice(0, 6)} /></Section>}
-      <Section title="Bundles" {...door('bundles')}><BundleCards bundles={COMMUNITY_BUNDLES} /></Section>
+      {fresh.length > 0 && (
+        <Section title="New" testId="community-discover-new" {...door('courses')}>
+          <CourseRows courses={oncePerName(fresh).slice(0, 6)} />
+        </Section>
+      )}
+      {bundles.length > 0 && (
+        <Section title="Bundles" testId="community-discover-bundles" {...door('bundles')}>
+          <BundleCards bundles={bundles} />
+        </Section>
+      )}
       <Section title="Makers" {...door('makers')}><People makers={makers.slice(0, 6)} /></Section>
     </div>
   )

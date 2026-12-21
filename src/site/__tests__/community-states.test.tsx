@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
 const read = vi.hoisted(() => ({ mode: 'fail' as 'fail' | 'empty' | 'real' }))
@@ -16,12 +16,21 @@ vi.mock('../community/community', async original => {
 })
 
 import { COMMUNITY_PLACES, SETTINGS_COMMUNITY, communityPaths } from '../community/communityPath'
+import { COMMUNITY_BUNDLES } from '../community/bundles'
 import { CommunitySection } from '../settings/tabs/CommunitySection'
 import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
 import { arrangeCommunity, readCommunityCourses } from '../community/community'
 import { CommunityHostProvider } from '../community/communityHost'
 import { CourseRows } from '../community/CommunityCards'
-import { NEW_ARRIVALS } from '../community/communityShelves'
+import { COMMUNITY_TABS, NO_CHOICE } from '../community/CommunityTabs'
+import { FEATURED_IDS, NEW_ARRIVALS } from '../community/communityShelves'
+import { resetSiteExtensionsForTest } from '../courses'
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  resetSiteExtensionsForTest()
+})
 
 afterEach(cleanup)
 
@@ -175,5 +184,83 @@ describe('Moving around Community', () => {
     scrollTo.mockRestore()
     edge.mockRestore()
     Object.assign(window, { scrollY: 0 })
+  })
+})
+
+describe('Discover adaptability', () => {
+  const renderDiscover = (inLibrary: ReadonlySet<string>) => {
+    read.mode = 'real'
+    const courses = readCommunityCourses()
+    const Discover = COMMUNITY_TABS.discover
+    return render(
+      <CommunityHostProvider
+        value={{
+          courses,
+          inLibrary,
+          paths: SETTINGS_COMMUNITY,
+          go: vi.fn(),
+          addCourse: { label: 'Add to Library', run: vi.fn() },
+        } as never}
+      >
+        <Discover query="" onQuery={vi.fn()} choice={NO_CHOICE} onChoice={vi.fn()} />
+      </CommunityHostProvider>,
+    )
+  }
+
+  it('filters downloaded courses out of Featured and hides Featured when all featured courses are in Library', () => {
+    const [firstFeatured, secondFeatured] = FEATURED_IDS
+    const { unmount } = renderDiscover(new Set([firstFeatured!]))
+    const featuredSection = screen.getByTestId('library-community-featured')
+    expect(within(featuredSection).queryByTestId(`community-featured-${firstFeatured}`)).toBeNull()
+    expect(within(featuredSection).getByTestId(`community-featured-${secondFeatured}`)).toBeTruthy()
+    unmount()
+
+    renderDiscover(new Set(FEATURED_IDS))
+    expect(screen.queryByTestId('library-community-featured')).toBeNull()
+  })
+
+  it('filters downloaded courses out of New and hides New when all new courses are in Library', () => {
+    const [firstNew, secondNew] = NEW_ARRIVALS.map(item => item.id)
+    const { unmount } = renderDiscover(new Set([firstNew!]))
+    const newSection = screen.getByTestId('community-discover-new')
+    expect(within(newSection).queryByTestId(`community-course-${firstNew}`)).toBeNull()
+    expect(within(newSection).getByTestId(`community-course-${secondNew}`)).toBeTruthy()
+    unmount()
+
+    renderDiscover(new Set(NEW_ARRIVALS.map(item => item.id)))
+    expect(screen.queryByTestId('community-discover-new')).toBeNull()
+  })
+
+  it('omits fully downloaded bundles from Discover and hides Bundles when all are downloaded, while keeping them on the Bundles tab', () => {
+    const [firstBundle, secondBundle] = COMMUNITY_BUNDLES
+    const { unmount } = renderDiscover(new Set(firstBundle!.courseIds))
+    const bundlesSection = screen.getByTestId('community-discover-bundles')
+    expect(within(bundlesSection).queryByTestId(`community-bundle-${firstBundle!.id}`)).toBeNull()
+    expect(within(bundlesSection).getByTestId(`community-bundle-${secondBundle!.id}`)).toBeTruthy()
+    unmount()
+
+    const allBundleCourseIds = new Set(COMMUNITY_BUNDLES.flatMap(bundle => bundle.courseIds))
+    const { unmount: unmountDiscover } = renderDiscover(allBundleCourseIds)
+    expect(screen.queryByTestId('community-discover-bundles')).toBeNull()
+    unmountDiscover()
+
+    const courses = readCommunityCourses()
+    const Bundles = COMMUNITY_TABS.bundles
+    render(
+      <CommunityHostProvider
+        value={{
+          courses,
+          inLibrary: allBundleCourseIds,
+          paths: SETTINGS_COMMUNITY,
+          go: vi.fn(),
+          addCourse: { label: 'Add to Library', run: vi.fn() },
+        } as never}
+      >
+        <Bundles query="" onQuery={vi.fn()} choice={NO_CHOICE} onChoice={vi.fn()} />
+      </CommunityHostProvider>,
+    )
+    for (const bundle of COMMUNITY_BUNDLES) {
+      expect(screen.getByTestId(`community-bundle-${bundle.id}`)).toBeTruthy()
+    }
   })
 })

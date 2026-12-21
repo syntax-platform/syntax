@@ -35,13 +35,19 @@ function nextLine({ site, course }: YourLesson): string | undefined {
 export function LibraryItem({
   lesson,
   large = false,
+  lastPlayed = false,
+  justMade = false,
   isOffline,
   justAdded,
   actions,
 }: {
   lesson: YourLesson
-  /** The Continue row: the same key, larger. */
+  /** Primary sections (Just Made and Continue): the same key, larger. */
   large?: boolean
+  /** The single most recently played course in Continue. */
+  lastPlayed?: boolean
+  /** A course recently made with AI, surfaced at the top of the Library. */
+  justMade?: boolean
   isOffline: boolean
   justAdded: boolean
   actions: LibraryItemActions
@@ -56,8 +62,25 @@ export function LibraryItem({
     action(lesson)
   }
 
+  const baseAriaLabel = formatCardAriaLabel(course, isOffline)
+  const ariaLabel = lastPlayed
+    ? `${baseAriaLabel} Last played.`
+    : justMade
+      ? `${baseAriaLabel} Just made with AI.`
+      : baseAriaLabel
+
+  const corner = lastPlayed ? (
+    <span className="sx-library-lead-badge" data-testid="library-last-played-badge">Last Played</span>
+  ) : justMade ? (
+    <span className="sx-library-just-made-badge" data-testid="library-just-made-badge">Just Made</span>
+  ) : undefined
+
   return (
-    <div className="sx-library-item">
+    <div
+      className="sx-library-item"
+      data-last-played={lastPlayed || undefined}
+      data-just-made={justMade || undefined}
+    >
       {/* An extension may draw this card its own way; the menu beside it stays Syntax's. */}
       <Part id="library.card.cover@1" model={{ course, isOffline, justAdded }}>
       <LessonTile
@@ -66,7 +89,8 @@ export function LibraryItem({
         line={quietLine(lesson, isOffline)}
         next={nextLine(lesson)}
         large={large}
-        ariaLabel={formatCardAriaLabel(course, isOffline)}
+        corner={corner}
+        ariaLabel={ariaLabel}
         muted={course.disabled}
         justAdded={justAdded}
         progress
