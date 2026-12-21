@@ -85,7 +85,13 @@ sockets.on('connection', socket => {
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.once(signal, () => {
     log('info', 'boot.stopping', { signal })
+    // Never hang until SIGKILL if a keep-alive HTTP socket stalls shutdown during a rolling deploy.
+    setTimeout(() => {
+      log('warn', 'boot.force_exit', { signal })
+      process.exit(1)
+    }, 10_000).unref()
     live.close()
     sockets.close()
+    server.closeIdleConnections?.()
     server.close(() => void close().then(() => process.exit(0)))
   })

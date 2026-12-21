@@ -5,7 +5,7 @@
   "description": "Syntax's course server: course documents, the change log, live rooms and the MCP endpoint.",
   "type": "module",
   "engines": {
-    "node": ">=26"
+    "node": ">=22.18"
   },
   "scripts": {
     "course": "npm --prefix ../packages/course ci && npm --prefix ../packages/course run build",
