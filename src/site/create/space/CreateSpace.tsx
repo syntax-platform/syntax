@@ -463,7 +463,6 @@ export function CreateSpaceBody({
             {tab === 'ai' && (
               <YourAiTab
                 connections={connectedList}
-                jobs={aiState.activity.jobs}
                 isConnecting={isConnecting}
                 isOffline={isOffline}
                 isSignedOut={isSignedOut}
