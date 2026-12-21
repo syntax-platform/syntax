@@ -6,9 +6,14 @@ import { sceneForLesson } from '../pixelCards/courseSceneMap'
 import { placedCourses, THREE_COURSES } from '../core/dev/savedWork'
 import type { YourLesson } from '../library/yours'
 
-function makeYourLesson(id: string, name: string, madeWithAi = false, finished = false): YourLesson {
+function makeYourLesson(id: string, name: string, madeWithAi = false, finished = false, lessonCount = 2): YourLesson {
   const base = placedCourses(THREE_COURSES)[0]!
-  const lessons = base.lessons.slice(0, 2).map((l, idx) => ({ ...l, id: `${id}-${idx + 1}`, name: idx === 0 ? 'First Step' : 'Second Step' }))
+  const template = base.lessons[0]!
+  const lessons = Array.from({ length: lessonCount }, (_, idx) => ({
+    ...template,
+    id: `${id}-${idx + 1}`,
+    name: idx === 0 ? 'First Step' : idx === 1 ? 'Second Step' : `Lesson ${idx + 1}`,
+  }))
   const completedLessonIds = finished ? lessons.map(l => l.id) : []
   const site = {
     ...base,
@@ -235,5 +240,53 @@ describe('New Library flows', () => {
     const startBtn = screen.getByTestId('carousel-open') as HTMLButtonElement
     expect(startBtn.disabled).toBe(true)
     expect(startBtn.textContent).toContain('Finish Lesson 1')
+  })
+
+  it('caps a long course to 3 lessons at first, chunks by 3, switches to Show All after 2 presses, and lets you collapse back', () => {
+    const longCourse = makeYourLesson('big-course', 'Deep Systems', false, false, 12)
+    render(
+      <CoursePlayer
+        groups={[{ state: 'in-progress', title: 'Continue', lessons: [longCourse] }]}
+        lastPlayedId={null}
+        query=""
+        onQuery={vi.fn()}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        onBrowseAll={vi.fn()}
+      />,
+    )
+
+    // Initial: 3 lessons + Show 3 More (9 left).
+    expect(screen.getByTestId('carousel-lesson-big-course-3')).toBeTruthy()
+    expect(screen.queryByTestId('carousel-lesson-big-course-4')).toBeNull()
+    const firstMore = screen.getByTestId('carousel-more-big-course-after')
+    expect(firstMore.textContent).toContain('Show 3 More')
+    expect(firstMore.textContent).toContain('9 left')
+
+    // Press 1: 6 lessons + Show 3 More (6 left).
+    fireEvent.click(firstMore)
+    expect(screen.getByTestId('carousel-lesson-big-course-6')).toBeTruthy()
+    expect(screen.queryByTestId('carousel-lesson-big-course-7')).toBeNull()
+    expect(screen.getByTestId('carousel-more-big-course-after').textContent).toContain('6 left')
+
+    // Press 2: 9 lessons + Show All 12 Lessons (3 left).
+    fireEvent.click(screen.getByTestId('carousel-more-big-course-after'))
+    expect(screen.getByTestId('carousel-lesson-big-course-9')).toBeTruthy()
+    expect(screen.queryByTestId('carousel-lesson-big-course-10')).toBeNull()
+    const showAll = screen.getByTestId('carousel-more-big-course-all')
+    expect(showAll.textContent).toContain('Show All 12 Lessons')
+    expect(showAll.textContent).toContain('3 left')
+
+    // Press 3: all 12 lessons + Show Fewer.
+    fireEvent.click(showAll)
+    expect(screen.getByTestId('carousel-lesson-big-course-12')).toBeTruthy()
+    const fewer = screen.getByTestId('carousel-more-big-course-fewer')
+    expect(fewer.textContent).toContain('Show Fewer')
+
+    // Show Fewer tucks it right back to 3 lessons.
+    fireEvent.click(fewer)
+    expect(screen.getByTestId('carousel-lesson-big-course-3')).toBeTruthy()
+    expect(screen.queryByTestId('carousel-lesson-big-course-4')).toBeNull()
+    expect(screen.getByTestId('carousel-more-big-course-after')).toBeTruthy()
   })
 })

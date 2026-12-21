@@ -8,7 +8,7 @@ import { usePrefersReducedMotion } from '../../ui/useMedia'
 import { getCourseState } from '../libraryModel'
 import type { YourLesson } from '../yours'
 import { CourseList, type Selectable } from './CourseList'
-import { choosable, HEIGHTS, layOut, type CourseGroup } from './listLayout'
+import { choosable, HEIGHTS, INITIAL_REVEAL, layOut, type CourseGroup, type LessonReveal, type MoreAction } from './listLayout'
 import { PlayerRoom } from './PlayerRoom'
 import './coursePlayer.css'
 
@@ -190,6 +190,38 @@ export function CoursePlayer({
     setExpandedCourseId(selectedCourseId)
   }
   const expandedId = expandedCourseId && allIds.has(expandedCourseId) ? expandedCourseId : null
+  // Chunked lesson reveal state for the currently open course; resets cleanly when switching or collapsing.
+  const [revealState, setRevealState] = useState<{ courseId: string | null; reveal: LessonReveal }>({
+    courseId: expandedId,
+    reveal: INITIAL_REVEAL,
+  })
+  const lessonReveal = revealState.courseId === expandedId ? revealState.reveal : INITIAL_REVEAL
+  const chosenLessonId = key?.startsWith('lesson:') ? key.split(':')[2] ?? null : null
+
+  const handleMoreLessons = useCallback((courseId: string, action: MoreAction) => {
+    setRevealState(prev => {
+      const base = prev.courseId === courseId ? prev.reveal : INITIAL_REVEAL
+      let next: LessonReveal
+      switch (action) {
+        case 'after':
+          next = { ...base, afterSteps: base.afterSteps + 1 }
+          break
+        case 'all':
+          next = { beforeSteps: Infinity, afterSteps: Infinity }
+          break
+        case 'before':
+          next = { ...base, beforeSteps: base.beforeSteps + 1 }
+          break
+        case 'before-all':
+          next = { ...base, beforeSteps: Infinity }
+          break
+        case 'fewer':
+          next = INITIAL_REVEAL
+          break
+      }
+      return { courseId, reveal: next }
+    })
+  }, [])
 
   // Fit first, fold only when needed: keep other open sections open if everything still fits without scrolling;
   // otherwise minimize the other sections into their compact headers so this one stands cleanly in front of you.
@@ -197,11 +229,12 @@ export function CoursePlayer({
     (prev: ReadonlySet<string>, groupState: string): ReadonlySet<string> => {
       const keepOthers = new Set(prev)
       keepOthers.delete(groupState)
-      const combinedHeight = layOut(groups, expandedId, keepOthers, selectedCourseId).height * unit + 40 * unit
+      const combinedHeight =
+        layOut(groups, expandedId, keepOthers, selectedCourseId, { selectedLessonId: chosenLessonId, lessonReveal }).height * unit + 40 * unit
       if (combinedHeight <= listHeight) return keepOthers
       return new Set(groups.filter(group => group.state !== groupState).map(group => group.state))
     },
-    [groups, expandedId, selectedCourseId, unit, listHeight],
+    [groups, expandedId, selectedCourseId, chosenLessonId, lessonReveal, unit, listHeight],
   )
 
   const prevSyncedCourseRef = useRef<string | null>(selectedCourseId)
@@ -223,14 +256,13 @@ export function CoursePlayer({
   )
 
   const { items, height: layoutHeight } = useMemo(
-    () => layOut(groups, expandedId, collapsedGroups, selectedCourseId),
-    [groups, expandedId, collapsedGroups, selectedCourseId],
+    () => layOut(groups, expandedId, collapsedGroups, selectedCourseId, { selectedLessonId: chosenLessonId, lessonReveal }),
+    [groups, expandedId, collapsedGroups, selectedCourseId, chosenLessonId, lessonReveal],
   )
   const choices = useMemo(() => choosable(items), [items])
   const chosenVisible = choices.find(item => item.key === key) ?? null
   // The player keeps the chosen course even while the section it is in is folded.
   const chosenCourse = chosenVisible?.lesson ?? (selectedCourseId ? lessonByCourseId.get(selectedCourseId) ?? null : null)
-  const chosenLessonId = key?.startsWith('lesson:') ? key.split(':')[2] ?? null : null
   const chosenLessonIndex =
     chosenVisible?.kind === 'lesson'
       ? chosenVisible.lessonIndex
@@ -297,11 +329,13 @@ export function CoursePlayer({
         const id = item.lesson.course.id
         if (expandedId === id) {
           setExpandedCourseId(null)
+          setRevealState({ courseId: null, reveal: INITIAL_REVEAL })
           userPickedKeyRef.current = item.key
           setChosenKey(item.key)
           return
         }
         setExpandedCourseId(id)
+        setRevealState({ courseId: id, reveal: INITIAL_REVEAL })
         const nextKey = recommendedKeyForCourse(item.lesson)
         userPickedKeyRef.current = nextKey
         setChosenKey(nextKey)
@@ -479,6 +513,7 @@ export function CoursePlayer({
             mirrored={playerSide === 'right' && !phone}
             onActivate={activate}
             onToggleGroup={toggleGroup}
+            onMoreLessons={handleMoreLessons}
           />
         ) : (
           <div className="sx-player-none">{noResults}</div>

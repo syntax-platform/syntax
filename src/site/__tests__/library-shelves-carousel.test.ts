@@ -136,4 +136,50 @@ describe('the list of courses', () => {
     expect(items[1]!.height).toBeGreaterThan(HEIGHTS.course)
     expect(items.at(-1)!.height).toBe(HEIGHTS.course)
   })
+
+  it('chunks long courses to 3 lessons at first, steps by 3, switches to Show All after 2 presses, and anchors mid-course progress', () => {
+    const big = course('big', 15)
+    const groups = [{ state: 'in-progress', title: 'Continue', lessons: [big] }]
+
+    const step0 = layOut(groups, 'big', undefined, 'big', { lessonReveal: { afterSteps: 0, beforeSteps: 0 } })
+    expect(step0.items.filter(item => item.kind === 'lesson')).toHaveLength(3)
+    expect(step0.items.at(-1)).toMatchObject({ kind: 'more', action: 'after', label: 'Show 3 More', meta: '12 left' })
+
+    const step1 = layOut(groups, 'big', undefined, 'big', { lessonReveal: { afterSteps: 1, beforeSteps: 0 } })
+    expect(step1.items.filter(item => item.kind === 'lesson')).toHaveLength(6)
+    expect(step1.items.at(-1)).toMatchObject({ kind: 'more', action: 'after', label: 'Show 3 More', meta: '9 left' })
+
+    const step2 = layOut(groups, 'big', undefined, 'big', { lessonReveal: { afterSteps: 2, beforeSteps: 0 } })
+    expect(step2.items.filter(item => item.kind === 'lesson')).toHaveLength(9)
+    expect(step2.items.at(-1)).toMatchObject({ kind: 'more', action: 'all', label: 'Show All 15 Lessons', meta: '6 left' })
+
+    const stepAll = layOut(groups, 'big', undefined, 'big', { lessonReveal: { afterSteps: Infinity, beforeSteps: Infinity } })
+    expect(stepAll.items.filter(item => item.kind === 'lesson')).toHaveLength(15)
+    expect(stepAll.items.at(-1)).toMatchObject({ kind: 'more', action: 'fewer', label: 'Show Fewer' })
+
+    // Mid-course progress (e.g. on Lesson 7): anchors around Lesson 7 with an earlier control above and more below.
+    const mid = layOut(groups, 'big', undefined, 'big', {
+      selectedLessonId: 'big-6',
+      lessonReveal: { afterSteps: 0, beforeSteps: 0 },
+    })
+    const midLessons = mid.items.filter(item => item.kind === 'lesson').map(item => item.lessonIndex)
+    expect(midLessons).toEqual([5, 6, 7])
+    expect(mid.items.find(item => item.kind === 'more' && item.action === 'before')).toMatchObject({
+      label: 'Show 3 Earlier',
+      meta: '5 earlier',
+    })
+    expect(mid.items.find(item => item.kind === 'more' && item.action === 'after')).toMatchObject({
+      label: 'Show 3 More',
+      meta: '7 left',
+    })
+
+    // A 4-lesson course never hides 1 single lesson behind a Show More/Earlier row or shows Show Fewer unasked.
+    const four = course('four', 4)
+    const fourOut = layOut([{ state: 'in-progress', title: 'Continue', lessons: [four] }], 'four', undefined, 'four', {
+      selectedLessonId: 'four-2',
+      lessonReveal: { afterSteps: 0, beforeSteps: 0 },
+    })
+    expect(fourOut.items.filter(item => item.kind === 'lesson')).toHaveLength(4)
+    expect(fourOut.items.filter(item => item.kind === 'more')).toHaveLength(0)
+  })
 })

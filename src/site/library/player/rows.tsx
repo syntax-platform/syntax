@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { Check, ChevronDown, Lock } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, ChevronsDown, Lock } from 'lucide-react'
 import { lessonToFinishFirst } from '../../course/courseReading'
 import { getNextLessonForCourse } from '../../courses'
 import { CourseGround, courseColorVars } from '../../home/HomeDecor'
@@ -49,7 +49,7 @@ function Row({
     if (root.current) register({ root: root.current, visible: null, lastY: Number.NaN, lastZ: Number.NaN })
     return () => register(null)
   }, [register])
-  const folds = kind === 'group'
+  const isButton = kind === 'group' || kind === 'more'
   return (
     <div
       ref={root}
@@ -62,17 +62,17 @@ function Row({
       data-next={next || undefined}
       data-done={done || undefined}
       data-exiting={exiting || undefined}
-      role={folds ? 'button' : 'option'}
-      tabIndex={folds && !exiting ? 0 : undefined}
-      aria-expanded={folds ? open : undefined}
-      aria-selected={folds ? undefined : chosen}
+      role={isButton ? 'button' : 'option'}
+      tabIndex={isButton && !exiting ? 0 : undefined}
+      aria-expanded={kind === 'group' ? open : undefined}
+      aria-selected={isButton ? undefined : chosen}
       aria-hidden={exiting || undefined}
       aria-label={label}
       data-testid={exiting ? undefined : testId}
       style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${height} * var(--u))` } as CSSProperties}
       onClick={onClick}
       onKeyDown={
-        folds && onClick
+        isButton && onClick
           ? (event: KeyboardEvent) => {
               if (event.key !== 'Enter' && event.key !== ' ') return
               event.preventDefault()
@@ -185,4 +185,41 @@ export const LessonRow = memo(function LessonRow({ item, ...row }: RowProps & { 
   a.item.next === b.item.next &&
   a.item.height === b.item.height &&
   a.item.lesson === b.item.lesson,
+)
+
+export const MoreRow = memo(function MoreRow({ item, ...row }: RowProps & { item: Extract<ListItem, { kind: 'more' }> }) {
+  const Icon =
+    item.action === 'all'
+      ? ChevronsDown
+      : item.action === 'before' || item.action === 'before-all' || item.action === 'fewer'
+        ? ChevronUp
+        : ChevronDown
+  const ariaLabel = item.meta ? `${item.label}, ${item.meta}` : item.label
+  return (
+    <Row
+      {...row}
+      kind="more"
+      height={item.height}
+      hue={item.hue}
+      label={ariaLabel}
+      testId={`carousel-more-${item.courseId}-${item.action}`}
+    >
+      <span className="sx-cl-row-more-icon" data-action={item.action} aria-hidden="true">
+        <Icon strokeWidth={2.5} />
+      </span>
+      <span className="sx-cl-row-more-label">{item.label}</span>
+      {item.meta && (
+        <span className="sx-cl-row-more-meta" data-emphasis={item.action === 'all' || undefined}>
+          {item.meta}
+        </span>
+      )}
+    </Row>
+  )
+}, (a, b) =>
+  sameShared(a, b) &&
+  a.item.courseId === b.item.courseId &&
+  a.item.action === b.item.action &&
+  a.item.label === b.item.label &&
+  a.item.meta === b.item.meta &&
+  a.item.hue === b.item.hue,
 )
