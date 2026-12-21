@@ -117,47 +117,67 @@ function goldStar(s: PixelStage, cx: number, cy: number, r: number, turn: number
    1. Throw. A star leaves a grassy knoll at dusk (or on a bright afternoon). A dashed guess arcs over graph paper sky
    to a flag on the far hill; the star flies the real path, lands and sparkles. Then another.
    ------------------------------------------------------------------------------------------------------------------ */
+/** Reusable scratch buffer for SignInArt's outline pass (avoids 81,000 array allocations per frame). */
+let signInOutlineBuf = new Int32Array(16384)
+/** Static sky/ground caches keyed by scene id, dimensions, and theme. */
+const signInBaseCache = new Map<string, Uint8ClampedArray>()
+
+function cachedBase(key: string, s: PixelStage, build: () => void): void {
+  const cached = signInBaseCache.get(key)
+  if (cached) {
+    s.pixels.set(cached)
+    return
+  }
+  build()
+  if (signInBaseCache.size > 12) signInBaseCache.clear()
+  signInBaseCache.set(key, new Uint8ClampedArray(s.pixels))
+}
+
 function drawThrow(s: PixelStage, t: number, dark: boolean): void {
   const pal = buildPixelPalette('violet', dark)
   const { w, h } = s
   const horizon = Math.round(h * 0.6)
-  sky(s, 0, horizon + 8, dark
-    ? [[14, 12, 42], [26, 20, 72], [52, 32, 108], [112, 54, 126], [214, 98, 112]]
-    : [[66, 116, 226], [98, 150, 242], [150, 188, 250], [218, 210, 240], [255, 204, 168]])
-
-  const gridColor: RGB = dark ? [150, 140, 255] : WHITE
-  for (let y = 4; y < horizon; y += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y, gridColor, dark ? 0.08 : 0.14)
-  for (let x = 4; x < w; x += 10) for (let y = 0; y < horizon; y += 2) s.blendBgPixel(x, y, gridColor, dark ? 0.08 : 0.14)
-
-  if (dark) {
-    stars(s, t, 80, horizon - 10, [255, 246, 220])
-    s.drawGlow(w * 0.8, h * 0.15, w * 0.2, [120, 110, 220], 0.5)
-    s.drawSphere3D(w * 0.8, h * 0.15, 0, w * 0.07, pal.ivory, { glossy: false, rimColor: WHITE })
-  } else {
-    s.drawGlow(w * 0.8, h * 0.14, w * 0.26, [255, 236, 170], 0.7)
-    s.drawSphere3D(w * 0.8, h * 0.14, 0, w * 0.065, pal.gold, { glossy: false })
-    cloud(s, ((t * 1.6) % (w + 60)) - 30, h * 0.3, 6, WHITE, [222, 226, 250])
-    cloud(s, ((t + w * 0.6) % (w + 60)) - 30, h * 0.1, 4, WHITE, [222, 226, 250], 0.9)
-  }
-
-  hills(s, horizon - 4, 5, 0.05, 1.3, dark ? [58, 38, 104] : [150, 176, 226], null)
-  const far = hills(s, horizon + 8, 5, 0.06, 4.2, dark ? [40, 28, 82] : [96, 164, 150], dark ? [84, 62, 150] : [150, 210, 170])
-
-  // The knoll the star leaves from, nearest of all, rising on the left.
   const kx = w * 0.24
   const seat = Math.round(h * 0.69)
   const knoll = (x: number) => seat + Math.pow(Math.abs(x - kx) / (w * 0.3), 2) * 30
-  const grass: RGB = dark ? [26, 20, 58] : [56, 124, 104]
-  const lip: RGB = dark ? [110, 82, 190] : [168, 226, 160]
-  const blade: RGB = dark ? [92, 70, 172] : [128, 200, 140]
-
-  // The throw: from the top of the knoll to the flag.
   const x1 = Math.round(w * 0.84)
-  const y1 = Math.round(far(x1)) - 1
+  const farTop = (x: number) => horizon + 8 + Math.sin(x * 0.06 + 4.2) * 5 + Math.sin(x * 0.06 * 2.3 + 4.2 * 2) * 5 * 0.35
+  const y1 = Math.round(farTop(x1)) - 1
   const x0 = kx
   const y0 = seat - 3
   const peak = h * 0.32
   const at = (u: number) => ({ x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - 3 * peak * u * (1 - u) })
+
+  if (dark) {
+    cachedBase(`throw-base-d:${w}x${h}`, s, () => {
+      sky(s, 0, horizon + 8, [[14, 12, 42], [26, 20, 72], [52, 32, 108], [112, 54, 126], [214, 98, 112]])
+      const gridColor: RGB = [150, 140, 255]
+      for (let y = 4; y < horizon; y += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y, gridColor, 0.08)
+      for (let x = 4; x < w; x += 10) for (let y = 0; y < horizon; y += 2) s.blendBgPixel(x, y, gridColor, 0.08)
+    })
+    stars(s, t, 80, horizon - 10, [255, 246, 220])
+    s.drawGlow(w * 0.8, h * 0.15, w * 0.2, [120, 110, 220], 0.5)
+    s.drawSphere3D(w * 0.8, h * 0.15, 0, w * 0.07, pal.ivory, { glossy: false, rimColor: WHITE })
+    hills(s, horizon - 4, 5, 0.05, 1.3, [58, 38, 104], null)
+    hills(s, horizon + 8, 5, 0.06, 4.2, [40, 28, 82], [84, 62, 150])
+  } else {
+    cachedBase(`throw-base-l:${w}x${h}`, s, () => {
+      sky(s, 0, horizon + 8, [[66, 116, 226], [98, 150, 242], [150, 188, 250], [218, 210, 240], [255, 204, 168]])
+      for (let y = 4; y < horizon; y += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y, WHITE, 0.14)
+      for (let x = 4; x < w; x += 10) for (let y = 0; y < horizon; y += 2) s.blendBgPixel(x, y, WHITE, 0.14)
+      s.drawGlow(w * 0.8, h * 0.14, w * 0.26, [255, 236, 170], 0.7)
+      s.drawSphere3D(w * 0.8, h * 0.14, 0, w * 0.065, pal.gold, { glossy: false })
+    })
+    cloud(s, ((t * 1.6) % (w + 60)) - 30, h * 0.3, 6, WHITE, [222, 226, 250])
+    cloud(s, ((t + w * 0.6) % (w + 60)) - 30, h * 0.1, 4, WHITE, [222, 226, 250], 0.9)
+    hills(s, horizon - 4, 5, 0.05, 1.3, [150, 176, 226], null)
+    hills(s, horizon + 8, 5, 0.06, 4.2, [96, 164, 150], [150, 210, 170])
+  }
+
+  // The knoll the star leaves from, nearest of all, rising on the left.
+  const grass: RGB = dark ? [26, 20, 58] : [56, 124, 104]
+  const lip: RGB = dark ? [110, 82, 190] : [168, 226, 160]
+  const blade: RGB = dark ? [92, 70, 172] : [128, 200, 140]
 
   for (let y = y1 - 13; y <= y1; y++) s.plot3D(x1, y, 10, pal.ivory[2], 4, 2)
   const flap = Math.round(Math.sin(t * 3))
@@ -224,9 +244,14 @@ function drawThrow(s: PixelStage, t: number, dark: boolean): void {
 function drawOrbit(s: PixelStage, t: number, dark: boolean): void {
   const pal = buildPixelPalette('indigo', dark)
   const { w, h } = s
-  sky(s, 0, h, dark
-    ? [[6, 6, 20], [12, 10, 34], [22, 14, 52], [30, 16, 62], [16, 10, 40]]
-    : [[44, 54, 150], [68, 76, 186], [104, 98, 210], [150, 120, 220], [118, 100, 206]])
+  const cx = w * 0.62
+  const cy = h * 0.36
+  const r = w * 0.17
+  cachedBase(`orbit:${w}x${h}:${dark ? 1 : 0}`, s, () => {
+    sky(s, 0, h, dark
+      ? [[6, 6, 20], [12, 10, 34], [22, 14, 52], [30, 16, 62], [16, 10, 40]]
+      : [[44, 54, 150], [68, 76, 186], [104, 98, 210], [150, 120, 220], [118, 100, 206]])
+  })
 
   stars(s, t, 120, h, [255, 250, 236])
 
@@ -237,9 +262,6 @@ function drawOrbit(s: PixelStage, t: number, dark: boolean): void {
     for (let k = 0; k < 14; k++) s.blendBgPixel(sx - k, sy - k * 0.24, WHITE, (1 - k / 14) * 0.9, true)
   }
 
-  const cx = w * 0.62
-  const cy = h * 0.36
-  const r = w * 0.17
   s.drawGlow(cx, cy, r * 1.9, dark ? [90, 100, 255] : WHITE, dark ? 0.35 : 0.3)
   s.drawSphere3D(cx, cy, 0, r, pal.ramp, { glossy: true, rimColor: pal.rim, bandSpin: t * 0.25, bandFreq: 6 })
   s.drawRing3D(cx, cy, 0, r * 1.35, r * 1.85, 0.3, -0.32, pal.gold)
@@ -280,21 +302,45 @@ function drawWaves(s: PixelStage, t: number, dark: boolean): void {
   const pal = buildPixelPalette('sky', dark)
   const { w, h } = s
   const horizon = Math.round(h * 0.5)
-  sky(s, 0, horizon, dark
-    ? [[10, 14, 40], [20, 26, 70], [40, 40, 104], [80, 64, 130], [150, 96, 150]]
-    : [[90, 120, 220], [150, 150, 230], [236, 170, 190], [255, 186, 150], [255, 220, 150]])
-  if (dark) stars(s, t, 60, horizon - 12, [255, 248, 228])
   const sunX = w * 0.7
   const light: RGB = dark ? [236, 236, 255] : [255, 232, 160]
-  s.drawGlow(sunX, horizon, w * 0.32, dark ? [140, 140, 255] : [255, 210, 140], 0.7)
   const sunR = w * 0.11
-  for (let y = Math.floor(horizon - sunR); y < horizon; y++) {
-    for (let x = Math.floor(sunX - sunR); x <= sunX + sunR; x++) {
-      const d = Math.hypot(x - sunX, y - horizon) / sunR
-      if (d > 1) continue
-      const stripe = y > horizon - sunR * 0.5 && (horizon - y) % 4 === 0
-      if (!stripe) s.setBgPixel(x, y, d < 0.8 ? light : mixRgb(light, dark ? [170, 170, 240] : [255, 160, 110], 0.6))
+  const sea: RGB[] = dark ? [[40, 46, 110], [26, 32, 86], [16, 20, 60], [10, 12, 40]] : [[110, 120, 210], [70, 96, 196], [40, 70, 170], [24, 46, 130]]
+  const drawSun = () => {
+    s.drawGlow(sunX, horizon, w * 0.32, dark ? [140, 140, 255] : [255, 210, 140], 0.7)
+    for (let y = Math.floor(horizon - sunR); y < horizon; y++) {
+      for (let x = Math.floor(sunX - sunR); x <= sunX + sunR; x++) {
+        const d = Math.hypot(x - sunX, y - horizon) / sunR
+        if (d > 1) continue
+        const stripe = y > horizon - sunR * 0.5 && (horizon - y) % 4 === 0
+        if (!stripe) s.setBgPixel(x, y, d < 0.8 ? light : mixRgb(light, dark ? [170, 170, 240] : [255, 160, 110], 0.6))
+      }
     }
+  }
+  const drawSeaBase = () => {
+    for (let y = horizon; y < h; y++) {
+      const depth = (y - horizon) / (h - horizon)
+      const at = depth * (sea.length - 1)
+      const i = Math.min(sea.length - 2, Math.floor(at))
+      const f = at - i
+      const c0 = sea[i]!
+      const c1 = sea[i + 1]!
+      for (let x = 0; x < w; x++) s.setBgPixel(x, y, f > bayer(x, y) ? c1 : c0)
+    }
+  }
+  if (dark) {
+    cachedBase(`waves-base-d:${w}x${h}`, s, () => {
+      sky(s, 0, horizon, [[10, 14, 40], [20, 26, 70], [40, 40, 104], [80, 64, 130], [150, 96, 150]])
+    })
+    stars(s, t, 60, horizon - 12, [255, 248, 228])
+    drawSun()
+    drawSeaBase()
+  } else {
+    cachedBase(`waves-base-l:${w}x${h}`, s, () => {
+      sky(s, 0, horizon, [[90, 120, 220], [150, 150, 230], [236, 170, 190], [255, 186, 150], [255, 220, 150]])
+      drawSun()
+      drawSeaBase()
+    })
   }
   cloud(s, ((t * 0.9) % (w + 80)) - 40, horizon - h * 0.16, 5, dark ? [70, 66, 130] : [255, 236, 236], dark ? [48, 44, 100] : [246, 190, 200])
   cloud(s, ((t * 0.6 + w * 0.5) % (w + 80)) - 40, horizon - h * 0.31, 4, dark ? [60, 58, 120] : [255, 244, 244], dark ? [42, 40, 92] : [240, 200, 220], 0.85)
@@ -308,15 +354,19 @@ function drawWaves(s: PixelStage, t: number, dark: boolean): void {
     }
   }
 
-  const sea: RGB[] = dark ? [[40, 46, 110], [26, 32, 86], [16, 20, 60], [10, 12, 40]] : [[110, 120, 210], [70, 96, 196], [40, 70, 170], [24, 46, 130]]
+  const glintColor: RGB = dark ? [120, 130, 220] : [180, 200, 255]
+  const invSeaH = 1 / (h - horizon)
   for (let y = horizon; y < h; y++) {
-    const depth = (y - horizon) / (h - horizon)
-    const at = depth * (sea.length - 1)
-    const i = Math.min(sea.length - 2, Math.floor(at))
+    const depth = (y - horizon) * invSeaH
+    const freqX = 0.5 - depth * 0.3
+    const phaseT = t * (1.5 + depth) + y * 1.7
+    const glintThresh = 0.94 - depth * 0.08
+    const sunBand = sunR * (0.5 + depth * 1.4)
+    const sunPhase = y * 2.1 + t * 4
+    const sunThresh = 0.55 - depth * 0.2
     for (let x = 0; x < w; x++) {
-      s.setBgPixel(x, y, at - i > bayer(x, y) ? sea[i + 1]! : sea[i]!)
-      if (Math.sin(x * (0.5 - depth * 0.3) + t * (1.5 + depth) + y * 1.7) > 0.94 - depth * 0.08) s.blendBgPixel(x, y, dark ? [120, 130, 220] : [180, 200, 255], 0.5)
-      if (Math.abs(x - sunX) < sunR * (0.5 + depth * 1.4) && Math.sin(x * 1.3 + y * 2.1 + t * 4) > 0.55 - depth * 0.2 && (y + x) % 2 === 0) s.blendBgPixel(x, y, light, 0.85)
+      if (Math.sin(x * freqX + phaseT) > glintThresh) s.blendBgPixel(x, y, glintColor, 0.5)
+      if (((y + x) & 1) === 0 && Math.abs(x - sunX) < sunBand && Math.sin(x * 1.3 + sunPhase) > sunThresh) s.blendBgPixel(x, y, light, 0.85)
     }
   }
 
@@ -373,36 +423,45 @@ const DRAW: Record<SignInSceneId, (s: PixelStage, t: number, dark: boolean) => v
   waves: drawWaves,
 }
 
-/** Ground and water: big shapes that need no outline of their own. */
-const UNOUTLINED = new Set([4, 8])
-
-/**
- * A one pixel outline around each thing on the open sky, in its own darkest tone where it is lit and darker where it
- * is in shade. Ground and water are left without, and anything they hide casts none.
- */
 function outline(s: PixelStage, dark: boolean): void {
   const pal = buildPixelPalette('indigo', dark)
-  const marks: number[] = []
   const { w, h, mask, shade } = s
+  let buf = signInOutlineBuf
+  let count = 0
   for (let y = 1; y < h - 1; y++) {
+    const row = y * w
     for (let x = 1; x < w - 1; x++) {
-      const i = y * w + x
+      const i = row + x
       if (mask[i] !== 0) continue
       let best = -1
-      for (const n of [i - 1, i + 1, i - w, i + w]) {
-        const m = mask[n]!
-        if (m === 0 || UNOUTLINED.has(m)) continue
-        if (shade[n]! > best) {
-          best = shade[n]!
-        }
+      let m = mask[i - 1]!
+      if (m !== 0 && m !== 4 && m !== 8 && shade[i - 1]! > best) best = shade[i - 1]!
+      m = mask[i + 1]!
+      if (m !== 0 && m !== 4 && m !== 8 && shade[i + 1]! > best) best = shade[i + 1]!
+      m = mask[i - w]!
+      if (m !== 0 && m !== 4 && m !== 8 && shade[i - w]! > best) best = shade[i - w]!
+      m = mask[i + w]!
+      if (m !== 0 && m !== 4 && m !== 8 && shade[i + w]! > best) best = shade[i + w]!
+      if (best < 0) continue
+      if (count + 2 > buf.length) {
+        const grown = new Int32Array(buf.length * 2)
+        grown.set(buf)
+        buf = signInOutlineBuf = grown
       }
-      if (best >= 0) marks.push(i, best)
+      buf[count++] = i
+      buf[count++] = best
     }
   }
-  for (let k = 0; k < marks.length; k += 2) {
-    const i = marks[k]!
-    const level = marks[k + 1]!
-    s.setBgPixel(i % w, Math.floor(i / w), level >= 5 ? pal.ramp[1] : pal.ramp[0])
+  const p = s.pixels
+  const darkCol = pal.ramp[0]
+  const midCol = pal.ramp[1]
+  for (let k = 0; k < count; k += 2) {
+    const o = buf[k]! * 4
+    const c = buf[k + 1]! >= 5 ? midCol : darkCol
+    p[o] = c[0]
+    p[o + 1] = c[1]
+    p[o + 2] = c[2]
+    p[o + 3] = 255
   }
 }
 
