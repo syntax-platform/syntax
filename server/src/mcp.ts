@@ -56,7 +56,9 @@ const TOOLS = MCP_ACTION_NAMES.map(name => ({
   name,
   description: ACTIONS[name].does,
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
-  ...(UI_ACTIONS.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI } } } : {}),
+  ...(UI_ACTIONS.has(name)
+    ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI }, 'ui/resourceUri': MCP_APP_RESOURCE_URI } }
+    : {}),
   // Hosts hide an app-only tool from the model; only the card calls it (MCP Apps, `visibility`).
   ...(appOnly(name) ? { _meta: { ui: { visibility: ['app'] } } } : {}),
 }))
@@ -449,6 +451,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
             uri: MCP_APP_RESOURCE_URI,
             mimeType: MCP_APP_MIME_TYPE,
             text: html,
+            _meta: { ui: { availableDisplayModes: ['inline', 'fullscreen'], prefersBorder: false } },
           },
         ],
       }
