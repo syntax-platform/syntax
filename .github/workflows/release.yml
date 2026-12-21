@@ -147,7 +147,7 @@ jobs:
             const previousTag = mod.resolvePreviousTag({ releases, channel, currentTag: tag });
             const viteBase = channel === 'stable' ? '/syntax/' : '/syntax-beta/';
             const viteChannel = channel === 'stable' ? 'stable' : 'beta';
-            const viteServerUrl = channel === 'stable' ? process.env.PROD_SERVER_URL : process.env.BETA_SERVER_URL;
+            const viteServerUrl = process.env.PROD_SERVER_URL;
 
             core.setOutput('should_release', 'true');
             core.setOutput('channel', channel);

@@ -27,7 +27,26 @@ const refused = (why: Unreached, say: string, status = 0, code?: ErrorCode): Ser
   ok: false, why, say, status, ...(code ? { code } : {}),
 })
 
-/** One call as the signed-in person. Routes that are not actions (runs, changes, connections) use this directly. */
+async function fetchWithToken(
+  base: string,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  token: string,
+  body?: unknown,
+): Promise<Response> {
+  return fetch(`${base}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+}
+
+/**
+ * One call as the signed-in person. Routes that are not actions (runs, changes, connections) use this directly.
+ * If the server returns 401 (for example, a cached Clerk JWT expired right as the tab woke up), it retries once
+ * with a force-refreshed token before treating the person as signed out.
+ */
 export async function callServer<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<ServerReply<T>> {
   const base = serverUrl()
   if (!base) return refused('not-set-up', 'This copy of Syntax has no course server yet.')
@@ -36,12 +55,13 @@ export async function callServer<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', p
   const token = await getSessionToken()
   if (!token || generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
   try {
-    const response = await fetch(`${base}${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
+    let response = await fetchWithToken(base, method, path, token, body)
+    if (response.status === 401 && generation === sessionGeneration()) {
+      const freshToken = await getSessionToken({ skipCache: true })
+      if (freshToken && freshToken !== token && generation === sessionGeneration()) {
+        response = await fetchWithToken(base, method, path, freshToken, body)
+      }
+    }
     const answer = await response.json().catch(() => null)
     if (generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
     if (response.ok && answer) return { ok: true, value: answer as T }
