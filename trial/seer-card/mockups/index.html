@@ -3,929 +3,485 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Syntax MCP Card Mockups</title>
+  <title>Syntax course card</title>
   <link rel="stylesheet" href="./card.css" />
 </head>
 <body>
   <div id="app"></div>
 
   <script type="module">
-    import { runPixelizeIn } from './pixelize.js'
+    import { paintCovers, paintFrozenMosaics, runPixelizeIn, paintMosaic } from './pixelize.js'
 
     const params = new URLSearchParams(location.search)
     const board = params.get('board') || '01-inline-player'
-    const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
-    document.documentElement.dataset.theme = theme
+    document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 
-    const icons = {
-      play: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.5v13l11-6.5z"/></svg>`,
-      eye: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>`,
-      check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>`,
-      sparkles: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg>`,
-      send: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>`,
-      upload: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`,
-      book: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
-      ext: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`,
-      back: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>`,
-      alert: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>`,
-      wifiOff: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.55a11 11 0 0 1 5.17-2.39M10.71 5.05A16 16 0 0 1 22.58 9M1.42 9a15.91 15.91 0 0 1 4.7-2.88M12 20h.01"/></svg>`,
+    // ---- Icons: one stroke weight, round ends ----
+    const svg = (d, w = 2.2) =>
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+    const I = {
+      check: svg('<path d="M5 12.5l4.2 4.2L19 7"/>', 3),
+      play: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>`,
+      up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.4),
+      spark: svg('<path d="M12 3.5l1.7 5.1a2 2 0 0 0 1.3 1.3l5.1 1.6-5.1 1.7a2 2 0 0 0-1.3 1.3L12 19.5l-1.7-5a2 2 0 0 0-1.3-1.3L4 11.5l5-1.6a2 2 0 0 0 1.3-1.3z"/>', 2),
+      down: svg('<path d="M6 9l6 6 6-6"/>', 2.4),
+      back: svg('<path d="M15 5l-7 7 7 7"/>', 2.4),
+      close: svg('<path d="M6 6l12 12M18 6L6 18"/>', 2.4),
+      alert: svg('<path d="M12 3.8L2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17.2h.01"/>', 2),
+      off: svg('<path d="M3 3l18 18M8.6 16.4a5 5 0 0 1 6.8 0M5.2 12.9a10 10 0 0 1 4.2-2.4M14.8 10.6a10 10 0 0 1 4 2.3M2 9.3a15 15 0 0 1 4-2.5M11 5.1A15 15 0 0 1 22 9.3M12 20h.01"/>', 2),
+      book: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>', 2),
+      ext: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 2.2),
+      link: svg('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>', 2),
+      person: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>', 2.4),
+      undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', 2.6),
+      pointer: `<svg class="mc-pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v13.5l3.4-3.1 2.4 5.6 2.6-1.1-2.4-5.5H18.6z" fill="currentColor" stroke="var(--sx-bg)" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
     }
 
-    function keyBtn(label, { tone = 'ink', size = 'small', width = 'words', extraClass = '', icon = '' } = {}) {
-      return `
-        <button type="button" class="sx-key ${extraClass}" data-tone="${tone}" data-size="${size}" data-width="${width}">
-          <span class="sx-key-face">${icon}<span>${label}</span></span>
-        </button>
-      `
-    }
+    // ---- Parts ----
+    const key = (label, { tone = 'ink', size = 'compact', icon = '', width = 'words', attrs = '' } = {}) =>
+      `<button type="button" class="sx-key" data-tone="${tone}" data-size="${size}" data-width="${width}" ${attrs}><span class="sx-key-face">${icon}<span>${label}</span></span></button>`
+    const send = (on = false, disabled = false) =>
+      `<button type="button" class="sx-key" data-tone="${on ? 'ink' : 'quiet'}" data-size="compact" data-shape="round" aria-label="Send to Claude" ${disabled ? 'disabled' : ''}><span class="sx-key-face">${I.up}</span></button>`
+    const follow = on =>
+      `<button type="button" class="sx-key-choice mc-follow" data-size="compact" aria-pressed="${on}"><span class="mc-follow-ring"></span>${on ? 'Following' : 'Follow'}</button>`
+    const preview = () => key('Show Preview', { tone: 'quiet', icon: I.play })
+    const publish = () => key('Publish')
+    const cover = (scene = 'waves', hue = 'blue', cls = 'mc-cover') => `<canvas class="${cls}" data-scene="${scene}" data-hue="${hue}" aria-hidden="true"></canvas>`
 
-    function plotSvg(amp = 0.68) {
+    const head = ({ name = 'Waves and Sound', sub = '', keys = '', phoneKeys = '', mark = cover() } = {}) => `
+      <div class="mc-head">
+        ${mark}
+        <div class="mc-names"><div class="mc-name">${name}</div><div class="mc-sub">${sub}</div></div>
+        <div class="mc-keys">${keys}</div>
+        <div class="mc-keys is-phone">${phoneKeys}</div>
+      </div>`
+    const ver = n => `<button type="button" class="mc-ver">Version ${n}${I.down}</button>`
+    const writing = what => `<span class="mc-dot"></span><span class="is-writing">${what}</span>`
+
+    // The little drawings of each kind of page.
+    const wave = (amp, phase = 0, w = 90, h = 30, cycles = 1.6) => {
       const pts = []
-      for (let i = 0; i <= 60; i++) {
-        const x = 16 + (i / 60) * 328
-        const y = 74 - Math.sin((i / 60) * Math.PI * 3.2) * (46 * amp)
+      for (let i = 0; i <= 40; i++) {
+        const x = (i / 40) * w
+        const y = h / 2 - Math.sin((i / 40) * Math.PI * 2 * cycles + phase) * amp
         pts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
       }
-      const targetPts = []
-      for (let i = 0; i <= 60; i++) {
-        const x = 16 + (i / 60) * 328
-        const y = 74 - Math.sin((i / 60) * Math.PI * 3.2) * 38
-        targetPts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
+      return pts.join(' ')
+    }
+    const MINI = {
+      choose: (pick = -1) => `<span class="mt-line is-dark" style="--w:88%"></span><span class="mt-line is-dark" style="--w:54%"></span><span class="mt-tiles"><i class="${pick === 0 ? 'is-pick' : ''}"></i><i class="${pick === 1 ? 'is-pick' : ''}"></i></span>`,
+      graph: () => `<span class="mt-line is-dark" style="--w:70%"></span><svg class="mt-graph" viewBox="0 0 90 30" preserveAspectRatio="none"><polyline class="mt-target" points="${wave(11)}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" fill="none"/><polyline points="${wave(7)}" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
+      order: () => `<span class="mt-line is-dark" style="--w:80%"></span><span class="mt-tiles" style="--n:3"><i></i><i></i><i></i></span>`,
+      number: () => `<span class="mt-line is-dark" style="--w:76%"></span><span class="mt-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>`,
+      pairs: () => `<span class="mt-line is-dark" style="--w:66%"></span><span class="mt-pairs"><i></i><i></i><i></i><i></i></span>`,
+      read: () => `<span class="mt-line is-dark" style="--w:60%"></span><span class="mt-line" style="--w:92%"></span><span class="mt-line" style="--w:84%"></span><span class="mt-line" style="--w:70%"></span>`,
+    }
+    const thumb = ({ n, name, kind = 'choose', pick, current = false, solved = false, writingAt = null }) => `
+      <button type="button" class="mc-thumb ${writingAt !== null ? 'is-writing' : ''}" ${current ? 'aria-current="page"' : ''}>
+        <span class="mc-thumb-face">
+          ${MINI[kind](pick)}
+          ${solved ? `<span class="mc-thumb-tick">${I.check}</span>` : ''}
+          ${writingAt !== null ? `<canvas class="mc-mosaic" data-mosaic="${writingAt}"></canvas>` : ''}
+        </span>
+        <span class="mc-thumb-cap">${n ? `<b>${n}</b>` : ''}<span>${writingAt !== null ? 'Writing' : name}</span></span>
+      </button>`
+    const strip = items => `<div class="mc-strip" role="list">${items.map(thumb).join('')}</div>`
+
+    const tile = (words, look = '', mark = '') =>
+      `<button type="button" class="sx-key-tile" ${look ? `data-look="${look}"` : ''}>${words}${mark}</button>`
+
+    const ask = ({ words = 'Tell Claude what to change', typed = false, off = false } = {}) => `
+      <div class="mc-ask ${off ? 'is-off' : ''}">
+        <span class="mc-ask-mark">${I.spark}</span>
+        <span class="mc-ask-words ${typed ? 'is-typed' : ''}">${words}${typed ? '<span class="mc-caret"></span>' : ''}</span>
+        ${send(typed, off)}
+      </div>`
+    const actions = (both = true) =>
+      `<div class="mc-actions" style="${both ? '' : 'grid-template-columns:1fr'}">${preview()}${both ? publish() : ''}</div>`
+
+    const graphSvg = (amp = 34) => {
+      const W = 560
+      const H = 190
+      const line = a => {
+        const pts = []
+        for (let i = 0; i <= 120; i++) {
+          const x = 36 + (i / 120) * (W - 52)
+          const y = H / 2 - Math.sin((i / 120) * Math.PI * 4) * a
+          pts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
+        }
+        return pts.join(' ')
       }
       return `
-        <svg class="mc-plot-svg" viewBox="0 0 360 148" fill="none" aria-label="Wave amplitude graph">
-          <line x1="16" y1="74" x2="344" y2="74" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.5"/>
-          <line x1="16" y1="24" x2="16" y2="124" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.5"/>
-          <polyline points="${targetPts.join(' ')}" stroke="currentColor" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="5 5"/>
-          <polyline points="${pts.join(' ')}" stroke="var(--sx-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="67" cy="${(74 - 46 * amp).toFixed(1)}" r="5" fill="var(--sx-accent)"/>
-        </svg>
-      `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your wave and the wave to match">
+          <g stroke="currentColor" stroke-opacity="0.08" stroke-width="1">
+            ${[25, 60, 130, 165].map(y => `<line x1="36" x2="${W - 16}" y1="${y}" y2="${y}"/>`).join('')}
+          </g>
+          <line x1="36" x2="${W - 16}" y1="${H / 2}" y2="${H / 2}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>
+          <line x1="36" x2="36" y1="14" y2="${H - 14}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>
+          <polyline points="${line(54)}" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="6 6"/>
+          <polyline points="${line(amp)}" fill="none" stroke="var(--sx-accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="0" y="29" fill="currentColor" fill-opacity="0.5" font-size="13" font-family="var(--sx-font-sans)">Loud</text>
+          <text x="0" y="170" fill="currentColor" fill-opacity="0.5" font-size="13" font-family="var(--sx-font-sans)">Soft</text>
+        </svg>`
     }
+    const graphPage = (q, at = 60) => `
+      <p class="mc-q">${q}</p>
+      <div class="mc-graph">
+        ${graphSvg((at / 100) * 54)}
+        <div class="mc-slider"><span class="mc-slider-name">Loudness</span><span class="mc-track" style="--at:${at}%"><i></i><b></b></span><span class="mc-slider-value">${(at / 100).toFixed(1)}</span></div>
+      </div>`
 
-    // ------------------------------------------------------------------------
-    // BOARD 01: Inline Mini Player + Follow OFF vs Follow ON (Pixelize-In)
-    // ------------------------------------------------------------------------
-    const board01 = () => `
-      <div class="host-shell">
-        <header class="host-topbar">
-          <div class="host-topbar-title">
-            <span>Claude</span>
-            <span class="host-badge">Syntax MCP Connected</span>
+    const pieces = looks => `
+      <div class="sx-key-pieces" aria-label="Pages">
+        ${looks.map((look, i) => look === 'todo'
+          ? `<span class="sx-key-piece" data-look="todo"><span class="sx-key-piece-body"></span></span>`
+          : `<span class="sx-key-piece" data-look="${look}"><span class="sx-key-piece-body"></span><span class="sx-key-piece-face">${look === 'first' ? `<span class="sx-key-piece-fill"></span>${I.check}` : `<b>${i + 1}</b>`}</span></span>`).join('')}
+      </div>`
+
+    const host = (inner, { composer = true } = {}) =>
+      `<div class="host">${inner}${composer ? `<div class="composer"><span>Reply</span><i>${I.up}</i></div>` : ''}</div>`
+    const frame = (cap, inner, style = '') => `<section style="${style}"><p class="frame-cap">${cap}</p>${inner}</section>`
+    const boardShell = (title, note, frames, cols = 2) => `
+      <main class="board">
+        <header class="board-note"><h1>${title}</h1><p>${note}</p></header>
+        <div class="frames" style="--cols:${cols}">${frames}</div>
+      </main>`
+    const tool = words => `<div class="tool-line"><i class="tool-glyph"></i>${words}</div>`
+
+    // The pages of the sample course.
+    const PAGES = [
+      { n: 1, name: 'Vibrations', kind: 'choose' },
+      { n: 2, name: 'Loud or high', kind: 'choose', pick: 0 },
+      { n: 3, name: 'Match the wave', kind: 'graph' },
+      { n: 4, name: 'Order of travel', kind: 'order' },
+    ]
+    const Q2 = 'A drummer hits the snare harder. What changes about the sound wave?'
+
+    // ------------------------------------------------------------------
+    // 01: the card in the chat. Follow off, then on.
+    // ------------------------------------------------------------------
+    const board01 = () => boardShell(
+      'The card in the chat',
+      'A small player of the course, sitting in the conversation. It never moves by itself: Follow starts off, and the page Claude is writing shows quietly in the strip. Press Follow and each new page sweeps in as it is finished.',
+      frame('<b>Follow off.</b> Claude writes page 4; you stay on page 2 and play it.', host(`
+        <div class="msg-me">Make a short course on sound waves for my year 9 class, with a graph they can play with.</div>
+        <div class="msg-ai">Making Waves and Sound. The pages appear below as I write them, and you can play any of them straight away.</div>
+        ${tool('Syntax · Making the course')}
+        <article class="mc">
+          ${head({ sub: writing('Writing page 4'), keys: follow(false) + preview(), phoneKeys: follow(false) })}
+          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], { ...PAGES[3], writingAt: 0.3 }])}
+          <div class="mc-page"><div class="mc-page-body">
+            <p class="mc-q">${Q2}</p>
+            <div class="mc-choices">${tile('It gets taller', 'picked')}${tile('It gets closer together')}</div>
+            <div class="mc-page-foot"><span class="mc-hint">Press any words to change them</span>${key('Check', { size: 'small' })}</div>
+          </div></div>
+          ${ask()}
+          ${actions(false)}
+        </article>`)) +
+      frame('<b>Follow on.</b> Page 4 sweeps in, left to right, as Claude finishes it.', host(`
+        ${tool('Syntax · Making the course')}
+        <article class="mc">
+          ${head({ sub: writing('Following Claude'), keys: follow(true) + preview(), phoneKeys: follow(true) })}
+          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], solved: true }, PAGES[2], { ...PAGES[3], current: true }])}
+          <div class="mc-page"><div class="mc-page-body">
+            <p class="mc-q">Put these in the order the sound travels, from the drum to you.</p>
+            <div class="mc-choices" style="grid-template-columns:repeat(3,minmax(0,1fr))">${tile('Your ear')}${tile('The air')}${tile('The drum')}</div>
+            <div class="mc-page-foot">${key('Check', { size: 'small' })}</div>
+          </div><canvas class="mc-mosaic" data-mosaic="0.52"></canvas></div>
+          ${ask({ words: 'Tell Claude what to change' })}
+          ${actions(false)}
+        </article>`)),
+    )
+
+    // ------------------------------------------------------------------
+    // 02: changing words with no form.
+    // ------------------------------------------------------------------
+    const board02 = () => boardShell(
+      'Change it without a form',
+      'Press any words on the page and type. There is no form and no text box: the words themselves become the field, and Enter keeps the change as a new version. For anything bigger, one line at the foot of the card asks Claude.',
+      frame('<b>Press the question.</b> It becomes editable right where it is.', `
+        <article class="mc">
+          ${head({ sub: `${ver(3)}<span>·</span><span>4 pages</span>`, keys: preview() + publish() })}
+          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
+          <div class="mc-page"><div class="mc-page-body">
+            <p class="mc-q"><span class="mc-edit is-on">A drummer hits the snare harder. What happens to the<span class="mc-caret"></span> sound wave?</span></p>
+            <div class="mc-keyhint"><span><kbd>Enter</kbd> Keep</span><span><kbd>Esc</kbd> Put back</span></div>
+            <div class="mc-choices">${tile('It gets taller')}${tile('It gets closer together')}</div>
+          </div></div>
+          ${ask()}
+          ${actions()}
+        </article>`) +
+      frame('<b>Or an answer.</b> Its face sinks to take your typing. The last change is already saved.', `
+        <article class="mc">
+          ${head({ sub: `${ver(4)}<span>·</span><span>You changed page 2</span>`, keys: preview() + publish() })}
+          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
+          <div class="mc-page"><div class="mc-page-body">
+            <p class="mc-q">A drummer hits the snare harder. What happens to the <span class="mc-edit-new">sound wave</span>?</p>
+            <div class="mc-choices">${tile('It gets taller')}<button type="button" class="sx-key-tile is-editing">It gets more squashed<span class="mc-caret"></span></button></div>
+            <div class="mc-keyhint"><span><kbd>Enter</kbd> Keep</span><span><kbd>Esc</kbd> Put back</span></div>
+          </div></div>
+          ${ask()}
+          ${actions()}
+        </article>`) +
+      frame('<b>Bigger changes go to Claude.</b> One line, sent into the chat for you.', host(`
+        <article class="mc">
+          ${head({ sub: `${ver(4)}<span>·</span><span>4 pages</span>`, keys: preview() + publish() })}
+          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
+          ${ask({ words: 'Add a hint about guitar strings', typed: true })}
+          ${actions()}
+        </article>
+        <div class="msg-me">On page 2 of Waves and Sound: add a hint about guitar strings</div>
+        <div class="msg-from">${I.spark}Sent from the card</div>
+        <div class="msg-ai">Added a hint under the answers on page 2: a plucked string moves further when you pluck it harder. That is version 5.</div>
+      `), 'grid-column:1 / -1;max-width:720px'),
+    )
+
+    // ------------------------------------------------------------------
+    // 03: every version, the shelf, the check.
+    // ------------------------------------------------------------------
+    const vcard = ({ n, what, time, kind, now = false, open = false }) => `
+      <button type="button" class="mc-vcard ${now ? 'is-now' : ''}" ${open ? 'aria-current="true"' : ''}>
+        <span class="mc-thumb-face">${MINI[kind]()}</span>
+        <span class="mc-vcard-name">Version ${n}<small>${time}</small>${now ? '<em>Newest</em>' : ''}</span>
+        <p>${what}</p>
+      </button>`
+    const board03 = () => boardShell(
+      'Every version, and a card for every answer',
+      'Each change makes a version you can open and bring back; nothing is overwritten. When Claude lists your courses or checks one, the card shows exactly that.',
+      frame('<b>Versions.</b> Open any one to look at it, then keep it or go back.', `
+        <article class="mc">
+          ${head({ sub: `<span>Looking at version 2 of 4</span>`, keys: preview() })}
+          <div class="mc-versions">
+            ${vcard({ n: 1, what: 'Made the course, 3 pages', time: '10:31', kind: 'choose' })}
+            ${vcard({ n: 2, what: 'Added the graph page', time: '10:34', kind: 'graph', open: true })}
+            ${vcard({ n: 3, what: 'You changed the question on page 2', time: '10:40', kind: 'choose' })}
+            ${vcard({ n: 4, what: 'Added a hint about guitar strings', time: '10:42', kind: 'read', now: true })}
           </div>
-          <span class="host-badge">Inline Chat · Zero Scroll Trap</span>
-        </header>
-        <main class="host-chat-col">
-          <div class="chat-user">Make an interactive 4-page lesson on sound waves with a slider graph and clear hints.</div>
-
-          <div class="chat-ai-turn">
-            <div class="chat-tool-chip"><span class="chat-tool-dot"></span>Creating "Waves &amp; Sound" · Follow starts off</div>
-
-            <!-- Card A: Mini Player (Follow OFF — calm, never jumps) -->
-            <section class="mc-card" aria-label="Syntax Mini Player, Follow Off">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-course-mark" style="--course:#1d55ee">W</div>
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">Waves &amp; Sound</span>
-                      <span class="mc-ver-pill">v2</span>
-                    </div>
-                    <div class="mc-sub">
-                      <span>Lesson 1 · 4 pages</span>
-                      <button type="button" class="mc-pill-btn is-live-jump">
-                        <span class="mc-live-dot"></span>Claude on <strong>Page 4</strong>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <div class="mc-head-actions">
-                  <button type="button" class="mc-pill-btn">Follow</button>
-                  <button type="button" class="mc-pill-btn">${icons.eye}<span>Show Preview</span></button>
-                  ${keyBtn('Publish', { tone: 'ink', extraClass: 'mc-key-xs' })}
-                </div>
-              </div>
-
-              <!-- Horizontal Filmstrip (flick sideways, never hijacks vertical scroll) -->
-              <div class="mc-strip-bar" role="tablist" aria-label="Course Pages">
-                <button type="button" class="mc-page-chip is-solved">
-                  <span class="mc-page-num">${icons.check}</span>
-                  <span class="mc-page-meta">
-                    <span class="mc-page-kind">Choose One</span>
-                    <span class="mc-page-label">What vibrates air?</span>
-                  </span>
-                </button>
-                <button type="button" class="mc-page-chip is-active">
-                  <span class="mc-page-num">2</span>
-                  <span class="mc-page-meta">
-                    <span class="mc-page-kind">Choose One</span>
-                    <span class="mc-page-label">Loudness vs pitch</span>
-                  </span>
-                </button>
-                <button type="button" class="mc-page-chip">
-                  <span class="mc-page-num">3</span>
-                  <span class="mc-page-meta">
-                    <span class="mc-page-kind">Plot Slider</span>
-                    <span class="mc-page-label">Match the wave</span>
-                  </span>
-                </button>
-                <button type="button" class="mc-page-chip is-arriving">
-                  <span class="mc-pixel-chip-grid" aria-hidden="true"></span>
-                  <span class="mc-page-meta">
-                    <span class="mc-page-kind">Arriving</span>
-                    <span class="mc-page-label">Order the steps</span>
-                  </span>
-                </button>
-              </div>
-
-              <!-- Playable Mini Player Stage -->
-              <div class="mc-stage">
-                <div class="mc-stage-meta">
-                  <span>Page 2 of 4 · Choose One</span>
-                  <span>Click any words to edit in place</span>
-                </div>
-                <div class="mc-prompt">A drummer hits a snare harder. Which part of the sound wave grows taller?</div>
-                <div class="mc-choices">
-                  <button type="button" class="sx-key-tile" data-look="picked">
-                    <span class="mc-choice-key">A</span>
-                    <span>Amplitude (height)</span>
-                  </button>
-                  <button type="button" class="sx-key-tile">
-                    <span class="mc-choice-key">B</span>
-                    <span>Frequency (cycles per second)</span>
-                  </button>
-                </div>
-                <div class="mc-play-foot">
-                  <div class="mc-feedback is-right">
-                    ${icons.check}
-                    <span><strong>Right.</strong> Harder hits push air further, raising amplitude without changing pitch.</span>
-                  </div>
-                  ${keyBtn('Continue', { tone: 'right', extraClass: 'mc-key-xs' })}
-                </div>
-              </div>
-
-              <!-- 1-Line AI Bar -->
-              <div class="mc-ai-bar">
-                <div class="mc-ai-input-shell">
-                  ${icons.sparkles}
-                  <span class="mc-ai-placeholder">Ask Claude to change this page or add a lesson...</span>
-                  <span class="mc-ai-scope">Page 2</span>
-                </div>
-                ${keyBtn('Send', { tone: 'quiet', extraClass: 'mc-key-xs', icon: icons.send })}
-              </div>
-            </section>
-
-            <!-- Card B: Follow ON — Page 4 pixelizing in calmly -->
-            <div class="chat-tool-chip"><span class="chat-tool-dot"></span>Follow ON · Page 4 pixelizing in calmly</div>
-            <section class="mc-card" aria-label="Syntax Mini Player, Follow On Pixelize-In">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-course-mark" style="--course:#1d55ee">W</div>
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">Waves &amp; Sound</span>
-                      <span class="mc-ver-pill">v2</span>
-                    </div>
-                    <div class="mc-sub">Following Claude · Pixelizing Page 4</div>
-                  </div>
-                </div>
-                <div class="mc-head-actions">
-                  <button type="button" class="mc-pill-btn is-follow-on"><span class="mc-live-dot"></span>Following</button>
-                  <button type="button" class="mc-pill-btn">${icons.eye}<span>Show Preview</span></button>
-                </div>
-              </div>
-
-              <div class="mc-stage mc-pixel-stage">
-                <div class="mc-pixel-veil" aria-hidden="true"></div>
-                <div class="mc-stage-meta">
-                  <span>Page 4 of 4 · Plot Slider · Arriving</span>
-                  <span>Calm reveal · no scroll jump</span>
-                </div>
-                <div class="mc-prompt">Drag the amplitude slider until the blue wave matches the dashed target wave.</div>
-                <div class="mc-plot-box">
-                  ${plotSvg(0.82)}
-                  <div class="mc-slider-row">
-                    <span class="mc-slider-label">Amplitude 0.8</span>
-                    <div class="mc-slider-track">
-                      <div class="mc-slider-fill"></div>
-                      <div class="mc-slider-thumb"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
+          <div class="mc-older">
+            <p><b>This is version 2.</b>Your newest is version 4.</p>
+            ${key('Back to Newest', { tone: 'quiet' })}${key('Use Version 2')}
           </div>
-        </main>
-      </div>
-    `
-
-    // ------------------------------------------------------------------------
-    // BOARD 02: Editing Without Forms (In-Place Word Edit + One-Line AI Bar)
-    // ------------------------------------------------------------------------
-    const board02 = () => `
-      <div class="board-grid">
-        <div class="board-header">
-          <div>
-            <div class="board-title">Editing Without Forms or Text Boxes</div>
-            <div class="board-sub">Press words directly on the page to edit in place. For anything bigger, tell the AI in one line from the card.</div>
+        </article>`) +
+      frame('<b>Your courses.</b> What Claude finds when it looks.', `
+        <article class="mc">
+          ${head({ name: 'Your Courses', sub: '<span>4 courses · 1 published</span>', mark: '<span class="mc-mark-lg"></span>' })}
+          <div class="mc-shelf">
+            <button type="button" class="mc-course">${cover('waves', 'blue', '')}<span><span class="mc-course-name">Waves and Sound</span><span class="mc-course-line" style="display:block">4 pages · Draft</span></span></button>
+            <button type="button" class="mc-course">${cover('hills', 'green', '')}<span><span class="mc-course-name">Slopes</span><span class="mc-course-line" style="display:block">9 pages · <span class="is-live">Published</span></span></span></button>
+            <button type="button" class="mc-course">${cover('bars', 'amber', '')}<span><span class="mc-course-name">Fractions in Thirds</span><span class="mc-course-line" style="display:block">6 pages · Draft</span></span></button>
+            <button type="button" class="mc-course">${cover('orbit', 'violet', '')}<span><span class="mc-course-name">Orbits</span><span class="mc-course-line" style="display:block">12 pages · Draft</span></span></button>
           </div>
-          <span class="host-badge">Direct Manipulation · Zero Edit Mode</span>
-        </div>
+        </article>`) +
+      frame('<b>The check, with problems.</b> Each names the page and the fix.', `
+        <article class="mc">
+          ${head({ sub: '<span>Checked version 4</span><span>·</span><span class="mc-row-tag">2 to fix</span>' })}
+          <div class="mc-rows">
+            <div class="mc-row"><span class="mc-thumb-face">${MINI.graph()}</span><span class="mc-row-words"><b>Page 3, Match the wave</b><span>The slider can't be wrong, so nothing is learned. Give it a wave to match.</span></span></div>
+            <div class="mc-row"><span class="mc-thumb-face">${MINI.order()}</span><span class="mc-row-words"><b>Page 4, Order of travel</b><span>Two tiles mean the same thing. Make "The air" and "Air pressure" different.</span></span></div>
+          </div>
+          <div class="mc-foot">${key('Open Page 3', { tone: 'quiet' })}${key('Ask Claude to Fix')}</div>
+        </article>`) +
+      frame('<b>The check, all clear.</b>', `
+        <article class="mc">
+          ${head({ sub: '<span>Checked version 5</span>', keys: preview() + publish() })}
+          <div class="mc-ready"><span class="mc-verdict-mark">${I.check}</span><p><b>Ready to play</b>All 4 pages passed. Nothing to fix.</p></div>
+          ${actions()}
+        </article>`),
+    )
 
-        <div class="board-cols-2">
-          <!-- Left: In-place word edit -->
-          <div class="state-col">
-            <div class="state-label">
-              <span>1. Press Words On Page (In-Place)</span>
-              <span>Calls person_edit</span>
+    // ------------------------------------------------------------------
+    // 04: Show Preview in the side panel.
+    // ------------------------------------------------------------------
+    const chatHistory = `
+      <div class="msg-me">Make a short course on sound waves for my year 9 class, with a graph they can play with.</div>
+      <div class="msg-ai">Done. Waves and Sound has 4 pages: two questions, the graph, and putting the journey of a sound in order. It passed the check.</div>
+      ${tool('Syntax · Waves and Sound, version 4')}`
+    const panelBar = (sub, right = publish()) => `
+      <div class="panel-bar">
+        <button type="button" class="sx-key-tool" aria-label="Close"><span>${I.close}</span></button>
+        <div class="mc-names"><div class="mc-name">Waves and Sound</div><div class="mc-sub">${sub}</div></div>
+        ${right}
+      </div>`
+    const board04 = () => boardShell(
+      'Show Preview, beside the chat',
+      'Show Preview opens the course in the side panel, played exactly as a learner will play it. On a phone it is a sheet you swipe down to close, and nothing hides under the reply bar.',
+      frame('<b>The side panel.</b> Page 3 answered right.', `
+        <div class="window">
+          <div class="window-chat">
+            ${chatHistory}
+            <article class="mc">${head({ sub: `${ver(4)}<span>·</span><span>4 pages</span>`, keys: key('Showing', { tone: 'waiting', icon: I.play }) + publish() })}</article>
+            <div class="composer reply-bar"><span>Reply</span><i>${I.up}</i></div>
+          </div>
+          <div class="window-scrim"></div>
+          <aside class="panel">
+            ${panelBar('Version 4 · Preview')}
+            <div class="panel-pieces">${pieces(['first', 'first', 'now', 'todo'])}</div>
+            <div class="panel-page">
+              <p class="mc-q">When the drummer hits harder, what changes about the wave?</p>
+              <div class="mc-choices">${tile('It gets taller', 'right', `<span class="sx-key-mark">${I.check}</span>`)}${tile('It gets closer together', 'quiet')}</div>
             </div>
-            <section class="mc-card">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-course-mark" style="--course:#1d55ee">W</div>
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">Waves &amp; Sound</span>
-                      <span class="mc-ver-pill">v3</span>
-                    </div>
-                    <div class="mc-sub">Editing words in place · Page 2</div>
-                  </div>
-                </div>
-                <div class="mc-head-actions">
-                  <button type="button" class="mc-pill-btn">${icons.eye}<span>Show Preview</span></button>
-                </div>
-              </div>
-
-              <div class="mc-stage">
-                <div class="mc-stage-meta">
-                  <span>Page 2 of 4 · Choose One</span>
-                  <span style="color:var(--sx-accent)">Editing directly</span>
-                </div>
-                <div>
-                  <div class="mc-prompt">
-                    <span class="mc-inplace-active">A drummer hits a snare harder. Which part of the wave grows taller?<span class="mc-caret"></span></span>
-                  </div>
-                  <div class="mc-inplace-popover">
-                    <span>Enter to save · Esc to cancel</span>
-                    <button type="button" class="mc-inplace-save">Save</button>
-                  </div>
-                </div>
-                <div class="mc-choices">
-                  <button type="button" class="sx-key-tile">
-                    <span class="mc-choice-key">A</span>
-                    <span class="mc-editable-hint">Amplitude (height)</span>
-                  </button>
-                  <button type="button" class="sx-key-tile">
-                    <span class="mc-choice-key">B</span>
-                    <span class="mc-editable-hint">Frequency (cycles per second)</span>
-                  </button>
-                </div>
-                <div class="mc-play-foot">
-                  <span class="mc-body-copy">Your edit saves as v4 and tells Claude silently so it never overwrites your words.</span>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <!-- Right: One-line AI request from the card -->
-          <div class="state-col">
-            <div class="state-label">
-              <span>2. Bigger Change (One Line To AI)</span>
-              <span>Sends via ui/message</span>
-            </div>
-            <section class="mc-card">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-course-mark" style="--course:#1d55ee">W</div>
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">Waves &amp; Sound</span>
-                      <span class="mc-ver-pill">v4</span>
-                    </div>
-                    <div class="mc-sub">Lesson 1 · Page 2 of 4</div>
-                  </div>
-                </div>
-                <div class="mc-head-actions">
-                  <button type="button" class="mc-pill-btn">Follow</button>
-                  <button type="button" class="mc-pill-btn">${icons.eye}<span>Show Preview</span></button>
-                </div>
-              </div>
-
-              <div class="mc-stage">
-                <div class="mc-stage-meta">
-                  <span>Page 2 of 4 · Choose One</span>
-                  <span>Playable right here</span>
-                </div>
-                <div class="mc-prompt">A drummer hits a snare harder. Which part of the wave grows taller?</div>
-                <div class="mc-choices">
-                  <button type="button" class="sx-key-tile">
-                    <span class="mc-choice-key">A</span>
-                    <span>Amplitude (height)</span>
-                  </button>
-                  <button type="button" class="sx-key-tile">
-                    <span class="mc-choice-key">B</span>
-                    <span>Frequency (cycles per second)</span>
-                  </button>
-                </div>
-                <div class="mc-play-foot">
-                  <span class="mc-body-copy">Want a slider, a diagram, or a trickier hint? Tell Claude in one line below.</span>
-                  ${keyBtn('Check', { tone: 'waiting', extraClass: 'mc-key-xs' })}
-                </div>
-              </div>
-
-              <div class="mc-ai-bar">
-                <div class="mc-ai-input-shell is-focused">
-                  ${icons.sparkles}
-                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Turn this into a slider graph with a steeper curve<span class="mc-caret"></span></span>
-                  <span class="mc-ai-scope">Page 2</span>
-                </div>
-                ${keyBtn('Send', { tone: 'ink', extraClass: 'mc-key-xs', icon: icons.send })}
-              </div>
-            </section>
-          </div>
-        </div>
-      </div>
-    `
-
-    // ------------------------------------------------------------------------
-    // BOARD 03: Every Version Shown + Designed Tool States (Shelf, Skills, Check)
-    // ------------------------------------------------------------------------
-    const board03 = () => `
-      <div class="board-grid">
-        <div class="board-header">
-          <div>
-            <div class="board-title">Every Version Shown &amp; Designed Tool States</div>
-            <div class="board-sub">One purposeful card per tool call: version timeline, course shelf, visible MCP skills, and check results.</div>
-          </div>
-          <span class="host-badge">Mobbin-Inspired Multi-Tool Cards</span>
-        </div>
-
-        <div class="board-cols-2">
-          <!-- Versions Card -->
-          <div class="state-col">
-            <div class="state-label"><span>edit_course / undo · Every Version Visible</span><span>4 versions</span></div>
-            <section class="mc-card">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-course-mark" style="--course:#1d55ee">W</div>
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">Waves &amp; Sound</span>
-                      <span class="mc-ver-pill">Viewing v2</span>
-                    </div>
-                    <div class="mc-sub">4 versions saved · click any to compare</div>
-                  </div>
-                </div>
-                <div class="mc-head-actions">
-                  <button type="button" class="mc-pill-btn">${icons.eye}<span>Show Preview</span></button>
-                </div>
-              </div>
-
-              <div class="mc-ver-strip">
-                <span class="mc-ver-node"><strong>v1</strong> Created · 3 pages</span>
-                <span class="mc-ver-node is-inspecting"><strong>v2</strong> Added slider</span>
-                <span class="mc-ver-node"><strong>v3</strong> Sharper hints</span>
-                <span class="mc-ver-node is-current"><strong>v4</strong> Your edit · Latest</span>
-              </div>
-
-              <div class="mc-ver-banner">
-                <span>Inspecting v2 (Added slider · 2 mins ago)</span>
-                <div style="display:flex;gap:6px">
-                  <button type="button" class="mc-pill-btn" style="height:28px;font-size:12px">Restore v2</button>
-                  <button type="button" class="mc-pill-btn" style="height:28px;font-size:12px">Back to v4</button>
-                </div>
-              </div>
-
-              <div class="mc-stage">
-                <div class="mc-stage-meta"><span>Diff in v2</span><span style="color:var(--sx-right-text)">+1 Plot Slider page</span></div>
-                <div class="mc-prompt">Drag the amplitude slider until the blue wave matches the target.</div>
-                <div class="mc-body-copy">Every version stays clickable and playable. Nothing collapses into a dead grey square.</div>
-              </div>
-            </section>
-          </div>
-
-          <!-- Skills & Kit Card (First Appearance) -->
-          <div class="state-col">
-            <div class="state-label"><span>list_kinds / skills · First Appearance</span><span>Visible to person</span></div>
-            <section class="mc-card">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-course-mark" style="--course:#178442">S</div>
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">Syntax Course Kit</span>
-                      <span class="mc-ver-pill">5 kinds</span>
-                    </div>
-                    <div class="mc-sub">Loaded by Claude · 1 active skill</div>
-                  </div>
-                </div>
-                <div class="mc-head-actions">
-                  <button type="button" class="mc-pill-btn">${icons.book}<span>Read Skill</span></button>
-                </div>
-              </div>
-
-              <div class="mc-kit-body">
-                <div class="mc-chip-wrap">
-                  <span class="mc-kind-chip">Choose One</span>
-                  <span class="mc-kind-chip">Plot Slider</span>
-                  <span class="mc-kind-chip">Keypad</span>
-                  <span class="mc-kind-chip">Put in Order</span>
-                  <span class="mc-kind-chip">Match Pairs</span>
-                </div>
-                <div class="mc-skill-box">
-                  <div class="mc-skill-row">
-                    <span class="mc-skill-name">skill://make-a-course/SKILL.md</span>
-                    <span class="mc-ver-pill">Active</span>
-                  </div>
-                  <div class="mc-body-copy" style="font-size:12.5px">Guides Claude to teach by doing, write real wrong-answer hints, and check every page before saving.</div>
-                  <div class="mc-skill-topics">
-                    <span class="mc-skill-topic">Plan it first</span>
-                    <span class="mc-skill-topic">Write it well</span>
-                    <span class="mc-skill-topic">With Syntax's tools</span>
-                    <span class="mc-skill-topic">Publishing</span>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <!-- Course Shelf Card (list_courses) -->
-          <div class="state-col">
-            <div class="state-label"><span>list_courses · Course Shelf</span><span>Horizontal filmstrip</span></div>
-            <section class="mc-card">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">Your Courses</span>
-                      <span class="mc-ver-pill">3 courses</span>
-                    </div>
-                    <div class="mc-sub">Flick sideways · pick one to preview or edit</div>
-                  </div>
-                </div>
-              </div>
-              <div class="mc-shelf">
-                <div class="mc-course-tile">
-                  <div class="mc-course-cover" style="--cover-bg:linear-gradient(135deg,#1d55ee,#5c8bff)">
-                    <span class="mc-cover-tag">Draft · v4</span>
-                  </div>
-                  <div class="mc-course-body">
-                    <div class="mc-course-name">Waves &amp; Sound</div>
-                    <div class="mc-course-meta">2 lessons · 8 pages</div>
-                  </div>
-                </div>
-                <div class="mc-course-tile">
-                  <div class="mc-course-cover" style="--cover-bg:linear-gradient(135deg,#178442,#34b368)">
-                    <span class="mc-cover-tag">Published</span>
-                  </div>
-                  <div class="mc-course-body">
-                    <div class="mc-course-name">Boolean Circuits</div>
-                    <div class="mc-course-meta">4 lessons · 18 pages</div>
-                  </div>
-                </div>
-                <div class="mc-course-tile">
-                  <div class="mc-course-cover" style="--cover-bg:linear-gradient(135deg,#9a4706,#e08232)">
-                    <span class="mc-cover-tag">Draft · v1</span>
-                  </div>
-                  <div class="mc-course-body">
-                    <div class="mc-course-name">Modular Clocks</div>
-                    <div class="mc-course-meta">3 lessons · 11 pages</div>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <!-- Check Course Card (check_course) -->
-          <div class="state-col">
-            <div class="state-label"><span>check_course · Verification</span><span>Zero guesswork</span></div>
-            <section class="mc-card">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">Course Check · Waves &amp; Sound</span>
-                      <span class="mc-ver-pill">1 issue</span>
-                    </div>
-                    <div class="mc-sub">7 of 8 pages passed every check</div>
-                  </div>
-                </div>
-                <div class="mc-head-actions">
-                  ${keyBtn('Ask Claude to Fix', { tone: 'ink', extraClass: 'mc-key-xs' })}
-                </div>
-              </div>
-              <div class="mc-check-list">
-                <div class="mc-check-row is-ok">
-                  <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600">
-                    ${icons.check}
-                    <span>Lesson 1 (4 pages) · All answers and hints verified</span>
-                  </div>
-                </div>
-                <div class="mc-check-row is-err">
-                  <div style="display:grid;gap:2px">
-                    <strong style="font-size:13px;color:var(--sx-danger-ink)">Lesson 2 · Page 3 (Keypad)</strong>
-                    <span style="font-size:12.5px;color:var(--sx-ink-muted)">Missing a hint for the common mistake "440". Add a one-line explanation.</span>
-                  </div>
-                  <button type="button" class="mc-pill-btn" style="height:28px;font-size:11.5px">Jump</button>
-                </div>
-              </div>
-            </section>
-          </div>
-        </div>
-      </div>
-    `
-
-    // ------------------------------------------------------------------------
-    // BOARD 04: Claude Side Panel — Show Preview + Working Publish Sheet
-    // ------------------------------------------------------------------------
-    const board04 = () => `
-      <div class="host-shell">
-        <header class="host-topbar">
-          <div class="host-topbar-title">
-            <span>Claude</span>
-            <span class="host-badge">Side Panel Mode (~470px)</span>
-          </div>
-          <span class="host-badge">Show Preview &amp; Publish Work Here</span>
-        </header>
-        <div class="host-split">
-          <div class="host-split-chat">
-            <div class="chat-user">Looks great! Let's preview it and publish to Community.</div>
-            <div class="chat-ai-turn">
-              <div class="chat-ai-prose">
-                <strong>Waves &amp; Sound (v4)</strong> passed every check. You can play through all 8 pages in the side panel, and press <strong>Publish</strong> when you are ready for me to publish it.
-              </div>
-              <div class="chat-tool-chip"><span class="chat-tool-dot is-green"></span>Opened in Side Panel · Waves &amp; Sound</div>
-            </div>
-          </div>
-
-          <aside class="host-side-panel" aria-label="Syntax Side Panel">
-            <div class="panel-bar">
-              <div style="display:flex;align-items:center;gap:8px;min-width:0">
-                <button type="button" class="mc-pill-btn" style="padding:0 9px">${icons.back}</button>
-                <strong style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Waves &amp; Sound</strong>
-                <span class="mc-ver-pill">v4</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px">
-                <button type="button" class="mc-pill-btn">${icons.book}<span>Skills</span></button>
-                ${keyBtn('Publish', { tone: 'ink', extraClass: 'mc-key-xs' })}
-              </div>
-            </div>
-
-            <div class="panel-body">
-              <!-- Syntax Lesson Progress Bar (.sx-key-pieces) -->
-              <div class="sx-key-pieces" aria-label="Lesson Progress">
-                <div class="sx-key-piece" data-look="first"><div class="sx-key-piece-body"></div><div class="sx-key-piece-face"><div class="sx-key-piece-fill"></div>${icons.check}</div></div>
-                <div class="sx-key-piece" data-look="first"><div class="sx-key-piece-body"></div><div class="sx-key-piece-face"><div class="sx-key-piece-fill"></div>${icons.check}</div></div>
-                <div class="sx-key-piece" data-look="now"><div class="sx-key-piece-body"></div><div class="sx-key-piece-face"><b>3</b></div></div>
-                <div class="sx-key-piece" data-look="todo"><div class="sx-key-piece-body"></div></div>
-              </div>
-
-              <div class="mc-prompt">Drag the slider until the blue wave matches the target amplitude.</div>
-              <div class="mc-plot-box">
-                ${plotSvg(0.76)}
-                <div class="mc-slider-row">
-                  <span class="mc-slider-label">Amp 0.76</span>
-                  <div class="mc-slider-track">
-                    <div class="mc-slider-fill" style="width:76%"></div>
-                    <div class="mc-slider-thumb" style="left:76%"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Working Publish Confirmation Sheet right inside Side Panel -->
-            <div class="panel-sheet-scrim">
-              <div class="mc-sheet-card" role="dialog" aria-label="Allow Claude to Publish">
-                <div class="mc-grabber" aria-hidden="true"></div>
-                <div style="display:grid;gap:3px">
-                  <strong style="font-size:16px">Publish "Waves &amp; Sound"?</strong>
-                  <span class="mc-body-copy" style="font-size:13px">Allow Claude to set the cover, pick a subject, and publish this course once within 30 minutes.</span>
-                </div>
-                <div class="mc-summary-box">
-                  <div>
-                    <strong style="font-size:13.5px;display:block">2 lessons · 8 pages · v4</strong>
-                    <span style="font-size:12px;color:var(--sx-ink-muted)">Shown under your maker name: Alex</span>
-                  </div>
-                  <span class="mc-ver-pill" style="background:var(--sx-right-tint);color:var(--sx-right-text);border-color:transparent">All checked</span>
-                </div>
-                <div class="mc-sheet-actions">
-                  ${keyBtn('Cancel', { tone: 'quiet', extraClass: 'mc-key-xs' })}
-                  ${keyBtn('Allow Claude to Publish', { tone: 'ink', extraClass: 'mc-key-xs', icon: icons.upload })}
-                </div>
+            <div class="panel-foot">
+              <div class="mc-verdict">
+                <div class="mc-verdict-row"><span class="mc-verdict-mark">${I.check}</span><p><b>Right.</b> A harder hit pushes the air further, so the wave grows taller. The pitch stays the same.</p></div>
+                ${key('Continue', { tone: 'right', size: 'big', width: 'full' })}
               </div>
             </div>
           </aside>
-        </div>
-      </div>
-    `
+        </div>`),
+      1,
+    )
 
-    // ------------------------------------------------------------------------
-    // BOARD 05: Full Screen Preview (Do The Whole Course Like a Learner)
-    // ------------------------------------------------------------------------
-    const board05 = () => `
-      <div class="fs-shell">
-        <aside class="fs-rail">
-          <div style="display:flex;align-items:center;gap:10px;padding:2px 4px">
-            <div class="mc-course-mark" style="--course:#1d55ee">W</div>
-            <div style="min-width:0">
-              <strong style="font-size:14.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Waves &amp; Sound</strong>
-              <span style="font-size:12px;color:var(--sx-ink-muted)">Preview · v4 (Latest)</span>
+    // ------------------------------------------------------------------
+    // 05: full screen, where you do the course.
+    // ------------------------------------------------------------------
+    const board05 = () => boardShell(
+      'Full screen, where you do the course',
+      'On a big screen the course takes the whole window: its lessons on the left, the page in the middle, and nothing to zoom or pan. On a phone it is the lesson alone.',
+      frame('<b>Lesson 2, page 3.</b> The graph with its slider.', `
+        <div class="full">
+          <aside class="full-rail">
+            <div class="full-course">${cover('waves', 'blue', '')}<div><div class="mc-name">Waves and Sound</div><div class="mc-sub">${ver(4)}<span>·</span><span>Draft</span></div></div></div>
+            <nav class="full-lessons">
+              <button type="button" class="full-lesson is-done"><span class="full-num">${I.check}</span><span>Vibrations<small>4 pages</small></span></button>
+              <button type="button" class="full-lesson" aria-current="true"><span class="full-num">2</span><span>Loudness<small>Page 3 of 5</small></span></button>
+              <button type="button" class="full-lesson"><span class="full-num">3</span><span>Pitch<small>4 pages</small></span></button>
+              <button type="button" class="full-lesson"><span class="full-num">4</span><span>Echoes<small>5 pages</small></span></button>
+            </nav>
+            <div class="full-rail-foot">Only you can see this draft until you publish it.</div>
+          </aside>
+          <div class="full-main">
+            <div class="full-bar">
+              <button type="button" class="sx-key-tool" aria-label="Back to the chat"><span>${I.back}</span></button>
+              ${pieces(['first', 'first', 'now', 'todo', 'todo'])}
+              ${publish()}
             </div>
+            <div class="full-stage">${graphPage('Drag the slider until your wave matches the dashed one.', 62)}</div>
+            <div class="full-foot">${key('Check', { size: 'big' })}</div>
           </div>
+          <div class="composer reply-bar phone-only"><span>Reply</span><i>${I.up}</i></div>
+        </div>`),
+      1,
+    )
 
-          <div class="fs-rail-section">
-            <div class="fs-rail-heading">Lesson 1 · Seeing Sound</div>
-            <div class="fs-rail-item is-done"><span>1. What vibrates air?</span><span style="color:var(--sx-right-text)">${icons.check}</span></div>
-            <div class="fs-rail-item is-done"><span>2. Loudness vs pitch</span><span style="color:var(--sx-right-text)">${icons.check}</span></div>
-            <div class="fs-rail-item is-active"><span>3. Match the wave</span><span class="mc-ver-pill">Now</span></div>
-            <div class="fs-rail-item"><span>4. Order the echo</span><span>Tiles</span></div>
+    // ------------------------------------------------------------------
+    // 06: publishing, inside the side panel.
+    // ------------------------------------------------------------------
+    const behind = sub => `
+      ${panelBar(sub, '')}
+      <div class="panel-pieces">${pieces(['first', 'first', 'first', 'now'])}</div>
+      <div class="panel-page"><p class="mc-q">Put these in the order the sound travels, from the drum to you.</p></div>
+      <div class="scrim"></div>`
+    const sheetHead = (title, line) => `<div class="sheet-head">${cover('waves', 'blue', '')}<div><h2>${title}</h2><p>${line}</p></div></div>`
+    const board06 = () => boardShell(
+      'Publishing',
+      'Only you can say yes. Claude asks, you allow it, and it publishes in three calm steps. Take Back is always one press away. It all happens inside the panel it started in, so nothing is cut off.',
+      frame('<b>Claude asks.</b>', `
+        <div class="pframe">${behind('Version 4 · Preview')}
+          <div class="sheet">
+            <span class="grabber"></span>
+            ${sheetHead('Publish this course?', 'Waves and Sound · Version 4')}
+            <p class="sheet-text">Claude asked to publish it. Once you allow it, anyone in the Community can find and play it.</p>
+            <ul class="facts">
+              <li><span class="fact-mark is-right">${I.check}</span>All 4 pages passed the check</li>
+              <li><span class="fact-mark">${I.person}</span>Shown as made by you</li>
+              <li><span class="fact-mark">${I.undo}</span>You can take it back at any time</li>
+            </ul>
+            <div class="sheet-keys">${key('Allow Claude to Publish', { size: 'big', width: 'full' })}${key('Not Now', { tone: 'quiet', size: 'big', width: 'full' })}</div>
           </div>
-
-          <div class="fs-rail-section">
-            <div class="fs-rail-heading">Lesson 2 · Pitch &amp; Hertz</div>
-            <div class="fs-rail-item"><span>5. Faster cycles</span><span>Slider</span></div>
-            <div class="fs-rail-item"><span>6. Concert A (440 Hz)</span><span>Keypad</span></div>
+        </div>`) +
+      frame('<b>Publishing.</b>', `
+        <div class="pframe">${behind('Version 4 · Publishing')}
+          <div class="sheet">
+            <span class="grabber"></span>
+            ${sheetHead('Publishing', 'Waves and Sound · Version 4')}
+            <div class="groove" style="--at:58%"><i></i></div>
+            <ul class="facts">
+              <li><span class="fact-mark is-right">${I.check}</span>Wrote the description</li>
+              <li><span class="fact-mark is-now"></span>Painting the cover</li>
+              <li class="is-todo"><span class="fact-mark is-todo"></span>Putting it in the Community</li>
+            </ul>
+            <p class="sheet-small">You can close this panel. Publishing carries on.</p>
           </div>
-
-          <div class="fs-rail-section" style="margin-top:auto">
-            <div class="fs-rail-heading">Versions &amp; Skills</div>
-            <div class="fs-rail-item"><span>History (v1 to v4)</span><span class="mc-ver-pill">v4</span></div>
-            <div class="fs-rail-item"><span>MCP Skill: make-a-course</span><span>View</span></div>
+        </div>`) +
+      frame('<b>Published.</b> Take Back stays one press away.', `
+        <div class="pframe">${behind('<span class="mc-dot is-right"></span><span class="is-right">Published</span><span>·</span><span>Release 1</span>')}
+          <div class="sheet">
+            <span class="grabber"></span>
+            ${sheetHead('Published', 'In the Community as release 1')}
+            <a class="sheet-link" href="#">${I.link}<span>Waves and Sound in the Community</span></a>
+            <div class="sheet-keys">${key('Open in Syntax', { size: 'big', width: 'full', icon: I.ext })}${key('Take Back', { tone: 'quiet', size: 'big', width: 'full' })}</div>
+            <p class="sheet-small">Take Back hides it from the Community. Your draft stays.</p>
           </div>
-        </aside>
+        </div>`),
+      3,
+    )
 
-        <main class="fs-main">
-          <header class="fs-top">
-            <button type="button" class="mc-pill-btn">${icons.back}<span>Back to Chat</span></button>
-            <div class="fs-progress-wrap">
-              <div class="sx-key-pieces" aria-label="Lesson Progress">
-                <div class="sx-key-piece" data-look="first"><div class="sx-key-piece-body"></div><div class="sx-key-piece-face"><div class="sx-key-piece-fill"></div>${icons.check}</div></div>
-                <div class="sx-key-piece" data-look="first"><div class="sx-key-piece-body"></div><div class="sx-key-piece-face"><div class="sx-key-piece-fill"></div>${icons.check}</div></div>
-                <div class="sx-key-piece" data-look="now"><div class="sx-key-piece-body"></div><div class="sx-key-piece-face"><b>3</b></div></div>
-                <div class="sx-key-piece" data-look="todo"><div class="sx-key-piece-body"></div></div>
-                <div class="sx-key-piece" data-look="todo"><div class="sx-key-piece-body"></div></div>
-                <div class="sx-key-piece" data-look="todo"><div class="sx-key-piece-body"></div></div>
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px">
-              <button type="button" class="mc-pill-btn">Follow</button>
-              ${keyBtn('Publish', { tone: 'ink', extraClass: 'mc-key-xs' })}
-            </div>
-          </header>
-
-          <section class="fs-stage-center">
-            <div class="mc-stage-meta">
-              <span>Lesson 1 · Page 3 of 4 · Plot Slider</span>
-              <span>Click any words to edit in place</span>
-            </div>
-            <h1 class="mc-prompt">Drag the amplitude slider until the blue wave matches the dashed target wave.</h1>
-            <div class="mc-plot-box" style="padding:20px">
-              ${plotSvg(0.83)}
-              <div class="mc-slider-row">
-                <span class="mc-slider-label">Amplitude 0.83</span>
-                <div class="mc-slider-track">
-                  <div class="mc-slider-fill" style="width:83%"></div>
-                  <div class="mc-slider-thumb" style="left:83%"></div>
-                </div>
-              </div>
-            </div>
-            <div class="mc-play-foot" style="padding-top:8px">
-              <div class="mc-feedback is-right">
-                ${icons.check}
-                <span><strong>Right.</strong> Both peaks reach 0.83, so both waves carry the same loudness.</span>
-              </div>
-              ${keyBtn('Continue', { tone: 'right', size: 'small', width: 'words' })}
-            </div>
-
-            <div class="mc-ai-bar" style="border-radius:16px;border:1px solid var(--sx-border);margin-top:8px">
-              <div class="mc-ai-input-shell">
-                ${icons.sparkles}
-                <span class="mc-ai-placeholder">Tell Claude what to tweak on Page 3...</span>
-                <span class="mc-ai-scope">Page 3</span>
-              </div>
-              ${keyBtn('Send', { tone: 'quiet', extraClass: 'mc-key-xs', icon: icons.send })}
-            </div>
-          </section>
-        </main>
-      </div>
-      ${window.innerWidth <= 500 ? `<div class="phone-reply-bar"><span>Reply to Claude...</span><span class="mc-ver-pill">Cleared</span></div>` : ''}
-    `
-
-    // ------------------------------------------------------------------------
-    // BOARD 06: Publish Lifecycle (Asking -> Publishing -> Published)
-    // ------------------------------------------------------------------------
-    const board06 = () => `
-      <div class="board-grid">
-        <div class="board-header">
-          <div>
-            <div class="board-title">Publish Lifecycle</div>
-            <div class="board-sub">Human-only approval, live calm progress, and instant Take Back from the card.</div>
+    // ------------------------------------------------------------------
+    // 07: first appearance with skills, an error, disconnected.
+    // ------------------------------------------------------------------
+    const board07 = () => boardShell(
+      'The first hello, and when things go wrong',
+      'The first card shows the skill Claude follows and the pages it can make. When something goes wrong, the card says what happened, what is safe, and the one thing to do next.',
+      frame('<b>First appearance.</b> The skill, open to read, and every kind of page.', host(`
+        <div class="msg-me">Can you make courses in Syntax?</div>
+        <div class="msg-ai">Yes. Here is the skill I follow and the kinds of page I can build.</div>
+        <article class="mc">
+          ${head({ name: 'Syntax', sub: '<span class="mc-dot is-right"></span><span>Connected, ready to make a course</span>', mark: '<span class="mc-mark-lg"></span>' })}
+          <div class="mc-skill">
+            <span class="mc-skill-icon">${I.book}</span>
+            <p><b>Make a Course</b>How Claude plans the pages, writes hints and checks its work. Four guides.</p>
+            ${key('Read', { tone: 'quiet' })}
           </div>
-          <span class="host-badge">Asking · Publishing · Published</span>
-        </div>
+          ${strip([
+            { name: 'Choose One', kind: 'choose', pick: 0 },
+            { name: 'Type a Number', kind: 'number' },
+            { name: 'Graph and Slider', kind: 'graph' },
+            { name: 'Put in Order', kind: 'order' },
+            { name: 'Match Pairs', kind: 'pairs' },
+          ])}
+        </article>`, { composer: false })) +
+      frame('<b>Changed underneath.</b> Your version stays safe.', `
+        <article class="mc">
+          ${head({ sub: `${ver(4)}<span>·</span><span>4 pages</span>`, keys: preview() + publish() })}
+          <div class="mc-notice">${I.alert}<p>Syntax has a newer version of this course.<small>Nothing was lost. Your version 4 is safe.</small></p>${key('Load Version 5', { tone: 'quiet' })}</div>
+          <div style="height:16px"></div>
+          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
+          ${ask({ words: 'Tell Claude what to change' })}
+          ${actions()}
+        </article>`) +
+      frame('<b>Disconnected.</b> The draft still plays here.', `
+        <article class="mc">
+          ${head({ sub: `<span class="mc-dot is-off"></span><span>Not connected</span><span>·</span><span>Version 4</span>`, keys: preview() })}
+          <div class="mc-notice is-quiet">${I.off}<p>Claude can't reach Syntax right now.<small>Your draft is saved in Syntax, and you can still play it here.</small></p>${key('Reconnect')}</div>
+          <div class="mc-page" style="border-top:0"><div class="mc-page-body">
+            <p class="mc-q">${Q2}</p>
+            <div class="mc-choices">${tile('It gets taller')}${tile('It gets closer together')}</div>
+          </div></div>
+          ${ask({ words: 'Reconnect to ask Claude', off: true })}
+          ${actions(false)}
+        </article>`),
+    )
 
-        <div class="board-cols-3">
-          <!-- 1. Asking to Publish -->
-          <div class="state-col">
-            <div class="state-label"><span>1. Asking to Publish</span><span>allow_publish</span></div>
-            <div class="mc-sheet-card">
-              <div class="mc-grabber" aria-hidden="true"></div>
-              <div style="display:grid;gap:4px">
-                <strong style="font-size:16px">Publish "Waves &amp; Sound"?</strong>
-                <span class="mc-body-copy" style="font-size:13px">Only you decide when a course goes live. Allowing gives Claude one publish pass for 30 minutes.</span>
-              </div>
-              <div class="mc-summary-box">
-                <div>
-                  <strong style="font-size:13.5px;display:block">2 lessons · 8 pages · v4</strong>
-                  <span style="font-size:12px;color:var(--sx-ink-muted)">Maker name: Alex</span>
-                </div>
-                <span class="mc-ver-pill" style="background:var(--sx-right-tint);color:var(--sx-right-text);border-color:transparent">Checked</span>
-              </div>
-              <div class="mc-sheet-actions">
-                ${keyBtn('Cancel', { tone: 'quiet', extraClass: 'mc-key-xs' })}
-                ${keyBtn('Allow Publish', { tone: 'ink', extraClass: 'mc-key-xs', icon: icons.upload })}
-              </div>
-            </div>
-          </div>
-
-          <!-- 2. Publishing -->
-          <div class="state-col">
-            <div class="state-label"><span>2. Publishing</span><span>publish_course</span></div>
-            <div class="mc-sheet-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                <strong style="font-size:16px">Publishing Waves &amp; Sound</strong>
-                <span class="mc-ver-pill" style="color:var(--sx-accent)">Working</span>
-              </div>
-              <div class="mc-steps">
-                <div class="mc-step is-done">${icons.check}<span>Description &amp; subject set (Physics)</span></div>
-                <div class="mc-step is-done">${icons.check}<span>Cover colour picked</span></div>
-                <div class="mc-step is-now"><span class="mc-live-dot"></span><span>Publishing Release 1 to Community...</span></div>
-              </div>
-              <span class="mc-body-copy" style="font-size:12.5px">Your draft stays safe while Syntax verifies the release.</span>
-            </div>
-          </div>
-
-          <!-- 3. Published -->
-          <div class="state-col">
-            <div class="state-label"><span>3. Published</span><span>Open or Take Back</span></div>
-            <div class="mc-sheet-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                <div style="display:flex;align-items:center;gap:10px">
-                  <div class="mc-course-mark" style="--course:#178442">${icons.check}</div>
-                  <div>
-                    <strong style="font-size:15.5px;display:block">Waves &amp; Sound is live</strong>
-                    <span style="font-size:12px;color:var(--sx-ink-muted)">Release 1 · v4 · Shown as Alex</span>
-                  </div>
-                </div>
-              </div>
-              <div class="mc-summary-box">
-                <span style="font-size:12.5px;font-family:var(--sx-font-mono);color:var(--sx-ink)">syntax.app/#/course/waves-sound</span>
-              </div>
-              <div class="mc-sheet-actions">
-                ${keyBtn('Take Back', { tone: 'quiet', extraClass: 'mc-key-xs' })}
-                ${keyBtn('Open in Syntax', { tone: 'right', extraClass: 'mc-key-xs', icon: icons.ext })}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `
-
-    // ------------------------------------------------------------------------
-    // BOARD 07: Errors, Disconnected, and Expanded Skills Drawer
-    // ------------------------------------------------------------------------
-    const board07 = () => `
-      <div class="board-grid">
-        <div class="board-header">
-          <div>
-            <div class="board-title">Errors, Disconnected &amp; Visible Skills</div>
-            <div class="board-sub">Nothing fails silently. Every problem names what stayed safe and the next step.</div>
-          </div>
-          <span class="host-badge">Resilience &amp; Transparency</span>
-        </div>
-
-        <div class="board-cols-3">
-          <!-- Error State -->
-          <div class="state-col">
-            <div class="state-label"><span>Error · Refused / Stale</span><span>Safe recovery</span></div>
-            <section class="mc-card">
-              <div class="mc-alert is-error">
-                <div style="display:flex;gap:10px">
-                  <span style="margin-top:2px">${icons.alert}</span>
-                  <div>
-                    <strong>Could not save Claude's edit</strong>
-                    <span>You edited Page 2 since Claude last read it. Your draft v4 is safe.</span>
-                  </div>
-                </div>
-              </div>
-              <div class="mc-stage">
-                <div class="mc-body-copy" style="font-size:13px">Reload the latest outline so Claude merges its changes on top of your words without overwriting them.</div>
-                <div class="mc-sheet-actions" style="justify-content:flex-start">
-                  ${keyBtn('Ask Claude to Retry', { tone: 'ink', extraClass: 'mc-key-xs' })}
-                  ${keyBtn('Show Preview', { tone: 'quiet', extraClass: 'mc-key-xs' })}
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <!-- Disconnected / Offline -->
-          <div class="state-col">
-            <div class="state-label"><span>Disconnected / Offline</span><span>Player still works</span></div>
-            <section class="mc-card">
-              <div class="mc-alert is-offline">
-                <div style="display:flex;gap:10px">
-                  <span style="margin-top:2px">${icons.wifiOff}</span>
-                  <div>
-                    <strong>Claude disconnected from Syntax</strong>
-                    <span>Your draft v4 is saved. You can still play pages cached here.</span>
-                  </div>
-                </div>
-              </div>
-              <div class="mc-stage mc-dimmed">
-                <div class="mc-stage-meta"><span>Page 2 of 4 · Cached</span><span>Read-only</span></div>
-                <div class="mc-prompt" style="font-size:15px">A drummer hits a snare harder. Which part of the wave grows taller?</div>
-              </div>
-              <div class="mc-ai-bar" style="justify-content:space-between">
-                <span style="font-size:12px;color:var(--sx-ink-muted)">Reconnect to keep editing</span>
-                ${keyBtn('Reconnect', { tone: 'ink', extraClass: 'mc-key-xs' })}
-              </div>
-            </section>
-          </div>
-
-          <!-- Skills Drawer Expanded -->
-          <div class="state-col">
-            <div class="state-label"><span>MCP Skills · Readable</span><span>SEP-2640</span></div>
-            <section class="mc-card">
-              <div class="mc-head">
-                <div class="mc-head-left">
-                  <div class="mc-course-mark" style="--course:#178442">${icons.book}</div>
-                  <div class="mc-title-wrap">
-                    <div class="mc-title-row">
-                      <span class="mc-title">make-a-course</span>
-                      <span class="mc-ver-pill">Skill</span>
-                    </div>
-                    <div class="mc-sub">Included by Syntax MCP</div>
-                  </div>
-                </div>
-              </div>
-              <div class="mc-kit-body" style="gap:10px">
-                <div class="mc-skill-box">
-                  <strong style="font-size:13px">1. Plan it first</strong>
-                  <span class="mc-body-copy" style="font-size:12.5px">Split into lessons of one idea each. At most one short read page, then pages the learner does.</span>
-                </div>
-                <div class="mc-skill-box">
-                  <strong style="font-size:13px">2. Write it well</strong>
-                  <span class="mc-body-copy" style="font-size:12.5px">Explain every likely wrong answer specifically, never just "try again".</span>
-                </div>
-                <div class="mc-skill-box">
-                  <strong style="font-size:13px">3. Human-only publish</strong>
-                  <span class="mc-body-copy" style="font-size:12.5px">Claude never publishes until you press Publish in the card.</span>
-                </div>
-              </div>
-            </section>
-          </div>
-        </div>
-      </div>
-    `
-
-    // ------------------------------------------------------------------------
-    // PIXELIZE DEMO (For short video recording of pages arriving smoothly)
-    // ------------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // The arrival, played live for the recording.
+    // ------------------------------------------------------------------
+    const DEMO = [
+      { ...PAGES[0], body: `<p class="mc-q">Pluck a guitar string. What carries the sound across the room to you?</p><div class="mc-choices">${tile('A push of air')}${tile('The string itself')}</div>` },
+      { ...PAGES[2], body: graphPage('Drag the slider until your wave matches the dashed one.', 62) },
+      { ...PAGES[3], body: `<p class="mc-q">Put these in the order the sound travels, from the drum to you.</p><div class="mc-choices" style="grid-template-columns:repeat(3,minmax(0,1fr))">${tile('Your ear')}${tile('The air')}${tile('The drum')}</div>` },
+    ]
     const pixelizeDemo = () => `
-      <div class="host-shell" style="min-height:100vh;justify-content:center;align-items:center;padding:24px">
-        <section class="mc-card" style="width:100%;max-width:680px">
-          <div class="mc-head">
-            <div class="mc-head-left">
-              <div class="mc-course-mark" style="--course:#1d55ee">W</div>
-              <div class="mc-title-wrap">
-                <div class="mc-title-row">
-                  <span class="mc-title">Waves &amp; Sound</span>
-                  <span class="mc-ver-pill" id="demo-ver">v1</span>
-                </div>
-                <div class="mc-sub" id="demo-sub">Following Claude · Page 1 arriving...</div>
-              </div>
-            </div>
-            <div class="mc-head-actions">
-              <button type="button" class="mc-pill-btn is-follow-on"><span class="mc-live-dot"></span>Following</button>
-              <button type="button" class="mc-pill-btn">${icons.eye}<span>Show Preview</span></button>
-            </div>
-          </div>
-
-          <div class="mc-strip-bar" id="demo-strip"></div>
-
-          <div class="mc-stage mc-pixel-stage" id="demo-stage" style="min-height:270px"></div>
-
-          <div class="mc-ai-bar">
-            <div class="mc-ai-input-shell">
-              ${icons.sparkles}
-              <span class="mc-ai-placeholder">Ask Claude to change this page...</span>
-              <span class="mc-ai-scope" id="demo-scope">Page 1</span>
-            </div>
-            ${keyBtn('Send', { tone: 'quiet', extraClass: 'mc-key-xs', icon: icons.send })}
-          </div>
-        </section>
-      </div>
-    `
+      <main class="demo">
+        <div class="host">
+          ${tool('Syntax · Making the course')}
+          <article class="mc">
+            <div id="demo-head"></div>
+            <div class="mc-strip" id="demo-strip"></div>
+            <div class="mc-page" id="demo-page" style="height:372px"><div class="mc-page-body" id="demo-body" data-arrive></div></div>
+            ${ask()}
+          </article>
+        </div>
+      </main>`
 
     const boards = {
       '01-inline-player': board01,
@@ -937,85 +493,66 @@
       '07-errors-and-skills': board07,
       'pixelize-demo': pixelizeDemo,
     }
-
-    const root = document.getElementById('app')
-    root.innerHTML = (boards[board] || board01)()
+    document.getElementById('app').innerHTML = (boards[board] || board01)()
+    await document.fonts.ready
+    paintCovers()
+    paintFrozenMosaics()
 
     if (board === 'pixelize-demo') {
-      const demoPages = [
-        {
-          num: 1, kind: 'Choose One', label: 'What vibrates air?',
-          html: `
-            <div class="mc-stage-meta"><span>Page 1 of 3 · Choose One</span><span>Arrived cleanly</span></div>
-            <div class="mc-prompt">When a guitar string is plucked, what travels across the room to your ear?</div>
-            <div class="mc-choices">
-              <button type="button" class="sx-key-tile" data-look="picked"><span class="mc-choice-key">A</span><span>A wave of air pressure</span></button>
-              <button type="button" class="sx-key-tile"><span class="mc-choice-key">B</span><span>The air molecules themselves</span></button>
-            </div>
-            <div class="mc-play-foot">
-              <span class="mc-body-copy">Each page pixelizes in without jumping your scroll.</span>
-              ${keyBtn('Check', { tone: 'ink', extraClass: 'mc-key-xs' })}
-            </div>
-          `
-        },
-        {
-          num: 2, kind: 'Plot Slider', label: 'Match the wave',
-          html: `
-            <div class="mc-stage-meta"><span>Page 2 of 3 · Plot Slider</span><span>Arrived cleanly</span></div>
-            <div class="mc-prompt">Drag the amplitude slider until the blue wave matches the dashed target wave.</div>
-            <div class="mc-plot-box">
-              ${plotSvg(0.8)}
-              <div class="mc-slider-row">
-                <span class="mc-slider-label">Amplitude 0.8</span>
-                <div class="mc-slider-track"><div class="mc-slider-fill" style="width:80%"></div><div class="mc-slider-thumb" style="left:80%"></div></div>
-              </div>
-            </div>
-          `
-        },
-        {
-          num: 3, kind: 'Choose One', label: 'Loudness vs pitch',
-          html: `
-            <div class="mc-stage-meta"><span>Page 3 of 3 · Choose One</span><span>Ready to play</span></div>
-            <div class="mc-prompt">A drummer hits a snare harder. Which part of the sound wave grows taller?</div>
-            <div class="mc-choices">
-              <button type="button" class="sx-key-tile" data-look="right"><span class="mc-choice-key">A</span><span>Amplitude (height)</span></button>
-              <button type="button" class="sx-key-tile"><span class="mc-choice-key">B</span><span>Frequency (pitch)</span></button>
-            </div>
-            <div class="mc-play-foot">
-              <div class="mc-feedback is-right">${icons.check}<span><strong>Right.</strong> Harder hits raise amplitude without changing pitch.</span></div>
-              ${keyBtn('Show Preview', { tone: 'right', extraClass: 'mc-key-xs' })}
-            </div>
-          `
-        },
-      ]
-
-      const strip = document.getElementById('demo-strip')
-      const stage = document.getElementById('demo-stage')
-      const sub = document.getElementById('demo-sub')
-      const ver = document.getElementById('demo-ver')
-      const scope = document.getElementById('demo-scope')
-
-      const showStep = (idx) => {
-        const p = demoPages[idx]
-        strip.innerHTML = demoPages.slice(0, idx + 1).map((item, i) => `
-          <button type="button" class="mc-page-chip ${i === idx ? 'is-active' : 'is-solved'}">
-            <span class="mc-page-num">${i < idx ? icons.check : item.num}</span>
-            <span class="mc-page-meta">
-              <span class="mc-page-kind">${item.kind}</span>
-              <span class="mc-page-label">${item.label}</span>
-            </span>
-          </button>
-        `).join('')
-        stage.innerHTML = p.html
-        sub.textContent = idx < 2 ? `Following Claude · Page ${p.num} pixelizing in...` : 'Ready to play · 3 pages'
-        ver.textContent = `v${idx + 1}`
-        scope.textContent = `Page ${p.num}`
-        runPixelizeIn(stage, { durationMs: 820 })
+      const $ = id => document.getElementById(id)
+      let following = false
+      let shown = 0 // the page on the stage
+      let made = 1 // pages finished
+      let writingAt = null
+      const render = () => {
+        const done = made === DEMO.length && writingAt === null
+        $('demo-head').outerHTML = `<div id="demo-head">${head({
+          sub: done ? `${ver(1)}<span>·</span><span>3 pages</span>` : writing(following ? 'Following Claude' : `Writing page ${made + 1}`),
+          keys: done ? preview() + publish() : follow(following) + preview(),
+        })}</div>`
+        $('demo-strip').innerHTML = DEMO.slice(0, made).map((p, i) => thumb({ ...p, n: i + 1, current: i === shown, solved: false }))
+          .concat(writingAt !== null ? [thumb({ ...DEMO[made], n: made + 1, writingAt })] : []).join('')
+        paintCovers($('demo-head').parentElement)
+        paintFrozenMosaics($('demo-strip'))
       }
-
-      showStep(0)
-      setTimeout(() => showStep(1), 1500)
-      setTimeout(() => showStep(2), 3000)
+      const show = (i, animate) => {
+        shown = i
+        $('demo-body').innerHTML = DEMO[i].body
+        render()
+        if (animate) runPixelizeIn($('demo-page'), { durationMs: 1100 })
+      }
+      const sleep = ms => new Promise(r => setTimeout(r, ms))
+      // A page being written: its tile in the strip fills in as Claude writes.
+      const write = async ms => {
+        writingAt = 0.05
+        render()
+        const t0 = performance.now()
+        while (performance.now() - t0 < ms) {
+          writingAt = 0.05 + ((performance.now() - t0) / ms) * 0.5
+          const c = $('demo-strip').querySelector('canvas[data-mosaic]')
+          if (c) { const b = c.getBoundingClientRect(); paintMosaic(c, { progress: writingAt, width: b.width, height: b.height }) }
+          await sleep(90)
+        }
+      }
+      show(0, false)
+      await sleep(500)
+      await write(900)
+      // You press Follow.
+      $('demo-head').querySelector('.mc-follow')?.setAttribute('data-down', '')
+      await sleep(140)
+      following = true
+      render()
+      await write(500)
+      writingAt = null
+      made = 2
+      show(1, true)
+      await sleep(1500)
+      await write(1100)
+      writingAt = null
+      made = 3
+      show(2, true)
+      await sleep(1400)
+      render()
     }
   </script>
 </body>

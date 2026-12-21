@@ -1,5 +1,10 @@
+// Captures every board at desk and phone size, light and dark, plus a short recording of pages arriving.
+// Run from the repository root: node trial/seer-card/mockups/capture.mjs
+// The pictures land in trial/seer-card/captures/, which is never committed.
 import http from 'node:http'
 import fs from 'node:fs/promises'
+import { existsSync, readdirSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
@@ -7,6 +12,47 @@ import { chromium } from 'playwright-core'
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const outDir = path.resolve(rootDir, 'trial/seer-card/captures')
 await fs.mkdir(outDir, { recursive: true })
+
+// The first browser found wins: a path in CHROME_PATH, then Chrome or Chromium where each system keeps it,
+// then the Chromium that Playwright downloads.
+function findBrowser() {
+  const home = os.homedir()
+  const fixed = [
+    process.env.CHROME_PATH,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    path.join(home, 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),
+    '/home/tjninja/.local/bin/google-chrome',
+    path.join(home, '.local/bin/google-chrome'),
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ].filter(Boolean)
+  for (const candidate of fixed) if (existsSync(candidate)) return candidate
+  const caches = [path.join(home, 'Library/Caches/ms-playwright'), path.join(home, '.cache/ms-playwright')]
+  for (const cache of caches) {
+    if (!existsSync(cache)) continue
+    for (const dir of readdirSync(cache).filter(d => d.startsWith('chromium')).sort().reverse()) {
+      const inside = [
+        'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
+        'chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium',
+        'chrome-linux/chrome',
+        'chrome-linux64/chrome',
+      ]
+      for (const rel of inside) {
+        const full = path.join(cache, dir, rel)
+        if (existsSync(full)) return full
+      }
+    }
+  }
+  return null
+}
+const executablePath = findBrowser()
+if (!executablePath) {
+  console.error('No Chrome or Chromium found. Install Google Chrome, or set CHROME_PATH to a Chromium-based browser.')
+  process.exit(1)
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -18,12 +64,15 @@ const MIME = {
 }
 
 const server = http.createServer(async (req, res) => {
-  const urlPath = (req.url || '/').split('?')[0]
-  const filePath = path.join(rootDir, decodeURIComponent(urlPath))
+  const urlPath = decodeURIComponent((req.url || '/').split('?')[0])
+  const filePath = path.join(rootDir, urlPath)
+  if (!filePath.startsWith(rootDir)) {
+    res.writeHead(403)
+    return res.end()
+  }
   try {
     const data = await fs.readFile(filePath)
-    const ext = path.extname(filePath)
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' })
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' })
     res.end(data)
   } catch {
     res.writeHead(404)
@@ -52,46 +101,44 @@ const profiles = [
   { name: 'phone-dark', width: 390, height: 844, theme: 'dark' },
 ]
 
-const browser = await chromium.launch({
-  executablePath: '/home/tjninja/.local/bin/google-chrome',
-  headless: true,
-})
+const only = process.argv[2] // optional: one board name, for a quick look
+const browser = await chromium.launch({ executablePath, headless: true })
+console.log('Using', executablePath)
 
 try {
   for (const profile of profiles) {
     const context = await browser.newContext({
       viewport: { width: profile.width, height: profile.height },
       deviceScaleFactor: 2,
+      colorScheme: profile.theme,
     })
     const page = await context.newPage()
+    page.on('pageerror', err => console.error(`[${profile.name}]`, err.message))
     for (const board of boards) {
+      if (only && only !== board) continue
       await page.goto(`${baseUrl}?board=${board}&theme=${profile.theme}`, { waitUntil: 'networkidle' })
       await page.evaluate(() => document.fonts.ready)
-      await page.waitForTimeout(120)
-      const file = path.join(outDir, `${board}-${profile.name}.png`)
-      await page.screenshot({ path: file, fullPage: true })
+      await page.waitForTimeout(150)
+      await page.screenshot({ path: path.join(outDir, `${board}-${profile.name}.png`), fullPage: true })
     }
     await context.close()
   }
 
-  // Record short WebM video of the pixelize-in animation
-  const videoCtx = await browser.newContext({
-    viewport: { width: 820, height: 560 },
-    recordVideo: { dir: outDir, size: { width: 820, height: 560 } },
-  })
-  const vPage = await videoCtx.newPage()
-  await vPage.goto(`${baseUrl}?board=pixelize-demo&theme=light`, { waitUntil: 'networkidle' })
-  await vPage.evaluate(() => document.fonts.ready)
-  await vPage.waitForTimeout(4800)
-  const video = vPage.video()
-  await videoCtx.close()
-  if (video) {
-    const rawPath = await video.path()
-    const target = path.join(outDir, 'pixelize-in-demo.webm')
-    await fs.rename(rawPath, target)
+  if (!only) {
+    const videoCtx = await browser.newContext({
+      viewport: { width: 820, height: 720 },
+      recordVideo: { dir: outDir, size: { width: 820, height: 720 } },
+    })
+    const vPage = await videoCtx.newPage()
+    await vPage.goto(`${baseUrl}?board=pixelize-demo&theme=light`, { waitUntil: 'networkidle' })
+    await vPage.waitForTimeout(8200)
+    const video = vPage.video()
+    await videoCtx.close()
+    if (video) await fs.rename(await video.path(), path.join(outDir, 'pixelize-in-demo.webm'))
+    console.log('Captured 28 screenshots and pixelize-in-demo.webm in', outDir)
+  } else {
+    console.log('Captured', only, 'in', outDir)
   }
-
-  console.log('Captured all 28 screenshots + pixelize-in-demo.webm in', outDir)
 } finally {
   await browser.close()
   server.close()
