@@ -24,6 +24,15 @@ export function readSkill(text) {
   return { name: field('name'), description: field('description'), body: match[2].trim() }
 }
 
+/** The guide's topics: each `## ` section of the make-a-course skill, named by its heading. */
+export function guideTopics(body) {
+  return body.split(/^## /m).slice(1).map(part => {
+    const [title, ...rest] = part.split('\n')
+    const topic = title.toLowerCase().replace(/\(.*\)|'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    return { topic, title: title.trim(), text: rest.join('\n').trim() }
+  })
+}
+
 export function renderDirections() {
   const skills = readdirSync(root + 'skills').sort().map(dir => {
     const text = read(`skills/${dir}/SKILL.md`)
@@ -37,6 +46,9 @@ export function renderDirections() {
     '',
     `/** The server's instructions, sent when an AI connects. */`,
     `export const INSTRUCTIONS = ${json(read('directions/instructions.md').trim())}`,
+    '',
+    '/** The guide tool\'s topics: the sections of skills/make-a-course/SKILL.md. */',
+    `export const GUIDE_TOPICS: readonly { topic: string; title: string; text: string }[] = ${json(guideTopics(skills.find(skill => skill.name === 'make-a-course').body))}`,
     '',
     '/** Each tool\'s description, from directions/tools.md. */',
     `export const DOES = ${json(toolSections(read('directions/tools.md')))} as const`,

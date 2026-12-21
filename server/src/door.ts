@@ -9,9 +9,8 @@ import type { Db } from './db/index.ts'
 import { log } from './log.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { askToPublish } from './releases.ts'
-import { SKILLS } from '@syntax-platform/course/directions'
+import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 
-const GUIDE = SKILLS.find(skill => skill.name === 'make-a-course')!.body
 
 type Answer = Record<string, unknown>
 /** An action's answer is kept apart from `ok`, because a course check's own answer has an `ok` of its own. */
@@ -51,7 +50,14 @@ const WORK: Record<ActionName, Work> = {
     return row ? settle(courses.lessonOf(row.document, row.version, lessonId)) : removed()
   },
   // The guide rides on the tool the instructions say to call first, for hosts without skills.
-  list_kinds: () => answer({ ...courses.kindList(), guide: GUIDE }),
+  list_kinds: () => answer(courses.kindList()),
+  guide: (_db, _actor, { topic }) => {
+    const topics = GUIDE_TOPICS.map(({ topic, title }) => ({ topic, title }))
+    if (topic === undefined) return answer({ topics })
+    const found = GUIDE_TOPICS.find(entry => entry.topic === topic)
+    return found ? answer({ topics, text: found.text })
+      : { ok: false, status: 404, error: `No guide topic "${topic}". The topics are: ${topics.map(t => t.topic).join(', ')}.` }
+  },
   read_kind: (_db, _actor, { kind }) => settle(courses.kindOf(kind)),
   check_course: (_db, _actor, { course }) => answer(courses.checkWholeCourse(course)),
   create_course: async (db, actor, { course, asked, requestId }) => {
