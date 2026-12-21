@@ -79,13 +79,13 @@ export const events = new EventEmitter<{
   presence: [update: { userId: string; connectionId: string; connected: boolean; connectedSince: number | null; lastCallAt: number | null }]
 }>()
 
-/** One change at a time per course, in the order they arrived. The SQL version check still
+/** One change at a time per key (a course, or a learner's progress), in the order they arrived. The SQL version check still
  *  keeps two server processes from losing each other's work: the loser gets a 409. */
 const queues = new Map<string, Promise<unknown>>()
-export function serialize<T>(courseId: string, work: () => Promise<T>): Promise<T> {
-  const next = (queues.get(courseId) ?? Promise.resolve()).then(work, work)
+export function serialize<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const next = (queues.get(key) ?? Promise.resolve()).then(work, work)
   const settled = next.catch(() => undefined)
-  queues.set(courseId, settled)
-  void settled.then(() => queues.get(courseId) === settled && queues.delete(courseId))
+  queues.set(key, settled)
+  void settled.then(() => queues.get(key) === settled && queues.delete(key))
   return next
 }

@@ -16,7 +16,7 @@ import {
   type StoredLearnerPreferences,
 } from './db/schema.ts'
 import { fromMsOrNull, toMsOrNull } from './db/time.ts'
-import type { Done } from './events.ts'
+import { serialize, type Done } from './events.ts'
 import { resolveProgressionCourse } from './locks.ts'
 import { log } from './log.ts'
 import { ensureUser } from './users.ts'
@@ -209,9 +209,15 @@ export async function readLearnerProgress(db: Db, userId: string): Promise<Learn
   })
 }
 
-/** One learner's writes take turns, across server instances too. */
-const takeTurn = (tx: Pick<Db, 'execute'>, userId: string) =>
-  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'learner-progress:' + userId}))`)
+/**
+ * One learner's writes take turns: here first, so a queue of them never holds every database
+ * connection, then in Postgres, for another server instance.
+ */
+const inTurn = <T>(db: Db, userId: string, work: (tx: Db) => Promise<T>): Promise<T> =>
+  serialize(`learner-progress:${userId}`, () => db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'learner-progress:' + userId}))`)
+    return work(tx)
+  }))
 
 /** Postgres takes at most 65,535 values in one statement. */
 async function inBatches<T>(rows: T[], save: (batch: T[]) => Promise<unknown>) {
@@ -240,8 +246,7 @@ export async function syncLearnerProgress(
   userId: string,
   patch: LearnerProgressPatch,
 ): Promise<Done<LearnerProgressSnapshot & { locked?: LockedOut[] }>> {
-  return db.transaction(async tx => {
-    await takeTurn(tx, userId)
+  return inTurn(db, userId, async tx => {
     await ensureUser(tx, userId)
     const { snapshot: current, unlocked, library: libraryRows } = await readSnapshotFrom(tx, userId)
     // Always later than the last answer, so `since` can tell before from after.
@@ -393,9 +398,8 @@ export async function syncLearnerProgress(
 }
 
 export async function clearLearnerProgress(db: Db, userId: string): Promise<void> {
-  await db.transaction(async tx => {
-    // A sync already running finishes first, so it cannot put half the progress back.
-    await takeTurn(tx, userId)
+  // A sync already running finishes first, so it cannot put half the progress back.
+  await inTurn(db, userId, async tx => {
     for (const table of [lessonActivity, lessonProgress, courseProgress, userLibrary, userPreferences, learnerProgressV1])
       await tx.delete(table).where(eq(table.userId, userId))
   })

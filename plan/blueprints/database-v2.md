@@ -43,13 +43,12 @@ Every field from `learner_progress` (`progress`, `activity`, `library`, `prefere
   - `course_id` is intentionally not a foreign key to `courses(id)` because official built-in courses (such as `sample-orbits-and-gravity`) ship in the catalog rather than the user-authored `courses` table.
 - **`course_progress`** (PK `(user_id, course_id)`, FK `user_id` -> `users(id) ON DELETE CASCADE`)
   - Preserves course-level progress state even when a learner has viewed a course overview before opening any lesson: `last_opened_lesson_id`, `last_opened_at` (`timestamptz`), `last_played_at` (`timestamptz`), `finished_at` (`timestamptz`), `updated_at` (`timestamptz`).
-  - Indexed on `(user_id, last_played_at)` for fast Home/Library recency queries.
 - **`lesson_progress`** (PK `(user_id, course_id, lesson_id)`, FK `user_id` -> `users(id) ON DELETE CASCADE`)
   - Columns: `status` (`'completed' | 'in_progress'`), `completed_at` (`timestamptz`), `last_opened_at` (`timestamptz`), `last_played_at` (`timestamptz`), `draft` (`jsonb`, nullable, ready for per-lesson in-progress drafts), `updated_at` (`timestamptz`).
-  - Indexed on `(user_id, course_id)`.
 - **`lesson_activity`** (PK `(user_id, course_id, lesson_id, local_day)`, FK `user_id` -> `users(id) ON DELETE CASCADE`)
   - Columns: `local_day` (`date`), `finished_at` (`timestamptz`).
-  - Indexed on `(user_id, local_day)` for streak and diary queries.
+
+Each of these tables is read by `user_id`, which its primary key already starts with, so none has another index.
 
 ### 3. Preparing for future offline-first sync
 
@@ -75,7 +74,7 @@ Every user-scoped table references `users(id)` with explicit delete behavior:
 | `course_progress` | `user_id` | `ON DELETE CASCADE` | Removes course-level progress rows. |
 | `lesson_progress` | `user_id` | `ON DELETE CASCADE` | Removes per-lesson progress rows. |
 | `lesson_activity` | `user_id` | `ON DELETE CASCADE` | Removes finish diary rows. |
-| `releases` | `published_by` | `ON DELETE SET NULL` | Preserves immutable release audit rows without dangling user references. |
+| `releases` | `published_by` | `ON DELETE SET NULL` | Account deletion first deletes the releases of the person's own courses. |
 | `course_changes` | `actor_id` | `ON DELETE SET NULL` | Preserves another owner's shared course change history if a collaborator deletes their account. |
 | `course_notes` | `actor_id` | `ON DELETE SET NULL` | Preserves another owner's shared course session history if a collaborator deletes their account. |
 
@@ -93,22 +92,25 @@ Server query helpers convert `Date` values back to epoch-millisecond numbers whe
 
 ## Lossless SQL migration (`0013_database_v2.sql`)
 
-The migration runs atomically inside Drizzle's migration transaction in this order:
+The migration runs in one transaction: all of it or none.
 
-1. Create `users` with unique index `users_public_id`.
-2. Copy all rows from `makers` into `users` (`user_id`, `public_id`, `display_name`, `official`).
-3. Backfill every distinct non-null user ID from `courses.owner_id`, `releases.published_by`, `runs.user_id`, `course_members.user_id`, `ai_connections.user_id`, `learner_progress.user_id`, `course_changes.actor_id`, and `course_notes.actor_id` into `users` (`ON CONFLICT DO NOTHING`).
-4. Create `user_preferences`, `user_library`, `course_progress`, `lesson_progress`, and `lesson_activity` with all primary keys, foreign keys, and indexes.
-5. Migrate every row from `learner_progress` into those five tables:
-   - `preferences`, `first_lesson_day`, and `updated_at` -> `user_preferences`
-   - `library` array elements with ordinality -> `user_library` (preserving order in `position`)
-   - `progress` object entries -> `course_progress` (preserving `lastOpenedLessonId`, `lastOpenedAt`, `lastPlayedAt`, `finishedAt`)
-   - `progress -> completedLessonIds` (and in-progress `lastOpenedLessonId` when not completed) -> `lesson_progress`
-   - `activity` array entries -> `lesson_activity` (deduplicated on `(user_id, course_id, lesson_id, local_day)`)
-6. Allow `NULL` on `releases.published_by`, `course_changes.actor_id`, and `course_notes.actor_id` so `ON DELETE SET NULL` is valid.
-7. Convert all 17 remaining `bigint` timestamp columns to `timestamptz` using exact millisecond conversion.
-8. Add all foreign key constraints referencing `users(id)`.
-9. Drop `makers` and `learner_progress`.
+1. **Lock** every table it moves. The old server is still running, and a save it commits halfway through would be lost.
+2. Create `users`, copy `makers` into it, then add every user id found in any other table.
+3. Create the five learner tables and fill them from `learner_progress`.
+4. Allow empty authors on `releases`, `course_changes` and `course_notes`, convert the other 17 time columns, and add the foreign keys.
+5. Drop `makers`. Rename `learner_progress` to `learner_progress_v1` and leave its rows as they were.
+
+**One odd value never stops the server.** A fractional time is cut to the millisecond. An impossible day, a time no browser can hold or a value of the wrong type becomes empty. The original row is still in `learner_progress_v1`, which a later migration drops once Stable has run on v2 for a few weeks. Clearing progress or deleting the account removes that row too.
+
+**The way back** is `server/drizzle/down/0013_database_v2.sql`; `docs/running/railway.md` says when and how. The tests go to v2, back and to v2 again, and compare every table, column, index and row.
+
+## How a progress sync behaves
+
+- A browser sends everything it has. The server writes only what changed, so a replay or a retry after a timeout changes no rows.
+- One learner's syncs take turns, first inside the server and then in Postgres. A queue of them never holds the database connections other learners need.
+- A lesson that course order still locks is left out and named in `locked`; everything else is saved. Refusing the whole sync, as v2 first did, stopped that device from ever syncing again.
+- `since` is the `updatedAt` of the last answer the device applied. With it, Library courses another device added or removed after that stay so. Without it, the device's list replaces the account's.
+- Times are capped at the server's clock, so a device with a fast clock cannot win every later merge.
 
 ## P0 server fixes included in this branch
 
@@ -121,6 +123,6 @@ The migration runs atomically inside Drizzle's migration transaction in this ord
 3. **Server-level lesson lock enforcement**:
    - Define one pure progression helper in `packages/course/src/progression.ts` (`lessonPrerequisite`, `isLessonUnlocked`, `getCourseLessonLocks`, `findLockedLessonViolation`), shared by `packages/course/`, `server/`, and `src/site/course/courseReading.ts`.
    - Lesson 1 is unlocked by default; each later lesson opens once the nearest preceding non-empty lesson is finished, unless the course declares `freeOrder: true`, the caller is the course owner/editor, or the lesson was already completed historically.
-   - Enforce lesson locks on the server across `POST /api/progress` (`sync_progress`), `GET /api/courses/:id/lessons/:lessonId` (for non-author browser viewers), `GET /api/published/course/:id/lessons/:lessonId`, and expose `GET /api/courses/:id/locks`, rejecting skipped lessons with HTTP `403` and `{ code: 'lesson_locked', courseId, lessonId, prerequisite }`.
+   - Enforce lesson locks on the server across `POST /api/progress` (`sync_progress`), `GET /api/courses/:id/lessons/:lessonId` (for non-author browser viewers), `GET /api/published/course/:id/lessons/:lessonId`, and expose `GET /api/courses/:id/locks`, refusing locked lessons with HTTP `403` and `{ code: 'lesson_locked', courseId, lessonId, prerequisite }` (a sync leaves them out instead).
 4. **Railway Postgres backup and restore runbook**:
    - Document automated Railway backup configuration, restore verification steps, and optional off-site backup workflow in `docs/running/railway.md`.
