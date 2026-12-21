@@ -24,7 +24,7 @@ it('serves the directions every way a host can read them', async () => {
     assert.equal(client.getInstructions(), INSTRUCTIONS)
     // 2. The tool descriptions come from directions/tools.md.
     const listKinds = (await client.listTools()).tools.find(tool => tool.name === 'list_kinds')!
-    assert.match(listKinds.description ?? '', /guide to making a course/)
+    assert.match(listKinds.description ?? '', /Page kinds and edits/)
     // 3. The skill as a resource.
     assert.ok((await client.listResources()).resources.some(r => r.uri === uri && r.mimeType === 'text/markdown'))
     const read = await client.readResource({ uri })
@@ -39,9 +39,13 @@ it('serves the directions every way a host can read them', async () => {
     const got = await client.request({ method: 'skills/get', params: { uri } }, z.object({ skill: z.any() }).passthrough())
     assert.equal(got.skill.uri, uri)
     await assert.rejects(() => client.request({ method: 'skills/get', params: { uri: 'skill://nothing/SKILL.md' } }, z.any()), /No skill at/)
-    // 5. The guide in list_kinds, for hosts without skills.
-    const kinds = JSON.parse((await client.callTool({ name: 'list_kinds', arguments: {} }) as any).content[0].text)
-    assert.equal(kinds.guide, skill.body)
+    // 5. The guide tool, for hosts without skills: its topics, then one topic's words.
+    const guide = async (args: object) => JSON.parse((await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text)
+    const { topics } = await guide({})
+    assert.deepEqual(topics.map((t: { topic: string }) => t.topic), ['plan-it-first', 'write-it-well', 'with-syntaxs-tools', 'with-the-syntax-course-command'])
+    for (const { topic } of topics) assert.ok(skill.body.includes((await guide({ topic })).text))
+    const wrong = await client.callTool({ name: 'guide', arguments: { topic: 'nothing' } }) as any
+    assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: plan-it-first/)
   } finally {
     await transport.terminateSession().catch(() => undefined)
     await client.close()

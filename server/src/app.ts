@@ -77,6 +77,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   app.route('/', oauthRoutes(db, urls))
   app.route('/mcp', mcpRoutes(db, auth, urls, mcpOptions))
   app.get('/api/reference', act('list_kinds'))
+  app.get('/api/guide', act('guide'))
   app.get('/api/reference/:kind', act('read_kind'))
   app.post('/api/check-course', act('check_course'))
   app.get('/api/published/course/:id/:number?', async c => {

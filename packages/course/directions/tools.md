@@ -23,19 +23,23 @@ Read one lesson of a course whole, with every page.
 
 ## list_kinds
 
-Page kinds, edits, and the guide to making a course. Call it first.
+Page kinds and edits, a line each. Call it first.
+
+## guide
+
+How to make a good course, by topic.
 
 ## read_kind
 
-One page kind whole: input schema, answer, a passing example, advice.
+One page kind whole, with a passing example.
 
 ## check_course
 
-Check a whole course without saving. Each problem says where and what to write.
+Check a whole course without saving.
 
 ## create_course
 
-Make a new course from a course document. Checked first; read back with read_outline.
+Make a new course. It is checked first.
 
 ## edit_course
 
@@ -47,7 +51,7 @@ Save the person's own edit to a page's words, made in the course card. Only the 
 
 ## undo
 
-Undo your latest change, or the one at a version. Undoing an undo redoes it.
+Undo your latest change, or the one at a version.
 
 ## redo
 

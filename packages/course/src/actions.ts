@@ -187,7 +187,15 @@ export const ACTIONS = {
       version: z.string(),
       kinds: z.array(z.object({ kind: z.string(), purpose: z.string(), task: z.string() })),
       ops: z.array(z.object({ op: z.string(), purpose: z.string() })),
-      guide: z.string().describe('How to make a good course: the make-a-course skill.'),
+    }),
+  },
+  guide: {
+    does: DOES.guide,
+    method: 'GET', path: '/api/guide', gate: 'anyone',
+    input: z.object({ topic: z.string().optional() }),
+    answer: z.object({
+      topics: z.array(z.object({ topic: z.string(), title: z.string() })),
+      text: z.string().optional().describe("The topic's words."),
     }),
   },
   read_kind: {
