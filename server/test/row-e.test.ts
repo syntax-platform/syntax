@@ -61,7 +61,7 @@ async function connectMcp(accessToken: string) {
   return { client, transport }
 }
 
-it('Row E: disconnect cuts the AI off at once, a settled run stays finished, and offline reconnect catches up', async () => {
+it('Row E: disconnect cuts the AI off at once, a quiet AI with its stream open stays connected, and offline reconnect catches up', async () => {
   const ann = 'user_row_e_ann'
   await t.call('PUT', '/api/maker', ann, { displayName: 'Ann' })
   const jwt = await token(ann)
@@ -87,7 +87,7 @@ it('Row E: disconnect cuts the AI off at once, a settled run stays finished, and
   assert.equal((await t.call('GET', `/api/courses/${snap1.courseId}`, ann)).status, 200)
   await mcp1.client.close().catch(() => undefined)
 
-  // 2. AI goes quiet: its session closes after idleMs, and its settled run stays finished.
+  // 2. AI goes quiet but keeps its listening stream open: it stays connected past idleMs, its run settled.
   const ai2 = await t.connect(ann, 'ChatGPT')
   const mcp2 = await connectMcp(ai2.tokens.access_token)
   const create2 = await mcp2.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('row-e-2') } })
@@ -98,7 +98,8 @@ it('Row E: disconnect cuts the AI off at once, a settled run stays finished, and
 
   // Wait past idleMs (150ms) without closing mcp2.
   await new Promise(r => setTimeout(r, 300))
-  await assert.rejects(() => mcp2.client.callTool({ name: 'list_courses', arguments: {} }))
+  assert.equal((await t.call('GET', '/api/connections', ann)).body.connections.find((c: { name: string }) => c.name === 'ChatGPT').connected, true)
+  await mcp2.client.callTool({ name: 'list_courses', arguments: {} })
   assert.equal((await t.call('GET', `/api/courses/${snap2.courseId}/runs`, ann)).body.runs[0].status, 'finished')
   await mcp2.client.close().catch(() => undefined)
 

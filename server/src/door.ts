@@ -9,6 +9,9 @@ import type { Db } from './db/index.ts'
 import { log } from './log.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { askToPublish } from './releases.ts'
+import { SKILLS } from '@syntax-platform/course/directions'
+
+const GUIDE = SKILLS.find(skill => skill.name === 'make-a-course')!.body
 
 type Answer = Record<string, unknown>
 /** An action's answer is kept apart from `ok`, because a course check's own answer has an `ok` of its own. */
@@ -47,7 +50,8 @@ const WORK: Record<ActionName, Work> = {
     const row = await live(db, courseId)
     return row ? settle(courses.lessonOf(row.document, row.version, lessonId)) : removed()
   },
-  list_kinds: () => answer(courses.kindList()),
+  // The guide rides on the tool the instructions say to call first, for hosts without skills.
+  list_kinds: () => answer({ ...courses.kindList(), guide: GUIDE }),
   read_kind: (_db, _actor, { kind }) => settle(courses.kindOf(kind)),
   check_course: (_db, _actor, { course }) => answer(courses.checkWholeCourse(course)),
   create_course: async (db, actor, { course, asked, requestId }) => {

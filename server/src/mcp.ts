@@ -1,7 +1,7 @@
 // The MCP endpoint (/mcp) on the course server: Streamable HTTP via the official MCP SDK.
 // One tool per action in packages/course/src/actions.ts, each running through server/src/door.ts.
 // One MCP session equals one run. Publishing, unpublishing, removing and restoring stay person-only.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,11 +11,15 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import {
   CallToolRequestSchema,
+  ErrorCode,
+  McpError,
   ListResourcesRequestSchema,
   ListToolsRequestSchema,
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
+import { INSTRUCTIONS, SKILLS } from '@syntax-platform/course/directions'
+import { z } from 'zod'
 import {
   ACTIONS,
   MCP_APP_MIME_TYPE,
@@ -32,6 +36,7 @@ import { events, makerForOwner, outlineOf, readCourse, readRun, setRun, type Act
 import type { Db } from './db/index.ts'
 import { runAction } from './door.ts'
 import { log } from './log.ts'
+import { sessionClosed, sessionOpened } from './presence.ts'
 import type { OAuthUrls } from './oauth.ts'
 
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
@@ -54,14 +59,24 @@ const TOOLS = ACTION_NAMES.map(name => ({
 /** The MCP Apps extension a host declares when it draws cards (`io.modelcontextprotocol/ui`). */
 const APPS_EXTENSION = 'io.modelcontextprotocol/ui'
 
-const MCP_INSTRUCTIONS = [
-  'Syntax lets learners learn by doing. Build interactive courses using these tools:',
-  '1. Call list_kinds once to see available page kinds and edit operations, then read_kind for each kind you plan to use.',
-  '2. Create a course with create_course, or inspect an existing one with read_outline and read_lesson before calling edit_course with baseVersion.',
-  '3. If a tool returns stale_version, call read_outline and resend with the new baseVersion so you keep edits the person made.',
-  '4. With the first change of each request, send asked: what the person asked for, in one sentence.',
-  '5. Only the person can publish. When the course is ready, call ask_to_publish; Syntax shows them its Publish window. read_session later shows what they chose.',
-].join('\n')
+/** Skills served to the AI (SEP-2640, `io.modelcontextprotocol/skills`) and as plain resources for hosts without it. */
+const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills'
+const SKILL_TTL_MS = 60 * 60_000
+const SERVED_SKILLS = SKILLS.map(skill => {
+  const uri = `skill://${skill.name}/SKILL.md`
+  const bytes = Buffer.from(skill.text, 'utf8')
+  return {
+    ...skill,
+    uri,
+    entry: {
+      uri,
+      frontmatter: { name: skill.name, description: skill.description },
+      resources: [{ uri, digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`, size: bytes.length }],
+    },
+  }
+})
+const SkillsListRequest = z.object({ method: z.literal('skills/list'), params: z.object({ cursor: z.string().optional() }).passthrough().optional() })
+const SkillsGetRequest = z.object({ method: z.literal('skills/get'), params: z.object({ uri: z.string() }).passthrough() })
 
 export interface McpOptions {
   /** Idle timeout before an abandoned session closes itself and stops its run. Default 15 minutes. */
@@ -86,6 +101,8 @@ interface Session {
   touchedRun: boolean
   startedAt: number
   idleTimer: NodeJS.Timeout | null
+  /** Open GET streams. While one is open the host is listening, so the session never idles out. */
+  streams: number
   server: Server
   transport: WebStandardStreamableHTTPServerTransport
 }
@@ -226,9 +243,11 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
 
   const armIdle = (session: Session) => {
     clearIdle(session)
+    if (session.streams > 0) return
     session.idleTimer = setTimeout(() => {
       if (!sessions.delete(session.id)) return
       clearIdle(session)
+      if (session.connectionId) sessionClosed(session.connectionId, session.id)
       endRunIfWorking(session, 'stopped')
       log('info', 'mcp.session_idle_closed', { sessionId: session.id, runId: session.runId, userId: session.userId })
       void session.transport.close().catch(() => undefined)
@@ -243,6 +262,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       if (session.connectionId !== connectionId) continue
       sessions.delete(id)
       clearIdle(session)
+      sessionClosed(connectionId, id)
       log('info', 'mcp.session_revoked', { sessionId: id, connectionId })
       void session.transport.close().catch(() => undefined)
       void session.server.close().catch(() => undefined)
@@ -356,7 +376,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     const actor = actorFrom(caller, runId)
     const server = new Server(
       { name: 'syntax-course-server', version: '0.1.0' },
-      { capabilities: { tools: {}, resources: {} }, instructions: MCP_INSTRUCTIONS },
+      { capabilities: { tools: {}, resources: {}, extensions: { [SKILLS_EXTENSION]: {} } }, instructions: INSTRUCTIONS },
     )
 
     const session: Session = {
@@ -370,6 +390,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       touchedRun: false,
       startedAt: Date.now(),
       idleTimer: null,
+      streams: 0,
       server,
       transport: null as unknown as WebStandardStreamableHTTPServerTransport,
     }
@@ -388,10 +409,20 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
           description: 'Live interactive Syntax course preview card.',
           mimeType: MCP_APP_MIME_TYPE,
         },
+        ...SERVED_SKILLS.map(skill => ({ uri: skill.uri, name: skill.name, description: skill.description, mimeType: 'text/markdown' })),
       ],
     }))
 
+    server.setRequestHandler(SkillsListRequest, async () => ({ skills: SERVED_SKILLS.map(skill => skill.entry), ttlMs: SKILL_TTL_MS, cacheScope: 'public' }))
+    server.setRequestHandler(SkillsGetRequest, async request => {
+      const skill = SERVED_SKILLS.find(s => s.uri === request.params.uri)
+      if (!skill) throw new McpError(ErrorCode.InvalidParams, `No skill at ${request.params.uri}. skills/list gives the skills.`)
+      return { skill: skill.entry, ttlMs: SKILL_TTL_MS, cacheScope: 'public' }
+    })
+
     server.setRequestHandler(ReadResourceRequestSchema, async request => {
+      const skill = SERVED_SKILLS.find(s => s.uri === request.params.uri)
+      if (skill) return { contents: [{ uri: skill.uri, mimeType: 'text/markdown', text: skill.text }] }
       if (request.params.uri !== MCP_APP_RESOURCE_URI) {
         throw new Error(`Unknown resource: ${request.params.uri}`)
       }
@@ -477,11 +508,13 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       onsessioninitialized: () => {
         sessions.set(id, session)
         armIdle(session)
+        if (session.connectionId) sessionOpened(session.connectionId, session.userId, id)
         log('info', 'mcp.session_started', { sessionId: id, runId, userId: session.userId, connectionId: session.connectionId })
       },
       onsessionclosed: () => {
         const wasOpen = sessions.delete(id)
         clearIdle(session)
+        if (session.connectionId) sessionClosed(session.connectionId, id)
         if (wasOpen) endRunIfWorking(session, 'finished')
         log('info', 'mcp.session_closed', { sessionId: id, runId })
       },
@@ -511,7 +544,15 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       }
       existing.caller = caller
       existing.actor = actorFrom(caller, existing.runId)
-      armIdle(existing)
+      if (c.req.method === 'GET') {
+        // The host holds this stream open to listen; it counts as connected until the stream ends.
+        existing.streams++
+        clearIdle(existing)
+        c.req.raw.signal.addEventListener('abort', () => {
+          existing.streams--
+          if (sessions.has(existing.id)) armIdle(existing)
+        }, { once: true })
+      } else armIdle(existing)
       return existing.transport.handleRequest(c.req.raw)
     }
     if (c.req.method !== 'POST') {

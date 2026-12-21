@@ -2,8 +2,6 @@
 
 Syntax's first server. It keeps each course as one checked document with an ordered change log, and it is the one way in for every writer: the website's course editor, the CLI, and AIs. Every change goes through the course core in `packages/course`, so it is checked the same way whoever sends it.
 
-Decided in N64 (`plan/DECISIONS.md`); the design is `plan/research/editor/doop-server.md`, section 5.
-
 The MCP endpoint is served at `/mcp` (`src/mcp.ts`) over Streamable HTTP using the official MCP TypeScript SDK. Each tool calls `runAction` in `src/door.ts` with the same OAuth 2.1 tokens, one MCP session per run, and tool results carry `_meta.syntax` progress (`runId`, `courseId`, `lessonId`, `pageId`, `status`, `version`). Publishing, unpublishing, removing and restoring stay person-only.
 
 ## Run it locally
@@ -49,11 +47,9 @@ Every call under `/api` sends `Authorization: Bearer <token>`:
 
   Calls with a connection's token act as `ai`; with `X-Syntax-Run: <id>` the change carries that run id, and with `X-Syntax-Actor: cli` they act as the CLI. Only hashes of codes and tokens are stored. A person sees and removes their connections in Profile: `GET /api/connections` (name, when allowed, last used) and `DELETE /api/connections/:id`, which ends every token of that connection at once.
 
-The website's approval screen is not part of this PR (the website is being reorganised); the server side of it is.
-
 ## HTTP
 
-The actions an AI and the website use (list, read, outline, lesson, kinds, check, create, edit, undo, redo, undo a run) are written once in `packages/course/src/actions.ts` and run through one door, `src/door.ts`, which checks the input and the caller's role before the work in `src/courses.ts`. The MCP's tools will be the same actions. Every refusal is `{ code, error }`, with `problems` when the course core found some; `code` is one of `not_signed_in`, `not_allowed`, `not_found`, `bad_input`, `conflict`, `stale_version`, `id_taken`, `refused`, `too_many`, `server_error`.
+The actions an AI and the website use (list, read, outline, lesson, kinds, check, create, edit, undo, redo, undo a run) are written once in `packages/course/src/actions.ts` and run through one door, `src/door.ts`, which checks the input and the caller's role before the work in `src/courses.ts`. The MCP's tools are the same actions. Every refusal is `{ code, error }`, with `problems` when the course core found some; `code` is one of `not_signed_in`, `not_allowed`, `not_found`, `bad_input`, `conflict`, `stale_version`, `id_taken`, `refused`, `too_many`, `server_error`.
 
 To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId` in the JSON body. Use 1 to 64 letters, digits, underscores or hyphens. Use a fresh id for each new action, even after another edit. A retry returns the first successful answer. A rejected write leaves its id free. Create ids are unique per owner. Edits, undo and redo share ids per course. A different caller or connection gets 409 if it uses an id already taken.
 

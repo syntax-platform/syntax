@@ -3,6 +3,7 @@
 // Inputs check the shape only: the course core checks courses and edits and says where and what to write.
 import { z } from 'zod'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
+import { DOES } from './directions.js'
 import { listOps, type OpCall } from './ops.js'
 
 export const ERROR_CODES = [
@@ -129,7 +130,7 @@ interface Action {
 
 export const ACTIONS = {
   list_courses: {
-    does: 'Your courses and ones shared with you, newest first.',
+    does: DOES.list_courses,
     method: 'GET', path: '/api/courses', gate: 'signed-in',
     input: z.object({}),
     answer: z.object({
@@ -147,7 +148,7 @@ export const ACTIONS = {
     }),
   },
   read_course: {
-    does: 'Read a whole course. For long ones, read_outline and read_lesson.',
+    does: DOES.read_course,
     method: 'GET', path: '/api/courses/:courseId', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: z.object({
@@ -160,7 +161,7 @@ export const ACTIONS = {
     }),
   },
   read_outline: {
-    does: "A course's outline: fields, lessons, pages (id, kind, task), warnings.",
+    does: DOES.read_outline,
     method: 'GET', path: '/api/courses/:courseId/outline', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: Course.omit({ lessons: true }).extend({
@@ -173,23 +174,24 @@ export const ACTIONS = {
     }),
   },
   read_lesson: {
-    does: 'Read one lesson of a course whole, with every page.',
+    does: DOES.read_lesson,
     method: 'GET', path: '/api/courses/:courseId/lessons/:lessonId', gate: 'viewer',
     input: z.object({ courseId: CourseId, lessonId: z.string().min(1) }),
     answer: z.object({ version: Version, lesson: z.custom<LessonDoc>() }),
   },
   list_kinds: {
-    does: 'The page kinds and the edits, a line each. read_kind gives one kind whole.',
+    does: DOES.list_kinds,
     method: 'GET', path: '/api/reference', gate: 'anyone',
     input: z.object({}),
     answer: z.object({
       version: z.string(),
       kinds: z.array(z.object({ kind: z.string(), purpose: z.string(), task: z.string() })),
       ops: z.array(z.object({ op: z.string(), purpose: z.string() })),
+      guide: z.string().describe('How to make a good course: the make-a-course skill.'),
     }),
   },
   read_kind: {
-    does: "One page kind whole: input schema, answer, a passing example, advice.",
+    does: DOES.read_kind,
     method: 'GET', path: '/api/reference/:kind', gate: 'anyone',
     input: z.object({ kind: z.string().min(1).describe('A kind from list_kinds, like "choose-one".') }),
     answer: z.object({
@@ -198,13 +200,13 @@ export const ACTIONS = {
     }),
   },
   check_course: {
-    does: 'Check a whole course without saving. Each problem says where and what to write.',
+    does: DOES.check_course,
     method: 'POST', path: '/api/check-course', gate: 'anyone',
     input: z.object({ course: z.unknown().optional() }),
     answer: Checked,
   },
   create_course: {
-    does: 'Make a new course from a course document. Checked first; read back with read_outline.',
+    does: DOES.create_course,
     method: 'POST', path: '/api/courses', gate: 'signed-in',
     input: z.object({
       course: z.unknown().optional(),
@@ -214,7 +216,7 @@ export const ACTIONS = {
     answer: z.object({ id: z.string(), version: Version }),
   },
   edit_course: {
-    does: 'Change a course with checked edits.',
+    does: DOES.edit_course,
     method: 'POST', path: '/api/courses/:courseId/ops', gate: 'editor',
     input: z.object({
       courseId: CourseId,
@@ -227,7 +229,7 @@ export const ACTIONS = {
     answer: Changed,
   },
   person_edit: {
-    does: "Save the person's own edit to a page's words, made in the course card. Only the card calls it.",
+    does: DOES.person_edit,
     // Over HTTP a signed-in person's edit_course is already theirs, so this is the same route.
     method: 'POST', path: '/api/courses/:courseId/ops', gate: 'editor', appOnly: true,
     input: z.object({
@@ -240,19 +242,19 @@ export const ACTIONS = {
     answer: Changed,
   },
   undo: {
-    does: 'Undo your latest change, or the one at a version. Undoing an undo redoes it.',
+    does: DOES.undo,
     method: 'POST', path: '/api/courses/:courseId/undo', gate: 'editor',
     input: z.object({ courseId: CourseId, version: Version.optional(), requestId: RequestId }),
     answer: Changed,
   },
   redo: {
-    does: 'Redo your latest undo on a course, if you made no change since.',
+    does: DOES.redo,
     method: 'POST', path: '/api/courses/:courseId/redo', gate: 'editor',
     input: z.object({ courseId: CourseId, requestId: RequestId }),
     answer: Changed,
   },
   undo_run: {
-    does: 'Take back every change of this run, newest first.',
+    does: DOES.undo_run,
     method: 'POST', path: '/api/runs/:runId/undo', gate: 'signed-in',
     input: z.object({ runId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'A runId is 1 to 64 letters, digits, underscores or hyphens.') }),
     answer: z.object({
@@ -261,7 +263,7 @@ export const ACTIONS = {
     }),
   },
   ask_to_publish: {
-    does: 'Ask the person to publish; Syntax shows them its Publish window.',
+    does: DOES.ask_to_publish,
     method: 'POST', path: '/api/courses/:courseId/ask-to-publish', gate: 'signed-in',
     input: z.object({ courseId: CourseId }),
     answer: z.object({
@@ -275,7 +277,7 @@ export const ACTIONS = {
     }),
   },
   read_session: {
-    does: 'What happened on a course, newest first.',
+    does: DOES.read_session,
     method: 'GET', path: '/api/courses/:courseId/session', gate: 'editor',
     input: z.object({
       courseId: CourseId,
