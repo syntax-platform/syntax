@@ -25,7 +25,7 @@ Each screen set its own widths, made its own boxes and drew its own rows. Home, 
 
 The owner: page titles "just look like text ... it could be spruced up, maybe a background". Decision N151.
 
-- `PageTitle` (in `Page.tsx`) draws every page's name: a plate in one of the course covers' colours (Profile's banner is one too, so they are one family), the page's icon on a raised tile with a lip, as a lesson button stands, the name at 30 px (26 on a phone) and heavier, one line under it, and the actions at the end.
+- `PageTitle` (in `Page.tsx`) draws every page's name: a plate in one of the course covers' colours (Profile's banner is one too, so they are one family), no icon unless the page has a pixel picture (a drawn icon on a page with no picture looked generated, owner 2026-12-21), the name at 30 px (26 on a phone) and heavier, one line under it, and the actions at the end.
 - `Page` draws it from `title`, `icon` and `hue`. Settings uses `PageTitle` directly, centred, above its sticky tab row. On a phone the top bar already says Settings, so its head is the picture alone.
 - Library is violet, Settings blue, What's New teal.
 - Library, Settings and What's New open with a pixel picture over the plate, in two drawn sizes, with the icon as a pixel tile overlapping it (`plan/design/page-heads.md`, N157). Settings' head scrolls away and only its centred tabs stay.

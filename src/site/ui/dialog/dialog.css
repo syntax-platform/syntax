@@ -7,7 +7,11 @@
   position: fixed;
   inset: 0;
   z-index: var(--sx-z-dialog);
-  background-color: var(--sx-backdrop);
+  /* Frosted acrylic: a lighter scrim, with the page behind blurred. The page is scroll locked while it is open, so
+     nothing scrolls under the blur (owner, 2026-12-21). */
+  background-color: color-mix(in srgb, var(--sx-backdrop) 70%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
   display: flex;
   align-items: center;
   justify-content: center;
