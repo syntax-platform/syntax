@@ -15,6 +15,8 @@ import type { CommunityPaths } from './communityPath'
 export interface CommunityHost {
   courses: readonly CommunityCourse[]
   failed: boolean
+  /** The Library is still being read, so what is already in it is not known yet. The website never waits. */
+  waiting?: boolean
   tryAgain: () => void
   /** The courses in the Library, with the learner's place in each. The website cannot see them, so there it is empty. */
   mine: ReadonlyMap<string, SiteCourse>
