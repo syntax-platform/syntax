@@ -50,6 +50,6 @@ describe('where the keys go', () => {
 describe('what has the window to itself', () => {
   it('is a lesson, never the Library', () => {
     expect(hasWindowToItself({ area: 'lesson', cleanPath: '/lesson/a/b' } as Parameters<typeof hasWindowToItself>[0])).toBe(true)
-    expect(hasWindowToItself({ area: 'library', cleanPath: '/library' } as Parameters<typeof hasWindowToItself>[0])).toBe(false)
+    expect(hasWindowToItself({ area: 'main', cleanPath: '/library' } as Parameters<typeof hasWindowToItself>[0])).toBe(false)
   })
 })
