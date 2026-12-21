@@ -3,7 +3,7 @@ import { SETTINGS_COMMUNITY } from '../community/communityPath'
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 export type MainTab = 'home' | 'library'
 export type PhoneTab = 'home' | 'library' | 'profile'
-export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'courses' | 'community' | 'ai'
+export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'labs' | 'about' | 'courses' | 'community' | 'ai'
 
 /** Profile's tabs, each at its own address: `/profile` is Overview, the others are `/profile/<tab>`. */
 /** 'account' is not a tab any more: its address opens Overview with the account window (EXPERIENCE.md 7b). */
@@ -186,6 +186,9 @@ export function parseSiteRoute(
   // instead of the whole page being built again.
   const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
     '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
+    '/settings/general': { tab: 'general', pageKey: 'settings', title: 'Settings' },
+    '/settings/labs': { tab: 'labs', pageKey: 'settings', title: 'Settings' },
+    '/settings/about': { tab: 'about', pageKey: 'settings', title: 'Settings' },
     '/settings/courses': { tab: 'courses', pageKey: 'settings', title: 'Settings' },
     '/settings/community': { tab: 'community', pageKey: 'settings', title: 'Settings' },
     '/settings/ai': { tab: 'ai', pageKey: 'settings-ai', title: 'AI' },

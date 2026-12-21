@@ -46,6 +46,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.color-mode.v1', group: 'settings' },
   { key: 'syntax.home.layout.v1', group: 'settings' },
   { key: 'syntax.prefs.updated-at.v1', group: 'settings' },
+  { key: 'syntax.labs.v1', group: 'settings' },
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },
@@ -66,6 +67,9 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.school.last-class.v1', group: 'device' },
   { key: 'syntax.v3.friend-after-lesson.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
+  { key: 'syntax.channel-preference.v1', group: 'device' },
+  { key: 'syntax.channel-redirect-at', group: 'device' },
+  { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
   { key: 'syntax.channel.preferred.v1', group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },

@@ -28,6 +28,7 @@ describe('the one address setting', () => {
     expect(buildAddresses({ SYNTAX_ADDRESS: 'https://example.org/' }).app).toBe('https://app.example.org/')
     expect(buildAddresses({ VITE_BASE: '/pr-12/' })).toEqual({ website: '/pr-12/', app: '/pr-12/app/', websiteBase: '/pr-12/', appBase: '/pr-12/app/' })
     expect(buildAddresses({ VITE_BASE: '/' }).appBase).toBe('/app/')
-    expect(buildAddresses({}).appBase).toBe('/syntax/app/')
+    expect(buildAddresses({}).app).toBe('https://app.syntax1.one/')
+    expect(buildAddresses({}).appBase).toBe('/')
   })
 })

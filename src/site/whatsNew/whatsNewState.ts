@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
+import { getChannel, type SyntaxChannel } from '../core/channel'
 import { logInfo, logWarn } from '../core/log'
 import { readHasEverHadCourse } from '../welcome/hadCourse'
-import { CHANGES } from './changes'
+import { latestChangeForChannel } from './changes'
 
 /** The newest change this device has been shown. */
 export const WHATS_NEW_SEEN_KEY = 'syntax.whats-new.seen.v1'
@@ -39,8 +40,8 @@ function readSeen(storage: Storage): string | null {
   return storage.getItem(WHATS_NEW_SEEN_KEY)
 }
 
-export function markWhatsNewSeen(storage: Storage = localStorage): void {
-  const newest = CHANGES[0]?.id
+export function markWhatsNewSeen(storage: Storage = localStorage, channel: SyntaxChannel = getChannel()): void {
+  const newest = latestChangeForChannel(channel)?.id
   if (!newest) return
   try {
     storage.setItem(WHATS_NEW_SEEN_KEY, newest)
@@ -53,14 +54,18 @@ export function markWhatsNewSeen(storage: Storage = localStorage): void {
  * Whether What's New should open by itself: once per update, for someone who was here before it.
  * A device that has never had a lesson has nothing to compare with, so it is marked seen quietly.
  */
-export function whatsNewIsDue(storage: Storage = localStorage, wasHereBefore = readHasEverHadCourse()): boolean {
-  const newest = CHANGES[0]?.id
+export function whatsNewIsDue(
+  storage: Storage = localStorage,
+  wasHereBefore = readHasEverHadCourse(),
+  channel: SyntaxChannel = getChannel(),
+): boolean {
+  const newest = latestChangeForChannel(channel)?.id
   if (!newest) return false
   try {
     const seen = readSeen(storage)
     if (seen === newest) return false
     if (seen === null && !wasHereBefore) {
-      markWhatsNewSeen(storage)
+      markWhatsNewSeen(storage, channel)
       return false
     }
     return true

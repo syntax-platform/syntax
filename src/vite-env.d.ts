@@ -3,6 +3,12 @@
 interface ImportMetaEnv {
   readonly VITE_SYNTAX_CHANNEL?: string
   readonly VITE_SYNTAX_BUILD?: string
+  /** Release or package version (for example "0.1.0"), set at build time by vite.config.ts. */
+  readonly VITE_SYNTAX_VERSION?: string
+  readonly VITE_RELEASE_TAG?: string
+  /** Canonical Stable and Beta app origins, derived from address.ts at build time. */
+  readonly VITE_SYNTAX_APP_ORIGIN?: string
+  readonly VITE_SYNTAX_BETA_ORIGIN?: string
   /** Short git commit, set at build time by vite.config.ts. */
   readonly VITE_SYNTAX_COMMIT?: string
   /** The landing page, set by vite.config.ts from ADDRESS in address.ts. */

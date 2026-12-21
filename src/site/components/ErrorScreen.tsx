@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, Copy } from 'lucide-react'
-import { getChannel, getPreferredChannel, switchChannel, type SyntaxChannel } from '../core/channel'
+import { getChannel, type SyntaxChannel } from '../core/channel'
+import { readChannelPreference, switchChannel } from '../core/channelPreference'
 import { copyText } from '../core/copyText'
 import { Button } from '../ui/action'
 import {
@@ -21,6 +22,8 @@ export interface ErrorScreenProps {
   onPrimary: () => void
   secondaryLabel?: string
   onSecondary?: () => void
+  /** Where Switch to Stable goes instead of leaving the page; tests use it. */
+  onSwitchToStable?: (url: string) => void
   testId?: string
   fullPage?: boolean
 }
@@ -78,6 +81,7 @@ export function ErrorScreen({
   onPrimary,
   secondaryLabel,
   onSecondary,
+  onSwitchToStable,
   testId = 'page-error-state',
   fullPage = false,
 }: ErrorScreenProps) {
@@ -86,7 +90,7 @@ export function ErrorScreen({
   const traceRef = useRef<HTMLPreElement | null>(null)
   const resolvedChannel = channel ?? getChannel()
   const showTrace = shouldShowErrorDiagnostics(resolvedChannel)
-  const showSwitchToStable = resolvedChannel === 'beta' || getPreferredChannel() === 'beta'
+  const showSwitchToStable = resolvedChannel === 'beta' || readChannelPreference() === 'beta'
 
   useEffect(
     () => () => {
@@ -162,7 +166,7 @@ export function ErrorScreen({
               variant="outline"
               className="sx-error-stable-btn"
               data-testid="switch-to-stable-button"
-              onClick={() => switchChannel('stable', { fromError: true })}
+              onClick={() => switchChannel('stable', { source: 'error', keepPage: false, navigate: onSwitchToStable })}
             >
               Switch to Stable
             </Button>

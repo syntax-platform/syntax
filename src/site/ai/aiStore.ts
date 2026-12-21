@@ -74,11 +74,14 @@ function stop() {
 export async function refreshConnections(): Promise<void> {
   const from = source
   if (!from) return
-  if (state.connections.status !== 'ready') set({ connections: { status: 'loading' } })
+  const hadReady = state.connections.status === 'ready'
+  if (!hadReady) set({ connections: { status: 'loading' } })
   const answer = await from.connections()
   if (source !== from) return
   if (answer.ok) return set({ connections: { status: 'ready', list: answer.value } })
-  logWarn('ai', 'ai.connections_failed', answer.say, { why: answer.why })
+  logWarn('ai', 'ai.connections_failed', answer.say, { why: answer.why, preserved: hadReady && answer.why === 'failed' })
+  // Keep the last-known-good connection list across momentary background refresh hiccups.
+  if (hadReady && answer.why === 'failed') return
   set({ connections: problem(answer.why, answer.say) })
 }
 

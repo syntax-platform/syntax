@@ -1,12 +1,13 @@
 name: Beta
 
 # Syntax Beta: Syntax's nightly-equivalent pre-release channel, hosted on
-# Cloudflare Pages at https://beta.syntax1.one/ (project `syntax-beta`) and
-# backed by Railway's `beta` environment (https://api-beta.syntax1.one).
+# Cloudflare Pages at https://beta.syntax1.one/ (project `syntax-beta`).
+# Shares the unified account and MCP server (https://api.syntax1.one) with Stable
+# so learners keep the same AI connections, courses, and progress across channels.
 #
 # Dev is local testing only (`npm run dev`). Stable is a numbered release in
 # release.yml. Beta runs on push to `beta`, on a 6-hour schedule, or by manual
-# dispatch. See plan/blueprints/release-channels.md.
+# dispatch.
 
 on:
   push:
@@ -25,7 +26,7 @@ concurrency:
 
 env:
   BETA_ORIGIN: ${{ vars.SYNTAX_BETA_ORIGIN || 'https://beta.syntax1.one' }}
-  BETA_SERVER_URL: ${{ vars.SYNTAX_BETA_SERVER_URL || 'https://api-beta.syntax1.one' }}
+  BETA_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL || 'https://api.syntax1.one' }}
 
 jobs:
   build:

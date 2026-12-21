@@ -3,6 +3,7 @@ import { after, before, describe, it } from 'node:test'
 import { publishCourse } from '../src/courses.ts'
 import { exportSPKI, generateKeyPair } from 'jose'
 import { verifyClerkToken } from '../src/auth.ts'
+import { clearRecentRefreshesForTest } from '../src/oauth.ts'
 import { auth, ORIGIN, sampleCourse, setText, setup, token } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
@@ -45,6 +46,12 @@ describe('auth', () => {
       t.app.request('/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: value }) })
     const fresh = (await (await refresh(tokens.refresh_token)).json()) as any
     assert.match(fresh.access_token, /^sat_/)
+    // Concurrent retry within the short grace window returns the exact same rotated token pair instead of disconnecting the AI.
+    const concurrentRetry = await refresh(tokens.refresh_token)
+    assert.equal(concurrentRetry.status, 200)
+    assert.deepEqual(await concurrentRetry.json(), fresh)
+    // Once the grace window expires, reusing the old refresh token is rejected with 400.
+    clearRecentRefreshesForTest()
     assert.equal((await refresh(tokens.refresh_token)).status, 400)
 
     const [connection] = (await t.call('GET', '/api/connections', 'user_ann')).body.connections

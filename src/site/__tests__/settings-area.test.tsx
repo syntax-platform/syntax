@@ -73,11 +73,24 @@ const pressed = (control: string) =>
   within(screen.getByTestId(control)).getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
 
 describe('Settings, General (/settings)', () => {
-  it('has the centred switch, like Profile, with each tab at its own address and no AI', async () => {
+  it('has the centred switch (Settings, Courses, Community) with General, Labs, and About sub-tabs and no AI', async () => {
     const loc = openSettings()
     const nav = within(screen.getByTestId('settings-sections'))
-    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Courses', 'Community'])
-    expect(nav.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
+    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['Settings', 'Courses', 'Community'])
+    expect(nav.getByRole('button', { name: 'Settings' }).getAttribute('aria-pressed')).toBe('true')
+
+    const sub = within(screen.getByTestId('settings-subnav'))
+    expect(sub.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Labs', 'About'])
+    expect(sub.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(sub.getByRole('button', { name: 'Labs' }))
+    expect(loc.history?.at(-1)).toBe('/settings/labs')
+    expect(screen.getByTestId('settings-labs-warning')).toBeTruthy()
+
+    fireEvent.click(sub.getByRole('button', { name: 'About' }))
+    expect(loc.history?.at(-1)).toBe('/settings/about')
+    expect(screen.getByTestId('settings-about-section')).toBeTruthy()
+
     fireEvent.click(nav.getByRole('button', { name: 'Courses' }))
     expect(loc.history?.at(-1)).toBe('/settings/courses')
     // AI lives in Create now: its old address opens Create on Your AI, over Home.
@@ -130,9 +143,9 @@ describe('Settings, General (/settings)', () => {
     expect(screen.queryByTestId('settings-sema-shape')).toBeNull()
   })
 
-  it('keeps Reset last, asks first, and restores the defaults on confirm', () => {
+  it('keeps Reset last in General, asks first, and restores defaults on confirm', () => {
     openSettings()
-    const rows = screen.getByTestId('page-settings').querySelectorAll('.sx-row')
+    const rows = screen.getByTestId('settings-tab-general').querySelectorAll('.sx-row')
     expect(rows[rows.length - 1]!.getAttribute('data-testid')).toBe('settings-reset-row')
     expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(true)
 

@@ -42,7 +42,7 @@ describe("What's New", () => {
     expect(screen.getByTestId('whats-new').textContent).toContain(CHANGES[0]!.parts[0]!.points[0]!.lead)
     // The latest update alone; every update is one press away on the What's New page.
     expect(screen.getAllByTestId('whats-new-update')).toHaveLength(1)
-    expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('#/whats-new')
+    expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('/whats-new')
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('whats-new')).toBeNull()
     expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(CHANGES[0]!.id)
@@ -66,9 +66,31 @@ describe("What's New", () => {
   })
 
   it('shows Version 0 (v0.0) and the latest version badge on the What\'s New page', () => {
-    render(<WhatsNewPage />)
+    render(<WhatsNewPage channel="beta" />)
     const versions = screen.getAllByTestId('whats-new-page-version').map(el => el.textContent)
+    expect(versions).toContain('v0.2-beta')
     expect(versions).toContain('v0.1')
     expect(versions).toContain('v0.0')
+    expect(screen.getAllByTestId('whats-new-beta-badge').length).toBeGreaterThan(0)
+    expect(screen.queryByTestId('whats-new-show-beta')).toBeNull()
+  })
+
+  it('hides Beta updates on Stable by default and reveals them when clicking Show Beta', () => {
+    const onTryBeta = vi.fn()
+    render(<WhatsNewPage channel="stable" onTryBeta={onTryBeta} />)
+
+    expect(screen.queryByTestId('whats-new-beta-group')).toBeNull()
+    const toggle = screen.getByTestId('whats-new-show-beta')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(toggle.textContent).toContain('Show Beta')
+
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('whats-new-beta-group')).toBeTruthy()
+    expect(screen.getAllByTestId('whats-new-beta-badge').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByTestId('whats-new-try-beta'))
+    expect(onTryBeta).toHaveBeenCalledTimes(1)
+    expect(onTryBeta.mock.calls[0]?.[0]).toContain('?channel=beta')
   })
 })

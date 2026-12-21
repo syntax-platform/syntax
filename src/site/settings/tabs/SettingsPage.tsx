@@ -1,19 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Settings as SettingsIcon } from 'lucide-react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
-import { PageTitle } from '../../ui/page'
+import { getChannel, type SyntaxChannel } from '../../core/channel'
 import type { ColorModePreference } from '../../core/theme/colorMode'
-import type { SitePrefs } from '../settingsModel'
-import { CommunitySection } from './CommunitySection'
 import { openCreateAfterMove } from '../../create/createSheetState'
+import { PageTitle } from '../../ui/page'
+import type { SitePrefs } from '../settingsModel'
+import { AboutSection } from './AboutSection'
+import { CommunitySection } from './CommunitySection'
 import { CoursesSection } from './CoursesSection'
 import { GeneralSection } from './GeneralSection'
+import { LabsSection } from './LabsSection'
 import './settingsPage.css'
 
-export type SettingsSection = 'general' | 'courses' | 'community' | 'ai'
+export type SettingsSection = 'general' | 'labs' | 'about' | 'courses' | 'community' | 'ai'
+type TopTab = 'settings' | 'courses' | 'community'
+type SettingsSubTab = 'general' | 'labs' | 'about'
 
 export interface SettingsPageProps {
   section: SettingsSection
+  channel?: SyntaxChannel
   colorMode: ColorModePreference
   onChangeColorMode: (next: ColorModePreference) => boolean | void
   soundOn: boolean
@@ -31,28 +37,48 @@ export interface SettingsPageProps {
   path?: string
 }
 
-const PATHS: Record<SettingsSection, string> = {
-  general: '/settings',
+const TOP_PATHS: Record<TopTab, string> = {
+  settings: '/settings',
   courses: '/settings/courses',
   community: '/settings/community',
-  ai: '/create',
 }
 
-/** The tabs, in Profile's centred switch. AI is not here: it lives in Create. Community since N89. */
-function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: string }[] {
-  return [
-    { value: 'general', label: 'General' },
-    { value: 'courses', label: 'Courses' },
-    { value: 'community', label: 'Community' },
-  ]
+const SUB_PATHS: Record<SettingsSubTab, string> = {
+  general: '/settings',
+  labs: '/settings/labs',
+  about: '/settings/about',
+}
+
+const TOP_TABS: readonly { value: TopTab; label: string }[] = [
+  { value: 'settings', label: 'Settings' },
+  { value: 'courses', label: 'Courses' },
+  { value: 'community', label: 'Community' },
+]
+
+const SETTINGS_SUB_TABS: readonly { value: SettingsSubTab; label: string }[] = [
+  { value: 'general', label: 'General' },
+  { value: 'labs', label: 'Labs' },
+  { value: 'about', label: 'About' },
+]
+
+function topTabOf(section: SettingsSection): TopTab {
+  if (section === 'courses') return 'courses'
+  if (section === 'community') return 'community'
+  return 'settings'
+}
+
+function subTabOf(section: SettingsSection): SettingsSubTab {
+  if (section === 'labs') return 'labs'
+  if (section === 'about') return 'about'
+  return 'general'
 }
 
 /**
- * Settings: its picture and name, which scroll away, then its tabs, held under the site bar so they always say where
- * you are (owner, 2026-12-19), each tab its own address, and the tab's cards under it.
+ * Settings: compact heading, top-level tabs (Settings, Courses, Community), and inside Settings a clean sub-tab bar
+ * (General, Labs, About) over a straight single-column page layout.
  */
 export function SettingsPage(props: SettingsPageProps) {
-  const { section, onNavigate } = props
+  const { section, channel, onNavigate, onNotice } = props
   // AI moved to Create; an old link to it opens Create on Your AI, over Home.
   useEffect(() => {
     if (section !== 'ai') return
@@ -76,32 +102,65 @@ export function SettingsPage(props: SettingsPageProps) {
     return () => watch.disconnect()
   }, [])
 
-  const tab = section === 'ai' ? 'general' : section
-  const artAway = tab === 'community'
+  const topTab = topTabOf(section)
+  const subTab = subTabOf(section)
+  const activePanel = topTab === 'settings' ? subTab : topTab
+  const activeChannel = channel ?? getChannel()
+  const artAway = topTab === 'community'
   const root = useRef<HTMLElement>(null)
   useArtAway(root, artAway)
+
   return (
-    <section ref={root} className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab} data-art-away={artAway || undefined}>
+    <section
+      ref={root}
+      className="sx-settings"
+      aria-label="Settings"
+      data-testid="page-settings"
+      data-section={activePanel}
+      data-top-tab={topTab}
+      data-art-away={artAway || undefined}
+    >
       <PageTitle title="Settings" icon={SettingsIcon} hue="blue" scene="settings" centred className="sx-set-head" />
       <span ref={edge} className="sx-set-edge" aria-hidden="true" />
-      {/* Only the tabs are held under the site bar, at one height; Community's own row of tabs will join them here. */}
       <div className="sx-set-bar" data-stuck={stuck || undefined}>
         <CapsuleControl
-          choices={tabsOf()}
-          value={tab}
+          choices={TOP_TABS}
+          value={topTab}
           onChange={next => {
-            if (next === tab) return
-            onNavigate(PATHS[next])
+            if (next === topTab) return
+            onNavigate(TOP_PATHS[next])
             window.scrollTo(0, 0)
           }}
           ariaLabel="Settings"
           testId="settings-sections"
         />
+        {topTab === 'settings' && (
+          <div className="sx-set-subnav">
+            <CapsuleControl
+              choices={SETTINGS_SUB_TABS}
+              value={subTab}
+              onChange={next => {
+                if (next === subTab) return
+                onNavigate(SUB_PATHS[next])
+                window.scrollTo(0, 0)
+              }}
+              ariaLabel="Settings pages"
+              size="small"
+              testId="settings-subnav"
+            />
+          </div>
+        )}
       </div>
-      <div key={tab} className="sx-set-panel" data-tab={tab} data-testid={`settings-tab-${tab}`}>
-        {tab === 'general' ? (
-          <GeneralSection {...props} />
-        ) : tab === 'community' ? (
+      <div key={activePanel} className="sx-set-panel" data-tab={activePanel} data-testid={`settings-tab-${activePanel}`}>
+        {topTab === 'settings' ? (
+          subTab === 'labs' ? (
+            <LabsSection onNotice={onNotice} />
+          ) : subTab === 'about' ? (
+            <AboutSection channel={activeChannel} onNavigate={onNavigate} onNotice={onNotice} />
+          ) : (
+            <GeneralSection {...props} />
+          )
+        ) : topTab === 'community' ? (
           <CommunitySection {...props} />
         ) : (
           <CoursesSection {...props} />
@@ -112,9 +171,9 @@ export function SettingsPage(props: SettingsPageProps) {
 }
 
 /**
- * Community needs the room, so on its tab the picture fades away and what is under it slides up into its place; on the
- * other tabs it comes back the same way. Each tab is its own page, so where the tabs stood is kept here for the next
- * one. Only a tab change is measured, never a scroll, and everything moves by transform and opacity (N41).
+ * Community needs the room, so on its tab the picture (when Pixel Page Banners lab is on) fades away and what is
+ * under it slides up into its place; on the other tabs it comes back the same way. Only a tab change is measured,
+ * never a scroll, and everything moves by transform and opacity (N41).
  */
 let lastArt: { away: boolean; top: number; at: number } | null = null
 
@@ -126,7 +185,6 @@ function useArtAway(root: RefObject<HTMLElement | null>, away: boolean) {
     const top = bar.getBoundingClientRect().top + window.scrollY
     const before = lastArt
     lastArt = { away, top, at: performance.now() }
-    // Leaving keeps where the tabs stood in this state; by the time this runs the page may already show the next one.
     const leave = () => {
       if (lastArt) lastArt = { ...lastArt, at: performance.now() }
     }

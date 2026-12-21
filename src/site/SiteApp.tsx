@@ -554,9 +554,18 @@ function SiteAppInner({
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
 
-              <Route path={/^\/(settings(\/(courses|ai|extensions|community(\/.*)?))?|add)$/}>
+              <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions|community(\/.*)?))?|add)$/}>
                 <SettingsPage
-                  section={route.settingsTab === 'courses' || route.settingsTab === 'community' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
+                  section={
+                    route.settingsTab === 'courses' ||
+                    route.settingsTab === 'community' ||
+                    route.settingsTab === 'ai' ||
+                    route.settingsTab === 'labs' ||
+                    route.settingsTab === 'about'
+                      ? route.settingsTab
+                      : 'general'
+                  }
+                  channel={channel}
                   colorMode={colorMode}
                   onChangeColorMode={setColorMode}
                   soundOn={soundOn}
@@ -656,7 +665,7 @@ function SiteAppInner({
               )}
 
               <Route path="/whats-new">
-                <WhatsNewPage />
+                <WhatsNewPage channel={channel} />
               </Route>
 
               <Route path="/get/:kind/:id">

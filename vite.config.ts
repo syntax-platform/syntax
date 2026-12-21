@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -99,6 +99,18 @@ export function readBuildCommit(): string {
   }
 }
 
+/** The package or release version label (for example "0.1.0"). */
+export function readBuildVersion(): string {
+  const tag = (process.env.VITE_RELEASE_TAG ?? process.env.VITE_SYNTAX_VERSION ?? '').trim().replace(/^v/i, '')
+  if (tag) return tag
+  try {
+    const pkg = JSON.parse(readFileSync(path.resolve(root, 'package.json'), 'utf8')) as { version?: string }
+    return (pkg.version ?? '0.1.0').trim()
+  } catch {
+    return '0.1.0'
+  }
+}
+
 function buildCommitMeta(commit: string): Plugin {
   return {
     name: 'syntax-build-commit-meta',
@@ -147,11 +159,16 @@ export function coursePackageAlias(): { find: RegExp; replacement: string }[] {
 
 export default defineConfig(({ command }) => {
   // A build puts the app under the website, at the address address.ts gives it; the dev server stays at the root.
-  const { website, websiteBase, appBase } = buildAddresses(process.env)
+  const { website, app, websiteBase, appBase } = buildAddresses(process.env)
   const base = command === 'build' ? appBase : (process.env.VITE_BASE ?? '/')
   // Beside the app on one host the website is a path, so any host that serves the build works.
   const websiteFromApp = command === 'build' && appBase !== '/' ? websiteBase : website
   const commit = readBuildCommit()
+  const version = readBuildVersion()
+  const stableAppUrl = /^https?:\/\//i.test(app) ? app : 'https://app.syntax1.one/'
+  const betaAppUrl = stableAppUrl.includes('://app.')
+    ? stableAppUrl.replace('://app.', '://beta.')
+    : 'https://beta.syntax1.one/'
   const serving = command === 'serve'
   const withDevHome = serving || holdsDevHome(process.env)
   return {
@@ -159,6 +176,9 @@ export default defineConfig(({ command }) => {
     resolve: { alias: coursePackageAlias() },
     define: {
       'import.meta.env.VITE_SYNTAX_COMMIT': JSON.stringify(commit),
+      'import.meta.env.VITE_SYNTAX_VERSION': JSON.stringify(version),
+      'import.meta.env.VITE_SYNTAX_APP_ORIGIN': JSON.stringify(stableAppUrl.replace(/\/+$/, '')),
+      'import.meta.env.VITE_SYNTAX_BETA_ORIGIN': JSON.stringify(betaAppUrl.replace(/\/+$/, '')),
       'import.meta.env.VITE_SYNTAX_DEV_HOME': JSON.stringify(withDevHome ? '1' : ''),
       'import.meta.env.VITE_SYNTAX_WEBSITE_URL': JSON.stringify(websiteFromApp),
     },
