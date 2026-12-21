@@ -48,6 +48,8 @@
   border-radius: 16px;
   background: var(--sx-tile-face);
   box-shadow: 0 5px 0 var(--sx-tile-side);
+  /* The card goes down with Publish, in the same moment, and stays down with it (owner, 2026-12-21). */
+  animation: sx-make-card-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
 }
 
 .sx-make-sheet-top {
@@ -186,6 +188,11 @@
   to { transform: translateY(0); }
 }
 
+@keyframes sx-make-card-press {
+  from { transform: translateY(0); }
+  to { transform: translateY(3px); }
+}
+
 @keyframes sx-make-tip {
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
@@ -205,5 +212,10 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-make-tip {
     display: none;
+  }
+
+  .sx-make-sheet,
+  .sx-make-publish-face {
+    animation-duration: 0.01s;
   }
 }

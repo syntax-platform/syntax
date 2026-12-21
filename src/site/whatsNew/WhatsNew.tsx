@@ -58,13 +58,11 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
 function Update({ change }: { change: Change }) {
   return (
     <article className="sx-whats-new-update" data-testid="whats-new-update">
-      <div className="sx-whats-new-meta">
-        <time className="sx-whats-new-date" dateTime={change.date}>{updateDay(change)}</time>
-        {change.version && <span className="sx-news-version" data-testid="whats-new-version">{change.version}</span>}
-        {isBetaChange(change) && <span className="sx-news-beta-pill">Beta</span>}
-      </div>
-      {change.title && <h2 className="sx-news-card-title">{change.title}</h2>}
-      {change.summary && <p className="sx-news-card-summary">{change.summary}</p>}
+      <p className="sx-whats-new-date">
+        <time dateTime={change.date}>{updateDay(change)}</time>
+        {change.version && <span data-testid="whats-new-version">{change.version}</span>}
+        {isBetaChange(change) && <span data-testid="whats-new-beta">Beta</span>}
+      </p>
       <UpdateParts change={change} onGo={closeWhatsNew} />
     </article>
   )

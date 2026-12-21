@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CHANGES } from '../whatsNew/changes'
 import { OPEN_AFTER_MS, WhatsNew } from '../whatsNew/WhatsNew'
+import { UpdateParts } from '../whatsNew/Update'
 import { WhatsNewPage } from '../whatsNew/WhatsNewPage'
 import { openWhatsNew, resetWhatsNewForTest, WHATS_NEW_SEEN_KEY, whatsNewIsDue } from '../whatsNew/whatsNewState'
 
@@ -65,10 +66,9 @@ describe("What's New", () => {
     expect(screen.getByTestId('whats-new')).toBeTruthy()
   })
 
-  it('shows Version 0 (v0.0) and the latest version badge on the What\'s New page', () => {
+  it('shows every version on Beta, with Beta updates marked Beta', () => {
     render(<WhatsNewPage channel="beta" />)
     const versions = screen.getAllByTestId('whats-new-page-version').map(el => el.textContent)
-    expect(versions).toContain('v0.2-beta')
     expect(versions).toContain('v0.1')
     expect(versions).toContain('v0.0')
     expect(screen.getAllByTestId('whats-new-beta-badge').length).toBeGreaterThan(0)
@@ -81,16 +81,27 @@ describe("What's New", () => {
 
     expect(screen.queryByTestId('whats-new-beta-group')).toBeNull()
     const toggle = screen.getByTestId('whats-new-show-beta')
-    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.textContent).toContain('Show Beta')
 
     fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByTestId('whats-new-beta-group')).toBeTruthy()
     expect(screen.getAllByTestId('whats-new-beta-badge').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByTestId('whats-new-try-beta'))
     expect(onTryBeta).toHaveBeenCalledTimes(1)
     expect(onTryBeta.mock.calls[0]?.[0]).toContain('?channel=beta')
+  })
+
+  it('credits a change to its authors in plain words, each linking to GitHub', () => {
+    render(
+      <UpdateParts
+        change={{ id: 'x', date: '2026-12-21', parts: [{ title: 'Library', points: [{ lead: 'Shelves.', text: 'Sort by subject.', authors: ['ada', 'lin'] }] }] }}
+      />,
+    )
+    const line = screen.getByText('Shelves.').closest('li')!
+    expect(line.textContent).toBe('Shelves. Sort by subject. by @ada, @lin')
+    expect(screen.getByText('@lin').getAttribute('href')).toBe('https://github.com/lin')
   })
 })

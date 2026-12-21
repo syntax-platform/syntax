@@ -5,7 +5,7 @@ The OAuth approval screen an AI app opens at `#/connect?...` when connecting to 
 ## What the person sees
 
 - **Focused canvas**: site navigation bars and phone bottom tabs hide on `/connect`, leaving a single centered card (`max-width: 480px`) over Syntax's page ground in both light and dark mode.
-- **Connection header**: an `80x80` high-contrast Syntax squircle badge, `Connect {appName} to Syntax`, and one plain-language scope sentence naming `{appName}` and noting that only the person can publish a course.
+- **Connection header**: a `76x76` black squircle badge carrying Syntax's own S mark from its app icon (`public/favicon.svg`), black in both themes with a hairline edge in dark, `Connect {appName} to Syntax`, and one plain-language scope sentence naming `{appName}` and noting that only the person can publish a course.
 - **Signed-in account row**: a full-width `48px` tinted row showing the person's avatar (or initial monogram), display name, optional email or handle, and a quiet `Switch` button that saves `#/connect?...`, signs out, and returns here after signing into another account. Below it sits one quiet caption (`You can disconnect {appName} anytime in Create.`), replaced inline by `role="alert"` if an approval attempt fails.
 - **Action stack and destination**: stacked full-width Syntax `Key` buttons (`Continue` on top, `Cancel` below) and a centered footnote naming where continuing will return them (`redirect_uri` host and path).
 - **Choreographed handoff (DECISIONS N41: `transform` and `opacity` only)**:

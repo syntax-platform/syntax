@@ -833,6 +833,14 @@ html[data-fits] {
   padding: 0;
 }
 
+/* A page made to fit the window has Home's margins on a desk, so what it shows has the most room
+   (plan/blueprints/page-fit.md). On a phone the frame's own stay: the bottom one is the tab bar's room. */
+@media (min-width: 640px) {
+  .sx-site-main-fit {
+    padding-block: var(--sx-space-6);
+  }
+}
+
 /* A lesson is one screen under the bar. The page does not add its own padding. */
 .sx-site-main-lesson {
   display: flex;

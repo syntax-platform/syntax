@@ -166,10 +166,10 @@ function HeadIcon({ scene, version }: { scene: HeadScene; version: HeadVersion }
 }
 
 /**
- * A page's name. When the `pixelBanners` Labs feature is enabled and a scene is given: its pixel picture across the
- * top, the page's icon as a small picture on a raised tile standing over the picture's foot, the name beside it and
- * the actions at the end of that row. By default (with pixel banners off): a compact, crisp header that saves vertical
- * room for content.
+ * A page's name. With a scene and the `pixelBanners` Labs feature on: its pixel picture across the top, the page's
+ * icon as a small picture on a raised tile standing over the picture's foot, the name beside it and the actions at the
+ * end of that row. Otherwise a compact header with no icon: the pixel icons belong to the pictures, and a drawn icon
+ * on a page with no picture looked generated (owner, 2026-12-21).
  */
 export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene, centred = false }: PageTitleProps) {
   const dark = useShownTheme() === 'dark'
@@ -186,9 +186,9 @@ export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', clas
     >
       {activeScene && <PageArt scene={activeScene} version={version} />}
       <div className="sx-page-head-words">
-        {Icon && (
-          <span className="sx-page-icon" aria-hidden="true" data-pixel={activeScene ? '' : undefined}>
-            {activeScene ? <HeadIcon scene={activeScene} version={version} /> : <Icon size={24} strokeWidth={2} />}
+        {Icon && activeScene && (
+          <span className="sx-page-icon" aria-hidden="true" data-pixel="">
+            <HeadIcon scene={activeScene} version={version} />
           </span>
         )}
         <div className="sx-page-head-text">
