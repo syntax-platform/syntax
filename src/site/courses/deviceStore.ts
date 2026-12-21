@@ -10,7 +10,6 @@ import {
   clearUnifiedCourseState,
   deleteCourseProgressFromState,
   deriveCourseOrigin,
-  mergeRemoteProgressIntoState,
   readAllUnifiedProgress,
   readUnifiedCourseProgress,
   recordCourseViewed,
@@ -125,10 +124,27 @@ function readableCourse(record: SiteExtensionRecord): boolean {
   }
 }
 
-function installedSnapshot() {
+interface Installed {
+  records: SiteExtensionRecord[]
+  /** What this build cannot read, kept as it is. */
+  skipped: unknown[]
+}
+
+/** The last read, good for as long as the saved text is the same. A record is replaced, never changed in place. */
+let lastInstalled: (Installed & { raw: string }) | null = null
+
+function installedSnapshot(): Installed | null {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY) ?? '[]')
-    if (Array.isArray(parsed)) return { records: parsed.filter(isStoredExtension), skipped: parsed.filter(item => !isStoredExtension(item)) }
+    const raw = localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY) ?? '[]'
+    if (raw === lastInstalled?.raw) return lastInstalled
+    const parsed: unknown = JSON.parse(raw)
+    if (Array.isArray(parsed)) {
+      const records: SiteExtensionRecord[] = []
+      const skipped: unknown[] = []
+      for (const item of parsed) (isStoredExtension(item) ? records : skipped).push(item)
+      lastInstalled = { raw, records, skipped }
+      return lastInstalled
+    }
   } catch {
     // Not JSON. Handled below with a list of the wrong shape.
   }
@@ -143,7 +159,9 @@ export function readInstalledExtensions(): SiteExtensionRecord[] {
 
 function writeInstalledExtensions(records: SiteExtensionRecord[], skipped: unknown[]): boolean {
   try {
-    localStorage.setItem(SITE_EXTENSIONS_STORAGE_KEY, JSON.stringify([...records, ...skipped]))
+    const raw = JSON.stringify([...records, ...skipped])
+    localStorage.setItem(SITE_EXTENSIONS_STORAGE_KEY, raw)
+    lastInstalled = { raw, records, skipped }
     emitSiteCoursesChanged()
     return true
   } catch {
@@ -245,8 +263,7 @@ export function rememberMaker(serverId: string, maker: Maker | null): void {
   const snapshot = installedSnapshot()
   const item = snapshot?.records.find(record => record.serverId === serverId)
   if (!snapshot || !item || JSON.stringify(item.maker ?? null) === JSON.stringify(maker)) return
-  item.maker = maker
-  writeInstalledExtensions(snapshot.records, snapshot.skipped)
+  writeInstalledExtensions(snapshot.records.map(record => (record === item ? { ...item, maker } : record)), snapshot.skipped)
 }
 
 /** Remembers the course server's id for a course saved to the person's account. */
@@ -256,10 +273,11 @@ export function acknowledgeSave(saved: SiteExtensionRecord, serverId: string, se
   const { records: existing, skipped } = snapshot
   const item = existing.find(record => record.id === saved.id && record.installedAt === saved.installedAt)
   if (!item || !item.doc || item.serverId !== saved.serverId) return false
-  item.serverId = serverId
-  item.serverVersion = serverVersion
-  item.pendingSave = JSON.stringify(item.doc) !== JSON.stringify(saved.doc)
-  return writeInstalledExtensions(existing, skipped)
+  const pendingSave = JSON.stringify(item.doc) !== JSON.stringify(saved.doc)
+  return writeInstalledExtensions(
+    existing.map(record => (record === item ? { ...item, serverId, serverVersion, pendingSave } : record)),
+    skipped,
+  )
 }
 
 export function setSiteExtensionEnabled(id: string, enabled: boolean): boolean {
@@ -444,28 +462,14 @@ export function deleteCourseProgress(courseId: string): boolean {
   return deleteCourseProgressFromState(courseId)
 }
 
-export function mergeRemoteCourseProgress(
-  remoteMap: Record<
-    string,
-    {
-      completedLessonIds: string[]
-      lastOpenedLessonId?: string | null
-      lastOpenedAt?: number | null
-      lastPlayedAt?: number | null
-      finishedAt?: number | null
-    }
-  >,
-): void {
-  mergeRemoteProgressIntoState(remoteMap)
-}
-
+/** Takes every course and all progress off this device. */
 export function clearAllDeviceCoursesAndProgress(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
-    clearUnifiedCourseState({ keepActivityAndRecency: true })
   } catch {
-    // Ignore storage errors.
+    // Site data is blocked: there is nothing saved to remove.
   }
+  clearUnifiedCourseState()
 }
 
 export interface ParsedExtensionDraft {

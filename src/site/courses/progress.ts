@@ -77,8 +77,8 @@ export function deviceProgress(course: string, lesson: string, pages: readonly P
     get(courseId) {
       const result: ReturnType<ProgressStore['get']> = {}
       for (const id of readCourseProgress(courseId).completedLessonIds) result[id] = { finished: true }
-      const { drafts, corrupted } = readCourseLessonDraftsFromState(courseId)
-      if (corrupted) {
+      const drafts = readCourseLessonDraftsFromState(courseId)
+      if (!drafts) {
         warn('Your place could not be read. Start again from the first page.')
         return result
       }

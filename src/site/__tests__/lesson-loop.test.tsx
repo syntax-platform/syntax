@@ -109,7 +109,7 @@ describe('lesson loop', () => {
     fireEvent.click(screen.getByTestId('lesson-action'))
     localStorage.clear()
     view.unmount()
-    expect(localStorage.getItem('syntax.lesson.loop.v1')).toBeNull()
+    expect(localStorage.getItem('syntax.course.state.v1')).toBeNull()
   })
 
   it('a damaged list of places is put aside and the lesson saves again', () => {
@@ -127,23 +127,23 @@ describe('lesson loop', () => {
   it('keeps the last page until a failed finish is saved again', () => {
     open()
     fireEvent.click(screen.getByTestId('lesson-action'))
-    const previous = localStorage.getItem('syntax.lesson.loop.v1')
+    const previous = localStorage.getItem('syntax.course.state.v1')
     const write = Storage.prototype.setItem
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
-      if (key === 'syntax.site.progress.v1') throw new Error('Full')
+      if (key === 'syntax.course.state.v1') throw new Error('Full')
       write.call(this, key, value)
     })
     try {
       fireEvent.click(screen.getByTestId('lesson-action'))
       window.dispatchEvent(new Event('pagehide'))
-      expect(localStorage.getItem('syntax.lesson.loop.v1')).toBe(previous)
+      expect(localStorage.getItem('syntax.course.state.v1')).toBe(previous)
       expect(screen.getByTestId('lesson-action').textContent).toBe('Try Saving Again')
     } finally {
       spy.mockRestore()
     }
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-action').textContent).toBe('Next Lesson')
-    expect(JSON.parse(localStorage.getItem('syntax.site.progress.v1')!)['loop-course'].completedLessonIds).toEqual(['one'])
+    expect(JSON.parse(localStorage.getItem('syntax.course.state.v1')!).progress['loop-course'].completedLessonIds).toEqual(['one'])
   })
 
   it('counts the current lessons already finished in the course when replaying', () => {

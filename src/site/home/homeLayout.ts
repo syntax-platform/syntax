@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { logInfo, logWarn } from '../core/log'
-import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from '../core/sync/clerkSync'
+import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from '../core/sync/syncState'
 
 /** The cards on the Board. Every one has a place, and any of them may be put away. */
 export type HomeCard = 'welcome' | 'progress' | 'lead' | 'lessons'

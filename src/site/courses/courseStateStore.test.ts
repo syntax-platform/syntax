@@ -14,7 +14,6 @@ import {
   getSiteCourses,
   installSiteExtension,
   markCourseLessonFinished,
-  migrateLegacyCourseState,
   readAllCourseProgress,
   readHomeRecency,
   readLocalLessonActivityRecords,
@@ -76,8 +75,7 @@ describe('unified course state and activity store', () => {
       }),
     )
 
-    const migrated = migrateLegacyCourseState()
-    expect(localStorage.getItem(COURSE_STATE_STORAGE_KEY)).not.toBeNull()
+    const migrated = readUnifiedCourseState()
     expect(migrated.firstLessonDay).toBe('2026-12-01')
     expect(migrated.progress['course-a']).toEqual({
       completedLessonIds: ['l1'],
@@ -246,7 +244,7 @@ describe('unified course state and activity store', () => {
       }),
     )
 
-    const migrated = migrateLegacyCourseState()
+    const migrated = readUnifiedCourseState()
     expect(Object.keys(migrated.lessonDrafts).sort()).toEqual(['one-more/l1', 'one/l1', 'one/l2'])
     expect(readLessonDraftFromState('one', 'l1')).toEqual({
       version: 2,
@@ -254,7 +252,7 @@ describe('unified course state and activity store', () => {
     })
 
     expect(writeLessonDraftInState('one', 'l3', { version: 2, visits: {} })).toBe(true)
-    expect(Object.keys(readCourseLessonDraftsFromState('one').drafts).sort()).toEqual([
+    expect(Object.keys(readCourseLessonDraftsFromState('one')!).sort()).toEqual([
       'l1',
       'l2',
       'l3',
@@ -263,21 +261,18 @@ describe('unified course state and activity store', () => {
     markCourseLessonFinished('one', 'l1', 3, '2026-12-20')
     expect(deleteCourseProgress('one')).toBe(true)
     expect(readAllCourseProgress()['one']).toBeUndefined()
-    expect(readCourseLessonDraftsFromState('one').drafts).toEqual({})
+    expect(readCourseLessonDraftsFromState('one')).toEqual({})
     expect(readLessonDraftFromState('one-more', 'l1')).toEqual({
       version: 2,
       visits: { p1: { phase: 'read' } },
     })
-    expect(JSON.parse(localStorage.getItem(LESSON_DRAFTS)!)).toEqual({
-      'one-more/l1': { version: 2, visits: { p1: { phase: 'read' } } },
-    })
+    expect(localStorage.getItem(LESSON_DRAFTS)).toBeNull()
   })
 
   it('rolls back lesson drafts and progress together if storage quota fails', () => {
     markCourseLessonFinished('c1', 'l1', 2, '2026-12-20')
     writeLessonDraftInState('c1', 'l1', { version: 2, visits: { p1: { phase: 'passed' } } })
-    const beforeDrafts = localStorage.getItem(LESSON_DRAFTS)
-    const beforeProgress = localStorage.getItem(SITE_PROGRESS_STORAGE_KEY)
+    const before = localStorage.getItem(COURSE_STATE_STORAGE_KEY)
 
     const setItem = Storage.prototype.setItem
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
@@ -285,7 +280,7 @@ describe('unified course state and activity store', () => {
       key: string,
       value: string,
     ) {
-      if (key === SITE_PROGRESS_STORAGE_KEY) throw new Error('QuotaExceededError')
+      if (key === COURSE_STATE_STORAGE_KEY) throw new Error('QuotaExceededError')
       return setItem.call(this, key, value)
     })
 
@@ -294,8 +289,8 @@ describe('unified course state and activity store', () => {
     } finally {
       spy.mockRestore()
     }
-    expect(localStorage.getItem(LESSON_DRAFTS)).toBe(beforeDrafts)
-    expect(localStorage.getItem(SITE_PROGRESS_STORAGE_KEY)).toBe(beforeProgress)
+    expect(localStorage.getItem(COURSE_STATE_STORAGE_KEY)).toBe(before)
+    expect(readLessonDraftFromState('c1', 'l1')).toBeTruthy()
   })
 
   it('prefers lastPlayedAt over lastOpenedAt when reconciling fallback finish day', () => {

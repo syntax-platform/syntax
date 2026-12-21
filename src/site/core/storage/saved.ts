@@ -18,13 +18,18 @@ interface Saved {
   family?: true
 }
 
+/** Left out of backups: it belongs to someone other than the person using this device. */
+export const UNSENT_WORK = 'syntax.unsent-work.v1:'
+
 export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.extensions.v1', group: 'learning' },
   { key: 'syntax.course.state.v1', group: 'learning' },
+  // The four keys the one above replaced. Read forever, never written (courseStateStore.ts).
   { key: 'syntax.site.progress.v1', group: 'learning' },
   { key: 'syntax.lesson.loop.v1', group: 'learning' },
   { key: 'syntax.lesson-activity.v1', group: 'learning' },
   { key: 'syntax.home.recency.v1', group: 'learning' },
+  { key: 'syntax.account.confirmed.v1', group: 'learning' },
   { key: 'syntax.site.library-left.v1', group: 'learning' },
   { key: 'syntax.installed.order.v1', group: 'learning' },
   { key: 'syntax.create.drafts.v1', group: 'learning' },
@@ -55,6 +60,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.account.v3', group: 'device' },
   { key: 'syntax.account.age.v1', group: 'device' },
   { key: 'syntax.device.owner.v1', group: 'device' },
+  // Work of an account that signed out before it was all sent, by account id (deviceOwner.ts).
+  { key: UNSENT_WORK, group: 'device', family: true },
   { key: 'syntax.auth.signed-out.v1', group: 'device' },
   // Read once at start-up, to give a browser left in the old demo account its own progress back (endOldDemo.ts).
   { key: 'syntax.demo.active.v1', group: 'device' },
@@ -113,17 +120,16 @@ export function keysOf(group: SavedGroup): string[] {
   return SAVED.filter(item => item.group === group && !item.family).map(item => item.key)
 }
 
-/** The single keys of a group, and every key in this browser's storage that belongs to one of its families. */
+/** The single keys of a group, and every other key in this browser that belongs to it: its families, and copies set aside. */
 export function storedKeysOf(group: SavedGroup): string[] {
-  const keys = keysOf(group)
-  const families = SAVED.filter(item => item.group === group && item.family).map(item => item.key)
+  const keys = new Set(keysOf(group))
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i)
-      if (key && families.some(start => key.startsWith(start))) keys.push(key)
+      if (key && groupOf(key) === group) keys.add(key)
     }
   } catch {
     // Site data is blocked: there is nothing stored to find.
   }
-  return keys
+  return [...keys]
 }

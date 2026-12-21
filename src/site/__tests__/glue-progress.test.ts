@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { deleteCourseProgress, LESSON_DRAFTS, SITE_PROGRESS_STORAGE_KEY } from '../courses'
-import { getSiteCourses, installSiteExtension, markCourseLessonFinished, readCourseProgress, readAllCourseProgress, mergeRemoteCourseProgress, finishedLessonCount, removeSiteExtension } from '../courses'
+import { COURSE_STATE_STORAGE_KEY, deleteCourseProgress, LESSON_DRAFTS, mergeAccountState, readUnifiedCourseState } from '../courses'
+import { getSiteCourses, installSiteExtension, markCourseLessonFinished, readCourseProgress, readAllCourseProgress, finishedLessonCount, removeSiteExtension } from '../courses'
 
 afterEach(() => localStorage.clear())
 
@@ -9,16 +9,17 @@ it('deletes only the selected course and its answers', () => {
   localStorage.setItem(LESSON_DRAFTS, JSON.stringify({ 'one/a': {}, 'one/b': {}, 'one-more/a': {} }))
   expect(deleteCourseProgress('one')).toBe(true)
   expect(readCourseProgress('one').completedLessonIds).toEqual([])
-  expect(JSON.parse(localStorage.getItem(LESSON_DRAFTS)!)).toEqual({ 'one-more/a': {} })
+  expect({ ...readUnifiedCourseState().lessonDrafts }).toEqual({ 'one-more/a': {} })
+  expect(localStorage.getItem(LESSON_DRAFTS)).toBeNull()
 })
 
-it.each([LESSON_DRAFTS, SITE_PROGRESS_STORAGE_KEY])('keeps answers and progress if %s cannot be changed', key => {
+it('keeps answers and progress, older copies included, if the change cannot be saved', () => {
   markCourseLessonFinished('one', 'a', 2)
   const drafts = JSON.stringify({ 'one/a': {}, 'other/b': {} })
   localStorage.setItem(LESSON_DRAFTS, drafts)
   const write = Storage.prototype.setItem
   const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k, value) {
-    if (k === key) throw new Error('Full')
+    if (k === COURSE_STATE_STORAGE_KEY) throw new Error('Full')
     write.call(this, k, value)
   })
   try {
@@ -32,13 +33,13 @@ it.each([LESSON_DRAFTS, SITE_PROGRESS_STORAGE_KEY])('keeps answers and progress 
 
 it.each(['constructor', '__proto__'])('tracks a course named %s like any other', id => {
   markCourseLessonFinished(id, 'one', 2)
-  mergeRemoteCourseProgress({ [id]: { completedLessonIds: ['two'] } })
+  mergeAccountState({ progress: { [id]: { completedLessonIds: ['two'] } } })
   expect(readCourseProgress(id).completedLessonIds).toEqual(['one', 'two'])
 })
 
 it('keeps the latest lesson with its own date on both devices', () => {
-  mergeRemoteCourseProgress({ a: { completedLessonIds: [], lastOpenedAt: 10 } })
-  mergeRemoteCourseProgress({ a: { completedLessonIds: [], lastOpenedAt: 5, lastOpenedLessonId: 'old' } })
+  mergeAccountState({ progress: { a: { completedLessonIds: [], lastOpenedAt: 10 } } })
+  mergeAccountState({ progress: { a: { completedLessonIds: [], lastOpenedAt: 5, lastOpenedLessonId: 'old' } } })
   expect(readCourseProgress('a').lastOpenedLessonId).toBeNull()
 })
 

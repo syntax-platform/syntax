@@ -562,7 +562,7 @@ async function press(browser, which) {
       await page.reload()
       await page.waitForSelector(t('page-lesson-locked'), { timeout: 8000 })
       const words = (await page.innerText(t('page-lesson-locked'))).replace(/\s+/g, ' ')
-      const last = await page.evaluate(id => JSON.parse(localStorage.getItem('syntax.site.progress.v1'))[id].lastOpenedLessonId, doc.id)
+      const last = await page.evaluate(id => (JSON.parse(localStorage.getItem('syntax.course.state.v1'))?.progress ?? JSON.parse(localStorage.getItem('syntax.site.progress.v1')))[id].lastOpenedLessonId, doc.id)
       await page.click(t('lesson-locked-back'))
       await page.waitForSelector(t('page-course'), { timeout: 4000 })
       const still = await page.getAttribute(t('course-lesson-lesson-4'), 'data-standing')
