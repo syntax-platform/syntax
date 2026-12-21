@@ -5,7 +5,7 @@ import { Check, Copy, ExternalLink, Link2, Plus } from 'lucide-react'
 import { AiMark } from '../../ai/AiMark'
 import { disconnectAi } from '../../ai/aiStore'
 import { whenInWords } from '../../ai/names'
-import type { AiConnection, AiJob } from '../../ai/types'
+import type { AiConnection } from '../../ai/types'
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
 import { notify } from '../../notice/notify'
@@ -17,13 +17,12 @@ import { LoadingBlock } from '../../ui/loading'
 import { Row, RowList } from '../../ui/page'
 import { StateBlock } from '../../ui/state'
 import { aiChoice } from '../ai'
-import { CONNECT_ROUTES, mcpAddress } from '../connect/routes'
+import { mcpAddress } from '../connect/routes'
 import type { AiName } from '../contract'
 import { aiHrefForName, aiKeyForName, formatSince } from './spaceHelpers'
 
 export function YourAiTab({
   connections,
-  jobs,
   isConnecting,
   isOffline,
   isSignedOut,
@@ -32,7 +31,6 @@ export function YourAiTab({
   onSignIn,
 }: {
   connections: AiConnection[]
-  jobs: AiJob[]
   isConnecting: boolean
   isOffline: boolean
   isSignedOut: boolean
@@ -103,7 +101,6 @@ export function YourAiTab({
     <div className="sx-space-narrow" data-testid="space-your-ai">
       <div className="sx-space-intro">
         <h1 className="sx-space-title">Your AI</h1>
-        <p className="sx-space-lead">The AIs that can make and change courses for you.</p>
       </div>
 
       <Island as="section" className="sx-space-island" aria-label="Connected AIs">
@@ -200,9 +197,6 @@ export function YourAiTab({
         )}
       </div>
 
-      {connections[0] && aiKeyForName(connections[0].name) && (
-        <p className="sx-connect-rules">{CONNECT_ROUTES[aiKeyForName(connections[0].name)!].ask}</p>
-      )}
 
       <ConfirmDialog
         open={leaving !== null}

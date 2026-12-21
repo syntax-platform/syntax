@@ -423,6 +423,7 @@
 /* Course detail view */
 .sx-space-course-detail {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -538,7 +539,6 @@
 }
 
 .sx-space-page-preview {
-  position: relative;
   width: 100%;
   height: 100%;
   display: flex;
@@ -1236,29 +1236,17 @@
   }
 }
 
-/* A page the AI just changed: a soft tint that fades, the only sign the AI is at work (owner, 2026-12-21). */
-.sx-space-page-preview[data-fresh]::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  border: 2px solid var(--sx-accent);
-  background: color-mix(in srgb, var(--sx-accent) 10%, transparent);
-  pointer-events: none;
-  opacity: 0;
-  animation: sx-space-fresh 2600ms var(--sx-ease-out) both;
+/* The course drawn as the chat card draws it. It keeps to the column, whatever width the card would like. */
+.sx-space-canvas {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 22px;
 }
 
-@keyframes sx-space-fresh {
-  0% { opacity: 0; }
-  12% { opacity: 1; }
-  55% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-space-page-preview[data-fresh]::after {
-    animation: none;
-    opacity: 1;
-  }
+/* The course above already has Open and Publish; one of each on one page. */
+.sx-space-canvas [data-testid='ai-window-publish'],
+.sx-space-canvas [data-testid='ai-window-open'] {
+  display: none;
 }
