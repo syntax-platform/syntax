@@ -1363,7 +1363,7 @@
   flex-direction: row;
   align-items: center;
   gap: calc(16 * var(--u));
-  padding-left: calc(82 * var(--u));
+  padding-left: calc(96 * var(--u));
   padding-right: calc(40 * var(--u));
 }
 

@@ -699,7 +699,16 @@ function SiteAppInner({
       siteCourses.find(item => item.progress.lastOpenedAt !== null) ?? siteCourses[0] ?? allKnownCourses[0] ?? null
     return (
       <>
-        <OsuShell path={route.cleanPath} featuredCourse={featuredCourse} onNavigate={navigate}>
+        <OsuShell
+          path={route.cleanPath}
+          featuredCourse={featuredCourse}
+          userName={firstName || 'Learner'}
+          colorMode={colorMode}
+          soundOn={soundOn}
+          onChangeColorMode={setColorMode}
+          onChangeSound={updateSound}
+          onNavigate={navigate}
+        >
           {routedContent}
         </OsuShell>
         <CreateSheetHost />
