@@ -25,6 +25,21 @@ export function UpdateParts({ change, onGo }: { change: Change; onGo?: () => voi
                   <strong>{point.lead}</strong>
                 )}{' '}
                 {point.text}
+                {point.authors && point.authors.length > 0 && (
+                  <span className="sx-whats-new-authors">
+                    {point.authors.map(author => (
+                      <a
+                        key={author}
+                        className="sx-whats-new-author"
+                        href={`https://github.com/${encodeURIComponent(author)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        @{author}
+                      </a>
+                    ))}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

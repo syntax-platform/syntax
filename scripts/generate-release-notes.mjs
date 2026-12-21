@@ -32,11 +32,11 @@ const PULL_REQUEST_BODY_LIMIT = 300
 
 const SUMMARY_INSTRUCTIONS = `Write up to 7 bullet points for the Syntax release notes.
 
-Give a feature a bullet only when it lets learners or course authors do something they could not do before, removes a real limitation they hit in normal use, or meaningfully improves learning, graphing, Pen Studio, Walkthroughs, Sema, Community Hub, or MCP authoring. Judge the real user outcome, regardless of commit prefix.
+Give a feature a bullet only when it lets learners or course authors do something they could not do before, removes a real limitation they hit in normal use, or meaningfully improves Home, Library, Community, Create, Canvas Workspace, Lesson Player, Sema, Extensions, or MCP Connect. Judge the real user outcome, regardless of commit prefix.
 
 Lead with new capabilities. Give a bug fix its own bullet only when it prevented data loss, fixed a security hole, or fixed a core workflow learners could not complete. Leave routine fixes, small polish, and isolated edge cases in the remaining bug-fix count. Skip internal CI work, refactors, docs-only edits, tests, and dependency bumps. Group related commits into one bullet when they deliver the same user outcome. Seven is a ceiling; stop when qualifying changes run out, even if that leaves zero bullets.
 
-Each bullet has a short feature name and one sentence of at most 20 words describing what now works. Use product names learners see in Syntax (Analytic Geometry, Thinking in Code, Pen Studio, Walkthroughs, Sema, Community Hub, Plugins) and omit internal implementation details. No title, headings, introduction, PR numbers, hype, or em dashes.
+Each bullet has a short feature name and one sentence of at most 20 words describing what now works. Use product names learners see in Syntax (Home, Library, Community, Create, Canvas Workspace, Lesson Player, Sema, Extensions, MCP Connect) and omit internal implementation details. Never say "Plugins" (say "Extensions"). No title, headings, introduction, PR numbers, hype, or em dashes.
 
 Return valid JSON only with a "highlights" array. Each item must have:
 - "label": plain text feature name without trailing period
@@ -134,26 +134,38 @@ function readPullRequests(repository, numbers) {
   return map
 }
 
-function readFullChangelog({ repository, tag, ref, previousTag }) {
-  if (!repository) return ''
-  try {
-    const args = [
-      'api',
-      `repos/${repository}/releases/generate-notes`,
-      '-f',
-      `tag_name=${tag}`,
-      '-f',
-      `target_commitish=${ref}`,
-    ]
-    if (previousTag) {
-      args.push('-f', `previous_tag_name=${previousTag}`)
+function readFullChangelog({ repository, tag, ref, previousTag, commits, pullRequests }) {
+  const isTagName = Boolean(previousTag && /^v\d/.test(previousTag))
+  if (repository && (!previousTag || isTagName)) {
+    try {
+      const args = [
+        'api',
+        `repos/${repository}/releases/generate-notes`,
+        '-f',
+        `tag_name=${tag}`,
+        '-f',
+        `target_commitish=${ref}`,
+      ]
+      if (isTagName) {
+        args.push('-f', `previous_tag_name=${previousTag}`)
+      }
+      const raw = runCmd('gh', args)
+      const body = JSON.parse(raw)?.body ?? ''
+      if (body.trim()) return body
+    } catch (err) {
+      console.warn('[release-notes] Falling back to git log changelog:', err.message)
     }
-    const raw = runCmd('gh', args)
-    return JSON.parse(raw)?.body ?? ''
-  } catch (err) {
-    console.warn('[release-notes] Falling back to git log changelog:', err.message)
-    return ''
   }
+  if (!commits || commits.length === 0) return ''
+  return commits
+    .map(commit => {
+      const prNum = extractPrNumber(commit.subject)
+      const author = prNum !== undefined ? pullRequests?.get(prNum)?.author : undefined
+      const login = author && author.__typename !== 'Bot' && !author.login?.endsWith('[bot]') ? author.login : ''
+      const by = login ? ` by @${login}` : commit.authorName ? ` by ${commit.authorName}` : ''
+      return `- ${commit.subject}${by}`
+    })
+    .join('\n')
 }
 
 export function countContributors(commits, pullRequests) {
@@ -330,14 +342,30 @@ function summarizeDeterministically(commits) {
   return highlights
 }
 
-export function formatReleaseSummary(commits, selected) {
+function authorsForHighlight(commits, pullRequests, commitIds) {
+  const logins = new Set()
+  for (const id of commitIds) {
+    const commit = commits[id - 1]
+    if (!commit) continue
+    const prNum = extractPrNumber(commit.subject)
+    const author = prNum !== undefined ? pullRequests?.get(prNum)?.author : undefined
+    if (author && author.__typename !== 'Bot' && author.login && !author.login.endsWith('[bot]')) {
+      logins.add(`@${author.login}`)
+    }
+  }
+  return [...logins]
+}
+
+export function formatReleaseSummary(commits, selected, pullRequests = new Map()) {
   const highlights = selected.slice(0, 7).filter(h =>
     h.commits.every(id => id >= 1 && id <= commits.length),
   )
   const covered = new Set(highlights.flatMap(h => h.commits))
-  const bullets = highlights.map(
-    ({ label, detail }) => `- **${label.replace(/\.$/, '')}.** ${detail}`,
-  )
+  const bullets = highlights.map(({ label, detail, commits: ids }) => {
+    const authors = authorsForHighlight(commits, pullRequests, ids)
+    const credit = authors.length > 0 ? ` (${authors.join(', ')})` : ''
+    return `- **${label.replace(/\.$/, '')}.** ${detail}${credit}`
+  })
 
   const remaining = []
   commits.forEach(({ subject }, idx) => {
@@ -417,7 +445,7 @@ async function main() {
 
   const prNumbers = [...new Set(commits.map(c => extractPrNumber(c.subject)).filter(Boolean))]
   const pullRequests = readPullRequests(repository, prNumbers)
-  const fullChangelog = readFullChangelog({ repository, tag, ref, previousTag })
+  const fullChangelog = readFullChangelog({ repository, tag, ref, previousTag, commits, pullRequests })
 
   const header = buildReleaseHeader(
     version,
@@ -426,7 +454,7 @@ async function main() {
   )
   const summaryInput = buildSummaryInput(commits, pullRequests)
   const selected = await generateHighlights(commits, summaryInput)
-  const summary = formatReleaseSummary(commits, selected)
+  const summary = formatReleaseSummary(commits, selected, pullRequests)
   const body = assembleReleaseNotes(header, summary, fullChangelog)
 
   if (dryRun || !output) {

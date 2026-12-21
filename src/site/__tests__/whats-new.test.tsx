@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CHANGES } from '../whatsNew/changes'
 import { OPEN_AFTER_MS, WhatsNew } from '../whatsNew/WhatsNew'
+import { WhatsNewPage } from '../whatsNew/WhatsNewPage'
 import { openWhatsNew, resetWhatsNewForTest, WHATS_NEW_SEEN_KEY, whatsNewIsDue } from '../whatsNew/whatsNewState'
 
 beforeEach(() => {
@@ -62,5 +63,12 @@ describe("What's New", () => {
     expect(screen.queryByTestId('whats-new')).toBeNull()
     act(() => openWhatsNew('menu'))
     expect(screen.getByTestId('whats-new')).toBeTruthy()
+  })
+
+  it('shows Version 0 (v0.0) and the latest version badge on the What\'s New page', () => {
+    render(<WhatsNewPage />)
+    const versions = screen.getAllByTestId('whats-new-page-version').map(el => el.textContent)
+    expect(versions).toContain('v0.1')
+    expect(versions).toContain('v0.0')
   })
 })

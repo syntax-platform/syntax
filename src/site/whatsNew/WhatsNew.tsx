@@ -56,7 +56,10 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
 function Update({ change }: { change: Change }) {
   return (
     <article className="sx-whats-new-update" data-testid="whats-new-update">
-      <time className="sx-whats-new-date" dateTime={change.date}>{updateDay(change)}</time>
+      <div className="sx-whats-new-meta">
+        <time className="sx-whats-new-date" dateTime={change.date}>{updateDay(change)}</time>
+        {change.version && <span className="sx-news-version" data-testid="whats-new-version">{change.version}</span>}
+      </div>
       <UpdateParts change={change} onGo={closeWhatsNew} />
     </article>
   )

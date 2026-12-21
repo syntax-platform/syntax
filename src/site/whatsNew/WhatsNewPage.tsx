@@ -24,7 +24,10 @@ export function WhatsNewPage() {
             <div className="sx-news-when">
               <span className="sx-news-dot" aria-hidden="true" />
               <time dateTime={change.date}>{updateDay(change)}</time>
-              {index === 0 && <span className="sx-news-latest">Latest</span>}
+              <div className="sx-news-badges">
+                {change.version && <span className="sx-news-version" data-testid="whats-new-page-version">{change.version}</span>}
+                {index === 0 && <span className="sx-news-latest">Latest</span>}
+              </div>
             </div>
             <article className="sx-news-body">
               <UpdateParts change={change} />
