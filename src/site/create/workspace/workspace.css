@@ -1,0 +1,395 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The workspace's look. The pages are drawn by the chat card's artboard and keep its look. Motion moves only
+   transform and opacity: the camera, and the selection ring's settle. */
+@import '../aiWindow/artboard.css';
+
+.sx-ws {
+  --ws-ground: color-mix(in srgb, var(--sx-ink) 5%, var(--sx-bg));
+  --ws-line: var(--sx-tab-line, var(--sx-border));
+  --ws-settle: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* What the artboard reads. */
+  --pc-line: var(--ws-line);
+  --pc-surface: var(--sx-bg);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 52px minmax(0, 1fr);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+/* The head */
+.sx-ws-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  padding: 0 var(--sx-space-3);
+  border-bottom: 1px solid var(--ws-line);
+  min-width: 0;
+}
+
+.sx-ws-name {
+  min-width: 0;
+  max-width: min(36rem, 100%);
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--sx-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.sx-ws-name:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .sx-ws-name:not(:disabled):hover {
+    border-color: var(--ws-line);
+  }
+}
+
+.sx-ws-name.is-editing {
+  border-color: var(--sx-accent);
+  outline: none;
+  width: min(36rem, 100%);
+}
+
+.sx-ws-head-end {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-1);
+  margin-left: auto;
+  flex: none;
+}
+
+/* The body: the outline, then the canvas */
+.sx-ws-body {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.sx-ws-canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The outline */
+.sx-ws-outline {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sx-space-3) var(--sx-space-2) var(--sx-space-6);
+  border-right: 1px solid var(--ws-line);
+}
+
+.sx-ws-lessons,
+.sx-ws-pages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sx-ws-lesson + .sx-ws-lesson {
+  margin-top: var(--sx-space-3);
+}
+
+.sx-ws-lesson-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--sx-radius-sm);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sx-ws-lesson-name[data-over] {
+  background: color-mix(in srgb, var(--sx-accent) 12%, transparent);
+}
+
+.sx-ws-lesson-words {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 4px;
+  cursor: default;
+}
+
+.sx-ws-rename {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--sx-accent);
+  border-radius: 6px;
+  background: var(--sx-bg);
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.sx-ws-num {
+  flex: none;
+  min-width: 18px;
+  color: var(--sx-ink-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-ws-page-row {
+  position: relative;
+}
+
+/* Where a dragged page will go: a line above the row. */
+.sx-ws-page-row[data-over]::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--sx-accent);
+}
+
+.sx-ws-page-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'num words' '. kind';
+  column-gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--sx-radius-sm);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sx-ws-page-pick .sx-ws-num {
+  grid-area: num;
+}
+
+.sx-ws-page-words {
+  grid-area: words;
+  color: var(--sx-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-ws-page-kind {
+  grid-area: kind;
+  font-size: 12px;
+  color: var(--sx-ink-subtle);
+}
+
+@media (hover: hover) {
+  .sx-ws-page-pick:hover {
+    background: color-mix(in srgb, var(--sx-ink) 6%, transparent);
+  }
+}
+
+.sx-ws-page-pick[aria-current='true'] {
+  background: color-mix(in srgb, var(--sx-accent) 14%, transparent);
+}
+
+.sx-ws-page-pick[data-dragging] {
+  position: relative;
+  z-index: 2;
+  background: var(--sx-bg);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--sx-ink) 18%, transparent);
+  cursor: grabbing;
+}
+
+/* The canvas */
+.sx-ws-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ws-ground);
+  touch-action: none;
+  cursor: default;
+}
+
+.sx-ws-stage[data-panning] {
+  cursor: grabbing;
+}
+
+.sx-ws-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.sx-ws-row-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  max-width: 920px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.sx-ws-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* The chosen page's ring settles in. */
+.sx-ws-page .sx-paper-board::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--sx-accent);
+  border-radius: 22px;
+  opacity: 0;
+  transform: scale(0.985);
+  transition: opacity var(--ws-settle), transform var(--ws-settle);
+  pointer-events: none;
+}
+
+.sx-ws-page[data-selected] .sx-paper-board::after {
+  opacity: 1;
+  transform: none;
+}
+
+.sx-ws-page .sx-paper-board.is-selected {
+  border-color: var(--pc-line);
+}
+
+.sx-ws-page .sx-paper-handle {
+  display: none;
+}
+
+.sx-ws-page-far {
+  border: 2px solid var(--ws-line);
+  border-radius: 18px;
+  background: var(--sx-bg);
+}
+
+/* The floating bar */
+.sx-ws-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 0 4px;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-bg);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--sx-ink) 10%, transparent);
+  transform: translateX(-50%);
+}
+
+.sx-ws-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-ws-bar-btn.is-word {
+  padding: 0 12px;
+}
+
+@media (hover: hover) {
+  .sx-ws-bar-btn:hover {
+    background: color-mix(in srgb, var(--sx-ink) 7%, transparent);
+  }
+}
+
+.sx-ws-bar-level {
+  min-width: 48px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-ws-bar-line {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--ws-line);
+}
+
+/* Opening, or a course that cannot be read */
+.sx-ws-say {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sx-space-3);
+  background: var(--ws-ground);
+  color: var(--sx-ink-muted);
+  text-align: center;
+  padding: var(--sx-space-4);
+}
+
+.sx-ws-say p {
+  margin: 0;
+}
+
+/* A phone: the canvas fills the screen; the outline is a sheet. */
+@media (max-width: 639px) {
+  .sx-ws-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-ws-head {
+    padding: 0 var(--sx-space-2);
+  }
+  .sx-ws-name {
+    font-size: 15px;
+  }
+  .sx-ws-head .sx-action-btn {
+    padding-inline: 10px;
+  }
+  .sx-sheet .sx-ws-outline {
+    border-right: 0;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-ws-page .sx-paper-board::after {
+    transition: none;
+  }
+}

@@ -836,7 +836,7 @@
 }
 
 /* Between a phone and a desk the Board gives way down to the least its cards stand in, then Home scrolls
-   rather than squash a card (N117). The pictures give way first; Your Lessons and Your Progress keep their words. */
+   rather than squash a card (N117). The pictures give way first; Your Courses and Your Progress keep their words. */
 @media (min-width: 640px) and (max-width: 959px) {
   .sx-home-board:not(.is-alone) {
     --home-row: minmax(15.5rem, 0.9fr);
@@ -1024,7 +1024,7 @@
     display: flex;
   }
 
-  /* Nothing added yet: Add a Lesson and one empty place, standing still. Nothing to swipe to. */
+  /* Nothing added yet: Add a Course and one empty place, standing still. Nothing to swipe to. */
   .sx-home-more-row[data-empty] {
     grid-auto-columns: minmax(0, 1fr);
     overflow: hidden;

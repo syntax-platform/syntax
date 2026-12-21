@@ -40,7 +40,7 @@ export function CourseDetailView({
   /** Left out when the top bar's Back already leads to Your Courses. */
   onBack?: () => void
   onOpen: () => void
-  onEditWords: (startKey: string) => void
+  onEditWords: () => void
   onUpdated: (next: MadeCourse) => void
   onRemove: () => void
   onViewProfile: (path: string) => void
@@ -255,7 +255,7 @@ export function CourseDetailView({
                 </Key>
               )}
               {doc && (
-                <Button variant="outline" onClick={() => onEditWords('')} data-testid="space-course-edit">
+                <Button variant="outline" onClick={onEditWords} data-testid="space-course-edit">
                   <Pencil size={15} strokeWidth={2} aria-hidden="true" />
                   Edit Words
                 </Button>

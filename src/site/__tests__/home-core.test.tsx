@@ -40,7 +40,7 @@ describe('Home, the core app (School put away)', () => {
     expect(screen.queryByText('Due Soon')).toBeNull()
   })
 
-  it('a new account sees the same Board, empty: Start Here, Your Progress waiting, and Add a Lesson', () => {
+  it('a new account sees the same Board, empty: Start Here, Your Progress waiting, and Add a Course', () => {
     const onNavigate = vi.fn()
     render(<HomePage firstName="Ada" signedIn={true} onNavigate={onNavigate} showSema={false} />)
     expect(screen.queryByTestId('home-first-step-join')).toBeNull()
@@ -76,7 +76,7 @@ describe('Home, the core app (School put away)', () => {
     expect(screen.queryByTestId('home-edit-bar')).toBeNull()
   })
 
-  it('puts every card away, Your Lessons too, and Edit Home is still there to bring them back', () => {
+  it('puts every card away, Your Courses too, and Edit Home is still there to bring them back', () => {
     saveOwnCourse('a', 'Alpha', { finished: 2, openedAt: 1000 })
     render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} />)
     fireEvent.click(screen.getByTestId('home-edit'))

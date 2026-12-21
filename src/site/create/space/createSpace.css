@@ -105,10 +105,6 @@
   padding: 28px 0 72px;
 }
 
-.sx-space-page.is-wide {
-  width: min(1160px, 100% - 48px);
-}
-
 .sx-space-shell:not(.is-embedded) .sx-space-body > .sx-space-page {
   padding-top: 28px;
 }
@@ -897,197 +893,7 @@
   gap: 8px;
 }
 
-/* Direct words editor (CreateEdit) */
-.sx-edit {
-  display: grid;
-  gap: 18px;
-}
-
-.sx-edit-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sx-edit-top-right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-.sx-edit-saved {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
-.sx-edit-dirty-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #d97706;
-  flex: none;
-}
-
-.sx-edit-top-keys {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sx-edit-cols {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-
-.sx-edit-outline-island {
-  padding: 16px;
-}
-
-.sx-edit-sheet-island {
-  padding: 24px 28px;
-  display: grid;
-  gap: 20px;
-}
-
-.sx-edit-sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--sx-border);
-}
-
-.sx-edit-pager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--sx-border);
-}
-
-.sx-edit-outline {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-.sx-edit-outline section,
-.sx-edit-outline ol,
-.sx-edit-outline li {
-  min-width: 0;
-}
-
-.sx-edit-outline ol {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.sx-edit-lesson {
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
-  color: var(--sx-ink);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sx-edit-lesson span {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--sx-ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.sx-edit-row {
-  width: 100%;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sx-edit-row[aria-current='page'] {
-  background: var(--sx-tint-1);
-  border-color: var(--sx-border);
-}
-
-.sx-edit-row-num {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--sx-tint-2);
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 600;
-  flex: none;
-}
-
-.sx-edit-row-words {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sx-edit-row-kind {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-edit-row-preview {
-  font-size: 12px;
-  color: var(--sx-ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sx-edit-canvas {
-  min-width: 0;
-  padding: 24px;
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-tint-1);
-}
-
-.sx-edit-sheet {
-  max-width: 660px;
-  margin: 0 auto;
-  padding: 24px 28px;
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-bg);
-  border: 1px solid var(--sx-border);
-  display: grid;
-  gap: 18px;
-}
-
-.sx-edit-where {
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
+/* Words fields, shared by PageWordsEditor */
 
 .sx-words-editor {
   display: grid;
@@ -1170,8 +976,7 @@
 }
 
 @media (max-width: 899px) {
-  .sx-space-page,
-  .sx-space-page.is-wide {
+  .sx-space-page {
     width: 100%;
     padding: 8px 0 36px;
   }
@@ -1207,8 +1012,7 @@
   }
 
   .sx-space-course-hero,
-  .sx-space-lessons-island,
-  .sx-edit-sheet-island {
+  .sx-space-lessons-island {
     padding: 16px;
   }
 
@@ -1228,19 +1032,11 @@
     gap: 12px;
   }
 
-  .sx-space-two,
-  .sx-edit-cols {
+  .sx-space-two {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
 
-  .sx-edit-canvas {
-    padding: 14px;
-  }
-
-  .sx-edit-sheet {
-    padding: 18px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,7 +10,7 @@ The Board is Home on a desk: four cards in one screen that never scrolls (DECISI
 - **A card put away** gives its room to its neighbours, so the Board is always full:
   - a small card (Welcome, Your Progress) to the other small card, then to the wide card beside them;
   - the wide card beside the column (Your Next Lesson) to the small cards, which then run across the whole width;
-  - the wide card with a row of its own (Your Lessons) to the rest, which then take the whole height.
+  - the wide card with a row of its own (Your Courses) to the rest, which then take the whole height.
   - Every card put away: the Board is empty, and the bar's chips bring cards back.
 - Escape at rest ends editing, as before. Leaving Home ends it.
 

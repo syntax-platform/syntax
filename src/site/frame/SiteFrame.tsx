@@ -183,7 +183,8 @@ export function SiteFrame({
   useStillPage()
   useCompactBar()
 
-  const hideFrame = route.area === 'lesson' || isFullscreenLesson
+  // A lesson, and Create's workspace, fill the screen with no frame of the site's around them.
+  const hideFrame = route.area === 'lesson' || isFullscreenLesson || route.cleanPath.startsWith('/create/edit/')
   const lesson = useLessonTab(route, (courseOrigin ?? DEFAULT_COURSE_ORIGIN).path)
 
   // Online / offline status strip with structured logging

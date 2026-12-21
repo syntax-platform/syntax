@@ -65,7 +65,7 @@ describe('Home lead and course navigation', () => {
     expect(lead.getAttribute('aria-label')).toBe('Continue Is One Wire Enough?. Circuits That Decide, lesson 3 of 4.')
     fireEvent.click(lead)
     expect(onNavigate).toHaveBeenCalledWith('/course/sample-boolean-circuits/lesson/is-one-enough')
-    // Nothing sits at the top right of Home: the lesson is changed from Your Lessons, not a picker (owner, 2026-12-19).
+    // Nothing sits at the top right of Home: the lesson is changed from Your Courses, not a picker (owner, 2026-12-19).
     expect(screen.queryByTestId('home-course-switch')).toBeNull()
   })
 
@@ -121,7 +121,7 @@ describe('What Home says in each state', () => {
     expect(screen.getByTestId('home-lead').querySelector('canvas.sx-home-lead-object')).toBeTruthy()
   })
 
-  it('keeps Your Lessons to one row of five, with See All for the rest', () => {
+  it('keeps Your Courses to one row of five, with See All for the rest', () => {
     for (let index = 0; index < 8; index += 1) saveOwnCourse(`ip-${index}`, `In Progress ${index + 1}`, { finished: 1, lessons: 5, openedAt: 10_000 - index })
     openHome()
     expect(screen.getByTestId('home-more').querySelectorAll('.sx-home-more-row .sx-lesson-tile')).toHaveLength(5)
@@ -133,7 +133,7 @@ describe('What Home says in each state', () => {
     openHome()
     expect(screen.getByText("You've Finished Every Lesson You Have")).toBeTruthy()
     expect(screen.getByText('Revisit any finished lesson anytime, or add a new one.')).toBeTruthy()
-    expect(screen.getByTestId('home-all-finished-add').textContent).toBe('Add a Lesson')
+    expect(screen.getByTestId('home-all-finished-add').textContent).toBe('Add a Course')
     expect(screen.queryByTestId('home-lead')).toBeNull()
   })
 

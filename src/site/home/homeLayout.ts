@@ -11,7 +11,7 @@ export const CARD_NAMES: Record<HomeCard, string> = {
   welcome: 'Welcome',
   progress: 'Your Progress',
   lead: 'Your Next Lesson',
-  lessons: 'Your Lessons',
+  lessons: 'Your Courses',
 }
 
 /**

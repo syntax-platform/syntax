@@ -274,7 +274,7 @@ function popupReached(): Record<`create-popup:${CreatePopupState}`, () => Promis
     rename: 'space-rename-input',
     remove: 'space-remove-dialog-confirm',
     removed: 'create-remove-undo',
-    'edit-words': 'create-edit',
+    'edit-words': 'create-workspace',
     'your-ai': 'space-your-ai',
     disconnect: 'space-disconnect-confirm-confirm',
     address: 'space-address-revealed',
