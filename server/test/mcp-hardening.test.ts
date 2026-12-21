@@ -283,11 +283,11 @@ it('8. refuses an expired access token mid-session with 401 and lets the client 
 
   // Expire the access token in the database.
   const connId = (await t.call('GET', '/api/connections', ann)).body.connections[0].id as string
-  await t.db.update(oauthTokens).set({ expiresAt: Date.now() - 1000 }).where(eq(oauthTokens.connectionId, connId))
+  await t.db.update(oauthTokens).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(oauthTokens.connectionId, connId))
 
-  // Wait — we only want the access token expired, not the refresh token!
+  // Wait: we only want the access token expired, not the refresh token!
   // Let's restore refresh token expiry so refresh_token grant succeeds.
-  await t.db.update(oauthTokens).set({ expiresAt: Date.now() + 60_000 }).where(eq(oauthTokens.kind, 'refresh'))
+  await t.db.update(oauthTokens).set({ expiresAt: new Date(Date.now() + 60_000) }).where(eq(oauthTokens.kind, 'refresh'))
 
   const expiredRes = await fetch(`${t.base}/mcp`, {
     method: 'POST',

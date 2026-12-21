@@ -2,11 +2,10 @@ import { useLayoutEffect, useMemo, useState, type Context, type ReactNode } from
 import { isClerkConfigured, syncClerkUser } from '../../account'
 import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
 import { syncCoursesWithServer } from '../../courses/serverCourses'
-import { claimDevice } from './deviceOwner'
+import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
 import { chooseRealAccount, inDevHome } from '../dev/devHome'
 import { DEV_ACCOUNT, SIGNED_OUT_KEY } from '../dev/devHomeKeys'
 import { logInfo, logWarn } from '../log'
-import { clearAllLocalAccountData } from '../sync/clerkSync'
 import type { AuthActions } from './clerkAuth'
 import { setSessionTokenGetter } from './sessionToken'
 

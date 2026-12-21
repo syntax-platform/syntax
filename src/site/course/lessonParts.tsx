@@ -82,8 +82,9 @@ export function lessonLabel(lesson: LessonReading): string {
 }
 
 /**
- * One lesson as one link. A layout gives its class and what goes inside; the link, its label, its
- * standing and the one-press open are the same everywhere.
+ * One lesson stop. Open lessons are real links; locked lessons render as disabled buttons with no
+ * href so Cmd+Click or middle-click cannot bypass the lock, while plain clicks still explain which
+ * lesson to finish first.
  */
 export function LessonLink({
   lesson,
@@ -98,6 +99,25 @@ export function LessonLink({
   className: string
   children: ReactNode
 }) {
+  if (lesson.standing === 'locked') {
+    return (
+      <button
+        type="button"
+        className={`${className} is-locked`}
+        aria-label={lessonLabel(lesson)}
+        aria-disabled="true"
+        data-stop={lesson.id}
+        data-standing="locked"
+        data-testid={`course-lesson-${lesson.id}`}
+        onClick={event => {
+          if (!plainClick(event)) return
+          onOpen(lesson.id)
+        }}
+      >
+        {children}
+      </button>
+    )
+  }
   return (
     <a
       href={href}

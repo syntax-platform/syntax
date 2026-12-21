@@ -4,6 +4,8 @@ import type { SiteCourse } from '../courses'
 import { withDoc } from '../courses/fromDoc'
 import { readCourse } from '../course/courseReading'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
+import { buildInstalledLessons } from '../search/searchData'
+import { buildSearchGroups } from '../search/searchModel'
 
 function course(): SiteCourse {
   return withDoc({
@@ -114,7 +116,18 @@ describe('course page progress', () => {
       const onNavigate = vi.fn()
       const onNotice = vi.fn()
       render(<CourseRemakePage courseId="progress-course" lessonId={null} course={withPages()} onNavigate={onNavigate} onNotice={onNotice} />)
-      fireEvent.click(screen.getByTestId('course-lesson-l3'))
+      const locked = screen.getByTestId('course-lesson-l3')
+      expect(locked.tagName).toBe('BUTTON')
+      expect(locked.getAttribute('href')).toBeNull()
+      expect(locked.getAttribute('aria-disabled')).toBe('true')
+
+      // Cmd+Click, Ctrl+Click, and middle-click cannot bypass the lock.
+      fireEvent.click(locked, { metaKey: true })
+      fireEvent.click(locked, { ctrlKey: true })
+      fireEvent.mouseDown(locked, { button: 1 })
+      expect(onNavigate).not.toHaveBeenCalled()
+
+      fireEvent.click(locked)
       expect(onNotice).toHaveBeenCalledWith('Finish Lesson 2 and this one opens')
       expect(onNavigate).not.toHaveBeenCalled()
     })
@@ -125,6 +138,42 @@ describe('course page progress', () => {
       expect(screen.getByTestId('page-lesson-locked').textContent).toContain('Finish Lesson 3')
       fireEvent.click(screen.getByTestId('lesson-locked-back'))
       expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')
+    })
+
+    it('guards direct lesson URLs when the course is turned off', () => {
+      const onNavigate = vi.fn()
+      const disabledCourse = { ...withPages(), enabled: false }
+      render(<CourseRemakePage courseId="progress-course" lessonId="l1" course={disabledCourse} onNavigate={onNavigate} />)
+      expect(screen.getByTestId('page-lesson-course-disabled').textContent).toContain('This course is turned off.')
+      fireEvent.click(screen.getByTestId('lesson-disabled-back'))
+      expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')
+    })
+
+    it('marks locked lessons in search results and routes them to the course overview', () => {
+      const lessons = buildInstalledLessons([withPages()])
+      const l2 = lessons.find(item => item.id === 'l2')!
+      const l3 = lessons.find(item => item.id === 'l3')!
+      expect(l2.status).toBe('in-progress')
+      expect(l2.path).toBe('/course/progress-course/lesson/l2')
+      expect(l3.status).toBe('locked')
+      expect(l3.lockedBy).toEqual({ number: 2, name: 'Average speed' })
+      expect(l3.path).toBe('/course/progress-course')
+
+      const { groups } = buildSearchGroups({
+        query: 'Steeper curves',
+        installedCourses: [],
+        lessons,
+        catalogCourses: [],
+        settings: [],
+        isOffline: false,
+        catalogStatus: 'ready',
+      })
+      const lessonRow = groups[0]?.rows[0]
+      expect(lessonRow?.kind).toBe('lesson')
+      if (lessonRow?.kind === 'lesson') {
+        expect(lessonRow.meta).toContain('Locked, finish Lesson 2 first')
+        expect(lessonRow.path).toBe('/course/progress-course')
+      }
     })
   })
 })

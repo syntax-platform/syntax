@@ -11,9 +11,11 @@ import { and, desc, eq, isNull, lt } from 'drizzle-orm'
 import type { AuthResult } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
+import { toMs, toMsOrNull } from './db/time.ts'
 import { events, stopRunsForConnection } from './courses.ts'
 import { log } from './log.ts'
 import { connectedSince, lastCallAt } from './presence.ts'
+import { ensureUser } from './users.ts'
 
 export const ACCESS_PREFIX = 'sat_'
 const REFRESH_PREFIX = 'srt_'
@@ -97,30 +99,31 @@ export async function approve(db: Db, userId: string, params: Record<string, unk
     return { ok: true as const, redirect: back.toString() }
   }
   const now = Date.now()
+  await ensureUser(db, userId)
   let [connection] = await db
     .select()
     .from(aiConnections)
     .where(and(eq(aiConnections.userId, userId), eq(aiConnections.clientId, checked.client.id), isNull(aiConnections.revokedAt)))
   if (!connection) {
-    ;[connection] = await db.insert(aiConnections).values({ id: randomUUID(), userId, clientId: checked.client.id, createdAt: now }).returning()
+    ;[connection] = await db.insert(aiConnections).values({ id: randomUUID(), userId, clientId: checked.client.id, createdAt: new Date(now) }).returning()
     log('info', 'connection.allowed', { userId, clientId: checked.client.id, app: checked.client.name })
   }
   const code = secret()
   await db.insert(oauthTokens).values({
-    hash: hashOf(code), connectionId: connection!.id, kind: 'code', expiresAt: now + LIFETIME.code,
+    hash: hashOf(code), connectionId: connection!.id, kind: 'code', expiresAt: new Date(now + LIFETIME.code),
     codeChallenge: checked.challenge, redirectUri: checked.redirectUri,
   })
   back.searchParams.set('code', code)
   return { ok: true as const, redirect: back.toString() }
 }
 
-async function issueTokens(db: Db, connectionId: string) {
+async function issueTokens(db: Pick<Db, 'insert'>, connectionId: string) {
   const access = secret(ACCESS_PREFIX)
   const refresh = secret(REFRESH_PREFIX)
   const now = Date.now()
   await db.insert(oauthTokens).values([
-    { hash: hashOf(access), connectionId, kind: 'access', expiresAt: now + LIFETIME.access },
-    { hash: hashOf(refresh), connectionId, kind: 'refresh', expiresAt: now + LIFETIME.refresh },
+    { hash: hashOf(access), connectionId, kind: 'access', expiresAt: new Date(now + LIFETIME.access) },
+    { hash: hashOf(refresh), connectionId, kind: 'refresh', expiresAt: new Date(now + LIFETIME.refresh) },
   ])
   return { access_token: access, token_type: 'Bearer' as const, expires_in: LIFETIME.access / 1000, refresh_token: refresh }
 }
@@ -129,7 +132,7 @@ async function issueTokens(db: Db, connectionId: string) {
 async function take(db: Db, value: unknown, kind: 'code' | 'refresh') {
   if (typeof value !== 'string') return undefined
   const [row] = await db.delete(oauthTokens).where(and(eq(oauthTokens.hash, hashOf(value)), eq(oauthTokens.kind, kind))).returning()
-  if (!row || row.expiresAt < Date.now()) return undefined
+  if (!row || row.expiresAt.getTime() < Date.now()) return undefined
   const [connection] = await db.select().from(aiConnections).where(eq(aiConnections.id, row.connectionId))
   if (!connection || connection.revokedAt) return undefined
   return { row, connection }
@@ -166,7 +169,7 @@ export async function exchange(db: Db, form: Record<string, unknown>, options?: 
     }
 
     const [row] = await db.select().from(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh')))
-    if (!row || row.expiresAt < now)
+    if (!row || row.expiresAt.getTime() < now)
       return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
     const [connection] = await db.select().from(aiConnections).where(eq(aiConnections.id, row.connectionId))
     if (!connection || connection.revokedAt)
@@ -174,14 +177,17 @@ export async function exchange(db: Db, form: Record<string, unknown>, options?: 
     // Check the app before deleting. A wrong client id used to burn a still-valid token.
     if (form.client_id !== undefined && connection.clientId !== form.client_id)
       return fail('invalid_grant', 'The refresh token was issued to another app. Connect the app again.')
-    const [deleted] = await db.delete(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh'))).returning()
-    if (!deleted) {
+    // Together, so a failure between the two never leaves the app with no token at all.
+    const tokens = await db.transaction(async tx => {
+      const [deleted] = await tx.delete(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh'))).returning()
+      return deleted ? issueTokens(tx, connection.id) : null
+    })
+    if (!tokens) {
       // A parallel request won the delete race: serve the rotated pair from the grace cache if present.
       const raced = graceMs > 0 ? recentRefreshes.get(hash) : undefined
       if (raced && raced.until > Date.now()) return { ok: true as const, tokens: raced.tokens }
       return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
     }
-    const tokens = await issueTokens(db, connection.id)
     if (graceMs > 0) {
       recentRefreshes.set(hash, { connectionId: connection.id, clientId: connection.clientId, tokens, until: Date.now() + graceMs })
     }
@@ -199,8 +205,10 @@ export async function checkAccessToken(db: Db, token: string): Promise<AuthResul
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
     .where(and(eq(oauthTokens.hash, hashOf(token)), eq(oauthTokens.kind, 'access')))
   if (!row || row.connection.revokedAt) return { ok: false, reason: 'this connection was removed; connect the AI again' }
-  if (row.expiresAt < Date.now()) return { ok: false, reason: 'the access token has expired; refresh it' }
-  await db.update(aiConnections).set({ lastUsedAt: Date.now() }).where(eq(aiConnections.id, row.connection.id))
+  if (row.expiresAt.getTime() < Date.now()) return { ok: false, reason: 'the access token has expired; refresh it' }
+  const used = row.connection.lastUsedAt
+  if (!used || Date.now() - used.getTime() > MINUTE)
+    await db.update(aiConnections).set({ lastUsedAt: new Date() }).where(eq(aiConnections.id, row.connection.id))
   return { ok: true, caller: { userId: row.connection.userId, via: 'connection', connectionId: row.connection.id, app: row.app } }
 }
 
@@ -218,18 +226,20 @@ export async function listConnections(db: Db, userId: string) {
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
     .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .orderBy(desc(aiConnections.createdAt))
-  return rows.map(({ lastAiCallAt, ...row }) => ({
+  return rows.map(({ lastAiCallAt, allowedAt, lastUsedAt, ...row }) => ({
     ...row,
+    allowedAt: toMs(allowedAt),
+    lastUsedAt: toMsOrNull(lastUsedAt),
     connected: connectedSince(row.id) !== null,
     connectedSince: connectedSince(row.id),
-    lastCallAt: lastCallAt(row.id, lastAiCallAt ?? null),
+    lastCallAt: lastCallAt(row.id, toMsOrNull(lastAiCallAt)),
   }))
 }
 
 export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {
   const done = await db
     .update(aiConnections)
-    .set({ revokedAt: Date.now() })
+    .set({ revokedAt: new Date() })
     .where(and(eq(aiConnections.id, id), eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .returning({ id: aiConnections.id })
   if (done.length !== 1) return false
@@ -274,7 +284,7 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
       return c.json({ error: 'invalid_redirect_uri', error_description: 'redirect_uris must be https, or http to localhost, or an app scheme.' }, 400)
     const name = typeof body.client_name === 'string' && body.client_name.trim() ? body.client_name.trim().slice(0, 60) : 'An AI app'
     const id = randomUUID()
-    await db.insert(oauthClients).values({ id, name, redirectUris: uris, createdAt: Date.now() })
+    await db.insert(oauthClients).values({ id, name, redirectUris: uris, createdAt: new Date() })
     log('info', 'oauth.client_registered', { clientId: id, name })
     return c.json(
       { client_id: id, client_name: name, redirect_uris: uris, token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] },
@@ -310,7 +320,7 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
 
 /** Expired codes and tokens are removed now and then; a stale one is refused either way. */
 export async function sweepTokens(db: Db): Promise<void> {
-  await db.delete(oauthTokens).where(lt(oauthTokens.expiresAt, Date.now()))
+  await db.delete(oauthTokens).where(lt(oauthTokens.expiresAt, new Date()))
 }
 
 export { clientOf }

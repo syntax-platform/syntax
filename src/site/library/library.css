@@ -221,22 +221,59 @@
   color: var(--sx-ink-muted);
 }
 
-/* Everything, in vertical sections: Just Made, Continue (large, with Last Played), Not Started and Finished. */
+/* Everything, on shelves: Just Made, Continue (Last Played marked), Not Started and Finished, in that order. Sections
+   that fit one row together share a shelf (packShelves in yours.ts).
+
+   The covers are sized so the whole Library fits the window, then it scrolls (plan/archive/blueprints/page-fit.md,
+   N173). Every cover has one width, --library-cover: as wide as the columns allow, and narrower when the window is too
+   short for the shelves, down to --library-least; past that they keep their full size and the page scrolls. The page
+   gives only counts; the sums are here, so no script reads the page. A cover is 0.75 of its width in picture plus
+   --library-floor under it. */
 .sx-library-groups {
+  --library-gap: 16px;
+  --library-row-gap: 16px;
+  --library-pad: 14px;
+  /* Panel padding, its title and the space under it. */
+  --library-head: 56px;
+  --library-floor: 100px;
+  /* The top bar, the page's own head and the margins around them. */
+  --library-above: 222px;
+  --library-least: 120px;
+  --library-by-width: calc((100cqi + var(--library-gap) - 2 * var(--library-pad) * var(--library-widest)) / var(--library-columns) - var(--library-gap));
+  --library-by-height: calc(
+    ((100dvh - var(--library-above) - var(--library-shelves) * var(--library-head) - (var(--library-shelves) - 1) * var(--library-gap) -
+      (var(--library-rows) - var(--library-shelves)) * var(--library-row-gap)) / var(--library-rows) - var(--library-floor)) / 0.75
+  );
+  /* Huge when even the least size would not fit: then shrinking gains nothing, so covers keep the width's size and
+     the page scrolls. */
+  --library-no-fit: clamp(0px, (var(--library-least) - var(--library-by-height)) * 10000, 10000px);
+  --library-cover: min(var(--library-by-width), max(var(--library-by-height), var(--library-least), var(--library-no-fit)));
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-8);
+  gap: var(--library-gap);
+  container-type: inline-size;
 }
 
-/* Every section of Yours sits on the same columns, edge to edge, so a row of lessons lines up with the rows above
-   and below it. The lessons you are doing are two columns wide: the same key, bigger, and first. */
+.sx-library-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--library-gap);
+}
+
+.sx-library-shelf > .sx-library-panel {
+  flex: var(--library-covers) 1 calc(var(--library-covers) * (var(--library-cover) + var(--library-gap)) - var(--library-gap) + 2 * var(--library-pad) + 1px);
+  min-width: 0;
+}
+
+.sx-library-groups .sx-library-grid {
+  grid-template-columns: repeat(auto-fill, var(--library-cover));
+  gap: var(--library-row-gap) var(--library-gap);
+}
+
+/* Lists that are not shelves (a search, a filter, a bundle) keep the columns of the width. */
 .sx-library-grid {
   --library-columns: 6;
   grid-template-columns: repeat(var(--library-columns), minmax(0, 1fr));
-}
-
-.sx-library-continue > :has(.sx-lesson-tile[data-large]) {
-  grid-column: span 2;
 }
 
 @media (max-width: 1099px) {
@@ -245,44 +282,19 @@
   }
 }
 
-/* A phone: two columns, and the lessons you are doing in a row you swipe along, the next one peeking in. */
 @media (max-width: 639px) {
   .sx-library-grid {
     --library-columns: 2;
   }
 
-  .sx-library-continue {
-    grid-auto-columns: 84%;
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    overflow-x: auto;
-    margin: -4px calc(-1 * var(--sx-gutter));
-    padding: 4px var(--sx-gutter);
-    scroll-padding-inline: var(--sx-gutter);
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
-  .sx-library-continue::-webkit-scrollbar {
-    display: none;
-  }
-
-  .sx-library-continue > *,
-  .sx-library-continue > :has(.sx-lesson-tile[data-large]) {
-    grid-column: auto;
-    scroll-snap-align: start;
-  }
-
-  .sx-library-continue:has(> :only-child) {
-    grid-auto-columns: 100%;
-    margin: 0;
-    padding: 0;
-    overflow-x: visible;
-  }
-
-  .sx-library-continue > :only-child {
-    width: 100%;
+  .sx-library-groups {
+    --library-gap: 12px;
+    --library-row-gap: 12px;
+    --library-pad: 12px;
+    --library-head: 52px;
+    /* The phone's head, and the tab bar's room at the bottom. */
+    --library-above: 393px;
+    --library-least: 136px;
   }
 }
 
@@ -466,15 +478,30 @@
 
 /* Each section of the Library on its own soft panel, so Just Made, Continue, Not Started and Finished read apart. */
 .sx-library-panel {
-  --library-panel-pad: 20px;
-  padding: 16px var(--library-panel-pad) var(--library-panel-pad);
+  --library-pad: 20px;
+  padding: 16px var(--library-pad) var(--library-pad);
   border-radius: 24px;
   background: var(--sx-tint-1);
 }
 
+.sx-library-groups .sx-library-panel {
+  --library-pad: inherit;
+  gap: 8px;
+  padding: 12px var(--library-pad) 14px;
+  border-radius: 20px;
+}
+
+.sx-library-groups .sx-section-head {
+  min-height: 20px;
+}
+
+.sx-library-groups .sx-section-title {
+  line-height: 20px;
+}
+
 @media (max-width: 639px) {
   .sx-library-panel {
-    --library-panel-pad: 12px;
+    --library-pad: 12px;
     padding-top: 12px;
     border-radius: 20px;
   }

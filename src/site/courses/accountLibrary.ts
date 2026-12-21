@@ -10,12 +10,21 @@ import { forgetCourseCopy } from './deviceStore'
 import { readOfficialInstalledCourseRecords } from './courseSelectors'
 import { installOfficialCourseById } from './installCourse'
 
-/** Ids on the account that this copy of Syntax does not know yet: kept, so an older device never drops them. */
-let unknownOnAccount: string[] = []
-
-/** The ids of Syntax's own courses in this device's Library, as the account should hold them. */
+/** The ids of Syntax's own courses in this device's Library. */
 export function officialLibraryIds(): string[] {
-  return [...new Set([...officialHere().map(record => record.id), ...unknownOnAccount])]
+  return officialHere().map(record => record.id)
+}
+
+/**
+ * The Library both sides should have, from the list they last agreed on, the account's and this device's: what either
+ * side added or removed since is added or removed. A device that has never agreed on one takes the account's, or gives
+ * its own when the account has none. A course from a newer Syntax than this one always stays on the account.
+ */
+export function mergeLibrary(agreed: readonly string[] | null, account: readonly string[], here: readonly string[]): string[] {
+  if (!agreed) return [...new Set(account.length > 0 ? account : here)]
+  const added = here.filter(id => !agreed.includes(id))
+  const removed = agreed.filter(id => !here.includes(id) && syntaxCourse(id))
+  return [...new Set([...account.filter(id => !removed.includes(id)), ...added])]
 }
 
 function officialHere() {
@@ -27,7 +36,6 @@ function officialHere() {
  * that leaves the Library keeps its progress for when it comes back.
  */
 export function matchAccountLibrary(ids: readonly string[]): void {
-  unknownOnAccount = ids.filter(id => !syntaxCourse(id))
   const wanted = new Set(ids)
   const here = officialHere()
   const added = ids.filter(id => !here.some(record => record.id === id) && syntaxCourse(id) && installOfficialCourseById(id))
@@ -35,9 +43,4 @@ export function matchAccountLibrary(ids: readonly string[]): void {
   if (added.length > 0 || gone.length > 0) {
     logInfo('courses', 'courses.library_matched', 'Your Library now matches your account.', { added, gone })
   }
-}
-
-/** Signing out, or another account's data cleared: nothing of the last account's list is kept. */
-export function forgetAccountLibrary(): void {
-  unknownOnAccount = []
 }

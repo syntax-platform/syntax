@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
-  LESSON_ACTIVITY_STORAGE_KEY,
   countRecordsByLocalDay,
   deleteCourseLessonActivity,
   readLocalLessonActivityRecords,
@@ -275,7 +274,6 @@ describe('Reduced motion, extension slot isolation, and local activity store', (
       }),
     ).toBe(true)
 
-    expect(localStorage.getItem(LESSON_ACTIVITY_STORAGE_KEY)).toBeTruthy()
     const counts = countRecordsByLocalDay(readLocalLessonActivityRecords())
     expect(counts['2026-12-07']).toBe(3)
     expect(counts['2026-12-08']).toBe(1)

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import type { SiteCourse } from '../courses'
+import { useLab } from '../core/labs'
+import { recordCourseProgressOpened, type SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
 import '../course/coursePage.css'
 import { CoursePage } from '../course/CoursePage'
@@ -8,6 +9,7 @@ import { LessonScreen } from '../lesson/screen/LessonScreen'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
+import { lessonArrived } from '../shell/lessonDoor'
 import { NotHerePage } from './Placeholders'
 import { DEFAULT_COURSE_LAYOUT, shownCourseLayout, type CourseLayout } from '../course/courseLayout'
 
@@ -56,14 +58,32 @@ export function CourseRemakePage({
   soundOn = true,
   onSoundChange,
 }: CourseRemakePageProps) {
+  const newLibrary = useLab('newLibrary')
   const matchedLesson = lessonId
     ? course?.lessons.find(item => item.id === lessonId) ?? null
     : null
   const isLessonView = Boolean(lessonId)
   const isUnknownLesson = Boolean(course && lessonId && !matchedLesson)
+  const isCourseDisabled = Boolean(isLessonView && course && inLibrary && !course.enabled)
   const finishFirst = course && matchedLesson ? lessonToFinishFirst(course, matchedLesson.id) : null
   const lockedBy = finishFirst?.number ?? null
   const coursePath = `/course/${encodeURIComponent(courseId)}`
+  const libraryCoursePath = `/library?course=${encodeURIComponent(courseId)}${lessonId ? `&lesson=${encodeURIComponent(lessonId)}` : ''}`
+
+  // When New Library lab is enabled, bypass CoursePage for courses in the Library and open New Library with it selected.
+  const bypassCoursePage = Boolean(newLibrary && course && !isLessonView && inLibrary)
+  useEffect(() => {
+    if (!bypassCoursePage) return
+    onNavigate(`/library?course=${encodeURIComponent(courseId)}`)
+  }, [bypassCoursePage, courseId, onNavigate])
+  useEffect(() => {
+    if (lessonId) lessonArrived()
+  }, [courseId, lessonId])
+  // The full-screen Syntax marks a lesson opened once it is on the page, so the Library's list never moves under the press.
+  const plays = Boolean(newLibrary && matchedLesson && inLibrary && course?.enabled && !finishFirst)
+  useEffect(() => {
+    if (plays && lessonId) recordCourseProgressOpened(courseId, lessonId)
+  }, [plays, courseId, lessonId])
   useEffect(() => {
     if (!isUnknownLesson || !course || !lessonId) return
     logWarn(
@@ -78,6 +98,11 @@ export function CourseRemakePage({
     if (!lessonId || !course || inLibrary) return
     logInfo('course', 'course.lesson_not_in_library', 'A lesson of a course not in this Library was opened by its address.', { courseId: course.id, lessonId })
   }, [lessonId, course, inLibrary])
+
+  useEffect(() => {
+    if (!isCourseDisabled || !course || !lessonId) return
+    logInfo('course', 'course.lesson_course_disabled', 'A lesson inside a turned-off course was opened by its address.', { courseId: course.id, lessonId })
+  }, [isCourseDisabled, course, lessonId])
 
   useEffect(() => {
     if (lockedBy === null) return
@@ -139,6 +164,24 @@ export function CourseRemakePage({
     )
   }
 
+  if (isCourseDisabled) {
+    return (
+      <section className="sx-cp-state" data-testid="page-lesson-course-disabled">
+        <StateBlock
+          art="not-found"
+          title="This course is turned off."
+          description={`Turn on ${course.name.replace(/[.!]$/, '')} on its course page to open this lesson. Your progress is safe.`}
+          primaryAction={{
+            label: 'Back to Course',
+            onClick: () => onNavigate(coursePath),
+            testId: 'lesson-disabled-back',
+          }}
+          role="status"
+        />
+      </section>
+    )
+  }
+
   if (finishFirst) {
     return (
       <section className="sx-cp-state" data-testid="page-lesson-locked">
@@ -147,8 +190,8 @@ export function CourseRemakePage({
           title="This lesson isn't open yet."
           description={`Finish Lesson ${finishFirst.number}, ${finishFirst.name.replace(/[.!]$/, '')}, and it opens.`}
           primaryAction={{
-            label: 'Back to Course',
-            onClick: () => onNavigate(coursePath),
+            label: newLibrary ? 'Back to Library' : 'Back to Course',
+            onClick: () => onNavigate(newLibrary ? `/library?course=${encodeURIComponent(courseId)}` : coursePath),
             testId: 'lesson-locked-back',
           }}
           role="status"
@@ -157,10 +200,22 @@ export function CourseRemakePage({
     )
   }
 
+  if (bypassCoursePage) return null
+
   const courseName = course.name
   const lessonName = matchedLesson?.name ?? null
 
   const handleCloseLesson = () => {
+    if (newLibrary) {
+      logInfo('navigation', 'navigation.lesson_closed', `Closed lesson "${lessonName ?? lessonId}".`, {
+        courseId,
+        ...(lessonId ? { lessonId } : {}),
+        targetPath: libraryCoursePath,
+        usedHistory: false,
+      })
+      onNavigate(libraryCoursePath)
+      return
+    }
     const target = openedLessonFromCourse ? coursePath : origin.path
     logInfo('navigation', 'navigation.lesson_closed', `Closed lesson "${lessonName ?? lessonId}".`, {
       courseId,
@@ -191,7 +246,7 @@ export function CourseRemakePage({
         onSoundChange={onSoundChange}
         onNavigate={onNavigate}
         onClose={handleCloseLesson}
-        closePath={openedLessonFromCourse ? coursePath : origin.path}
+        closePath={newLibrary ? libraryCoursePath : openedLessonFromCourse ? coursePath : origin.path}
         onNotice={message => onNotice?.(message)}
       />
     )

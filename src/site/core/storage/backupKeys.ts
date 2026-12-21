@@ -1,5 +1,7 @@
+import { UNSENT_WORK } from './saved'
+
 export function isSyntaxKey(key: string): boolean {
-  return key.startsWith('syntax.') || key.startsWith('syntax-flow-added:')
+  return (key.startsWith('syntax.') && !key.startsWith(UNSENT_WORK)) || key.startsWith('syntax-flow-added:')
 }
 
 export function readBackupKeys(): Record<string, string> {

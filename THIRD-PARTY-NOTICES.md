@@ -66,6 +66,33 @@ Only Syntax Create's workspace, the folder `src/site/create/workspace/`, adapts 
 
 Nothing else was taken: none of Doop's server, database, design tools, names, pictures or words.
 
+## osu! and osu!framework
+
+Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The notices are in `vendor/osu/osu/LICENCE`, `vendor/osu/osu-framework/LICENCE` and `src/site/library/carousel/LICENCE`.
+
+`vendor/osu/` holds byte-for-byte copies of the song select source files, keeping their paths, so Syntax's version can be compared with the original line by line (`vendor/osu/SONG-SELECT.md`). They are never built, tested, type-checked or linted: the app's `tsconfig` and the test runner only read `src/`, and nothing imports from `vendor/`.
+
+The Labs view "New Library" (DECISIONS N174, N175) is converted from those files into TypeScript, React and CSS in `src/site/library/carousel/`, keeping their names, constants and order. Each file names the vendored files it came from in its first lines. What changed: courses, lessons and Library sections stand in for beatmap sets, beatmaps and groups; browser elements stand in for osu!framework drawables; the list sits on the left and the details on the right (N175); type is Plus Jakarta Sans.
+
+| Vendored file | Syntax file |
+|---|---|
+| `osu-framework/.../Utils/Interpolation.cs`, `.../Graphics/Containers/ScrollContainer.cs` | `physics.ts` |
+| `osu-framework/.../Graphics/Transforms/DefaultEasingFunction.cs` | `Easing.ts` |
+| `osu/.../Screens/Play/PlayerLoader.cs`, `BeatmapMetadataDisplay.cs`, `PlayerLoaderDisclaimer.cs`, `PlayerSettings/VisualSettings.cs`, `Graphics/UserInterface/LoadingSpinner.cs` | `PlayerLoader.tsx` |
+| `osu/.../Overlays/MedalOverlay.cs`, `.../Overlays/MedalAnimation.cs`, `.../Overlays/MedalSplash/DrawableMedal.cs` | `MedalOverlay.tsx` |
+| `osu/osu.Game/Graphics/OsuColour.cs`, `osu.Game/Overlays/OverlayColourProvider.cs` | `OsuColour.ts` |
+| `osu.Game/Graphics/Carousel/Carousel.cs`, `Carousel.ScrollContainer.cs`, `CarouselItem.cs` | `Carousel.tsx`, `BeatmapCarousel.ts` |
+| `osu.Game/Screens/Select/BeatmapCarousel.cs`, `BeatmapCarouselFilterGrouping.cs` | `BeatmapCarousel.ts` |
+| `osu.Game/Screens/Select/Panel.cs`, `PanelBeatmapSet.cs`, `PanelBeatmapSet.SpreadDisplay.cs`, `PanelSetBackground.cs`, `PanelBeatmap.cs`, `PanelGroup.cs` | `Panel.tsx`, `PanelBeatmapSet.tsx`, `PanelSetBackground.tsx`, `PanelBeatmap.tsx`, `PanelGroup.tsx` |
+| `osu.Game/Beatmaps/Drawables/BeatmapSetOnlineStatusPill.cs`, `StarRatingDisplay.cs` | `BeatmapSetOnlineStatusPill.tsx`, `StarRatingDisplay.tsx` |
+| `osu.Game/Screens/Select/BeatmapTitleWedge*.cs`, `WedgeBackground.cs` | `BeatmapTitleWedge.tsx`, `WedgeBackground.tsx` |
+| `osu.Game/Screens/Select/BeatmapDetailsArea*.cs`, `BeatmapMetadataWedge*.cs` | `BeatmapDetailsArea.tsx`, `BeatmapMetadataWedge.tsx` |
+| `osu.Game/Screens/Backgrounds/BackgroundScreenBeatmap.cs`, `osu.Game/Graphics/Containers/UserDimContainer.cs` | `BackgroundScreenBeatmap.tsx` |
+| `osu.Game/Screens/Select/SongSelect.cs`, `FilterControl.cs`, `SongSelectTouchInputDetector.cs`, `Screens/Footer/ScreenFooter.cs`, `osu.Game/OsuGame.cs` | `SongSelect.tsx`, `song-select.css` |
+| `osu.Game/Screens/Menu/MainMenu.cs`, `ButtonSystem.cs`, `ButtonArea.cs`, `FlowContainerWithOrigin.cs`, `MainMenuButton.cs`, `OsuLogo.cs`, `LogoVisualisation.cs`, `Graphics/Containers/ParallaxContainer.cs`, `Screens/OsuScreenStack.cs`, `Overlays/Toolbar/Toolbar*.cs`, `Overlays/SettingsPanel.cs`, `Overlays/SettingsOverlay.cs`, `Overlays/Settings/SettingsSidebar.cs` | `src/site/osuShell/` |
+
+Nothing else was taken: no osu! textures, sounds, fonts, words, names or logos. osu-resources (CC BY-NC 4.0) is not used, and its Torus and Venera fonts need a commercial licence, so they are not used either; if any osu-resources file ever is, it is listed in its own section here as non-commercial, with attribution and a note of what was changed.
+
 ## Excalidraw MCP
 
 Source: https://github.com/excalidraw/excalidraw-mcp, commit `157aa23ceb1976008aadc89eb05e3444060f09d6`.
@@ -127,6 +154,55 @@ Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70
 | Upstream file | Syntax file | What was kept |
 |---|---|---|
 | `skills/wrangler/SKILL.md` | `.claude/skills/cloudflare-pages/SKILL.md` | Wrangler CLI inspection and deployment guidance, adapted for Syntax's Cloudflare Pages projects (`syntax-web`, `syntax-app`, `syntax-beta`) |
+
+## osu! and osu-framework
+
+Source: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. Copyright (c) ppy Pty Ltd.
+
+Syntax's opening intro (Labs, Welcome Intro) is osu!'s welcome intro followed by its triangles intro, converted line by line from osu!'s own code. The original files are kept unchanged in `vendor/osu/` (with ppy's licences and a README naming the commits) so anyone can compare; `vendor/` is never built, tested or shipped. The converted code sits in `src/site/welcome/intro/` with ppy's licence in its `LICENCE` file, and each file's header names the files it was converted from.
+
+| osu! file | Syntax file |
+|---|---|
+| `osu.Game/Screens/Menu/IntroWelcome.cs` | `src/site/welcome/intro/IntroWelcome.ts` |
+| `osu.Game/Screens/Menu/IntroTriangles.cs`, osu-framework `Graphics/Shapes/Triangle.cs`, `Utils/RNG.cs` | `src/site/welcome/intro/IntroTriangles.ts` |
+| `osu.Game/Screens/Menu/IntroScreen.cs`, `MainMenu.cs`, `osu.Game/Graphics/Containers/ScalingContainer.cs` | `src/site/welcome/intro/IntroScreen.ts` |
+| `osu.Game/Screens/Menu/LogoVisualisation.cs` | `src/site/welcome/intro/LogoVisualisation.ts` |
+| `osu.Game/Graphics/Sprites/LogoAnimation.cs` | `src/site/welcome/intro/LogoAnimation.ts` |
+| osu-framework `Graphics/Transforms/DefaultEasingFunction.cs`, `Graphics/TransformableExtensions.cs` | `src/site/welcome/intro/Transforms.ts` |
+
+Two things are changed on screen: the word "osu!" reads "Syntax" (with Syntax's monochrome "SEE IT ; LEARN IT" banner replacing osu!'s four game-mode icons), and osu!'s logo is Syntax's S mark, drawn as outlines in the same way. osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. osu!'s font, Torus, needs a commercial licence, so the words use Plus Jakarta Sans, which Syntax already ships.
+
+```
+Copyright (c) 2025 ppy Pty Ltd <contact@ppy.sh>.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+## osu!resources
+
+Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2f466bc9728a2df`. Licensed under Creative Commons Attribution-NonCommercial 4.0 International (https://creativecommons.org/licenses/by-nc/4.0/). Copyright (c) ppy Pty Ltd. "welcome to osu!" is by nekodex; "triangles" is by cYsmix.
+
+Used in the intro:
+
+- `src/site/welcome/intro/audio/welcome.m4a` and `src/site/welcome/intro/audio/triangles.m4a`, made from `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3` and `audio.mp3` inside `Tracks/triangles.osz`. Only the spoken "welcome" is kept, stretched to hold. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
+
+This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, these sounds must be replaced first.
 
 ## Official vendor agent skills, unchanged
 

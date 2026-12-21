@@ -181,7 +181,7 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
   'sign-in': { 'sign-in': true, 'sign-up': true },
   welcome: { welcome: true, starters: true, 'all-set': true } satisfies Record<StepId, true>,
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
-  library: { empty: true, full: true },
+  library: { empty: true, few: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
   // Create with no AI is its pop-up (create-popup below); with one, the Create space's own states.
   create: {
@@ -220,7 +220,9 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'home:ready': () => attr('page-home', 'data-state', 'ready'),
   'home:finished': () => attr('page-home', 'data-state', 'finished'),
   'library:empty': () => findId('library-empty'),
+  'library:few': async () => expect(await screen.findByTestId('library-group-just-made', {}, { timeout: 10_000 })).toBeTruthy(),
   'library:full': async () => expect((await screen.findAllByTestId('library-course-card', {}, { timeout: 10_000 })).length).toBeGreaterThan(3),
+  'library:long': async () => expect((await screen.findAllByTestId('library-course-card', {}, { timeout: 10_000 })).length).toBeGreaterThan(20),
   'course:not-added': () => attr('page-course', 'data-standing', 'not-added'),
   'course:not-started': () => attr('page-course', 'data-standing', 'not-started'),
   'course:part-way': () => attr('page-course', 'data-standing', 'part-way'),

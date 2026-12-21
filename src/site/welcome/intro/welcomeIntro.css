@@ -1,0 +1,201 @@
+/*
+ * The intro (IntroScreen.tsx). It wears the S key's own two colours: --face is the key and --letter is the S on it.
+ * The big S is laid out in units of --u, 64 to its box, from the same numbers as SYNTAX_S in SyntaxLogo.tsx.
+ */
+.sx-intro {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sx-intro i {
+  display: block;
+}
+
+.sx-intro-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--letter);
+  color: var(--face);
+}
+
+.sx-intro-face {
+  position: absolute;
+  left: calc(50% - var(--cover) / 2);
+  top: calc(50% - var(--cover) / 2);
+  width: var(--cover);
+  height: var(--cover);
+  border-radius: 23.5%;
+  background: var(--face);
+  will-change: transform;
+}
+
+.sx-intro-big,
+.sx-intro-s {
+  position: absolute;
+  left: calc(50% - var(--u) * 32);
+
+  top: calc(50% - var(--u) * 32);
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+}
+
+.sx-intro-big {
+  color: var(--letter);
+  will-change: transform;
+}
+
+/* Straight parts of the S. Each reaches a hair under its neighbour so no seam shows between them. */
+.sx-intro-bar,
+.sx-intro-tail {
+  position: absolute;
+  height: calc(var(--u) * 8.5);
+}
+
+.sx-intro-bar {
+  background: currentColor;
+  will-change: transform;
+}
+
+.sx-intro-bar[data-row='1'] {
+  left: calc(var(--u) * 25.2);
+  top: calc(var(--u) * 13.25);
+  width: calc(var(--u) * 20.8);
+  transform-origin: right;
+}
+
+.sx-intro-bar[data-row='2'] {
+  left: calc(var(--u) * 25.2);
+  top: calc(var(--u) * 27.75);
+  width: calc(var(--u) * 13.6);
+  transform-origin: left;
+}
+
+.sx-intro-bar[data-row='3'] {
+  left: calc(var(--u) * 18);
+  top: calc(var(--u) * 42.25);
+  width: calc(var(--u) * 20.8);
+  transform-origin: right;
+}
+
+/* The line runs on to the edge of the window until it is trimmed back to the S. */
+.sx-intro-tail {
+  width: calc(var(--u) * (var(--tail) + 0.5));
+  will-change: transform;
+}
+
+.sx-intro-tail > i {
+  height: 100%;
+  background: currentColor;
+  transform-origin: right;
+  will-change: transform;
+}
+
+.sx-intro-tail[data-end='in'] {
+  left: calc(var(--u) * 45.9);
+  top: calc(var(--u) * 13.25);
+  transform-origin: left;
+}
+
+.sx-intro-tail[data-end='out'] {
+  right: calc(var(--u) * 45.9);
+  top: calc(var(--u) * 42.25);
+  transform-origin: right;
+}
+
+/* A turn: a half ring that swings out past the straight edge of its own box. */
+.sx-intro-turn {
+  position: absolute;
+  width: calc(var(--u) * 11.5);
+  height: calc(var(--u) * 23);
+  overflow: hidden;
+}
+
+.sx-intro-turn > i {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: calc(var(--u) * 8.5) solid currentColor;
+  will-change: transform;
+}
+
+.sx-intro-turn[data-side='left'] {
+  left: calc(var(--u) * 13.75);
+  top: calc(var(--u) * 13.25);
+}
+
+.sx-intro-turn[data-side='left'] > i {
+  border-right: 0;
+  border-radius: calc(var(--u) * 11.5) 0 0 calc(var(--u) * 11.5);
+  transform-origin: right;
+}
+
+.sx-intro-turn[data-side='right'] {
+  left: calc(var(--u) * 38.75);
+  top: calc(var(--u) * 27.75);
+}
+
+.sx-intro-turn[data-side='right'] > i {
+  border-left: 0;
+  border-radius: 0 calc(var(--u) * 11.5) calc(var(--u) * 11.5) 0;
+  transform-origin: left;
+}
+
+/* Three slabs, cut between the S's three strokes, each carrying its slice of the S in the other colour. */
+.sx-intro-slab {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--face);
+  will-change: transform;
+}
+
+.sx-intro-slab:nth-last-child(3) {
+  clip-path: inset(0 0 calc(50% + var(--u) * 7.25 - 0.5px));
+}
+
+.sx-intro-slab:nth-last-child(2) {
+  clip-path: inset(calc(50% - var(--u) * 7.25) 0);
+}
+
+.sx-intro-slab:nth-last-child(1) {
+  clip-path: inset(calc(50% + var(--u) * 7.25 - 0.5px) 0 0);
+}
+
+.sx-intro-words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24em;
+  margin: 0;
+  font: 800 9vw/1 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  letter-spacing: -0.045em;
+}
+
+.sx-intro-words > span {
+  overflow: hidden;
+  padding: 0.12em 0.06em 0.26em;
+}
+
+.sx-intro-words b {
+  display: block;
+  font-weight: inherit;
+  will-change: transform;
+}
+
+@media (orientation: portrait) {
+  .sx-intro-words {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding-inline: 7vw;
+    font-size: 20vw;
+  }
+}
+
+.sx-intro-key {
+  position: absolute;
+}

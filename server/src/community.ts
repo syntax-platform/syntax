@@ -2,7 +2,8 @@
 // their latest numbered release and maker profile, with optional subject/search filtering.
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import type { Db } from './db/index.ts'
-import { courses, makers, releases } from './db/schema.ts'
+import { courses, releases, users } from './db/schema.ts'
+import { toMs } from './db/time.ts'
 import { makerOf } from './makers.ts'
 
 export interface CommunityQuery {
@@ -44,11 +45,11 @@ export async function listCommunityCourses(
       version: releases.version,
       publishedAt: releases.publishedAt,
       document: releases.document,
-      maker: makers,
+      user: users,
     })
     .from(releases)
     .innerJoin(courses, eq(courses.id, releases.docId))
-    .leftJoin(makers, eq(makers.userId, releases.publishedBy))
+    .leftJoin(users, eq(users.id, releases.publishedBy))
     .where(and(eq(releases.docType, 'course'), eq(courses.listed, true), isNull(courses.removedAt)))
     .orderBy(releases.docId, desc(releases.number))
 
@@ -81,8 +82,8 @@ export async function listCommunityCourses(
         pages,
         releaseNumber: row.releaseNumber,
         version: row.version,
-        publishedAt: row.publishedAt,
-        maker: row.maker ? makerOf(row.maker) : null,
+        publishedAt: toMs(row.publishedAt),
+        maker: row.user ? makerOf(row.user) : null,
       }
     })
     .sort((a, b) => b.publishedAt - a.publishedAt)

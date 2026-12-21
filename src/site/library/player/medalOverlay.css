@@ -1,0 +1,215 @@
+/* The card of a finished course over the whole window on a desk (MedalOverlay.tsx). Only transform and opacity move. */
+
+.sx-medal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--sx-z-dialog);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  isolation: isolate;
+  overflow-y: auto;
+}
+
+.sx-medal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(11 13 19 / 0.72);
+  animation: sx-medal-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sx-medal-flash {
+  position: fixed;
+  inset: 0;
+  background: rgb(255 255 255 / 0.18);
+  pointer-events: none;
+  animation: sx-medal-flash 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sx-medal-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes sx-medal-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.sx-medal-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(440px, 100%);
+  padding: 24px 20px 20px;
+}
+
+.sx-medal-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+
+.sx-medal-close:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.sx-medal-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  color: #fff;
+  animation: sx-medal-header-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 140ms backwards;
+}
+
+.sx-medal-kicker {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: var(--sx-radius-pill);
+  background: color-mix(in srgb, var(--sx-accent) 28%, rgb(255 255 255 / 0.12));
+  color: #e0ebff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sx-medal-title {
+  margin: 2px 0 0;
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.sx-medal-subtitle {
+  margin: 0;
+  color: rgb(255 255 255 / 0.76);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Generous unclipped 3D breathing room so HoloCard tilt and flip never clip at any angle. */
+.sx-medal-card-wrap {
+  width: min(300px, 76vw);
+  aspect-ratio: 5 / 7;
+  padding: 6px;
+  overflow: visible;
+  animation: sx-medal-card-in 680ms cubic-bezier(0.22, 1, 0.36, 1) 100ms backwards;
+}
+
+@keyframes sx-medal-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.78) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sx-medal-header-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sx-medal-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: sx-medal-header-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 260ms backwards;
+}
+
+.sx-medal-flip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-medal-flip:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.sx-medal-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sx-medal-done:hover {
+  background: var(--sx-accent-hover);
+}
+
+.sx-medal-phone-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 0 12px;
+}
+
+.sx-medal-phone-sheet .sx-medal-header {
+  color: var(--sx-ink);
+}
+
+.sx-medal-phone-sheet .sx-medal-kicker {
+  background: color-mix(in srgb, var(--sx-accent) 14%, transparent);
+  color: var(--sx-accent);
+}
+
+.sx-medal-phone-sheet .sx-medal-subtitle {
+  color: var(--sx-ink-muted);
+}
+
+.sx-medal-phone-sheet .sx-medal-flip {
+  border-color: var(--sx-border);
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-medal-overlay * {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

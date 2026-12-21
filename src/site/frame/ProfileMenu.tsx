@@ -3,6 +3,7 @@ import { LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { logInfo } from '../core/log'
+import { routePreloadProps } from './routePreload'
 
 /**
  * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
@@ -25,6 +26,8 @@ export interface ProfileMenuProps extends ProfileMenuModel {
   ariaLabel: string
   /** Your picture: the photo or your initial. The round button shows it, and the header larger. */
   picture: ReactNode
+  /** The way into Settings. Off where Settings has its own button beside this one. */
+  settingsRow?: boolean
 }
 
 type FocusOnOpen = 'first' | 'last' | 'panel'
@@ -40,8 +43,11 @@ export function ProfileMenu({
   stats,
   onSignOut,
   picture,
+  settingsRow = true,
 }: ProfileMenuProps) {
   const [open, setOpen] = useState(false)
+  const openRef = useRef(open)
+  openRef.current = open
   const [focusOnOpen, setFocusOnOpen] = useState<FocusOnOpen>('panel')
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLAnchorElement>(null)
@@ -49,13 +55,8 @@ export function ProfileMenu({
 
   const close = useCallback(
     (reason: CloseReason, returnFocus: boolean) => {
-      setOpen(prev => {
-        if (prev)
-          logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', {
-            reason,
-          })
-        return false
-      })
+      if (openRef.current) logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', { reason })
+      setOpen(false)
       if (!returnFocus) return
       requestAnimationFrame(() => {
         const active = document.activeElement
@@ -117,6 +118,7 @@ export function ProfileMenu({
         aria-controls={open ? menuId : undefined}
         data-open={open || undefined}
         data-testid="profile-button"
+        {...routePreloadProps('/profile')}
         onClick={event => {
           // A modifier-click keeps the link: a new tab or window on Profile.
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -162,12 +164,24 @@ export function ProfileMenu({
         </div>
         <MenuSeparator />
         <div className="sx-site-menu-group">
-          <MenuItem icon={<User {...ICON} />} testId="profile-menu-profile" onSelect={() => choose('/profile')}>
+          <MenuItem
+            icon={<User {...ICON} />}
+            testId="profile-menu-profile"
+            onSelect={() => choose('/profile')}
+            {...routePreloadProps('/profile')}
+          >
             Your Profile
           </MenuItem>
-          <MenuItem icon={<Settings {...ICON} />} testId="profile-menu-settings" onSelect={() => choose('/settings')}>
-            Settings
-          </MenuItem>
+          {settingsRow && (
+            <MenuItem
+              icon={<Settings {...ICON} />}
+              testId="profile-menu-settings"
+              onSelect={() => choose('/settings')}
+              {...routePreloadProps('/settings')}
+            >
+              Settings
+            </MenuItem>
+          )}
         </div>
         {onSignOut && (
           <>

@@ -42,9 +42,9 @@ export function LessonObject({ lesson, className }: {
  * A lesson as a raised key in its own colour, on Next Up's pattern: its pixel picture in a window, its name and how far
  * along on the floor under it. The whole key is what you press: nothing inside it is a second button. Under the pointer
  * the key lifts, its picture comes forward and plays, and the floor rises to show what comes next. The Library and
- * Community draw every lesson this way; `large` is the Library's Continue row.
+ * Community draw every lesson this way.
  */
-export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted = false, justAdded = false, progress = false, large = false, official = false, added = false, badge, corner, testId }: {
+export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted = false, justAdded = false, progress = false, official = false, added = false, badge, corner, testId }: {
   lesson: CourseCoverCourse
   /** The quiet line under the name. */
   line: ReactNode
@@ -58,8 +58,6 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
   justAdded?: boolean
   /** Show how far along it is, and a tick when it is done. */
   progress?: boolean
-  /** Larger, for the lessons you were just doing. */
-  large?: boolean
   /** Syntax made it: the check before its quiet line, so the name keeps the whole width. */
   official?: boolean
   /** A word or a mark in the picture's corner, where a finished lesson has its tick. */
@@ -82,7 +80,6 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
       aria-label={ariaLabel}
       data-testid={testId}
       data-course-id={lesson.id}
-      data-large={large || undefined}
       data-finished={finished || undefined}
       data-muted={muted || undefined}
       data-added={added || undefined}

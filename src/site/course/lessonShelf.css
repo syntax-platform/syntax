@@ -57,7 +57,7 @@
   background: var(--sx-bg);
   box-shadow: 0 6px 0 var(--cp-tile-side);
 }
-.sx-cp-shelf .sx-cp-shelf-row > .sx-cp-shelf-card:hover {
+.sx-cp-shelf .sx-cp-shelf-row > .sx-cp-shelf-card:not(.is-locked):hover {
   border-color: var(--cp-tile-hover);
 }
 .sx-cp-shelf .sx-cp-shelf-row > .sx-cp-shelf-card:is(.is-finished, .is-current) {
@@ -68,7 +68,7 @@
   outline: 6px solid var(--course-mid);
   outline-offset: 3px;
 }
-.sx-cp-shelf .sx-cp-shelf-row > .sx-cp-shelf-card:is([data-stop]:active, :has(> [data-stop]:active)) {
+.sx-cp-shelf .sx-cp-shelf-row > .sx-cp-shelf-card:not(.is-locked):is([data-stop]:active, :has(> [data-stop]:active)) {
   transform: translateY(6px);
   box-shadow: none;
 }

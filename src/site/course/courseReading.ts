@@ -1,6 +1,7 @@
 // What the course page reads from a course: its facts, each lesson's standing and the one next step.
 // The shape follows plan/design/in-course.md section 6 (CourseReading), worked out from today's
 // course document and progress, so any design of the page can sit on it.
+import { lessonPrerequisite } from '@syntax-platform/course'
 import { isOfficial, type SiteCourse } from '../courses'
 import { readLessonDraftFromState } from '../courses/courseStateStore'
 
@@ -74,13 +75,18 @@ export function savedPage(courseId: string, lessonId: string, pageIds: readonly 
 export function lessonToFinishFirst(course: SiteCourse, lessonId: string): { number: number; name: string } | null {
   const { completedLessonIds, lastOpenedLessonId } = course.progress
   const at = course.lessons.findIndex(item => item.id === lessonId)
-  if (at < 1 || completedLessonIds.includes(lessonId) || lessonId === lastOpenedLessonId) return null
-  let before = at - 1
-  while (before >= 0 && !course.lessons[before].pages?.length) before--
-  if (before < 0 || completedLessonIds.includes(course.lessons[before].id)) return null
+  if (at < 1) return null
   const pageIds = (course.lessons[at].pages ?? []).map(page => page.id)
-  if (savedPage(course.id, lessonId, pageIds) !== null) return null
-  return { number: before + 1, name: course.lessons[before].name }
+  const alreadyUnlockedIds: string[] = []
+  if (lastOpenedLessonId) alreadyUnlockedIds.push(lastOpenedLessonId)
+  if (savedPage(course.id, lessonId, pageIds) !== null) alreadyUnlockedIds.push(lessonId)
+  const prerequisite = lessonPrerequisite(
+    { lessons: course.lessons, freeOrder: course.doc?.freeOrder },
+    lessonId,
+    completedLessonIds,
+    { alreadyUnlockedIds },
+  )
+  return prerequisite ? { number: prerequisite.number, name: prerequisite.name } : null
 }
 
 /** An official course leaves its maker off the facts line. */

@@ -24,6 +24,8 @@ Courses, tools, and extensions are real code with real power, and core Syntax ke
 
 We study great products to understand why they work, then build in our own code and style. Never bring in third-party proprietary code, fonts, artwork, sounds, stylesheets, or wording. Openly licensed material is allowed only with attribution recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
+osu! code (MIT) may be ported with ppy's notice kept beside it, and osu! resources (CC BY-NC 4.0, non-commercial) only with attribution and a note of changes, both listed in THIRD-PARTY-NOTICES.md; never the osu! or ppy name or logo on screen. Unchanged copies of the osu! files Syntax converts from live in `vendor/osu/`, which is never built, tested or shipped.
+
 ## A note from the owner
 
 The owner is not a developer and dictates by voice, so read their messages for intent rather than literal transcription.
@@ -66,7 +68,7 @@ The most common defect in this repo is a change that works on the one path you t
 - **Motion, sound, and smoothness.** Honor reduced motion and sound off. Animate only `transform` and `opacity`; nothing loops off screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops.
 - **Account and network states.** Offline, signed-out, signed-in, and Dev's local account. Unusual states need a plain message, a next step, and a log entry. Nothing fails silently.
 - **Saved progress and broken extensions.** Progress survives reloads, updates, and extension removal. A broken extension never breaks core Syntax.
-- **Channels and Labs.** Experimental or unfinished UI goes behind a typed flag in [src/site/core/labs.ts](src/site/core/labs.ts) (`defaultEnabled: false`) and toggles in **Settings -> Labs**.
+- **Channels and Labs.** Experimental or unfinished UI goes behind a typed flag in [src/site/core/labs.ts](src/site/core/labs.ts) (`defaultEnabled: false`, plus `onInBeta: true` once it should be tried in Beta) and toggles in **Settings -> Labs**.
 - **A small AI.** Could a small, cheap model use this MCP tool or course API correctly on its first or second try?
 - **Docs.** If your change makes anything in `docs/` or `AGENTS.md` untrue, fix it in the same change.
 
