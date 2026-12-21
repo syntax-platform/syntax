@@ -5,8 +5,10 @@
 // - The way `npm run dev` gives out tokens for it (scripts/dev-server.mjs): never in any build.
 // - Sema while its switch is off (src/site/semaSwitch.tsx).
 // It reads every built script and fails, naming the file, if one holds a marker. Plan: plan/blueprints/simpler-core.md.
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+// It also fails when what every visitor downloads before the first page shows grows past FIRST_LOAD_KB.
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { holdsDevHome } from './dev-home.mjs'
 
 // The whole site: the app, and the website, which runs the same Dev home script.
@@ -42,4 +44,21 @@ if (found.length > 0) {
   console.error(`check-build: the build holds what it must not:\n  ${found.join('\n  ')}`)
   process.exit(1)
 }
-console.log(`check-build: ${files.length} built files, ${withDevHome ? "with Dev's own account and data (a Dev build: not for Beta or the public site)" : 'none holds the dev account'}${semaOn ? '' : ', and none holds Sema'}.`)
+
+// Compressed KB (1000 bytes) of the app's own scripts and styles before the first page. When one is passed, load the
+// new part when it is needed (lazyPage.ts). Raise a number only on purpose (plan/blueprints/performance.md).
+const FIRST_LOAD_KB = { js: 480, css: 60 }
+const page = path.join(APP, 'app/index.html')
+let firstLoad = ''
+if (existsSync(page)) {
+  const names = new Set([...readFileSync(page, 'utf8').matchAll(/(?:src|href)="[^"]*?(assets\/[^"]+\.(?:js|css))"/g)].map(match => match[1]))
+  const kb = { js: 0, css: 0 }
+  for (const name of names) kb[name.endsWith('.css') ? 'css' : 'js'] += gzipSync(readFileSync(path.join(APP, 'app', name))).length / 1000
+  const over = Object.keys(kb).filter(kind => kb[kind] > FIRST_LOAD_KB[kind])
+  if (kb.js === 0 || over.length > 0) {
+    console.error(kb.js === 0 ? `check-build: found no scripts in ${page}.` : `check-build: the first download is too big:\n  ${over.map(kind => `${kind} is ${kb[kind].toFixed(1)} KB compressed, and the limit is ${FIRST_LOAD_KB[kind]} KB`).join('\n  ')}`)
+    process.exit(1)
+  }
+  firstLoad = ` First download: ${kb.js.toFixed(0)} KB of scripts and ${kb.css.toFixed(0)} KB of styles, compressed.`
+}
+console.log(`check-build: ${files.length} built files, ${withDevHome ? "with Dev's own account and data (a Dev build: not for Beta or the public site)" : 'none holds the dev account'}${semaOn ? '' : ', and none holds Sema'}.${firstLoad}`)

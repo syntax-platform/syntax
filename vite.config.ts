@@ -37,6 +37,22 @@ function rewritePublicCssUrls(base: string): Plugin {
   }
 }
 
+/** Syntax's own course files are written to be read. The build carries the same course without the spaces between. */
+function compactCourses(): Plugin {
+  return {
+    name: 'syntax-compact-courses',
+    apply: 'build',
+    enforce: 'pre',
+    load(id) {
+      const [file, query] = id.split('?')
+      if (query !== 'raw' || !file!.endsWith('.syntax')) return
+      this.addWatchFile(file!)
+      const text = JSON.stringify(JSON.parse(readFileSync(file!, 'utf8')))
+      return `export default ${JSON.stringify(text)}`
+    },
+  }
+}
+
 function deferEntryStylesheet(): Plugin {
   return {
     name: 'syntax-defer-entry-stylesheet',
@@ -184,6 +200,7 @@ export default defineConfig(({ command }) => {
     },
     plugins: [
       react(),
+      compactCourses(),
       rewritePublicCssUrls(base),
       deferEntryStylesheet(),
       generateOfflineServiceWorker(),

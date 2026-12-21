@@ -182,6 +182,13 @@ export function CoursePlayer({
   const selectedCourseId = courseIdOf(key)
   // Track which course is expanded independently of selection so clicking an open course compacts it cleanly.
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>(() => selectedCourseId)
+  const [prevSelectedCourseId, setPrevSelectedCourseId] = useState<string | null>(selectedCourseId)
+  if (selectedCourseId !== prevSelectedCourseId) {
+    setPrevSelectedCourseId(selectedCourseId)
+    setExpandedCourseId(selectedCourseId)
+  } else if (key?.startsWith('lesson:') && selectedCourseId && expandedCourseId !== selectedCourseId) {
+    setExpandedCourseId(selectedCourseId)
+  }
   const expandedId = expandedCourseId && allIds.has(expandedCourseId) ? expandedCourseId : null
 
   // Fit first, fold only when needed: keep other open sections open if everything still fits without scrolling;
@@ -197,17 +204,14 @@ export function CoursePlayer({
     [groups, expandedId, selectedCourseId, unit, listHeight],
   )
 
-  const prevSelectedCourseRef = useRef<string | null>(selectedCourseId)
+  const prevSyncedCourseRef = useRef<string | null>(selectedCourseId)
   useEffect(() => {
-    if (selectedCourseId !== prevSelectedCourseRef.current) {
-      prevSelectedCourseRef.current = selectedCourseId
-      setExpandedCourseId(selectedCourseId)
+    if (selectedCourseId !== prevSyncedCourseRef.current) {
+      prevSyncedCourseRef.current = selectedCourseId
       const ownerGroup = selectedCourseId ? groupByCourseId.get(selectedCourseId) ?? null : null
       if (ownerGroup) setCollapsedState(prev => (prev.has(ownerGroup) ? openSection(prev, ownerGroup) : prev))
-    } else if (key?.startsWith('lesson:') && selectedCourseId && expandedCourseId !== selectedCourseId) {
-      setExpandedCourseId(selectedCourseId)
     }
-  }, [key, selectedCourseId, expandedCourseId, groupByCourseId, openSection])
+  }, [selectedCourseId, groupByCourseId, openSection])
   useEffect(() => {
     rememberedKey = key
   }, [key])

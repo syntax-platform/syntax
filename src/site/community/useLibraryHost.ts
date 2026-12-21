@@ -12,7 +12,7 @@ export function useLibraryHost({ onNavigate, onNotice }: {
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
 }): CommunityHost {
-  const { courses } = useSiteCourses()
+  const { courses, waiting } = useSiteCourses()
   const mine = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
   const inLibrary = useMemo(() => new Set(mine.keys()), [mine])
   const notice = (message: string) => onNotice?.(message)
@@ -23,6 +23,7 @@ export function useLibraryHost({ onNavigate, onNotice }: {
 
   return {
     ...useCommunityCourses(),
+    waiting,
     mine,
     inLibrary,
     paths: SETTINGS_COMMUNITY,

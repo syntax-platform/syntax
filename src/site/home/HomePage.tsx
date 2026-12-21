@@ -28,6 +28,16 @@ export interface HomePageProps {
 
 const stopEditing = () => setHomeEditing(false, 'home')
 
+/** Leaving Home ends Edit Home, so it is never open behind another page (Home stays mounted there). On its own, so
+ * a move between other pages draws nothing of Home again. */
+function StopEditingWhenLeft() {
+  const [path] = useLocation()
+  useEffect(() => {
+    if (path !== '/') stopEditing()
+  }, [path])
+  return null
+}
+
 /**
  * Home answers one question: what do I do now. The lesson you were in, or a new account's first lesson to start,
  * where Next Up will be.
@@ -43,11 +53,6 @@ export function HomePage({
   const editing = useHomeEditing()
   const layout = useHomeLayout()
   const isPhone = usePhone()
-  // Leaving Home ends Edit Home, so it is never open behind another page (Home stays mounted there).
-  const [path] = useLocation()
-  useEffect(() => {
-    if (path !== '/') stopEditing()
-  }, [path])
   const { plan, status } = home
 
   const model = useMemo<HomeIslandModel>(
@@ -122,6 +127,7 @@ export function HomePage({
 
   return (
     <div data-testid="page-home" data-state={home.waiting ? 'waiting' : status}>
+      <StopEditingWhenLeft />
       {/* The Board (owner, 2026-12-13, brought back 2026-12-19): one screen that never scrolls (DECISIONS N87). */}
       {board ? (
         <>

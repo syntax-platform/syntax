@@ -162,6 +162,9 @@ export function CourseList({
     const middle = f.size.height / 2
     const bend = (f.mirrored ? -1 : 1) * (f.phone ? 0.35 : 0.6)
     const curveOf = (centre: number) => (middle > 0 ? bend * offsetX(Math.min(0.92, Math.abs(centre - middle) / middle), middle) : 0)
+    // Carousel.cs:992-993 ChangeChildDepth: groups above courses above lessons, closer to the selected Y in front.
+    const selectedItem = f.items.find(entry => entry.key === f.selectedKey && entry.kind !== 'group')
+    const selectedY = selectedItem?.y ?? 0
     for (const item of f.items) {
       const goal = layoutYOf(item, f)
       let drawY = f.drawY.get(item.key) ?? goal
@@ -177,6 +180,12 @@ export function CourseList({
       }
       const panel = f.panels.get(item.key)
       if (!panel) continue
+      const layerBase = item.kind === 'group' ? 800 : item.kind === 'course' ? 500 : 200
+      const z = layerBase - Math.min(250, Math.round(Math.abs(selectedY - item.y) / 10))
+      if (panel.lastZ !== z) {
+        panel.lastZ = z
+        panel.root.style.zIndex = String(z)
+      }
       // Carousel.ScrollContainer.ApplyCurrentToContent: d.Y = DrawYPosition - Current.
       const top = drawY - f.scroll.current
       const height = item.height * f.unit
@@ -197,6 +206,10 @@ export function CourseList({
     for (const entry of f.exiting) {
       const panel = f.panels.get(entry.key)
       if (!panel) continue
+      if (panel.lastZ !== 1) {
+        panel.lastZ = 1
+        panel.root.style.zIndex = '1'
+      }
       const top = entry.drawY - f.scroll.current
       if (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05) {
         panel.lastY = top
@@ -554,17 +567,7 @@ export function CourseList({
     [clickHandlers],
   )
 
-  const selectedItem = items.find(item => item.key === selectedKey && item.kind !== 'group')
-  const selectedY = selectedItem?.y ?? 0
   const visibleItems = items.length <= WINDOW_THRESHOLD ? items : items.slice(windowRange.start, windowRange.end)
-
-  // Carousel.cs:992-993 ChangeChildDepth: groups above courses above lessons, and within each layer
-  // panels closer to the selected Y sit in front so compacted sets fan cleanly behind the selection.
-  const depthZIndex = (item: ListItem): number => {
-    const layerBase = item.kind === 'group' ? 800 : item.kind === 'course' ? 500 : 200
-    const dist = Math.min(250, Math.round(Math.abs(selectedY - item.y) / 10))
-    return layerBase - dist
-  }
 
   return (
     <div
@@ -582,7 +585,7 @@ export function CourseList({
     >
       {exitingEntries.map(entry => {
         if (entry.item.kind === 'group') return null
-        const shared = { id: `list-${entry.key}`, register: registerFor(entry.key), chosen: entry.wasSelected, zIndex: 1, exiting: true }
+        const shared = { id: `list-${entry.key}`, register: registerFor(entry.key), chosen: entry.wasSelected, exiting: true }
         return entry.item.kind === 'course' ? (
           <CourseRow key={entry.key} {...shared} item={entry.item} />
         ) : (
@@ -590,7 +593,7 @@ export function CourseList({
         )
       })}
       {visibleItems.map(item => {
-        const shared = { id: `list-${item.key}`, register: registerFor(item.key), chosen: item.key === selectedKey, zIndex: depthZIndex(item), onClick: clickFor(item.key) }
+        const shared = { id: `list-${item.key}`, register: registerFor(item.key), chosen: item.key === selectedKey, onClick: clickFor(item.key) }
         if (item.kind === 'group') return <GroupRow key={item.key} {...shared} item={item} />
         if (item.kind === 'course') return <CourseRow key={item.key} {...shared} item={item} />
         return <LessonRow key={item.key} {...shared} item={item} />
