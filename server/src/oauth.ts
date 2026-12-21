@@ -230,7 +230,8 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
     const checked = await checkRequest(db, query)
     if (!checked.ok) {
       log('warn', 'oauth.authorize_refused', { error: checked.error, clientId: query.client_id })
-      return c.text(`Syntax could not connect this app: ${checked.description}`, 400)
+      // A person is looking at this, not the app: Syntax's own screen says what happened and what to do.
+      return c.redirect(`${urls.site}/#/connect?${new URLSearchParams({ problem: checked.error })}`)
     }
     return c.redirect(`${urls.site}/#/connect?${new URLSearchParams(query as Record<string, string>)}`)
   })

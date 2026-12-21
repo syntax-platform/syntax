@@ -79,7 +79,9 @@ describe('auth', () => {
     })
     assert.equal(((await wrong.json()) as any).error, 'invalid_grant')
     const elsewhere = await t.app.request(`/oauth/authorize?${new URLSearchParams({ ...params, redirect_uri: 'https://evil.test/cb' })}`)
-    assert.equal(elsewhere.status, 400)
+    // Never back to an address the app did not register: Syntax's own screen says what happened.
+    assert.equal(elsewhere.status, 302)
+    assert.equal(elsewhere.headers.get('location'), 'http://localhost:5189/#/connect?problem=invalid_request')
     const ok = await t.app.request(`/oauth/authorize?${new URLSearchParams(params)}`)
     assert.equal(ok.status, 302)
     assert.match(ok.headers.get('location')!, /^http:\/\/localhost:5189\/#\/connect\?/)
