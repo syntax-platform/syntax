@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Syncs published GitHub Releases from syntax-platform/syntax into
+ * Syncs published Stable releases from syntax-platform/syntax into
  * src/site/whatsNew/generatedReleases.json so the in-app What's New page
  * and website changelog automatically stay up to date on CI builds.
  *
@@ -11,6 +11,7 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parseTag } from './release.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_OUT = path.join(ROOT, 'src/site/whatsNew/generatedReleases.json')
@@ -50,15 +51,15 @@ export function parseReleaseBody(body) {
 export function releaseToChange(release) {
   if (!release || release.draft) return null
   const tag = String(release.tag_name || '').trim()
-  // Skip legacy pre-rebuild nightly tags and preview dry-runs.
-  if (!tag || /-(?:nightly|preview)\./i.test(tag)) return null
+  // Only Stable releases: Betas come every few hours, and old-system releases are kept but never shown.
+  if (parseTag(tag)?.channel !== 'stable') return null
   const points = parseReleaseBody(release.body)
   if (points.length === 0) return null
   const published = String(release.published_at || release.created_at || '').slice(0, 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(published)) return null
   return {
     id: `release-${tag}`,
-    version: tag.startsWith('v') ? tag : `v${tag}`,
+    version: tag,
     date: published,
     parts: [{ title: 'Highlights', points }],
   }
@@ -71,12 +72,18 @@ async function fetchReleases(repo) {
     'User-Agent': 'syntax-whats-new-sync/1.0',
   }
   if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=20`, {
-    headers,
-    signal: AbortSignal.timeout(15_000),
-  })
-  if (!res.ok) throw new Error(`GitHub Releases HTTP ${res.status}`)
-  return res.json()
+  // Every page: a Beta comes every few hours, so the last Stable can be far down the list.
+  const releases = []
+  for (let page = 1; ; page++) {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`, {
+      headers,
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!res.ok) throw new Error(`GitHub Releases HTTP ${res.status}`)
+    const batch = await res.json()
+    releases.push(...batch)
+    if (batch.length < 100) return releases
+  }
 }
 
 async function main() {

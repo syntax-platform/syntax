@@ -29,7 +29,8 @@ COPY --from=builder /app/server/package.json ./server/package.json
 COPY --from=builder /app/server/node_modules ./server/node_modules
 COPY server/src ./server/src
 COPY server/drizzle ./server/drizzle
-COPY server/tsconfig.json ./server/tsconfig.json
+# build.json names the release (server/src/build.ts). Only a release build has one; the [n] lets the copy go on without it.
+COPY server/tsconfig.json server/build.jso[n] ./server/
 COPY src/site/core/dev/reports ./src/site/core/dev/reports
 
 RUN chown -R node:node /app

@@ -9,7 +9,7 @@
 set -euo pipefail
 
 REPOSITORY_URL='https://github.com/syntax-platform/syntax.git'
-BASE_BRANCH='next'
+BASE_BRANCH='main'
 CHECKOUT="$HOME/syntax-review/checkout"
 UNIT_FOLDER="$HOME/.config/systemd/user"
 

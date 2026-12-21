@@ -22,6 +22,7 @@ const NODE_UNIT_TESTS = [
   'address.test.ts',
   'scripts/dev-home.test.ts',
   'scripts/feature-clip.test.ts',
+  'scripts/release.test.ts',
   'website/src/lib/signedIn.test.ts',
   'website/src/lib/flight.test.ts',
 ]

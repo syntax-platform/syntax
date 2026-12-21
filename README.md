@@ -25,7 +25,7 @@ Courses are plain `.syntax` files. Anyone can write one, and Create helps you co
 
 ## Where Things Are
 
-`main` is the new Syntax. Work lands on `next` first and reaches `main` by pull request. The live site at [syntax-platform.github.io/syntax](https://syntax-platform.github.io/syntax/) updates when a Stable release is made; nightly builds go to [syntax-dev](https://syntax-platform.github.io/syntax-dev/) every six hours.
+Work reaches `main` by pull request. Every merge becomes a numbered Beta at [beta.syntax1.one](https://beta.syntax1.one/), and the owner promotes a Beta to Stable at [app.syntax1.one](https://app.syntax1.one/) ([how releases work](docs/running/releases.md)).
 
 | Folder | What it holds |
 | :--- | :--- |
@@ -59,7 +59,7 @@ To check a course file: `cd packages/course && npm install && npx syntax-course 
 
 ## Contributing
 
-Open pull requests against `next`, small and one change each, with screenshots at desk and phone sizes in light and dark. Read [`AGENTS.md`](AGENTS.md) first.
+Open pull requests against `main`, small and one change each, with screenshots at desk and phone sizes in light and dark. Read [`AGENTS.md`](AGENTS.md) first.
 
 ## License
 

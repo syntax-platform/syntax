@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 
-const BASE = process.env.TEST_BASE || 'origin/next'
+const BASE = process.env.TEST_BASE || 'origin/main'
 
 function git(...args) {
   const result = spawnSync('git', args, { encoding: 'utf8' })

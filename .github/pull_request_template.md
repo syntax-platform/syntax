@@ -1,7 +1,7 @@
 <!--
 Title: a conventional commit in plain language, such as
   fix(home): mark only the course when Resume is focused
-One problem per pull request, into `next`. Plain English, no em dashes.
+One problem per pull request, into `main`. Plain English, no em dashes.
 REVIEW.md lists what the reviewer checks.
 -->
 
