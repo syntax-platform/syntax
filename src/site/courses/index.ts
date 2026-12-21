@@ -8,6 +8,7 @@ import {
   readLeftLibrary,
 } from './deviceStore'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
+import { deriveCourseOrigin } from './courseStateStore'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
 import { SYNTAX_MAKER } from './maker'
 import { realCourses, syntaxCourse } from './realCourses'
@@ -17,6 +18,20 @@ import { subscribeAccount } from '../account'
 export * from './types'
 export * from './maker'
 export * from './activityStore'
+export {
+  COURSE_STATE_STORAGE_KEY,
+  deriveCourseOrigin,
+  getCourseCreatedAt,
+  getCourseLastPlayedAt,
+  getCourseOrigin,
+  migrateLegacyCourseState,
+  readUnifiedCourseState,
+  recordCourseViewed,
+  recordLessonPlayed,
+  selectHomeResumeCourse,
+  selectLibraryCoursesByPriority,
+  type UnifiedCourseState,
+} from './courseStateStore'
 export * from './deviceStore'
 export * from './stats'
 export * from './finishedLessons'
@@ -40,6 +55,7 @@ function extensionToSiteCourse(record: SiteExtensionRecord, progressMap: ReturnT
   const doc = file ?? record.doc ?? docFromLegacy(record)
   const saved = progressMap[record.id]
   const lastOpenedAt = saved?.lastOpenedAt ?? null
+  const lastPlayedAt = saved?.lastPlayedAt ?? null
   return siteCourseFromDoc(doc, {
     maker: file ? SYNTAX_MAKER : record.maker,
     ...(file ? {} : { author: record.author, quietLine: record.quietLine }),
@@ -47,8 +63,11 @@ function extensionToSiteCourse(record: SiteExtensionRecord, progressMap: ReturnT
       ...currentProgress(doc.lessons, saved?.completedLessonIds ?? [], saved?.finishedAt, lastOpenedAt),
       lastOpenedLessonId: saved?.lastOpenedLessonId ?? null,
       lastOpenedAt,
+      lastPlayedAt,
     },
     addedAt: record.installedAt,
+    createdAt: record.createdAt ?? record.installedAt,
+    origin: file ? 'builtin' : deriveCourseOrigin(record),
     enabled: record.enabled,
     isSample: record.isSample || Boolean(file),
   })
@@ -62,6 +81,7 @@ function withSavedProgress(sample: SiteCourse, progressMap: ReturnType<typeof re
     new Set([...sample.progress.completedLessonIds, ...saved.completedLessonIds]),
   )
   const lastOpenedAt = Math.max(sample.progress.lastOpenedAt ?? 0, saved.lastOpenedAt ?? 0) || null
+  const lastPlayedAt = Math.max(sample.progress.lastPlayedAt ?? 0, saved.lastPlayedAt ?? 0) || null
   const lastOpenedLessonId = saved.lastOpenedLessonId ?? sample.progress.lastOpenedLessonId
   return {
     ...sample,
@@ -69,13 +89,16 @@ function withSavedProgress(sample: SiteCourse, progressMap: ReturnType<typeof re
       ...currentProgress(sample.lessons, completedLessonIds, saved.finishedAt ?? sample.progress.finishedAt, lastOpenedAt),
       lastOpenedLessonId,
       lastOpenedAt,
+      lastPlayedAt,
     },
   }
 }
 
 /** Syntax's own courses, from the course files, as nobody has started them. */
 export function officialCourses(): SiteCourse[] {
-  return [...realCourses().values()].map(doc => siteCourseFromDoc(doc, { isSample: true, maker: SYNTAX_MAKER }))
+  return [...realCourses().values()].map(doc =>
+    siteCourseFromDoc(doc, { isSample: true, origin: 'builtin', maker: SYNTAX_MAKER }),
+  )
 }
 
 /**
