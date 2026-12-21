@@ -89,7 +89,7 @@ export interface McpOptions {
 }
 
 const DEFAULT_IDLE_MS = 15 * 60_000
-const DEFAULT_MAX_SESSIONS_PER_USER = 16
+const DEFAULT_MAX_SESSIONS_PER_USER = 32
 
 interface Session {
   id: string
@@ -101,6 +101,7 @@ interface Session {
   caller: Caller
   touchedRun: boolean
   startedAt: number
+  lastActiveAt: number
   idleTimer: NodeJS.Timeout | null
   /** Open GET streams. While one is open the host is listening, so the session never idles out. */
   streams: number
@@ -384,6 +385,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       { capabilities: { tools: {}, resources: {}, extensions: { [SKILLS_EXTENSION]: {} } }, instructions: INSTRUCTIONS },
     )
 
+    const now = Date.now()
     const session: Session = {
       id,
       runId,
@@ -393,7 +395,8 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       actor,
       caller,
       touchedRun: false,
-      startedAt: Date.now(),
+      startedAt: now,
+      lastActiveAt: now,
       idleTimer: null,
       streams: 0,
       server,
@@ -552,6 +555,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       }
       existing.caller = caller
       existing.actor = actorFrom(caller, existing.runId)
+      existing.lastActiveAt = Date.now()
       if (c.req.method === 'GET') {
         // The host holds this stream open to listen; it counts as connected until the stream ends.
         existing.streams++
@@ -567,10 +571,30 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       return c.json({ code: 'bad_input', error: 'Start an MCP session with an initialize POST first.' }, 400)
     }
     let openForUser = 0
-    for (const s of sessions.values()) if (s.userId === caller.userId) openForUser++
+    let oldestIdle: Session | null = null
+    for (const s of sessions.values()) {
+      if (s.userId !== caller.userId) continue
+      openForUser++
+      if (s.streams === 0 && (!oldestIdle || s.lastActiveAt < oldestIdle.lastActiveAt)) {
+        oldestIdle = s
+      }
+    }
     if (openForUser >= maxSessionsPerUser) {
-      log('warn', 'mcp.session_limit', { userId: caller.userId, openForUser, maxSessionsPerUser })
-      return c.json({ code: 'too_many', error: `Too many open MCP sessions for this account (limit ${maxSessionsPerUser}). Close an unused session and try again.` }, 429)
+      if (oldestIdle) {
+        // Hosts like ChatGPT and Claude open a fresh session per turn without sending DELETE.
+        // Evict the oldest idle session so memory stays bounded without blocking the user.
+        if (sessions.delete(oldestIdle.id)) {
+          clearIdle(oldestIdle)
+          if (oldestIdle.connectionId) sessionClosed(oldestIdle.connectionId, oldestIdle.id)
+          endRunIfWorking(oldestIdle, 'stopped')
+          log('info', 'mcp.session_evicted', { sessionId: oldestIdle.id, runId: oldestIdle.runId, userId: caller.userId })
+          void oldestIdle.transport.close().catch(() => undefined)
+          void oldestIdle.server.close().catch(() => undefined)
+        }
+      } else {
+        log('warn', 'mcp.session_limit', { userId: caller.userId, openForUser, maxSessionsPerUser })
+        return c.json({ code: 'too_many', error: `Too many active MCP sessions for this account (limit ${maxSessionsPerUser}). Close an active session and try again.` }, 429)
+      }
     }
     const session = createSession(caller)
     await session.server.connect(session.transport)

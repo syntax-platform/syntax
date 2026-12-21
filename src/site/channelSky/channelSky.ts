@@ -19,13 +19,68 @@ export const channelRule = (setting: string): string => `(function () {
 })()`
 
 /**
- * Names the channel on the page (<html data-channel>) before anything is drawn. On the public site it names nothing, and
- * the bar is as it always is. On Dev and Beta it also gives an iPhone's status bar the sky's colour (--sky-status, which
- * colorMode.ts keeps up when the scheme changes) and rests the sky's breath while the page is hidden.
+ * Names the channel on the page (<html data-channel>) before anything is drawn.
+ * Also handles cross-subdomain channel handoffs (`?channel=beta` / `?channel=stable`) and automatic
+ * redirect from hosted Stable (`app.<domain>`) to Beta (`beta.<domain>`) before first paint when
+ * the learner opted into Beta. On Dev and Beta it also gives an iPhone's status bar the sky's colour
+ * (`--sky-status`, which colorMode.ts keeps up when the scheme changes) and rests the sky's breath
+ * while the page is hidden.
  */
 export function channelScript(setting: string): string {
   return `;(function () {
   var channel = ${channelRule(setting)}
+  try {
+    var host = (location.hostname || '').toLowerCase()
+    var search = location.search || ''
+    var isAppHost = /^app\\.[^.]+\\./.test(host)
+    var isBetaHost = /^beta\\.[^.]+\\./.test(host)
+    var rootDomain = isAppHost ? '.' + host.slice(4) : isBetaHost ? '.' + host.slice(5) : ''
+    var secureAttr = location.protocol === 'https:' ? '; Secure' : ''
+    var savePref = function (pref) {
+      try { localStorage.setItem('syntax.channel-preference.v1', pref) } catch (e) {}
+      try {
+        document.cookie = 'syntax_channel=' + pref + '; Path=/; Max-Age=31536000; SameSite=Lax' + (rootDomain ? '; Domain=' + rootDomain : '') + secureAttr
+      } catch (e) {}
+    }
+    var explicit = null
+    if (search && typeof URLSearchParams !== 'undefined') {
+      var params = new URLSearchParams(search)
+      var param = params.get('channel')
+      if (param === 'beta' || param === 'stable') {
+        explicit = param
+        savePref(param)
+        params.delete('channel')
+        var nextSearch = params.toString()
+        var cleanUrl = (location.pathname || '/') + (nextSearch ? '?' + nextSearch : '') + (location.hash || '')
+        if (typeof history !== 'undefined' && typeof history.replaceState === 'function') {
+          history.replaceState(null, '', cleanUrl)
+        }
+      }
+    }
+    if (channel === 'stable' && isAppHost && explicit !== 'stable') {
+      var pref = explicit
+      if (!pref) {
+        try { pref = localStorage.getItem('syntax.channel-preference.v1') } catch (e) {}
+      }
+      if (!pref && typeof document.cookie === 'string') {
+        var m = /(?:^|;\\s*)syntax_channel=(beta|stable)(?:;|$)/.exec(document.cookie)
+        if (m) pref = m[1]
+      }
+      if (pref === 'beta') {
+        var blocked = false
+        try {
+          var lastAt = Number(sessionStorage.getItem('syntax.channel-redirect-at') || '0')
+          if (lastAt && Date.now() - lastAt < 4000) blocked = true
+          else sessionStorage.setItem('syntax.channel-redirect-at', String(Date.now()))
+        } catch (e) {}
+        if (!blocked && typeof location.replace === 'function') {
+          var port = location.port ? ':' + location.port : ''
+          location.replace((location.protocol || 'https:') + '//beta.' + host.slice(4) + port + (location.pathname || '/') + (location.hash || ''))
+          return
+        }
+      }
+    }
+  } catch (e) {}
   if (channel === 'stable') return
   if (channel === 'local') channel = 'dev'
   var root = document.documentElement

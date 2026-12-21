@@ -130,10 +130,13 @@ describe('Settings, General (/settings)', () => {
     expect(screen.queryByTestId('settings-sema-shape')).toBeNull()
   })
 
-  it('keeps Reset last, asks first, and restores the defaults on confirm', () => {
+  it('keeps Reset last in More with About at the bottom of General, asks first, and restores defaults on confirm', () => {
     openSettings()
-    const rows = screen.getByTestId('page-settings').querySelectorAll('.sx-row')
-    expect(rows[rows.length - 1]!.getAttribute('data-testid')).toBe('settings-reset-row')
+    const moreCard = screen.getByTestId('settings-reset-row').closest('.sx-set-card')!
+    const moreRows = moreCard.querySelectorAll('.sx-row')
+    expect(moreRows[moreRows.length - 1]!.getAttribute('data-testid')).toBe('settings-reset-row')
+    const cards = screen.getByTestId('settings-tab-general').querySelectorAll('.sx-set-card')
+    expect(cards[cards.length - 1]!.getAttribute('data-testid')).toBe('settings-about-section')
     expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(true)
 
     pick('settings-color-mode', 'Dark')

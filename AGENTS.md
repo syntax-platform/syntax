@@ -148,7 +148,7 @@ The web app (`src/site/`) is React + Vite + TanStack Query. It calls server acti
 - `website/` - Astro landing page, changelog, and blume docs build (reads `docs/`).
 - `docs/` - Guides for learners, authors, and builders, plus operations docs (`docs/running/`).
 - `plan/` - Vision, state, process, decisions, and `plan/blueprints/`.
-- `.claude/skills/` (mirrored in `.agents/skills/`) - Project skills: `write-a-blueprint`, `review-a-change`, `council`, `test-syntax`, `test-syntax-phone`, `record-feature-clip`, `launch-video`.
+- `.claude/skills/` (mirrored in `.agents/skills/`) - Project skills: `write-a-blueprint`, `review-a-change`, `council`, `test-syntax`, `test-syntax-phone`, `record-feature-clip`, `launch-video`, plus official vendor skills for `clerk` (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), `use-railway`, and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
 - `.review-service/` - Automated PR reviewer running on the owner's machine. Read [.review-service/HOW-IT-RUNS.md](.review-service/HOW-IT-RUNS.md) before changing it.
 
 ## Taste
