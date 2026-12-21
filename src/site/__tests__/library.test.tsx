@@ -146,7 +146,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     expect(onNavigate).toHaveBeenCalledWith('/settings/community')
   })
 
-  it('a few courses share one row with no tools; from seven, sections have rows and the tools come back', () => {
+  it('a few courses stack vertically with no tools; from seven, the tools come back', () => {
     const saveSome = (count: number) => {
       const courses = Array.from({ length: count }, (_, i) => ({
         id: `few-${i}`, kind: 'course', name: `Course ${i}`, enabled: true, installedAt: 1_700_000_000_000 - i,
@@ -158,7 +158,8 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
 
     saveSome(2)
     renderLibrary({}, '/library', false)
-    expect(screen.getByTestId('library-installed-list').className).toContain('sx-library-together')
+    expect(screen.getByTestId('library-installed-list').className).toContain('sx-library-groups')
+    expect(screen.getByTestId('library-installed-list').className).not.toContain('sx-library-together')
     expect(screen.getByTestId('library-group-in-progress')).toBeTruthy()
     expect(screen.getByTestId('library-group-not-started')).toBeTruthy()
     expect(screen.queryByTestId('library-search-input')).toBeNull()
@@ -169,9 +170,63 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
 
     saveSome(7)
     renderLibrary({}, '/library', false)
-    expect(screen.getByTestId('library-installed-list').className).not.toContain('sx-library-together')
+    expect(screen.getByTestId('library-installed-list').className).toContain('sx-library-groups')
     expect(screen.getByTestId('library-search-input')).toBeTruthy()
     expect(screen.getByTestId('library-official-only').getAttribute('aria-label')).toBe('Official Only')
+  })
+
+  it('surfaces a newly AI-made course first in Just Made without duplicating it, and marks Last Played in Continue', () => {
+    const now = Date.now()
+    const courses = [
+      {
+        id: 'ai-fresh',
+        kind: 'course',
+        name: 'Linear Algebra With AI',
+        author: 'Made with AI',
+        enabled: true,
+        installedAt: now - 1000,
+        lessons: [{ id: 'l1', name: 'Vectors', pages: [] }],
+      },
+      {
+        id: 'played-last',
+        kind: 'course',
+        name: 'Recent Course',
+        enabled: true,
+        installedAt: now - 10_000,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
+      },
+      {
+        id: 'played-earlier',
+        kind: 'course',
+        name: 'Older Active Course',
+        enabled: true,
+        installedAt: now - 20_000,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
+      },
+    ]
+    localStorage.setItem('syntax.site.extensions.v1', JSON.stringify(courses))
+    localStorage.setItem(
+      'syntax.site.progress.v1',
+      JSON.stringify({
+        'played-last': { completedLessonIds: ['l1'], lastOpenedAt: now - 500 },
+        'played-earlier': { completedLessonIds: ['l1'], lastOpenedAt: now - 50_000 },
+      }),
+    )
+
+    renderLibrary({}, '/library', false)
+    const list = screen.getByTestId('library-installed-list')
+    const sections = list.querySelectorAll('section')
+    // Just Made sits first, ahead of Continue.
+    expect(sections[0]!.getAttribute('data-testid')).toBe('library-group-just-made')
+    expect(sections[1]!.getAttribute('data-testid')).toBe('library-group-in-progress')
+    // The AI-made course appears once (only in Just Made, not duplicated in Not Started).
+    expect(screen.queryByTestId('library-group-not-started')).toBeNull()
+    expect(screen.getAllByTestId('library-course-card')).toHaveLength(3)
+    expect(within(sections[0]!).getByText('Linear Algebra With AI')).toBeTruthy()
+    // Exactly one Last Played pill, on the most recently played course in Continue.
+    const pills = screen.getAllByTestId('library-last-played')
+    expect(pills).toHaveLength(1)
+    expect(pills[0]!.closest('.sx-library-item')!.textContent).toContain('Recent Course')
   })
 
   it('an old Community link on the Library opens Community in Settings', () => {

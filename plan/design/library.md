@@ -5,17 +5,21 @@ Written 2026-12-20 (N150). The owner: "When you hover over a course on Library, 
 ## What a person sees
 
 - **The title's row.** Library on the left. At its right end, Browse All: flat, on the soft grey plate of the profile menu, a compass and its name (on a phone, the compass and the one word Browse). Before it, once there are tools, one grey plate holding the search (a white field), Filter, Sort and Official Only. Official Only is the check alone, as on every official cover, named under the pointer and read out.
-- **A few courses (up to 6, `FEW_COURSES` in `yours.ts`).** No tools at all. If the covers fit on one row of the grid at this width (6 on a wide desk, 4 between 640 and 1099 pixels, 2 on a phone), every section (Continue, Not Started, Finished) sits side by side on that one row, each with its quiet name above it, all covers one size, a little more air between sections than between covers. The row is filled edge to edge, but one to three covers are never stretched past a third of a row each.
-- **More courses.** Each section has rows of its own, as before. Continue's covers are large for one row (three on a wide desk); more than that join the row below at the usual size. A phone swipes along one row of large ones.
+- **A few courses (up to 6, `FEW_COURSES` in `yours.ts`).** No tools at all, so the head stays clean. Sections still stack vertically on their own panels rather than sharing one flat row, so primary sections (`Just Made`, `Continue`) always read clearly above `Not Started` and `Finished`.
+- **Information hierarchy.** Sections always stack top to bottom in clear priority order:
+  1. **Just Made** (first, drawn large): courses made with an AI that are unstarted or created within the last 7 days (and not finished), newest first, without duplicating them in lower sections.
+  2. **Continue** (drawn large): in-progress courses sorted by most recently opened, with a crisp **Last Played** pill on the single most recently played course so you can tell at a glance what you last played.
+  3. **Not Started** and **Finished** (standard cover size) below.
+- **More courses.** From 7 courses onward, the search, Filter, Sort and Official Only tools appear on the head. Continue and Just Made covers are large for one row (three on a wide desk); more than that join the row below at the usual size. A phone swipes along one row of large ones.
 - **Section names** are quiet labels in muted ink, the way the Profile names what it counts: the covers are what you look at.
 - **The tools on a desk rest out of sight**, leaving Browse All to mark the corner. They come in (a fade and an 8 pixel slide) when the pointer reaches the title's row, when the keyboard reaches them, while one of their menus is open, and while a search or a filter is at work. They go 400 ms after the pointer leaves, so passing by does not flicker. A touch screen, or any window under 640 pixels wide, always shows them, on their own line under the title. A screen reader always finds them.
 - **A card's menu button** (the three dots) shows on a desk when its card is pointed at or reached with the keyboard; a touch screen always shows it.
 - **Changes that reshape the page** (removing a course, Undo) cross-fade from the old page to the new with the browser's view transition, which moves only opacity. Without it, or with reduced motion, the page simply changes.
 - The empty state sits right under the page's head, with no empty band (`page-heads.md`).
 
-## Why the rule is "fits on one row"
+## Why sections always stack vertically
 
-A fixed number would put five courses on one row at 1440 pixels and spill them over two rows at 1024. Fitting the grid's own columns means the shared row is always one clean row of same-size covers, and the switch to sections on their own rows happens exactly when one row would no longer hold them. The tools use a fixed number instead (more than 6), so they do not come and go as a window is resized.
+Putting Continue, Not Started and Finished on one shared row hid the hierarchy between active work and waiting courses when a learner had only a few courses. Stacking sections vertically keeps Just Made and Continue unmistakable at every library size, while `FEW_COURSES` (more than 6) still governs when the search and filter tools appear so they do not flicker on resize.
 
 ## The hover glitch, and its three causes
 

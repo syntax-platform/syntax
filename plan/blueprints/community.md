@@ -24,7 +24,7 @@ Rejected: a fixed list in the document (it would refuse courses that exist); a s
 
 Community has its own tabs, like Profile's (N158): **Discover**, **Courses**, **Bundles** and **Makers** (`CommunityTabs.tsx`). Each is its own address, and so is each subject on Courses (`/courses/<subject>`), each course, bundle and maker.
 
-- **Discover** shows a little of each, each with the way to all of it: Featured (two big cards in the course's colour, with the key to add), Subjects (a coloured card each, opening Courses at that subject), New, Bundles and Makers. Searching shows what matches, in those kinds.
+- **Discover** adapts to what is already in the learner's Library: **Featured** filters out courses already in Library and hides completely if all featured courses are already added; **Subjects** stays available (a coloured card each, opening Courses at that subject); **New** filters out already-added courses and hides if none remain; **Bundles** omits bundles whose courses are all in Library and hides if every bundle is already complete (the dedicated Bundles tab still shows all bundles with their Added state); **Makers** shows up to six makers. Searching shows what matches, in those kinds.
 - **Courses** is every course as rows, subject chips and the order on one line, the makers under them: five, then All N Makers, which opens the Makers tab. Never a dropdown.
 - **Bundles** and **Makers** are the full lists.
 - **A maker's page** is their profile as a visitor sees it: who they are on the left, held in view on a desk, and what they made on the right, by subject, then their bundles. The top of the left card is the place for their compact header picture (drawn by the page heads, not here); until then it is their colour.

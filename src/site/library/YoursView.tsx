@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { CoverGrid, Section } from '../ui/page'
 import { useMedia } from '../ui/useMedia'
 import { LibraryItem, type LibraryItemActions } from './LibraryItem'
@@ -15,10 +14,10 @@ export function YoursView({
   isOffline: boolean
   actions: LibraryItemActions
 }) {
-  const { shown, recent, bundle, groups } = arranged
+  const { shown, recent, bundle, groups, lastPlayedId } = arranged
   const columns = useCoverColumns()
-  // Continue's covers are large for one row; more of them than that join it at the usual size. A phone swipes along
-  // one row of them, all large.
+  // Primary sections (Just Made and Continue) draw covers large for one row; more than that join below at the usual
+  // size. A phone swipes along one row of large covers.
   const largeRow = columns === 2 ? Infinity : columns / 2
   const items = (lessons: readonly YourLesson[], large = false) =>
     lessons.map((lesson, index) => (
@@ -26,6 +25,7 @@ export function YoursView({
         key={lesson.course.id}
         lesson={lesson}
         large={large && index < largeRow}
+        lastPlayed={lesson.course.id === lastPlayedId}
         isOffline={isOffline}
         justAdded={lesson.course.id === justAddedId}
         actions={actions}
@@ -44,36 +44,21 @@ export function YoursView({
       </Section>
     )
   }
-  // Few enough to fit on one row of covers: every section on that one row, each with its quiet name, all the covers
-  // one size. More than that, and each section has rows of its own, Continue first and large.
-  if (groups.length > 0 && shown.length <= columns) {
-    return (
-      <div
-        className="sx-library-together"
-        // The row is filled edge to edge, but one, two or three covers are never stretched past a third of a row.
-        style={{ '--library-columns': Math.max(shown.length, Math.ceil((columns * 2) / 3)), '--library-sets': groups.length } as CSSProperties}
-        data-testid="library-installed-list"
-      >
-        {groups.map(group => (
-          <Section className="sx-library-panel" key={group.state} title={group.title} testId={`library-group-${group.state}`}>
-            <div className="sx-library-set">{items(group.lessons)}</div>
-          </Section>
-        ))}
-      </div>
-    )
-  }
   if (groups.length > 0) {
     return (
       <div className="sx-library-groups" data-testid="library-installed-list">
-        {groups.map(group => (
-          <Section className="sx-library-panel" key={group.state} title={group.title} testId={`library-group-${group.state}`}>
-            {group.state === 'in-progress' ? (
-              <CoverGrid className="sx-library-grid sx-library-continue">{items(group.lessons, true)}</CoverGrid>
-            ) : (
-              <CoverGrid className="sx-library-grid">{items(group.lessons)}</CoverGrid>
-            )}
-          </Section>
-        ))}
+        {groups.map(group => {
+          const hero = group.state === 'just-made' || group.state === 'in-progress'
+          return (
+            <Section className="sx-library-panel" key={group.state} title={group.title} testId={`library-group-${group.state}`}>
+              {hero ? (
+                <CoverGrid className="sx-library-grid sx-library-continue">{items(group.lessons, true)}</CoverGrid>
+              ) : (
+                <CoverGrid className="sx-library-grid">{items(group.lessons)}</CoverGrid>
+              )}
+            </Section>
+          )
+        })}
       </div>
     )
   }
