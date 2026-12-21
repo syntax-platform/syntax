@@ -8,10 +8,11 @@ import type { LibraryCourse } from './libraryModel'
 export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
   const completedLessons = finishedLessonCount(course)
   const totalLessons = course.lessons.length
+  const lastPlayedAt = course.progress.lastPlayedAt ?? course.progress.lastOpenedAt
   const hasOpenedLesson =
     completedLessons > 0 ||
     course.progress.lastOpenedLessonId !== null ||
-    course.progress.lastOpenedAt !== null
+    lastPlayedAt !== null
 
   return {
     id: course.id,
@@ -21,7 +22,7 @@ export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
     completedLessons,
     totalLessons,
     hasOpenedLesson,
-    lastOpenedAt: course.progress.lastOpenedAt,
+    lastOpenedAt: lastPlayedAt,
     addedAt: course.addedAt,
     finishedAt: course.progress.finishedAt,
     hue: course.cover.hue,

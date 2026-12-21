@@ -229,6 +229,42 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     expect(pills[0]!.closest('.sx-library-item')!.textContent).toContain('Recent Course')
   })
 
+  it('marks Last Played on a newly AI-made course in Just Made when it is the most recently played course', () => {
+    const now = Date.now()
+    const courses = [
+      {
+        id: 'ai-played-now',
+        kind: 'course',
+        name: 'Fresh AI Course',
+        origin: 'madeWithAi',
+        enabled: true,
+        installedAt: now - 2000,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
+      },
+      {
+        id: 'older-active',
+        kind: 'course',
+        name: 'Older Course',
+        enabled: true,
+        installedAt: now - 20_000,
+        lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
+      },
+    ]
+    localStorage.setItem('syntax.site.extensions.v1', JSON.stringify(courses))
+    localStorage.setItem(
+      'syntax.site.progress.v1',
+      JSON.stringify({
+        'ai-played-now': { completedLessonIds: ['l1'], lastOpenedAt: now - 100, lastPlayedAt: now - 100 },
+        'older-active': { completedLessonIds: ['l1'], lastOpenedAt: now - 5000, lastPlayedAt: now - 5000 },
+      }),
+    )
+
+    renderLibrary({}, '/library', false)
+    const pills = screen.getAllByTestId('library-last-played')
+    expect(pills).toHaveLength(1)
+    expect(pills[0]!.closest('.sx-library-item')!.textContent).toContain('Fresh AI Course')
+  })
+
   it('an old Community link on the Library opens Community in Settings', () => {
     const { hook } = memoryLocation({ path: '/library?view=community' })
     render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
