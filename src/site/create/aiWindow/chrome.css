@@ -279,6 +279,10 @@
   will-change: transform;
 }
 
+.sx-paper-tool-rail.is-top {
+  top: 14px;
+}
+
 .sx-paper-tool-rail.is-shifted {
   transform: translate3d(232px, 0, 0);
 }
