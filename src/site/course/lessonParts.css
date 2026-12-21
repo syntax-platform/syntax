@@ -27,6 +27,9 @@
   cursor: pointer;
   text-align: inherit;
 }
+.sx-cp button[data-stop].is-locked {
+  cursor: not-allowed;
+}
 .sx-cp [data-stop]:focus-visible {
   outline: 3px solid var(--sx-accent);
   outline-offset: 4px;

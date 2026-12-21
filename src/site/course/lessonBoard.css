@@ -21,7 +21,7 @@
   transition: transform 100ms ease-out;
 }
 
-.sx-cp-board a.sx-cp-tile {
+.sx-cp-board .sx-cp-tile:not(.is-card) {
   --tile-edge: var(--cp-tile-side);
   --tile-ground: var(--cp-cool);
   border: 2px solid var(--cp-tile-line);
@@ -30,37 +30,37 @@
   box-shadow: 0 6px 0 var(--tile-edge);
 }
 
-.sx-cp-board a.sx-cp-tile:hover {
+.sx-cp-board .sx-cp-tile:not(.is-card):not(.is-locked):hover {
   border-color: var(--cp-tile-hover);
 }
 
-.sx-cp-board a.sx-cp-tile:is(.is-current, .is-finished) {
+.sx-cp-board .sx-cp-tile:not(.is-card):is(.is-current, .is-finished) {
   --tile-edge: var(--course-side);
   --tile-ground: var(--course-tint);
   border-color: var(--course);
 }
 
-.sx-cp-board a.sx-cp-tile:active,
+.sx-cp-board .sx-cp-tile:not(.is-card):not(.is-locked):active,
 .sx-cp-board .sx-cp-tile.is-card:active {
   transform: translateY(6px);
   box-shadow: none;
 }
 
-.sx-cp-board a.sx-cp-tile.is-current {
+.sx-cp-board .sx-cp-tile:not(.is-card).is-current {
   transform: translateY(-10px);
   outline: 6px solid var(--course-mid);
   outline-offset: 3px;
 }
 
-.sx-cp-board a.sx-cp-tile.is-current:focus-visible {
+.sx-cp-board .sx-cp-tile:not(.is-card).is-current:focus-visible {
   outline-color: var(--sx-accent);
 }
 
-.sx-cp-board a.sx-cp-tile.is-current:active {
+.sx-cp-board .sx-cp-tile:not(.is-card).is-current:active {
   transform: translateY(-4px);
 }
 
-.sx-cp-board a.sx-cp-tile [data-face] {
+.sx-cp-board .sx-cp-tile:not(.is-card) [data-face] {
   display: grid;
   place-items: center;
   aspect-ratio: 1;

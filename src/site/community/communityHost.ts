@@ -1,8 +1,14 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { SiteCourse } from '../courses'
 import { logWarn } from '../core/log'
 import type { Bundle } from './bundles'
-import { readCommunityCourses, type CommunityCourse } from './community'
+import {
+  communityApiUrl,
+  fetchCommunityCourses,
+  mergeCommunityCourses,
+  readCommunityCourses,
+  type CommunityCourse,
+} from './community'
 import type { CommunityPaths } from './communityPath'
 
 /** What Community's screens need from the place they stand in: the Community website, or Settings inside Syntax. */
@@ -33,9 +39,10 @@ export function useCommunity(): CommunityHost {
   return host
 }
 
-/** The courses anyone can add. They come with the page today, so they never load slowly; reading them can still fail. */
+/** Built-in courses load immediately, and published server courses from Postgres merge in without duplicates. */
 export function useCommunityCourses() {
   const [attempt, setAttempt] = useState(0)
+  const [remote, setRemote] = useState<readonly CommunityCourse[]>([])
   const read = useMemo(() => {
     try {
       return { courses: readCommunityCourses(), failed: false }
@@ -44,5 +51,24 @@ export function useCommunityCourses() {
       return { courses: [], failed: true }
     }
   }, [attempt])
-  return { ...read, tryAgain: () => setAttempt(n => n + 1) }
+
+  useEffect(() => {
+    if (read.failed || !communityApiUrl()) return
+    const controller = new AbortController()
+    let active = true
+    void fetchCommunityCourses(controller.signal).then(published => {
+      if (active) setRemote(published)
+    })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [attempt, read.failed])
+
+  const courses = useMemo(
+    () => (read.failed ? [] : mergeCommunityCourses(read.courses, remote)),
+    [read.courses, read.failed, remote],
+  )
+
+  return { courses, failed: read.failed, tryAgain: () => setAttempt(n => n + 1) }
 }

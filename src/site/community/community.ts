@@ -1,5 +1,8 @@
-import { SUBJECT_SHELVES, shelfOf } from '@syntax-platform/course'
+import { SUBJECT_SHELVES, shelfOf, type CourseDoc } from '@syntax-platform/course'
+import { logWarn } from '../core/log'
+import { serverUrl } from '../core/server'
 import { isOfficial, officialCourses, type SiteCourse } from '../courses'
+import { coverOfDoc, EMPTY_PROGRESS, withDoc } from '../courses/fromDoc'
 import { getUnitCircleStarterCourse } from '../courses/installCourse'
 import { COMMUNITY_BUNDLES, type Bundle } from './bundles'
 import type { ChoiceGroup } from '../library/choices'
@@ -40,7 +43,119 @@ export interface CommunityCourse {
   course: LibraryCourse
 }
 
-/** Every course anyone can add. Today that is Syntax's own, which come with the website. */
+export interface RemoteCommunityCourse {
+  id: string
+  name: string
+  subject: string | null
+  description: string | null
+  colour: string | null
+  picture: string | null
+  lessons: number
+  pages: number
+  releaseNumber: number
+  version: number
+  publishedAt: number
+  maker: { id: string; name: string; official: boolean } | null
+}
+
+/** The Community API endpoint: relative /api/community in local dev, or the configured course server on Beta/Stable. */
+export function communityApiUrl(): string | null {
+  const base = serverUrl()
+  if (!base) return null
+  if (typeof window !== 'undefined' && base === window.location.origin) {
+    return '/api/community'
+  }
+  return `${base}/api/community`
+}
+
+/** Converts one published Postgres course summary into the shape Community screens render. */
+export function remoteToCommunityCourse(item: RemoteCommunityCourse): CommunityCourse {
+  const lessonCount = Math.max(0, Math.floor(item.lessons || 0))
+  const lessons = Array.from({ length: lessonCount }, (_, index) => ({
+    id: `lesson-${index + 1}`,
+    name: `Lesson ${index + 1}`,
+  }))
+  const cover = coverOfDoc({
+    id: item.id,
+    name: item.name,
+    colour: (item.colour ?? undefined) as CourseDoc['colour'],
+    picture: item.picture ?? undefined,
+  })
+  const publishedAt = typeof item.publishedAt === 'number' && Number.isFinite(item.publishedAt) ? item.publishedAt : 0
+  const site = withDoc({
+    id: item.id,
+    name: item.name,
+    subject: item.subject?.trim() || null,
+    author: item.maker?.name ?? '',
+    maker: item.maker ?? null,
+    quietLine: item.description?.trim() || 'Interactive lessons.',
+    cover,
+    lessons,
+    progress: EMPTY_PROGRESS,
+    addedAt: publishedAt,
+    createdAt: publishedAt,
+    origin: 'community',
+    enabled: true,
+    isSample: false,
+  })
+  return { site, course: siteCourseToLibraryCourse(site) }
+}
+
+/** Merges built-in official courses with published server courses, keeping one entry per course id. */
+export function mergeCommunityCourses(
+  builtIn: readonly CommunityCourse[],
+  remote: readonly CommunityCourse[],
+): CommunityCourse[] {
+  if (remote.length === 0) return [...builtIn]
+  const seen = new Set(builtIn.map(item => item.course.id))
+  const merged = [...builtIn]
+  for (const item of remote) {
+    if (seen.has(item.course.id)) continue
+    seen.add(item.course.id)
+    merged.push(item)
+  }
+  return merged
+}
+
+/** Fetches user-published courses from Postgres GET /api/community, degrading cleanly when offline or unreachable. */
+export async function fetchCommunityCourses(signal?: AbortSignal): Promise<CommunityCourse[]> {
+  const url = communityApiUrl()
+  if (!url) return []
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    logWarn('community', 'community.offline', 'Offline: showing built-in Community courses only.')
+    return []
+  }
+  try {
+    const response = await fetch(url, { signal })
+    if (!response.ok) {
+      logWarn('community', 'community.fetch_failed', 'Could not load published Community courses from the server.', {
+        status: response.status,
+      })
+      return []
+    }
+    const payload = (await response.json().catch(() => null)) as { courses?: unknown } | null
+    if (!payload || !Array.isArray(payload.courses)) {
+      logWarn('community', 'community.fetch_invalid', 'Community server returned an unexpected shape.')
+      return []
+    }
+    const valid: CommunityCourse[] = []
+    for (const raw of payload.courses) {
+      if (!raw || typeof raw !== 'object') continue
+      const item = raw as Partial<RemoteCommunityCourse>
+      if (typeof item.id !== 'string' || !item.id || typeof item.name !== 'string' || !item.name) continue
+      valid.push(remoteToCommunityCourse(item as RemoteCommunityCourse))
+    }
+    return valid
+  } catch (error) {
+    if (signal?.aborted) return []
+    logWarn('community', 'community.fetch_failed', 'Could not reach the Community server. Showing built-in courses.', {
+      error: String(error),
+    })
+    return []
+  }
+}
+
+/** Every built-in course anyone can add immediately, before published server courses arrive. */
 export function readCommunityCourses(): CommunityCourse[] {
   const own = [...officialCourses(), getUnitCircleStarterCourse()]
   return own.map(site => ({ site, course: siteCourseToLibraryCourse(site) }))
@@ -134,7 +249,13 @@ export function arrangeCommunity(input: {
   }
 
   // A course with no day of arrival has always been here, so it comes after every one that has.
-  const day = (item: CommunityCourse) => ARRIVED_ON.get(item.course.id) ?? ''
+  const day = (item: CommunityCourse) => {
+    const fixed = ARRIVED_ON.get(item.course.id)
+    if (fixed) return fixed
+    return item.site.origin === 'community' && item.site.addedAt > 0
+      ? new Date(item.site.addedAt).toISOString().slice(0, 10)
+      : ''
+  }
   const byOrder = (a: CommunityCourse, b: CommunityCourse) => {
     const size = a.course.totalLessons - b.course.totalLessons
     const ranked = order === 'longest' ? -size : order === 'shortest' ? size : order === 'newest' ? day(b).localeCompare(day(a)) : 0

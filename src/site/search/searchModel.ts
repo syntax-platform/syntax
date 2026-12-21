@@ -9,7 +9,7 @@ import type { ColorModePreference, ResolvedColorMode } from '../core/theme/color
 
 export type SearchGroupId = 'your-courses' | 'lessons' | 'more-to-add' | 'settings'
 
-export type SearchLessonStatus = 'finished' | 'in-progress' | 'next' | 'not-started'
+export type SearchLessonStatus = 'finished' | 'in-progress' | 'next' | 'not-started' | 'locked'
 
 /** The same words as a lesson row on the course page. A lesson is one page until the player has more. */
 export const LESSON_LIST_PAGE_WORDS = 'Page 1 of 1'
@@ -18,6 +18,7 @@ export function lessonMarkLine(status: SearchLessonStatus): string {
   if (status === 'finished') return 'Finished'
   if (status === 'in-progress') return `In progress, ${LESSON_LIST_PAGE_WORDS}`
   if (status === 'next') return 'Next'
+  if (status === 'locked') return 'Locked'
   return 'Not started'
 }
 
@@ -50,6 +51,7 @@ export interface SearchLessonItem {
   lessonNumber: number
   title: string
   status: SearchLessonStatus
+  lockedBy?: { number: number; name: string } | null
   path: string
 }
 
@@ -331,14 +333,20 @@ export function buildSearchGroups(input: SearchQueryInput): {
         matchesNormalized(lesson.title, normalizedQuery) ||
         matchesNormalized(lesson.courseName, normalizedQuery),
     )
-    .map(lesson => ({
-      kind: 'lesson',
-      id: `lesson:${lesson.courseId}:${lesson.id}`,
-      lesson,
-      title: lesson.title,
-      meta: `${lessonMarkLine(lesson.status)}. ${lesson.courseName}, lesson ${lesson.lessonNumber}`,
-      path: lesson.path,
-    }))
+    .map(lesson => {
+      const mark =
+        lesson.status === 'locked' && lesson.lockedBy
+          ? `Locked, finish Lesson ${lesson.lockedBy.number} first`
+          : lessonMarkLine(lesson.status)
+      return {
+        kind: 'lesson',
+        id: `lesson:${lesson.courseId}:${lesson.id}`,
+        lesson,
+        title: lesson.title,
+        meta: `${mark}. ${lesson.courseName}, lesson ${lesson.lessonNumber}`,
+        path: lesson.path,
+      }
+    })
 
   if (lessonMatches.length > 0) {
     totalMatches += lessonMatches.length
@@ -490,7 +498,8 @@ export function extractCourseIdFromPath(routePath?: string): string | null {
 function lessonEmptyPanelRank(status: SearchLessonStatus): number {
   if (status === 'in-progress' || status === 'next') return 0
   if (status === 'not-started') return 1
-  return 2
+  if (status === 'locked') return 2
+  return 3
 }
 
 /**

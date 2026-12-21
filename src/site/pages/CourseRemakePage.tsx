@@ -63,6 +63,7 @@ export function CourseRemakePage({
     : null
   const isLessonView = Boolean(lessonId)
   const isUnknownLesson = Boolean(course && lessonId && !matchedLesson)
+  const isCourseDisabled = Boolean(isLessonView && course && inLibrary && !course.enabled)
   const finishFirst = course && matchedLesson ? lessonToFinishFirst(course, matchedLesson.id) : null
   const lockedBy = finishFirst?.number ?? null
   const coursePath = `/course/${encodeURIComponent(courseId)}`
@@ -88,6 +89,11 @@ export function CourseRemakePage({
     if (!lessonId || !course || inLibrary) return
     logInfo('course', 'course.lesson_not_in_library', 'A lesson of a course not in this Library was opened by its address.', { courseId: course.id, lessonId })
   }, [lessonId, course, inLibrary])
+
+  useEffect(() => {
+    if (!isCourseDisabled || !course || !lessonId) return
+    logInfo('course', 'course.lesson_course_disabled', 'A lesson inside a turned-off course was opened by its address.', { courseId: course.id, lessonId })
+  }, [isCourseDisabled, course, lessonId])
 
   useEffect(() => {
     if (lockedBy === null) return
@@ -143,6 +149,24 @@ export function CourseRemakePage({
           description={`Add ${course.name.replace(/[.!]$/, '')} to start this lesson.`}
           primaryAction={{ label: 'Add It', onClick: addAndOpen, testId: 'lesson-not-in-library-add' }}
           secondaryAction={{ label: 'See the Course', onClick: () => onNavigate(coursePath), testId: 'lesson-not-in-library-course' }}
+          role="status"
+        />
+      </section>
+    )
+  }
+
+  if (isCourseDisabled) {
+    return (
+      <section className="sx-cp-state" data-testid="page-lesson-course-disabled">
+        <StateBlock
+          art="not-found"
+          title="This course is turned off."
+          description={`Turn on ${course.name.replace(/[.!]$/, '')} on its course page to open this lesson. Your progress is safe.`}
+          primaryAction={{
+            label: 'Back to Course',
+            onClick: () => onNavigate(coursePath),
+            testId: 'lesson-disabled-back',
+          }}
           role="status"
         />
       </section>
