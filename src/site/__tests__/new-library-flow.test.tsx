@@ -124,7 +124,8 @@ describe('New Library flows', () => {
     fireEvent.click(continueGroup)
     expect(continueGroup.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByTestId('carousel-course-course-alpha')).toBeNull()
-    // Start Lesson button and other group remain intact.
+    // Not Started begins folded and opens on a press, and the player keeps its course throughout.
+    fireEvent.click(screen.getByTestId('carousel-group-not-started'))
     expect(screen.getByTestId('carousel-open')).toBeTruthy()
     expect(screen.getByTestId('carousel-course-course-beta')).toBeTruthy()
 

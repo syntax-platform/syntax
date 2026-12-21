@@ -16,7 +16,7 @@ describe('Home in the full-screen Syntax', () => {
     expect(logo.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(screen.getByTestId('shell-home-library'))
     expect(onNavigate).toHaveBeenCalledWith('/library')
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(logo.getAttribute('aria-expanded')).toBe('false')
   })
 
