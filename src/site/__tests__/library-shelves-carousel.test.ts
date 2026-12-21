@@ -80,6 +80,18 @@ describe('song select layout (converted from osu!)', () => {
     expect(next!.y - (second!.y + second!.height)).toBe(SPACING * 2)
   })
 
+  it('gives a selected compacted course breathing room above and below (BeatmapCarousel.cs:83)', () => {
+    const { items } = layOut(
+      [{ state: 'in-progress', title: 'Continue', lessons: [course('a', 2), course('b', 3), course('c', 2)] }],
+      null,
+      undefined,
+      'b',
+    )
+    const [, first, selected, third] = items
+    expect(selected!.y - (first!.y + first!.height)).toBe(SPACING * 2)
+    expect(third!.y - (selected!.y + selected!.height)).toBe(SPACING * 2)
+  })
+
   it('moves panels at rest further off the edge than the chosen one (Panel.updateXOffset)', () => {
     expect(panelXOffset('course', true, true, true)).toBe(30)
     expect(panelXOffset('course', false, false, false)).toBe(30 + 100 + 25)

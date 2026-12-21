@@ -56,6 +56,8 @@ export interface PanelProps {
   muted?: boolean
   reduced?: boolean
   exiting?: boolean
+  /** Carousel.cs:993 ChangeChildDepth: closer to selection sits in front within the same DepthLayer. */
+  zIndex?: number
   register: (elements: PanelElements | null) => void
   onClick?: () => void
   label?: string
@@ -78,6 +80,7 @@ export const Panel = memo(function Panel({
   muted = false,
   reduced = false,
   exiting = false,
+  zIndex,
   register,
   onClick,
   label,
@@ -147,7 +150,7 @@ export const Panel = memo(function Panel({
       style={
         {
           height: `calc(${height} * var(--u))`,
-          zIndex: exiting ? 1 : 10 - DEPTH_LAYER[kind],
+          zIndex: exiting ? 1 : (zIndex ?? 10 - DEPTH_LAYER[kind]),
           '--x': x,
           '--content-left': CONTENT_LEFT[kind],
           '--icon-width': iconWidth,

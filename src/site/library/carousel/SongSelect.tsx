@@ -160,7 +160,10 @@ export function SongSelect({
     rememberedKey = key
   }, [key])
 
-  const { items, height: layoutHeight } = useMemo(() => layOut(groups, expandedId, collapsedGroups), [groups, expandedId, collapsedGroups])
+  const { items, height: layoutHeight } = useMemo(
+    () => layOut(groups, expandedId, collapsedGroups, selectedCourseId),
+    [groups, expandedId, collapsedGroups, selectedCourseId],
+  )
   const choices = useMemo(() => choosable(items), [items])
   const chosenVisible = choices.find(item => item.key === key) ?? null
   // Keep right-side wedges & Start button valid even while the selected course's group folder is collapsed.

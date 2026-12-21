@@ -6,11 +6,11 @@
 
 .osu-song-select {
   flex: 1;
-  /* OsuFont.Style, in osu!'s units. */
+  /* OsuFont.Style, in osu!'s units (PanelBeatmapSet.cs relies on Heading1=20, Body=15-16 inside 72u height). */
   --font-title: calc(32 * var(--u));
-  --font-heading1: calc(23 * var(--u));
-  --font-heading2: calc(19 * var(--u));
-  --font-body: calc(16.5 * var(--u));
+  --font-heading1: calc(20 * var(--u));
+  --font-heading2: calc(17 * var(--u));
+  --font-body: calc(15 * var(--u));
   --font-caption1: calc(14 * var(--u));
   --font-caption2: calc(12 * var(--u));
   --radius: calc(10 * var(--u));
@@ -184,10 +184,16 @@
   transition: transform 400ms var(--osu-out-quint);
 }
 
+/* Panel.cs:348-357 EdgeEffect shadow separates stacked compacted cards cleanly. */
 .osu-panel-top {
   overflow: hidden;
   border-radius: var(--radius);
+  box-shadow: 0 calc(1 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 0.45);
   transform: translateX(calc(var(--x) * var(--u) * -1 * var(--x-scale, 1)));
+}
+
+.osu-panel[data-selected] .osu-panel-top {
+  box-shadow: 0 0 calc(4 * var(--u)) color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
 .osu-panel-unshift {
@@ -465,14 +471,15 @@
   background: linear-gradient(to right, rgb(0 0 0 / 0.34), rgb(0 0 0 / 0.16));
 }
 
+/* PanelBeatmapSet.cs:112 Padding = { Top = 7.5f, Left = 15, Bottom = 13 } keeps pills well clear of the -3u card tuck. */
 .osu-set-text {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: calc(1.5 * var(--u));
-  padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(14 * var(--u));
+  justify-content: flex-start;
+  gap: 0;
+  padding: calc(7.5 * var(--u)) calc(12 * var(--u)) calc(12 * var(--u)) calc(15 * var(--u));
   text-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgb(0 0 0 / 0.45);
 }
 
@@ -499,20 +506,20 @@
 .osu-set-title {
   font-size: var(--font-heading1);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.01em;
 }
 
 .osu-set-artist {
   font-size: var(--font-body);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .osu-set-row {
   display: flex;
   align-items: center;
-  margin-top: calc(4 * var(--u));
+  margin-top: calc(3.5 * var(--u));
 }
 
 .osu-set-row .osu-status-pill {

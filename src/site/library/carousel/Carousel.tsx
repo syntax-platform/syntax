@@ -581,7 +581,16 @@ export function Carousel({
   )
 
   const selectedItem = items.find(item => item.key === selectedKey && item.kind !== 'group')
+  const selectedY = selectedItem?.y ?? 0
   const visibleItems = items.length <= WINDOW_THRESHOLD ? items : items.slice(windowRange.start, windowRange.end)
+
+  // Carousel.cs:992-993 ChangeChildDepth: groups above courses above lessons, and within each layer
+  // panels closer to the selected Y sit in front so compacted sets fan cleanly behind the selection.
+  const depthZIndex = (item: CarouselItem): number => {
+    const layerBase = item.kind === 'group' ? 800 : item.kind === 'course' ? 500 : 200
+    const dist = Math.min(250, Math.round(Math.abs(selectedY - item.y) / 10))
+    return layerBase - dist
+  }
 
   return (
     <div
@@ -638,6 +647,7 @@ export function Carousel({
           register: registerFor(item.key),
           keyboardSelected: item.key === selectedKey,
           reduced,
+          zIndex: depthZIndex(item),
         }
         if (item.kind === 'group') {
           return (

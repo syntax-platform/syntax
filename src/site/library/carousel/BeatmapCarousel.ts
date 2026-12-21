@@ -40,7 +40,7 @@ export interface CarouselGroup {
 
 export type CarouselItem =
   | { kind: 'group'; key: string; state: string; title: string; count: number; expanded: boolean; y: number; height: number }
-  | { kind: 'course'; key: string; lesson: YourLesson; group: string; expanded: boolean; y: number; height: number }
+  | { kind: 'course'; key: string; lesson: YourLesson; group: string; expanded: boolean; selected?: boolean; y: number; height: number }
   | { kind: 'lesson'; key: string; lesson: YourLesson; lessonId: string; lessonIndex: number; y: number; height: number }
 
 type Unplaced = CarouselItem extends infer I ? (I extends CarouselItem ? Omit<I, 'y' | 'height'> : never) : never
@@ -49,10 +49,11 @@ type Unplaced = CarouselItem extends infer I ? (I extends CarouselItem ? Omit<I,
 function getSpacingBetweenPanels(top: Unplaced, bottom: Unplaced): number {
   // Group panels do not overlap with any other panel but should overlap with themselves.
   if ((top.kind === 'group') !== (bottom.kind === 'group')) return SPACING * 2
-  // Give some space around the expanded beatmap set, at the top..
-  if (bottom.kind === 'course' && bottom.expanded) return SPACING * 2
-  // ..and the bottom.
+  // Give some space around the expanded or selected beatmap set, at the top..
+  if (bottom.kind === 'course' && (bottom.expanded || bottom.selected)) return SPACING * 2
+  // ..and the bottom (both when expanded with lessons and when selected while compacted, matching BeatmapCarousel.cs:77,83).
   if (top.kind === 'lesson' && bottom.kind === 'course') return SPACING * 2
+  if (top.kind === 'course' && top.selected && !top.expanded) return SPACING * 2
   // Beatmap difficulty panels do not overlap with themselves or any other panel.
   if (top.kind === 'lesson' || bottom.kind === 'lesson') return SPACING
   return -SPACING
@@ -63,6 +64,7 @@ export function layOut(
   groups: readonly CarouselGroup[],
   expandedId: string | null,
   collapsedGroups?: ReadonlySet<string>,
+  selectedCourseId?: string | null,
 ): { items: CarouselItem[]; height: number } {
   const unplaced: Unplaced[] = []
   for (const group of groups) {
@@ -78,7 +80,8 @@ export function layOut(
     if (!groupExpanded) continue
     for (const lesson of group.lessons) {
       const expanded = lesson.course.id === expandedId
-      unplaced.push({ kind: 'course', key: `course:${lesson.course.id}`, lesson, group: group.state, expanded })
+      const selected = lesson.course.id === selectedCourseId
+      unplaced.push({ kind: 'course', key: `course:${lesson.course.id}`, lesson, group: group.state, expanded, selected })
       if (!expanded) continue
       lesson.site.lessons.forEach((step, lessonIndex) =>
         unplaced.push({ kind: 'lesson', key: `lesson:${lesson.course.id}:${step.id}`, lesson, lessonId: step.id, lessonIndex }),
