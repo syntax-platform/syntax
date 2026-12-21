@@ -20,6 +20,7 @@ interface Saved {
 
 export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.extensions.v1', group: 'learning' },
+  { key: 'syntax.course.state.v1', group: 'learning' },
   { key: 'syntax.site.progress.v1', group: 'learning' },
   { key: 'syntax.lesson.loop.v1', group: 'learning' },
   { key: 'syntax.lesson-activity.v1', group: 'learning' },
