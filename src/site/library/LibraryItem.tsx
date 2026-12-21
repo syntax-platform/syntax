@@ -70,7 +70,7 @@ export function LibraryItem({
       <Part id="library.card.cover@1" model={{ course, isOffline, justAdded }}>
       <LessonTile
         lesson={course}
-        href={`#/course/${encodeURIComponent(course.id)}`}
+        href={`/course/${encodeURIComponent(course.id)}`}
         line={quietLine(lesson, isOffline)}
         next={nextLine(lesson)}
         large={large}

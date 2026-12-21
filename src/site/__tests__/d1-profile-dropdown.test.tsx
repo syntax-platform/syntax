@@ -194,9 +194,9 @@ describe('D1 profile dropdown', () => {
     expect(button().hasAttribute('data-open')).toBe(false)
   })
 
-  it('a modifier-click keeps the link to #/profile and opens nothing', () => {
+  it('a modifier-click keeps the link to /profile and opens nothing', () => {
     renderBar(<DesktopBar {...barProps()} />)
-    expect(button().getAttribute('href')).toBe('#/profile')
+    expect(button().getAttribute('href')).toBe('/profile')
     for (const mod of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey'] as const) {
       const notPrevented = fireEvent.click(button(), { [mod]: true })
       expect(notPrevented).toBe(true)

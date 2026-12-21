@@ -212,7 +212,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     // Clerk returns to this page with only the hash changed, so nothing reloads.
     const lastForm = clerkMock.formProps.mock.calls.at(-1)!
     expect(lastForm[0]).toBe('sign-in')
-    expect(lastForm[1]).toMatchObject({ routing: 'hash', fallbackRedirectUrl: expect.stringMatching(/#\/$/) })
+    expect(lastForm[1]).toMatchObject({ routing: 'hash', fallbackRedirectUrl: expect.stringMatching(/\/$/) })
   })
 
   it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {

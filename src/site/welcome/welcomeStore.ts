@@ -74,9 +74,9 @@ export function applyEntryAfterLoad(): string | null {
   }
   if (!target || !target.startsWith('/')) return null
   try {
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${target}`)
+    window.history.replaceState(window.history.state, '', target)
   } catch {
-    window.location.hash = target
+    window.location.assign(target)
   }
   return target
 }

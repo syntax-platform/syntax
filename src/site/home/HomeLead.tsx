@@ -30,7 +30,7 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
   return (
     <PressFace
       feel="lean"
-      href={`#${lessonPath(course)}`}
+      href={lessonPath(course)}
       className="sx-home-lead"
       style={courseColorVars(course.hue)}
       aria-label={label}

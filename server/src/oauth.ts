@@ -23,7 +23,7 @@ const LIFETIME = { code: 10 * MINUTE, access: 60 * MINUTE, refresh: 30 * 24 * 60
 export interface OAuthUrls {
   /** SYNTAX_SERVER_URL: this server, as AI apps reach it. */
   server: string
-  /** SYNTAX_SITE_URL: the website, which shows the approval screen at /#/connect. */
+  /** SYNTAX_SITE_URL: the website, which shows the approval screen at /connect. */
   site: string
 }
 
@@ -242,9 +242,9 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
     if (!checked.ok) {
       log('warn', 'oauth.authorize_refused', { error: checked.error, clientId: query.client_id })
       // A person is looking at this, not the app: Syntax's own screen says what happened and what to do.
-      return c.redirect(`${urls.site}/#/connect?${new URLSearchParams({ problem: checked.error })}`)
+      return c.redirect(`${urls.site}/connect?${new URLSearchParams({ problem: checked.error })}`)
     }
-    return c.redirect(`${urls.site}/#/connect?${new URLSearchParams(query as Record<string, string>)}`)
+    return c.redirect(`${urls.site}/connect?${new URLSearchParams(query as Record<string, string>)}`)
   })
 
   app.post('/oauth/token', async c => {

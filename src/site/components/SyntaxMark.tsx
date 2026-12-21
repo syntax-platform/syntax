@@ -70,7 +70,7 @@ export function SyntaxMark({
   return (
     <a
       ref={ref}
-      href={`#${targetPath}`}
+      href={targetPath}
       className={compact ? 'sx-mark sx-mark-compact sx-pressable' : 'sx-mark sx-pressable'}
       aria-label={spokenLabel}
       title={commit ? `Syntax ${channelLabel}, build ${commit}` : undefined}

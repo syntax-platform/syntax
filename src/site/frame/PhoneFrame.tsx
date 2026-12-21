@@ -241,7 +241,7 @@ function PhoneProfileButton({
 }) {
   return (
     <a
-      href="#/profile"
+      href="/profile"
       className="sx-profile-btn sx-phone-profile-btn"
       aria-label={account ? 'Profile' : 'Profile, sign in'}
       aria-current={active ? 'page' : undefined}
@@ -335,7 +335,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                 <Tab
                   key={tab.key}
                   value={tab.key}
-                  href={`#${tab.path}`}
+                  href={tab.path}
                   data-nav-tab={tab.key}
                   // Lit for a lesson opened from it, but then it is not the page you are on.
                   aria-current={active && !lesson ? 'page' : undefined}

@@ -366,9 +366,9 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       ...(encodedId
         ? {
             urls: {
-              publish: `${urls.site}/#/create?publish=${encodedId}`,
-              create: `${urls.site}/#/create?course=${encodedId}`,
-              ...(liveRow?.listed ? { open: `${urls.site}/#/course/${encodedId}` } : {}),
+              publish: `${urls.site}/create?publish=${encodedId}`,
+              create: `${urls.site}/create?course=${encodedId}`,
+              ...(liveRow?.listed ? { open: `${urls.site}/course/${encodedId}` } : {}),
             },
           }
         : {}),

@@ -1,7 +1,6 @@
 import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
-import { useHashLocation } from 'wouter/use-hash-location'
-import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
+import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
+import { migrateLegacyHashUrl } from './frame/legacyHash'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { useShownPicture } from './profile/profilePicture'
 import { useAccountState } from './account/accountState'
@@ -138,20 +137,8 @@ function RouteLoadingFallback() {
   return <PageSkeleton />
 }
 
-const useSiteHashLocation: BaseLocationHook = () => {
-  const [hashLocation, setLocation] = useHashLocation()
-  const qIdx = hashLocation.indexOf('?')
-  const cleanLocation = qIdx >= 0 ? hashLocation.slice(0, qIdx) || '/' : hashLocation
-  return [cleanLocation, setLocation]
-}
-
-const useSiteHashSearch: BaseSearchHook = () => {
-  const browserSearch = useBrowserSearch()
-  const [hashLocation] = useHashLocation()
-  if (browserSearch) return browserSearch
-  const qIdx = hashLocation.indexOf('?')
-  return qIdx >= 0 ? hashLocation.slice(qIdx + 1) : ''
-}
+const rawBase = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '')
+const ROUTER_BASE = rawBase && rawBase !== '/' ? rawBase : undefined
 
 function SiteAppInner({
   channelOverride,
@@ -208,17 +195,12 @@ function SiteAppInner({
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
 
-  // Normalize hash-embedded query strings (for example #/library?show=...)
+  // Migrate legacy #/... URLs (for example #/library?show=...) to clean History API paths.
   useEffect(() => {
     const checkHashRoutes = () => {
-      const rawHash = window.location.hash.replace(/^#\/?/, '')
-      const qIdx = rawHash.indexOf('?')
-      if (qIdx >= 0) {
-        const pathPart = '/' + rawHash.slice(0, qIdx).replace(/^\/+/, '')
-        const queryPart = rawHash.slice(qIdx + 1)
-        if (queryPart.length > 0) {
-          setLocation(`${pathPart}?${queryPart}`, { replace: true })
-        }
+      const migrated = migrateLegacyHashUrl()
+      if (migrated) {
+        setLocation(migrated, { replace: true })
       }
     }
     checkHashRoutes()
@@ -828,12 +810,12 @@ export function SiteApp({
   isOfflineOverride,
   preloadLibraryOnIdle,
 }: SiteAppProps) {
-  const effectiveHook = routerHook ?? useSiteHashLocation
-  const effectiveSearchHook = routerHook ? undefined : useSiteHashSearch
   const channel = channelOverride ?? getChannel()
   useState(() => {
-    // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
+    // Migrate legacy #/... bookmarks and in-flight OAuth links before routing starts.
     if (!routerHook) {
+      migrateLegacyHashUrl()
+      // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
       const entered = applyEntryAfterLoad()
       if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
     }
@@ -844,7 +826,7 @@ export function SiteApp({
   const welcomeHeld = useWelcomeHold()
   return (
     <SyntaxQueryProvider>
-      <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
+      <Router hook={routerHook} base={routerHook ? undefined : ROUTER_BASE}>
         {(welcomeHeld || !accountState.account) && refusedConnect() ? (
           // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
           <Suspense fallback={null}>
@@ -874,7 +856,9 @@ export function SiteApp({
 }
 
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */
-const refusedConnect = () => /^#\/connect\?(?:.*&)?problem=/.test(window.location.hash)
+const refusedConnect = () =>
+  (window.location.pathname === '/connect' && new URLSearchParams(window.location.search).has('problem')) ||
+  /^#\/connect\?(?:.*&)?problem=/.test(window.location.hash)
 
 function SignedOutGateWithDevTools({
   channel,

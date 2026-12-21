@@ -216,7 +216,7 @@ export const DesktopBar = memo(function DesktopBar({
               />
             ) : (
               <a
-                href="#/profile"
+                href="/profile"
                 className="sx-profile-btn"
                 aria-label={profileLabel}
                 aria-current={isProfile ? 'page' : undefined}

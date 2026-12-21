@@ -97,7 +97,7 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
                     completedLessons: 0,
                     hasOpenedLesson: false,
                   }}
-                  href={`#/course/${encodeURIComponent(course.id)}`}
+                  href={`/course/${encodeURIComponent(course.id)}`}
                   line={`${course.lessons} ${course.lessons === 1 ? 'Lesson' : 'Lessons'}`}
                   official={official}
                   onClick={event => {
