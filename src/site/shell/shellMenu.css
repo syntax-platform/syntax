@@ -1,0 +1,247 @@
+.sx-sm {
+  display: grid;
+  gap: 10px;
+}
+
+/* Each part follows the panel in from the edge, a beat after the one above it. */
+.sx-sm-part {
+  min-width: 0;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+  animation: sx-sm-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.sx-sm-part:nth-child(1) { animation-delay: 70ms; }
+.sx-sm-part:nth-child(2) { animation-delay: 120ms; }
+.sx-sm-part:nth-child(3) { animation-delay: 170ms; }
+
+@keyframes sx-sm-in {
+  from { opacity: 0; transform: translateX(56px); }
+}
+
+.sx-sm-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-sm :is(.sx-sm-item, .sx-sm-tools button):hover {
+    background: var(--sx-tint-2);
+  }
+}
+
+.sx-sm :is(.sx-sm-item, .sx-sm-tools button):active {
+  transform: scale(0.98);
+}
+
+.sx-sm :is(.sx-sm-item, .sx-sm-tools button):focus-visible {
+  outline: 3px solid var(--sx-ink);
+  outline-offset: -3px;
+}
+
+.sx-sm-title {
+  margin: 0;
+  padding: 6px 12px 2px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.sx-sm-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 10px 8px;
+}
+
+.sx-sm-label {
+  padding-inline: 2px;
+  color: var(--sx-ink-2);
+  font-size: var(--sx-text-meta);
+  font-weight: 550;
+}
+
+/* Gliding pill tabs (ui/tabs) sized cleanly for full-width quick settings with custom design pictures. */
+.sx-sm-tabs {
+  display: flex;
+  width: 100%;
+  border-radius: 15px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--sx-bg) 55%, var(--sx-tint-2));
+}
+
+.sx-sm-tabs-track {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  width: 100%;
+  min-inline-size: 0;
+}
+
+.sx-sm-tab {
+  min-inline-size: 0;
+  block-size: 40px;
+  padding: 0 6px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.sx-sm-tab > .sx-tab-pill {
+  --plate-radius: 12px;
+}
+
+.sx-sm-tab-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+/* The sky by day, by night, and half of each. */
+.sx-sm-sky,
+.sx-sm-screen {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+}
+
+.sx-sm-sky {
+  --day: linear-gradient(180deg, #7cc4ff 0 64%, #57b36a 64%);
+  --night: linear-gradient(180deg, #1b1650 0 64%, #4b3390 64%);
+  background: var(--day);
+}
+
+.sx-sm-sky i {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: #ffd95a;
+}
+
+.sx-sm-sky[data-sky='dark'] {
+  background: var(--night);
+}
+
+.sx-sm-sky[data-sky='dark'] i {
+  background: #eef0ff;
+}
+
+.sx-sm-sky[data-sky='system']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 50%;
+  background: var(--night);
+}
+
+.sx-sm-sky[data-sky='system'] i {
+  background: linear-gradient(90deg, #ffd95a 50%, #eef0ff 50%);
+}
+
+/* The Library, small: its list on one side and the player on the other. */
+.sx-sm-screen {
+  display: grid;
+  grid-template: repeat(3, 1fr) / 2fr 3fr;
+  gap: 2px 3px;
+  width: 34px;
+  padding: 3.5px;
+  background: #14403c;
+}
+
+.sx-sm-screen i {
+  grid-column: 1;
+  border-radius: 1.5px;
+  background: rgb(255 255 255 / 0.5);
+}
+
+.sx-sm-screen i:nth-child(2) {
+  background: #fff;
+}
+
+.sx-sm-screen b {
+  grid-area: 1 / 2 / 4 / 3;
+  border-radius: 3px;
+  background: #35c08b;
+}
+
+.sx-sm-screen[data-side='left'] {
+  grid-template-columns: 3fr 2fr;
+}
+
+.sx-sm-screen[data-side='left'] i {
+  grid-column: 2;
+}
+
+.sx-sm-screen[data-side='left'] b {
+  grid-column: 1;
+}
+
+.sx-sm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 10px;
+  color: var(--sx-ink-2);
+  font-size: var(--sx-text-meta);
+  font-weight: 550;
+}
+
+.sx-sm-item.is-all {
+  background: var(--sx-tint-2);
+}
+
+.sx-sm-item.is-all svg:last-child {
+  margin-left: auto;
+}
+
+.sx-sm-tools {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+
+.sx-sm-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--sx-ink-2);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-sm-part {
+    animation: none;
+  }
+}

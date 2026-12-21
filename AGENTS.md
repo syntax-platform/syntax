@@ -68,7 +68,7 @@ The most common defect in this repo is a change that works on the one path you t
 - **Motion, sound, and smoothness.** Honor reduced motion and sound off. Animate only `transform` and `opacity`; nothing loops off screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops.
 - **Account and network states.** Offline, signed-out, signed-in, and Dev's local account. Unusual states need a plain message, a next step, and a log entry. Nothing fails silently.
 - **Saved progress and broken extensions.** Progress survives reloads, updates, and extension removal. A broken extension never breaks core Syntax.
-- **Channels and Labs.** Experimental or unfinished UI goes behind a typed flag in [src/site/core/labs.ts](src/site/core/labs.ts) (`defaultEnabled: false`, plus `onInBeta: true` once it should be tried in Beta) and toggles in **Settings -> Labs**.
+- **Channels and Labs.** Experimental or rolling-out UI goes behind a typed flag in [src/site/core/labs.ts](src/site/core/labs.ts) with a `rollout` stage (`'opt-in'` while early, `'beta'` once it should be on by default in Beta while Stable keeps the previous design, `'default'` before deleting the flag) and toggles in **Settings -> Labs**.
 - **A small AI.** Could a small, cheap model use this MCP tool or course API correctly on its first or second try?
 - **Docs.** If your change makes anything in `docs/` or `AGENTS.md` untrue, fix it in the same change.
 
@@ -147,7 +147,7 @@ Read the matching file before making non-trivial changes in that area:
 - Complexity belongs at the boundary. Keep `packages/course/` pure, server handlers thin around `server/src/door.ts`, and UI components focused on rendering.
 - The best change removes an idea. One way to do each thing; a second way needs a clear reason.
 - Shared UI parts in `src/site/ui/` own their look and swipe/focus behavior. Use them instead of building one-offs.
-- Gate unfinished or experimental features behind `src/site/core/labs.ts` (`defaultEnabled: false`) rather than leaving half-baked UI turned on.
+- Gate unfinished or experimental features behind `src/site/core/labs.ts` (`rollout: 'opt-in'`, moving to `'beta'` once Beta should run it by default) rather than leaving half-baked UI turned on.
 - Inferred types over redundant annotations. `any` is the enemy.
 - Default to no comment. Write one only for a constraint, external quirk, or invariant the code cannot show (1-4 lines max).
 - React effects are only for synchronizing with external systems. Derive state in render and act in event handlers.

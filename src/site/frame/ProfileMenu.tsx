@@ -26,8 +26,6 @@ export interface ProfileMenuProps extends ProfileMenuModel {
   ariaLabel: string
   /** Your picture: the photo or your initial. The round button shows it, and the header larger. */
   picture: ReactNode
-  /** The way into Settings. Off where Settings has its own button beside this one. */
-  settingsRow?: boolean
 }
 
 type FocusOnOpen = 'first' | 'last' | 'panel'
@@ -43,7 +41,6 @@ export function ProfileMenu({
   stats,
   onSignOut,
   picture,
-  settingsRow = true,
 }: ProfileMenuProps) {
   const [open, setOpen] = useState(false)
   const openRef = useRef(open)
@@ -172,16 +169,14 @@ export function ProfileMenu({
           >
             Your Profile
           </MenuItem>
-          {settingsRow && (
-            <MenuItem
-              icon={<Settings {...ICON} />}
-              testId="profile-menu-settings"
-              onSelect={() => choose('/settings')}
-              {...routePreloadProps('/settings')}
-            >
-              Settings
-            </MenuItem>
-          )}
+          <MenuItem
+            icon={<Settings {...ICON} />}
+            testId="profile-menu-settings"
+            onSelect={() => choose('/settings')}
+            {...routePreloadProps('/settings')}
+          >
+            Settings
+          </MenuItem>
         </div>
         {onSignOut && (
           <>

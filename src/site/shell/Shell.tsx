@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, useState } from 'react'
 import type { SiteAccount } from '../account'
 import type { SiteSearchContext } from '../components/SearchField'
 import type { SyntaxChannel } from '../core/channel'
@@ -42,7 +42,7 @@ const isTyping = (target: EventTarget | null) =>
 
 /**
  * The full-screen Syntax (Labs: New Library). There are no tabs: Home is one screen with the S and its keys, every other
- * place is entered from there or from the menu at the top right, and a lesson has the window to itself. The page under
+ * place is entered from there or from the menus at the top, and a lesson has the window to itself. The page under
  * Home stays mounted, so the Library is where it was left.
  */
 export function Shell({
@@ -61,6 +61,7 @@ export function Shell({
   children,
 }: ShellProps) {
   const searchRef = useRef<HTMLInputElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   useStillPage()
   const alone = hasWindowToItself(route)
   const home = route.cleanPath === '/'
@@ -92,7 +93,7 @@ export function Shell({
   }, [alone, home, stage, onNavigate])
 
   return (
-    <div className="sx-site-root sx-shell" data-place={place} data-testid="shell">
+    <div className="sx-site-root sx-shell" data-place={place} data-menu={menuOpen || undefined} data-testid="shell">
       {!alone && (
         <a href="#site-main-content" className="sx-skip-link">
           Skip to content
@@ -109,6 +110,8 @@ export function Shell({
           onSearchChange={onSearchChange}
           searchSignal={searchSignal}
           searchContext={searchContext}
+          menuOpen={menuOpen}
+          onMenuOpen={setMenuOpen}
           onNavigate={onNavigate}
         />
       )}

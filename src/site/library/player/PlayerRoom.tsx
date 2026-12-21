@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEven
 import { Award, Info, Lock, Play } from 'lucide-react'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { lessonToFinishFirst } from '../../course/courseReading'
+import { getNextLessonForCourse } from '../../courses'
 import { usePageVisible } from '../../frame/pageVisibility'
 import { CourseGround, courseColorVars } from '../../home/HomeDecor'
 import { sceneForLesson } from '../../pixelCards/courseSceneMap'
@@ -32,6 +33,9 @@ export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLes
   const count = site.lessons.length
   const lockedBy = step ? lessonToFinishFirst(site, step.id) : null
   const pages = step?.pages?.length ?? 0
+  const finishedStep = step ? site.progress.completedLessonIds.includes(step.id) : false
+  const nextStepId = getCourseState(course) === 'finished' ? null : getNextLessonForCourse(site).lessonId
+  const stepTag = lockedBy ? 'Locked' : finishedStep ? 'Finished' : step?.id === nextStepId ? 'Up Next' : null
 
   // A swipe across the room goes to the lesson beside this one.
   const swipe = useRef<{ x: number; y: number } | null>(null)
@@ -73,6 +77,7 @@ export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLes
           <span className="sx-room-place">
             Lesson {lessonIndex + 1} of {count}
             {pages > 0 && ` · ${pages === 1 ? '1 Page' : `${pages} Pages`}`}
+            {stepTag && ` · ${stepTag}`}
           </span>
           <span className="sx-room-lesson" data-testid="player-lesson-name">{step?.name ?? course.name}</span>
         </div>

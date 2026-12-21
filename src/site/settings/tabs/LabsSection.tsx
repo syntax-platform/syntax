@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { FlaskConical } from 'lucide-react'
+import { getChannel } from '../../core/channel'
 import {
   LAB_LIST,
   acceptLabsWarning,
+  defaultLabEnabled,
   hasAcceptedLabsWarning,
   hasCustomLabs,
   resetAllLabs,
   setLabEnabled,
   useAllLabs,
+  type LabDefinition,
   type LabId,
 } from '../../core/labs'
 import { Button, Switch } from '../../ui/action'
@@ -19,14 +22,22 @@ export interface LabsSectionProps {
   onNotice?: (message: string) => void
 }
 
+function badgeFor(lab: LabDefinition, isBeta: boolean): string {
+  if (lab.rollout === 'default') return 'Default'
+  if (lab.rollout === 'beta') return isBeta ? 'On in Beta' : 'In Beta'
+  return 'Experimental'
+}
+
 /**
- * Experimental features still settling in (modeled on T3 Code's Settings -> Labs).
- * Shows a one-time notice per device so nobody enables an experimental feature by accident.
+ * Early and rolling-out features (modeled on T3 Code's Settings -> Labs).
+ * Shows a one-time notice per device so nobody toggles an early feature by accident.
  */
 export function LabsSection({ onNotice }: LabsSectionProps) {
   const [accepted, setAccepted] = useState(() => hasAcceptedLabsWarning())
   const state = useAllLabs()
   const anyChanged = hasCustomLabs(state)
+  const isBeta = getChannel() === 'beta'
+  const hasBetaDefaults = isBeta && LAB_LIST.some(lab => defaultLabEnabled(lab.id, 'beta'))
 
   function handleAccept() {
     if (!acceptLabsWarning()) {
@@ -53,7 +64,9 @@ export function LabsSection({ onNotice }: LabsSectionProps) {
   const content = (
     <Section title="Experimental Features" className="sx-set-card-labs" testId="settings-labs-section">
       <p className="sx-labs-intro">
-        Early features we are still refining. Everything here is off by default and can be switched off anytime.
+        {hasBetaDefaults
+          ? 'Upcoming features start turned on here in Beta while Stable keeps the previous design. Switch anything off or back on anytime.'
+          : 'Early features we are still refining. Everything here is off by default on Stable and can be switched off anytime.'}
       </p>
       <RowList>
         {LAB_LIST.map(lab => (
@@ -63,7 +76,7 @@ export function LabsSection({ onNotice }: LabsSectionProps) {
             title={
               <span className="sx-lab-title">
                 <span>{lab.title}</span>
-                <span className="sx-lab-badge">{lab.stage === 'experimental' ? 'Experimental' : 'Preview'}</span>
+                <span className="sx-lab-badge">{badgeFor(lab, isBeta)}</span>
               </span>
             }
             meta={lab.description}
@@ -82,7 +95,7 @@ export function LabsSection({ onNotice }: LabsSectionProps) {
         <RowList className="sx-set-last">
           <Row
             title="Reset Labs"
-            meta="Turn all experimental features back off"
+            meta={hasBetaDefaults ? 'Restore Beta defaults for every feature here' : 'Turn all experimental features back off'}
             testId="settings-labs-reset-row"
             end={
               <Button
@@ -122,7 +135,9 @@ export function LabsSection({ onNotice }: LabsSectionProps) {
             Syntax Labs
           </h2>
           <p id="sx-labs-gate-copy" className="sx-labs-gate-copy">
-            Features in Labs are early experiments. They may change, look unfinished, or be removed later. Your lessons and saved progress stay safe either way.
+            {hasBetaDefaults
+              ? 'You are on Syntax Beta, where upcoming features start turned on so you can try them first. You can switch any of them off here anytime, and your saved progress stays safe.'
+              : 'Features in Labs are early experiments. They may change, look unfinished, or be removed later. Your lessons and saved progress stay safe either way.'}
           </p>
           <Key
             tone="ink"

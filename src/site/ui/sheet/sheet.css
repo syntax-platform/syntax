@@ -212,10 +212,10 @@
   max-width: 560px;
 }
 
-/* Slides out from the left edge, as tall as the window (width 'side'). */
+/* Slides out from the right edge, at its top, as tall as what is in it (width 'side'). */
 .sx-sheet-dialog-wrap[data-side] {
-  align-items: stretch;
-  justify-content: flex-start;
+  align-items: flex-start;
+  justify-content: flex-end;
   overflow: clip;
   padding: 10px;
 }
@@ -226,11 +226,11 @@
 
 .sx-sheet-dialog[data-width='side'] {
   max-width: 380px;
-  max-height: none;
-  padding: 18px;
+  max-height: calc(100dvh - 20px);
+  padding: 14px;
   border-radius: 26px;
   overscroll-behavior: contain;
-  animation: sx-sheet-side-in 460ms var(--sx-ease-sheet) both;
+  animation: sx-sheet-side-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .sx-sheet-dialog[data-width='side'][data-state='closed'] {
@@ -238,11 +238,11 @@
 }
 
 @keyframes sx-sheet-side-in {
-  from { transform: translateX(calc(-100% - 20px)); }
+  from { transform: translateX(calc(100% + 20px)); }
 }
 
 @keyframes sx-sheet-side-out {
-  to { transform: translateX(calc(-100% - 20px)); }
+  to { transform: translateX(calc(100% + 20px)); }
 }
 
 @keyframes sx-sheet-hold {

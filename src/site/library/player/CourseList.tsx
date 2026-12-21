@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { ListItem } from './listLayout'
 import { CourseRow, GroupRow, LessonRow, type RowElements } from './rows'
-import { clampScroll, dampContinuously, DECAY_JUMP, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
+import { clampScroll, dampContinuously, DECAY_JUMP, DECAY_REVEAL, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
 
 /** Carousel.Update: panels catch up with their Y at this half time (ms). */
 const PANEL_HALF_TIME = 50
@@ -140,14 +140,15 @@ export function CourseList({
    * Applies one frame of transforms to every mounted panel (Carousel.Update + Carousel.ScrollContainer.ApplyCurrentToContent).
    * Called both from rAF and synchronously from useLayoutEffect so newly mounted panels never flash at (0, 0).
    */
-  const applyFrame = useCallback((elapsed: number): boolean => {
+  const applyFrame = useCallback((elapsed: number, now?: number): boolean => {
     const f = frame.current
     if (!f.size.height) return false
     const half = halfHeightOf(f)
     const extent = extentOf(f)
     let moving = false
+    const prevCurrent = f.scroll.current
     if (elapsed > 0) {
-      moving = f.reduced ? false : stepScroll(f.scroll, extent, elapsed)
+      moving = f.reduced ? false : stepScroll(f.scroll, extent, elapsed, now)
       if (f.reduced) f.scroll.current = f.scroll.target
     } else {
       moving =
@@ -155,6 +156,8 @@ export function CourseList({
         (Math.abs(f.scroll.current - f.scroll.target) >= 0.01 ||
           f.scroll.current !== clampScroll(f.scroll.current, extent))
     }
+    const fastScroll = f.scroll.dragging || (elapsed > 0 && Math.abs(f.scroll.current - prevCurrent) / elapsed > 0.04)
+    listRef.current?.toggleAttribute('data-moving', fastScroll)
     // Carousel.offsetX: the panels in the middle stand out and the ones above and below fall back, as on a wheel.
     const middle = f.size.height / 2
     const bend = (f.mirrored ? -1 : 1) * (f.phone ? 0.35 : 0.6)
@@ -227,11 +230,12 @@ export function CourseList({
       const f = frame.current
       const elapsed = f.last ? Math.min(64, now - f.last) : 16
       f.last = now
-      const moving = applyFrame(elapsed)
+      const moving = applyFrame(elapsed, now)
       f.raf = moving ? requestAnimationFrame(tick) : 0
-      if (!moving) f.last = 0
-      // While the list moves, the panels passing under a still pointer do not answer it (coursePlayer.css).
-      listRef.current?.toggleAttribute('data-moving', moving)
+      if (!moving) {
+        f.last = 0
+        listRef.current?.removeAttribute('data-moving')
+      }
     },
     [applyFrame],
   )
@@ -286,21 +290,28 @@ export function CourseList({
     const selectionChanged = selectedKey !== f.prevSelectedKey
     const newExtent = extentOf(f)
 
-    // Carousel.cs:903: only offset scroll when the same selection shifted Y (e.g. collapsing/expanding a group above it).
-    if (hasSize && selectedKey && !selectionChanged && !f.pendingImmediate) {
-      const selectedItem = items.find(item => item.key === selectedKey)
-      const oldY = prevLayout.get(selectedKey)
-      if (selectedItem && oldY !== undefined) {
-        const delta = layoutYOf(selectedItem, f) - oldY
-        if (Math.abs(delta) > 0.01) {
-          f.scroll.current += delta
-          f.scroll.target = clampScroll(f.scroll.target + delta, newExtent, 0)
-          for (const [k, y] of known) known.set(k, y + delta)
-          for (const entry of f.exiting) entry.drawY += delta
+    const wasFolded = new Set(f.items.flatMap(item => (item.kind === 'group' && !item.expanded ? [item.key] : [])))
+    const opened = items.find(item => item.kind === 'group' && item.expanded && wasFolded.has(item.key))
+
+    // Carousel.cs:903: offset scroll position to keep the anchor (newly opened group, or unchanged selection)
+    // at its exact visual spot on frame 0 when layout above it collapses/expands, then glide smoothly to its new home.
+    if (hasSize && !f.pendingImmediate) {
+      const anchorKey = opened ? opened.key : selectedKey && !selectionChanged ? selectedKey : null
+      if (anchorKey) {
+        const anchorItem = items.find(item => item.key === anchorKey)
+        const oldY = prevLayout.get(anchorKey)
+        if (anchorItem && oldY !== undefined) {
+          const delta = layoutYOf(anchorItem, f) - oldY
+          if (Math.abs(delta) > 0.01) {
+            f.scroll.current += delta
+            f.scroll.target = clampScroll(f.scroll.target + delta, newExtent, 0)
+            for (const [k, y] of known) known.set(k, y + delta)
+            for (const entry of f.exiting) entry.drawY += delta
+          }
+        } else if (!anchorItem) {
+          // The group containing the selected course was collapsed: smoothly clamp scroll into the new extent.
+          scrollTo(f.scroll, f.scroll.target, newExtent, DECAY_JUMP, 0)
         }
-      } else if (!selectedItem) {
-        // The group containing the selected course was collapsed: smoothly clamp scroll into the new extent.
-        scrollTo(f.scroll, f.scroll.target, newExtent, DECAY_JUMP, 0)
       }
     }
 
@@ -365,6 +376,14 @@ export function CourseList({
     if (selectionChanged || f.pendingImmediate) {
       scrollToKey(selectedKey, f.pendingImmediate)
       if (hasSize) f.pendingImmediate = false
+    } else if (hasSize && opened) {
+      // Carousel.cs:1022: centre the opened section in the viewport (clamped to [0, extent]), so collapsed headers above
+      // stay visible instead of scrolling off-screen while the opened section's courses fan out right beneath it.
+      const activeInOpened = selectedKey ? items.find(item => item.key === selectedKey) : null
+      const focusItem = activeInOpened ?? opened
+      const goal = layoutYOf(focusItem, f) + (focusItem.height * f.unit) / 2 - centreOf(f)
+      scrollTo(f.scroll, goal, newExtent, DECAY_REVEAL, 0)
+      if (f.reduced) f.scroll.current = f.scroll.target
     } else if (hasSize && f.scroll.target > newExtent) {
       scrollTo(f.scroll, newExtent, newExtent, DECAY_JUMP, 0)
     }
@@ -469,6 +488,9 @@ export function CourseList({
   const drag = useRef({ tracker: new DragTracker(), id: -1, startY: 0, lastY: 0, moved: false })
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
+    const f = frame.current
+    // ScrollContainer.OnMouseDown: pressing on a moving list catches it cleanly under the finger or pointer.
+    if (Math.abs(f.scroll.target - f.scroll.current) > 4) f.scroll.target = f.scroll.current
     const d = drag.current
     d.id = event.pointerId
     d.startY = d.lastY = event.clientY

@@ -22,10 +22,10 @@ export interface ShellHomeProps {
   onNavigate: (path: string) => void
 }
 
-const PLACES: ReadonlyArray<{ id: string; label: string; path: string; icon: LucideIcon; press: string }> = [
-  { id: 'library', label: 'Library', path: '/library', icon: LibraryBig, press: '1' },
-  { id: 'community', label: 'Community', path: '/settings/community', icon: Compass, press: '2' },
-  { id: 'create', label: 'Create', path: '/create', icon: PenLine, press: '3' },
+const LIBRARY = '/library'
+const PLACES: ReadonlyArray<{ id: string; label: string; line: string; path: string; icon: LucideIcon; press: string }> = [
+  { id: 'community', label: 'Community', line: 'Browse & Share', path: '/settings/community', icon: Compass, press: '2' },
+  { id: 'create', label: 'Create', line: 'Build a Course', path: '/create', icon: PenLine, press: '3' },
 ]
 
 const ARROWS: Record<string, Direction> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
@@ -39,7 +39,8 @@ export function resetShellHomeForTest(): void {
 
 /**
  * Home in the full-screen Syntax: the sign-in pixel worlds, and the S on its key. Pressing the S sends it aside and deals
- * the other keys out from behind it: the lesson to go on with, the places, and the courses opened last.
+ * the other keys out from behind it, and pressing it again, or the same spot, goes on to the Library, as osu!'s logo goes on
+ * to its songs. The pixel world behind and Escape put the keys back.
  */
 export function ShellHome({ open, ...rest }: ShellHomeProps) {
   const presence = useOverlayPresence<HTMLDivElement>(open, 460)
@@ -133,7 +134,9 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
   )
   const at = placeHomeKeys(width, height, PLACES.length, others.length)
   const recent = others.slice(0, at.recent.length)
-  const boxes = [at.lead, ...at.places, ...at.recent]
+  const boxes = [at.library, ...at.places, at.lead, ...at.recent]
+  const leadKey = PLACES.length + 1
+  const shelf = [...(lead ? [lead] : []), ...others].slice(0, 3)
 
   const keyAt = (index: number) => root.current?.querySelector<HTMLElement>(`[data-home-key="${index}"]`) ?? null
 
@@ -169,10 +172,10 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
         logo.current?.focus({ preventScroll: true })
         deal(false)
       }
-      const place = PLACES.find(item => item.press === event.key)
+      const place = event.key === '1' ? LIBRARY : PLACES.find(item => item.press === event.key)?.path
       if (place) {
         event.preventDefault()
-        onNavigate(place.path)
+        onNavigate(place)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -209,12 +212,38 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
       </div>
 
       <nav className="sx-home-keys" aria-label="Syntax" inert={!dealt || undefined}>
+        <a
+          href={LIBRARY}
+          className="sx-hk is-library"
+          style={stand(at.library, 0)}
+          data-home-key={0}
+          data-testid="shell-home-library"
+          {...routePreloadProps(LIBRARY)}
+          onClick={event => plainPress(event, () => onNavigate(LIBRARY))}
+        >
+          <Raised>
+            <kbd className="sx-hk-press" aria-hidden="true">1</kbd>
+            <span className="sx-hk-shelf" aria-hidden="true">
+              {shelf.map((course, index) => (
+                <span key={course.id} className="sx-hk-card" style={{ ...courseColorVars(course.hue), '--at': index - (shelf.length - 1) / 2 } as CSSProperties}>
+                  <LessonObject lesson={course} />
+                </span>
+              ))}
+            </span>
+            <span className="sx-hk-library-words">
+              <LibraryBig className="sx-hk-icon" strokeWidth={1.9} aria-hidden="true" />
+              <span className="sx-hk-label">Library</span>
+              {plan.courses.length > 0 && <span className="sx-hk-line">{plan.courses.length === 1 ? '1 Course' : `${plan.courses.length} Courses`}</span>}
+            </span>
+          </Raised>
+        </a>
+
         {lead ? (
           <a
             href={lessonPath(lead)}
             className="sx-hk is-lead"
-            style={{ ...courseColorVars(lead.hue), ...stand(at.lead, 0) }}
-            data-home-key={0}
+            style={{ ...courseColorVars(lead.hue), ...stand(at.lead, leadKey) }}
+            data-home-key={leadKey}
             data-testid="shell-home-lead"
             aria-label={`${leadWord(lead)} ${lead.nextLessonTitle}. ${lead.name}, lesson ${lead.nextLessonNumber} of ${lead.totalLessons}.`}
             {...routePreloadProps(lessonPath(lead))}
@@ -237,8 +266,8 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
           <button
             type="button"
             className="sx-hk is-empty"
-            style={stand(at.lead, 0)}
-            data-home-key={0}
+            style={stand(at.lead, leadKey)}
+            data-home-key={leadKey}
             data-testid="shell-home-lead"
             onClick={() => onNavigate('/settings/community')}
           >
@@ -254,6 +283,7 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
             key={place.id}
             href={place.path}
             className="sx-hk is-place"
+            data-place={place.id}
             style={stand(at.places[index]!, index + 1)}
             data-home-key={index + 1}
             data-testid={`shell-home-${place.id}`}
@@ -263,7 +293,10 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
             <Raised>
               <kbd className="sx-hk-press" aria-hidden="true">{place.press}</kbd>
               <place.icon className="sx-hk-icon" strokeWidth={1.9} aria-hidden="true" />
-              <span className="sx-hk-label">{place.label}</span>
+              <span className="sx-hk-place-words">
+                <span className="sx-hk-label">{place.label}</span>
+                <span className="sx-hk-line">{place.line}</span>
+              </span>
             </Raised>
           </a>
         ))}
@@ -273,8 +306,8 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
             key={course.id}
             href={lessonPath(course)}
             className="sx-hk is-recent"
-            style={{ ...courseColorVars(course.hue), ...stand(at.recent[index]!, index + PLACES.length + 1) }}
-            data-home-key={index + PLACES.length + 1}
+            style={{ ...courseColorVars(course.hue), ...stand(at.recent[index]!, leadKey + index + 1) }}
+            data-home-key={leadKey + index + 1}
             data-testid={`shell-home-course-${course.id}`}
             aria-label={`${leadWord(course)} ${course.nextLessonTitle}, ${course.name}`}
             {...routePreloadProps(lessonPath(course))}
@@ -305,10 +338,14 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
             '--rest-scale': at.logoRest.scale,
           } as CSSProperties
         }
-        aria-label={dealt ? 'Close Menu' : 'Open Menu'}
+        aria-label={dealt ? 'Open Library' : 'Open Menu'}
         aria-expanded={dealt}
         data-testid="shell-home-logo"
-        onClick={() => deal(!dealt)}
+        onClick={() => {
+          if (!dealt) return deal(true)
+          setHits(count => count + 1)
+          onNavigate(LIBRARY)
+        }}
       >
         {hits > 0 && <span key={`wave-${hits}`} className="sx-home-logo-wave" aria-hidden="true" />}
         <span className="sx-home-logo-pop">

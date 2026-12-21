@@ -35,12 +35,12 @@
   align-items: center;
   gap: 8px;
   flex: none;
-  /* The way back and the quick settings stand at the left end of this row, or your picture at the right end of it. */
-  padding: 13px 24px 11px 142px;
+  /* Leaves room for the back S at the left (including the menu shift), or the menu and profile pill at the right. */
+  padding: 13px 24px 11px 110px;
 }
 
 .sx-player[data-side='left'] .sx-player-tools {
-  padding: 13px 120px 11px 24px;
+  padding: 13px 114px 11px 24px;
 }
 
 .sx-player-search {
@@ -139,6 +139,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   outline: none;
   touch-action: pan-x;
   user-select: none;
@@ -246,6 +247,15 @@
   --ground: color-mix(in oklab, var(--course-l) 88%, #000);
   --ground-lit: color-mix(in oklab, var(--course-l) 80%, #fff);
   color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.sx-cl-row[data-kind='course'] .sx-cl-row-face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.24) 0%, rgb(0 0 0 / 0.08) 58%, transparent 82%);
+  pointer-events: none;
 }
 
 .sx-cl-row[data-kind='course'][data-expanded] .sx-cl-row-face {
@@ -296,8 +306,9 @@
 /* Its lessons, in its own shade. */
 .sx-cl-row[data-kind='lesson'] .sx-cl-row-face {
   padding-left: calc(9 * var(--u));
-  background: color-mix(in oklab, var(--course-l) 46%, #0d0f15);
+  background: color-mix(in oklab, var(--course-l) 42%, #11141d);
   color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
 .sx-player[data-side='right']:not([data-phone]) .sx-cl-row[data-kind='lesson'] .sx-cl-row-face {
@@ -309,22 +320,39 @@
   --by: 14;
   background: #fff;
   color: #0b0c10;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.26);
 }
 
 .sx-cl-row[data-exiting] {
   pointer-events: none;
-  animation: sx-cl-row-leave 170ms ease-out both;
+  animation: sx-cl-row-leave 170ms var(--sx-ease-out-quint) both;
+}
+
+.sx-cl-row[data-exiting] .sx-cl-row-face {
+  animation: sx-cl-row-slide-out 200ms ease-out both;
 }
 
 @keyframes sx-cl-row-leave {
   to { opacity: 0; }
 }
 
-/* A section: the quietest thing in the list. */
+@keyframes sx-cl-row-slide-out {
+  to { transform: translateX(calc(var(--out) * -90 * var(--u))); }
+}
+
+/* A section: structural header that frames the open group cleanly and folds quiet when shut. */
 .sx-cl-row[data-kind='group'] .sx-cl-row-face {
-  gap: calc(8 * var(--u));
-  background: rgb(8 9 13 / 0.72);
+  gap: calc(9 * var(--u));
+  background: rgb(10 12 18 / 0.62);
+  color: rgb(255 255 255 / 0.84);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.sx-cl-row[data-kind='group'][data-expanded] .sx-cl-row-face {
+  --by: 6;
+  background: rgb(10 12 18 / 0.84);
   color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
 }
 
 .sx-cl-row[data-kind='group']:focus-visible .sx-cl-row-section {
@@ -338,7 +366,7 @@
   height: calc(17 * var(--u));
   margin-left: calc(-2 * var(--u));
   transform: rotate(-90deg);
-  transition: transform 220ms var(--sx-ease-out-quint);
+  transition: transform 280ms var(--sx-ease-out-quint);
 }
 
 .sx-cl-row[data-expanded] .sx-cl-row-fold {
@@ -346,9 +374,9 @@
 }
 
 .sx-cl-row-section {
-  font-size: calc(17 * var(--u));
+  font-size: calc(18 * var(--u));
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .sx-cl-row-count {
@@ -358,7 +386,16 @@
 }
 
 .sx-cl-row[data-kind='group'] .sx-cl-row-count {
-  margin: 0 calc(20 * var(--u)) 0 auto;
+  margin: 0 calc(16 * var(--u)) 0 auto;
+  padding: calc(3 * var(--u)) calc(10 * var(--u));
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.92);
+}
+
+.sx-cl-row[data-kind='group'][data-expanded] .sx-cl-row-count {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
 }
 
 .sx-player:is([data-phone], [data-side='left']) .sx-cl-row[data-kind='group'] .sx-cl-row-count {
@@ -367,10 +404,10 @@
 
 .sx-cl-row-object.sx-pixels {
   position: absolute;
-  bottom: -9%;
+  bottom: -3%;
   right: calc(18 * var(--u));
   width: auto;
-  height: 122%;
+  height: 106%;
   aspect-ratio: 4 / 3;
   object-fit: contain;
 }
@@ -452,6 +489,16 @@
   font-weight: 700;
 }
 
+.sx-cl-row-mark[data-finished] {
+  background: rgb(82 224 156 / 0.24);
+  color: #8df5c3;
+}
+
+.sx-cl-row[data-chosen] .sx-cl-row-mark[data-finished] {
+  background: color-mix(in oklab, var(--course-l) 20%, transparent);
+  color: color-mix(in oklab, var(--course-l) 88%, #000);
+}
+
 .sx-cl-row-mark svg {
   width: calc(15 * var(--u));
   height: calc(15 * var(--u));
@@ -478,6 +525,28 @@
 
 .sx-player:is([data-phone], [data-side='left']) .sx-cl-row-next {
   margin-right: calc(40 * var(--u));
+}
+
+/* What is done and what is locked step back, so the lesson to go on with is the one you see. */
+.sx-cl-row[data-next] .sx-cl-row-lesson {
+  font-size: calc(21 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sx-cl-row[data-kind='lesson']:not([data-next]) .sx-cl-row-lesson {
+  font-size: calc(16.5 * var(--u));
+  font-weight: 600;
+}
+
+.sx-cl-row[data-kind='lesson']:not([data-next]) .sx-cl-row-mark {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  margin-inline: calc(3 * var(--u));
+}
+
+.sx-cl-row[data-done]:not([data-chosen]) .sx-cl-row-lesson {
+  opacity: 0.82;
 }
 
 .sx-cl-row[data-muted]:not([data-chosen]) :is(.sx-cl-row-lesson, .sx-cl-row-mark) {
@@ -625,7 +694,7 @@
 
 .sx-room-start {
   height: 64px;
-  min-width: 232px;
+  min-width: clamp(168px, 16vw, 232px);
   padding: 0;
   border: 0;
   border-radius: 22px;
