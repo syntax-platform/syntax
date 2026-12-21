@@ -100,6 +100,7 @@ const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod
 const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
+const CourseWorkspacePage = lazyPage('Workspace', () => import('./create/workspace/CourseWorkspace').then(mod => mod.CourseWorkspacePage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp] as const
 
@@ -1023,6 +1024,11 @@ function SiteAppInner({
               {isDevBuild && (
                 <Route path="/dev/planets">
                   <DevPlanetsPage />
+                </Route>
+              )}
+              {isDevBuild && (
+                <Route path="/dev/workspace">
+                  <CourseWorkspacePage />
                 </Route>
               )}
               {isDevBuild && (
