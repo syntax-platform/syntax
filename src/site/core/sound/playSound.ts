@@ -11,6 +11,24 @@ const UNLOCK_EVENTS = ['pointerdown', 'keydown'] as const
 let context: AudioContext | null = null
 let unavailableLogged = false
 let unlockAttached = false
+let devicesWarmed = false
+
+function warmAudioDevices(): void {
+  if (devicesWarmed || !soundsAllowed() || typeof navigator === 'undefined') return
+  const devices = navigator.mediaDevices
+  if (!devices || typeof devices.enumerateDevices !== 'function') return
+  devicesWarmed = true
+  // Warming the browser's audio device list off the main thread keeps the first `new AudioContext()` fast (no permission prompt).
+  const run = () => {
+    if (!soundsAllowed()) return
+    void devices.enumerateDevices().catch(() => {})
+  }
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 2000 })
+  } else if (typeof window !== 'undefined') {
+    window.setTimeout(run, 1000)
+  }
+}
 
 function logUnavailable(): void {
   if (unavailableLogged) return
@@ -70,6 +88,7 @@ function attachUnlockListeners(): void {
 }
 
 attachUnlockListeners()
+warmAudioDevices()
 
 function liveContext(): AudioContext | null {
   const Ctor = audioContextCtor()

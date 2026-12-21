@@ -47,7 +47,7 @@ if (found.length > 0) {
 
 // Compressed KB (1000 bytes) of the app's own scripts and styles before the first page. When one is passed, load the
 // new part when it is needed (lazyPage.ts). Raise a number only on purpose (plan/blueprints/performance.md).
-const FIRST_LOAD_KB = { js: 480, css: 60 }
+const FIRST_LOAD_KB = { js: 450, css: 60 }
 const page = path.join(APP, 'app/index.html')
 let firstLoad = ''
 if (existsSync(page)) {
