@@ -1,6 +1,6 @@
 # Blueprint: Syntax MCP Server and Live Chat Card
 
-Status: active (layers 3 and 5, merged from `mcp.md` and `mcp-server.md` on 2026-12-20).
+Status: replaced by [mcp-extension.md](mcp-extension.md) (N168, 2026-12-21). Kept while the code it describes is still on the branch; deleted with that code.
 Builds on [../design/create-and-mcp.md](../design/create-and-mcp.md), [../design/create-mcp-study.md](../design/create-mcp-study.md), [../design/create-together.md](../design/create-together.md), [../arch/MCP.md](../arch/MCP.md), [create-data.md](create-data.md), and decisions N57, N60, N74, N81, N116, N122, N130, N149.
 
 ## 1. Purpose
