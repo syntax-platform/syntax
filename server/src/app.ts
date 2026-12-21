@@ -8,7 +8,6 @@ import { cors } from 'hono/cors'
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { authenticate, type AuthConfig, type Caller } from './auth.ts'
-import { readBuild } from './build.ts'
 import { listCommunityCourses } from './community.ts'
 import * as courses from './courses.ts'
 import { ACTIONS, codeOf, type ActionName } from '@syntax-platform/course/actions'
@@ -42,7 +41,8 @@ export function createApp(
 ) {
   const app = new Hono<Env>()
   const startedAt = Date.now()
-  const release = readBuild()
+  // Railway names the commit it built from GitHub. A server uploaded by hand has none, and /health says so.
+  const commit = process.env.RAILWAY_GIT_COMMIT_SHA || null
 
   /** A route for one of the course actions: its input is the JSON body (or a GET's query) and the path's words. */
   const act = (name: ActionName, status: 200 | 201 = 200) => async (c: Context<Env>) => {
@@ -98,10 +98,10 @@ export function createApp(
   app.get('/health', async c => {
     try {
       await db.execute(sql`select 1`)
-      return c.json({ ok: true, db: 'ok', uptimeSec: Math.floor((Date.now() - startedAt) / 1000), release })
+      return c.json({ ok: true, db: 'ok', uptimeSec: Math.floor((Date.now() - startedAt) / 1000), commit })
     } catch (error) {
       log('error', 'health.db_failed', { error: error instanceof Error ? error.message : String(error) })
-      return c.json({ ok: false, db: 'error', release }, 503)
+      return c.json({ ok: false, db: 'error', commit }, 503)
     }
   })
   app.get('/api/community', async c => {

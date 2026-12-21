@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Decides each Syntax release: its channel, commit, number, tag and title (docs/running/releases.md).
-// .github/workflows/release.yml runs `node scripts/release.mjs resolve` and `node scripts/release.mjs newest`.
+// .github/workflows/release.yml runs its commands: resolve, newest and server.
 // Everything that decides is a plain function, tested in release.test.ts; GitHub is only read at the edges.
 import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -97,6 +97,16 @@ export function assertNewestBeta(releases, tag) {
   }
 }
 
+/**
+ * Whether a server is running a release: its own commit, or for Beta a newer commit on main
+ * (Railway `beta` follows main, so a later merge may already have replaced this one).
+ * `liveIsNewer` is GitHub's answer to whether the live commit is ahead of the release's.
+ */
+export function serverRunsRelease({ live, sha, channel, liveIsNewer }) {
+  if (live === sha) return true
+  return channel === 'beta' && Boolean(live) && liveIsNewer
+}
+
 async function github(path, { allow404 = false } = {}) {
   const response = await fetch(`https://api.github.com${path}`, {
     headers: {
@@ -155,11 +165,28 @@ async function resolve() {
   writeOutputs({ channel: plan.channel, sha: plan.sha, version: plan.version, tag: plan.tag, name: plan.name, previous_tag: plan.previousTag })
 }
 
+/** Waits until the server at `url` reports the release's commit on /health, for at most 15 minutes. */
+async function waitForServer(url, sha, channel) {
+  const repo = process.env.GITHUB_REPOSITORY
+  let live = null
+  for (let attempt = 0; attempt < 90; attempt++) {
+    live = await fetch(`${url}/health`, { signal: AbortSignal.timeout(10_000) })
+      .then(response => response.json()).then(health => health.commit ?? null).catch(() => null)
+    const liveIsNewer = channel === 'beta' && live && live !== sha
+      ? (await github(`/repos/${repo}/compare/${sha}...${live}`, { allow404: true }))?.status === 'ahead'
+      : false
+    if (serverRunsRelease({ live, sha, channel, liveIsNewer })) return console.log(`${url} runs ${live}.`)
+    await new Promise(resolve => setTimeout(resolve, 10_000))
+  }
+  throw new Error(`${url}/health still reports ${live ?? 'no commit'}, not ${sha}, after 15 minutes. Look at the deploy in Railway.`)
+}
+
 async function main() {
-  const [command, tag] = process.argv.slice(2)
+  const [command, ...args] = process.argv.slice(2)
   if (command === 'resolve') return resolve()
-  if (command === 'newest' && tag) return assertNewestBeta(await listReleases(process.env.GITHUB_REPOSITORY), tag)
-  throw new Error('Usage: node scripts/release.mjs resolve | newest <beta tag>')
+  if (command === 'newest' && args[0]) return assertNewestBeta(await listReleases(process.env.GITHUB_REPOSITORY), args[0])
+  if (command === 'server' && args.length === 3) return waitForServer(...args)
+  throw new Error('Usage: node scripts/release.mjs resolve | newest <beta tag> | server <url> <commit> <beta|stable>')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

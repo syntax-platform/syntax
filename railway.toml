@@ -1,7 +1,6 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
-watchPatterns = ["server/**", "packages/course/**", "Dockerfile", "railway.toml"]
 
 [deploy]
 numReplicas = 1

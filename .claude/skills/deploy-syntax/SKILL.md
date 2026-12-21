@@ -11,7 +11,7 @@ Every hosted deploy is a release made by `.github/workflows/release.yml`. Read [
 |---|---|---|---|
 | **Dev** | `npm run dev` | Local embedded Postgres (`.syntax-dev/`) | Never hosted. |
 | **Beta** | `https://beta.syntax1.one/` (`syntax-beta`) | `beta` (`https://api-beta.syntax1.one`), a staging server with its own database | By itself, from every merge to `main`. |
-| **Stable** | `https://app.syntax1.one/` (`syntax-app`) and `https://syntax1.one/` (`syntax-web`) | `production` (`https://api.syntax1.one`) | Only when the owner says yes. |
+| **Stable** | `https://app.syntax1.one/` (`syntax-app`) and `https://syntax1.one/` (`syntax-web`) | `production` (`https://api.syntax1.one`), following the branch `stable` | Only when the owner says yes. |
 
 Both websites sign in to `https://api.syntax1.one`, so a production server deploy reaches Beta and Stable learners at once.
 
@@ -19,7 +19,7 @@ Both websites sign in to `https://api.syntax1.one`, so a production server deplo
 
 1. **Shipping a change means merging it to `main`.** The merge cuts a Beta that deploys `beta.syntax1.one` and Railway `beta`. Do not deploy Beta by hand.
 2. **Stable needs the owner's explicit yes.** Name the Beta (its number and commit) and what learners will see, and ask: "Ready to release this Beta as Stable vX.Y.Z (`app.syntax1.one`, `syntax1.one` and `api.syntax1.one`)?" Then start it: `gh workflow run release.yml --ref main -f channel=stable` (add `-f version=X.Y.Z` to choose the number).
-3. **Never by hand:** `railway up`, `wrangler pages deploy`, a pushed `v*` tag, or a `channel=stable` run without that yes. A server put up by hand answers `"release": null` on `/health` and nobody can tell what it runs.
+3. **Never by hand:** `railway up`, `wrangler pages deploy`, a push to `stable`, a pushed `v*` tag, or a `channel=stable` run without that yes. A server uploaded by hand answers `"commit": null` on `/health` and nobody can tell what it runs.
 4. **Never ship Dev markers.** `npm run build` with `VITE_SYNTAX_CHANNEL=beta` or `stable` runs `scripts/check-build.mjs`, which proves Dev's account and home are not in the bundle.
 
 ## Before merging
@@ -35,7 +35,7 @@ npm run build
 ## After a release
 
 - Watch the run: `gh run list --workflow release.yml --limit 3`, then `gh run watch <id>`.
-- Server: `curl -fsS https://api-beta.syntax1.one/health` (Beta) or `https://api.syntax1.one/health` (Stable) names the release in `release.tag`.
+- Server: `curl -fsS https://api-beta.syntax1.one/health` (Beta) or `https://api.syntax1.one/health` (Stable) reports the commit in `commit`.
 - Website: the page's `<meta name="syntax-build">` is the release's commit, and **Settings, About** shows the release.
 - If a release fails, its GitHub release is not published. Fix forward with a new merge, or ask the owner before re-running a Stable.
 
