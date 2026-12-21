@@ -132,17 +132,18 @@ Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70
 
 Source: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. Copyright (c) ppy Pty Ltd.
 
-The welcome intro (Labs, Welcome Intro) is ported from osu!'s own. The ported code sits in `src/site/welcome/intro/` with ppy's licence in its `LICENCE` file, and each file names the osu! file it came from.
+Syntax's opening intro (Labs, Welcome Intro) is osu!'s welcome intro followed by its triangles intro, converted line by line from osu!'s own code. The original files are kept unchanged in `vendor/osu/` (with ppy's licences and a README naming the commits) so anyone can compare; `vendor/` is never built, tested or shipped. The converted code sits in `src/site/welcome/intro/` with ppy's licence in its `LICENCE` file, and each file's header names the files it was converted from.
 
-| osu! file | Syntax file | What was kept |
-|---|---|---|
-| `osu.Game/Screens/Menu/IntroWelcome.cs` | `src/site/welcome/intro/welcomeIntroSequence.ts` | The sequence: its 2142 ms length, the circle growing from 0.9 to 1 and fading in over 1800 ms, the words opening from flat in 400 ms, and the menu taking over |
-| `osu.Game/Screens/Menu/LogoVisualisation.cs` | `src/site/welcome/intro/welcomeIntroSequence.ts` | The ring of bars: 200 bars in 5 rounds, their length, how they rise every 50 ms and decay each frame |
-| `osu.Game/Screens/Menu/IntroScreen.cs`, `MainMenu.cs` | `src/site/welcome/intro/welcomeIntroSequence.ts` | The black background, the 8 second safety net, and the 500 ms fade as the menu arrives |
-| `osu.Game/Graphics/Containers/ScalingContainer.cs` | `src/site/welcome/intro/welcomeIntroSequence.ts` | The 1024x768 layout scaled to fit the screen |
-| osu-framework `osu.Framework/Graphics/Transforms/DefaultEasingFunction.cs` | `src/site/welcome/intro/easing.ts` | The easing curves the intro uses |
+| osu! file | Syntax file |
+|---|---|
+| `osu.Game/Screens/Menu/IntroWelcome.cs` | `src/site/welcome/intro/IntroWelcome.ts` |
+| `osu.Game/Screens/Menu/IntroTriangles.cs`, osu-framework `Graphics/Shapes/Triangle.cs`, `Utils/RNG.cs` | `src/site/welcome/intro/IntroTriangles.ts` |
+| `osu.Game/Screens/Menu/IntroScreen.cs`, `MainMenu.cs`, `osu.Game/Graphics/Containers/ScalingContainer.cs` | `src/site/welcome/intro/IntroScreen.ts` |
+| `osu.Game/Screens/Menu/LogoVisualisation.cs` | `src/site/welcome/intro/LogoVisualisation.ts` |
+| `osu.Game/Graphics/Sprites/LogoAnimation.cs` | `src/site/welcome/intro/LogoAnimation.ts` |
+| osu-framework `Graphics/Transforms/DefaultEasingFunction.cs`, `Graphics/TransformableExtensions.cs` | `src/site/welcome/intro/Transforms.ts` |
 
-Nothing of osu!'s name, logo, pictures or brand was taken: ppy's licence does not cover them. The words, wordmark and colour on screen are Syntax's own.
+Two things are changed on screen: the word "osu!" reads "Syntax", and osu!'s logo is Syntax's S mark, drawn as outlines in the same way. osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. osu!'s font, Torus, needs a commercial licence, so the words use Plus Jakarta Sans, which Syntax already ships.
 
 ```
 Copyright (c) 2025 ppy Pty Ltd <contact@ppy.sh>.
@@ -168,11 +169,16 @@ THE SOFTWARE.
 
 ## osu!resources
 
-Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2f466bc9728a2df`. Licensed under Creative Commons Attribution-NonCommercial 4.0 International (https://creativecommons.org/licenses/by-nc/4.0/). Copyright (c) ppy Pty Ltd. The music track is "welcome to osu!" by nekodex.
+Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2f466bc9728a2df`. Licensed under Creative Commons Attribution-NonCommercial 4.0 International (https://creativecommons.org/licenses/by-nc/4.0/). Copyright (c) ppy Pty Ltd. "welcome to osu!" is by nekodex; "triangles" is by cYsmix.
 
-`src/site/welcome/intro/audio/welcome-intro.m4a` is made from three of its files: `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3`, and `welcome.ogg` inside `Tracks/welcome.osz`. `src/site/welcome/intro/audio/pianoLevels.ts` holds levels measured from the piano sample. What changed, and the full notice, are in `src/site/welcome/intro/audio/LICENCE.md`.
+Used in the intro:
 
-This material may be used only in a non-commercial way. If Syntax is ever offered commercially, this sound must be replaced first.
+- `src/site/welcome/intro/audio/intro.m4a`, made from `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3` and `audio.mp3` inside `Tracks/triangles.osz`, with the spoken "osu!" cut from both voices. `src/site/welcome/intro/audio/pianoLevels.ts` holds levels measured from the piano. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
+- `src/site/welcome/intro/textures/welcome_text.png`, unchanged, from `Textures/Intro/Welcome/welcome_text.png`.
+- `src/site/welcome/intro/textures/RulesetOsu.png`, `RulesetTaiko.png`, `RulesetCatch.png`, `RulesetMania.png`, unchanged, from `Textures/Icons/`.
+- The logo shader in `src/site/welcome/intro/LogoAnimation.ts`, converted from `Shaders/sh_LogoAnimation.fs`. osu!'s logo textures are not used.
+
+This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, these sounds and pictures must be replaced first.
 
 ## Official vendor agent skills, unchanged
 

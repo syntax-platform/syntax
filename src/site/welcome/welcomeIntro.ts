@@ -2,43 +2,35 @@ import { isLabEnabled } from '../core/labs'
 import { logInfo, logWarn } from '../core/log'
 import { readSoundPreference } from '../settings/settingsModel'
 
-/** Set once the intro has played on this device, so it plays only the first time. */
-export const INTRO_SEEN_KEY = 'syntax.welcome-intro.seen.v1'
-/** "Play Welcome Intro Every Time" in Settings, General. */
-export const INTRO_EVERY_TIME_KEY = 'syntax.welcome-intro.every-time.v1'
+/** "Play Intro When Syntax Opens" in Settings, General: on unless this holds '0'. */
+export const INTRO_ON_OPEN_KEY = 'syntax.intro.on-open.v1'
 /** Dev's States reload the page into a chosen state; that one load never plays the intro. */
 export const INTRO_SKIP_ONCE_KEY = 'syntax.dev.skip-intro-once.v1'
 
 export interface IntroChoice {
   lab: boolean
-  everyTime: boolean
-  seen: boolean
+  onOpen: boolean
   /** A browser driven by a test or script, or a Dev States load. */
   automated: boolean
 }
 
 /** Whether the intro plays when Syntax opens. */
-export function shouldPlayWelcomeIntro({ lab, everyTime, seen, automated }: IntroChoice): boolean {
-  if (!lab || automated) return false
-  return everyTime || !seen
+export function shouldPlayIntro({ lab, onOpen, automated }: IntroChoice): boolean {
+  return lab && onOpen && !automated
 }
 
-function readFlag(key: string): boolean {
+export function readIntroOnOpen(): boolean {
   try {
-    return localStorage.getItem(key) === '1'
+    return localStorage.getItem(INTRO_ON_OPEN_KEY) !== '0'
   } catch {
-    return false
+    return true
   }
 }
 
-export function readIntroEveryTime(): boolean {
-  return readFlag(INTRO_EVERY_TIME_KEY)
-}
-
-export function writeIntroEveryTime(next: boolean): boolean {
+export function writeIntroOnOpen(next: boolean): boolean {
   try {
-    if (next) localStorage.setItem(INTRO_EVERY_TIME_KEY, '1')
-    else localStorage.removeItem(INTRO_EVERY_TIME_KEY)
+    if (next) localStorage.removeItem(INTRO_ON_OPEN_KEY)
+    else localStorage.setItem(INTRO_ON_OPEN_KEY, '0')
     return true
   } catch {
     return false
@@ -70,10 +62,10 @@ const OVERLAY_STYLE =
 let playing = false
 
 /**
- * Covers the page in black at once and plays the welcome intro over it, loading its code and sound only now.
+ * Covers the page in black at once and plays the intro over it, loading its code, pictures and sound only now.
  * Anything that fails simply uncovers Syntax and leaves a log entry. `gesture` says the person just clicked.
  */
-export function playWelcomeIntroNow(gesture: boolean): void {
+export function playIntroNow(gesture: boolean): void {
   if (playing || typeof document === 'undefined') return
   playing = true
   const overlay = document.createElement('div')
@@ -83,20 +75,15 @@ export function playWelcomeIntroNow(gesture: boolean): void {
   document.body.appendChild(overlay)
   const root = document.getElementById('root')
   root?.setAttribute('inert', '')
-  try {
-    localStorage.setItem(INTRO_SEEN_KEY, '1')
-  } catch {
-    // Site data is blocked: the intro may play again next time.
-  }
   const reducedMotion =
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const sound = readSoundPreference()
-  logInfo('welcome', 'welcome.intro_started', 'Playing the welcome intro.', { reducedMotion, sound })
+  logInfo('welcome', 'welcome.intro_started', 'Playing the intro.', { reducedMotion, sound })
 
-  import('./intro/welcomeIntroSequence')
-    .then(({ playWelcomeIntro }) => playWelcomeIntro({ overlay, sound, reducedMotion, gesture }))
+  import('./intro/IntroScreen')
+    .then(({ playIntro }) => playIntro({ overlay, sound, reducedMotion, gesture }))
     .catch((error: unknown) => {
-      logWarn('welcome', 'welcome.intro_failed', 'The welcome intro could not play, so Syntax opened without it.', {
+      logWarn('welcome', 'welcome.intro_failed', 'The intro could not play, so Syntax opened without it.', {
         reason: error instanceof Error ? error.message : String(error),
       })
     })
@@ -107,9 +94,8 @@ export function playWelcomeIntroNow(gesture: boolean): void {
     })
 }
 
-/** Called once as Syntax starts: plays the intro when this is the first open, or every open if the person chose so. */
-export function maybePlayWelcomeIntro(): void {
+/** Called once as Syntax starts: plays the intro unless the person turned it off. */
+export function maybePlayIntro(): void {
   const automated = (typeof navigator !== 'undefined' && navigator.webdriver) || takeSkipOnce()
-  const choice = { lab: isLabEnabled('welcomeIntro'), everyTime: readIntroEveryTime(), seen: readFlag(INTRO_SEEN_KEY), automated }
-  if (shouldPlayWelcomeIntro(choice)) playWelcomeIntroNow(false)
+  if (shouldPlayIntro({ lab: isLabEnabled('welcomeIntro'), onOpen: readIntroOnOpen(), automated })) playIntroNow(false)
 }

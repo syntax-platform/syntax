@@ -14,7 +14,7 @@ import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
 import { ChoiceMenu } from './RowControls'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
-import { playWelcomeIntroNow, readIntroEveryTime, writeIntroEveryTime } from '../../welcome/welcomeIntro'
+import { playIntroNow, readIntroOnOpen, writeIntroOnOpen } from '../../welcome/welcomeIntro'
 
 const COLOR_MODES: readonly { value: ColorModePreference; label: string; ariaLabel?: string }[] = [
   { value: 'light', label: 'Light' },
@@ -43,8 +43,8 @@ export function GeneralSection({
 }: SettingsPageProps) {
   const [askReset, setAskReset] = useState(false)
   const introLab = useLab('welcomeIntro')
-  const [introEveryTime, setIntroEveryTime] = useState(readIntroEveryTime)
-  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && !introEveryTime
+  const [introOnOpen, setIntroOnOpen] = useState(readIntroOnOpen)
+  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && introOnOpen
 
   /** The control shows that a change was saved, so only a failure needs words. */
   const saved = (ok: boolean | void, what: string): boolean => {
@@ -89,27 +89,27 @@ export function GeneralSection({
           {introLab && (
             <>
               <Row
-                title="Play Welcome Intro Every Time"
-                meta="Otherwise it plays only the first time Syntax opens"
+                title="Play Intro When Syntax Opens"
                 end={
                   <Switch
-                    ariaLabel="Play Welcome Intro Every Time"
-                    checked={introEveryTime}
-                    data-testid="settings-intro-every-time"
+                    ariaLabel="Play Intro When Syntax Opens"
+                    checked={introOnOpen}
+                    data-testid="settings-intro-on-open"
                     onCheckedChange={next => {
-                      if (saved(writeIntroEveryTime(next), 'whether the welcome intro plays every time')) setIntroEveryTime(next)
+                      if (saved(writeIntroOnOpen(next), 'whether the intro plays when Syntax opens')) setIntroOnOpen(next)
                     }}
                   />
                 }
               />
               <Row
-                title="Welcome Intro"
+                title="Intro"
+                meta="Watch it now"
                 end={
                   <Button
                     variant="outline"
                     size="compact"
                     data-testid="settings-intro-play"
-                    onClick={() => playWelcomeIntroNow(true)}
+                    onClick={() => playIntroNow(true)}
                   >
                     Play
                   </Button>
@@ -200,7 +200,7 @@ export function GeneralSection({
         onCancel={() => setAskReset(false)}
         onConfirm={() => {
           setAskReset(false)
-          setIntroEveryTime(false)
+          setIntroOnOpen(true)
           if (saved(onResetAllSettings(), 'every setting back to the start')) onNotice?.('Settings reset')
         }}
       />

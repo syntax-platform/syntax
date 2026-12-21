@@ -1,32 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetLabsCacheForTest, setLabEnabled } from '../core/labs'
 import { groupOf } from '../core/storage/saved'
+import { Easing, Transformable } from './intro/Transforms'
 import {
-  INTRO_EVERY_TIME_KEY,
-  INTRO_SEEN_KEY,
+  INTRO_ON_OPEN_KEY,
   INTRO_SKIP_ONCE_KEY,
-  maybePlayWelcomeIntro,
-  readIntroEveryTime,
-  shouldPlayWelcomeIntro,
+  maybePlayIntro,
+  readIntroOnOpen,
+  shouldPlayIntro,
   skipIntroOnNextLoad,
-  writeIntroEveryTime,
+  writeIntroOnOpen,
 } from './welcomeIntro'
 
-const base = { lab: true, everyTime: false, seen: false, automated: false }
-
-describe('when the welcome intro plays', () => {
-  it('plays the first time and not again', () => {
-    expect(shouldPlayWelcomeIntro(base)).toBe(true)
-    expect(shouldPlayWelcomeIntro({ ...base, seen: true })).toBe(false)
-  })
-
-  it('plays every time once the person turns that on', () => {
-    expect(shouldPlayWelcomeIntro({ ...base, seen: true, everyTime: true })).toBe(true)
+describe('when the intro plays', () => {
+  it('plays every time Syntax opens, unless the person turned it off', () => {
+    expect(shouldPlayIntro({ lab: true, onOpen: true, automated: false })).toBe(true)
+    expect(shouldPlayIntro({ lab: true, onOpen: false, automated: false })).toBe(false)
   })
 
   it('never plays while its Labs flag is off, or in a test or a Dev States load', () => {
-    expect(shouldPlayWelcomeIntro({ ...base, lab: false, everyTime: true })).toBe(false)
-    expect(shouldPlayWelcomeIntro({ ...base, automated: true })).toBe(false)
+    expect(shouldPlayIntro({ lab: false, onOpen: true, automated: false })).toBe(false)
+    expect(shouldPlayIntro({ lab: true, onOpen: true, automated: true })).toBe(false)
   })
 })
 
@@ -38,35 +32,49 @@ describe('the intro on this device', () => {
     document.body.innerHTML = '<div id="root"></div>'
   })
 
-  it('saves and clears the every-time setting', () => {
-    expect(readIntroEveryTime()).toBe(false)
-    writeIntroEveryTime(true)
-    expect(readIntroEveryTime()).toBe(true)
-    writeIntroEveryTime(false)
-    expect(localStorage.getItem(INTRO_EVERY_TIME_KEY)).toBeNull()
+  it('is on by default, and saves being turned off and on again', () => {
+    expect(readIntroOnOpen()).toBe(true)
+    writeIntroOnOpen(false)
+    expect(readIntroOnOpen()).toBe(false)
+    writeIntroOnOpen(true)
+    expect(localStorage.getItem(INTRO_ON_OPEN_KEY)).toBeNull()
   })
 
   it('names its keys in the saved list, the setting as a setting', () => {
-    expect(groupOf(INTRO_EVERY_TIME_KEY)).toBe('settings')
-    expect(groupOf(INTRO_SEEN_KEY)).toBe('device')
+    expect(groupOf(INTRO_ON_OPEN_KEY)).toBe('settings')
     expect(groupOf(INTRO_SKIP_ONCE_KEY)).toBe('device')
   })
 
-  it('covers the page, marks itself seen, and uncovers Syntax when it cannot play', async () => {
+  it('covers the page, and uncovers Syntax when it cannot play', async () => {
     setLabEnabled('welcomeIntro', true)
-    maybePlayWelcomeIntro()
-    expect(localStorage.getItem(INTRO_SEEN_KEY)).toBe('1')
+    maybePlayIntro()
     expect(document.getElementById('root')?.hasAttribute('inert')).toBe(true)
-    // This test browser has no sound, so the intro gives up and Syntax shows.
-    await vi.waitFor(() => expect(document.querySelector('[aria-label="Welcome to Syntax"]')).toBeNull())
+    // This test browser cannot load the intro's pictures, so the intro gives up and Syntax shows.
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Welcome to Syntax"]')).toBeNull(), { timeout: 4000 })
     expect(document.getElementById('root')?.hasAttribute('inert')).toBe(false)
   })
 
   it('stays away for one load after Dev States asks', () => {
     setLabEnabled('welcomeIntro', true)
     skipIntroOnNextLoad()
-    maybePlayWelcomeIntro()
-    expect(localStorage.getItem(INTRO_SEEN_KEY)).toBeNull()
+    maybePlayIntro()
+    expect(document.querySelector('[aria-label="Welcome to Syntax"]')).toBeNull()
     expect(sessionStorage.getItem(INTRO_SKIP_ONCE_KEY)).toBeNull()
+  })
+})
+
+describe("the intro's transforms, as osu-framework runs them", () => {
+  it('starts a later transform from wherever the earlier one had got to', () => {
+    // IntroTriangles: rulesetsScale.ScaleTo(0.8f, 1000) at 1450, then ScaleTo(1.3f, 1000) at 1850.
+    const scale = new Transformable(1).to(1450, 0.8, 1000).to(1850, 1.3, 1000)
+    expect(scale.at(1000)).toBe(1)
+    expect(scale.at(1850)).toBeCloseTo(0.92)
+    expect(scale.at(2350)).toBeCloseTo(1.11)
+    expect(scale.at(5000)).toBe(1.3)
+  })
+
+  it('eases as osu-framework does', () => {
+    const quint = new Transformable(1.2).to(2724, 0.4, 276, Easing.InQuint)
+    expect(quint.at(2724 + 138)).toBeCloseTo(1.2 - 0.8 * 0.5 ** 5)
   })
 })

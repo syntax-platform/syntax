@@ -30,7 +30,7 @@ export const LABS = {
     id: 'welcomeIntro',
     title: 'Welcome Intro',
     description:
-      'The first time Syntax opens, the screen goes black and a short welcome plays with music before Syntax appears. Settings, General can play it every time.',
+      'Each time Syntax opens, the screen goes black and a short welcome plays with music before Syntax appears. Settings, General can turn it off or play it now.',
     defaultEnabled: false,
     stage: 'experimental',
   },
