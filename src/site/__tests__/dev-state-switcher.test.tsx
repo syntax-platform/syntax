@@ -193,6 +193,7 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
     'signed-out': true,
     'two-ais': true,
     'many-courses': true,
+    idle: true,
     courses: true,
     course: true,
     'course-no-answer': true,
@@ -234,6 +235,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'create:disconnected': () => attr('create-space-body', 'data-state', 'disconnected'),
   'create:signed-out': () => attr('create-space-body', 'data-state', 'signed-out'),
   'create:two-ais': () => attr('create-space-body', 'data-state', 'connected-quiet'),
+  'create:idle': () => attr('create-space-body', 'data-state', 'connected-quiet'),
   'create:many-courses': () => findId('space-course-search'),
   'create:courses': () => attr('create-app', 'data-screen', 'courses'),
   'create:course': async () => {

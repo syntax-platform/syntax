@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { useLocation } from 'wouter'
 import { ArrowLeft, Undo2 } from 'lucide-react'
+import { CreateMoreButton } from '../CreateMoreButton'
 import type { CourseDoc } from '@syntax-platform/course'
 import { refreshConnections, useAi } from '../../ai/aiStore'
 import { notify } from '../../notice/notify'
@@ -74,6 +75,7 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
         title="Syntax Create"
         description="Your courses and connected AI"
         testId="create-space"
+        headActions={<CreateMoreButton />}
       >
         {open && <CreateSpaceBody phone initialTab={initialTab} onClose={closeCreate} />}
       </Sheet>
@@ -176,6 +178,12 @@ export function CreateSpaceBody({
   )
   const selectedCourse = selectedFromList ?? (directCourse && directCourse.id === selectedId ? directCourse : null)
   const selectedCourseRef = useRef<MadeCourse | null>(null)
+  const showBar = !embedded && !phone
+  const leaveCourse = () => {
+    setEditingStart(null)
+    setSelectedId(null)
+    setDirectCourse(null)
+  }
   selectedCourseRef.current = selectedCourse
   const loadedDocKeyRef = useRef<string | null>(null)
 
@@ -328,15 +336,15 @@ export function CreateSpaceBody({
                         : 'connected-empty'
       }
     >
-      {!embedded && !phone && (
+      {showBar && (
         <header className="sx-space-bar">
           <div className="sx-space-bar-left">
             <Button
               ref={backRef}
               variant="quiet"
-              aria-label="Back to Syntax"
+              aria-label={selectedCourse ? 'Back to Your Courses' : 'Back to Syntax'}
               data-testid="create-space-back"
-              onClick={onClose}
+              onClick={selectedCourse ? leaveCourse : onClose}
             >
               <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
               Back
@@ -345,7 +353,9 @@ export function CreateSpaceBody({
             <span className="sx-space-brand">Syntax Create</span>
           </div>
           <div className="sx-space-bar-mid">{!selectedCourse && tabsControl}</div>
-          <div className="sx-space-bar-right" aria-hidden="true" />
+          <div className="sx-space-bar-right">
+            <CreateMoreButton />
+          </div>
         </header>
       )}
 
@@ -428,10 +438,7 @@ export function CreateSpaceBody({
                 course={selectedCourse}
                 doc={selectedDoc}
                 startPublishOpen={Boolean(autoOpenPublish && selectedCourse.id === initialCourseId)}
-                onBack={() => {
-                  setSelectedId(null)
-                  setDirectCourse(null)
-                }}
+                onBack={showBar ? undefined : leaveCourse}
                 onOpen={() => void handleOpenInSyntax(selectedCourse)}
                 onEditWords={start => setEditingStart(start)}
                 onUpdated={next => {

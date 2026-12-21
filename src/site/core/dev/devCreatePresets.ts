@@ -2,6 +2,7 @@
 // Loaded only when VITE_SYNTAX_DEV_HOME === '1', so Beta and public builds hold none of it
 // (verified by scripts/check-build.mjs).
 import type { CourseDoc } from '@syntax-platform/course'
+import { IDLE_AFTER_MS } from '../../ai/presence'
 import { getSiteAccount } from '../../account'
 import type { Activity, AiConnection, AiJob, ProblemKind, Result } from '../../ai/types'
 import { logInfo } from '../log'
@@ -28,6 +29,7 @@ export type DevCreatePreset =
   | 'disconnected'
   | 'signed-out'
   | 'two-ais'
+  | 'idle'
   | 'many-courses'
 
 const HOUR = 3_600_000
@@ -184,6 +186,7 @@ function readDevAiOverride(): {
     lastUsedAt: nowMinus(18 * 60_000),
     connected: true,
     connectedSince: nowMinus(25 * 60_000),
+    lastCallAt: nowMinus(60_000),
   }
   const chatgpt: AiConnection = {
     id: 'conn-chatgpt',
@@ -276,6 +279,13 @@ function readDevAiOverride(): {
     return {
       connections: { status: 'ready', list: [{ ...claude, lastUsedAt: null }] },
       activity: { jobs: [], people: {}, live: true },
+    }
+  }
+  if (preset === 'idle') {
+    // Connected, last call 2 min 50 s ago: turns Idle on screen 10 seconds after opening.
+    return {
+      connections: { status: 'ready', list: [{ ...claude, lastCallAt: nowMinus(IDLE_AFTER_MS - 10_000) }] },
+      activity: { jobs: doneJobs, people: {}, live: true },
     }
   }
   if (preset === 'two-ais') {

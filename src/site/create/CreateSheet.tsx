@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAi } from '../ai/aiStore'
 import { Sheet } from '../ui/sheet'
+import { CreateMoreButton } from './CreateMoreButton'
 import { CREATE_PAGES, CreatePopup } from './CreatePopup'
 import { closeCreate, type CreatePage, type CreateSheetRequest } from './createSheetState'
 import { readDevCreatePreset } from './space/createClient'
@@ -38,6 +39,7 @@ export function CreateSheet({ request }: { request: CreateSheetRequest | null })
       description={CREATE_PAGES[page].line}
       testId="create-sheet"
       resizes
+      headActions={<CreateMoreButton />}
     >
       {request && <CreatePopup page={page} onPage={setPage} />}
     </Sheet>
