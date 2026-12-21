@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
-import { getChannel, type SyntaxChannel } from '../core/channel'
+import { AlertCircle, Check, Copy } from 'lucide-react'
+import { getChannel, getPreferredChannel, switchChannel, type SyntaxChannel } from '../core/channel'
 import { copyText } from '../core/copyText'
 import { Button } from '../ui/action'
 import {
@@ -86,6 +86,7 @@ export function ErrorScreen({
   const traceRef = useRef<HTMLPreElement | null>(null)
   const resolvedChannel = channel ?? getChannel()
   const showTrace = shouldShowErrorDiagnostics(resolvedChannel)
+  const showSwitchToStable = resolvedChannel === 'beta' || getPreferredChannel() === 'beta'
 
   useEffect(
     () => () => {
@@ -140,18 +141,33 @@ export function ErrorScreen({
       data-testid={testId}
       data-channel={resolvedChannel}
     >
-      <h1 className="sx-state-heading">{heading}</h1>
-      {copy && <p className="sx-state-copy">{copy}</p>}
+      <div className="sx-error-card">
+        <div className="sx-error-badge" aria-hidden="true">
+          <AlertCircle size={24} strokeWidth={1.9} />
+        </div>
+        <h1 className="sx-state-heading sx-error-heading">{heading}</h1>
+        {copy && <p className="sx-state-copy sx-error-copy-text">{copy}</p>}
 
-      <div className="sx-state-actions sx-error-actions">
-        <Button variant="primary" onClick={onPrimary}>
-          {primaryLabel}
-        </Button>
-        {secondaryLabel && onSecondary && (
-          <Button variant="outline" onClick={onSecondary}>
-            {secondaryLabel}
+        <div className="sx-state-actions sx-error-actions">
+          <Button variant="primary" onClick={onPrimary}>
+            {primaryLabel}
           </Button>
-        )}
+          {secondaryLabel && onSecondary && (
+            <Button variant="outline" onClick={onSecondary}>
+              {secondaryLabel}
+            </Button>
+          )}
+          {showSwitchToStable && (
+            <Button
+              variant="outline"
+              className="sx-error-stable-btn"
+              data-testid="switch-to-stable-button"
+              onClick={() => switchChannel('stable', { fromError: true })}
+            >
+              Switch to Stable
+            </Button>
+          )}
+        </div>
       </div>
 
       {showTrace && (

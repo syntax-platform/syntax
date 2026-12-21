@@ -9,8 +9,13 @@ import { SiteApp, startPageFile } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
+import { handleChannelStartupRedirect } from './site/core/channel'
 import { logWarn } from './site/core/log'
 import { settle } from './site/core/arrival'
+
+// If the learner opted into Beta on app.syntax1.one, redirect before mounting the app.
+// If ?channel=stable is present, clear the Beta preference and strip the query param.
+const startupRedirect = handleChannelStartupRedirect()
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
@@ -72,7 +77,9 @@ function SyntaxRoot() {
 const START_PAGE_WAIT_MS = 2500
 
 const root = createRoot(document.getElementById('root')!)
-if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.hash === '#/dev/reports') {
+if (startupRedirect.action === 'redirect') {
+  // Navigation to Beta is in flight; avoid mounting the Stable tree.
+} else if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.hash === '#/dev/reports') {
   void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
     root.render(<Reports />)
     settle()
