@@ -4,8 +4,10 @@ import type { OpCall } from '@syntax-platform/course'
 import { JOB_STATES } from '@syntax-platform/course/actions'
 import type { Db } from './db/index.ts'
 import { aiConnections, courseChanges, runs } from './db/schema.ts'
+import { toMs, toMsOrNull } from './db/time.ts'
 import { events, fail, type Actor, type Done, type RunStatus, type RunSummary } from './events.ts'
 import { log } from './log.ts'
+import { ensureUser } from './users.ts'
 
 export const wrongRun = () => fail(403, 'This job belongs to someone else. Start a new job.')
 export const connectionRevoked = () => fail(401, 'This connection was removed; connect the AI again.', 'not_signed_in')
@@ -35,9 +37,9 @@ export const runOf = (row: RunRow, actorKind: Actor['kind'] = row.connectionId ?
   courseId: row.courseId,
   lessonId: row.lessonId,
   pageId: row.pageId,
-  startedAt: row.startedAt,
-  updatedAt: row.updatedAt ?? row.endedAt ?? row.startedAt,
-  endedAt: row.endedAt,
+  startedAt: toMs(row.startedAt),
+  updatedAt: toMs(row.updatedAt ?? row.endedAt ?? row.startedAt),
+  endedAt: toMsOrNull(row.endedAt),
 })
 
 export function placeFromOps(ops: OpCall[]): { lessonId?: string | null; pageId?: string | null } {
@@ -71,7 +73,8 @@ export async function claimRun(
   id: string,
   place?: { courseId?: string; lessonId?: string | null; pageId?: string | null },
 ): Promise<RunSummary | null> {
-  const now = Date.now()
+  const now = new Date()
+  await ensureUser(db, actor.id)
   await db.insert(runs).values({
     id, userId: actor.id, connectionId: actor.connectionId, aiName: actor.aiName,
     status: 'working', courseId: place?.courseId ?? null, lessonId: place?.lessonId ?? null, pageId: place?.pageId ?? null,
@@ -144,7 +147,7 @@ export async function setRun(
   if (actor.connectionId && !await connectionActive(db, actor.connectionId)) return connectionRevoked()
   const claimed = await claimRun(db, actor, id, typeof body.courseId === 'string' ? { courseId: body.courseId } : undefined)
   if (!claimed) return wrongRun()
-  const now = Date.now()
+  const now = new Date()
   const [updated] = await db.update(runs).set({
     status,
     ...(body.summary !== undefined ? { line: body.summary.slice(0, 200) } : {}),
@@ -162,7 +165,7 @@ export async function setRun(
 }
 
 export async function stopRunsForConnection(db: Db, connectionId: string) {
-  const now = Date.now()
+  const now = new Date()
   const stopped = await db
     .update(runs)
     .set({ status: 'stopped', endedAt: now, updatedAt: now })
@@ -174,7 +177,7 @@ export async function stopRunsForConnection(db: Db, connectionId: string) {
 
 /** Marks any run left working before a server restart as stopped partway. */
 export async function recoverRuns(db: Db): Promise<number> {
-  const now = Date.now()
+  const now = new Date()
   const stopped = await db
     .update(runs)
     .set({ status: 'stopped', endedAt: now, updatedAt: now })

@@ -4,10 +4,11 @@ import { bodyLimit } from 'hono/body-limit'
 import { and, desc, eq, gt, lte } from 'drizzle-orm'
 import type { Db } from './db/index.ts'
 import { problemReports as rows } from './db/schema.ts'
+import { toMs } from './db/time.ts'
 import { isReport } from '../../src/site/core/dev/reports/reportFormat.ts'
 
 const lifetime = 7 * 86400_000
-export const sweepReports = (db: Db) => db.delete(rows).where(lte(rows.received, Date.now() - lifetime))
+export const sweepReports = (db: Db) => db.delete(rows).where(lte(rows.received, new Date(Date.now() - lifetime)))
 
 export function reportRoutes(db: Db, origin = process.env.SYNTAX_REPORT_ORIGIN, key = process.env.SYNTAX_REPORT_READ_KEY) {
   const app = new Hono()
@@ -34,13 +35,16 @@ export function reportRoutes(db: Db, origin = process.env.SYNTAX_REPORT_ORIGIN, 
   app.post('/', bodyLimit({ maxSize: 256 * 1024 }), async c => {
     const body: unknown = await c.req.json().catch(() => null)
     if (!isReport(body)) return c.body(null, 400)
-    await db.insert(rows).values({ id: body.id, received: Date.now(), kind: body.kind, body }).onConflictDoNothing()
+    await db.insert(rows).values({ id: body.id, received: new Date(), kind: body.kind, body }).onConflictDoNothing()
     return c.json({ id: body.id }, 201)
   })
-  app.get('/', async c => c.json(await db.select({ id: rows.id, received: rows.received, kind: rows.kind })
-    .from(rows).where(gt(rows.received, Date.now() - lifetime)).orderBy(desc(rows.received)).limit(100)))
+  app.get('/', async c => {
+    const items = await db.select({ id: rows.id, received: rows.received, kind: rows.kind })
+      .from(rows).where(gt(rows.received, new Date(Date.now() - lifetime))).orderBy(desc(rows.received)).limit(100)
+    return c.json(items.map(item => ({ ...item, received: toMs(item.received) })))
+  })
   app.get('/:id', async c => {
-    const [row] = await db.select().from(rows).where(and(eq(rows.id, c.req.param('id')), gt(rows.received, Date.now() - lifetime)))
+    const [row] = await db.select().from(rows).where(and(eq(rows.id, c.req.param('id')), gt(rows.received, new Date(Date.now() - lifetime))))
     return row ? c.json(row.body) : c.notFound()
   })
   return app
