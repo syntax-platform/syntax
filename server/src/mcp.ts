@@ -80,15 +80,15 @@ const SkillsListRequest = z.object({ method: z.literal('skills/list'), params: z
 const SkillsGetRequest = z.object({ method: z.literal('skills/get'), params: z.object({ uri: z.string() }).passthrough() })
 
 export interface McpOptions {
-  /** Idle timeout before an abandoned session closes itself and stops its run. Default 15 minutes. */
+  /** Idle timeout before an abandoned session closes itself and stops its run. Default 5 minutes. */
   idleMs?: number
-  /** Maximum concurrent open MCP sessions per account. Default 16. */
+  /** Maximum concurrent open MCP sessions per account; oldest idle sessions are evicted when full. Default 16. */
   maxSessionsPerUser?: number
   /** Built single-file HTML bundle for ui://syntax/course-window-1.html. */
   appHtmlPath?: string
 }
 
-const DEFAULT_IDLE_MS = 15 * 60_000
+const DEFAULT_IDLE_MS = 5 * 60_000
 const DEFAULT_MAX_SESSIONS_PER_USER = 16
 
 interface Session {
@@ -101,6 +101,7 @@ interface Session {
   caller: Caller
   touchedRun: boolean
   startedAt: number
+  lastUsedAt: number
   idleTimer: NodeJS.Timeout | null
   /** Open GET streams. While one is open the host is listening, so the session never idles out. */
   streams: number
@@ -247,31 +248,28 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     }).catch(() => undefined)
   }
 
+  const closeSession = (session: Session, reason: 'idle_closed' | 'evicted' | 'revoked') => {
+    if (!sessions.delete(session.id)) return
+    clearIdle(session)
+    if (session.connectionId) sessionClosed(session.connectionId, session.id)
+    if (reason !== 'revoked') endRunIfWorking(session, 'stopped')
+    log('info', `mcp.session_${reason}`, { sessionId: session.id, runId: session.runId, userId: session.userId, connectionId: session.connectionId })
+    void session.transport.close().catch(() => undefined)
+    void session.server.close().catch(() => undefined)
+  }
+
   const armIdle = (session: Session) => {
     clearIdle(session)
     if (session.streams > 0) return
-    session.idleTimer = setTimeout(() => {
-      if (!sessions.delete(session.id)) return
-      clearIdle(session)
-      if (session.connectionId) sessionClosed(session.connectionId, session.id)
-      endRunIfWorking(session, 'stopped')
-      log('info', 'mcp.session_idle_closed', { sessionId: session.id, runId: session.runId, userId: session.userId })
-      void session.transport.close().catch(() => undefined)
-      void session.server.close().catch(() => undefined)
-    }, idleMs)
+    session.idleTimer = setTimeout(() => closeSession(session, 'idle_closed'), idleMs)
     session.idleTimer.unref()
   }
 
   // Disconnecting an AI immediately closes any active MCP session for that connection.
   const onRevoked = (connectionId: string) => {
-    for (const [id, session] of sessions) {
+    for (const session of [...sessions.values()]) {
       if (session.connectionId !== connectionId) continue
-      sessions.delete(id)
-      clearIdle(session)
-      sessionClosed(connectionId, id)
-      log('info', 'mcp.session_revoked', { sessionId: id, connectionId })
-      void session.transport.close().catch(() => undefined)
-      void session.server.close().catch(() => undefined)
+      closeSession(session, 'revoked')
     }
   }
   events.on('connection_revoked', onRevoked)
@@ -384,6 +382,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       { capabilities: { tools: {}, resources: {}, extensions: { [SKILLS_EXTENSION]: {} } }, instructions: INSTRUCTIONS },
     )
 
+    const now = Date.now()
     const session: Session = {
       id,
       runId,
@@ -393,7 +392,8 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       actor,
       caller,
       touchedRun: false,
-      startedAt: Date.now(),
+      startedAt: now,
+      lastUsedAt: now,
       idleTimer: null,
       streams: 0,
       server,
@@ -552,6 +552,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       }
       existing.caller = caller
       existing.actor = actorFrom(caller, existing.runId)
+      existing.lastUsedAt = Date.now()
       if (c.req.method === 'GET') {
         // The host holds this stream open to listen; it counts as connected until the stream ends.
         existing.streams++
@@ -566,11 +567,18 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     if (c.req.method !== 'POST') {
       return c.json({ code: 'bad_input', error: 'Start an MCP session with an initialize POST first.' }, 400)
     }
-    let openForUser = 0
-    for (const s of sessions.values()) if (s.userId === caller.userId) openForUser++
-    if (openForUser >= maxSessionsPerUser) {
-      log('warn', 'mcp.session_limit', { userId: caller.userId, openForUser, maxSessionsPerUser })
-      return c.json({ code: 'too_many', error: `Too many open MCP sessions for this account (limit ${maxSessionsPerUser}). Close an unused session and try again.` }, 429)
+    const userSessions: Session[] = []
+    for (const s of sessions.values()) if (s.userId === caller.userId) userSessions.push(s)
+    if (userSessions.length >= maxSessionsPerUser) {
+      // Hosts like ChatGPT and Claude open new sessions across turns without sending DELETE.
+      // Evict the least-recently-used idle sessions first so an account is never locked out.
+      userSessions.sort((a, b) =>
+        (a.streams > 0 ? 1 : 0) - (b.streams > 0 ? 1 : 0)
+        || a.lastUsedAt - b.lastUsedAt
+        || a.startedAt - b.startedAt,
+      )
+      const toEvict = userSessions.slice(0, userSessions.length - maxSessionsPerUser + 1)
+      for (const old of toEvict) closeSession(old, 'evicted')
     }
     const session = createSession(caller)
     await session.server.connect(session.transport)
