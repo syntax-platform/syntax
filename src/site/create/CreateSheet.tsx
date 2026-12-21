@@ -39,7 +39,7 @@ export function CreateSheet({ request }: { request: CreateSheetRequest | null })
       description={CREATE_PAGES[page].line}
       testId="create-sheet"
       resizes
-      headActions={<CreateMoreButton />}
+      headActions={page === 'connect' ? <CreateMoreButton /> : undefined}
     >
       {request && <CreatePopup page={page} onPage={setPage} />}
     </Sheet>
