@@ -66,9 +66,8 @@ export interface SiteMenuProps extends SiteMenuModel {
   path: string
   channelLabel?: string
   placement?: 'desk' | 'phone'
-  /** Quick settings: slides out from the left edge, how Syntax looks and sounds first, then the places nothing else on
-   *  the screen leads to. Settings and you have buttons of their own beside it. */
-  slideOut?: boolean
+  /** Only the places nothing else on the screen leads to. How Syntax looks and sounds is in quick settings (shell/). */
+  short?: boolean
   /**
    * On a phone the menu opens from your picture, and is your profile menu too: the button shows `face`
    * (your picture) instead of three lines. `active` rings it while you are on Profile.
@@ -160,7 +159,7 @@ export function SiteMenu({
   path,
   channelLabel,
   placement = 'desk',
-  slideOut = false,
+  short = false,
   playerSide,
   onPlayerSide,
   face,
@@ -290,7 +289,7 @@ export function SiteMenu({
         <IconButton
           ref={triggerRef}
           className="sx-site-menu-trigger"
-          aria-label={slideOut ? 'Quick Settings' : 'Menu'}
+          aria-label="Menu"
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
@@ -310,16 +309,13 @@ export function SiteMenu({
       <MenuPanel
         open={open}
         onClose={close}
-        ariaLabel={slideOut ? 'Quick Settings' : 'Menu'}
+        ariaLabel="Menu"
         id={menuId}
         align="end"
-        slideOut={slideOut}
         anchorRef={triggerRef}
         testId="site-menu-dropdown"
         className="sx-site-dropdown"
       >
-        {slideOut && prefs}
-        {slideOut && <MenuSeparator />}
         {placement === 'phone' && !person && (
           <MenuItem
             icon={<User {...ICON} />}
@@ -380,7 +376,7 @@ export function SiteMenu({
             </MenuItem>
           )}
           {/* Community is a website of its own, opened in its own tab. */}
-          {!slideOut && (
+          {!short && (
             <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
               Community
             </MenuItem>
@@ -408,7 +404,7 @@ export function SiteMenu({
               {place.label}
             </MenuItem>
           ))}
-          {!slideOut && <MenuItem
+          {!short && <MenuItem
             icon={<HouseCog {...ICON} />}
             testId="site-menu-edit-home"
             onSelect={() => {
@@ -420,8 +416,8 @@ export function SiteMenu({
           </MenuItem>}
         </div>
 
-        {!slideOut && <MenuSeparator />}
-        {!slideOut && prefs}
+        {!short && <MenuSeparator />}
+        {!short && prefs}
 
         {placement === 'phone' && onSignOut && (
           <>

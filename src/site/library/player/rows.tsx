@@ -6,7 +6,7 @@ import { CourseGround, courseColorVars } from '../../home/HomeDecor'
 import { LessonObject } from '../../pixelCards/LessonTile'
 import { getCourseState } from '../libraryModel'
 import type { YourLesson } from '../yours'
-import { HEIGHTS, OPEN_COURSE_HEIGHT, type ListItem, type RowKind } from './listLayout'
+import type { ListItem, RowKind } from './listLayout'
 
 /** What the list moves by hand on every frame. */
 export interface RowElements {
@@ -29,6 +29,7 @@ interface RowProps {
 
 function Row({
   kind,
+  height,
   id,
   register,
   chosen,
@@ -37,11 +38,13 @@ function Row({
   onClick,
   open,
   muted,
+  next,
+  done,
   hue,
   label,
   testId,
   children,
-}: RowProps & { kind: RowKind; open?: boolean; muted?: boolean; hue?: ListItemHue; label: string; testId: string; children: ReactNode }) {
+}: RowProps & { kind: RowKind; height: number; open?: boolean; muted?: boolean; next?: boolean; done?: boolean; hue?: ListItemHue; label: string; testId: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (root.current) register({ root: root.current, visible: null, lastY: Number.NaN })
@@ -57,6 +60,8 @@ function Row({
       data-expanded={open || undefined}
       data-chosen={chosen || undefined}
       data-muted={muted || undefined}
+      data-next={next || undefined}
+      data-done={done || undefined}
       data-exiting={exiting || undefined}
       role={folds ? 'button' : 'option'}
       tabIndex={folds && !exiting ? 0 : undefined}
@@ -65,7 +70,7 @@ function Row({
       aria-hidden={exiting || undefined}
       aria-label={label}
       data-testid={exiting ? undefined : testId}
-      style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${kind === 'course' && open ? OPEN_COURSE_HEIGHT : HEIGHTS[kind]} * var(--u))`, zIndex } as CSSProperties}
+      style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${height} * var(--u))`, zIndex } as CSSProperties}
       onClick={onClick}
       onKeyDown={
         folds && onClick
@@ -91,13 +96,14 @@ export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { it
     <Row
       {...row}
       kind="group"
+      height={item.height}
       open={item.expanded}
       label={`${item.title}, ${item.count} ${item.count === 1 ? 'course' : 'courses'}`}
       testId={`carousel-group-${item.state}`}
     >
       <ChevronDown className="sx-cl-row-fold" strokeWidth={2.5} aria-hidden="true" />
       <span className="sx-cl-row-section">{item.title}</span>
-      <span className="sx-cl-row-count">{item.count}</span>
+      <span className="sx-cl-row-count">{item.count === 1 ? '1 Course' : `${item.count} Courses`}</span>
     </Row>
   )
 })
@@ -110,7 +116,8 @@ function courseLine({ course, site, madeWithAi }: YourLesson, open: boolean): st
   const count = course.totalLessons === 1 ? '1 Lesson' : `${course.totalLessons} Lessons`
   const state = getCourseState(course)
   if (state === 'finished') return `All ${count} Done`
-  if (state === 'in-progress' && !open) return `Next: ${getNextLessonForCourse(site).lessonTitle}`
+  if (state === 'in-progress' && open) return `${course.completedLessons} of ${count} Done`
+  if (state === 'in-progress') return `Next: ${getNextLessonForCourse(site).lessonTitle}`
   return `${madeWithAi ? 'Made With AI' : course.subject ?? site.author} · ${count}`
 }
 
@@ -122,7 +129,7 @@ export const CourseRow = memo(function CourseRow({
   const done = Math.min(course.completedLessons, course.totalLessons)
   const state = getCourseState(course)
   return (
-    <Row {...row} kind="course" open={item.expanded} hue={course.hue} label={course.name} testId={`carousel-course-${course.id}`}>
+    <Row {...row} kind="course" height={item.height} open={item.expanded} hue={course.hue} label={course.name} testId={`carousel-course-${course.id}`}>
       <CourseGround courseId={course.id} />
       <LessonObject lesson={course} className="sx-cl-row-object" />
       <span className="sx-cl-row-words">
@@ -150,14 +157,13 @@ export const LessonRow = memo(function LessonRow({ item, ...row }: RowProps & { 
   if (!step) return null
   const finished = site.progress.completedLessonIds.includes(step.id)
   const locked = Boolean(lessonToFinishFirst(site, step.id))
-  const next = !finished && !locked && getNextLessonForCourse(site).lessonId === step.id
   return (
-    <Row {...row} kind="lesson" muted={locked} hue={course.hue} label={step.name} testId={`carousel-lesson-${step.id}`}>
+    <Row {...row} kind="lesson" height={item.height} next={item.next} done={finished} muted={locked} hue={course.hue} label={step.name} testId={`carousel-lesson-${step.id}`}>
       <span className="sx-cl-row-mark" data-finished={finished || undefined}>
         {finished ? <Check strokeWidth={3} aria-label="Finished" /> : locked ? <Lock strokeWidth={2.4} aria-label="Locked" /> : item.lessonIndex + 1}
       </span>
       <span className="sx-cl-row-lesson">{step.name}</span>
-      {next && <span className="sx-cl-row-next">Up Next</span>}
+      {item.next && <span className="sx-cl-row-next">Up Next</span>}
     </Row>
   )
 })

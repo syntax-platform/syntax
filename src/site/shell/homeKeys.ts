@@ -14,8 +14,11 @@ export interface HomeKeyPlaces {
   /** The S while Home is open, and how much larger it is, about its middle, while it waits in the centre. */
   logo: KeyBox
   logoRest: { x: number; y: number; scale: number }
-  lead: KeyBox
+  /** Under the middle of the window, where the S just was, so pressing the same spot again opens the Library. */
+  library: KeyBox
   places: KeyBox[]
+  /** The lesson to go on with. */
+  lead: KeyBox
   recent: KeyBox[]
 }
 
@@ -38,58 +41,67 @@ export function placeHomeKeys(width: number, height: number, placeCount: number,
     scale: rest / logo.w,
   })
 
+  /** Moves everything up as far as it takes for the Library's key to be under the middle of the window. */
+  const underMiddle = (top: number, libraryTop: number, least: number) => Math.max(least, top - Math.max(0, libraryTop + 12 - height / 2))
+
   if (phone) {
     const gap = 12
     const w = Math.min(width - 32, 460)
     const left = (width - w) / 2
     const logoSize = between(64, height * 0.1, 92)
-    const leadH = between(132, height * 0.21, 184)
-    const placeH = between(84, height * 0.125, 112)
+    const leadH = between(120, height * 0.18, 168)
+    const libraryH = between(88, height * 0.13, 120)
+    const placeH = between(64, height * 0.09, 84)
     const recentH = 66
     // As many of the last courses as there is room for under the rest.
-    const fixed = logoSize * (1 + KEY_DEPTH) + leadH + placeH + gap * 3 + 8
+    const fixed = logoSize * (1 + KEY_DEPTH) + leadH + libraryH + placeH + gap * 4 + 8
     const room = Math.max(0, Math.floor((height - 76 - 24 - fixed) / (recentH + gap)))
-    const rows = Math.min(recentCount, room, 3)
+    const rows = Math.min(recentCount, room, 2)
     const total = fixed + rows * (recentH + gap)
-    let y = Math.max(68, 56 + (height - 56 - total) / 2)
+    const beforeLibrary = logoSize * (1 + KEY_DEPTH) + gap + 8 + leadH + gap
+    const start = Math.max(68, 56 + (height - 56 - total) / 2)
+    let y = underMiddle(start, start + beforeLibrary, 68)
     const logo = { x: (width - logoSize) / 2, y, w: logoSize, h: logoSize * (1 + KEY_DEPTH) }
     y += logo.h + gap + 8
     const lead = { x: left, y, w, h: leadH }
     y += leadH + gap
+    const library = { x: left, y, w, h: libraryH }
+    y += libraryH + gap
     const placeW = (w - gap * (placeCount - 1)) / placeCount
     const places = Array.from({ length: placeCount }, (_, i) => ({ x: left + i * (placeW + gap), y, w: placeW, h: placeH }))
     y += placeH + gap
     const recent = Array.from({ length: rows }, (_, i) => ({ x: left, y: y + i * (recentH + gap), w, h: recentH }))
-    return { phone, logo, logoRest: resting(logo), lead, places, recent }
+    return { phone, logo, logoRest: resting(logo), library, lead, places, recent }
   }
 
+  // Two rows on one grid: the S, the Library and the places; under them the lesson to go on with, as wide as the S and
+  // the Library, and the last courses, as wide as the places.
   const gap = 14
-  const leadWidths = 2.5
-  const across = 1 + leadWidths + placeCount
-  const unit = between(84, Math.min((width - 88 - gap * (placeCount + 1)) / across, height * 0.27), 260)
-  const rowW = unit * across + gap * (placeCount + 1)
+  const libraryWidths = 2.4
+  const placeWidths = 1.1
+  const across = 1 + libraryWidths + placeWidths * placeCount
+  const unit = between(84, Math.min((width - 88 - gap * (placeCount + 1)) / across, height * 0.27), 280)
   const h = unit * (1 + KEY_DEPTH)
-  const recentH = between(70, unit * 0.44, 108)
-  const shown = Math.min(recentCount, rowW > 900 ? 4 : 3)
-  const total = h + (shown ? gap + 4 + recentH : 0)
-  const top = Math.max(76, (height - total) / 2)
+  const leadH = between(104, unit * 0.68, 184)
+  const rowW = unit * across + gap * (placeCount + 1)
   const left = (width - rowW) / 2
+  const top = Math.max(72, (height - h - gap - leadH) / 2)
   const logo = { x: left, y: top, w: unit, h }
-  const lead = { x: left + unit + gap, y: top, w: unit * leadWidths, h }
-  const places = Array.from({ length: placeCount }, (_, i) => ({
-    x: lead.x + lead.w + gap + i * (unit + gap),
-    y: top,
-    w: unit,
-    h,
-  }))
-  const recentW = (rowW - gap * (Math.max(shown, 3) - 1)) / Math.max(shown, 3)
+  const library = { x: left + unit + gap, y: top, w: unit * libraryWidths, h }
+  const placeW = unit * placeWidths
+  const placesLeft = library.x + library.w + gap
+  const places = Array.from({ length: placeCount }, (_, i) => ({ x: placesLeft + i * (placeW + gap), y: top, w: placeW, h }))
+  const shown = Math.min(recentCount, 2)
+  const below = top + h + gap
+  const lead = { x: left, y: below, w: shown ? unit + gap + library.w : rowW, h: leadH }
+  const recentH = (leadH - gap * (shown - 1)) / Math.max(1, shown)
   const recent = Array.from({ length: shown }, (_, i) => ({
-    x: left + i * (recentW + gap),
-    y: top + h + gap + 4,
-    w: recentW,
+    x: placesLeft,
+    y: below + i * (recentH + gap),
+    w: left + rowW - placesLeft,
     h: recentH,
   }))
-  return { phone, logo, logoRest: resting(logo), lead, places, recent }
+  return { phone, logo, logoRest: resting(logo), library, lead, places, recent }
 }
 
 export type Direction = 'left' | 'right' | 'up' | 'down'

@@ -14,8 +14,12 @@ describe('Home in the full-screen Syntax', () => {
     expect(logo.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(logo)
     expect(logo.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(screen.getByTestId('shell-home-library'))
-    expect(onNavigate).toHaveBeenCalledWith('/library')
+    fireEvent.click(screen.getByTestId('shell-home-create'))
+    expect(onNavigate).toHaveBeenLastCalledWith('/create')
+    // The S again goes on to the Library, and does not put the keys away.
+    fireEvent.click(logo)
+    expect(onNavigate).toHaveBeenLastCalledWith('/library')
+    expect(logo.getAttribute('aria-expanded')).toBe('true')
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(logo.getAttribute('aria-expanded')).toBe('false')
   })
@@ -30,8 +34,8 @@ describe('Home in the full-screen Syntax', () => {
 
 describe('where the keys go', () => {
   it.each([[1440, 900], [1920, 1080], [1024, 700], [390, 844]])('keeps every key on a %i by %i screen', (width, height) => {
-    const { logo, lead, places, recent } = placeHomeKeys(width, height, 3, 3)
-    const boxes = [logo, lead, ...places, ...recent]
+    const { logo, library, lead, places, recent } = placeHomeKeys(width, height, 2, 3)
+    const boxes = [logo, library, lead, ...places, ...recent]
     for (const box of boxes) {
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.y).toBeGreaterThanOrEqual(0)
@@ -39,6 +43,19 @@ describe('where the keys go', () => {
       expect(box.y + box.h).toBeLessThanOrEqual(height)
     }
   })
+
+  it.each([[1440, 900], [1920, 1080], [1024, 700], [390, 844], [390, 660], [430, 932]])(
+    'puts the Library under the middle of a %i by %i screen, where the S was',
+    (width, height) => {
+      for (const courses of [0, 1, 3]) {
+        const { library } = placeHomeKeys(width, height, 2, courses)
+        expect(library.x).toBeLessThan(width / 2)
+        expect(library.x + library.w).toBeGreaterThan(width / 2)
+        expect(library.y).toBeLessThan(height / 2)
+        expect(library.y + library.h).toBeGreaterThan(height / 2)
+      }
+    },
+  )
 
   it('moves to the key the arrow points at', () => {
     const boxes = [0, 100, 200].map(x => ({ x, y: 0, w: 80, h: 80 }))

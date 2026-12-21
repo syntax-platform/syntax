@@ -298,6 +298,68 @@
   }
 }
 
+/* The Library: its name, and the covers of your courses standing in a fan that opens under the pointer. */
+.sx-hk-library-words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 18px 22px;
+}
+
+.sx-hk-library-words .sx-hk-icon {
+  width: clamp(30px, 10%, 52px);
+  margin-bottom: auto;
+}
+
+.sx-hk-library-words .sx-hk-label {
+  font-size: clamp(1.375rem, 2.6vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.sx-hk-library-words .sx-hk-line {
+  margin-top: 4px;
+  font-size: clamp(0.875rem, 1.1vw, 1.125rem);
+}
+
+.sx-hk-shelf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 33%;
+}
+
+.sx-hk-card {
+  position: absolute;
+  top: 17%;
+  left: 0;
+  height: 76%;
+  aspect-ratio: 0.78;
+  overflow: hidden;
+  border-radius: 14%/11%;
+  background: color-mix(in oklab, var(--course-l) 82%, #000);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.16), 0 0 0 4px var(--key-face);
+  transform: translateX(calc(-50% + var(--at) * 58%)) rotate(calc(var(--at) * 9deg)) translateY(calc(var(--at) * var(--at) * 7%));
+  transform-origin: 50% 120%;
+  transition: transform 520ms var(--spring);
+}
+
+.sx-hk-card .sx-pixels {
+  position: absolute;
+  inset: 12% 4%;
+  width: 92%;
+  height: 76%;
+  object-fit: contain;
+}
+
+@media (hover: hover) {
+  .sx-hk.is-library:hover .sx-hk-card {
+    transform: translateX(calc(-50% + var(--at) * 68%)) rotate(calc(var(--at) * 11deg)) translateY(calc(var(--at) * var(--at) * 9% - 5%));
+  }
+}
+
 /* The lesson to go on with, in its course's colour. */
 .sx-hk.is-lead {
   --ground: color-mix(in oklab, var(--course-l) 92%, #000);
@@ -326,9 +388,9 @@
 .sx-hk-object.sx-pixels {
   position: absolute;
   right: 0;
-  bottom: 9%;
-  width: 52%;
-  height: 78%;
+  bottom: 7%;
+  width: 42%;
+  height: 88%;
   object-fit: contain;
   object-position: 50% 100%;
   transition: transform 320ms var(--sx-ease-out-quint);
@@ -346,7 +408,7 @@
   flex-direction: column;
   width: 56%;
   height: 100%;
-  padding: 18px 0 18px 22px;
+  padding: 16px 0 18px 22px;
 }
 
 .sx-hk-eyebrow {
@@ -358,13 +420,13 @@
   display: -webkit-box;
   overflow: hidden;
   margin: 4px 0 4px;
-  font-size: clamp(1.3rem, 2.2vw, 2.25rem);
+  font-size: clamp(1.25rem, 1.9vw, 2rem);
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.14;
   text-wrap: balance;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 .sx-hk-steps {
@@ -448,6 +510,23 @@
   font-size: 1.25rem;
 }
 
+.sx-home-stage[data-phone] .sx-hk-library-words {
+  justify-content: center;
+  padding: 12px 18px;
+}
+
+.sx-home-stage[data-phone] .sx-hk-library-words .sx-hk-icon {
+  display: none;
+}
+
+.sx-home-stage[data-phone] .sx-hk-library-words .sx-hk-label {
+  font-size: 1.625rem;
+}
+
+.sx-home-stage[data-phone] .sx-hk.is-place .sx-hk-face {
+  flex-direction: row;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-shell-home,
   .sx-shell-home[data-state='closed'] {
@@ -469,6 +548,7 @@
   .sx-hk-pop,
   .sx-hk-side,
   .sx-hk-icon,
+  .sx-hk-card,
   .sx-hk-face::after,
   .sx-hk-face,
   .sx-hk-object.sx-pixels {

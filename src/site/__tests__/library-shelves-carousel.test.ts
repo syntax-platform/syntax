@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { packShelves, type LibraryGroup, type YourLesson } from '../library/yours'
 import { HEIGHTS, layOut } from '../library/player/listLayout'
-import { CLAMP_EXTENSION, dampContinuously, DragTracker, stepScroll, wheelTo, type ScrollState } from '../library/player/physics'
+import { dampContinuously, DragTracker, MOST_STRETCH, stepScroll, wheelTo, type ScrollState } from '../library/player/physics'
 
 const group = (state: string, count: number) =>
   ({ state, title: state, lessons: Array.from({ length: count }, () => ({})) }) as unknown as LibraryGroup
@@ -62,25 +62,45 @@ describe('carousel physics', () => {
 })
 
 describe('stretching past an end', () => {
-  it('gives less and less, never runs away, and comes back', () => {
+  const settle = (state: ScrollState) => {
+    let most = 0
+    let frames = 0
+    while (stepScroll(state, 1000, 16) && frames < 2000) {
+      most = Math.max(most, -state.current)
+      frames++
+    }
+    return { most, frames }
+  }
+
+  it('stretches and comes back in one movement, never past the end again', () => {
     const state: ScrollState = { current: 0, target: 0, decay: 0.01, dragging: false }
     wheelTo(state, { deltaY: -100, deltaMode: 0 }, 1000)
-    const first = -state.target
-    wheelTo(state, { deltaY: -100, deltaMode: 0 }, 1000)
-    expect(-state.target - first).toBeLessThan(first)
-    for (let i = 0; i < 100; i++) wheelTo(state, { deltaY: -100, deltaMode: 0 }, 1000)
-    expect(state.target).toBeGreaterThanOrEqual(-CLAMP_EXTENSION)
-    let frames = 0
-    while (stepScroll(state, 1000, 16) && frames < 2000) frames++
-    expect(state.current).toBeCloseTo(0)
+    const { most, frames } = settle(state)
+    expect(most).toBeGreaterThan(5)
+    expect(state.current).toBe(0)
+    expect(frames * 16).toBeLessThan(1500)
+  })
+
+  it('never goes further than it can stretch, however long the wheel is turned', () => {
+    const state: ScrollState = { current: 0, target: 0, decay: 0.01, dragging: false }
+    let most = 0
+    for (let i = 0; i < 200; i++) {
+      wheelTo(state, { deltaY: -100, deltaMode: 0 }, 1000)
+      stepScroll(state, 1000, 16)
+      most = Math.max(most, -state.current)
+    }
+    expect(most).toBeGreaterThan(60)
+    expect(most).toBeLessThanOrEqual(MOST_STRETCH)
+    settle(state)
+    expect(state.current).toBe(0)
   })
 })
 
 describe('the list of courses', () => {
   const course = (id: string, lessons: number) =>
     ({
-      course: { id },
-      site: { lessons: Array.from({ length: lessons }, (_, index) => ({ id: `${id}-${index}`, name: `Lesson ${index}` })) },
+      course: { id, completedLessons: 0, totalLessons: lessons, hasOpenedLesson: false, finishedAt: null },
+      site: { progress: { completedLessonIds: [] }, lessons: Array.from({ length: lessons }, (_, index) => ({ id: `${id}-${index}`, name: `Lesson ${index}` })) },
     }) as unknown as YourLesson
 
   it('opens only the chosen course, and no two rows overlap', () => {

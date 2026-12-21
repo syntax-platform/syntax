@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { ChevronLeft, Settings } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxLogo } from '../components/SyntaxLogo'
@@ -9,10 +9,12 @@ import { SiteMenu, type SiteMenuModel } from '../frame/SiteMenu'
 import { InitialPicture } from '../profile/InitialPicture'
 import { useShownPicture } from '../profile/profilePicture'
 import { Slot } from '../slots/Part'
-import { routePreloadProps } from '../frame/routePreload'
-import { IconButton } from '../ui/action'
+import { QuickSettings } from './QuickSettings'
 
 export interface ShellBarProps {
+  /** Whether quick settings are out. */
+  quick: boolean
+  onQuick: (open: boolean) => void
   route: RouteState
   account: SiteAccount | null
   menu: SiteMenuModel
@@ -32,7 +34,7 @@ function placeName(route: RouteState): string {
   return route.screenTitle
 }
 
-/** At one end the way back Home and the quick settings, at the other search, Settings and you. No tabs. */
+/** At one end the way back Home and quick settings, at the other search, the menu and you. No tabs. */
 export function ShellBar({
   route,
   account,
@@ -43,6 +45,8 @@ export function ShellBar({
   onSearchChange,
   searchSignal,
   searchContext,
+  quick,
+  onQuick,
   onNavigate,
 }: ShellBarProps) {
   const picture = useShownPicture(account)
@@ -67,7 +71,7 @@ export function ShellBar({
           <SyntaxLogo />
         </a>
       )}
-      <SiteMenu {...menu} slideOut onNavigate={onNavigate} path={route.cleanPath} />
+      <QuickSettings menu={menu} open={quick} onOpen={onQuick} onNavigate={onNavigate} />
       {!home && !stage && <span className="sx-shell-place">{placeName(route)}</span>}
       </div>
       <div className="sx-shell-tools">
@@ -86,17 +90,8 @@ export function ShellBar({
           />
         )}
         <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-        <IconButton
-          aria-label="Settings"
-          aria-current={route.cleanPath === '/settings' ? 'page' : undefined}
-          data-testid="shell-settings"
-          onClick={() => onNavigate('/settings')}
-          {...routePreloadProps('/settings')}
-        >
-          <Settings size={20} strokeWidth={1.9} aria-hidden="true" />
-        </IconButton>
+        <SiteMenu {...menu} short onNavigate={onNavigate} path={route.cleanPath} />
         <ProfileMenu
-          settingsRow={false}
           {...profileMenu}
           account={account}
           path={route.cleanPath}

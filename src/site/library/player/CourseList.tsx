@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { ListItem } from './listLayout'
 import { CourseRow, GroupRow, LessonRow, type RowElements } from './rows'
-import { clampScroll, dampContinuously, DECAY_JUMP, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
+import { clampScroll, dampContinuously, DECAY_JUMP, DECAY_REVEAL, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
 
 /** Carousel.Update: panels catch up with their Y at this half time (ms). */
 const PANEL_HALF_TIME = 50
@@ -346,12 +346,18 @@ export function CourseList({
       for (const item of items) prevLayout.set(item.key, layoutYOf(item, f))
     }
 
+    const wasFolded = new Set(f.items.flatMap(item => (item.kind === 'group' && !item.expanded ? [item.key] : [])))
+    const opened = items.find(item => item.kind === 'group' && item.expanded && wasFolded.has(item.key))
     f.items = items
     f.prevSelectedKey = selectedKey
     f.prevExtent = newExtent
     if (selectionChanged || f.pendingImmediate) {
       scrollToKey(selectedKey, f.pendingImmediate)
       if (hasSize) f.pendingImmediate = false
+    } else if (hasSize && opened) {
+      // A section that was opened comes up to where its courses can be seen.
+      scrollTo(f.scroll, layoutYOf(opened, f) - f.size.height * 0.12, newExtent, DECAY_REVEAL, 0)
+      if (f.reduced) f.scroll.current = f.scroll.target
     } else if (hasSize && f.scroll.target > newExtent) {
       scrollTo(f.scroll, newExtent, newExtent, DECAY_JUMP, 0)
     }

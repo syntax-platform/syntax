@@ -345,9 +345,9 @@
 }
 
 .sx-cl-row-section {
-  font-size: calc(17 * var(--u));
+  font-size: calc(19 * var(--u));
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .sx-cl-row-count {
@@ -477,6 +477,28 @@
 
 .sx-player:is([data-phone], [data-side='left']) .sx-cl-row-next {
   margin-right: calc(40 * var(--u));
+}
+
+/* What is done and what is locked step back, so the lesson to go on with is the one you see. */
+.sx-cl-row[data-next] .sx-cl-row-lesson {
+  font-size: calc(21 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sx-cl-row[data-kind='lesson']:not([data-next]) .sx-cl-row-lesson {
+  font-size: calc(16.5 * var(--u));
+  font-weight: 600;
+}
+
+.sx-cl-row[data-kind='lesson']:not([data-next]) .sx-cl-row-mark {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  margin-inline: calc(3 * var(--u));
+}
+
+.sx-cl-row[data-done]:not([data-chosen]) .sx-cl-row-lesson {
+  opacity: 0.82;
 }
 
 .sx-cl-row[data-muted]:not([data-chosen]) :is(.sx-cl-row-lesson, .sx-cl-row-mark) {

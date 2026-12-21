@@ -176,6 +176,7 @@ export function CoursePlayer({
             lesson: chosenCourse,
             lessonId: chosenLessonId,
             lessonIndex: chosenLessonIndex,
+            next: false,
             y: 0,
             height: HEIGHTS.lesson,
           }

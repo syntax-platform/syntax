@@ -34,8 +34,6 @@ export interface MenuPanelProps {
   anchorRef?: RefObject<HTMLElement | null>
   testId?: string
   className?: string
-  /** On a desk it slides out from the left edge of the window instead of hanging under its button. */
-  slideOut?: boolean
   children: ReactNode
 }
 
@@ -64,14 +62,14 @@ function moveInMenu(event: KeyboardEvent<HTMLDivElement>) {
 /** A menu under its button on a desk. On a phone it is the shared sheet, so it closes with a swipe down like every pop-up. */
 export function MenuPanel(props: MenuPanelProps) {
   const isPhone = usePhone()
-  return isPhone || props.slideOut ? <SheetMenu {...props} /> : <DeskMenu {...props} />
+  return isPhone ? <SheetMenu {...props} /> : <DeskMenu {...props} />
 }
 
 function SheetMenu({ open, onClose, ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
   const rows = useRef<HTMLDivElement>(null)
   return (
     // The sheet gives focus back to the button itself.
-    <Sheet open={open} onClose={() => onClose(false)} title={ariaLabel} width="side" initialFocusRef={rows}>
+    <Sheet open={open} onClose={() => onClose(false)} title={ariaLabel} initialFocusRef={rows}>
       <Part id="ui.menu@1" model={{ open, align }}>
         <div ref={rows} tabIndex={-1} id={id} role="menu" aria-label={ariaLabel} className={`sx-menu-sheet${className ? ` ${className}` : ''}`} data-testid={testId} onKeyDown={moveInMenu}>
           {children}
