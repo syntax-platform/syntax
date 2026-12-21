@@ -123,7 +123,9 @@ export function SongSelect({
   }, [])
   const grid = measure(size.width || 1280, size.height || 768)
 
-  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() => new Set())
+  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() =>
+    groups.some(group => group.state !== 'finished') ? new Set(['finished']) : new Set(),
+  )
   const allLessons = useMemo(() => groups.flatMap(group => group.lessons), [groups])
   const allIds = useMemo(() => new Set(allLessons.map(lesson => lesson.course.id)), [allLessons])
   const lessonByCourseId = useMemo(() => new Map(allLessons.map(lesson => [lesson.course.id, lesson])), [allLessons])
