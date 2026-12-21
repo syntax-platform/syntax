@@ -199,7 +199,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
       log('warn', 'course.publish_refused', { courseId, kind: c.get('actor').kind })
       return signInRequired
     }
-    return reply(c, await courses.publishCourse(db, courseId, c.get('caller').userId, (await json(c)).note, urls.site))
+    return reply(c, await courses.publishCourse(db, courseId, c.get('caller').userId, (await json(c)).note))
   })
 
   app.post('/api/courses/:id/unpublish', async c => {

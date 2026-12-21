@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest'
 import { publicCheck, publicFixes } from '../src/publicCheck.js'
 
-const site = 'https://syntax.test'
 
 it.each([
   'Earth radius is 6371000 m.',
@@ -15,7 +14,7 @@ it.each([
   'Run server.dev() locally.',
   'A billion is 1 000 000 000.',
 ])('allows lesson text "%s"', body => {
-  expect(publicCheck({ body }, site)).toEqual([])
+  expect(publicCheck({ body })).toEqual([])
 })
 
 it.each(['+442071234567', '+44 20 7123 4567', '(416) 555-0123', '416 555 0123', '416-555-0123', '555-0123'])(
@@ -44,25 +43,19 @@ it('checks names separately from lesson prose', () => {
   expect(publicCheck({ name: 'Unofficial course', body: 'Have you verified your answer?' })).toEqual([])
 })
 
-it('allows Syntax links and checked pictures, and checks every other link', () => {
-  const picture = 'https://pictures.test/mountain.png'
-  const before = [{ picture, alt: 'Mountain' }]
-  expect(publicCheck({ lessons: [{ pages: [{ before }] }], body: site + '/#/home' }, site)).toEqual([])
-  for (const body of ['Visit example.org.', 'example.dev/docs', 'example.co.uk', 'www.example.test', '//external.test', site + '.other.test', 'https://outside.test/'])
-    expect(publicCheck({ body }, site)[0]?.code).toBe('public-link')
-  expect(publicCheck({ picture }, site)[0]?.code).toBe('public-link')
-  before[0]!.alt = 'Visit outside.org'
-  expect(publicCheck({ lessons: [{ pages: [{ before }] }] }, site)[0]?.at).toBe('lessons[0].pages[0].before[0].alt')
+it('leaves addresses alone: lesson text is never a link a learner can press', () => {
+  for (const body of ['Visit example.org.', 'Download it (from oracle.com).', 'https://outside.test/', 'www.example.test', '// Main.java'])
+    expect(publicCheck({ body })).toEqual([])
+  const code = '// see https://outside.test/\nimport java.io.*;\nScanner in = new Scanner(System.in);'
+  expect(publicCheck({ before: [{ figure: { type: 'code', code } }] })).toEqual([])
 })
 
-it('reads a code comment as a comment, and a package name in code as code, but still checks addresses in code', () => {
-  const code = '// Main.java\nimport java.io.*;\nScanner in = new Scanner(System.in);\nSystem.out.println(x); // 13'
-  expect(publicCheck({ before: [{ figure: { type: 'code', code } }], body: 'Everything after // on a line is a comment.' }, site)).toEqual([])
-  for (const address of ['// see https://outside.test/', 'url = "//outside.test/x"', '// www.outside.test'])
-    expect(publicCheck({ figure: { type: 'code', code: address } }, site)[0]?.code).toBe('public-link')
-  expect(publicCheck({ body: 'Connect it to the keyboard: new Scanner(System.in)' }, site)).toEqual([])
-  expect(publicCheck({ body: 'Read about java.io at example.org' }, site)[0]?.code).toBe('public-link')
-  expect(publicCheck({ body: 'Download it (from oracle.com).' }, site)[0]?.code).toBe('public-link')
+it('names the lesson, the page and the words of each refusal', () => {
+  const doc = { lessons: [{ name: 'Loops', pages: [{ text: 'Done? Write to me.' }, { text: 'Stuck? Ring 555-123-4567 any time after school.' }] }] }
+  const [problem] = publicCheck(doc)
+  expect(problem?.at).toBe('lessons[0].pages[1].text')
+  expect(problem?.message).toBe('Lesson 1 "Loops", page 2: "Stuck? Ring 555-123-4567 any time after..." looks like a phone number.')
+  expect(problem?.fix).toBe('Remove the phone number before publishing.')
 })
 
 it('limits posts to 500 characters without shortening lesson text', () => {
