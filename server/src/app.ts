@@ -1,12 +1,14 @@
 // The HTTP door. Every route checks the caller, then calls the same functions in courses.ts that
 // every other writer will use, so a change from the website, the CLI or an AI is checked, logged
 // and announced the same way.
+import { sql } from 'drizzle-orm'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { cors } from 'hono/cors'
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { authenticate, type AuthConfig, type Caller } from './auth.ts'
+import { listCommunityCourses } from './community.ts'
 import * as courses from './courses.ts'
 import { ACTIONS, codeOf, type ActionName } from '@syntax-platform/course/actions'
 import { runAction } from './door.ts'
@@ -15,17 +17,31 @@ import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
 import { mcpRoutes, type McpOptions } from './mcp.ts'
 import { clearLearnerProgress } from './progress.ts'
+import { rateLimit, securityHeaders, type RateLimitOptions } from './rateLimit.ts'
 import { reportRoutes } from './reports.ts'
 import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
 
+export interface AppOptions {
+  mcp?: McpOptions
+  rateLimit?: RateLimitOptions
+}
+
 /** A run is one AI's session of work: its changes share a run id so the steps panel can group them. */
 const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 /** `admins` are the accounts that may make another account official (SYNTAX_ADMIN_USER_IDS). */
-export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: readonly string[] = [], mcpOptions?: McpOptions) {
+export function createApp(
+  db: Db,
+  auth: AuthConfig,
+  urls: OAuthUrls,
+  admins: readonly string[] = [],
+  mcpOptions?: McpOptions,
+  rateLimitOptions?: RateLimitOptions,
+) {
   const app = new Hono<Env>()
+  const startedAt = Date.now()
 
   /** A route for one of the course actions: its input is the JSON body (or a GET's query) and the path's words. */
   const act = (name: ActionName, status: 200 | 201 = 200) => async (c: Context<Env>) => {
@@ -68,12 +84,34 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
     }),
   )
 
+  app.use('*', securityHeaders())
+  if (rateLimitOptions && rateLimitOptions.max > 0) {
+    app.use('*', rateLimit(rateLimitOptions))
+  }
+
   app.use(bodyLimit({
     maxSize: 8 * 1024 * 1024,
     onError: c => refuse(c, 413, 'This request is too large. Send less than 8 MB at a time.'),
   }))
 
-  app.get('/health', c => c.json({ ok: true }))
+  app.get('/health', async c => {
+    try {
+      await db.execute(sql`select 1`)
+      return c.json({ ok: true, db: 'ok', uptimeSec: Math.floor((Date.now() - startedAt) / 1000) })
+    } catch (error) {
+      log('error', 'health.db_failed', { error: error instanceof Error ? error.message : String(error) })
+      return c.json({ ok: false, db: 'error' }, 503)
+    }
+  })
+  app.get('/api/community', async c => {
+    const subject = c.req.query('subject')
+    const q = c.req.query('q')
+    const rawLimit = c.req.query('limit')
+    const rawOffset = c.req.query('offset')
+    const limit = rawLimit !== undefined && /^\d+$/.test(rawLimit) ? Number(rawLimit) : undefined
+    const offset = rawOffset !== undefined && /^\d+$/.test(rawOffset) ? Number(rawOffset) : undefined
+    return c.json(await listCommunityCourses(db, { subject, q, limit, offset }))
+  })
   app.route('/api/reports', reportRoutes(db))
   app.route('/', oauthRoutes(db, urls))
   app.route('/mcp', mcpRoutes(db, auth, urls, mcpOptions))
