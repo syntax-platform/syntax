@@ -48,15 +48,13 @@ import './aiWindow.css'
 
 export interface SyntaxCourseAppCoreProps {
   app: McpAppBridge
-  /** Prototype-only hook: confirms publish locally. Live MCP Apps open `#/create?publish=<id>` via host `openLink`. */
-  onConfirmPublish?: () => void
   onResume?: () => void
   onDisconnect?: () => void
   /** False where the page around the card has its own Open and Publish, as Create's course page does. */
   primaryAction?: boolean
 }
 
-export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconnect, primaryAction = true }: SyntaxCourseAppCoreProps) {
+export function SyntaxCourseAppCore({ app, onResume, onDisconnect, primaryAction = true }: SyntaxCourseAppCoreProps) {
   const still = useReducedMotion() ?? false
   const isPhone = usePhone()
   const stageRef = useRef<CanvasStageHandle>(null)
@@ -77,7 +75,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
   const [tool, setTool] = useState<CanvasTool>('play')
   const [agentCardOpen, setAgentCardOpen] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
-  const [fallbackPublishUrl, setFallbackPublishUrl] = useState<string | null>(null)
+  const [allowing, setAllowing] = useState(false)
   const [solvedIds, setSolvedIds] = useState<Record<string, true>>({})
   const [toast, setToast] = useState<string | null>(null)
   const [dismissedAlertKey, setDismissedAlertKey] = useState<string | null>(null)
@@ -114,10 +112,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
       setSnapshot(next)
       setLocalPhase(nextLocal ?? null)
       setDismissedAlertKey(null)
-      if (next.promptPublish && next.courseStatus !== 'published') {
-        setPublishOpen(true)
-        setFallbackPublishUrl(null)
-      }
       setPages(prev => mergeCardPages(next.pages?.length === 0 && !next.outline?.lessons.length ? [] : prev, next, revealStages))
       if (!next.pages?.length && !next.outline?.lessons.length) {
         setFollowing(true)
@@ -144,9 +138,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
   const firstProblem = snapshot.problems?.[0]
   const canPublish =
     snapshot.courseStatus !== 'published' &&
-    snapshot.state === 'finished' &&
     snapshot.connected &&
-    !firstProblem &&
     localPhase !== 'offline' &&
     localPhase !== 'checking' &&
     localPhase !== 'publishing' &&
@@ -281,31 +273,51 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     }
   }
 
-  const publishUrl = snapshot.urls?.publish ?? `#/create?publish=${encodeURIComponent(courseId)}`
   const createUrl = snapshot.urls?.create ?? `#/create?course=${encodeURIComponent(courseId)}`
   const openUrl = snapshot.urls?.open ?? `#/course/${encodeURIComponent(courseId)}`
 
-  const handleConfirmPublish = async () => {
-    if (firstProblem) return
-    if (onConfirmPublish) {
-      setPublishOpen(false)
-      onConfirmPublish()
-      return
-    }
+  // Allow: the server records the person's permission and answers with the publishing guide, which
+  // goes into the chat as the person's message so the AI acts on it at once.
+  const handleAllowPublish = async () => {
+    if (allowing || !courseId) return
+    setAllowing(true)
     try {
-      const res = await app.openLink({ url: publishUrl })
-      if (res && res.isError) setFallbackPublishUrl(publishUrl)
-      else setPublishOpen(false)
+      const result = await app.callServerTool({ name: 'allow_publish', arguments: { courseId } })
+      const text = result.content?.find(part => part.type === 'text')?.text ?? ''
+      if (result.isError) {
+        app.sendLog?.({ level: 'warning', logger: 'syntax-mcp-app', data: `allow_publish refused: ${text}` })
+        showToast(text || 'Syntax could not save your answer. Try again.')
+        return
+      }
+      const words = `You may publish "${effectiveCourseName}" now.\n\n${text}`
+      const sent = app.sendMessage
+        ? await app.sendMessage({ role: 'user', content: [{ type: 'text', text: words }] }).catch(() => ({ isError: true }))
+        : { isError: true }
+      setPublishOpen(false)
+      if (sent.isError) {
+        // The host would not take a message: the AI still reads it with its next turn.
+        await app.updateModelContext({ content: [{ type: 'text', text: words }] }).catch(() => {})
+        showToast(`Allowed. Tell ${snapshot.aiName} to publish it.`)
+      } else showToast(`${snapshot.aiName} is getting it ready to publish`)
     } catch {
-      setFallbackPublishUrl(publishUrl)
+      showToast('Syntax did not answer. Check your connection, then try again.')
+    } finally {
+      setAllowing(false)
     }
   }
 
-  const handleDismissPublish = () => {
-    setPublishOpen(false)
-    setFallbackPublishUrl(null)
-    if (snapshot.promptPublish) {
-      void app.updateModelContext({ content: [{ type: 'text', text: 'The author chose to keep editing before publishing.' }] }).catch(() => {})
+  const handleTakeBack = async () => {
+    try {
+      const result = await app.callServerTool({ name: 'take_back', arguments: { courseId } })
+      if (result.isError) {
+        showToast(result.content?.find(part => part.type === 'text')?.text ?? 'Syntax could not take it back. Try again.')
+        return
+      }
+      setSnapshot(prev => ({ ...prev, courseStatus: 'draft' }))
+      showToast(`Took back ${effectiveCourseName}. Only you can see it now.`)
+      void app.updateModelContext({ content: [{ type: 'text', text: `The person took "${effectiveCourseName}" back: it is no longer published.` }] }).catch(() => {})
+    } catch {
+      showToast('Syntax did not answer. Check your connection, then try again.')
     }
   }
 
@@ -371,7 +383,6 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
         onClick={() => {
           if (!canPublish) return
           setAgentCardOpen(false)
-          setFallbackPublishUrl(null)
           setPublishOpen(true)
         }}
         data-testid="ai-window-publish"
@@ -744,9 +755,9 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
         pages={pages}
         overrides={overrides}
         solvedIds={solvedIds}
-        fallbackPublishUrl={fallbackPublishUrl}
-        onDismiss={handleDismissPublish}
-        onConfirm={() => void handleConfirmPublish()}
+        allowing={allowing}
+        onDismiss={() => setPublishOpen(false)}
+        onAllow={() => void handleAllowPublish()}
       />
     </>
   )

@@ -64,7 +64,6 @@ export class Live {
     events.on('run', this.runUpdated)
     events.on('course', this.courseUpdated)
     events.on('connection_revoked', this.connectionRevoked)
-    events.on('publish_asked', this.publishAsked)
     events.on('presence', this.presence)
   }
 
@@ -80,8 +79,6 @@ export class Live {
     this.broadcastAccount(userId, { type: 'course', ...rest })
   }
   /** An AI asked the person to publish: an open Create opens its Publish window on the course. */
-  private publishAsked = ({ userId, ...ask }: { userId: string; courseId: string; version: number; aiName: string | null }) =>
-    this.broadcastAccount(userId, { type: 'publish_asked', ...ask })
   private presence = ({ userId, ...update }: { userId: string; connectionId: string; connected: boolean; connectedSince: number | null; lastCallAt: number | null }) =>
     this.broadcastAccount(userId, { type: 'connection', ...update })
   private connectionRevoked = (connectionId: string, userId: string) =>
@@ -366,7 +363,6 @@ export class Live {
     events.off('run', this.runUpdated)
     events.off('course', this.courseUpdated)
     events.off('connection_revoked', this.connectionRevoked)
-    events.off('publish_asked', this.publishAsked)
     events.off('presence', this.presence)
   }
 }

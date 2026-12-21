@@ -73,8 +73,7 @@ export function CourseArtboard({
 
   const pageId = item.page.id
   useEffect(() => {
-    const q = siteCourseKinds.get(item.page.kind)?.question
-    setAnswer(q ? { value: q.begin(item.page.input), evaluation: 'unsubmitted' } : EMPTY_ANSWER)
+    setAnswer(question ? { value: question.begin(effectivePage.input), evaluation: 'unsubmitted' } : EMPTY_ANSWER)
     setTried([])
     setFeedback(null)
     setEditing(false)

@@ -16,7 +16,7 @@ it('lists every installed kind and edit in a line each, short enough to read who
   assert.ok(body.ops.some((o: { op: string; purpose: string }) => o.op === 'page.add' && o.purpose))
   // The guide (the make-a-course skill) is read whole once; the list itself stays short.
   const { guide, ...list } = body
-  assert.match(guide, /ask_to_publish/)
+  assert.match(guide, /press Publish in the card/)
   assert.ok(JSON.stringify(list).length < 6000, `the list is ${JSON.stringify(list).length} characters`)
   assert.match(body.version, /^[0-9a-f]{12}$/)
   assert.equal((await t.call('GET', '/api/reference')).body.version, body.version)

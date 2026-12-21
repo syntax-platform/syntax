@@ -1,6 +1,7 @@
 // The MCP endpoint (/mcp) on the course server: Streamable HTTP via the official MCP SDK.
 // One tool per action in packages/course/src/actions.ts, each running through server/src/door.ts.
-// One MCP session equals one run. Publishing, unpublishing, removing and restoring stay person-only.
+// One MCP session equals one run. An AI publishes only on the person's permission from the card;
+// unpublishing, removing and restoring stay person-only.
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -42,7 +43,7 @@ import type { OAuthUrls } from './oauth.ts'
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
 const WRITE_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'undo', 'redo'])
 /** The tools that show the card. Only these three, so a chat holds one card per piece of work (create-together point 9). */
-const UI_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'ask_to_publish'])
+const UI_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'publish_course'])
 /** Small courses ship every page in `_meta.syntax`; larger courses send touched pages + full outline. */
 const FULL_PAGES_LIMIT = 12
 const DEFAULT_APP_HTML_PATH = fileURLToPath(new URL('../../dist/mcp-app/course-window-1.html', import.meta.url))
@@ -123,6 +124,7 @@ function formatRefusal(done: Fail, sessionRunId?: string): string {
     }
     if (done.problems.length > 8) lines.push(`- and ${done.problems.length - 8} more problems.`)
   }
+  if (done.next) lines.push(done.next)
   if (sessionRunId && done.status === 403 && /belongs to someone else/i.test(done.error)) {
     lines.push(`Your current session runId is "${sessionRunId}".`)
   }
@@ -158,7 +160,11 @@ function formatWriteText(name: ActionName, answer: Record<string, unknown>, snap
     return parts.join(' ')
   }
   if (name === 'person_edit') return `Saved the person's edit as version ${answer.version} of ${title}.`
-  if (name === 'ask_to_publish') return String(answer.message)
+  if (name === 'allow_publish') return String(answer.guide)
+  if (name === 'take_back') return `The person took ${title} back: it is no longer published.`
+  if (name === 'publish_course') {
+    return `Published ${title} as release ${answer.number}, shown under "${answer.shownName}". Learners find it at ${answer.url}. Tell the person it is live; they can take it back in the card or in Syntax Create.`
+  }
   return null
 }
 
@@ -357,7 +363,6 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       outline,
       ...(pages ? { pages } : {}),
       ...(problems?.length ? { problems } : {}),
-      ...(name === 'ask_to_publish' && answer?.asked === true ? { promptPublish: true } : {}),
       ...(encodedId
         ? {
             urls: {
@@ -445,11 +450,11 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
 
     server.setRequestHandler(CallToolRequestSchema, async request => {
       const name = request.params.name as ActionName
-      // person_edit is the person in the card, not the AI.
-      if (session.connectionId && name !== 'person_edit') toolCalled(session.connectionId, session.userId)
+      // The card's own tools are the person in the card, not the AI.
+      if (session.connectionId && !(name in ACTIONS && appOnly(name))) toolCalled(session.connectionId, session.userId)
       if (!(name in ACTIONS)) {
         const publishHint = /publish/i.test(request.params.name)
-          ? ' Only the person can publish a course. Call "ask_to_publish" and Syntax shows them its Publish window.'
+          ? ' Only the person decides to publish: tell them to press Publish in the card, then publish_course once they allow it.'
           : ''
         return {
           isError: true,
@@ -459,7 +464,10 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       const rawArgs = (request.params.arguments ?? {}) as Record<string, unknown>
       const args = name === 'undo_run' && !rawArgs.runId ? { ...rawArgs, runId: session.runId } : rawArgs
       // A person's edit in the card is theirs, outside the AI's run, so undo_run never takes it back.
-      const actor: Actor = name === 'person_edit' ? { kind: 'person', id: session.userId } : session.actor
+      // The card's tools act as the person. Allowing publishing names the connection the permission is for.
+      const actor: Actor = !appOnly(name) ? session.actor
+        : name === 'allow_publish' && session.connectionId ? { kind: 'person', id: session.userId, connectionId: session.connectionId }
+        : { kind: 'person', id: session.userId }
       const callArgs = name === 'person_edit' && !args.summary ? { ...args, summary: `Edited in the card in ${session.aiName ?? 'an AI app'}` } : args
       const done = await runAction(db, session.caller, actor, name, callArgs, urls.site)
       // A run is Working only while its write is made, and settles with the call: a host keeps its
@@ -493,9 +501,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       const structured =
         name === 'undo_run'
           ? { runId: session.runId, undone: answer.undone, kept: answer.kept }
-          : name === 'ask_to_publish'
-            ? { courseId: answer.courseId, version: answer.version, runId: session.runId, asked: answer.asked, ready: answer.ready, publishUrl: answer.publishUrl }
-            : snapshot.courseId
+          : snapshot.courseId
               ? { courseId: snapshot.courseId, version: snapshot.version, runId: session.runId }
               : undefined
       return {

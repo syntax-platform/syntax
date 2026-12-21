@@ -1,5 +1,6 @@
-// Human-in-the-loop Publish Confirmation Window (opened by Publish click OR by AI's `ask_to_publish`).
-// AI can NEVER publish on its own (N81); only the person's press opens Syntax's Publish window.
+// The card's Publish pop-up: the person lets their AI publish this course, once (blueprint mcp.md,
+// publishing the owner's way). Allow is the only way an AI may publish; the AI then writes the
+// description, subject, cover and shown name, and publishes. The person can take it back.
 import { AlertCircle, Check } from 'lucide-react'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
 import { kindName } from '../pagePreview'
@@ -15,82 +16,45 @@ export interface PublishSheetProps {
   pages: readonly CardPage[]
   overrides: Record<string, PageDraftOverride>
   solvedIds: Record<string, true>
-  fallbackPublishUrl: string | null
+  allowing: boolean
   onDismiss: () => void
-  onConfirm: () => void
+  onAllow: () => void
 }
 
-export function PublishSheet({
-  open,
-  courseName,
-  snapshot,
-  pages,
-  overrides,
-  solvedIds,
-  fallbackPublishUrl,
-  onDismiss,
-  onConfirm,
-}: PublishSheetProps) {
+export function PublishSheet({ open, courseName, snapshot, pages, overrides, solvedIds, allowing, onDismiss, onAllow }: PublishSheetProps) {
   const firstProblem = snapshot.problems?.[0]
+  const ai = snapshot.aiName
 
   return (
     <Sheet
       open={open}
       onClose={onDismiss}
-      title="Publish Course"
-      description="Opens Syntax so you can publish. Only your click makes a course live."
+      title={`Let ${ai} Publish "${courseName}"?`}
+      description={`${ai} writes the description, picks the subject and the cover, and chooses the name it is shown under, then publishes. You can take it back any time.`}
       testId="ai-window-publish-sheet"
       footer={
         <div className="sx-aiw-publish-footer">
           <Key tone="quiet" size="small" width="words" onClick={onDismiss}>
-            Keep Editing
+            Not Now
           </Key>
-          <Key
-            tone="ink"
-            size="small"
-            width="words"
-            waiting={Boolean(firstProblem)}
-            onClick={onConfirm}
-            data-testid="ai-window-publish-confirm"
-          >
-            Publish Course
+          <Key tone="ink" size="small" width="words" waiting={allowing} onClick={onAllow} data-testid="ai-window-publish-allow">
+            Allow
           </Key>
         </div>
       }
     >
       <div className="sx-aiw-publish-body">
-        <div className="sx-aiw-publish-head">
-          <div>
-            <strong className="sx-aiw-publish-course">{courseName}</strong>
-            <p className="sx-aiw-publish-by">
-              Made by {snapshot.maker?.name ?? 'Your Account'} · with {snapshot.aiName}
-            </p>
-          </div>
-          <span className="sx-aiw-publish-chip">
-            {snapshot.courseStatus === 'published' ? 'Live in Syntax' : 'Not Published Yet'}
-          </span>
-        </div>
-
-        <div className={`sx-aiw-publish-check${firstProblem ? ' is-error' : ' is-ok'}`}>
-          {firstProblem ? (
-            <>
-              <AlertCircle size={15} aria-hidden="true" />
-              <div className="sx-aiw-publish-check-copy">
-                <strong>
-                  {(snapshot.problems?.length ?? 1) === 1 ? 'One thing to fix' : `${snapshot.problems!.length} things to fix`} before publishing
-                </strong>
-                <span>{[firstProblem.message, firstProblem.fix].filter(Boolean).join(' ')}</span>
-              </div>
-            </>
-          ) : (
-            <>
-              <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+        {firstProblem ? (
+          <div className="sx-aiw-publish-check is-error">
+            <AlertCircle size={15} aria-hidden="true" />
+            <div className="sx-aiw-publish-check-copy">
+              <strong>Last time, publishing found this</strong>
               <span>
-                All {pages.length} {pages.length === 1 ? 'page passes' : 'pages pass'} the Syntax checker
+                {[firstProblem.message, firstProblem.fix].filter(Boolean).join(' ')} {ai} fixes it before publishing.
               </span>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        ) : null}
 
         <div className="sx-aiw-publish-preview" aria-label="Pages in this course">
           {pages.map((p, idx) => (
@@ -102,13 +66,6 @@ export function PublishSheet({
             </div>
           ))}
         </div>
-
-        {fallbackPublishUrl && (
-          <div className="sx-aiw-publish-fallback" role="status">
-            <span>Your host blocked opening the link. Open this address in Syntax to publish:</span>
-            <code>{fallbackPublishUrl}</code>
-          </div>
-        )}
       </div>
     </Sheet>
   )

@@ -177,16 +177,10 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   })
 
   app.post('/api/courses/:id/ops', act('edit_course'))
-  app.post('/api/courses/:id/ask-to-publish', act('ask_to_publish'))
   app.get('/api/courses/:id/session', act('read_session'))
-
-  // The person closed the Publish window without publishing (person-only, like publishing).
-  app.post('/api/courses/:id/publish-closed', async c => {
-    const refused = await gate(c, 'owner')
-    if (refused) return refused
-    const signInRequired = personOnly(c, 'Only the person closes the Publish window.')
-    return signInRequired ?? reply(c, await courses.closePublish(db, c.req.param('id'), c.get('caller').userId))
-  })
+  app.post('/api/courses/:id/allow-publish', act('allow_publish'))
+  app.post('/api/courses/:id/publish-allowed', act('publish_course'))
+  app.post('/api/courses/:id/take-back', act('take_back'))
   app.post('/api/courses/:id/undo', act('undo'))
   app.post('/api/courses/:id/redo', act('redo'))
 
