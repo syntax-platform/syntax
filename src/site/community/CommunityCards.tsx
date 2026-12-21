@@ -1,6 +1,6 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { shelfOf } from '@syntax-platform/course'
-import { Check, Star } from 'lucide-react'
+import { BookOpen, Check, Star, Users } from 'lucide-react'
 import { isOfficial } from '../courses'
 import { OfficialMark } from '../components/OfficialMark'
 import { LessonPicture } from '../pixelCards/LessonTile'
@@ -9,7 +9,7 @@ import { Key } from '../ui/key'
 import { pressLink } from '../ui/page'
 import { StateBlock } from '../ui/state'
 import { missingFrom, type Bundle } from './bundles'
-import { countOf, makerHue, subjectsOf, type CommunityCourse, type CommunityMaker } from './community'
+import { countOf, formatCount, learnersOf, makerHue, makerLearners, subjectsOf, type CommunityCourse, type CommunityMaker } from './community'
 import { useCommunity } from './communityHost'
 import { FEATURED_IDS } from './communityShelves'
 import { rememberCarry } from './carry'
@@ -84,38 +84,56 @@ export function Added() {
   )
 }
 
-/** A course in a list, in its own colour: its picture to the edge, its name, who made it, its subject and size. */
-function CourseRow({ item, about, byline }: { item: CommunityCourse; about: boolean; byline: boolean }) {
+/** Modrinth-inspired horizontal course card in Syntax's own style: cover, title + maker, description, tags, and stats column. */
+function CourseRow({ item, byline }: { item: CommunityCourse; about: boolean; byline: boolean }) {
   const { paths, inLibrary } = useCommunity()
   const { course, site } = item
   const path = paths.course(course.id)
   const link = useLink()
   const added = inLibrary.has(course.id)
+  const learners = learnersOf(course.id)
+  const subject = shelfOf(course.subject)
   return (
-    <li className={`cp-row sx-lib-hue-${course.hue}`} data-added={added || undefined} data-about={about || undefined} data-testid={`community-course-${course.id}`} onClick={useCard(path)}>
-      <span className="cp-row-pic"><LessonPicture lesson={course} /></span>
-      <span className="cp-row-words">
-        <span className="cp-row-name">
-          <a {...link(path)}>{course.name}</a>
+    <li
+      className={`cp-mrow sx-lib-hue-${course.hue}`}
+      data-added={added || undefined}
+      data-testid={`community-course-${course.id}`}
+      onClick={useCard(path)}
+    >
+      <span className="cp-mrow-pic"><LessonPicture lesson={course} /></span>
+      <div className="cp-mrow-main">
+        <div className="cp-mrow-top">
+          <a className="cp-mrow-title" {...link(path)}>{course.name}</a>
+          {byline && course.author && <By name={course.author} official={isOfficial(site)} />}
           {FEATURED_IDS.includes(course.id) && <Featured />}
+        </div>
+        {site.quietLine && <p className="cp-mrow-desc">{site.quietLine}</p>}
+        <div className="cp-mrow-tags">
+          <span className="cp-tag">{subject}</span>
+          <span className="cp-tag">{countOf(course.totalLessons, 'Lesson')}</span>
+          {added && <Added />}
+        </div>
+      </div>
+      <div className="cp-mrow-stats" aria-label="Course stats">
+        <span className="cp-stat" title={`${learners.toLocaleString()} learners`}>
+          <Users size={14} strokeWidth={2} aria-hidden="true" />
+          <strong>{formatCount(learners)}</strong>
+          <span>learners</span>
         </span>
-        {about && <span className="cp-row-about">{site.quietLine}</span>}
-        {byline && course.author && <span className="cp-facts"><By name={course.author} official={isOfficial(site)} /></span>}
-        {added ? <Added /> : (
-          <span className="cp-facts">
-            {byline && <span>{shelfOf(course.subject)}</span>}
-            <span>{countOf(course.totalLessons, 'Lesson')}</span>
-          </span>
-        )}
-      </span>
+        <span className="cp-stat">
+          <BookOpen size={14} strokeWidth={2} aria-hidden="true" />
+          <strong>{course.totalLessons}</strong>
+          <span>{course.totalLessons === 1 ? 'lesson' : 'lessons'}</span>
+        </span>
+      </div>
     </li>
   )
 }
 
-/** Courses as rows. `about` adds what each is about, one to a line; `byline` says who made it, left out on their own page. */
+/** Courses as Modrinth-style horizontal rows. */
 export function CourseRows({ courses, about = false, byline = true }: { courses: readonly CommunityCourse[]; about?: boolean; byline?: boolean }) {
   return (
-    <ul className="cp-rows" data-about={about || undefined}>
+    <ul className="cp-mrows" data-about={about || undefined}>
       {courses.map(item => <CourseRow key={item.course.id} item={item} about={about} byline={byline} />)}
     </ul>
   )
@@ -181,26 +199,44 @@ function BundleCard({ bundle, byline }: { bundle: Bundle; byline: boolean }) {
   )
 }
 
-/** The people who make courses, each a card that opens their profile. */
+/** The people who make courses, each a rich card that opens their profile. */
 export function People({ makers }: { makers: readonly CommunityMaker[] }) {
   const makerLink = useMakerLink()
   return (
-    <ul className="cp-people">
-      {makers.map(maker => (
-        <li key={maker.name}>
-          <a className="cp-person" {...makerLink(maker.name)} data-testid={`community-maker-${maker.name}`}>
-            <Face name={maker.name} size={56} />
-            <span className="cp-person-words">
-              {/* The name and its mark move as one, so the mark never comes loose on the way (carry.ts). */}
-              <span className="cp-person-name" data-carry="name">
-                <span>{maker.name}</span>
-                {maker.official && <OfficialMark size={15} />}
+    <ul className="cp-mpeople">
+      {makers.map(maker => {
+        const subjects = subjectsOf(maker)
+        const learners = makerLearners(maker)
+        return (
+          <li key={maker.name}>
+            <a className="cp-mperson" {...makerLink(maker.name)} data-testid={`community-maker-${maker.name}`}>
+              <Face name={maker.name} size={56} />
+              <span className="cp-mperson-main">
+                <span className="cp-person-name" data-carry="name">
+                  <span>{maker.name}</span>
+                  {maker.official && <OfficialMark size={15} />}
+                </span>
+                <span className="cp-mperson-bio">
+                  {maker.official ? 'Official courses built by the Syntax team.' : 'Shares interactive courses on Syntax.'}
+                </span>
+                <span className="cp-mrow-tags">
+                  {subjects.slice(0, 3).map(sub => <span key={sub} className="cp-tag">{sub}</span>)}
+                </span>
               </span>
-              <span className="cp-person-facts">{countOf(maker.courses.length, 'Course')} · {subjectsOf(maker).join(', ')}</span>
-            </span>
-          </a>
-        </li>
-      ))}
+              <span className="cp-mperson-stats">
+                <span className="cp-stat">
+                  <Users size={13} strokeWidth={2} aria-hidden="true" />
+                  <strong>{formatCount(learners)}</strong>
+                </span>
+                <span className="cp-stat">
+                  <BookOpen size={13} strokeWidth={2} aria-hidden="true" />
+                  <strong>{maker.courses.length}</strong>
+                </span>
+              </span>
+            </a>
+          </li>
+        )
+      })}
     </ul>
   )
 }

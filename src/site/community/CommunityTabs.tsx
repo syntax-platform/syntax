@@ -97,7 +97,7 @@ function Discover({ query, onQuery }: TabProps) {
 /** How many makers stand beside the subjects before the way to all of them. */
 const FEW_MAKERS = 5
 
-/** Every course, narrowed by subject and maker, in the order chosen. */
+/** Every course, in a Modrinth-style 2-column browse layout: sticky subject & maker filters on the left, rich results on the right. */
 function Courses({ query, onQuery, choice, onChoice }: TabProps) {
   const { paths } = useCommunity()
   const link = useLink()
@@ -106,33 +106,84 @@ function Courses({ query, onQuery, choice, onChoice }: TabProps) {
   const arranged = useArranged(query, choice, order)
   const choose = (patch: Partial<CommunityChoice>) => onChoice({ ...choice, ...patch })
   const orderLabel = COMMUNITY_ORDERS.find(option => option.id === order)!.label
-  const shown = makers.filter((maker, i) => i < FEW_MAKERS || maker.name === choice.maker)
+  const shownMakers = makers.filter((maker, i) => i < FEW_MAKERS || maker.name === choice.maker)
+
   return (
-    <div className="cp-page cp-courses" data-testid="community-all">
-      <div className="cp-filters">
-        <div className="cp-filter">
-          <div className="cp-chips" role="group" aria-label="Subject">
+    <div className="cp-browse" data-testid="community-all">
+      {/* Left filter rail (desktop sticky; compact horizontal on phone) */}
+      <aside className="cp-browse-rail" aria-label="Filter courses">
+        <section className="cp-rail-card">
+          <h2 className="cp-rail-title">Subjects</h2>
+          <div className="cp-rail-list" role="group" aria-label="Subject">
             {arranged.groups[0]!.items.map(item => {
               const all = item.key === 'all'
               const on = all ? choice.subject === null : choice.subject === item.key
               return (
-                <button key={item.key} type="button" className="sx-community-chip" aria-pressed={on} data-testid={`community-chip-${item.key}`} onClick={() => choose({ subject: all || on ? null : item.key })}>
-                  {all ? 'All Subjects' : item.label}
-                  {!all && <span className="sx-community-chip-count">{item.count}</span>}
+                <button
+                  key={item.key}
+                  type="button"
+                  className="cp-rail-btn"
+                  aria-pressed={on}
+                  data-testid={`community-chip-${item.key}`}
+                  onClick={() => choose({ subject: all || on ? null : item.key })}
+                >
+                  <span>{all ? 'All Subjects' : item.label}</span>
+                  {!all && <span className="cp-rail-count">{item.count}</span>}
                 </button>
               )
             })}
           </div>
+        </section>
+
+        {makers.length > 0 && (
+          <section className="cp-rail-card">
+            <h2 className="cp-rail-title">Makers</h2>
+            <div className="cp-rail-list" role="group" aria-label="Made By">
+              {shownMakers.map(maker => {
+                const on = choice.maker === maker.name
+                return (
+                  <button
+                    key={maker.name}
+                    type="button"
+                    className="cp-rail-btn cp-rail-maker"
+                    aria-pressed={on}
+                    onClick={() => choose({ maker: on ? null : maker.name })}
+                  >
+                    <span className="cp-rail-maker-left">
+                      <Face name={maker.name} size={22} />
+                      <span>{maker.name}</span>
+                    </span>
+                    <span className="cp-rail-count">{maker.courses.length}</span>
+                  </button>
+                )
+              })}
+              <a className="cp-rail-all" {...link(paths.place('makers'))} data-testid="community-all-makers">
+                Find All Makers
+                <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
+              </a>
+            </div>
+          </section>
+        )}
+      </aside>
+
+      {/* Right results column */}
+      <div className="cp-browse-main">
+        <div className="cp-browse-bar">
+          <span className="cp-browse-count">
+            {countOf(arranged.shown.length, 'Course')}
+            {choice.subject ? ` in ${choice.subject}` : ''}
+            {choice.maker ? ` by ${choice.maker}` : ''}
+          </span>
           <FilterMenu
             className="sx-tool-menu"
             icon={<ArrowUpDown size={16} strokeWidth={2} aria-hidden="true" />}
-            triggerLabel={orderLabel}
+            triggerLabel={`Sort: ${orderLabel}`}
             triggerAriaLabel={`Sort: ${orderLabel}`}
             ariaLabel="Sort Courses"
             triggerTestId="community-sort"
             align="end"
             groups={[{
-              label: 'Sort',
+              label: 'Sort By',
               value: order,
               options: COMMUNITY_ORDERS.map(option => ({ value: option.id, label: option.label })),
               onSelect: (next: CommunityOrder) => {
@@ -143,31 +194,13 @@ function Courses({ query, onQuery, choice, onChoice }: TabProps) {
             }]}
           />
         </div>
-        {makers.length > 1 && (
-          <div className="cp-chips" role="group" aria-label="Made By">
-            {shown.map(maker => {
-              const on = choice.maker === maker.name
-              return (
-                <button key={maker.name} type="button" className="sx-community-chip cp-maker-chip" aria-pressed={on} onClick={() => choose({ maker: on ? null : maker.name })}>
-                  <Face name={maker.name} size={24} />
-                  {maker.name}
-                </button>
-              )
-            })}
-            {makers.length > shown.length && (
-              <a className="cp-more" {...link(paths.place('makers'))} data-testid="community-all-makers">
-                All {makers.length} Makers
-                <ChevronRight size={15} strokeWidth={2.4} aria-hidden="true" />
-              </a>
-            )}
-          </div>
+
+        {arranged.shown.length === 0 ? (
+          <Nothing query={query} onClear={() => { onChoice(NO_CHOICE); onQuery('') }} />
+        ) : (
+          <CourseRows courses={arranged.shown} />
         )}
       </div>
-      {arranged.shown.length === 0 ? (
-        <Nothing query={query} onClear={() => { onChoice(NO_CHOICE); onQuery('') }} />
-      ) : (
-        <CourseRows courses={arranged.shown} />
-      )}
     </div>
   )
 }
