@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { assertNewestBeta, compareTags, newest, nextVersion, parseTag, planRelease } from './release.mjs'
+import { assertNewestBeta, compareTags, newest, nextVersion, parseTag, planRelease, serverRunsRelease } from './release.mjs'
 
 const published = (...tags: string[]) => tags.map(tag_name => ({ tag_name, draft: false }))
 const SHA = 'a'.repeat(40)
@@ -68,4 +68,12 @@ it('never lets an old Beta run deploy over a newer one', () => {
   expect(() => assertNewestBeta(releases, 'v0.1.1-beta.20261221.9')).toThrow('v0.1.1-beta.20261222.3 is already out')
   expect(() => assertNewestBeta(releases, 'v0.1.1-beta.20261222.3')).not.toThrow()
   expect(() => assertNewestBeta(releases, 'v0.1.1-beta.20261222.4')).not.toThrow()
+})
+
+it('counts a server as released when it runs the commit, or for Beta a newer commit on main', () => {
+  expect(serverRunsRelease({ live: SHA, sha: SHA, channel: 'stable', liveIsNewer: false })).toBe(true)
+  expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: true })).toBe(true)
+  expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
+  expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'stable', liveIsNewer: true })).toBe(false)
+  expect(serverRunsRelease({ live: null, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
 })

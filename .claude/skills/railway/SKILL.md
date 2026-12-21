@@ -43,8 +43,8 @@ railway logs --service syntax-server --environment production
 railway variables --service syntax-server --environment beta
 railway variables set KEY=VALUE --service syntax-server --environment beta
 
-# Manual deploy (when branch autodeploy is not connected)
-railway up --service syntax-server --environment beta --ci
+# Deploys come from GitHub: beta follows main, production follows the branch stable (docs/running/releases.md).
+# Never `railway up`: a server uploaded by hand reports "commit": null on /health.
 
 # Bind a custom domain
 railway domain api-beta.syntax1.one --service syntax-server --environment beta --port 8787
@@ -66,12 +66,12 @@ railway domain api.syntax1.one --service syntax-server --environment production 
 
 - Never deploy unreviewed changes to `production` without explicit approval.
 - Never point `beta` at `production`'s `DATABASE_URL` or vice versa.
-- Do not touch `main` or push release tags (`v*`).
+- Do not push to `main` or `stable`, or push release tags (`v*`): `stable` is what Railway `production` deploys.
 
 ## Verify a deployment
 
 ```bash
-# 1. Health check (expect {"ok":true,"db":"ok"})
+# 1. Health check (expect {"ok":true,"db":"ok","commit":"<the commit you expect>"})
 curl -fsS https://api-beta.syntax1.one/health
 
 # 2. Community endpoint (expect HTTP 200 with courses/subjects/total)

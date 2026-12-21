@@ -11,7 +11,7 @@ Syntax releases the way T3 Code does: every change becomes a numbered Beta by it
 | Number | `v0.1.1-beta.20261221.42`: the next Stable's number, the day, the run | `v0.1.1` |
 | Commit | The merge | The commit the newest Beta shipped, so Stable only ships what Beta already ran |
 | Website | `beta.syntax1.one` | `app.syntax1.one` and `syntax1.one` |
-| Course server | Railway `beta` (`api-beta.syntax1.one`) | Railway `production` (`api.syntax1.one`) |
+| Course server | Railway `beta` (`api-beta.syntax1.one`), which follows `main` | Railway `production` (`api.syntax1.one`), which follows the branch `stable` |
 | On GitHub | A prerelease titled `Syntax Beta 0.1.1-beta.20261221.42 (commit)` | The Latest release, titled `Syntax v0.1.1` |
 
 Both websites sign in to `api.syntax1.one`, so a person's account, courses, progress and AI connections are the same on Beta and Stable. The Railway `beta` server has a database of its own: it is where a new server and its database changes run first, before a Stable release puts them on `api.syntax1.one`.
@@ -29,7 +29,7 @@ Starting Stable is the owner's decision. Agents never start it, push a `v` tag, 
 ## Every release checks itself
 
 - The site's tests and the server's tests pass on the release's commit first.
-- The server is told its release in `server/build.json`, and the run waits until `/health` names that release. `curl https://api.syntax1.one/health` shows what is live; `"release": null` means the server was put up by hand, not by a release.
+- Railway builds the server from GitHub and tells it its commit. The run waits until `/health` reports the release's commit (on Beta, that commit or a newer one from `main`). `curl https://api.syntax1.one/health` shows what is live; `"commit": null` means the server was uploaded by hand.
 - The websites carry their commit in `<meta name="syntax-build">`, and **Settings, About** shows the release.
 - A release is published only after its deploys succeed, so a published release is always live.
 - A Beta run that is re-run late never deploys over a newer Beta.
@@ -41,18 +41,18 @@ To stop the Beta that each merge makes, set the repository variable `PAUSE_BETA`
 
 Changes reach `main` only by pull request, and only once the one check called **CI** passes (`.github/workflows/ci.yml`). No review is required yet, because the owner works alone with agents. When Stable has users, turn on **Require approvals** in the `main` branch rule.
 
-There are no Railway environments per pull request. The server is deployed by this workflow, not by Railway watching GitHub, and each such environment would be a server and a database to pay for. Pull requests already get a website preview (`.github/workflows/preview.yml`).
+There are no Railway environments per pull request: each would be a server and a database to pay for, and pull requests already get a website preview (`.github/workflows/preview.yml`).
 
-## Set up once
+## How the server is deployed
 
-Each GitHub environment holds a Railway project token for its own Railway environment only, so a Beta can never deploy production:
+Railway deploys `syntax-server` from GitHub by itself, so no Railway key is kept anywhere:
 
-| GitHub environment | Secret | Railway token for |
+| Railway environment | Follows | Moved by |
 |---|---|---|
-| `syntax-beta` | `RAILWAY_TOKEN` | project `syntax`, environment `beta` |
-| `production` | `RAILWAY_TOKEN` | project `syntax`, environment `production` |
+| `beta` | `main` | Every merge |
+| `production` | the branch `stable` | Only the Stable release, which pushes its commit to `stable` |
 
-Make each token in Railway under **Project Settings, Tokens**. The Cloudflare secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and the variables `SYNTAX_PROD_SERVER_URL`, `SYNTAX_BETA_SERVER_URL`, `SYNTAX_BETA_ORIGIN` and `VITE_CLERK_PUBLISHABLE_KEY` are repository-wide.
+Never push to `stable` by hand: that is a production deploy. Railway's GitHub link belongs to the owner's Railway account, which must stay connected to GitHub. The Cloudflare secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and the variables `SYNTAX_PROD_SERVER_URL`, `SYNTAX_BETA_SERVER_URL`, `SYNTAX_BETA_ORIGIN` and `VITE_CLERK_PUBLISHABLE_KEY` are repository-wide.
 
 ## Old releases
 
