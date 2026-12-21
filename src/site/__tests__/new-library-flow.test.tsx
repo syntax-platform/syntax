@@ -65,7 +65,9 @@ describe('New Library flows', () => {
     )
 
     const courseRow = screen.getByTestId('carousel-course-just-made-tides')
-    // Clicking the course header (BeatmapCarousel.cs:385) selects its recommended lesson without launching.
+    // Clicking the expanded course compacts it without launching, and clicking again re-expands it.
+    fireEvent.click(courseRow)
+    expect(onOpen).not.toHaveBeenCalled()
     fireEvent.click(courseRow)
     expect(onOpen).not.toHaveBeenCalled()
 
@@ -133,7 +135,36 @@ describe('New Library flows', () => {
     expect(screen.getByTestId('carousel-course-course-alpha')).toBeTruthy()
   })
 
-  it('renders osu! PlayerLoader metadata and supports cancel on Back or Escape', () => {
+  it('compacts an expanded course when clicked again and re-expands on next click', () => {
+    const justMade = makeYourLesson('just-made-tides', 'Why the Tides Turn', true, false)
+    render(
+      <SongSelect
+        groups={[{ state: 'just-made', title: 'Just Made', lessons: [justMade] }]}
+        lastPlayedId={null}
+        query=""
+        onQuery={vi.fn()}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        onBrowseAll={vi.fn()}
+      />,
+    )
+
+    const courseRow = screen.getByTestId('carousel-course-just-made-tides')
+    expect(courseRow.getAttribute('data-expanded')).toBe('true')
+    expect(screen.getByTestId('carousel-lesson-just-made-tides-1')).toBeTruthy()
+
+    // Clicking the already-expanded course compacts it cleanly.
+    fireEvent.click(courseRow)
+    expect(courseRow.getAttribute('data-expanded')).toBeNull()
+    expect(screen.queryByTestId('carousel-lesson-just-made-tides-1')).toBeNull()
+
+    // Clicking it again expands it back.
+    fireEvent.click(courseRow)
+    expect(courseRow.getAttribute('data-expanded')).toBe('true')
+    expect(screen.getByTestId('carousel-lesson-just-made-tides-1')).toBeTruthy()
+  })
+
+  it('renders osu! PlayerLoader without a Back button and cancels cleanly on Escape', () => {
     vi.useFakeTimers()
     try {
       const course = makeYourLesson('course-loader', 'Quantum Optics', false, false).site
@@ -144,13 +175,46 @@ describe('New Library flows', () => {
       expect(screen.getByTestId('player-loader')).toBeTruthy()
       expect(screen.getByText('Quantum Optics')).toBeTruthy()
       expect(screen.getByText('First Step')).toBeTruthy()
+      expect(screen.queryByTestId('player-loader-cancel')).toBeNull()
 
-      fireEvent.click(screen.getByTestId('player-loader-cancel'))
+      fireEvent.keyDown(window, { key: 'Escape' })
       vi.advanceTimersByTime(320)
       expect(onCancel).toHaveBeenCalledTimes(1)
       expect(onReady).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('grays out locked lessons, allows clicking to inspect, and never shows unrelated fallback skills', () => {
+    const justMade = makeYourLesson('just-made-tides', 'Why the Tides Turn', true, false)
+    const onOpen = vi.fn()
+    render(
+      <SongSelect
+        groups={[{ state: 'just-made', title: 'Just Made', lessons: [justMade] }]}
+        lastPlayedId={null}
+        query=""
+        onQuery={vi.fn()}
+        onOpen={onOpen}
+        onDetails={vi.fn()}
+        onBrowseAll={vi.fn()}
+      />,
+    )
+
+    // Unrelated fallback skills from parabolas-and-curves must not appear on Why the Tides Turn.
+    expect(screen.queryByText('Vertex Shift')).toBeNull()
+    expect(screen.queryByText('Mirror Beads')).toBeNull()
+
+    const lockedLesson = screen.getByTestId('carousel-lesson-just-made-tides-2')
+    expect(lockedLesson.hasAttribute('data-muted')).toBe(true)
+
+    // Clicking a locked lesson selects it for inspection without opening it.
+    fireEvent.click(lockedLesson)
+    fireEvent.click(lockedLesson)
+    expect(onOpen).not.toHaveBeenCalled()
+
+    const startBtn = screen.getByTestId('carousel-open') as HTMLButtonElement
+    expect(startBtn.disabled).toBe(true)
+    expect(startBtn.textContent).toContain('Finish Lesson 1')
   })
 })

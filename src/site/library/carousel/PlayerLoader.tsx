@@ -1,29 +1,29 @@
-// Converted from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
-//   vendor/osu/osu/osu.Game/Screens/Play/PlayerLoader.cs (OnEntering, contentIn scale 0.8 -> 1.0 650ms OutQuint,
-//   ContentOut scale 1.0 -> 0.86 + FadeOut 280ms OutQuint, Escape/Back cancel, quick-start flow)
-//   vendor/osu/osu/osu.Game/Screens/Play/BeatmapMetadataDisplay.cs (centred title, rounded cover banner with
-//   loading spinner, lesson title + StarRatingDisplay)
-//   vendor/osu/osu/osu.Game/Graphics/UserInterface/LoadingSpinner.cs (spinning notched ring)
-// Minimal, iconic launch screen: centered course cover card with animated ring, course title, lesson title +
-// LESSON N pill, and a quiet Back button. Honors prefers-reduced-motion.
+// Converted line-by-line from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
+//   vendor/osu/osu/osu.Game/Screens/Play/PlayerLoader.cs (CONTENT_OUT_DURATION = 300, OnEntering scale 0.7 -> 1.0
+//   over 650ms OutQuint + FadeIn 500ms OutQuint, ContentOut scale 1.0 -> 0.7 over 600ms OutQuint + FadeOut 300ms
+//   OutQuint, Escape to cancel with no on-screen Back button)
+//   vendor/osu/osu/osu.Game/Screens/Play/BeatmapMetadataDisplay.cs (centred vertical flow: title, subtitle, rounded
+//   cover banner with LoadingLayer + LoadingSpinner, lesson name, StarRatingDisplay fade-in)
+//   vendor/osu/osu/osu.Game/Graphics/UserInterface/LoadingSpinner.cs (PopIn scale 0.6 -> 1 500ms OutQuint, continuous
+//   notched ring spin, PopOut scale 1 -> 0.6 + fade 250ms OutQuint on ready)
 
-import { ArrowLeft, Check } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { SiteCourse } from '../../courses'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { courseColorVars } from '../../home/HomeDecor'
 import { PixelSceneCanvas } from '../../pixelCards/PixelSceneCanvas'
 import { sceneForLesson } from '../../pixelCards/courseSceneMap'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
+import { easingVars } from './Easing'
 import { StarRatingDisplay } from './StarRatingDisplay'
 import './medal-overlay.css'
 
 /** PlayerLoader.CONTENT_OUT_DURATION in ms. */
-const CONTENT_OUT_DURATION = 260
-/** Brief spinner phase before marking the lesson ready. */
-const LOAD_READY_MS = 380
-/** Total hold before ContentOut begins. */
-const HOLD_DURATION = 760
+const CONTENT_OUT_DURATION = 300
+/** LoadingSpinner active beat before marking ready and popping out. */
+const LOAD_READY_MS = 520
+/** Total hold before ContentOut begins (matches osu!'s smooth scale-in + brief read beat). */
+const HOLD_DURATION = 960
 
 export interface PlayerLoaderProps {
   course: SiteCourse
@@ -86,7 +86,7 @@ export function PlayerLoader({ course, lessonId, lessonName, onReady, onCancel }
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [beginExit])
 
-  // Subtle osu! pointer parallax on desktop (zero React state writes).
+  // PlayerLoader.BackgroundParallaxAmount: subtle pointer parallax on desktop (zero React state writes).
   useEffect(() => {
     if (reduced || typeof window === 'undefined') return
     if (window.matchMedia?.('(pointer: coarse)').matches) return
@@ -95,8 +95,8 @@ export function PlayerLoader({ course, lessonId, lessonName, onReady, onCancel }
       if (!stage) return
       const nx = event.clientX / Math.max(1, window.innerWidth) - 0.5
       const ny = event.clientY / Math.max(1, window.innerHeight) - 0.5
-      stage.style.setProperty('--pl-px', `${(-nx * 12).toFixed(2)}px`)
-      stage.style.setProperty('--pl-py', `${(-ny * 8).toFixed(2)}px`)
+      stage.style.setProperty('--pl-px', `${(-nx * 14).toFixed(2)}px`)
+      stage.style.setProperty('--pl-py', `${(-ny * 10).toFixed(2)}px`)
     }
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     return () => window.removeEventListener('pointermove', onPointerMove)
@@ -106,11 +106,13 @@ export function PlayerLoader({ course, lessonId, lessonName, onReady, onCancel }
 
   const lessonIndex = Math.max(0, course.lessons.findIndex(item => item.id === lessonId))
   const totalLessons = Math.max(1, course.lessons.length)
+  const subtitle = course.subject || (course.origin === 'madeWithAi' ? 'Made With AI' : course.author)
 
   return (
     <div
       className="osu-player-loader"
       data-phase={phase}
+      style={easingVars() as CSSProperties}
       role="status"
       aria-live="polite"
       aria-label={`Starting ${lessonName}`}
@@ -120,6 +122,9 @@ export function PlayerLoader({ course, lessonId, lessonName, onReady, onCancel }
 
       <div ref={stageRef} className="osu-player-loader-stage">
         <div className="osu-player-loader-meta">
+          <h2 className="osu-pl-title">{course.name}</h2>
+          {subtitle && <p className="osu-pl-subtitle">{subtitle}</p>}
+
           <div
             className="osu-pl-cover"
             style={courseColorVars(course.cover.hue)}
@@ -128,21 +133,13 @@ export function PlayerLoader({ course, lessonId, lessonName, onReady, onCancel }
             <PixelSceneCanvas scene={sceneForLesson(course.id, course.cover.art)} hue={course.cover.hue} dark={dark} still />
             <div className="osu-pl-cover-scrim" data-ready={!loading || undefined} aria-hidden="true">
               <span className="osu-pl-spinner" data-ready={!loading || undefined}>
-                {loading ? (
-                  <svg viewBox="0 0 48 48" className="osu-pl-spinner-svg" aria-hidden="true">
-                    <circle className="osu-pl-spinner-track" cx="24" cy="24" r="18" />
-                    <circle className="osu-pl-spinner-arc" cx="24" cy="24" r="18" />
-                  </svg>
-                ) : (
-                  <span className="osu-pl-ready-check">
-                    <Check size={22} strokeWidth={3} aria-hidden="true" />
-                  </span>
-                )}
+                <svg viewBox="0 0 48 48" className="osu-pl-spinner-svg" aria-hidden="true">
+                  <circle className="osu-pl-spinner-track" cx="24" cy="24" r="18" />
+                  <circle className="osu-pl-spinner-arc" cx="24" cy="24" r="18" />
+                </svg>
               </span>
             </div>
           </div>
-
-          <h2 className="osu-pl-title">{course.name}</h2>
 
           <div className="osu-pl-version">
             <p className="osu-pl-lesson">{lessonName}</p>
@@ -150,16 +147,6 @@ export function PlayerLoader({ course, lessonId, lessonName, onReady, onCancel }
               <StarRatingDisplay index={lessonIndex} count={totalLessons} size="regular" />
             </div>
           </div>
-
-          <button
-            type="button"
-            className="osu-pl-back"
-            onClick={() => beginExit('cancel')}
-            data-testid="player-loader-cancel"
-          >
-            <ArrowLeft size={15} strokeWidth={2.4} aria-hidden="true" />
-            Back
-          </button>
         </div>
       </div>
     </div>

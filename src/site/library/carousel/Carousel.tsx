@@ -581,7 +581,6 @@ export function Carousel({
   )
 
   const selectedItem = items.find(item => item.key === selectedKey && item.kind !== 'group')
-  const expandedCourse = selectedItem && selectedItem.kind !== 'group' ? selectedItem.lesson.course.id : null
   const visibleItems = items.length <= WINDOW_THRESHOLD ? items : items.slice(windowRange.start, windowRange.end)
 
   return (
@@ -664,7 +663,7 @@ export function Carousel({
               label={item.lesson.course.name}
               lesson={item.lesson}
               status={courseStatus(item.lesson, lastPlayedId)}
-              expanded={item.lesson.course.id === expandedCourse}
+              expanded={item.expanded}
               selected={item.key === selectedKey}
               onClick={clickFor(item.key)}
             />

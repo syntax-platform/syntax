@@ -52,6 +52,8 @@ export interface PanelProps {
   iconWidth?: number
   /** Pinned inside the visible right edge of TopLevelContent (e.g. PanelGroup's count pill). */
   trailing?: ReactNode
+  /** Grayed-out state for lessons not yet reached (still clickable to inspect). */
+  muted?: boolean
   reduced?: boolean
   exiting?: boolean
   register: (elements: PanelElements | null) => void
@@ -73,6 +75,7 @@ export const Panel = memo(function Panel({
   icon,
   iconWidth = 0,
   trailing,
+  muted = false,
   reduced = false,
   exiting = false,
   register,
@@ -133,6 +136,7 @@ export const Panel = memo(function Panel({
       data-kind={kind}
       data-selected={selectedOrExpanded || undefined}
       data-expanded={expanded || undefined}
+      data-muted={muted || undefined}
       data-exiting={exiting || undefined}
       role={isGroup ? 'button' : 'option'}
       tabIndex={isGroup && !exiting ? 0 : undefined}

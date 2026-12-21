@@ -5,12 +5,12 @@
 // carousel: the top box shows About + What You'll Learn (SCENE_SKILLS), and the bottom box shows the Course Card
 // & Mastery preview (progress toward earning the collectible card, or a one-click Inspect Card button when earned).
 
-import { Award, Lock, Sparkles } from 'lucide-react'
+import { Award } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { courseColorVars } from '../../home/HomeDecor'
 import { PixelSceneCanvas } from '../../pixelCards/PixelSceneCanvas'
-import { sceneForLesson } from '../../pixelCards/courseSceneMap'
+import { hasOwnScene, sceneForLesson } from '../../pixelCards/courseSceneMap'
 import { SCENE_SKILLS } from '../../pixelCards/scenes'
 import { getCourseState } from '../libraryModel'
 import type { YourLesson } from '../yours'
@@ -26,8 +26,10 @@ export function BeatmapMetadataWedge({
   const dark = useShownTheme() === 'dark'
   const { course, site } = lesson
   const scene = sceneForLesson(course.id, course.art)
+  // Only show SCENE_SKILLS when this course owns that scene; never show unrelated fallback skills on AI/custom courses.
+  const ownSkills = hasOwnScene(course.id) ? SCENE_SKILLS[scene] : undefined
   const skills = (
-    SCENE_SKILLS[scene] ?? (site.doc.facts ?? []).slice(0, 2).map(fact => ({ name: fact, detail: '' }))
+    ownSkills ?? (site.doc.facts ?? []).slice(0, 2).map(fact => ({ name: fact, detail: '' }))
   ).slice(0, 2)
 
   const total = Math.max(1, course.totalLessons)
@@ -53,7 +55,7 @@ export function BeatmapMetadataWedge({
               <ul className="osu-skills-list">
                 {skills.map(skill => (
                   <li key={skill.name} className="osu-skill-item">
-                    <Sparkles className="osu-skill-icon" aria-hidden="true" />
+                    <span className="osu-skill-bar" aria-hidden="true" />
                     <div className="osu-skill-copy">
                       <span className="osu-skill-name">{skill.name}</span>
                       {skill.detail && <span className="osu-skill-detail">{skill.detail}</span>}
@@ -76,11 +78,6 @@ export function BeatmapMetadataWedge({
             aria-hidden="true"
           >
             <PixelSceneCanvas scene={scene} hue={course.hue} dark={dark} still />
-            {!finished && (
-              <span className="osu-mastery-tile-lock">
-                <Lock aria-hidden="true" />
-              </span>
-            )}
           </div>
           <div className="osu-mastery-copy">
             <span className="osu-mastery-kicker">{finished ? 'Earned Card' : 'Collectible Card'}</span>

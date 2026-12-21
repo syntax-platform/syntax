@@ -18,12 +18,12 @@
 .osu-player-loader-backdrop {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 42%, rgb(12 18 26 / 0.88), rgb(5 8 13 / 0.96));
-  animation: osu-loader-fade-in 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  background: radial-gradient(circle at 50% 42%, rgb(10 15 22 / 0.82), rgb(4 7 12 / 0.94));
+  animation: osu-loader-fade-in 500ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
 }
 
 .osu-player-loader[data-phase='out'] .osu-player-loader-backdrop {
-  animation: osu-loader-fade-out 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: osu-loader-fade-out 300ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
 }
 
 .osu-player-loader-stage {
@@ -31,33 +31,59 @@
   z-index: 1;
   width: min(460px, 100%);
   transform: translate3d(var(--pl-px, 0px), var(--pl-py, 0px), 0);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 240ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
   will-change: transform;
 }
 
+/* PlayerLoader.contentIn: ScaleTo(0.7 -> 1, 650, OutQuint) + FadeInFromZero(500, OutQuint). */
 .osu-player-loader-meta {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  animation: osu-loader-stage-in 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation:
+    osu-loader-scale-in 650ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1)) forwards,
+    osu-loader-fade-in 500ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
 }
 
+/* PlayerLoader.ContentOut: ScaleTo(0.7, 600, OutQuint) + FadeOut(300, OutQuint). */
 .osu-player-loader[data-phase='out'] .osu-player-loader-meta {
-  animation: osu-loader-stage-out 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation:
+    osu-loader-scale-out 600ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1)) forwards,
+    osu-loader-fade-out 300ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
 }
 
-/* BeatmapMetadataDisplay rounded cover banner + LoadingLayer + LoadingSpinner */
+.osu-pl-title {
+  max-width: 100%;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(26px, 3.2vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.55);
+}
+
+.osu-pl-subtitle {
+  max-width: 100%;
+  margin: 4px 0 0;
+  color: hsl(200 35% 86%);
+  font-size: clamp(15px, 1.8vw, 20px);
+  font-weight: 550;
+  line-height: 1.25;
+}
+
+/* BeatmapMetadataDisplay rounded cover banner (300x60 scaled up cleanly) + LoadingLayer + LoadingSpinner */
 .osu-pl-cover {
   position: relative;
-  width: min(360px, 86vw);
-  height: 132px;
-  margin-bottom: 20px;
+  width: min(340px, 86vw);
+  height: 92px;
+  margin: 16px 0 14px;
   overflow: hidden;
-  border-radius: 14px;
-  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.16);
   background: var(--course-d);
-  box-shadow: 0 18px 44px rgb(0 0 0 / 0.55);
+  box-shadow: 0 16px 42px rgb(0 0 0 / 0.55);
   cursor: pointer;
 }
 
@@ -74,29 +100,33 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(0 0 0 / 0.42);
-  transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: rgb(0 0 0 / 0.45);
+  transition: background-color 300ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .osu-pl-cover-scrim[data-ready] {
-  background: rgb(0 0 0 / 0.2);
+  background: rgb(0 0 0 / 0);
 }
 
+/* LoadingSpinner.PopIn (scale 0.6 -> 1, 500ms OutQuint) and PopOut (scale 1 -> 0.6, opacity -> 0, 250ms OutQuint). */
 .osu-pl-spinner {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: rgb(0 0 0 / 0.56);
-  box-shadow: 0 0 24px rgb(102 204 255 / 0.28);
-  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: rgb(0 0 0 / 0.52);
+  transform: scale(1);
+  opacity: 1;
+  animation: osu-pl-spinner-in 500ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+  transition:
+    transform 500ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 250ms var(--osu-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .osu-pl-spinner[data-ready] {
-  background: color-mix(in srgb, #66ccff 26%, rgb(0 0 0 / 0.65));
-  box-shadow: 0 0 28px rgb(179 255 102 / 0.35);
-  transform: scale(1.05);
+  transform: scale(0.6);
+  opacity: 0;
 }
 
 .osu-pl-spinner-svg {
@@ -107,34 +137,16 @@
 
 .osu-pl-spinner-track {
   fill: none;
-  stroke: rgb(255 255 255 / 0.2);
+  stroke: rgb(255 255 255 / 0.18);
   stroke-width: 3.5;
 }
 
 .osu-pl-spinner-arc {
   fill: none;
-  stroke: #66ccff;
+  stroke: #fff;
   stroke-width: 3.5;
   stroke-linecap: round;
   stroke-dasharray: 76 120;
-}
-
-.osu-pl-ready-check {
-  display: grid;
-  place-items: center;
-  color: #b3ff66;
-  animation: osu-loader-stage-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.osu-pl-title {
-  max-width: 100%;
-  margin: 0;
-  color: #fff;
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-shadow: 0 2px 14px rgb(0 0 0 / 0.55);
 }
 
 .osu-pl-version {
@@ -142,52 +154,20 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
 }
 
 .osu-pl-lesson {
   margin: 0;
-  color: hsl(200 40% 90%);
-  font-size: clamp(16px, 2vw, 20px);
+  color: #fff;
+  font-size: clamp(18px, 2.2vw, 24px);
   font-weight: 600;
   line-height: 1.25;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
 }
 
 .osu-pl-star {
   --u: 1px;
-  animation: osu-loader-fade-in 340ms cubic-bezier(0.22, 1, 0.36, 1) 100ms backwards;
-}
-
-.osu-pl-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-top: 26px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.07);
-  color: hsl(200 30% 88%);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
-}
-
-.osu-pl-back:hover {
-  background: rgb(255 255 255 / 0.14);
-  color: #fff;
-}
-
-.osu-pl-back:active {
-  transform: scale(0.96);
-}
-
-.osu-pl-back:focus-visible {
-  outline: 2px solid #66ccff;
-  outline-offset: 2px;
+  animation: osu-loader-fade-in 300ms var(--osu-in, ease-in) 180ms backwards;
 }
 
 @keyframes osu-loader-fade-in {
@@ -200,25 +180,24 @@
   to { opacity: 0; }
 }
 
-@keyframes osu-loader-stage-in {
-  from {
-    opacity: 0;
-    transform: scale(0.78);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+@keyframes osu-loader-scale-in {
+  from { transform: scale(0.7); }
+  to { transform: scale(1); }
 }
 
-@keyframes osu-loader-stage-out {
+@keyframes osu-loader-scale-out {
+  from { transform: scale(1); }
+  to { transform: scale(0.7); }
+}
+
+@keyframes osu-pl-spinner-in {
   from {
-    opacity: 1;
-    transform: scale(1);
+    opacity: 0;
+    transform: scale(0.6);
   }
   to {
-    opacity: 0;
-    transform: scale(0.86);
+    opacity: 1;
+    transform: scale(1);
   }
 }
 

@@ -157,8 +157,8 @@ export function CourseRemakePage({
           title="This lesson isn't open yet."
           description={`Finish Lesson ${finishFirst.number}, ${finishFirst.name.replace(/[.!]$/, '')}, and it opens.`}
           primaryAction={{
-            label: 'Back to Course',
-            onClick: () => onNavigate(coursePath),
+            label: newLibrary ? 'Back to Library' : 'Back to Course',
+            onClick: () => onNavigate(newLibrary ? `/library?course=${encodeURIComponent(courseId)}` : coursePath),
             testId: 'lesson-locked-back',
           }}
           role="status"

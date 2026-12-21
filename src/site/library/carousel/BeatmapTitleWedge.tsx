@@ -10,6 +10,7 @@
 
 import { BookOpen, Check, Clock, Layers } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
+import { lessonToFinishFirst } from '../../course/courseReading'
 import type { YourLesson } from '../yours'
 import { formatWhen } from './BeatmapCarousel'
 import { BeatmapSetOnlineStatusPill } from './BeatmapSetOnlineStatusPill'
@@ -70,11 +71,20 @@ function DifficultyDisplay({ lesson, difficulty }: { lesson: YourLesson; difficu
   const pages = step.pages?.length ?? 0
   const longest = Math.max(1, ...site.lessons.map(entry => entry.pages?.length ?? 0))
   const done = site.progress.completedLessonIds.includes(step.id)
+  const prerequisite = lessonToFinishFirst(site, step.id)
+  const statusText = done ? 'Finished' : prerequisite ? `After Lesson ${prerequisite.number}` : 'Ready'
   return (
-    <div className="osu-difficulty">
+    <div className="osu-difficulty" data-muted={prerequisite ? true : undefined}>
       <WedgeBackground />
       <div className="osu-difficulty-name osu-unshear">
-        <StarRatingDisplay index={difficulty.index} count={count} size="regular" />
+        {prerequisite ? (
+          <span className="osu-star-rating osu-star-rating-muted" data-size="regular">
+            <span className="osu-star-rating-label">Lesson</span>
+            <span className="osu-star-rating-text">{difficulty.index + 1}</span>
+          </span>
+        ) : (
+          <StarRatingDisplay index={difficulty.index} count={count} size="regular" />
+        )}
         <span className="osu-difficulty-name-line">
           <span className="osu-difficulty-text">{step.name}</span>
           {!lesson.madeWithAi && (
@@ -93,7 +103,7 @@ function DifficultyDisplay({ lesson, difficulty }: { lesson: YourLesson; difficu
           </div>
           <div className="osu-difficulty-statistics-flow">
             <StatisticDifficulty label="Progress" value={() => `${Math.round((course.completedLessons / Math.max(1, count)) * 100)}%`} amount={course.completedLessons} maximum={count} />
-            <StatisticDifficulty label="Status" value={() => (done ? 'Finished' : 'Not Yet')} amount={done ? 1 : 0} maximum={1} />
+            <StatisticDifficulty label="Status" value={() => statusText} amount={done ? 1 : 0} maximum={1} />
           </div>
         </div>
       </div>

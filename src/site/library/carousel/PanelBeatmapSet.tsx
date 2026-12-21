@@ -30,11 +30,11 @@ export function PanelBeatmapSet({ lesson, status, ...panel }: SetPanelProps) {
       {...panel}
       kind="course"
       height={HEIGHTS.course}
-      iconWidth={panel.expanded ? 18 : 0}
+      iconWidth={18}
       background={<div className="osu-set-chevron-background" data-on={panel.expanded || undefined} />}
       icon={
         <span className="osu-set-chevron" data-on={panel.expanded || undefined}>
-          <ChevronRight strokeWidth={4} aria-hidden="true" />
+          <ChevronRight strokeWidth={3.5} aria-hidden="true" />
         </span>
       }
     >

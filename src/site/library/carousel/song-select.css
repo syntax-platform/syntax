@@ -291,12 +291,13 @@
   }
 }
 
-/* selectionLayer (Panel.cs:316): transparent on the left behind text, accent 0.45 on the outer right edge. */
+/* selectionLayer (Panel.cs:136, 316): subtle additive glow on the outer right edge (max ~0.22), never washing out text on the left. */
 .osu-panel-selection {
   left: auto;
   right: 0;
-  width: 80%;
-  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--accent) 45%, transparent));
+  width: 68%;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--accent) 24%, transparent));
+  mix-blend-mode: plus-lighter;
   transition: opacity 200ms var(--osu-out-quint);
 }
 
@@ -309,9 +310,22 @@
   transition-duration: 100ms;
 }
 
-/* keyboardSelectionLayer (Panel.cs:152): subtle 0.08 behind text on left, 0.36 toward outer right edge. */
+/* keyboardSelectionLayer (Panel.cs:152): whisper-subtle highlight toward the outer right edge so white text stays razor-sharp. */
 .osu-panel-keyboard {
-  background: linear-gradient(to right, color-mix(in srgb, var(--osu-Highlight1) 8%, transparent), color-mix(in srgb, var(--osu-Highlight1) 36%, transparent));
+  background: linear-gradient(to right, transparent 22%, color-mix(in srgb, var(--osu-Highlight1) 22%, transparent));
+  mix-blend-mode: plus-lighter;
+}
+
+.osu-panel[data-muted] .osu-panel-top {
+  opacity: 0.62;
+  transition:
+    transform 400ms var(--osu-out-quint),
+    opacity 200ms var(--osu-out-quint);
+}
+
+.osu-panel[data-muted]:hover .osu-panel-top,
+.osu-panel[data-muted][data-selected] .osu-panel-top {
+  opacity: 0.88;
 }
 
 /* activationFlash: white 0.4. */
@@ -348,14 +362,12 @@
 .osu-set-chevron-background {
   position: absolute;
   inset: 0;
-  background: #fff;
-  opacity: 0;
-  transition: opacity 400ms var(--osu-out-quint);
+  background: var(--osu-Background3);
+  transition: background-color 300ms var(--osu-out-quint);
 }
 
 .osu-set-chevron-background[data-on] {
-  opacity: 1;
-  transition-duration: 200ms;
+  background: #fff;
 }
 
 .osu-set-chevron {
@@ -363,19 +375,27 @@
   place-items: center;
   width: calc(18 * var(--u));
   height: calc(22 * var(--u));
-  color: var(--osu-Background5);
-  opacity: 0;
-  transition: opacity 400ms var(--osu-out-quint);
+  color: var(--osu-Content2);
+  opacity: 0.85;
+  transition:
+    color 300ms var(--osu-out-quint),
+    opacity 300ms var(--osu-out-quint);
 }
 
 .osu-set-chevron[data-on] {
+  color: var(--osu-Background5);
   opacity: 1;
 }
 
 .osu-set-chevron svg {
-  width: calc(8 * var(--u));
-  height: calc(8 * var(--u));
-  transform: translateX(calc(1 * var(--u)));
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  transform: rotate(0deg);
+  transition: transform 400ms var(--osu-out-quint);
+}
+
+.osu-set-chevron[data-on] svg {
+  transform: rotate(90deg);
 }
 
 /* chevronIcon.ResizeWidthTo(18, DURATION * 1.5, OutElasticQuarter) as the set expands. */
@@ -563,18 +583,27 @@
   color: var(--osu-Background5);
 }
 
+.osu-beatmap-icon[data-muted] {
+  color: hsl(200 10% 72%);
+  opacity: 0.65;
+}
+
 .osu-beatmap-icon svg {
   width: 100%;
   height: 100%;
 }
 
-/* Background3 to Background4, with the difficulty's colour from 0.25 to nothing over it. */
+/* Rich dark osu! slate (Background4 -> Background5) with a restrained 18% left accent wash so white text pops at >11:1 contrast. */
 .osu-beatmap-background {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to right, color-mix(in srgb, var(--difficulty) 25%, transparent), transparent),
-    linear-gradient(to right, var(--osu-Background3), var(--osu-Background4));
+    linear-gradient(to right, color-mix(in srgb, var(--difficulty) 18%, transparent), transparent 62%),
+    linear-gradient(to right, var(--osu-Background4), var(--osu-Background5));
+}
+
+.osu-beatmap-background[data-muted] {
+  background: linear-gradient(to right, hsl(200 6% 14%), hsl(200 6% 11%));
 }
 
 .osu-beatmap-text {
@@ -583,35 +612,52 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  margin-left: calc(6.5 * var(--u));
-  padding-bottom: calc(3.5 * var(--u));
+  gap: calc(3 * var(--u));
+  padding: calc(3 * var(--u)) calc(12 * var(--u)) calc(3 * var(--u)) calc(10 * var(--u));
+  text-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) rgb(0 0 0 / 0.55);
+}
+
+.osu-beatmap-text[data-muted] {
+  text-shadow: none;
 }
 
 .osu-beatmap-row {
   display: flex;
   align-items: baseline;
-  max-width: calc(var(--list-w) - (var(--content-left) + var(--icon-width) + var(--x) * var(--x-scale, 1) + 26) * var(--u));
+  max-width: calc(var(--list-w) - (var(--content-left) + var(--icon-width) + var(--x) * var(--x-scale, 1) + 28) * var(--u));
   min-width: 0;
-}
-
-.osu-beatmap-row:first-child {
-  padding-bottom: calc(4 * var(--u));
 }
 
 .osu-beatmap-difficulty {
   flex: 0 1 auto;
   min-width: 0;
-  margin-right: calc(5 * var(--u));
+  margin-right: calc(6 * var(--u));
+  color: #fff;
   font-size: var(--font-body);
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.osu-beatmap-text[data-muted] .osu-beatmap-difficulty {
+  color: hsl(200 10% 74%);
   font-weight: 600;
-  line-height: 1.1;
 }
 
 .osu-beatmap-author {
   flex: none;
   color: var(--osu-Content2);
-  font-size: var(--font-caption1);
+  font-size: var(--font-caption2);
   font-weight: 600;
+  opacity: 0.85;
+}
+
+.osu-beatmap-text[data-muted] .osu-beatmap-author {
+  color: hsl(200 10% 56%);
+}
+
+.osu-star-rating-muted {
+  --star-colour: hsl(200 10% 28%);
+  --star-text: hsl(200 12% 76%);
 }
 
 /* StarRatingDisplay: a pill in the star colour; Small is scaled 0.875 on a beatmap panel. */
@@ -1282,15 +1328,16 @@
 .osu-skill-item {
   display: flex;
   align-items: flex-start;
-  gap: calc(8 * var(--u));
+  gap: calc(10 * var(--u));
 }
 
-.osu-skill-icon {
+.osu-skill-bar {
   flex: none;
-  width: calc(14 * var(--u));
+  width: calc(3 * var(--u));
   height: calc(14 * var(--u));
   margin-top: calc(2 * var(--u));
-  color: var(--osu-Highlight1);
+  border-radius: 999px;
+  background: var(--osu-Highlight1);
 }
 
 .osu-skill-copy {
@@ -1347,26 +1394,11 @@
   height: 100%;
   object-fit: cover;
   image-rendering: pixelated;
-  filter: saturate(0.45) brightness(0.65);
+  filter: grayscale(0.85) brightness(0.68);
 }
 
 .osu-mastery-tile[data-unlocked] > .sx-pixels {
   filter: none;
-}
-
-.osu-mastery-tile-lock {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgb(0 0 0 / 0.3);
-  color: #fff;
-}
-
-.osu-mastery-tile-lock svg {
-  width: calc(18 * var(--u));
-  height: calc(18 * var(--u));
-  opacity: 0.9;
 }
 
 .osu-mastery-copy {
@@ -1509,13 +1541,20 @@
 }
 
 @media (hover: hover) {
-  .osu-start-button:hover {
+  .osu-start-button:hover:not(:disabled) {
     background: var(--osu-Colour0);
   }
 }
 
-.osu-start-button:active {
+.osu-start-button:active:not(:disabled) {
   transform: skewX(calc(-1 * var(--shear))) scale(0.96);
+}
+
+.osu-start-button:disabled {
+  background: var(--osu-Background3);
+  color: hsl(200 12% 72%);
+  cursor: not-allowed;
+  box-shadow: 0 calc(2 * var(--u)) calc(10 * var(--u)) rgb(0 0 0 / 0.3);
 }
 
 /* ---------- A phone: the carousel alone, and a bar to start above the tab bar ---------- */

@@ -7,6 +7,7 @@ import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
 import { PageSkeleton } from '../ui/loading'
 import { Page } from '../ui/page'
+import { lessonToFinishFirst } from '../course/courseReading'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
 import { readCommunityCourses } from '../community/community'
 import { LessonSheet } from './LessonSheet'
@@ -99,6 +100,11 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
     if (carousel) {
       const targetId = stepId ?? getNextLessonForCourse(course).lessonId ?? course.lessons[0]?.id
       if (targetId) {
+        const first = lessonToFinishFirst(course, targetId)
+        if (first) {
+          onNotice?.(`Finish Lesson ${first.number} and this one opens`)
+          return
+        }
         const targetLesson = course.lessons.find(item => item.id === targetId)
         setLaunching({ course, lessonId: targetId, lessonName: targetLesson?.name ?? course.name })
         return

@@ -9,6 +9,7 @@
 
 import { Award, Compass, Info, Play, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lessonToFinishFirst } from '../../course/courseReading'
 import { getNextLessonForCourse } from '../../courses'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
 import { getCourseState } from '../libraryModel'
@@ -142,7 +143,19 @@ export function SongSelect({
   const userPickedKeyRef = useRef<string | null>(null)
   // A course that left the list (removed, or filtered out) gives way to the first one there is.
   const key = chosenKey && allIds.has(courseIdOf(chosenKey) ?? '') ? chosenKey : firstChoice(groups, lastPlayedId)
-  const expandedId = courseIdOf(key)
+  const selectedCourseId = courseIdOf(key)
+  // Track which course is expanded independently of selection so clicking an open course compacts it cleanly.
+  const [expandedCourseId, setExpandedCourseId] = useState<string | null>(() => selectedCourseId)
+  const prevSelectedCourseRef = useRef<string | null>(selectedCourseId)
+  useEffect(() => {
+    if (selectedCourseId !== prevSelectedCourseRef.current) {
+      prevSelectedCourseRef.current = selectedCourseId
+      setExpandedCourseId(selectedCourseId)
+    } else if (key?.startsWith('lesson:') && selectedCourseId && expandedCourseId !== selectedCourseId) {
+      setExpandedCourseId(selectedCourseId)
+    }
+  }, [key, selectedCourseId, expandedCourseId])
+  const expandedId = expandedCourseId && allIds.has(expandedCourseId) ? expandedCourseId : null
   useEffect(() => {
     rememberedKey = key
   }, [key])
@@ -151,7 +164,7 @@ export function SongSelect({
   const choices = useMemo(() => choosable(items), [items])
   const chosenVisible = choices.find(item => item.key === key) ?? null
   // Keep right-side wedges & Start button valid even while the selected course's group folder is collapsed.
-  const chosenCourse = chosenVisible?.lesson ?? (expandedId ? lessonByCourseId.get(expandedId) ?? null : null)
+  const chosenCourse = chosenVisible?.lesson ?? (selectedCourseId ? lessonByCourseId.get(selectedCourseId) ?? null : null)
   const chosenLessonId = key?.startsWith('lesson:') ? key.split(':')[2] ?? null : null
   const chosenLessonIndex =
     chosenVisible?.kind === 'lesson'
@@ -201,17 +214,32 @@ export function SongSelect({
   )
 
   const start = useCallback(
-    (item: Selectable) => (item.kind === 'lesson' ? onOpen(item.lesson, item.lessonId) : onOpen(item.lesson)),
+    (item: Selectable) => {
+      if (item.kind === 'lesson') {
+        if (lessonToFinishFirst(item.lesson.site, item.lessonId)) return
+        onOpen(item.lesson, item.lessonId)
+        return
+      }
+      onOpen(item.lesson)
+    },
     [onOpen],
   )
 
-  // BeatmapCarousel.HandleItemActivated (BeatmapCarousel.cs:385-410):
-  // Clicking a course (beatmap set) expands it and selects its recommended lesson (never accidentally starting it).
-  // Clicking a lesson selects it on first click, and starts it on a second click when already selected.
+  // Clicking an already-expanded course compacts/collapses it cleanly; clicking a closed course expands it
+  // and selects its recommended lesson. Clicking a lesson selects it on first click, and starts it on a
+  // second click when unlocked and already selected.
   const activate = useCallback(
     (item: Selectable) => {
       flash(item.key)
       if (item.kind === 'course') {
+        const id = item.lesson.course.id
+        if (expandedId === id) {
+          setExpandedCourseId(null)
+          userPickedKeyRef.current = item.key
+          setChosenKey(item.key)
+          return
+        }
+        setExpandedCourseId(id)
         const nextKey = recommendedKeyForCourse(item.lesson)
         userPickedKeyRef.current = nextKey
         setChosenKey(nextKey)
@@ -220,11 +248,12 @@ export function SongSelect({
       if (item.key === key && userPickedKeyRef.current === item.key) {
         start(item)
       } else {
+        setExpandedCourseId(item.lesson.course.id)
         userPickedKeyRef.current = item.key
         setChosenKey(item.key)
       }
     },
-    [flash, key, start],
+    [expandedId, flash, key, start],
   )
 
   const latest = useRef({ choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height })
@@ -311,11 +340,15 @@ export function SongSelect({
     chosen?.kind === 'lesson'
       ? { index: chosen.lessonIndex, chosen: true }
       : { index: next && chosenCourse && getCourseState(chosenCourse.course) !== 'finished' ? next.lessonNumber - 1 : 0, chosen: false }
+  const chosenLockedBy =
+    chosen?.kind === 'lesson' && chosenCourse ? lessonToFinishFirst(chosenCourse.site, chosen.lessonId) : null
   const startLabel = !chosenCourse
     ? 'Start'
-    : chosen?.kind === 'lesson'
-      ? 'Start Lesson'
-      : { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' }[getCourseState(chosenCourse.course)]
+    : chosenLockedBy
+      ? `Finish Lesson ${chosenLockedBy.number}`
+      : chosen?.kind === 'lesson'
+        ? 'Start Lesson'
+        : { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' }[getCourseState(chosenCourse.course)]
 
   const style = {
     ...colourProviderVars(),
@@ -436,14 +469,16 @@ export function SongSelect({
           <button
             type="button"
             className="osu-start-button"
+            disabled={Boolean(chosenLockedBy)}
             onClick={() => {
+              if (chosenLockedBy) return
               flash(chosen.key)
               start(chosen)
             }}
             data-testid="carousel-open"
           >
             <span className="osu-unshear">
-              <Play aria-hidden="true" fill="currentColor" strokeWidth={0} />
+              {!chosenLockedBy && <Play aria-hidden="true" fill="currentColor" strokeWidth={0} />}
               {startLabel}
             </span>
           </button>
