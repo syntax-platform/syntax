@@ -30,6 +30,7 @@ COPY --from=builder /app/server/node_modules ./server/node_modules
 COPY server/src ./server/src
 COPY server/drizzle ./server/drizzle
 COPY server/tsconfig.json ./server/tsconfig.json
+COPY src/site/core/dev/reports ./src/site/core/dev/reports
 
 RUN chown -R node:node /app
 USER node
