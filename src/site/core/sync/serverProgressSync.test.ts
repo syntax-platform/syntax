@@ -5,8 +5,10 @@ import {
   readLocalLessonActivityRecords,
   resetSiteExtensionsForTest,
 } from '../../courses'
+import { readLayout } from '../../home/homeLayout'
+import { readColorModePreference } from '../theme/colorMode'
 import { setSessionTokenGetter } from '../auth/sessionToken'
-import { syncProgressWithServer } from './serverProgressSync'
+import { clearProgressOnServer, syncProgressWithServer } from './serverProgressSync'
 
 describe('serverProgressSync', () => {
   beforeEach(() => {
@@ -22,7 +24,7 @@ describe('serverProgressSync', () => {
     vi.restoreAllMocks()
   })
 
-  it('posts local progress to /api/progress and merges the authoritative server response locally', async () => {
+  it('posts local progress and preferences to /api/progress and applies the authoritative server response locally', async () => {
     markCourseLessonFinished('c1', 'l1', 2, '2026-12-19')
     const newerTs = Date.now() + 10_000
 
@@ -43,6 +45,12 @@ describe('serverProgressSync', () => {
             { courseId: 'c1', lessonId: 'l2', localDay: '2026-12-20' },
           ],
           library: [],
+          preferences: {
+            theme: 'dark',
+            soundOn: false,
+            homeLayout: { order: ['welcome', 'progress', 'lead', 'lessons'], column: 'right', row: 'bottom', hidden: ['progress'], sizes: {} },
+            updatedAt: newerTs,
+          },
           firstLessonDay: '2026-12-19',
           updatedAt: newerTs,
         }),
@@ -52,10 +60,24 @@ describe('serverProgressSync', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const result = await syncProgressWithServer()
-    expect(result).toEqual({ synced: true })
+    expect(result).toEqual({ synced: true, updatedAt: newerTs })
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(readAllCourseProgress().c1?.completedLessonIds.sort()).toEqual(['l1', 'l2'])
     expect(readAllCourseProgress().c1?.lastPlayedAt).toBe(newerTs)
     expect(readLocalLessonActivityRecords()).toHaveLength(2)
+    expect(readColorModePreference()).toBe('dark')
+    expect(readLayout().hidden).toEqual(['progress'])
+    expect(readLayout().column).toBe('right')
+  })
+
+  it('clears server-stored learner progress via DELETE /api/progress', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const ok = await clearProgressOnServer()
+    expect(ok).toBe(true)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://courses.test/api/progress',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
   })
 })

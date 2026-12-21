@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { logInfo, logWarn } from '../core/log'
+import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from '../core/sync/clerkSync'
 
 /** The cards on the Board. Every one has a place, and any of them may be put away. */
 export type HomeCard = 'welcome' | 'progress' | 'lead' | 'lessons'
@@ -56,25 +57,42 @@ function readSizes(saved: unknown): HomeLayout['sizes'] {
 }
 
 const KEY = 'syntax.home.layout.v1'
+export const HOME_LAYOUT_EVENT = 'syntax:home-layout-changed'
+
+/** Validates any raw object into a safe HomeLayout, or returns null when invalid. */
+export function parseLayout(raw: unknown): HomeLayout | null {
+  if (!raw || typeof raw !== 'object') return null
+  const saved = raw as Partial<HomeLayout>
+  const order = saved.order
+  const whole = Array.isArray(order) && order.length === 4 && DEFAULT_LAYOUT.order.every(card => order.includes(card))
+  if (!whole) return null
+  const hidden = (Array.isArray(saved.hidden) ? saved.hidden : []).filter(card => DEFAULT_LAYOUT.order.includes(card))
+  return {
+    // A layout kept before small and wide cards had places of their own keeps what still holds of it.
+    order: [...order.filter(isSmall), ...order.filter(card => !isSmall(card))],
+    column: saved.column === 'right' ? 'right' : 'left',
+    row: saved.row === 'top' ? 'top' : 'bottom',
+    hidden,
+    sizes: readSizes(saved.sizes),
+  }
+}
 
 /** A saved layout is used only if it names every card once; anything else starts from the default. */
 export function readLayout(storage: Pick<Storage, 'getItem'> = localStorage): HomeLayout {
   try {
-    const saved = JSON.parse(storage.getItem(KEY) ?? 'null') as Partial<HomeLayout> | null
-    const order = saved?.order
-    const whole = Array.isArray(order) && order.length === 4 && DEFAULT_LAYOUT.order.every(card => order.includes(card))
-    if (!whole) return DEFAULT_LAYOUT
-    const hidden = (Array.isArray(saved?.hidden) ? saved.hidden : []).filter(card => DEFAULT_LAYOUT.order.includes(card))
-    return {
-      // A layout kept before small and wide cards had places of their own keeps what still holds of it.
-      order: [...order.filter(isSmall), ...order.filter(card => !isSmall(card))],
-      column: saved?.column === 'right' ? 'right' : 'left',
-      row: saved?.row === 'top' ? 'top' : 'bottom',
-      hidden,
-      sizes: readSizes(saved?.sizes),
-    }
+    return parseLayout(JSON.parse(storage.getItem(KEY) ?? 'null')) ?? DEFAULT_LAYOUT
   } catch {
     return DEFAULT_LAYOUT
+  }
+}
+
+/** Writes a validated Home layout onto this device (used by server sync and edit actions). */
+export function writeLayout(next: HomeLayout, storage: Pick<Storage, 'setItem'> = localStorage): boolean {
+  try {
+    storage.setItem(KEY, JSON.stringify(next))
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -211,23 +229,32 @@ export function swapOnPhone(layout: HomeLayout, a: HomeCard, b: HomeCard): HomeL
 export function useHomeLayout() {
   const [layout, setLayout] = useState<HomeLayout>(() => readLayout())
 
-  // Arranged in another tab, it changes here as well.
+  // Arranged in another tab or synced from the server, it changes here as well.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key === KEY) setLayout(readLayout())
     }
+    const onSync = () => setLayout(readLayout())
     window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
+    window.addEventListener(HOME_LAYOUT_EVENT, onSync)
+    window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onSync)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener(HOME_LAYOUT_EVENT, onSync)
+      window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onSync)
+    }
   }, [])
 
   const change = useCallback((next: HomeLayout, what: string) => {
     setLayout(next)
     logInfo('home', 'home.layout_changed', what, { ...next })
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next))
-    } catch {
+    if (!writeLayout(next)) {
       logWarn('home', 'home.layout_not_kept', 'The Home layout could not be kept on this device.')
     }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(HOME_LAYOUT_EVENT))
+    }
+    markCloudSyncDirty()
   }, [])
 
   return {

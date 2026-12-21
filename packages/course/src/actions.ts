@@ -124,10 +124,24 @@ const ActivityEntryShape = z.object({
   lessonId: z.string().min(1).max(64),
   localDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 })
+const LearnerPreferencesShape = z.object({
+  theme: z.enum(['system', 'light', 'dark']).optional(),
+  soundOn: z.boolean().optional(),
+  homeLayout: z.record(z.string(), z.unknown()).nullable().optional(),
+  prefs: z.object({
+    logoClickTarget: z.enum(['home', 'library']).optional(),
+    showSema: z.boolean().optional(),
+    semaShape: z.string().max(40).optional(),
+    semaTail: z.string().max(40).optional(),
+    semaExpression: z.string().max(40).optional(),
+  }).optional(),
+  updatedAt: z.number().finite().nullable().optional(),
+})
 const LearnerProgressSnapshot = z.object({
   progress: z.record(z.string().min(1).max(64), ProgressEntryShape),
   activity: z.array(ActivityEntryShape),
   library: z.array(z.string().min(1).max(64)),
+  preferences: LearnerPreferencesShape.optional(),
   firstLessonDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   updatedAt: z.number().nullable(),
 })
@@ -348,6 +362,7 @@ export const ACTIONS = {
       progress: z.record(z.string().min(1).max(64), ProgressEntryShape).optional(),
       activity: z.array(ActivityEntryShape).optional(),
       library: z.array(z.string().min(1).max(64)).optional(),
+      preferences: LearnerPreferencesShape.optional(),
       firstLessonDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
     }),
     answer: LearnerProgressSnapshot,

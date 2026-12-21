@@ -1,13 +1,19 @@
-// Authoritative server-side learner progress, finish diary, and official Library list.
-// Replaces Clerk's 8 KB unsafeMetadata ceiling with lossless multi-device merges in Postgres.
-import { eq } from 'drizzle-orm'
+// Authoritative server-side learner progress, finish diary, official Library list, and preferences.
+// Replaces Clerk's 8 KB unsafeMetadata ceiling with lossless transactional merges in Postgres.
+import { eq, sql } from 'drizzle-orm'
 import type { Db } from './db/index.ts'
-import { learnerProgress, type StoredActivityEntry, type StoredCourseProgress } from './db/schema.ts'
+import {
+  learnerProgress,
+  type StoredActivityEntry,
+  type StoredCourseProgress,
+  type StoredLearnerPreferences,
+} from './db/schema.ts'
 
 export interface LearnerProgressSnapshot {
   progress: Record<string, StoredCourseProgress>
   activity: StoredActivityEntry[]
   library: string[]
+  preferences: StoredLearnerPreferences
   firstLessonDay: string | null
   updatedAt: number | null
 }
@@ -16,6 +22,7 @@ export interface LearnerProgressPatch {
   progress?: Record<string, StoredCourseProgress>
   activity?: StoredActivityEntry[]
   library?: string[]
+  preferences?: StoredLearnerPreferences
   firstLessonDay?: string | null
 }
 
@@ -24,6 +31,7 @@ function emptySnapshot(): LearnerProgressSnapshot {
     progress: {},
     activity: [],
     library: [],
+    preferences: {},
     firstLessonDay: null,
     updatedAt: null,
   }
@@ -77,6 +85,24 @@ function mergeProgressEntry(
   }
 }
 
+function mergePreferences(
+  base: StoredLearnerPreferences | undefined,
+  incoming: StoredLearnerPreferences | undefined,
+): StoredLearnerPreferences {
+  const cur = base ?? {}
+  if (!incoming || Object.keys(incoming).length === 0) return cur
+  if (Object.keys(cur).length === 0) return incoming
+  const baseTs = typeof cur.updatedAt === 'number' ? cur.updatedAt : 0
+  const incTs = typeof incoming.updatedAt === 'number' ? incoming.updatedAt : 0
+  if (incTs < baseTs) return cur
+  return {
+    ...cur,
+    ...incoming,
+    prefs: cur.prefs || incoming.prefs ? { ...(cur.prefs ?? {}), ...(incoming.prefs ?? {}) } : undefined,
+    updatedAt: Math.max(baseTs, incTs) || null,
+  }
+}
+
 function deduplicateActivity(records: readonly StoredActivityEntry[]): StoredActivityEntry[] {
   const seen = new Map<string, StoredActivityEntry>()
   for (const rec of records) {
@@ -99,6 +125,7 @@ export async function readLearnerProgress(db: Db, userId: string): Promise<Learn
     progress: row.progress ?? {},
     activity: row.activity ?? [],
     library: row.library ?? [],
+    preferences: row.preferences ?? {},
     firstLessonDay: row.firstLessonDay ?? null,
     updatedAt: row.updatedAt,
   }
@@ -109,53 +136,75 @@ export async function syncLearnerProgress(
   userId: string,
   patch: LearnerProgressPatch,
 ): Promise<LearnerProgressSnapshot> {
-  const current = await readLearnerProgress(db, userId)
-  const nextProgress: Record<string, StoredCourseProgress> = { ...current.progress }
-  for (const [courseId, entry] of Object.entries(patch.progress ?? {})) {
-    nextProgress[courseId] = mergeProgressEntry(nextProgress[courseId], entry)
-  }
+  return db.transaction(async tx => {
+    // Serialize simultaneous syncs for the same learner across server instances.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'learner-progress:' + userId}))`)
+    const [row] = await tx
+      .select()
+      .from(learnerProgress)
+      .where(eq(learnerProgress.userId, userId))
+    const current: LearnerProgressSnapshot = row
+      ? {
+          progress: row.progress ?? {},
+          activity: row.activity ?? [],
+          library: row.library ?? [],
+          preferences: row.preferences ?? {},
+          firstLessonDay: row.firstLessonDay ?? null,
+          updatedAt: row.updatedAt,
+        }
+      : emptySnapshot()
 
-  const nextActivity = deduplicateActivity([...current.activity, ...(patch.activity ?? [])])
-  const nextLibrary =
-    patch.library !== undefined
-      ? Array.from(new Set(patch.library))
-      : current.library
-  const nextFirstLessonDay =
-    current.firstLessonDay && patch.firstLessonDay
-      ? current.firstLessonDay < patch.firstLessonDay
-        ? current.firstLessonDay
-        : patch.firstLessonDay
-      : (current.firstLessonDay ?? patch.firstLessonDay ?? null)
+    const nextProgress: Record<string, StoredCourseProgress> = { ...current.progress }
+    for (const [courseId, entry] of Object.entries(patch.progress ?? {})) {
+      nextProgress[courseId] = mergeProgressEntry(nextProgress[courseId], entry)
+    }
 
-  const updatedAt = Date.now()
-  await db
-    .insert(learnerProgress)
-    .values({
-      userId,
-      progress: nextProgress,
-      activity: nextActivity,
-      library: nextLibrary,
-      firstLessonDay: nextFirstLessonDay,
-      updatedAt,
-    })
-    .onConflictDoUpdate({
-      target: learnerProgress.userId,
-      set: {
+    const nextActivity = deduplicateActivity([...current.activity, ...(patch.activity ?? [])])
+    const nextLibrary =
+      patch.library !== undefined
+        ? Array.from(new Set(patch.library))
+        : current.library
+    const nextPreferences = mergePreferences(current.preferences, patch.preferences)
+    const nextFirstLessonDay =
+      current.firstLessonDay && patch.firstLessonDay
+        ? current.firstLessonDay < patch.firstLessonDay
+          ? current.firstLessonDay
+          : patch.firstLessonDay
+        : (current.firstLessonDay ?? patch.firstLessonDay ?? null)
+
+    const updatedAt = Date.now()
+    await tx
+      .insert(learnerProgress)
+      .values({
+        userId,
         progress: nextProgress,
         activity: nextActivity,
         library: nextLibrary,
+        preferences: nextPreferences,
         firstLessonDay: nextFirstLessonDay,
         updatedAt,
-      },
-    })
+      })
+      .onConflictDoUpdate({
+        target: learnerProgress.userId,
+        set: {
+          progress: nextProgress,
+          activity: nextActivity,
+          library: nextLibrary,
+          preferences: nextPreferences,
+          firstLessonDay: nextFirstLessonDay,
+          updatedAt,
+        },
+      })
 
-  return {
-    progress: nextProgress,
-    activity: nextActivity,
-    library: nextLibrary,
-    firstLessonDay: nextFirstLessonDay,
-    updatedAt,
-  }
+    return {
+      progress: nextProgress,
+      activity: nextActivity,
+      library: nextLibrary,
+      preferences: nextPreferences,
+      firstLessonDay: nextFirstLessonDay,
+      updatedAt,
+    }
+  })
 }
 
 export async function clearLearnerProgress(db: Db, userId: string): Promise<void> {

@@ -36,6 +36,13 @@ import {
   setCloudSyncState,
 } from '../sync/clerkSync'
 import {
+  clearProgressOnServer,
+  collectServerSyncFingerprint,
+  syncProgressWithServer,
+} from '../sync/serverProgressSync'
+import { serverUrl } from '../server'
+import { HOME_LAYOUT_EVENT } from '../../home/homeLayout'
+import {
   HOME_RECENCY_EVENT,
   LESSON_ACTIVITY_EVENT,
   SITE_COURSES_EVENT,
@@ -366,7 +373,9 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(signOutTimerRef.current)
   }, [user, isLoaded, isSignedIn, clerk])
 
-  // 2. Push helper (deduplicated via content fingerprint)
+  // 2. Push helper (deduplicated via content fingerprint).
+  // When the course server is configured, Postgres (/api/progress) is the authoritative sync
+  // target with no 8 KB ceiling. Clerk metadata is used only as a fallback when no server exists.
   const runCloudPush = useCallback(
     async (force = false) => {
       if (!user) return
@@ -376,6 +385,31 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         })
         return
       }
+
+      if (serverUrl()) {
+        const fp = collectServerSyncFingerprint()
+        if (!force && fp === lastPushedFingerprintRef.current) return
+        setCloudSyncState({ status: 'syncing', lastError: null })
+        logInfo('sync', 'sync.start', 'Starting server progress sync.', { force })
+        const result = await syncProgressWithServer()
+        if (result.synced) {
+          lastPushedFingerprintRef.current = collectServerSyncFingerprint()
+          setCloudSyncState({
+            status: 'synced',
+            lastSyncedAt: new Date(result.updatedAt ?? Date.now()).toISOString(),
+            lastError: null,
+          })
+          return
+        }
+        if (result.skippedReason === 'error') {
+          setCloudSyncState({
+            status: 'error',
+            lastError: result.error ?? 'Could not sync with the server.',
+          })
+        }
+        return
+      }
+
       const snapshot = collectLocalCloudSnapshot()
       const fp = fingerprintCloudPayload(snapshot)
       if (!force && fp === lastPushedFingerprintRef.current) return
@@ -435,6 +469,14 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     startupUidRef.current = user.id
 
     const remote = extractRemoteCloudPayload(user.unsafeMetadata as Record<string, unknown> | undefined)
+    if (serverUrl()) {
+      // Lossless one-time migration: bring any legacy Clerk metadata into local before syncing to Postgres.
+      if (remote) mergeCloudIntoLocal(remote)
+      const wait = Promise.all([syncCoursesWithServer(), runCloudPush(true)])
+      confirmLibraryAfter(user.id, wait)
+      return
+    }
+
     if (remote) {
       logInfo('sync', 'sync.start', 'Merging cloud data into this device.', { direction: 'pull' })
       const merged = mergeCloudIntoLocal(remote)
@@ -458,7 +500,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     confirmLibraryAfter(user.id, syncCoursesWithServer())
   }, [isLoaded, user, runCloudPush])
 
-  // 4. Debounced live auto-sync whenever progress, preferences, or theme change
+  // 4. Debounced live auto-sync whenever progress, preferences, Home layout, or theme change
   useEffect(() => {
     if (!user) return
     const scheduleSync = () => {
@@ -470,6 +512,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
 
     const events = [
       CLOUD_SYNC_DIRTY_EVENT,
+      HOME_LAYOUT_EVENT,
       SITE_COURSES_EVENT,
       LESSON_ACTIVITY_EVENT,
       HOME_RECENCY_EVENT,
@@ -543,6 +586,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
             action: 'delete_account_data',
           })
           try {
+            if (serverUrl()) await clearProgressOnServer()
             await clearCloudAccountData(user)
             lastPushedFingerprintRef.current = ''
             setCloudSyncState({ status: 'idle', lastSyncedAt: null, lastError: null })
