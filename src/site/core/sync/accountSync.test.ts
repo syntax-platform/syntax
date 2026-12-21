@@ -29,8 +29,9 @@ type Row = { progress: Record<string, { completedLessonIds: string[]; lastOpened
 /** The course server's own rules (server/src/progress.ts): progress is joined, the Library replaced, newer settings win. */
 function account(start: Partial<Row> = {}) {
   const row: Row = { progress: {}, activity: [], library: [], preferences: {}, firstLessonDay: null, updatedAt: null, ...start }
-  const hooks = { down: false, whileAnswering: () => {} }
+  const hooks = { down: false, locked: undefined as unknown[] | undefined, whileAnswering: () => {} }
   const bodies: Partial<Row>[] = []
+  const answers: Row[] = []
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
     if (hooks.down) throw new Error('down')
     const body = JSON.parse(String(init.body ?? '{}')) as Partial<Row>
@@ -42,11 +43,12 @@ function account(start: Partial<Row> = {}) {
     if (body.library) row.library = body.library
     if (body.preferences && (body.preferences.updatedAt ?? 0) >= (row.preferences.updatedAt ?? 0)) row.preferences = { ...row.preferences, ...body.preferences }
     row.updatedAt = Date.now()
-    const answer = JSON.stringify(row)
+    const answer = JSON.stringify({ ...row, locked: hooks.locked })
+    answers.push(JSON.parse(answer) as Row)
     hooks.whileAnswering()
     return new Response(answer)
   }))
-  return { row, hooks, bodies }
+  return { row, hooks, bodies, answers }
 }
 
 const noClerk = { update: async () => {} }
@@ -127,6 +129,31 @@ describe('saving with the account', () => {
     await syncWithAccount('ada')
     expect(server.row.progress.c1!.completedLessonIds).toEqual(['l1', 'l2'])
     expect(holdsUnsentWork()).toBe(false)
+  })
+
+  it('says which answer its Library list was worked out from', async () => {
+    const server = account({ library: [first] })
+    await syncWithAccount('ada')
+    installOfficialCourseById(second)
+    await syncWithAccount('ada')
+    const sent = server.bodies.findIndex(body => body.library)
+    expect(server.bodies[sent]).toEqual({ library: [first, second], since: server.answers[sent - 1]!.updatedAt })
+  })
+
+  it('a lesson the account left out as locked is still unsent, is said, and is not sent over and over', async () => {
+    vi.useFakeTimers()
+    const server = account()
+    server.hooks.locked = [{ courseId: 'c1', lessonId: 'l3', prerequisite: { id: 'l2', name: 'Orbits', number: 2 } }]
+    markCourseLessonFinished('c1', 'l3', 3, '2026-12-19')
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    expect(holdsUnsentWork()).toBe(true)
+    expect(readCourseProgress('c1').completedLessonIds).toEqual(['l3'])
+    expect(getLogEntries().find(entry => entry.event === 'sync.locked')?.message).toContain('Finish Lesson 2 (Orbits)')
+    const calls = server.bodies.length
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(server.bodies).toHaveLength(calls)
+    sync.stop()
   })
 
   it('one id the server would refuse does not keep everything else from being saved', async () => {

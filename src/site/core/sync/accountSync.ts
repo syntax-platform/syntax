@@ -106,6 +106,9 @@ function applyPreferences(from: { theme?: unknown; soundOn?: unknown; prefs?: un
   window.dispatchEvent(new CustomEvent(CLOUD_SYNC_APPLIED_EVENT))
 }
 
+/** Lessons the account left out because an earlier one is not finished. Older servers never name any. */
+type LockedOut = { locked?: { courseId: string; lessonId: string; prerequisite: { name: string; number: number } }[] }
+
 type Synced = { ok: true; updatedAt: number | null; settled: string } | { ok: false; why: Unreached; say: string }
 
 /**
@@ -129,7 +132,8 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
   const reply = await callAction('sync_progress', { ...localWork(), preferences: localPreferences() })
   if (!reply.ok) return reply
   if (!stillOurs()) return gone
-  const account = reply.value
+  const account: typeof reply.value & LockedOut = reply.value
+  const locked = account.locked ?? []
   // Whatever changed while waiting was not in what was sent.
   const unchanged = markOfAll() === sent
   mergeAccountState(account)
@@ -140,10 +144,13 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
   const accountLibrary = account.library.length > 0 ? account.library : (old?.library ?? [])
   const library = mergeLibrary(agreed, accountLibrary, officialLibraryIds())
   matchAccountLibrary(library)
-  const work = unchanged ? markOf(localWork()) : ''
+  // Lessons left out are only on this device, so signing out must still keep them.
+  const work = unchanged && locked.length === 0 ? markOf(localWork()) : ''
   const settled = unchanged ? markOfAll() : ''
   if ([...library].sort().join() !== [...account.library].sort().join()) {
-    const kept = await callAction('sync_progress', { library })
+    // `since` keeps what another device added or removed between that answer and this list.
+    const list = { library, since: account.updatedAt }
+    const kept = await callAction('sync_progress', list)
     if (!kept.ok) return kept
     if (!stillOurs()) return gone
   }
@@ -155,6 +162,12 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
     localStorage.setItem(CONFIRMED_KEY, JSON.stringify(confirmed))
   } catch {
     logWarn('sync', 'sync.failed', 'This device is full, so it could not note what your account holds. It sends it again next time.', { reason: 'storage-full' })
+  }
+  if (locked[0]) {
+    const { name, number } = locked[0].prerequisite
+    logWarn('sync', 'sync.locked', `Some lessons are saved on this device only, because an earlier one is not finished. Finish Lesson ${number} (${name}) first.`, {
+      lessons: locked.map(item => `${item.courseId}/${item.lessonId}`),
+    })
   }
   if (old && user) {
     await removeClerkCopy(user).catch((error: unknown) => {
