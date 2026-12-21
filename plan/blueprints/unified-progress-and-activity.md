@@ -1,10 +1,10 @@
-# Unified progress, recency, finished lessons and course metadata
+# Unified progress, recency, lesson drafts, finished lessons and course metadata
 
-Blueprint for Slice 1 of `arch/data-layer-v2`.
+Blueprint for Slice 1 of `arch/data-layer-v3` (superseding the earlier `arch/data-layer-v2` draft).
 
 ## What this part is for, and not for
 
-- **For:** Putting all client-side course progress, lesson-play recency, lesson finish diary, and derived course origin/timestamp metadata behind one authoritative store (`src/site/courses/courseStateStore.ts`), with 100% lossless migration from every older saved key (`syntax.site.progress.v1`, `syntax.home.recency.v1`, `syntax.lesson-activity.v1`, and `syntax.lesson.loop.v1`).
+- **For:** Putting all client-side course progress, lesson-play recency, lesson finish diary, in-progress lesson drafts (`syntax.lesson.loop.v1`), finished-lesson reconciliation (`finishedLessons.ts`), and derived course origin/timestamp metadata behind one authoritative store (`src/site/courses/courseStateStore.ts`), with 100% lossless migration from every older saved key (`syntax.site.progress.v1`, `syntax.home.recency.v1`, `syntax.lesson-activity.v1`, and `syntax.lesson.loop.v1`).
 - **For:** Giving Home and Library clean, additive derived fields and selectors:
   - `lastPlayedAt` (set only when a learner opens or finishes a lesson, distinct from viewing a course page or adding a course),
   - `createdAt` / `addedAt`,
@@ -14,42 +14,47 @@ Blueprint for Slice 1 of `arch/data-layer-v2`.
 ## Files and exports
 
 1. `src/site/core/storage/saved.ts`
-   - Register `{ key: 'syntax.course.state.v1', group: 'learning' }` in `SAVED`.
+   - Keeps `{ key: 'syntax.course.state.v1', group: 'learning' }` and all legacy learning keys registered in `SAVED`.
 2. `src/site/courses/types.ts`
-   - Add `CourseOrigin = 'madeWithAi' | 'community' | 'builtin' | 'imported'`.
-   - Extend `SiteCourseProgress` with additive `lastPlayedAt?: number | null`.
-   - Extend `SiteCourse` with additive `createdAt?: number` and `origin?: CourseOrigin`.
-   - Extend `SiteExtensionRecord` with additive `createdAt?: number` and `origin?: CourseOrigin`.
-3. `src/site/courses/courseStateStore.ts` (new, authoritative store)
+   - `CourseOrigin = 'madeWithAi' | 'community' | 'builtin' | 'imported'`.
+   - `SiteCourseProgress` includes additive `lastPlayedAt?: number | null`.
+   - `SiteCourse` and `SiteExtensionRecord` include additive `createdAt?: number` and `origin?: CourseOrigin`.
+3. `src/site/courses/courseStateStore.ts` (authoritative store)
    - `COURSE_STATE_STORAGE_KEY = 'syntax.course.state.v1'`
-   - `UnifiedCourseState` (version 1): `{ version: 1, progress: Record<string, SiteCourseProgress>, activity: LessonFinishRecord[], firstLessonDay: string | null, lastFinished: RecentFinishTransition | null }`
-   - `readUnifiedCourseState(): UnifiedCourseState`: reads `syntax.course.state.v1`, merges any unmigrated or newer entries from `syntax.site.progress.v1`, `syntax.home.recency.v1` (including legacy `lastOpenedByCourse`), and `syntax.lesson-activity.v1`, and reconciles finish records with `completedLessonIds` so the two never disagree.
+   - `LEGACY_LESSON_DRAFTS_KEY = 'syntax.lesson.loop.v1'`
+   - `UnifiedCourseState` (version 1): `{ version: 1, progress: Record<string, SiteCourseProgress>, activity: LessonFinishRecord[], lessonDrafts: Record<string, unknown>, firstLessonDay: string | null, lastFinished: RecentFinishTransition | null }`
+   - `readUnifiedCourseState(): UnifiedCourseState`: reads `syntax.course.state.v1`, merges any unmigrated or newer entries from `syntax.site.progress.v1`, `syntax.home.recency.v1` (including legacy `lastOpenedByCourse`), `syntax.lesson-activity.v1`, and `syntax.lesson.loop.v1`.
    - `migrateLegacyCourseState(): UnifiedCourseState`: performs the lossless merge and persists `syntax.course.state.v1` when legacy data is present.
-   - Single-writer mutations (each updates `syntax.course.state.v1` and mirrors legacy keys so existing readers and older tabs stay consistent):
+   - Single-writer mutations (each updates `syntax.course.state.v1` and mirrors legacy keys with full rollback on quota errors so existing readers and older tabs stay consistent):
      - `recordLessonPlayed(courseId, lessonId, at?)`
      - `recordCourseViewed(courseId, at?)`
      - `recordLessonFinishedInState(courseId, lessonId, totalLessons, localDay?, at?)`
-     - `deleteCourseState(courseId)`
-     - `mergeRemoteCourseProgressIntoState(remoteMap)`
+     - `readCourseLessonDraftsFromState(courseId)` -> `{ drafts: Record<string, unknown>, corrupted: boolean }`
+     - `readLessonDraftFromState(courseId, lessonId)` -> `unknown`
+     - `writeLessonDraftInState(courseId, lessonId, save)` -> `boolean`
+     - `deleteCourseProgressFromState(courseId)` (atomically deletes both `progress[courseId]` and all `courseId/*` entries from `lessonDrafts`, rolling back all keys on storage error)
+     - `mergeRemoteProgressIntoState(remoteMap)`
      - `mergeRemoteActivityIntoState(remoteRecords)`
-     - `clearUnifiedCourseState()`
-     - `setHomeRecencyInState(patch)`
-     - `consumeRecentFinishInState(courseId)`
+     - `clearUnifiedCourseState(options?)`
+   - Finished-lesson reconciliation (canonical source of truth):
+     - `finishedLessonRecords({ courses, records, todayKey? })` (prefers `finishedAt ?? lastPlayedAt ?? lastOpenedAt` for fallback day)
+     - `finishedLessonCount(course)`
    - Derived metadata helpers and selectors:
-     - `deriveCourseOrigin(record: Pick<SiteExtensionRecord, 'origin' | 'isSample' | 'source' | 'serverId' | 'id'>): CourseOrigin`
-     - `getCourseLastPlayedAt(course: Pick<SiteCourse, 'progress'>): number | null`
-     - `getCourseCreatedAt(course: Pick<SiteCourse, 'createdAt' | 'addedAt'>): number`
-     - `getCourseOrigin(course: Pick<SiteCourse, 'origin' | 'isSample'>): CourseOrigin`
-     - `selectLibraryCoursesByPriority(courses: readonly SiteCourse[], now?: number): SiteCourse[]`
-     - `selectHomeResumeCourse(courses: readonly SiteCourse[]): SiteCourse | null`
-4. `src/site/courses/deviceStore.ts`, `src/site/courses/activityStore.ts`, `src/site/courses/fromDoc.ts`, `src/site/courses/index.ts`
-   - Delegate progress, activity, and recency reads/writes through `courseStateStore.ts` while keeping every existing exported function name, parameter list, and return shape backwards-compatible.
-   - `recordCourseProgressOpened(courseId, lessonId?)` delegates to `recordLessonPlayed` when `lessonId` is provided, and `recordCourseViewed` when `lessonId` is omitted.
-5. `src/site/courses/courseStateStore.test.ts` (new unit tests)
-   - Proves lossless migration from all legacy keys (`syntax.site.progress.v1`, `syntax.home.recency.v1` with `lastOpenedByCourse`, `syntax.lesson-activity.v1`).
-   - Proves `lastPlayedAt` stays `null` when only viewing or adding a course, and updates when playing or finishing a lesson.
-   - Proves `origin` and `createdAt` derivation and priority sorting (`madeWithAi` surfaces first cleanly).
-   - Proves reconciliation between `completedLessonIds` and finish diary records, and clean deletion/reset.
+     - `deriveCourseOrigin(record)`
+     - `getCourseLastPlayedAt(course)`
+     - `getCourseCreatedAt(course)`
+     - `getCourseOrigin(course)`
+     - `selectLibraryCoursesByPriority(courses, now?)`
+     - `selectHomeResumeCourse(courses)`
+4. `src/site/courses/finishedLessons.ts`
+   - Thin backwards-compatible re-export of `finishedLessonRecords` and `finishedLessonCount` from `courseStateStore.ts`.
+5. `src/site/courses/deviceStore.ts`, `src/site/courses/progress.ts`, `src/site/course/courseReading.ts`, `src/site/courses/activityStore.ts`, `src/site/courses/fromDoc.ts`, `src/site/courses/index.ts`
+   - Delegate progress, lesson draft, activity, and recency reads/writes through `courseStateStore.ts` with zero direct `localStorage` access to `syntax.lesson.loop.v1` outside `courseStateStore.ts`, while keeping every existing exported function name, parameter list, and return shape backwards-compatible.
+6. `src/site/courses/courseStateStore.test.ts`
+   - Proves lossless migration from all legacy keys (`syntax.site.progress.v1`, `syntax.home.recency.v1`, `syntax.lesson-activity.v1`, and `syntax.lesson.loop.v1`).
+   - Proves atomic delete and quota-error rollback across progress and lesson drafts.
+   - Proves `finishedLessonRecords` fallback day prefers `lastPlayedAt` over `lastOpenedAt`.
+   - Proves `lastPlayedAt`, `origin`, `createdAt`, and priority selectors.
 
 ## Data shapes and edge cases
 

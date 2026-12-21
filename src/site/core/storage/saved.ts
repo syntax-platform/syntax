@@ -45,6 +45,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.sound.v1', group: 'settings' },
   { key: 'syntax.color-mode.v1', group: 'settings' },
   { key: 'syntax.home.layout.v1', group: 'settings' },
+  { key: 'syntax.prefs.updated-at.v1', group: 'settings' },
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },

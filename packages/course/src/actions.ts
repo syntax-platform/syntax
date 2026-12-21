@@ -151,7 +151,7 @@ export type Gate = 'anyone' | 'signed-in' | Role
 
 interface Action {
   does: string
-  method: 'GET' | 'POST'
+  method: 'GET' | 'POST' | 'DELETE'
   /** Words after a colon are input fields. */
   path: string
   gate: Gate
@@ -366,6 +366,12 @@ export const ACTIONS = {
       firstLessonDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
     }),
     answer: LearnerProgressSnapshot,
+  },
+  clear_progress: {
+    does: DOES.clear_progress,
+    method: 'DELETE', path: '/api/progress', gate: 'signed-in', appOnly: true,
+    input: z.object({}),
+    answer: z.object({ ok: z.literal(true) }),
   },
 } as const satisfies Record<string, Action>
 

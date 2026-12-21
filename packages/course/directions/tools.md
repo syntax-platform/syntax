@@ -85,3 +85,7 @@ App only: read the signed-in learner's saved progress, activity and library.
 
 App only: merge the signed-in learner's progress, activity and library on the server.
 
+## clear_progress
+
+App only: delete the signed-in learner's saved progress, activity and preferences from the server.
+

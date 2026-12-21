@@ -1,3 +1,29 @@
+export const PREFS_UPDATED_AT_KEY = 'syntax.prefs.updated-at.v1'
+
+export function readPreferencesUpdatedAt(): number {
+  try {
+    const raw = localStorage.getItem(PREFS_UPDATED_AT_KEY)
+    if (!raw) return 0
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+  } catch {
+    return 0
+  }
+}
+
+export function setPreferencesUpdatedAt(at: number): void {
+  if (!Number.isFinite(at) || at <= 0) return
+  try {
+    localStorage.setItem(PREFS_UPDATED_AT_KEY, String(Math.floor(at)))
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function touchPreferencesUpdatedAt(at: number = Date.now()): void {
+  setPreferencesUpdatedAt(at)
+}
+
 export interface CloudCourseProgressEntry {
   completedLessonIds: string[]
   lastOpenedLessonId?: string | null

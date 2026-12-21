@@ -31,22 +31,26 @@ Blueprint for Slice 4 of `arch/data-layer-v2`.
 ## Files and exports
 
 1. `packages/course/src/actions.ts` and `packages/course/directions/tools.md` (regenerated via `npm run directions`)
-   - Add two `appOnly: true` actions (`gate: 'signed-in'`):
-     - `read_progress`: `GET /api/progress` -> `{ progress, activity, library, firstLessonDay, updatedAt }`
-     - `sync_progress`: `POST /api/progress` -> merges incoming `{ progress, activity, library, firstLessonDay }` and returns the merged `{ progress, activity, library, firstLessonDay, updatedAt }`.
+   - Three `appOnly: true` actions (`gate: 'signed-in'`):
+     - `read_progress`: `GET /api/progress` -> `{ progress, activity, library, preferences, firstLessonDay, updatedAt }`
+     - `sync_progress`: `POST /api/progress` -> merges incoming `{ progress, activity, library, preferences, firstLessonDay }` and returns the merged snapshot.
+     - `clear_progress`: `DELETE /api/progress` -> clears all stored progress and preferences for the signed-in learner and returns `{ ok: true }`.
    - Fix stale regex `/ask_to_publish/` -> `/publish_course/` in `packages/course/test/directions.test.ts`.
-2. `server/src/progress.ts` (new)
+2. `server/src/progress.ts`
    - `readLearnerProgress(db, userId)`
-   - `syncLearnerProgress(db, userId, incoming)` (idempotent lossless merge: union of `completedLessonIds`, latest `lastOpenedAt`/`lastPlayedAt`, earliest `finishedAt`, deduplicated `activity` records by `(courseId, lessonId, localDay)`, union of `library` ids, earliest `firstLessonDay`).
+   - `syncLearnerProgress(db, userId, incoming)` (idempotent lossless merge: union of `completedLessonIds`, latest `lastOpenedAt`/`lastPlayedAt`, earliest `finishedAt`, deduplicated `activity` records by `(courseId, lessonId, localDay)`, union of `library` ids, earliest `firstLessonDay`, newer-timestamp-wins `preferences`).
    - `clearLearnerProgress(db, userId)`
 3. `server/src/door.ts` and `server/src/app.ts`
-   - Wire `read_progress` and `sync_progress` in `WORK` (refusing non-person actors with 403 `not_allowed`) and mount `GET /api/progress`, `POST /api/progress`, and `DELETE /api/progress` in `app.ts`.
+   - Wire `read_progress`, `sync_progress`, and `clear_progress` in `WORK` (refusing non-person actors with 403 `not_allowed`) and mount all three through `act(...)` in `app.ts`.
 4. `server/src/presence.ts` and `server/src/oauth.ts`
    - Persist `lastAiCallAt` to `ai_connections` on AI tool calls (throttled to every 30s) and fall back to the stored `lastAiCallAt` in `lastCallAt(id, stored)` across restarts while keeping `sessionOpened`, `sessionClosed`, and `connectedSince` intact.
-5. `src/site/core/sync/serverProgressSync.ts` (new)
-   - `syncProgressWithServer()`: pushes local unified progress/activity/library to `sync_progress` via `callAction` when `serverUrl()` is configured, merges the returned authoritative state back into `courseStateStore` and `accountLibrary`, and emits `CLOUD_SYNC_APPLIED_EVENT`.
-6. `server/test/progress.test.ts` (new)
-   - Verifies `GET /api/progress`, `POST /api/progress` lossless multi-device merge (including payloads far larger than Clerk's 8 KB ceiling), person-only enforcement (AI connection refused with 403), and `DELETE /api/progress`.
+5. `src/site/core/sync/serverProgressSync.ts`, `src/site/core/storage/saved.ts`, `src/site/core/query/queryClient.tsx`, and `src/site/core/auth/clerkAuth.tsx`
+   - Register `syntax.prefs.updated-at.v1` (`settings` group) so a fresh device starts at `updatedAt: 0` and never clobbers saved Postgres preferences on first sign-in.
+   - `syncProgressWithServer()`: pushes local unified progress, activity, library, `firstLessonDay`, and timestamped preferences to `sync_progress` via `callAction` when `serverUrl()` is configured, merges the returned authoritative progress, activity, library, `firstLessonDay`, and preferences back locally, and emits `CLOUD_SYNC_APPLIED_EVENT` (which `SyntaxQueryProvider` mirrors into `queryKeys.serverProgress()`).
+   - `clearProgressOnServer()`: calls `callAction('clear_progress', {})`.
+   - `useClearProgressMutation()` in `queryClient.tsx` and `invalidateServerQueries()` on sign-out in `clerkAuth.tsx`.
+6. `server/test/progress.test.ts` and `src/site/core/sync/serverProgressSync.test.ts`
+   - Verify `GET /api/progress`, `POST /api/progress` lossless multi-device merge (including payloads far larger than Clerk's 8 KB ceiling), person-only enforcement (AI connection refused with 403 on read, write, and delete), `DELETE /api/progress`, `firstLessonDay` application, fresh-device preference preservation, and TanStack Query cache updates.
 
 ## Two alternatives considered
 

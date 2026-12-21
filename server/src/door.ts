@@ -8,7 +8,7 @@ import type { Caller } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { log } from './log.ts'
 import { noteAsked, readSession } from './notes.ts'
-import { readLearnerProgress, syncLearnerProgress } from './progress.ts'
+import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, unpublishCourse } from './releases.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 
@@ -103,6 +103,11 @@ const WORK: Record<ActionName, Work> = {
   sync_progress: async (db, actor, { progress, activity, library, preferences, firstLessonDay }) => {
     if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person signed in on Syntax can sync their learning progress.' }
     return answer(await syncLearnerProgress(db, actor.id, { progress, activity, library, preferences, firstLessonDay }))
+  },
+  clear_progress: async (db, actor) => {
+    if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person signed in on Syntax can clear their learning progress.' }
+    await clearLearnerProgress(db, actor.id)
+    return answer({ ok: true as const })
   },
 }
 
