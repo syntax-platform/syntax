@@ -48,13 +48,22 @@
   user-select: none;
 }
 
-/* Steady inline card: fixed height so switching pages, revealing stages, or showing feedback NEVER jumps the chat. */
+/* Steady inline card: height is measured once from the tallest page (capped at 640 desk / 600 phone)
+   and never changes while moving between pages. Only a page taller than the cap scrolls inside with a soft bottom fade. */
 .sx-paper-canvas.is-inline {
   height: 520px;
 }
 
 .sx-paper-canvas.is-inline .sx-paper-main {
   height: 100%;
+}
+
+.sx-paper-flow-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .sx-paper-flow-stage {
@@ -67,6 +76,32 @@
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.sx-paper-flow-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--pc-ground) 92%);
+  z-index: 4;
+}
+
+/* Hidden offscreen rack used for one frame on load / page-add to measure every page at real width. */
+.sx-paper-measure-rack {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.sx-paper-measure-item {
+  width: 100%;
 }
 
 /* Narrow full screen (<480px side panel & 390px phone): full-size 1:1 readable single-page reader. */
@@ -512,6 +547,10 @@
 @media (max-width: 540px) {
   .sx-paper-canvas.is-inline {
     height: 496px;
+  }
+  .sx-paper-measure-rack {
+    left: 12px;
+    right: 12px;
   }
   .sx-paper-canvas.is-inline .sx-paper-inline-bar {
     padding: 9px 12px;
