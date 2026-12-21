@@ -36,22 +36,28 @@ const CURATED_CHANGES: readonly Change[] = [
       {
         title: 'Library',
         points: [
-          { lead: 'Just Made and Last Played.', text: 'New AI-made courses appear first at the top, and your most recently played course carries a clear Last Played badge.', to: '/library' },
+          { lead: 'Newest first.', text: 'A course you just made sits at the top, and the one you played last says so.', to: '/library' },
         ],
       },
       {
-        title: 'Home and Community',
+        title: 'Home',
+        points: [{ lead: 'Edit Home.', text: 'Hide any section or bring it back, without the button getting in the way.', to: '/' }],
+      },
+      {
+        title: 'Community',
         points: [
-          { lead: 'Flexible Home edit mode.', text: 'Edit Home stays accessible off the cards, and every section can be hidden or restored while keeping full card styling.', to: '/' },
-          { lead: 'Adaptive Discover.', text: 'Community Discover automatically hides courses and bundles you have already added to your Library.', to: '/community' },
+          { lead: 'Only what is new to you.', text: 'Discover leaves out courses and bundles already in your Library.', to: '/community' },
         ],
       },
       {
-        title: 'Create and Sync',
+        title: 'Create',
         points: [
-          { lead: 'Canvas Workspace and Connect.', text: 'Edit courses visually in the full-screen Canvas Workspace and connect AI tools with a cleaner sign-in handoff.', to: '/create' },
-          { lead: 'Cloud progress sync.', text: 'Your lessons, preferences, and Home layout now sync directly to Syntax servers across devices.' },
+          { lead: 'Canvas Workspace.', text: 'Edit a course by sight on a full screen, and connect an AI tool with a simpler sign-in.', to: '/create' },
         ],
+      },
+      {
+        title: 'Everywhere',
+        points: [{ lead: 'Your progress follows you.', text: 'Lessons, settings and your Home stay the same on every device you sign in on.' }],
       },
     ],
   },

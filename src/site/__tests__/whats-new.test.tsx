@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CHANGES } from '../whatsNew/changes'
 import { OPEN_AFTER_MS, WhatsNew } from '../whatsNew/WhatsNew'
+import { UpdateParts } from '../whatsNew/Update'
 import { WhatsNewPage } from '../whatsNew/WhatsNewPage'
 import { openWhatsNew, resetWhatsNewForTest, WHATS_NEW_SEEN_KEY, whatsNewIsDue } from '../whatsNew/whatsNewState'
 
@@ -42,7 +43,7 @@ describe("What's New", () => {
     expect(screen.getByTestId('whats-new').textContent).toContain(CHANGES[0]!.parts[0]!.points[0]!.lead)
     // The latest update alone; every update is one press away on the What's New page.
     expect(screen.getAllByTestId('whats-new-update')).toHaveLength(1)
-    expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('#/whats-new')
+    expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('/whats-new')
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('whats-new')).toBeNull()
     expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(CHANGES[0]!.id)
@@ -70,5 +71,16 @@ describe("What's New", () => {
     const versions = screen.getAllByTestId('whats-new-page-version').map(el => el.textContent)
     expect(versions).toContain('v0.1')
     expect(versions).toContain('v0.0')
+  })
+
+  it('credits a change to its authors in plain words, each linking to GitHub', () => {
+    render(
+      <UpdateParts
+        change={{ id: 'x', date: '2026-12-21', parts: [{ title: 'Library', points: [{ lead: 'Shelves.', text: 'Sort by subject.', authors: ['ada', 'lin'] }] }] }}
+      />,
+    )
+    const line = screen.getByText('Shelves.').closest('li')!
+    expect(line.textContent).toBe('Shelves. Sort by subject. by @ada, @lin')
+    expect(screen.getByText('@lin').getAttribute('href')).toBe('https://github.com/lin')
   })
 })
