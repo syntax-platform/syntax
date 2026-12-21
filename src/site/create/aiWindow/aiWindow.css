@@ -4,6 +4,35 @@
 @import './chrome.css';
 @import './aiWindowDevPage.css';
 
+/* Point 9: collapsed older card shows one quiet line + Open Latest (never looks alive). */
+.sx-paper-collapsed-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--sx-tab-line, var(--sx-border));
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  box-sizing: border-box;
+}
+
+.sx-paper-collapsed-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.sx-paper-collapsed-line {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sx-paper-canvas {
   --pc-line: var(--sx-tab-line, var(--sx-border));
   --pc-surface: var(--sx-bg);

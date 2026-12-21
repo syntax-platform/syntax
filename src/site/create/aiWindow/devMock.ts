@@ -182,6 +182,22 @@ export function createMockCourseApp(options?: {
       if (name === 'publish_course') {
         return { content: [{ type: 'text', text: 'Only a person can publish in Syntax.' }], isError: true }
       }
+      if (name === 'read_course') {
+        const latestSnap =
+          currentSnapshot.pages && currentSnapshot.pages.length > 0
+            ? currentSnapshot
+            : makeSnapshot({
+                state: 'finished',
+                endedAt: Date.now(),
+                version,
+                line: `${PROTOTYPE_PAGES.length} pages ready`,
+                pages: toWindowPages(PROTOTYPE_PAGES.length),
+              })
+        return {
+          content: [{ type: 'text', text: JSON.stringify({ version: latestSnap.version }) }],
+          _meta: { syntax: latestSnap },
+        }
+      }
       return { content: [], isError: false }
     },
 
@@ -405,4 +421,61 @@ export function createMockCourseApp(options?: {
       clearTimers()
     },
   }
+}
+
+/**
+ * Point 9 mock helper for `AiWindowDevPage.tsx` ("Three Calls" state):
+ * returns three sequential `CourseJobSnapshot` results (`create_course` v1, `edit_course` v2, `edit_course` v3)
+ * so three stacked cards can be mounted in the pretend chat with only the newest (v3) alive.
+ */
+export function createThreeCallsSnapshots(aiName = 'Claude'): readonly CourseJobSnapshot[] {
+  const now = Date.now()
+  const v1Pages = toWindowPages(2)
+  const v2Pages = toWindowPages(4)
+  const v3Pages = toWindowPages(PROTOTYPE_PAGES.length)
+  const base = {
+    runId: 'demo_run_three_calls',
+    aiName,
+    connected: true,
+    state: 'finished' as const,
+    startedAt: now - 12_000,
+    updatedAt: now,
+    endedAt: now,
+    courseId: PROTOTYPE_COURSE_ID,
+    courseName: PROTOTYPE_COURSE_NAME,
+    courseStatus: 'draft' as const,
+    publishedVersion: null,
+    maker: { id: 'dev-account', name: PROTOTYPE_MAKER_NAME, official: false },
+    urls: {
+      publish: `#/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      create: `#/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      open: `#/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+    },
+  }
+  return [
+    {
+      ...base,
+      version: 1,
+      line: 'Created Slope of a Line with 2 pages',
+      active: { courseId: PROTOTYPE_COURSE_ID, lessonId: v1Pages[1]!.lessonId, pageId: v1Pages[1]!.page.id, pageNumber: 2 },
+      outline: makeOutline(v1Pages),
+      pages: v1Pages,
+    },
+    {
+      ...base,
+      version: 2,
+      line: 'Added interactive graph and practice question (v2)',
+      active: { courseId: PROTOTYPE_COURSE_ID, lessonId: v2Pages[2]!.lessonId, pageId: v2Pages[2]!.page.id, pageNumber: 3 },
+      outline: makeOutline(v2Pages),
+      pages: v2Pages,
+    },
+    {
+      ...base,
+      version: 3,
+      line: `${v3Pages.length} pages ready`,
+      active: { courseId: PROTOTYPE_COURSE_ID, lessonId: v3Pages[5]!.lessonId, pageId: v3Pages[5]!.page.id, pageNumber: 6 },
+      outline: makeOutline(v3Pages),
+      pages: v3Pages,
+    },
+  ]
 }

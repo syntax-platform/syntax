@@ -63,10 +63,13 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
   const still = useReducedMotion() ?? false
   const stageRef = useRef<CanvasStageHandle>(null)
   const courseIdRef = useRef<string | null>(null)
+  const cardInstanceId = useRef(`card_${Math.random().toString(36).slice(2, 10)}`)
   const swipeStartX = useRef<number | null>(null)
 
   const [roomWidth, setRoomWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 680))
   const [snapshot, setSnapshot] = useState<CourseJobSnapshot>(INITIAL_SNAPSHOT)
+  const [supersededByVersion, setSupersededByVersion] = useState<number | null>(null)
+  const [loadingLatest, setLoadingLatest] = useState(false)
   const [pages, setPages] = useState<CardPage[]>([])
   const [localPhase, setLocalPhase] = useState<CardLocalPhase>(null)
   const [displayMode, setDisplayMode] = useState<DisplayMode>('inline')
@@ -131,6 +134,24 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
       setSnapshot(next)
       setLocalPhase(nextLocal ?? null)
       setDismissedAlertKey(null)
+      if (next.courseId && typeof next.version === 'number') {
+        setSupersededByVersion(prev => (prev !== null && next.version! >= prev ? null : prev))
+        // Announce our version to any older card in the same chat tab (zero polling, Point 9).
+        try {
+          if (typeof BroadcastChannel !== 'undefined') {
+            const ch = new BroadcastChannel(`syntax-card:${next.courseId}`)
+            ch.postMessage({
+              type: 'latest',
+              courseId: next.courseId,
+              version: next.version,
+              from: cardInstanceId.current,
+            })
+            ch.close()
+          }
+        } catch {
+          // Opaque null-origin sandboxes may block BroadcastChannel; stale Publish guard still protects.
+        }
+      }
       if (next.promptPublish && next.courseStatus !== 'published') {
         setPublishOpen(true)
         setFallbackPublishUrl(null)
@@ -156,10 +177,39 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     app.onerror = err => app.sendLog?.({ level: 'error', logger: 'syntax-mcp-app', data: String(err) })
   }, [app])
 
-  const making = snapshot.state === 'working' && localPhase !== 'checking' && localPhase !== 'offline'
-  const checking = localPhase === 'checking'
+  // Listen for newer cards on the same course via BroadcastChannel (zero polling, Point 9).
+  useEffect(() => {
+    const cid = snapshot.courseId
+    const myVersion = snapshot.version
+    if (!cid || typeof myVersion !== 'number' || typeof BroadcastChannel === 'undefined') return
+    let ch: BroadcastChannel | null = null
+    try {
+      ch = new BroadcastChannel(`syntax-card:${cid}`)
+      ch.onmessage = event => {
+        const msg = event.data as { type?: string; courseId?: string; version?: number; from?: string } | null
+        if (!msg || msg.type !== 'latest' || msg.courseId !== cid || msg.from === cardInstanceId.current) return
+        if (typeof msg.version === 'number' && msg.version > myVersion) {
+          setSupersededByVersion(msg.version)
+          setPublishOpen(false)
+        }
+      }
+    } catch {
+      return
+    }
+    return () => {
+      try {
+        ch?.close()
+      } catch {}
+    }
+  }, [snapshot.courseId, snapshot.version])
+
+  const isSuperseded = supersededByVersion !== null && typeof snapshot.version === 'number' && supersededByVersion > snapshot.version
+
+  const making = !isSuperseded && snapshot.state === 'working' && localPhase !== 'checking' && localPhase !== 'offline'
+  const checking = !isSuperseded && localPhase === 'checking'
   const firstProblem = snapshot.problems?.[0]
   const canPublish =
+    !isSuperseded &&
     snapshot.courseStatus !== 'published' &&
     snapshot.state === 'finished' &&
     snapshot.connected &&
@@ -185,17 +235,54 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     if (following) setFocusedIndex(activeIndex)
   }, [activeIndex, following])
 
-  const toggleFullscreen = useCallback(async () => {
-    const target: DisplayMode = displayMode === 'fullscreen' ? 'inline' : 'fullscreen'
-    setAgentCardOpen(false)
-    if (target === 'inline') setTool('play')
+  // Fetch latest live course from server via one `read_course` call (zero polling, Point 9).
+  const fetchLatestSnapshot = useCallback(async (): Promise<CourseJobSnapshot | null> => {
+    if (!snapshot.courseId) return null
     try {
-      const res = await app.requestDisplayMode({ mode: target })
+      const res = await app.callServerTool({ name: 'read_course', arguments: { courseId: snapshot.courseId } })
+      if (res.isError) return null
+      const { snapshot: latest } = snapshotFromPayload(res)
+      return latest ?? null
+    } catch {
+      return null
+    }
+  }, [app, snapshot.courseId])
+
+  const openLatestInSidePanel = useCallback(async () => {
+    setAgentCardOpen(false)
+    setLoadingLatest(true)
+    try {
+      const latest = await fetchLatestSnapshot()
+      if (latest) {
+        setSnapshot(latest)
+        setSupersededByVersion(null)
+        setPages(prev => mergeCardPages(prev, latest))
+      }
+    } finally {
+      setLoadingLatest(false)
+    }
+    try {
+      const res = await app.requestDisplayMode({ mode: 'fullscreen' })
       setDisplayMode(res.mode)
     } catch {
-      setDisplayMode(target)
+      setDisplayMode('fullscreen')
     }
-  }, [app, displayMode])
+  }, [app, fetchLatestSnapshot])
+
+  const toggleFullscreen = useCallback(async () => {
+    if (displayMode === 'fullscreen') {
+      setAgentCardOpen(false)
+      setTool('play')
+      try {
+        const res = await app.requestDisplayMode({ mode: 'inline' })
+        setDisplayMode(res.mode)
+      } catch {
+        setDisplayMode('inline')
+      }
+      return
+    }
+    await openLatestInSidePanel()
+  }, [app, displayMode, openLatestInSidePanel])
 
   const isFullscreen = displayMode === 'fullscreen'
   const isNarrowReader = isFullscreen && roomWidth < 480
@@ -388,8 +475,33 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
   const renderBrandIcon = (size = 14) =>
     aiMark ? <img src={aiMark} alt="" style={{ width: size, height: size }} /> : <Sparkles size={size} aria-hidden="true" />
 
+  const handlePressPublish = async () => {
+    if (!canPublish) return
+    setAgentCardOpen(false)
+    setFallbackPublishUrl(null)
+    // Point 9: Publish lives only on a card whose version matches `read_course`; otherwise switch to "Open latest".
+    const latest = await fetchLatestSnapshot()
+    if (latest && typeof latest.version === 'number' && typeof snapshot.version === 'number' && latest.version > snapshot.version) {
+      setSupersededByVersion(latest.version)
+      showToast('A newer version is ready. Open latest to publish.')
+      return
+    }
+    setPublishOpen(true)
+  }
+
   const renderPrimaryAction = () =>
-    snapshot.courseStatus === 'published' ? (
+    isSuperseded ? (
+      <Key
+        tone="quiet"
+        size="small"
+        width="words"
+        disabled={loadingLatest}
+        onClick={() => void openLatestInSidePanel()}
+        data-testid="ai-window-open-latest"
+      >
+        {loadingLatest ? 'Opening...' : 'Open Latest'}
+      </Key>
+    ) : snapshot.courseStatus === 'published' ? (
       <Key
         tone="quiet"
         size="small"
@@ -409,12 +521,7 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
         size="small"
         width="words"
         waiting={!canPublish}
-        onClick={() => {
-          if (!canPublish) return
-          setAgentCardOpen(false)
-          setFallbackPublishUrl(null)
-          setPublishOpen(true)
-        }}
+        onClick={() => void handlePressPublish()}
         data-testid="ai-window-publish"
       >
         Publish
@@ -437,7 +544,37 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
           const on = i === focusedIndex
           const isAiHere = making && i === activeIndex
           const solved = Boolean(solvedIds[p.page.id])
-          return (
+          // Point 9: an older superseded card collapses inline into one quiet line with "Open Latest" (never looks alive).
+  if (isSuperseded && !isFullscreen) {
+    const quietLine = snapshot.line ?? `Updated ${effectiveCourseName} (v${snapshot.version})`
+    return (
+      <section
+        className="sx-paper-collapsed-card"
+        aria-label={`${effectiveCourseName}, older update`}
+        data-testid="ai-window-collapsed"
+      >
+        <span className="sx-paper-brand" aria-hidden="true">
+          {renderBrandIcon(14)}
+        </span>
+        <div className="sx-paper-collapsed-copy">
+          <strong className="sx-paper-course-name">{effectiveCourseName}</strong>
+          <span className="sx-paper-collapsed-line">{quietLine}</span>
+        </div>
+        <Key
+          tone="quiet"
+          size="small"
+          width="words"
+          disabled={loadingLatest}
+          onClick={() => void openLatestInSidePanel()}
+          data-testid="ai-window-open-latest"
+        >
+          {loadingLatest ? 'Opening...' : 'Open Latest'}
+        </Key>
+      </section>
+    )
+  }
+
+  return (
             <button
               key={p.page.id}
               type="button"
@@ -511,6 +648,36 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
       )}
     </div>
   )
+
+  // Point 9: an older superseded card collapses inline into one quiet line with "Open Latest" (never looks alive).
+  if (isSuperseded && !isFullscreen) {
+    const quietLine = snapshot.line ?? `Updated ${effectiveCourseName} (v${snapshot.version})`
+    return (
+      <section
+        className="sx-paper-collapsed-card"
+        aria-label={`${effectiveCourseName}, older update`}
+        data-testid="ai-window-collapsed"
+      >
+        <span className="sx-paper-brand" aria-hidden="true">
+          {renderBrandIcon(14)}
+        </span>
+        <div className="sx-paper-collapsed-copy">
+          <strong className="sx-paper-course-name">{effectiveCourseName}</strong>
+          <span className="sx-paper-collapsed-line">{quietLine}</span>
+        </div>
+        <Key
+          tone="quiet"
+          size="small"
+          width="words"
+          disabled={loadingLatest}
+          onClick={() => void openLatestInSidePanel()}
+          data-testid="ai-window-open-latest"
+        >
+          {loadingLatest ? 'Opening...' : 'Open Latest'}
+        </Key>
+      </section>
+    )
+  }
 
   return (
     <>
