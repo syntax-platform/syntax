@@ -98,7 +98,7 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
     // F2 (map 5): one Close at the left, which returns to Home where the lesson was opened
     const topBack = screen.getByTestId('remake-back-course')
     expect(topBack.getAttribute('aria-label')).toBe('Close')
-    expect(topBack.getAttribute('href')).toBe('#/')
+    expect(topBack.getAttribute('href')).toBe('/')
     expect(screen.queryByTestId('remake-back-origin')).toBeNull()
   })
 

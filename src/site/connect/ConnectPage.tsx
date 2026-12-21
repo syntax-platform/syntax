@@ -118,7 +118,7 @@ export function ConnectPage({
       return
     }
     if (!account) {
-      keepArrivalRoute(`#/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
+      keepArrivalRoute(`/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
       setAsk({ status: 'signed-out', app: null })
       return
     }
@@ -206,7 +206,7 @@ export function ConnectPage({
   const handleSwitchAccount = async () => {
     if (phase !== 'idle' || switching) return
     setSwitching(true)
-    keepArrivalRoute(`#/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
+    keepArrivalRoute(`/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
     try {
       await auth.signOut()
     } finally {
@@ -256,7 +256,7 @@ export function ConnectPage({
                 width="full"
                 data-testid="connect-sign-in"
                 onClick={() => {
-                  keepArrivalRoute(`#/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
+                  keepArrivalRoute(`/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
                   navigate('/')
                 }}
               >

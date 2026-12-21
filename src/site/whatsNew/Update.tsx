@@ -18,7 +18,7 @@ export function UpdateParts({ change, onGo }: { change: Change; onGo?: () => voi
             {part.points.map(point => (
               <li key={point.lead}>
                 {point.to ? (
-                  <a href={`#${point.to}`} onClick={onGo}>
+                  <a href={point.to} onClick={onGo}>
                     {point.lead}
                   </a>
                 ) : (

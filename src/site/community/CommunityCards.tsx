@@ -20,7 +20,7 @@ import '../components/courseCover.css'
 /** A link inside Community: a real address, opened in place. */
 export function useLink() {
   const { go } = useCommunity()
-  return (path: string) => ({ href: `#${path}`, onClick: (event: MouseEvent<HTMLAnchorElement>) => pressLink(event, () => go(path)) })
+  return (path: string) => ({ href: path, onClick: (event: MouseEvent<HTMLAnchorElement>) => pressLink(event, () => go(path)) })
 }
 
 /** A card holding links of its own (its name, its maker): pressing anywhere else on it opens it. */

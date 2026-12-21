@@ -23,7 +23,7 @@ export function HomeProgress({ onOpenProfile }: { onOpenProfile: () => void }) {
           <p className="sx-home-progress-sub">Lessons finished by subject</p>
         </div>
         <a
-          href="#/profile"
+          href="/profile"
           className="sx-home-progress-profile"
           aria-label="Profile"
           data-testid="home-progress-profile"

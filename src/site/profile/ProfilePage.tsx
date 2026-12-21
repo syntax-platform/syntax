@@ -539,7 +539,7 @@ function ProfileAccountPage({
             <div key={course.id} className="sx-profile-lane-item">
               <LessonTile
                 lesson={siteCourseToLibraryCourse(course)}
-                href={`#/course/${encodeURIComponent(course.id)}`}
+                href={`/course/${encodeURIComponent(course.id)}`}
                 line={`${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}`}
                 progress
                 official={isOfficial(course)}
@@ -708,7 +708,7 @@ function ProfileAccountPage({
             <div key={row.courseId} className="sx-profile-row" data-testid={`profile-saved-course-${row.courseId}`}>
               {row.path ? (
                 <a
-                  href={`#${row.path}`}
+                  href={row.path}
                   className="sx-profile-row-copy"
                   data-testid={`profile-saved-open-${row.courseId}`}
                   onClick={event => {

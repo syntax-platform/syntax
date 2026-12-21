@@ -39,7 +39,7 @@ describe('course page progress', () => {
     const { rerender, unmount } = render(<CourseRemakePage {...props} lessonId="l1" />)
     rerender(<CourseRemakePage {...props} lessonId={null} />)
     expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(true)
-    expect(screen.getByTestId('course-primary-action').getAttribute('href')).toBe('#/course/progress-course/lesson/l2')
+    expect(screen.getByTestId('course-primary-action').getAttribute('href')).toBe('/course/progress-course/lesson/l2')
     unmount()
     render(<CourseRemakePage {...props} lessonId={null} />)
     expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(false)

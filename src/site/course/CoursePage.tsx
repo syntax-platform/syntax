@@ -166,7 +166,7 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
   const primary: PrimaryAction | null = word
     ? {
         word,
-        href: reading.next ? `#${lessonPath(course.id, reading.next.lessonId)}` : null,
+        href: reading.next ? lessonPath(course.id, reading.next.lessonId) : null,
         label: nextName ? `${word}, ${nextName}` : word,
         onPress: handlePrimary,
       }
@@ -210,7 +210,7 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
           course={cover}
           reading={reading}
           primary={buttonInPanel ? null : primary}
-          hrefOf={id => `#${lessonPath(course.id, id)}`}
+          hrefOf={id => lessonPath(course.id, id)}
           onOpen={id => openLesson(id, 'course-journey')}
           onCard={handleCard}
         />

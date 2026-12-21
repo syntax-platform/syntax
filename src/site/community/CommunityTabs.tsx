@@ -63,7 +63,7 @@ function Discover({ query, onQuery }: TabProps) {
   const featured = arranged.featured.filter(item => !inLibrary.has(item.course.id))
   const fresh = arranged.shown.filter(item => !inLibrary.has(item.course.id) && (ARRIVED_ON.has(item.course.id) || !isOfficial(item.site)))
   const bundles = COMMUNITY_BUNDLES.filter(bundle => missingFrom(bundle, inLibrary).length > 0)
-  const door = (view: CommunityPlace) => ({ href: `#${paths.place(view)}`, onOpen: () => go(paths.place(view)) })
+  const door = (view: CommunityPlace) => ({ href: paths.place(view), onOpen: () => go(paths.place(view)) })
   return (
     <div className="cp-page" data-testid="community-discover">
       {featured.length > 0 && (

@@ -81,10 +81,10 @@ describe('auth', () => {
     const elsewhere = await t.app.request(`/oauth/authorize?${new URLSearchParams({ ...params, redirect_uri: 'https://evil.test/cb' })}`)
     // Never back to an address the app did not register: Syntax's own screen says what happened.
     assert.equal(elsewhere.status, 302)
-    assert.equal(elsewhere.headers.get('location'), 'http://localhost:5189/#/connect?problem=invalid_request')
+    assert.equal(elsewhere.headers.get('location'), 'http://localhost:5189/connect?problem=invalid_request')
     const ok = await t.app.request(`/oauth/authorize?${new URLSearchParams(params)}`)
     assert.equal(ok.status, 302)
-    assert.match(ok.headers.get('location')!, /^http:\/\/localhost:5189\/#\/connect\?/)
+    assert.match(ok.headers.get('location')!, /^http:\/\/localhost:5189\/connect\?/)
     const declined = await t.call('POST', '/api/connect', 'user_ann', { ...params, allow: false })
     assert.equal(new URL(declined.body.redirect).searchParams.get('error'), 'access_denied')
     const meta = (await (await t.app.request('/.well-known/oauth-authorization-server')).json()) as any

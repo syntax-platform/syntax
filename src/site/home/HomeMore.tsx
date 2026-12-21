@@ -41,7 +41,7 @@ export function HomeMore({ courses, onOpen, onNavigate }: {
           <li key={course.id}>
             <LessonTile
               lesson={course}
-              href={`#${lessonPath(course)}`}
+              href={lessonPath(course)}
               line={where(course)}
               progress
               official={course.official}

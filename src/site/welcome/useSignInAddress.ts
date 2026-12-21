@@ -60,10 +60,18 @@ function settleAddress(onOpen = false): { form: WelcomeForm | null; arrival: Kep
     setHash('#/')
     return { form: 'sign-up', arrival: null }
   }
-  const route = routeOfHash(window.location.hash)
-  const arrival = keepArrivalRoute(window.location.hash)
-  if (route.split('?')[0] !== '/' && !isClerkStep(route)) setHash('#/')
-  return { form: formOfStep(route) ?? named?.form ?? null, arrival }
+  const hashRoute = routeOfHash(window.location.hash)
+  const pathRoute = `${window.location.pathname}${window.location.search}`
+  const arrival = keepArrivalRoute(window.location.hash) ?? (window.location.pathname !== '/' ? keepArrivalRoute(pathRoute) : null)
+  if (window.location.pathname !== '/' && !isClerkStep(window.location.pathname)) {
+    try {
+      window.history.replaceState(window.history.state, '', `/${window.location.hash}`)
+    } catch {
+      // Ignore in restricted environments.
+    }
+  }
+  if (hashRoute.split('?')[0] !== '/' && !isClerkStep(hashRoute)) setHash('#/')
+  return { form: formOfStep(hashRoute) ?? named?.form ?? null, arrival }
 }
 
 export function useSignInAddress() {
