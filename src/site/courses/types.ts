@@ -17,10 +17,16 @@ export interface SiteCourseCover {
   description: string
 }
 
+export type CourseOrigin = 'ai' | 'you' | 'community' | 'syntax'
+
+export type CourseStatus = 'not-started' | 'in-progress' | 'finished'
+
 export interface SiteCourseProgress {
   completedLessonIds: string[]
   lastOpenedLessonId: string | null
   lastOpenedAt: number | null
+  /** Exact timestamp when a lesson in this course was last played (entered or finished), distinct from merely viewing the course page. */
+  lastPlayedAt?: number | null
   finishedAt: number | null
 }
 
@@ -37,6 +43,10 @@ export interface SiteCourse {
   lessons: readonly SiteCourseLesson[]
   progress: SiteCourseProgress
   addedAt: number
+  /** When this course was first created or added on this device/account. */
+  createdAt?: number
+  /** Where this course came from: made by AI, made by you, from Community, or official Syntax. */
+  origin?: CourseOrigin
   enabled: boolean
   isSample: boolean
   /** The course document every other field is worked out from (courses/fromDoc.ts). */
@@ -56,7 +66,11 @@ export interface SiteExtensionRecord {
   lessons?: readonly SiteCourseLesson[]
   enabled: boolean
   installedAt: number
+  /** When the course was created, if distinct from when it was installed on this device. */
+  createdAt?: number
   source: 'file' | 'link' | 'sample' | 'device'
+  /** Explicit provenance for courses (e.g. 'ai' when created with an AI). */
+  origin?: CourseOrigin
   isSample: boolean
   brokenReason?: string | null
   /** A course's document. Courses saved before documents were stored have none and are read from the fields above. */

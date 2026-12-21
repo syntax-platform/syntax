@@ -2,6 +2,7 @@ export interface CloudCourseProgressEntry {
   completedLessonIds: string[]
   lastOpenedLessonId?: string | null
   lastOpenedAt?: number | null
+  lastPlayedAt?: number | null
   finishedAt?: number | null
 }
 
@@ -94,6 +95,10 @@ function parseProgress(raw: unknown): Record<string, CloudCourseProgressEntry> |
       typeof rec.lastOpenedAt === 'number' && Number.isFinite(rec.lastOpenedAt)
         ? rec.lastOpenedAt
         : null
+    const lastPlayedAt =
+      typeof rec.lastPlayedAt === 'number' && Number.isFinite(rec.lastPlayedAt)
+        ? rec.lastPlayedAt
+        : undefined
     const finishedAt =
       typeof rec.finishedAt === 'number' && Number.isFinite(rec.finishedAt)
         ? rec.finishedAt
@@ -102,6 +107,7 @@ function parseProgress(raw: unknown): Record<string, CloudCourseProgressEntry> |
       completedLessonIds,
       lastOpenedLessonId,
       lastOpenedAt,
+      ...(lastPlayedAt !== undefined ? { lastPlayedAt } : {}),
       finishedAt,
     }
   }
