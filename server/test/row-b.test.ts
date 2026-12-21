@@ -90,7 +90,7 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
     assert.equal(snap1.courseName, 'Slopes')
     assert.equal(snap1.maker?.name, 'Ann')
     assert.equal(snap1.courseStatus, 'draft')
-    assert.match(snap1.urls?.publish ?? '', new RegExp(`/create\\?publish=${snap1.courseId}$`))
+    assert.match(snap1.urls?.publish ?? '', new RegExp(`#/create\\?publish=${snap1.courseId}$`))
 
     let cardPages: CardPage[] = mergeCardPages([], snap1)
     assert.equal(cardPages.length, 2)

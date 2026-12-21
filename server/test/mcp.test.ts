@@ -129,8 +129,8 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     assert.equal(createMeta.version, 1)
     assert.equal(createMeta.pages?.length, allKindNames.length)
     assert.equal(createMeta.outline?.lessons.length, 1)
-    assert.match(createMeta.urls?.publish ?? '', new RegExp(`/create\\?publish=${courseId}$`))
-    assert.match(createMeta.urls?.create ?? '', new RegExp(`/create\\?course=${courseId}$`))
+    assert.match(createMeta.urls?.publish ?? '', new RegExp(`#/create\\?publish=${courseId}$`))
+    assert.match(createMeta.urls?.create ?? '', new RegExp(`#/create\\?course=${courseId}$`))
 
     // 3. Edit the course and check updated progress metadata + read_lesson.
     const editRes = await mcpAnn.client.callTool({
