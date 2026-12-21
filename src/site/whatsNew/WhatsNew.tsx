@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
+import { getChannel } from '../core/channel'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
-import { CHANGES, type Change } from './changes'
+import { changesForChannel, isBetaChange, type Change } from './changes'
 import { UpdateParts, updateDay } from './Update'
 import { closeWhatsNew, openWhatsNew, useWhatsNewOpen, whatsNewIsDue } from './whatsNewState'
 import './whatsNew.css'
@@ -24,6 +25,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
     return () => window.clearTimeout(timer)
   }, [mayOpenNow])
 
+  const visible = changesForChannel(getChannel())
   return (
     <Sheet
       open={open}
@@ -33,7 +35,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
       width="reading"
       footer={
         <>
-          {CHANGES.length > 1 && (
+          {visible.length > 1 && (
             <Key size="small" width="words" tone="quiet" href="#/whats-new" data-testid="whats-new-all" onClick={closeWhatsNew}>
               See All Updates
             </Key>
@@ -45,7 +47,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
       }
     >
       <div className="sx-whats-new" data-testid="whats-new-list">
-        {CHANGES.slice(0, 1).map(change => (
+        {visible.slice(0, 1).map(change => (
           <Update key={change.id} change={change} />
         ))}
       </div>
@@ -59,7 +61,10 @@ function Update({ change }: { change: Change }) {
       <div className="sx-whats-new-meta">
         <time className="sx-whats-new-date" dateTime={change.date}>{updateDay(change)}</time>
         {change.version && <span className="sx-news-version" data-testid="whats-new-version">{change.version}</span>}
+        {isBetaChange(change) && <span className="sx-news-beta-pill">Beta</span>}
       </div>
+      {change.title && <h2 className="sx-news-card-title">{change.title}</h2>}
+      {change.summary && <p className="sx-news-card-summary">{change.summary}</p>}
       <UpdateParts change={change} onGo={closeWhatsNew} />
     </article>
   )

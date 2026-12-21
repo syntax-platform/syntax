@@ -46,7 +46,7 @@ afterEach(() => {
 
 describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
   it('keeps the phone tab bar on Settings, Courses and Add, and the section list marks where you are', () => {
-    for (const [path, label] of [['/settings', 'General'], ['/settings/extensions', 'Courses'], ['/add', 'Courses']] as const) {
+    for (const [path, label] of [['/settings', 'Settings'], ['/settings/extensions', 'Courses'], ['/add', 'Courses']] as const) {
       cleanup()
       const { hook } = memoryLocation({ path })
       render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
@@ -68,7 +68,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     fireEvent.click(within(phoneBar).getByRole('button', { name: 'Settings' }))
     await waitFor(() => {
       const sections = within(screen.getByTestId('settings-sections'))
-      expect(sections.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
+      expect(sections.getByRole('button', { name: 'Settings' }).getAttribute('aria-pressed')).toBe('true')
     })
     expect(within(phoneBar).getByRole('button', { name: 'Back to Library' })).toBeTruthy()
     fireEvent.click(within(phoneBar).getByRole('button', { name: 'Close Settings' }))
@@ -170,7 +170,7 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     // The bar keeps no settings nav of its own; the page's switch is the one way between tabs.
     expect(screen.queryByTestId('settings-back-bubble')).toBeNull()
     const tabs = within(screen.getByTestId('settings-sections'))
-    expect(tabs.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Courses', 'Community'])
+    expect(tabs.getAllByRole('button').map(b => b.textContent)).toEqual(['Settings', 'Courses', 'Community'])
     fireEvent.click(tabs.getByRole('button', { name: 'Courses' }))
     expect(history?.at(-1)).toBe('/settings/courses')
   })

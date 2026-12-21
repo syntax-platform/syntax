@@ -45,6 +45,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.sound.v1', group: 'settings' },
   { key: 'syntax.color-mode.v1', group: 'settings' },
   { key: 'syntax.home.layout.v1', group: 'settings' },
+  { key: 'syntax.labs.v1', group: 'settings' },
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },
@@ -67,6 +68,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
   { key: 'syntax.channel-preference.v1', group: 'device' },
   { key: 'syntax.channel-redirect-at', group: 'device' },
+  { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },
   { key: 'syntax.create.teased.v1', group: 'device' },

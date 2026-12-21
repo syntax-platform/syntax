@@ -205,6 +205,32 @@
   padding-bottom: 6px;
 }
 
+/* Compact centred heading when pixel banners are off (Settings): calm icon + name directly above the tabs. */
+.sx-page-head[data-centred]:not([data-scene]) {
+  justify-content: center;
+  min-height: 0;
+  padding: 4px 0 6px;
+  border-radius: 0;
+  background: none;
+}
+
+.sx-page-head[data-centred]:not([data-scene]) .sx-page-head-words {
+  gap: 12px;
+}
+
+.sx-page-head[data-centred]:not([data-scene]) .sx-page-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--sx-cov-bg);
+}
+
+.sx-page-head[data-centred]:not([data-scene]) .sx-page-name {
+  font-size: 32px;
+  font-weight: 760;
+  letter-spacing: -0.035em;
+}
+
 /* Centred: the tile and the name in the middle under the picture, the tile not over it (Settings, whose tabs are
    centred under them). */
 .sx-page-head[data-scene][data-centred] {

@@ -87,8 +87,9 @@ The most common defect in this repo is a change that works on the one path you t
 Syntax has three channels modeled on T3 Code's split ([plan/blueprints/release-channels.md](plan/blueprints/release-channels.md), DECISIONS N170):
 
 - **Dev (`dev` / `local`):** Local testing only (`npm run dev`, per-worktree `.syntax-dev/`). There is no hosted `syntax-dev` repository or CI deploy for Dev. Dev builds include Dev's own local account and States menu; `scripts/check-build.mjs` proves these never leak into Beta or Stable builds.
-- **Beta (`beta`):** Syntax's nightly-equivalent pre-release channel, hosted on Cloudflare Pages (`https://beta.syntax1.one/`, project `syntax-beta`) and backed by Railway's `beta` environment (`https://api-beta.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/beta.yml` on push to `beta`, on a 6-hour schedule, or by manual dispatch.
-- **Stable (`stable`):** Production, hosted on Cloudflare Pages (`https://syntax1.one/` landing site + `https://app.syntax1.one/` app, projects `syntax-web` and `syntax-app`) and backed by Railway's `production` environment (`https://api.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/release.yml` on `v*.*.*` tags or manual dispatch.
+- **Beta (`beta`):** Syntax's nightly-equivalent pre-release channel, hosted on Cloudflare Pages (`https://beta.syntax1.one/`, project `syntax-beta`) and backed by Railway's `beta` environment (`https://api-beta.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/beta.yml` on push to `beta`, on a 6-hour schedule, or by manual dispatch. **Routine deploys always target Beta only.**
+- **Stable (`stable`):** Production, hosted on Cloudflare Pages (`https://syntax1.one/` landing site + `https://app.syntax1.one/` app, projects `syntax-web` and `syntax-app`) and backed by Railway's `production` environment (`https://api.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/release.yml` on `v*.*.*` tags or manual dispatch. **Never deploy to Stable casually or alongside Beta; follow the `deploy-syntax` skill and get explicit owner approval first.**
+- **Labs (`src/site/core/labs.ts`):** Experimental features (such as Pixel Page Banners) stay disabled by default behind typed flags in `src/site/core/labs.ts` and are toggled in **Settings -> Labs**.
 
 See [docs/running/railway.md](docs/running/railway.md) for Railway environments, GitHub autodeploys, and custom domains.
 
@@ -148,7 +149,7 @@ The web app (`src/site/`) is React + Vite + TanStack Query. It calls server acti
 - `website/` - Astro landing page, changelog, and blume docs build (reads `docs/`).
 - `docs/` - Guides for learners, authors, and builders, plus operations docs (`docs/running/`).
 - `plan/` - Vision, state, process, decisions, and `plan/blueprints/`.
-- `.claude/skills/` (mirrored in `.agents/skills/`) - Project skills: `write-a-blueprint`, `review-a-change`, `council`, `test-syntax`, `test-syntax-phone`, `record-feature-clip`, `launch-video`, plus official vendor skills for `clerk` (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), `use-railway`, and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
+- `.claude/skills/` (mirrored in `.agents/skills/`) - Project skills: `deploy-syntax`, `write-a-blueprint`, `review-a-change`, `council`, `test-syntax`, `test-syntax-phone`, `record-feature-clip`, `launch-video`, plus official vendor skills for `clerk` (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), `use-railway`, and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
 - `.review-service/` - Automated PR reviewer running on the owner's machine. Read [.review-service/HOW-IT-RUNS.md](.review-service/HOW-IT-RUNS.md) before changing it.
 
 ## Taste

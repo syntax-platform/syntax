@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, Copy, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, Copy, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
 import { getBuildCommit } from '../../components/SyntaxMark'
+import { WEBSITE_URL } from '../../core/addresses'
 import { type SyntaxChannel } from '../../core/channel'
 import {
   getVersionLabel,
@@ -20,6 +21,8 @@ const CHANNEL_CHOICES: readonly { value: PreferredChannel; label: string }[] = [
 ]
 
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+const externalMark = <ArrowUpRight size={17} strokeWidth={2} aria-hidden="true" />
+const GITHUB_URL = 'https://github.com/syntax-platform/syntax'
 
 export interface AboutSectionProps {
   channel: SyntaxChannel
@@ -32,38 +35,41 @@ export interface AboutSectionProps {
 function channelPresentation(channel: SyntaxChannel): {
   tone: 'stable' | 'beta' | 'dev'
   badge: string
-  headline: string
   tagline: string
   channelMeta: string
+  environmentName: string
 } {
   if (channel === 'beta') {
     return {
       tone: 'beta',
       badge: 'Beta',
-      headline: 'Syntax Beta',
-      tagline: 'Early access to new builds. Visiting Syntax always brings you here.',
+      tagline: 'Early builds with the newest changes. Visiting Syntax always brings you here while Beta is selected.',
       channelMeta: 'You are on Beta. Opening Syntax always redirects here. Switch back to Stable anytime.',
+      environmentName: 'beta.syntax1.one · Beta server',
     }
   }
   if (channel === 'dev' || channel === 'local') {
     return {
       tone: 'dev',
       badge: 'Dev',
-      headline: 'Syntax Dev',
-      tagline: 'Local development build running with isolated test data.',
-      channelMeta: 'You are on local Dev. Picking Stable or Beta opens the hosted site for that channel.',
+      tagline: 'Local development build running on this device with isolated test data.',
+      channelMeta: 'You are on local Dev. Choosing Stable or Beta opens the hosted site for that channel.',
+      environmentName: 'Local Dev · Isolated test server',
     }
   }
   return {
     tone: 'stable',
     badge: 'Stable',
-    headline: 'Syntax',
-    tagline: 'Tested releases, built for everyday learning.',
-    channelMeta: 'Switch to Beta to try new features early. Visiting Syntax will redirect to Beta automatically.',
+    tagline: 'Tested releases, built for calm, everyday interactive learning.',
+    channelMeta: 'Switch to Beta to test upcoming builds early. Visiting Syntax will redirect to Beta automatically.',
+    environmentName: 'app.syntax1.one · Production server',
   }
 }
 
-/** About Syntax: the active channel and version in a signature banner, channel switching, and What's New. */
+/**
+ * Dedicated About screen under Settings -> About: channel showcase banner, copyable version & build chip,
+ * release channel switching (Stable / Beta), What's New, and open-source project links.
+ */
 export function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }: AboutSectionProps) {
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<number | null>(null)
@@ -116,8 +122,8 @@ export function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }
         : ShieldCheck
 
   return (
-    <Section title="About" className="sx-set-card-about" testId="settings-about-section">
-      <div className="sx-about-banner" data-channel={presentation.tone} data-testid="about-channel-banner">
+    <div className="sx-about-stack" data-testid="settings-about-section">
+      <div className="sx-about-banner sx-about-hero" data-channel={presentation.tone} data-testid="about-channel-banner">
         <div className="sx-about-banner-main">
           <div className="sx-about-identity">
             <span className="sx-about-wordmark">
@@ -154,31 +160,63 @@ export function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }
         </button>
       </div>
 
-      <RowList>
-        <Row
-          title="Release Channel"
-          meta={presentation.channelMeta}
-          testId="settings-channel-row"
-          end={
-            <CapsuleControl
-              choices={CHANNEL_CHOICES}
-              value={activeChannelChoice}
-              onChange={handleChannelChange}
-              ariaLabel="Release Channel"
-              size="small"
-              testId="settings-channel-switch"
-            />
-          }
-        />
-        <Row
-          title="What's New"
-          meta={whatsNewMeta}
-          href="#/whats-new"
-          onPress={() => onNavigate('/whats-new')}
-          end={openMark}
-          testId="settings-whats-new"
-        />
-      </RowList>
-    </Section>
+      <Section title="Release Channel" testId="settings-about-channel-card">
+        <RowList>
+          <Row
+            title="Channel"
+            meta={presentation.channelMeta}
+            testId="settings-channel-row"
+            end={
+              <CapsuleControl
+                choices={CHANNEL_CHOICES}
+                value={activeChannelChoice}
+                onChange={handleChannelChange}
+                ariaLabel="Release Channel"
+                size="small"
+                testId="settings-channel-switch"
+              />
+            }
+          />
+          <Row
+            title="Environment"
+            meta={presentation.environmentName}
+            end={
+              <span className="sx-about-env-mono">
+                {version}
+                {shortCommit ? ` (${shortCommit})` : ''}
+              </span>
+            }
+            testId="settings-about-environment"
+          />
+        </RowList>
+      </Section>
+
+      <Section title="Updates and Project" testId="settings-about-links-card">
+        <RowList>
+          <Row
+            title="What's New"
+            meta={whatsNewMeta}
+            href="#/whats-new"
+            onPress={() => onNavigate('/whats-new')}
+            end={openMark}
+            testId="settings-whats-new"
+          />
+          <Row
+            title="Syntax Website and Docs"
+            meta="Guides for learners, course authors, and builders"
+            href={WEBSITE_URL}
+            end={externalMark}
+            testId="settings-about-website"
+          />
+          <Row
+            title="Open Source on GitHub"
+            meta="Source code, releases, and third-party notices"
+            href={GITHUB_URL}
+            end={externalMark}
+            testId="settings-about-github"
+          />
+        </RowList>
+      </Section>
+    </div>
   )
 }
