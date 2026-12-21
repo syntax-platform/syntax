@@ -7,6 +7,8 @@ import type { IntroMode } from './intro/IntroScreen'
 export const INTRO_ON_OPEN_KEY = 'syntax.intro.on-open.v1'
 /** Set to '1' after the first-open Welcome intro has played, so later opens play Triangles only. */
 export const INTRO_WELCOME_SEEN_KEY = 'syntax.intro.welcome-seen.v1'
+/** Set in sessionStorage once the intro plays in this tab, so refreshes never replay it while reopening a closed tab does. */
+export const INTRO_PLAYED_SESSION_KEY = 'syntax.intro.played-session.v1'
 /** Dev's States reload the page into a chosen state; that one load never plays the intro. */
 export const INTRO_SKIP_ONCE_KEY = 'syntax.dev.skip-intro-once.v1'
 
@@ -15,11 +17,21 @@ export interface IntroChoice {
   onOpen: boolean
   /** A browser driven by a test or script, or a Dev States load. */
   automated: boolean
+  /** Browser reload (Cmd+R / F5): never replay the intro on refresh. */
+  reload?: boolean
+  /** Already played in this browser tab session. */
+  playedThisSession?: boolean
 }
 
 /** Whether the intro plays when Syntax opens. */
-export function shouldPlayIntro({ lab, onOpen, automated }: IntroChoice): boolean {
-  return lab && onOpen && !automated
+export function shouldPlayIntro({
+  lab,
+  onOpen,
+  automated,
+  reload = false,
+  playedThisSession = false,
+}: IntroChoice): boolean {
+  return lab && onOpen && !automated && !reload && !playedThisSession
 }
 
 export function readIntroOnOpen(): boolean {
@@ -123,13 +135,51 @@ export function playIntroNow(gesture: boolean, mode: IntroMode = 'full'): void {
     })
 }
 
+function isPageReload(): boolean {
+  try {
+    const entry = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+    return entry?.type === 'reload'
+  } catch {
+    return false
+  }
+}
+
+function hasPlayedThisSession(): boolean {
+  try {
+    return sessionStorage.getItem(INTRO_PLAYED_SESSION_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markPlayedThisSession(): void {
+  try {
+    sessionStorage.setItem(INTRO_PLAYED_SESSION_KEY, '1')
+  } catch {
+    // Site data is blocked: refresh guard falls back to Navigation Timing.
+  }
+}
+
 /**
  * Called once as Syntax starts: plays Welcome then Triangles on the very first open, and Triangles only on every later
- * open, unless the person turned the intro off.
+ * fresh open (never on a page refresh in the same tab), unless the person turned the intro off.
  */
 export function maybePlayIntro(): void {
   const automated = (typeof navigator !== 'undefined' && navigator.webdriver) || takeSkipOnce()
-  if (!shouldPlayIntro({ lab: isLabEnabled('welcomeIntro'), onOpen: readIntroOnOpen(), automated })) return
+  const reload = isPageReload()
+  const playedThisSession = hasPlayedThisSession()
+  if (
+    !shouldPlayIntro({
+      lab: isLabEnabled('welcomeIntro'),
+      onOpen: readIntroOnOpen(),
+      automated,
+      reload,
+      playedThisSession,
+    })
+  ) {
+    return
+  }
+  markPlayedThisSession()
   const firstOpen = !hasSeenWelcomeIntro()
   if (firstOpen) markWelcomeIntroSeen()
   playIntroNow(false, firstOpen ? 'full' : 'triangles')

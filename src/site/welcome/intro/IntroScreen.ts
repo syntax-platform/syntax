@@ -54,7 +54,7 @@ const TRACK_FADE_IN_SEC = 0.22
 const MUSIC_TAIL_HOLD_SEC = 1.0
 const MUSIC_TAIL_FADE_MS = 4500
 /** How long the start prompt shows before fading out and starting the intro automatically. */
-const PROMPT_SHOW_MS = 1000
+const PROMPT_SHOW_MS = 1800
 const PROMPT_FADE_MS = 250
 /** Easing.Out as a CSS curve. */
 const EASING_OUT = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
@@ -117,6 +117,7 @@ function makeTailFadeCurve(steps = 128): Float32Array<ArrayBuffer> {
 const TAIL_FADE_CURVE = makeTailFadeCurve()
 
 const nextFrame = () => new Promise<number>(resolve => requestAnimationFrame(resolve))
+const delay = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms))
 
 function isModifierKey(key: string): boolean {
   return key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'Meta'
@@ -173,19 +174,31 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode, 
       loadTrianglesFonts(),
     ])
 
+    // Attempt autoplay resume up front before showing any prompt, so browsers that allow autoplay start
+    // immediately with sound and zero prompt.
+    if (audio && audio.context.state !== 'running') {
+      await Promise.race([audio.context.resume().catch(() => {}), delay(80)])
+    }
+
     if (audio && audio.context.state !== 'running' && !gesture) {
-      // Show a brief quiet prompt for ~1 s, then fade it out and begin automatically so it never blocks.
-      const outcome = await showBriefPrompt(overlay, cleanups)
+      // Call audio.context.resume() synchronously inside the pointerdown/keydown gesture so Safari/Chrome/Firefox
+      // never reject it for happening in a post-gesture microtask.
+      const resumeInGesture = () => {
+        if (audio && audio.context.state !== 'running') {
+          void audio.context.resume().catch(() => {})
+        }
+      }
+      const outcome = await showBriefPrompt(overlay, cleanups, resumeInGesture)
       if (outcome === 'skip') {
         fadeAway(SKIP_FADE)
         await done
         return
       }
       if (outcome === 'gesture') {
-        await audio.context.resume().catch(() => {})
+        await Promise.race([audio.context.resume().catch(() => {}), delay(120)])
       }
     } else if (audio && audio.context.state !== 'running' && gesture) {
-      await audio.context.resume().catch(() => {})
+      await Promise.race([audio.context.resume().catch(() => {}), delay(120)])
     }
 
     const canvas = element('canvas', 'sx-intro-canvas', overlay)
@@ -429,15 +442,19 @@ function prepareAudio(mode: IntroMode, existingContext?: AudioContext): Prepared
 type PromptOutcome = 'gesture' | 'timeout' | 'skip'
 
 /**
- * Shows a quiet start prompt for about a second, then fades it out and resolves 'timeout' so the intro starts
- * automatically without ever getting stuck. A click, tap or key during that second resolves 'gesture'; Escape
- * resolves 'skip'.
+ * Shows a quiet start prompt, then fades it out and resolves 'timeout' so the intro starts automatically without
+ * ever getting stuck. Listening on the full overlay and invoking `onGesture` synchronously inside pointerdown or
+ * keydown ensures AudioContext.resume() always runs inside the active user gesture.
  */
-function showBriefPrompt(overlay: HTMLElement, cleanups: (() => void)[]): Promise<PromptOutcome> {
+function showBriefPrompt(
+  overlay: HTMLElement,
+  cleanups: (() => void)[],
+  onGesture: () => void,
+): Promise<PromptOutcome> {
   const prompt = element('button', 'sx-intro-prompt', overlay)
   prompt.type = 'button'
   const touch = typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches
-  prompt.textContent = touch ? 'Tap Anywhere' : 'Click or Press Any Key'
+  prompt.textContent = touch ? 'Tap Anywhere for Sound' : 'Click or Press Any Key for Sound'
   if (!touch) element('span', 'sx-intro-hint', prompt).textContent = 'Esc to Skip'
   prompt.focus({ preventScroll: true })
 
@@ -448,7 +465,7 @@ function showBriefPrompt(overlay: HTMLElement, cleanups: (() => void)[]): Promis
       settled = true
       window.clearTimeout(timer)
       window.removeEventListener('keydown', onKey, true)
-      prompt.removeEventListener('pointerdown', onPointer)
+      overlay.removeEventListener('pointerdown', onPointer, true)
       if (!fade) {
         prompt.remove()
         resolve(outcome)
@@ -472,16 +489,24 @@ function showBriefPrompt(overlay: HTMLElement, cleanups: (() => void)[]): Promis
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || isModifierKey(event.key)) return
       event.preventDefault()
-      finishPrompt(event.key === 'Escape' ? 'skip' : 'gesture', false)
+      if (event.key === 'Escape') {
+        finishPrompt('skip', false)
+        return
+      }
+      onGesture()
+      finishPrompt('gesture', false)
     }
-    const onPointer = () => finishPrompt('gesture', false)
+    const onPointer = () => {
+      onGesture()
+      finishPrompt('gesture', false)
+    }
     const timer = window.setTimeout(() => finishPrompt('timeout', true), PROMPT_SHOW_MS)
     window.addEventListener('keydown', onKey, true)
-    prompt.addEventListener('pointerdown', onPointer)
+    overlay.addEventListener('pointerdown', onPointer, true)
     cleanups.push(() => {
       window.clearTimeout(timer)
       window.removeEventListener('keydown', onKey, true)
-      prompt.removeEventListener('pointerdown', onPointer)
+      overlay.removeEventListener('pointerdown', onPointer, true)
     })
   })
 }

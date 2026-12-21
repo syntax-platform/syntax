@@ -69,6 +69,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.v3.friend-after-lesson.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
   { key: 'syntax.intro.welcome-seen.v1', group: 'device' },
+  { key: 'syntax.intro.played-session.v1', group: 'device' },
   { key: 'syntax.channel-preference.v1', group: 'device' },
   { key: 'syntax.channel-redirect-at', group: 'device' },
   { key: 'syntax.labs.warning-accepted.v1', group: 'device' },

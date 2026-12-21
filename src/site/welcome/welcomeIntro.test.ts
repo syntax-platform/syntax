@@ -5,6 +5,7 @@ import { Easing, Transformable } from './intro/Transforms'
 import {
   hasSeenWelcomeIntro,
   INTRO_ON_OPEN_KEY,
+  INTRO_PLAYED_SESSION_KEY,
   INTRO_SKIP_ONCE_KEY,
   INTRO_WELCOME_SEEN_KEY,
   markWelcomeIntroSeen,
@@ -16,9 +17,11 @@ import {
 } from './welcomeIntro'
 
 describe('when the intro plays', () => {
-  it('plays every time Syntax opens, unless the person turned it off', () => {
+  it('plays on fresh open, unless turned off, reloaded, or already played in this tab session', () => {
     expect(shouldPlayIntro({ lab: true, onOpen: true, automated: false })).toBe(true)
     expect(shouldPlayIntro({ lab: true, onOpen: false, automated: false })).toBe(false)
+    expect(shouldPlayIntro({ lab: true, onOpen: true, automated: false, reload: true })).toBe(false)
+    expect(shouldPlayIntro({ lab: true, onOpen: true, automated: false, playedThisSession: true })).toBe(false)
   })
 
   it('never plays while its Labs flag is off, or in a test or a Dev States load', () => {
@@ -52,7 +55,15 @@ describe('the intro on this device', () => {
   it('names its keys in the saved list', () => {
     expect(groupOf(INTRO_ON_OPEN_KEY)).toBe('settings')
     expect(groupOf(INTRO_WELCOME_SEEN_KEY)).toBe('device')
+    expect(groupOf(INTRO_PLAYED_SESSION_KEY)).toBe('device')
     expect(groupOf(INTRO_SKIP_ONCE_KEY)).toBe('device')
+  })
+
+  it('does not replay on a second load in the same tab session', () => {
+    setLabEnabled('welcomeIntro', true)
+    sessionStorage.setItem(INTRO_PLAYED_SESSION_KEY, '1')
+    maybePlayIntro()
+    expect(document.querySelector('[aria-label="Welcome to Syntax"]')).toBeNull()
   })
 
   it('covers the page, marks Welcome seen on first open, and uncovers Syntax when it cannot play', async () => {
