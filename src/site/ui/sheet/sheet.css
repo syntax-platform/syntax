@@ -157,6 +157,11 @@
   margin: -2px -2px -2px 0;
 }
 
+/* Head buttons sit together at the end, beside the X. */
+.sx-sheet-head > .sx-sheet-title {
+  margin-right: auto;
+}
+
 .sx-sheet-body {
   display: flex;
   flex-direction: column;

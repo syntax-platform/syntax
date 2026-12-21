@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { useLocation } from 'wouter'
 import { ArrowLeft, Undo2 } from 'lucide-react'
+import { CreateMoreButton } from '../CreateMoreButton'
 import type { CourseDoc } from '@syntax-platform/course'
 import { refreshConnections, useAi } from '../../ai/aiStore'
 import { notify } from '../../notice/notify'
@@ -74,6 +75,7 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
         title="Syntax Create"
         description="Your courses and connected AI"
         testId="create-space"
+        headActions={<CreateMoreButton />}
       >
         {open && <CreateSpaceBody phone initialTab={initialTab} onClose={closeCreate} />}
       </Sheet>
@@ -351,7 +353,9 @@ export function CreateSpaceBody({
             <span className="sx-space-brand">Syntax Create</span>
           </div>
           <div className="sx-space-bar-mid">{!selectedCourse && tabsControl}</div>
-          <div className="sx-space-bar-right" aria-hidden="true" />
+          <div className="sx-space-bar-right">
+            <CreateMoreButton />
+          </div>
         </header>
       )}
 

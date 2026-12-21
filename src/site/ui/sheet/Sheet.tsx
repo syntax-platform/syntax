@@ -28,6 +28,8 @@ export interface SheetProps {
    * `layout` motion element of its own (ConnectPanel does).
    */
   resizes?: boolean
+  /** Buttons in the head, just before its X, drawn as the same round button. */
+  headActions?: ReactNode
   children: ReactNode
 }
 
@@ -50,6 +52,7 @@ export function Sheet({
   initialFocusRef,
   footer,
   resizes = false,
+  headActions,
   children,
 }: SheetProps) {
   const isPhone = usePhone()
@@ -148,6 +151,7 @@ export function Sheet({
             >
               <div className="sx-sheet-head">
                 <Drawer.Title className="sx-sheet-title">{title}</Drawer.Title>
+                {headActions}
                 <button
                   type="button"
                   className="sx-icon-btn sx-sheet-close"
@@ -201,6 +205,7 @@ export function Sheet({
                   >
                     <div className="sx-sheet-head">
                       <Dialog.Title className="sx-sheet-title">{title}</Dialog.Title>
+                      {headActions}
                       <button
                         type="button"
                         className="sx-icon-btn sx-sheet-close"
