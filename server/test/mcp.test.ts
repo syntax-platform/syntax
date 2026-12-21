@@ -60,8 +60,11 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     assert.ok(modelSize < 6600, `MCP model-visible tool list is ${modelSize} bytes (must be under 6600)`)
     const totalSize = JSON.stringify(listed.tools).length
     assert.ok(totalSize < 7500, `MCP total tool list with _meta.ui is ${totalSize} bytes`)
-    const createTool = listed.tools.find(tool => tool.name === 'create_course')!
-    assert.equal((createTool._meta as any)?.ui?.resourceUri, MCP_APP_RESOURCE_URI)
+    const cardTools = listed.tools
+      .filter(tool => (tool._meta as any)?.ui?.resourceUri === MCP_APP_RESOURCE_URI)
+      .map(tool => tool.name)
+      .sort()
+    assert.deepEqual(cardTools, ['create_course', 'edit_course', 'prepare_publish'])
 
     // Resources: ui://syntax/course-window-1.html is listed and readable with MCP App MIME type.
     const resources = await mcpAnn.client.listResources()
