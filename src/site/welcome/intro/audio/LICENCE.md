@@ -21,9 +21,9 @@ The osu! and ppy names are trademarks of ppy Pty Ltd and are not covered by this
 - `welcome.m4a`: the spoken welcome is cut at 1.25 seconds, after "welcome to", with a 60 ms fade so the spoken
   "osu!" and its echoes are removed. It is mixed with `welcome_piano.mp3` and the first 150 ms of `welcome.ogg`
   at 2.142 seconds faded out on osu!'s `Easing.Out` curve, encoded as AAC at 96 kbit/s.
-- `triangles.m4a`: the first 6.5 seconds of `triangles.osz/audio.mp3`, with the spoken "osu!" (0.875 to 1.065
+- `triangles.m4a`: the first 10.5 seconds of `triangles.osz/audio.mp3`, with the spoken "osu!" (0.875 to 1.065
   seconds into the track) silenced with 15 ms fades; the music under those words goes with it. No fade-out is
-  baked in so `IntroScreen.ts` can crossfade into it on first open and fade the tail out smoothly over 2.4 seconds
-  once Syntax appears.
+  baked in so `IntroScreen.ts` can crossfade into it on first open, carry it into Syntax for 1 second, and fade
+  the tail out smoothly over 4.5 seconds.
 - `pianoLevels.ts` holds the piano's frequency levels, measured every 50 ms over its 2.142 seconds, so the
   intro's bars can move without reading live sound.

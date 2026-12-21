@@ -50,8 +50,9 @@ const SKIP_FADE = 200
 const TRACK_FADE_OUT_SEC = 0.15
 const TRACK_FADE_IN_DELAY_SEC = 0.03
 const TRACK_FADE_IN_SEC = 0.22
-/** Smooth fade-out of the triangles music tail once Syntax appears. */
-const MUSIC_TAIL_FADE_MS = 2400
+/** Keep the music carrying into Syntax as the flash clears, then glide smoothly to silence over 4.5 s. */
+const MUSIC_TAIL_HOLD_SEC = 1.0
+const MUSIC_TAIL_FADE_MS = 4500
 /** How long the start prompt shows before fading out and starting the intro automatically. */
 const PROMPT_SHOW_MS = 1000
 const PROMPT_FADE_MS = 250
@@ -71,6 +72,8 @@ export interface IntroOptions {
   /** The person already clicked or pressed a key on this page, so sound may start without asking first. */
   gesture: boolean
   mode: IntroMode
+  /** Optional AudioContext created synchronously during a user gesture before dynamic import. */
+  audioContext?: AudioContext
 }
 
 /** ScalingContainer with DrawSizePreservationStrategy.Minimum. */
@@ -100,6 +103,19 @@ function makeEasingOutCurve(from: number, to: number, steps = 64): Float32Array<
 const FADE_IN_CURVE = makeEasingOutCurve(0, 1)
 const FADE_OUT_CURVE = makeEasingOutCurve(1, 0)
 
+/** Smooth cosine-to-exponential tail curve: gentle onset, even perceptual glide, whisper-quiet end. */
+function makeTailFadeCurve(steps = 128): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(new ArrayBuffer(steps * 4))
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1)
+    curve[i] = Math.pow((1 + Math.cos(Math.PI * t)) / 2, 1.6)
+  }
+  curve[steps - 1] = 0
+  return curve
+}
+
+const TAIL_FADE_CURVE = makeTailFadeCurve()
+
 const nextFrame = () => new Promise<number>(resolve => requestAnimationFrame(resolve))
 
 function isModifierKey(key: string): boolean {
@@ -110,7 +126,7 @@ function isModifierKey(key: string): boolean {
  * Plays the intro inside `overlay` and resolves once Syntax has arrived and the overlay can go.
  * Rejects when something cannot load, so the caller can log it and simply remove the overlay.
  */
-export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }: IntroOptions): Promise<void> {
+export async function playIntro({ overlay, sound, reducedMotion, gesture, mode, audioContext }: IntroOptions): Promise<void> {
   const cleanups: (() => void)[] = []
   let finished = false
   let finish: () => void = () => {}
@@ -151,7 +167,7 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
       return
     }
 
-    audio = sound ? prepareAudio(mode) : null
+    audio = sound ? prepareAudio(mode, audioContext) : null
     const [welcomeText] = await Promise.all([
       mode === 'full' ? renderWelcomeText() : Promise.resolve(null),
       loadTrianglesFonts(),
@@ -200,7 +216,7 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
     const totalLength = welcomeLength + triangles.length
 
     const buffers = audio ? await audio.buffers : null
-    const activeGains: GainNode[] = []
+    let masterGain: GainNode | null = null
     let audioStarted = false
     let start = performance.now()
 
@@ -210,6 +226,12 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
       audioStarted = true
       const baseTime = audio.context.currentTime + leadSec
       const handoffSec = welcomeLength / 1000
+
+      // Clean master gain node with zero prior scheduled events so tail fade-outs never overlap or drop to 0.
+      const master = audio.context.createGain()
+      master.gain.setValueAtTime(1, baseTime)
+      master.connect(audio.context.destination)
+      masterGain = master
 
       if (buffers.welcome && elapsedSec < buffers.welcome.duration) {
         const src = audio.context.createBufferSource()
@@ -222,16 +244,15 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
           gain.gain.setValueAtTime(1, baseTime)
         }
         // Crossfade welcome out at delay_step_two on osu!'s 150 ms Easing.Out curve.
-        const fadeStart = baseTime + Math.max(0, handoffSec - elapsedSec)
+        const fadeStart = baseTime + Math.max(0.02, handoffSec - elapsedSec)
         if (elapsedSec < handoffSec) {
           gain.gain.setValueCurveAtTime(FADE_OUT_CURVE, fadeStart, TRACK_FADE_OUT_SEC)
         } else {
           const remaining = Math.max(0.02, handoffSec + TRACK_FADE_OUT_SEC - elapsedSec)
-          gain.gain.setValueCurveAtTime(FADE_OUT_CURVE, baseTime, remaining)
+          gain.gain.setValueCurveAtTime(FADE_OUT_CURVE, baseTime + 0.02, remaining)
         }
-        src.connect(gain).connect(audio.context.destination)
+        src.connect(gain).connect(master)
         src.start(baseTime, elapsedSec)
-        activeGains.push(gain)
       }
 
       if (buffers.triangles) {
@@ -245,7 +266,7 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
             const triStart = baseTime + -triOffset + TRACK_FADE_IN_DELAY_SEC
             gain.gain.setValueAtTime(0, baseTime)
             gain.gain.setValueCurveAtTime(FADE_IN_CURVE, triStart, TRACK_FADE_IN_SEC)
-            src.connect(gain).connect(audio.context.destination)
+            src.connect(gain).connect(master)
             src.start(triStart, 0)
           } else {
             const offset = Math.max(0, triOffset)
@@ -255,10 +276,9 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
             } else {
               gain.gain.setValueAtTime(1, baseTime)
             }
-            src.connect(gain).connect(audio.context.destination)
+            src.connect(gain).connect(master)
             src.start(baseTime, offset)
           }
-          activeGains.push(gain)
         }
       }
     }
@@ -269,32 +289,31 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
       startAudioAt(0, lead)
     }
 
-    const fadeOutSound = (durationMs: number, smoothCurve: boolean) => {
-      if (!audio || !audioStarted) return
+    const fadeOutSound = (durationMs: number, holdSec = 0) => {
+      if (!audio || !audioStarted || !masterGain) return
       audioOwnedByFade = true
       const now = audio.context.currentTime
+      const fadeStart = now + Math.max(0.02, holdSec)
       const durationSec = durationMs / 1000
-      for (const gain of activeGains) {
-        const current = gain.gain.value
-        if (typeof gain.gain.cancelAndHoldAtTime === 'function') {
-          gain.gain.cancelAndHoldAtTime(now)
-        } else {
-          gain.gain.cancelScheduledValues(now)
-          gain.gain.setValueAtTime(current, now)
+      masterGain.gain.cancelScheduledValues(now)
+      masterGain.gain.setValueAtTime(1, now)
+      if (holdSec > 0) {
+        try {
+          masterGain.gain.setValueCurveAtTime(TAIL_FADE_CURVE, fadeStart, durationSec)
+        } catch {
+          masterGain.gain.setValueAtTime(1, fadeStart)
+          masterGain.gain.linearRampToValueAtTime(0, fadeStart + durationSec)
         }
-        if (smoothCurve && current > 0.001) {
-          gain.gain.setValueCurveAtTime(makeEasingOutCurve(current, 0), now, durationSec)
-        } else {
-          gain.gain.linearRampToValueAtTime(0, now + durationSec)
-        }
+      } else {
+        masterGain.gain.linearRampToValueAtTime(0, now + durationSec)
       }
       const ctxToClose = audio.context
-      window.setTimeout(() => void ctxToClose.close().catch(() => {}), durationMs + 120)
+      window.setTimeout(() => void ctxToClose.close().catch(() => {}), (Math.max(0.02, holdSec) + durationSec) * 1000 + 250)
     }
 
     const skip = () => {
       if (finished) return
-      fadeOutSound(SKIP_FADE, false)
+      fadeOutSound(SKIP_FADE, 0)
       fadeAway(SKIP_FADE)
     }
 
@@ -316,7 +335,7 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
     const arrive = () => {
       if (finished) return
       finished = true
-      fadeOutSound(MUSIC_TAIL_FADE_MS, true)
+      fadeOutSound(MUSIC_TAIL_FADE_MS, MUSIC_TAIL_HOLD_SEC)
       canvas.remove()
       logoCanvas.remove()
       overlay.style.background = '#fff'
@@ -347,7 +366,7 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }
 
     const safety = window.setTimeout(() => {
       if (finished) return
-      fadeOutSound(SKIP_FADE, false)
+      fadeOutSound(SKIP_FADE, 0)
       arrive()
     }, welcomeLength + SAFETY_NET)
     cleanups.push(() => window.clearTimeout(safety))
@@ -396,8 +415,8 @@ async function decodeUrl(context: AudioContext, url: string): Promise<AudioBuffe
   return context.decodeAudioData(bytes)
 }
 
-function prepareAudio(mode: IntroMode): PreparedAudio {
-  const context = new AudioContext()
+function prepareAudio(mode: IntroMode, existingContext?: AudioContext): PreparedAudio {
+  const context = existingContext ?? new AudioContext()
   const buffers = Promise.all([
     mode === 'full' ? decodeUrl(context, welcomeAudioUrl) : Promise.resolve(null),
     decodeUrl(context, trianglesAudioUrl),

@@ -97,10 +97,20 @@ export function playIntroNow(gesture: boolean, mode: IntroMode = 'full'): void {
   const reducedMotion =
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const sound = readSoundPreference()
+  // Create and unlock AudioContext synchronously inside a click gesture before the dynamic import awaits.
+  let audioContext: AudioContext | undefined
+  if (sound && gesture && !reducedMotion && typeof AudioContext !== 'undefined') {
+    try {
+      audioContext = new AudioContext()
+      if (audioContext.state === 'suspended') void audioContext.resume().catch(() => {})
+    } catch {
+      audioContext = undefined
+    }
+  }
   logInfo('welcome', 'welcome.intro_started', 'Playing the intro.', { reducedMotion, sound, mode })
 
   import('./intro/IntroScreen')
-    .then(({ playIntro }) => playIntro({ overlay, sound, reducedMotion, gesture, mode }))
+    .then(({ playIntro }) => playIntro({ overlay, sound, reducedMotion, gesture, mode, audioContext }))
     .catch((error: unknown) => {
       logWarn('welcome', 'welcome.intro_failed', 'The intro could not play, so Syntax opened without it.', {
         reason: error instanceof Error ? error.message : String(error),
