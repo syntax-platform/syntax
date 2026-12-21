@@ -4,7 +4,7 @@ import { SyntaxLogo, SyntaxS } from '../../components/SyntaxLogo'
 import { prepareSound } from './introSound'
 import './welcomeIntro.css'
 
-/** 'full' says "welcome to Syntax" first (the first open, or Play in Settings); 'short' is the S alone. */
+/** 'full' opens on the word "welcome", held while the S is drawn (the first open, or Play in Settings); 'short' is the S alone. */
 export type IntroMode = 'full' | 'short'
 
 export interface IntroOptions {
@@ -16,14 +16,8 @@ export interface IntroOptions {
   audioContext?: AudioContext
 }
 
-/** Every time below is in ms and sits on a beat of audio/triangles.m4a, or of audio/welcome.m4a for the words. */
-const WORDS = [
-  { word: 'welcome', at: 300 },
-  { word: 'to', at: 980 },
-  { word: 'Syntax', at: 1300 },
-]
-const WORDS_LEAVE = 1960
-const WORDS_LENGTH = 2142
+/** Every time below is in ms and sits on a beat of audio/triangles.m4a, or of audio/welcome.m4a for the word. */
+const WORD = { at: 240, leave: 1560, length: 1500 }
 const LINE = { at: 200, duration: 860 }
 const TRIM = { at: 1060, duration: 240 }
 const SLABS = [
@@ -112,9 +106,7 @@ function Stage({ mode }: { mode: IntroMode }) {
         <Line />
         {mode === 'full' && (
           <p className="sx-intro-words">
-            {WORDS.map(({ word }) => (
-              <span key={word}><b data-part="word">{word}</b></span>
-            ))}
+            <span data-part="hold"><b data-part="word">welcome</b></span>
           </p>
         )}
         {SLABS.map(({ at }) => (
@@ -213,7 +205,7 @@ export async function playIntro({ overlay, sound, mode, audioContext }: IntroOpt
     stage.style.setProperty('--cover', `${cover}px`)
 
     const zero = Number(document.timeline.currentTime ?? performance.now()) + LEAD
-    const opening = mode === 'full' ? WORDS_LENGTH : 0
+    const opening = mode === 'full' ? WORD.length : 0
     const play = (el: Element, at: number, duration: number, frames: Keyframe[], easing = 'linear') => {
       const animation = el.animate(frames, { delay: at, duration, easing, fill: 'both' })
       animation.startTime = zero
@@ -222,17 +214,19 @@ export async function playIntro({ overlay, sound, mode, audioContext }: IntroOpt
     const until = (at: number) =>
       Promise.race([wait(zero + at - Number(document.timeline.currentTime ?? performance.now())), skipping])
 
-    part('word').forEach((el, i) => {
-      const at = WORDS[i].at
-      const leave = WORDS_LEAVE + i * 40
-      const total = leave + 180 - at
-      play(el, at, total, [
+    // The word keeps growing for as long as the voice holds it, and leaves as the line arrives.
+    for (const el of part('hold')) {
+      play(el, WORD.at, WORD.leave + 260 - WORD.at, [{ transform: 'scale(0.94)' }, { transform: 'scale(1.06)' }], 'cubic-bezier(0.2, 0.6, 0.4, 1)')
+    }
+    for (const el of part('word')) {
+      const total = WORD.leave + 260 - WORD.at
+      play(el, WORD.at, total, [
         { transform: 'translateY(160%)', easing: SLAM },
-        { transform: 'translateY(0)', offset: 320 / total },
-        { transform: 'translateY(0)', offset: (leave - at) / total, easing: 'cubic-bezier(0.7, 0, 0.84, 0)' },
+        { transform: 'translateY(0)', offset: 420 / total },
+        { transform: 'translateY(0)', offset: (WORD.leave - WORD.at) / total, easing: 'cubic-bezier(0.7, 0, 0.84, 0)' },
         { transform: 'translateY(-160%)' },
       ])
-    })
+    }
 
     const parts = lineParts(tail)
     const whole = parts.reduce((sum, { length }) => sum + length, 0)

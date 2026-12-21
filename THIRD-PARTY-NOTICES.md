@@ -200,10 +200,9 @@ Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2
 
 Used in the intro:
 
-- `src/site/welcome/intro/audio/welcome.m4a` and `src/site/welcome/intro/audio/triangles.m4a`, made from `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3`, `welcome.ogg` inside `Tracks/welcome.osz`, and `audio.mp3` inside `Tracks/triangles.osz`, with the spoken "osu!" cut from both voices. `src/site/welcome/intro/audio/pianoLevels.ts` holds levels measured from the piano. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
-- The logo shader in `src/site/welcome/intro/LogoAnimation.ts`, converted from `Shaders/sh_LogoAnimation.fs`. osu!'s logo textures, welcome text texture, and mode icon textures are not used.
+- `src/site/welcome/intro/audio/welcome.m4a` and `src/site/welcome/intro/audio/triangles.m4a`, made from `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3` and `audio.mp3` inside `Tracks/triangles.osz`. Only the spoken "welcome" is kept, stretched to hold. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
 
-This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, these sounds and pictures must be replaced first.
+This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, these sounds must be replaced first.
 
 ## Official vendor agent skills, unchanged
 

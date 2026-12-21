@@ -3,8 +3,9 @@ import trianglesAudioUrl from './audio/triangles.m4a?url'
 
 /** How long a skip takes to go quiet. */
 const SKIP_FADE_SEC = 0.2
-/** The first piece hands over to the second across this long. */
-const CROSSFADE_SEC = 0.2
+/** On a first open the held "welcome" rings on until the second piece's glitch, so its own "welcome" stays silent. */
+const GLITCH_SEC = 1.04
+const CROSSFADE_SEC = 0.05
 /** The music carries into Syntax for a moment, then glides to silence. */
 const TAIL_HOLD_SEC = 1
 const TAIL_FADE_SEC = 4.5
@@ -15,7 +16,7 @@ const LOAD_WAIT_MS = 1500
 const wait = <T,>(ms: number, value: T) => new Promise<T>(resolve => window.setTimeout(resolve, ms, value))
 
 export interface IntroSound {
-  /** Starts the music `leadMs` from now. `openingMs` is how long the first-open words last, or 0 without them. */
+  /** Starts the music `leadMs` from now. `openingMs` is how long the first-open word has to itself, or 0 without it. */
   start(leadMs: number, openingMs: number): void
   /** Syntax has arrived: the music fades out slowly by itself. */
   arrive(): void
@@ -74,12 +75,11 @@ export async function prepareSound(first: boolean, context?: AudioContext): Prom
       const turn = begin + openingMs / 1000
       const main = play(triangles, turn)
       if (!welcome) return
-      const opening = play(welcome, begin)
-      opening.setValueAtTime(1, turn)
-      opening.linearRampToValueAtTime(0, turn + CROSSFADE_SEC)
-      main.setValueAtTime(0, begin)
-      main.setValueAtTime(0, turn)
-      main.linearRampToValueAtTime(1, turn + CROSSFADE_SEC)
+      const glitch = turn + GLITCH_SEC
+      play(welcome, begin)
+      main.setValueAtTime(0, audio.currentTime)
+      main.setValueAtTime(0, glitch)
+      main.linearRampToValueAtTime(1, glitch + CROSSFADE_SEC)
     },
     arrive() {
       if (over) return

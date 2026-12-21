@@ -38,7 +38,7 @@ export const LABS = {
     id: 'welcomeIntro',
     title: 'Welcome Intro',
     description:
-      'Each time Syntax opens, the screen goes black and a short welcome plays with music before Syntax appears. Settings, General can turn it off or play it now.',
+      'When Syntax opens, the S draws itself with music and lands on Home. Settings, General can turn it off or play it now.',
     defaultEnabled: false,
     stage: 'experimental',
   },

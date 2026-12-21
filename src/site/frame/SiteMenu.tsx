@@ -418,16 +418,6 @@ export function SiteMenu({
           >
             Edit Home
           </MenuItem>}
-          {slideOut && (
-            <MenuItem
-              icon={<Settings {...ICON} />}
-              testId="site-menu-settings"
-              onSelect={() => go('/settings')}
-              {...routePreloadProps('/settings')}
-            >
-              All Settings
-            </MenuItem>
-          )}
         </div>
 
         {!slideOut && <MenuSeparator />}

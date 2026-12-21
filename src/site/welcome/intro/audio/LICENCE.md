@@ -13,15 +13,13 @@ The osu! and ppy names are trademarks of ppy Pty Ltd and are not covered by this
 
 - `osu.Game.Resources/Samples/Intro/Welcome/welcome.mp3` (the spoken welcome)
 - `osu.Game.Resources/Samples/Intro/Welcome/welcome_piano.mp3` (the piano)
-- `osu.Game.Resources/Tracks/welcome.osz`, the file `welcome.ogg` inside it (the downbeat at 2.142 s)
 - `osu.Game.Resources/Tracks/triangles.osz`, the file `audio.mp3` inside it (the triangles music, with its own voice)
 
 ## Changes made
 
-- `welcome.m4a`: the spoken welcome is cut at 1.25 seconds, after "welcome to", with a 60 ms fade so the spoken
-  "osu!" and its echoes are removed. It is mixed with `welcome_piano.mp3` and the first 150 ms of `welcome.ogg`
-  at 2.142 seconds faded out on osu!'s `Easing.Out` curve, encoded as AAC at 96 kbit/s.
-- `triangles.m4a`: the first 10.5 seconds of `triangles.osz/audio.mp3`, with the spoken "osu!" (0.875 to 1.065
-  seconds into the track) silenced with 15 ms fades; the music under those words goes with it. No fade-out is
-  baked in so `introSound.ts` can crossfade into it on first open, carry it into Syntax for 1 second, and fade
-  the tail out smoothly over 4.5 seconds.
+- `welcome.m4a`: only the spoken "welcome" is kept, up to 0.98 seconds. Its closing hum is stretched to hold until
+  2.75 seconds, with a little added room sound, and mixed with `welcome_piano.mp3`.
+- `triangles.m4a`: the first 10.5 seconds of `triangles.osz/audio.mp3`. The spoken "to osu!" (0.67 to 1.06 seconds)
+  is replaced by the end of the same track's "welcome", stretched to hold; everything after it is unchanged. No fade-out
+  is baked in, so `introSound.ts` can fade it.
+- Both are limited to avoid clipping and encoded as AAC at 96 kbit/s.
