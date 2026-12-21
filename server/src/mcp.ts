@@ -36,6 +36,7 @@ import { events, makerForOwner, outlineOf, readCourse, readRun, setRun, type Act
 import type { Db } from './db/index.ts'
 import { runAction } from './door.ts'
 import { log } from './log.ts'
+import { sessionClosed, sessionOpened } from './presence.ts'
 import type { OAuthUrls } from './oauth.ts'
 
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
@@ -100,6 +101,8 @@ interface Session {
   touchedRun: boolean
   startedAt: number
   idleTimer: NodeJS.Timeout | null
+  /** Open GET streams. While one is open the host is listening, so the session never idles out. */
+  streams: number
   server: Server
   transport: WebStandardStreamableHTTPServerTransport
 }
@@ -240,9 +243,11 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
 
   const armIdle = (session: Session) => {
     clearIdle(session)
+    if (session.streams > 0) return
     session.idleTimer = setTimeout(() => {
       if (!sessions.delete(session.id)) return
       clearIdle(session)
+      if (session.connectionId) sessionClosed(session.connectionId, session.id)
       endRunIfWorking(session, 'stopped')
       log('info', 'mcp.session_idle_closed', { sessionId: session.id, runId: session.runId, userId: session.userId })
       void session.transport.close().catch(() => undefined)
@@ -257,6 +262,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       if (session.connectionId !== connectionId) continue
       sessions.delete(id)
       clearIdle(session)
+      sessionClosed(connectionId, id)
       log('info', 'mcp.session_revoked', { sessionId: id, connectionId })
       void session.transport.close().catch(() => undefined)
       void session.server.close().catch(() => undefined)
@@ -384,6 +390,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       touchedRun: false,
       startedAt: Date.now(),
       idleTimer: null,
+      streams: 0,
       server,
       transport: null as unknown as WebStandardStreamableHTTPServerTransport,
     }
@@ -501,11 +508,13 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       onsessioninitialized: () => {
         sessions.set(id, session)
         armIdle(session)
+        if (session.connectionId) sessionOpened(session.connectionId, session.userId, id)
         log('info', 'mcp.session_started', { sessionId: id, runId, userId: session.userId, connectionId: session.connectionId })
       },
       onsessionclosed: () => {
         const wasOpen = sessions.delete(id)
         clearIdle(session)
+        if (session.connectionId) sessionClosed(session.connectionId, id)
         if (wasOpen) endRunIfWorking(session, 'finished')
         log('info', 'mcp.session_closed', { sessionId: id, runId })
       },
@@ -535,7 +544,15 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       }
       existing.caller = caller
       existing.actor = actorFrom(caller, existing.runId)
-      armIdle(existing)
+      if (c.req.method === 'GET') {
+        // The host holds this stream open to listen; it counts as connected until the stream ends.
+        existing.streams++
+        clearIdle(existing)
+        c.req.raw.signal.addEventListener('abort', () => {
+          existing.streams--
+          if (sessions.has(existing.id)) armIdle(existing)
+        }, { once: true })
+      } else armIdle(existing)
       return existing.transport.handleRequest(c.req.raw)
     }
     if (c.req.method !== 'POST') {

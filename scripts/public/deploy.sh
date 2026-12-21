@@ -52,6 +52,17 @@ done
 
 # An open tab may still ask for the files of the build it started with, so the older app files stay beside the new.
 [[ -d "$HOME_DIR/current/dist/app/assets" ]] && cp -Rn "$HOME_DIR/current/dist/app/assets/." "$REL/dist/app/assets/" || true
+# A restart ends every open MCP session, so it waits until no AI has called for 10 minutes.
+# SYNTAX_DEPLOY_NOW=1 skips the wait, for a fix that cannot wait.
+LOG="$HOME_DIR/logs/syntax.log"
+until [[ -n "${SYNTAX_DEPLOY_NOW:-}" ]] || ! node -e '
+  const lines = require("fs").readFileSync(process.argv[1], "utf8").trim().split("\n").slice(-5000)
+  const since = Date.now() - 10 * 60_000
+  process.exit(lines.some(l => { try { const e = JSON.parse(l); return e.path === "/mcp" && Date.parse(e.time) > since } catch { return false } }) ? 0 : 1)
+' "$LOG" 2>/dev/null; do
+  echo "An AI used Syntax in the last 10 minutes. Waiting for a quiet minute before restarting."
+  sleep 60
+done
 ln -sfn "$REL" "$HOME_DIR/current"
 for part in server site; do
   label="gui/$(id -u)/net.syntax.public.$part"
