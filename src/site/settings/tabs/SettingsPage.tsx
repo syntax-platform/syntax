@@ -1,7 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Settings as SettingsIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
-import { PageTitle } from '../../ui/page'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import type { SitePrefs } from '../settingsModel'
 import { CommunitySection } from './CommunitySection'
@@ -48,8 +46,9 @@ function tabsOf(): readonly { value: Exclude<SettingsSection, 'ai'>; label: stri
 }
 
 /**
- * Settings: its picture and name, which scroll away, then its tabs, held under the site bar so they always say where
- * you are (owner, 2026-12-19), each tab its own address, and the tab's cards under it.
+ * Settings: its name, which scrolls away, then its tabs, held under the site bar so they always say where you are
+ * (owner, 2026-12-19), each tab its own address, and the tab's cards under it. The pixel picture over the name is put
+ * away for now (owner, 2026-12-21): the head is only the name, so the cards start near the top.
  */
 export function SettingsPage(props: SettingsPageProps) {
   const { section, onNavigate } = props
@@ -77,12 +76,10 @@ export function SettingsPage(props: SettingsPageProps) {
   }, [])
 
   const tab = section === 'ai' ? 'general' : section
-  const artAway = tab === 'community'
-  const root = useRef<HTMLElement>(null)
-  useArtAway(root, artAway)
+  const from = useTabSide(tab)
   return (
-    <section ref={root} className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab} data-art-away={artAway || undefined}>
-      <PageTitle title="Settings" icon={SettingsIcon} hue="blue" scene="settings" centred className="sx-set-head" />
+    <section className="sx-settings" aria-label="Settings" data-testid="page-settings" data-section={tab}>
+      <h1 className="sx-set-title">Settings</h1>
       <span ref={edge} className="sx-set-edge" aria-hidden="true" />
       {/* Only the tabs are held under the site bar, at one height; Community's own row of tabs will join them here. */}
       <div className="sx-set-bar" data-stuck={stuck || undefined}>
@@ -98,7 +95,7 @@ export function SettingsPage(props: SettingsPageProps) {
           testId="settings-sections"
         />
       </div>
-      <div key={tab} className="sx-set-panel" data-tab={tab} data-testid={`settings-tab-${tab}`}>
+      <div key={tab} className="sx-set-panel" data-tab={tab} data-testid={`settings-tab-${tab}`} style={{ '--set-from': `${from * 24}px` } as CSSProperties}>
         {tab === 'general' ? (
           <GeneralSection {...props} />
         ) : tab === 'community' ? (
@@ -112,37 +109,16 @@ export function SettingsPage(props: SettingsPageProps) {
 }
 
 /**
- * Community needs the room, so on its tab the picture fades away and what is under it slides up into its place; on the
- * other tabs it comes back the same way. Each tab is its own page, so where the tabs stood is kept here for the next
- * one. Only a tab change is measured, never a scroll, and everything moves by transform and opacity (N41).
+ * Which side a new tab's cards come in from: the side of the tab that was left, so the cards move the way the pill
+ * did. -1 from the left, 1 from the right, 0 for the first tab shown.
  */
-let lastArt: { away: boolean; top: number; at: number } | null = null
-
-function useArtAway(root: RefObject<HTMLElement | null>, away: boolean) {
-  useLayoutEffect(() => {
-    const page = root.current
-    const bar = page?.querySelector<HTMLElement>('.sx-set-bar')
-    if (!page || !bar) return
-    const top = bar.getBoundingClientRect().top + window.scrollY
-    const before = lastArt
-    lastArt = { away, top, at: performance.now() }
-    // Leaving keeps where the tabs stood in this state; by the time this runs the page may already show the next one.
-    const leave = () => {
-      if (lastArt) lastArt = { ...lastArt, at: performance.now() }
-    }
-    if (!before || before.away === away || performance.now() - before.at > 1000) return leave
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof bar.animate !== 'function') return leave
-    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)'
-    const shift = before.top - top
-    if (Math.abs(shift) >= 1) {
-      for (const part of page.querySelectorAll<HTMLElement>('.sx-set-head .sx-page-head-words, .sx-set-bar, .sx-set-panel')) {
-        part.animate([{ transform: `translateY(${shift}px)` }, { transform: 'translateY(0)' }], { duration: 420, easing: ease, composite: 'add' })
-      }
-    }
-    const art = page.querySelector<HTMLElement>('.sx-set-head .sx-ph-art')
-    const shown = { opacity: 1, transform: 'none', visibility: 'visible' }
-    const gone = { opacity: 0, transform: 'translateY(-16px) scale(0.98)', visibility: 'visible' }
-    art?.animate(away ? [shown, gone] : [gone, shown], { duration: away ? 300 : 420, easing: ease })
-    return leave
-  }, [root, away])
+function useTabSide(tab: string): number {
+  const order = tabsOf().map(choice => choice.value as string)
+  const last = useRef(tab)
+  const side = useRef(0)
+  if (last.current !== tab) {
+    side.current = Math.sign(order.indexOf(tab) - order.indexOf(last.current))
+    last.current = tab
+  }
+  return side.current
 }
