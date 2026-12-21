@@ -192,6 +192,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
             initialCourseId={initialSelection.courseId}
             initialLessonId={initialSelection.lessonId}
             query={query}
+            launching={Boolean(launching)}
             onQuery={changeQuery}
             onOpen={(lesson, lessonId) => (lessonId ? openLesson(lesson.site, lessonId) : actions.onOpen(lesson))}
             onDetails={actions.onDetails}

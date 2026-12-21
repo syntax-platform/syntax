@@ -50,6 +50,8 @@ export interface PanelProps {
   /** Panel.Icon, and how wide it is now, in osu!'s units. */
   icon?: ReactNode
   iconWidth?: number
+  /** Pinned inside the visible right edge of TopLevelContent (e.g. PanelGroup's count pill). */
+  trailing?: ReactNode
   reduced?: boolean
   exiting?: boolean
   register: (elements: PanelElements | null) => void
@@ -70,6 +72,7 @@ export const Panel = memo(function Panel({
   background,
   icon,
   iconWidth = 0,
+  trailing,
   reduced = false,
   exiting = false,
   register,
@@ -121,6 +124,7 @@ export const Panel = memo(function Panel({
 
   const x = panelXOffset(kind, expanded, selected, keyboardSelected)
   const selectedOrExpanded = expanded || selected
+  const isGroup = kind === 'group'
   return (
     <div
       ref={root}
@@ -128,9 +132,12 @@ export const Panel = memo(function Panel({
       className="osu-panel"
       data-kind={kind}
       data-selected={selectedOrExpanded || undefined}
+      data-expanded={expanded || undefined}
       data-exiting={exiting || undefined}
-      role={kind === 'group' ? 'presentation' : 'option'}
-      aria-selected={kind === 'group' ? undefined : keyboardSelected}
+      role={isGroup ? 'button' : 'option'}
+      tabIndex={isGroup && !exiting ? 0 : undefined}
+      aria-expanded={isGroup ? expanded : undefined}
+      aria-selected={isGroup ? undefined : keyboardSelected}
       aria-label={label}
       data-testid={exiting ? undefined : testId}
       style={
@@ -144,6 +151,17 @@ export const Panel = memo(function Panel({
         } as CSSProperties
       }
       onClick={exiting ? undefined : onClick}
+      onKeyDown={
+        isGroup && !exiting && onClick
+          ? event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                event.stopPropagation()
+                onClick()
+              }
+            }
+          : undefined
+      }
     >
       <div className="osu-panel-top">
         <div ref={counter} className="osu-panel-counter">
@@ -164,6 +182,7 @@ export const Panel = memo(function Panel({
         </div>
         {/* The edge effect's right end, which moves with the panel's edge. */}
         <div className="osu-panel-edge osu-panel-edge-end" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
+        {trailing}
       </div>
     </div>
   )

@@ -39,7 +39,7 @@ export interface CarouselGroup {
 }
 
 export type CarouselItem =
-  | { kind: 'group'; key: string; title: string; count: number; y: number; height: number }
+  | { kind: 'group'; key: string; state: string; title: string; count: number; expanded: boolean; y: number; height: number }
   | { kind: 'course'; key: string; lesson: YourLesson; group: string; expanded: boolean; y: number; height: number }
   | { kind: 'lesson'; key: string; lesson: YourLesson; lessonId: string; lessonIndex: number; y: number; height: number }
 
@@ -58,11 +58,24 @@ function getSpacingBetweenPanels(top: Unplaced, bottom: Unplaced): number {
   return -SPACING
 }
 
-/** Every panel in order with its Y position: each group, its sets, and under the expanded set its beatmaps. */
-export function layOut(groups: readonly CarouselGroup[], expandedId: string | null): { items: CarouselItem[]; height: number } {
+/** Every panel in order with its Y position: each group, its sets (when expanded), and under the expanded set its beatmaps. */
+export function layOut(
+  groups: readonly CarouselGroup[],
+  expandedId: string | null,
+  collapsedGroups?: ReadonlySet<string>,
+): { items: CarouselItem[]; height: number } {
   const unplaced: Unplaced[] = []
   for (const group of groups) {
-    unplaced.push({ kind: 'group', key: `group:${group.state}`, title: group.title, count: group.lessons.length })
+    const groupExpanded = !collapsedGroups?.has(group.state)
+    unplaced.push({
+      kind: 'group',
+      key: `group:${group.state}`,
+      state: group.state,
+      title: group.title,
+      count: group.lessons.length,
+      expanded: groupExpanded,
+    })
+    if (!groupExpanded) continue
     for (const lesson of group.lessons) {
       const expanded = lesson.course.id === expandedId
       unplaced.push({ kind: 'course', key: `course:${lesson.course.id}`, lesson, group: group.state, expanded })

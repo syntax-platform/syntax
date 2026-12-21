@@ -27,7 +27,7 @@ import './song-select.css'
 export const SHEAR_DEGREES = (Math.atan(0.2) * 180) / Math.PI
 
 /** Below this width the screen is a phone's: the carousel alone, with a bar to start. */
-const PHONE_WIDTH = 640
+const PHONE_WIDTH = 700
 
 /** The course chosen last, kept while Syntax is open, so coming back to the Library finds it again. */
 let rememberedKey: string | null = null
@@ -38,6 +38,7 @@ export interface SongSelectProps {
   initialCourseId?: string | null
   initialLessonId?: string | null
   query: string
+  launching?: boolean
   onQuery: (next: string) => void
   onOpen: (lesson: YourLesson, lessonId?: string) => void
   onDetails: (lesson: YourLesson) => void
@@ -67,26 +68,42 @@ function courseIdOf(key: string | null): string | null {
   return key?.split(':')[1] ?? null
 }
 
-/** SongSelect's grid, in osu!'s units: the wedges' column and the carousel's, and the gap between them. */
+/**
+ * Fluid proportional grid across every viewport (phone, narrow desktop, standard, 1080p, 1440p+):
+ * scales --u cleanly up AND down without locking tiny on wide windows or clipping on narrow ones.
+ */
 function measure(width: number, height: number) {
   const phone = width < PHONE_WIDTH
   if (phone) {
-    const unit = Math.min(1, Math.max(0.8, width / 430))
+    // Keep lesson rows >= 44px tall on phone (HEIGHTS.lesson = 45 * unit).
+    const unit = Math.min(1.12, Math.max(0.98, width / 400))
     return { phone, unit, list: width, wedges: 0 }
   }
-  const unit = Math.min(width / 1024, height / 768)
-  const virtualWidth = width / unit
-  const widescreenBonusWidth = Math.max(0, width / height - 2.14)
-  const wedges = Math.min(virtualWidth * 0.5, 700 + widescreenBonusWidth * 100)
-  const list = Math.min(Math.max(virtualWidth * 0.5, 500), 700 + widescreenBonusWidth * 300)
-  return { phone, unit, list: list * unit, wedges: Math.min(wedges, virtualWidth - list) * unit }
+  const unit = Math.max(0.72, Math.min(1.65, Math.min(width / 1180, height / 760)))
+  const gap = Math.min(Math.round(28 * unit), Math.round(width * 0.03))
+  const list = Math.round(Math.min(width * 0.49, Math.max(360, 680 * unit)))
+  const wedges = Math.round(Math.min(width - list - gap, Math.max(340, 740 * unit)))
+  return { phone, unit, list, wedges }
 }
 
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 }
 
-export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLessonId, query, onQuery, onOpen, onDetails, onSeeCard, onBrowseAll, noResults }: SongSelectProps) {
+export function SongSelect({
+  groups,
+  lastPlayedId,
+  initialCourseId,
+  initialLessonId,
+  query,
+  launching = false,
+  onQuery,
+  onOpen,
+  onDetails,
+  onSeeCard,
+  onBrowseAll,
+  noResults,
+}: SongSelectProps) {
   const reduced = usePrefersReducedMotion()
   const stageRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -96,15 +113,19 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
     const stage = stageRef.current
     if (!stage || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry!.contentRect
+      const width = Math.round(entry!.contentRect.width)
+      const height = Math.round(entry!.contentRect.height)
       setSize(current => (current.width === width && current.height === height ? current : { width, height }))
     })
     observer.observe(stage)
     return () => observer.disconnect()
   }, [])
-  const grid = measure(size.width || 1024, size.height || 768)
+  const grid = measure(size.width || 1280, size.height || 768)
 
-  const allIds = useMemo(() => new Set(groups.flatMap(group => group.lessons.map(lesson => lesson.course.id))), [groups])
+  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() => new Set())
+  const allLessons = useMemo(() => groups.flatMap(group => group.lessons), [groups])
+  const allIds = useMemo(() => new Set(allLessons.map(lesson => lesson.course.id)), [allLessons])
+  const lessonByCourseId = useMemo(() => new Map(allLessons.map(lesson => [lesson.course.id, lesson])), [allLessons])
   const requestedKey =
     initialCourseId && allIds.has(initialCourseId)
       ? initialLessonId
@@ -126,14 +147,58 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
     rememberedKey = key
   }, [key])
 
-  const { items, height: layoutHeight } = useMemo(() => layOut(groups, expandedId), [groups, expandedId])
+  const { items, height: layoutHeight } = useMemo(() => layOut(groups, expandedId, collapsedGroups), [groups, expandedId, collapsedGroups])
   const choices = useMemo(() => choosable(items), [items])
-  const chosen = choices.find(item => item.key === key) ?? null
-  const chosenCourse = chosen?.lesson ?? null
+  const chosenVisible = choices.find(item => item.key === key) ?? null
+  // Keep right-side wedges & Start button valid even while the selected course's group folder is collapsed.
+  const chosenCourse = chosenVisible?.lesson ?? (expandedId ? lessonByCourseId.get(expandedId) ?? null : null)
+  const chosenLessonId = key?.startsWith('lesson:') ? key.split(':')[2] ?? null : null
+  const chosenLessonIndex =
+    chosenVisible?.kind === 'lesson'
+      ? chosenVisible.lessonIndex
+      : chosenCourse && chosenLessonId
+        ? chosenCourse.site.lessons.findIndex(step => step.id === chosenLessonId)
+        : -1
+  const chosen: Selectable | null =
+    chosenVisible ??
+    (chosenCourse
+      ? chosenLessonIndex >= 0 && chosenLessonId
+        ? {
+            kind: 'lesson',
+            key: `lesson:${chosenCourse.course.id}:${chosenLessonId}`,
+            lesson: chosenCourse,
+            lessonId: chosenLessonId,
+            lessonIndex: chosenLessonIndex,
+            y: 0,
+            height: HEIGHTS.lesson,
+          }
+        : {
+            kind: 'course',
+            key: `course:${chosenCourse.course.id}`,
+            lesson: chosenCourse,
+            group: '',
+            expanded: true,
+            y: 0,
+            height: HEIGHTS.course,
+          }
+      : null)
 
   const flash = useCallback((itemKey: string) => {
     carouselRef.current?.flash(itemKey)
   }, [])
+
+  const toggleGroup = useCallback(
+    (groupState: string) => {
+      flash(`group:${groupState}`)
+      setCollapsedGroups(prev => {
+        const next = new Set(prev)
+        if (next.has(groupState)) next.delete(groupState)
+        else next.add(groupState)
+        return next
+      })
+    },
+    [flash],
+  )
 
   const start = useCallback(
     (item: Selectable) => (item.kind === 'lesson' ? onOpen(item.lesson, item.lessonId) : onOpen(item.lesson)),
@@ -165,10 +230,21 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
   const selectLessonFromDetails = useCallback(
     (lessonId: string) => {
       if (!chosenCourse) return
-      const target = choices.find(item => item.key === `lesson:${chosenCourse.course.id}:${lessonId}`)
-      if (target) activate(target)
+      const targetKey = `lesson:${chosenCourse.course.id}:${lessonId}`
+      const target = choices.find(item => item.key === targetKey)
+      if (target) {
+        activate(target)
+        return
+      }
+      // If the course's group was collapsed, select the lesson directly (or launch on second click).
+      if (targetKey === key && userPickedKeyRef.current === targetKey) {
+        onOpen(chosenCourse, lessonId)
+      } else {
+        userPickedKeyRef.current = targetKey
+        setChosenKey(targetKey)
+      }
     },
-    [activate, choices, chosenCourse],
+    [activate, choices, chosenCourse, key, onOpen],
   )
   const latest = useRef({ choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height })
   latest.current = { choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height }
@@ -270,14 +346,22 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
   } as CSSProperties
 
   return (
-    <div ref={stageRef} className="osu-song-select" data-phone={grid.phone || undefined} data-ready={size.width > 0 || undefined} style={style} data-testid="library-song-select">
+    <div
+      ref={stageRef}
+      className="osu-song-select"
+      data-phone={grid.phone || undefined}
+      data-ready={size.width > 0 || undefined}
+      data-launching={launching || undefined}
+      style={style}
+      data-testid="library-song-select"
+    >
       <BackgroundScreenBeatmap lesson={chosenCourse} />
       {/* The gradients: black 0.3 fading out over the wedges' side, and up to 0.5 behind the carousel at its edge. */}
       <div className="osu-song-select-gradient-wedges" aria-hidden="true" />
       <div className="osu-song-select-gradient-carousel" aria-hidden="true" />
 
       <div className="osu-song-select-carousel-column">
-        {choices.length > 0 ? (
+        {items.length > 0 ? (
           <Carousel
             ref={carouselRef}
             items={items}
@@ -287,7 +371,9 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
             unit={grid.unit}
             phone={grid.phone}
             reduced={reduced}
+            visuallyFocusSelected={launching}
             onActivate={activate}
+            onToggleGroup={toggleGroup}
           />
         ) : (
           <div className="osu-no-results">{noResults}</div>

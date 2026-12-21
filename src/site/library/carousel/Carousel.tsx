@@ -43,8 +43,12 @@ export interface CarouselProps {
   unit: number
   phone: boolean
   reduced: boolean
+  /** BeatmapCarousel.VisuallyFocusSelected: sweeps non-selected panels off-screen on lesson launch. */
+  visuallyFocusSelected?: boolean
   /** Carousel.Activate: a press, or Enter. */
   onActivate: (item: Selectable) => void
+  /** BeatmapCarousel.HandleItemActivated for GroupDefinition: toggle a group folder. */
+  onToggleGroup?: (state: string) => void
 }
 
 interface Geometry {
@@ -82,7 +86,19 @@ function computeWindow(
   return { start, end }
 }
 
-export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, unit, phone, reduced, onActivate }: CarouselProps) {
+export function Carousel({
+  ref,
+  items,
+  layoutHeight,
+  selectedKey,
+  lastPlayedId,
+  unit,
+  phone,
+  reduced,
+  visuallyFocusSelected = false,
+  onActivate,
+  onToggleGroup,
+}: CarouselProps) {
   const frame = useRef({
     scroll: { current: 0, target: 0, decay: DECAY_JUMP, dragging: false } as ScrollState,
     /** DrawYPosition in osu! scroll-space coordinates (matching Carousel.cs: y starts at visibleHalfHeight). */
@@ -99,9 +115,15 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     raf: 0,
     last: 0,
     reduced,
+    visuallyFocusSelected,
+    selectionFocusOffset: 0,
+    selectedKey,
     pendingKey: null as string | null,
     pendingImmediate: true,
     prevSelectedKey: null as string | null,
+    prevExtent: 0,
+    prevUnit: unit,
+    prevPhone: phone,
     window: { start: 0, end: items.length } as WindowRange,
   })
   const f0 = frame.current
@@ -109,6 +131,8 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
   f0.phone = phone
   f0.layoutHeight = layoutHeight
   f0.reduced = reduced
+  f0.visuallyFocusSelected = visuallyFocusSelected
+  f0.selectedKey = selectedKey
 
   const [windowRange, setWindowRange] = useState<WindowRange>(() => ({ start: 0, end: Math.min(items.length, WINDOW_THRESHOLD) }))
   const [exitingEntries, setExitingEntries] = useState<ExitingEntry[]>([])
@@ -154,6 +178,17 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
           f.scroll.current !== clampScroll(f.scroll.current, extent))
     }
     const xScale = f.phone ? 0.32 : 1
+    // BeatmapCarousel.cs:674-689: VisuallyFocusSelected sweeps non-selected panels off-screen (damping to 300u, half-time 100ms).
+    const focusGoal = f.visuallyFocusSelected ? 300 * f.unit : 0
+    if (f.selectionFocusOffset !== focusGoal) {
+      if (elapsed > 0) {
+        f.selectionFocusOffset = f.reduced ? focusGoal : dampContinuously(f.selectionFocusOffset, focusGoal, 100, elapsed)
+        if (Math.abs(f.selectionFocusOffset - focusGoal) < 0.25) f.selectionFocusOffset = focusGoal
+        else moving = true
+      } else {
+        moving = true
+      }
+    }
     for (const item of f.items) {
       const goal = layoutYOf(item, f)
       let drawY = f.drawY.get(item.key) ?? goal
@@ -173,9 +208,10 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
       const top = drawY - f.scroll.current
       const height = item.height * f.unit
       const centre = centreOf(f)
-      // Carousel.GetPanelXOffset: dist = |centreY - centre| / halfHeight.
+      // Carousel.GetPanelXOffset: dist = |centreY - centre| / halfHeight + selectionFocusOffset for non-selected panels.
       const dist = Math.abs(top + height / 2 - centre) / half
-      const x = offsetX(dist, half) * xScale
+      const focusPush = item.key === f.selectedKey ? 0 : f.selectionFocusOffset
+      const x = offsetX(dist, half) * xScale + focusPush
       const shown = top < f.size.height + DISTANCE_OFFSCREEN_TO_PRELOAD && top + height > -DISTANCE_OFFSCREEN_TO_PRELOAD
       if (panel.visible !== shown) {
         panel.visible = shown
@@ -269,19 +305,25 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     [applyFrame, wake],
   )
 
+  // Wake rAF whenever visuallyFocusSelected toggles (launching or cancelling PlayerLoader).
+  useLayoutEffect(() => {
+    if (applyFrame(0)) wake()
+  }, [visuallyFocusSelected, applyFrame, wake])
+
   // Exact port of Carousel.refreshAfterSelection (Carousel.cs:856-904) + updateDisplayedRange / expirePanel (Carousel.cs:1110-1145):
   // - OffsetScrollPosition runs ONLY when the SAME item stays selected while layout above it changes (Carousel.cs:903).
   //   When switching to a new course/lesson, Scroll.Current stays untouched while panels damp smoothly to their new Y
   //   and ScrollToSelection glides to the newly selected item in one calm monotonic curve.
-  // - Collapsing lesson panels expire smoothly (fade out 150ms, slide left 100u behind live panels) instead of popping away.
+  // - Collapsing lesson or course panels expire smoothly (fade out 150ms, slide left 100u behind live panels) instead of popping away.
   useLayoutEffect(() => {
     const f = frame.current
     const known = f.drawY
     const prevLayout = f.prevLayoutY
     const hasSize = f.size.height > 0
     const selectionChanged = selectedKey !== f.prevSelectedKey
+    const newExtent = extentOf(f)
 
-    // Carousel.cs:903: only offset scroll when the same selection shifted Y (not when switching to a different selection).
+    // Carousel.cs:903: only offset scroll when the same selection shifted Y (e.g. collapsing/expanding a group above it).
     if (hasSize && selectedKey && !selectionChanged && !f.pendingImmediate) {
       const selectedItem = items.find(item => item.key === selectedKey)
       const oldY = prevLayout.get(selectedKey)
@@ -289,20 +331,23 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
         const delta = layoutYOf(selectedItem, f) - oldY
         if (Math.abs(delta) > 0.01) {
           f.scroll.current += delta
-          f.scroll.target += delta
+          f.scroll.target = clampScroll(f.scroll.target + delta, newExtent, 0)
           for (const [k, y] of known) known.set(k, y + delta)
           for (const entry of f.exiting) entry.drawY += delta
         }
+      } else if (!selectedItem) {
+        // The group containing the selected course was collapsed: smoothly clamp scroll into the new extent.
+        scrollTo(f.scroll, f.scroll.target, newExtent, DECAY_JUMP, 0)
       }
     }
 
     const nextKeys = new Set(items.map(item => item.key))
 
-    // Carousel.expirePanel: keep departing lesson panels alive briefly so they fade & slide out cleanly behind live panels.
+    // Carousel.expirePanel: keep departing course/lesson panels alive briefly so they fade & slide out cleanly behind live panels.
     if (hasSize && !f.reduced && !f.pendingImmediate && f.items.length > 0) {
       const departing: ExitingEntry[] = []
       for (const prevItem of f.items) {
-        if (prevItem.kind !== 'lesson' || nextKeys.has(prevItem.key)) continue
+        if (prevItem.kind === 'group' || nextKeys.has(prevItem.key)) continue
         const lastY = known.get(prevItem.key)
         if (lastY === undefined) continue
         departing.push({
@@ -324,7 +369,7 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
       }
     }
 
-    // Spawn newly visible panels from the interpolated position of their parent course / previous panel (Carousel.cs:1110-1127).
+    // Spawn newly visible panels from the interpolated position of their parent course/group (Carousel.cs:1110-1127).
     let previous: number | null = null
     for (const item of items) {
       const targetY = hasSize ? layoutYOf(item, f) : item.y * f.unit
@@ -332,6 +377,9 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
         if (item.kind === 'lesson') {
           const parentY = known.get(`course:${item.lesson.course.id}`)
           known.set(item.key, parentY ?? previous ?? targetY)
+        } else if (item.kind === 'course') {
+          const groupY = known.get(`group:${item.group}`)
+          known.set(item.key, f.pendingImmediate ? targetY : groupY ?? previous ?? targetY)
         } else {
           known.set(item.key, f.pendingImmediate ? targetY : previous ?? targetY)
         }
@@ -347,9 +395,12 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
 
     f.items = items
     f.prevSelectedKey = selectedKey
+    f.prevExtent = newExtent
     if (selectionChanged || f.pendingImmediate) {
       scrollToKey(selectedKey, f.pendingImmediate)
       if (hasSize) f.pendingImmediate = false
+    } else if (hasSize && f.scroll.target > newExtent) {
+      scrollTo(f.scroll, newExtent, newExtent, DECAY_JUMP, 0)
     }
     if (applyFrame(0)) wake()
   }, [items, selectedKey, scrollToKey, applyFrame, wake])
@@ -359,45 +410,70 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     if (exitingEntries.length > 0 && applyFrame(0)) wake()
   }, [exitingEntries, applyFrame, wake])
 
-  // On scale or viewport resize, snap every panel to its exact new layout position (Carousel.OnInvalidate).
+  // Smoothly re-anchor scroll ratio & panel layout on scale/viewport resize (zero jarring teleports).
   const listRef = useRef<HTMLDivElement>(null)
+  const reanchorForResize = useCallback(
+    (switchedMode: boolean) => {
+      const f = frame.current
+      if (!f.size.height) return
+      const newExtent = extentOf(f)
+      const ratio = f.prevExtent > 0 ? clampScroll(f.scroll.current / f.prevExtent, 1, 0) : 0
+      for (const item of f.items) {
+        const y = layoutYOf(item, f)
+        f.drawY.set(item.key, y)
+        f.prevLayoutY.set(item.key, y)
+      }
+      if (switchedMode) {
+        scrollToKey(f.pendingKey ?? f.selectedKey, true)
+      } else {
+        const anchored = clampScroll(ratio * newExtent, newExtent, 0)
+        f.scroll.current = anchored
+        f.scroll.target = anchored
+        if (applyFrame(0)) wake()
+      }
+      f.prevExtent = newExtent
+    },
+    [scrollToKey, applyFrame, wake],
+  )
+
   useLayoutEffect(() => {
     const f = frame.current
     if (!f.size.height) return
-    for (const item of f.items) {
-      const y = layoutYOf(item, f)
-      f.drawY.set(item.key, y)
-      f.prevLayoutY.set(item.key, y)
-    }
-    scrollToKey(f.pendingKey ?? selectedKey, true)
-  }, [unit, phone])
+    if (unit === f.prevUnit && phone === f.prevPhone) return
+    const switchedMode = phone !== f.prevPhone
+    f.prevUnit = unit
+    f.prevPhone = phone
+    reanchorForResize(switchedMode)
+  }, [unit, phone, reanchorForResize])
 
   useLayoutEffect(() => {
     const list = listRef.current
     if (!list || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(([entry]) => {
       const f = frame.current
-      const { height, width } = entry!.contentRect
+      const width = Math.round(entry!.contentRect.width)
+      const height = Math.round(entry!.contentRect.height)
       if (height === f.size.height && width === f.size.width) return
       const firstMeasure = f.size.height === 0
       f.size = { width, height }
-      if (firstMeasure || height > 0) {
+      if (firstMeasure) {
         for (const item of f.items) {
           const y = layoutYOf(item, f)
           f.drawY.set(item.key, y)
           f.prevLayoutY.set(item.key, y)
         }
+        const pending = f.pendingKey
+        f.pendingKey = null
+        f.pendingImmediate = false
+        f.prevExtent = extentOf(f)
+        scrollToKey(pending ?? f.selectedKey, true)
+      } else if (height > 0) {
+        reanchorForResize(false)
       }
-      const pending = f.pendingKey
-      f.pendingKey = null
-      f.pendingImmediate = false
-      if (pending) scrollToKey(pending, true)
-      else if (firstMeasure) scrollToKey(selectedKey, true)
-      else if (applyFrame(0)) wake()
     })
     observer.observe(list)
     return () => observer.disconnect()
-  }, [scrollToKey, applyFrame, wake, selectedKey])
+  }, [scrollToKey, reanchorForResize])
 
   useLayoutEffect(() => {
     if (applyFrame(0)) wake()
@@ -470,6 +546,8 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
 
   const onActivateRef = useRef(onActivate)
   onActivateRef.current = onActivate
+  const onToggleGroupRef = useRef(onToggleGroup)
+  onToggleGroupRef.current = onToggleGroup
   const itemByKey = useMemo(() => new Map(items.map(item => [item.key, item])), [items])
   const itemByKeyRef = useRef(itemByKey)
   itemByKeyRef.current = itemByKey
@@ -482,7 +560,9 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
         handler = () => {
           if (drag.current.moved) return
           const item = itemByKeyRef.current.get(key)
-          if (item && item.kind !== 'group') onActivateRef.current(item)
+          if (!item) return
+          if (item.kind === 'group') onToggleGroupRef.current?.(item.state)
+          else onActivateRef.current(item)
         }
         clickHandlers.set(key, handler)
       }
@@ -510,6 +590,23 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
       data-testid="library-carousel"
     >
       {exitingEntries.map(entry => {
+        if (entry.item.kind === 'course') {
+          return (
+            <PanelBeatmapSet
+              key={entry.key}
+              id={`carousel-${entry.key}`}
+              testId=""
+              register={registerFor(entry.key)}
+              keyboardSelected={false}
+              reduced={reduced}
+              exiting
+              lesson={entry.item.lesson}
+              status={courseStatus(entry.item.lesson, lastPlayedId)}
+              expanded={false}
+              selected={false}
+            />
+          )
+        }
         if (entry.item.kind !== 'lesson') return null
         return (
           <PanelBeatmap
@@ -539,11 +636,13 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
             <PanelGroup
               key={item.key}
               {...shared}
-              testId={`carousel-group-${item.key.slice(6)}`}
+              testId={`carousel-group-${item.state}`}
               title={item.title}
-              expanded
+              count={item.count}
+              expanded={item.expanded}
               selected={false}
               keyboardSelected={false}
+              onClick={clickFor(item.key)}
             />
           )
         }

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SongSelect } from '../library/carousel/SongSelect'
 import { MedalOverlay } from '../library/carousel/MedalOverlay'
+import { PlayerLoader } from '../library/carousel/PlayerLoader'
 import { sceneForLesson } from '../pixelCards/courseSceneMap'
 import { placedCourses, THREE_COURSES } from '../core/dev/savedWork'
 import type { YourLesson } from '../library/yours'
@@ -94,5 +95,62 @@ describe('New Library flows', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('collapses and expands PanelGroup folders cleanly while keeping selection valid', () => {
+    const first = makeYourLesson('course-alpha', 'Alpha Waves', false, false)
+    const second = makeYourLesson('course-beta', 'Beta Decay', false, false)
+    render(
+      <SongSelect
+        groups={[
+          { state: 'in-progress', title: 'Continue', lessons: [first] },
+          { state: 'not-started', title: 'Not Started', lessons: [second] },
+        ]}
+        lastPlayedId={null}
+        query=""
+        onQuery={vi.fn()}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        onBrowseAll={vi.fn()}
+      />,
+    )
+
+    const continueGroup = screen.getByTestId('carousel-group-in-progress')
+    expect(continueGroup.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByTestId('carousel-course-course-alpha')).toBeTruthy()
+
+    // Collapse the Continue folder containing the selected course.
+    fireEvent.click(continueGroup)
+    expect(continueGroup.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByTestId('carousel-course-course-alpha')).toBeNull()
+    // Start Lesson button and other group remain intact.
+    expect(screen.getByTestId('carousel-open')).toBeTruthy()
+    expect(screen.getByTestId('carousel-course-course-beta')).toBeTruthy()
+
+    // Re-expand the Continue folder.
+    fireEvent.click(continueGroup)
+    expect(continueGroup.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByTestId('carousel-course-course-alpha')).toBeTruthy()
+  })
+
+  it('renders osu! PlayerLoader metadata and supports cancel on Back or Escape', () => {
+    vi.useFakeTimers()
+    try {
+      const course = makeYourLesson('course-loader', 'Quantum Optics', false, false).site
+      const onReady = vi.fn()
+      const onCancel = vi.fn()
+      render(<PlayerLoader course={course} lessonId="course-loader-1" lessonName="First Step" onReady={onReady} onCancel={onCancel} />)
+
+      expect(screen.getByTestId('player-loader')).toBeTruthy()
+      expect(screen.getByText('Quantum Optics')).toBeTruthy()
+      expect(screen.getByText('First Step')).toBeTruthy()
+
+      fireEvent.click(screen.getByTestId('player-loader-cancel'))
+      vi.advanceTimersByTime(320)
+      expect(onCancel).toHaveBeenCalledTimes(1)
+      expect(onReady).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
