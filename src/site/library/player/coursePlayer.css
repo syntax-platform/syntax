@@ -1,0 +1,885 @@
+/* The Library as a course player (Labs, New Library): the list on one side, the chosen course's room on the other.
+   Every size in the list follows --u, the scale the list engine places its rows by. */
+.sx-player {
+  --list-w: clamp(400px, 42vw, 700px);
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--list-w) minmax(0, 1fr);
+  min-height: 0;
+  overflow: clip;
+  background: var(--ground);
+  color: #fff;
+}
+
+.sx-player[data-side='left'] {
+  grid-template-columns: minmax(0, 1fr) var(--list-w);
+}
+
+.sx-player[data-side='left'] .sx-player-list {
+  order: 2;
+}
+
+/* ---- The list ---- */
+.sx-player-list {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sx-player-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  /* The S stands at the left end of this row, or your picture at the right end of it. */
+  padding: 13px 24px 11px 74px;
+}
+
+.sx-player[data-side='left'] .sx-player-tools {
+  padding: 13px 120px 11px 24px;
+}
+
+.sx-player-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px 0 14px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.3);
+  color: #fff;
+}
+
+.sx-player-search:focus-within {
+  outline: 2px solid #fff;
+}
+
+.sx-player-search > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.sx-player-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+}
+
+.sx-player-search input::placeholder {
+  color: rgb(255 255 255 / 0.82);
+}
+
+.sx-player-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.sx-player-search button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  cursor: pointer;
+}
+
+.sx-player-search button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sx-player-find {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.3);
+  color: #fff;
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sx-player-find svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (hover: hover) {
+  .sx-player-find:hover {
+    background: rgb(0 0 0 / 0.42);
+  }
+}
+
+.sx-cl {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sx-player-none {
+  flex: 1;
+  overflow-y: auto;
+  margin: 8px 24px 24px;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+/* ---- Panels. The list engine moves them; each comes off the edge of the screen and ends toward the player. ---- */
+.sx-player,
+.sx-cl-row,
+.sx-room-scene {
+  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 80%, #000);
+}
+
+:root[data-theme='dark'] :is(.sx-player, .sx-cl-row, .sx-room-scene) {
+  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 34%, #0c0e14);
+}
+
+.sx-cl-row {
+  --round: calc(22 * var(--u));
+  --out: -1;
+  position: absolute;
+  top: 0;
+  left: calc(34 * var(--u));
+  right: 0;
+  visibility: hidden;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-cl-row[data-kind='lesson'] {
+  --round: calc(17 * var(--u));
+  left: calc(74 * var(--u));
+}
+
+.sx-player[data-side='right']:not([data-phone]) .sx-cl-row {
+  --out: 1;
+  left: 0;
+  right: calc(34 * var(--u));
+}
+
+.sx-player[data-side='right']:not([data-phone]) .sx-cl-row[data-kind='lesson'] {
+  right: calc(74 * var(--u));
+}
+
+.sx-cl-row-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--round) 0 0 var(--round);
+  background: var(--ground-floor);
+  color: #fff;
+  /* Out toward you by --by; the far end is longer than the list by as much, so no gap opens there. */
+  margin-right: calc(-24 * var(--u));
+  transform: translateX(calc(var(--out) * var(--by, 0) * var(--u)));
+  transition: transform 260ms var(--sx-ease-out-quint);
+}
+
+.sx-player[data-side='right']:not([data-phone]) .sx-cl-row-face {
+  margin: 0 0 0 calc(-24 * var(--u));
+  padding-left: calc(104 * var(--u));
+  border-radius: 0 var(--round) var(--round) 0;
+}
+
+@media (hover: hover) {
+  .sx-cl-row:not([data-chosen], [data-kind='group']):hover .sx-cl-row-face {
+    --by: 8;
+  }
+}
+
+.sx-cl-row[data-kind='course'] .sx-cl-row-face {
+  padding-left: calc(24 * var(--u));
+  background:
+    linear-gradient(to top, var(--ground-floor) 0 27%, transparent 27.6%),
+    radial-gradient(56% 130% at 72% 34%, var(--ground-lit), var(--ground));
+  box-shadow: 0 calc(6 * var(--u)) 0 color-mix(in oklab, var(--course-l) 34%, #000);
+}
+
+.sx-player[data-side='right']:not([data-phone]) .sx-cl-row[data-kind='course'] .sx-cl-row-face {
+  padding-left: calc(104 * var(--u));
+}
+
+/* Its lessons stand in its shade. */
+.sx-cl-row[data-kind='lesson'] .sx-cl-row-face {
+  background: color-mix(in oklab, var(--ground-floor) 84%, #000);
+}
+
+.sx-cl-row[data-kind='course']:is([data-expanded], [data-chosen]) .sx-cl-row-face {
+  --by: 16;
+  --ground: color-mix(in oklab, var(--course-l) 82%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 84%, #fff);
+  --ground-floor: color-mix(in oklab, var(--course-l) 62%, #000);
+}
+
+/* The chosen lesson is a white key, like the one that starts it. */
+.sx-cl-row[data-kind='lesson'][data-chosen] .sx-cl-row-face {
+  --by: 24;
+  background: #fff;
+  box-shadow: 0 calc(5 * var(--u)) 0 #aab0bd;
+  color: #0b0c10;
+}
+
+.sx-cl-row[data-kind='course'][data-expanded][data-chosen] .sx-cl-row-face {
+  box-shadow: inset 0 0 0 calc(3 * var(--u)) #fff;
+}
+
+.sx-cl-row[data-exiting] {
+  pointer-events: none;
+  animation: sx-cl-row-leave 170ms ease-out both;
+}
+
+@keyframes sx-cl-row-leave {
+  to { opacity: 0; }
+}
+
+.sx-cl-row[data-kind='group'] .sx-cl-row-face {
+  gap: calc(8 * var(--u));
+  background: none;
+}
+
+.sx-cl-row[data-kind='group']:focus-visible .sx-cl-row-section {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.sx-cl-row-fold {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  transform: rotate(-90deg);
+  transition: transform 220ms var(--sx-ease-out-quint);
+}
+
+.sx-cl-row[data-expanded] .sx-cl-row-fold {
+  transform: none;
+}
+
+.sx-cl-row-section {
+  font-size: calc(20 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sx-cl-row-count {
+  font-size: calc(14 * var(--u));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-cl-row-object.sx-pixels {
+  position: absolute;
+  bottom: 7%;
+  right: calc(28 * var(--u));
+  width: auto;
+  height: 96%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  transition: transform 420ms var(--sx-ease-out-quint);
+}
+
+.sx-cl-row[data-expanded] .sx-cl-row-object {
+  transform: scale(1.12);
+}
+
+.sx-cl-row-words {
+  position: relative;
+  width: 58%;
+  min-width: 0;
+}
+
+.sx-cl-row-name,
+.sx-cl-row-line,
+.sx-cl-row-lesson {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-cl-row-name {
+  font-size: calc(20 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.sx-cl-row-line {
+  font-size: calc(14 * var(--u));
+  font-weight: 550;
+  line-height: 1.4;
+  opacity: 0.86;
+}
+
+/* How far you are: one mark a lesson. */
+.sx-cl-row-steps,
+.sx-cl-row-done,
+.sx-cl-row-words .sx-cl-row-count {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  height: calc(16 * var(--u));
+  margin-top: calc(6 * var(--u));
+}
+
+.sx-cl-row-steps i {
+  width: calc(22 * var(--u));
+  height: calc(7 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: rgb(255 255 255 / 0.26);
+}
+
+.sx-cl-row-steps i[data-done] {
+  background: #fff;
+}
+
+.sx-cl-row-done svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+.sx-cl-row[data-kind='lesson'] .sx-cl-row-face {
+  gap: calc(13 * var(--u));
+  padding-left: calc(12 * var(--u));
+}
+
+.sx-player[data-side='right']:not([data-phone]) .sx-cl-row[data-kind='lesson'] .sx-cl-row-face {
+  padding-left: calc(104 * var(--u));
+}
+
+.sx-cl-row-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: calc(11 * var(--u));
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+}
+
+.sx-cl-row-mark svg {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+}
+
+.sx-cl-row-mark[data-finished] {
+  background: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.sx-cl-row-lesson {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: calc(16.5 * var(--u));
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+
+.sx-cl-row-pages {
+  flex: none;
+  margin-right: calc(44 * var(--u));
+  font-size: calc(13.5 * var(--u));
+  font-weight: 550;
+  opacity: 0.8;
+}
+
+.sx-cl-row[data-muted]:not([data-chosen]) :is(.sx-cl-row-lesson, .sx-cl-row-pages, .sx-cl-row-mark) {
+  opacity: 0.74;
+}
+
+/* ---- The room ---- */
+.sx-room {
+  --floor: 37%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+  color: #fff;
+  touch-action: pan-y;
+}
+
+.sx-room-scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 calc(-1 * var(--list-w));
+  animation: sx-room-scene-in 380ms ease-out both;
+}
+
+.sx-player[data-side='left'] .sx-room-scene {
+  inset: 0 calc(-1 * var(--list-w)) 0 0;
+}
+
+.sx-room-scene[data-first] {
+  animation: none;
+}
+
+@keyframes sx-room-scene-in {
+  from { opacity: 0; }
+}
+
+.sx-room-object {
+  position: absolute;
+  right: 4%;
+  bottom: calc(var(--floor) - 5%);
+  width: min(36vw, 74vh);
+  aspect-ratio: 4 / 3;
+  max-height: 54%;
+}
+
+.sx-player[data-side='left'] .sx-room-object {
+  right: calc(var(--list-w) + 3%);
+}
+
+.sx-room-object .sx-pixels {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 100% 100%;
+}
+
+.sx-room-scene:not([data-first]) .sx-room-object {
+  animation: sx-room-object-in 460ms var(--sx-ease-out-quint) both;
+}
+
+@keyframes sx-room-object-in {
+  from { transform: translateY(26px); }
+}
+
+.sx-room-top {
+  max-width: min(560px, 74%);
+  padding: 92px 0 0 clamp(28px, 4vw, 56px);
+  animation: sx-room-words-in 320ms var(--sx-ease-out-quint) both;
+}
+
+@keyframes sx-room-words-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+.sx-room-kicker {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+}
+
+.sx-room-title {
+  margin: 6px 0 0;
+  font-size: clamp(2rem, 3.5vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.sx-room-about {
+  margin: 14px 0 0;
+  max-width: 44ch;
+  font-size: var(--sx-text-item);
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.sx-room-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-room-facts li {
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.26);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+}
+
+.sx-room-floor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 26px 20px;
+  height: calc(var(--floor) - 1%);
+  min-height: 210px;
+  padding: 0 clamp(28px, 4vw, 56px) 12px;
+}
+
+.sx-room-now {
+  min-width: 0;
+}
+
+.sx-room-place {
+  display: block;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+}
+
+.sx-room-lesson {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: clamp(1.375rem, 2vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The course from end to end: each lesson an equal part of the floor. */
+.sx-room-track {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+}
+
+.sx-room-step {
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.2, 1.4, 0.36, 1), background-color 140ms ease-out;
+}
+
+.sx-room-step svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sx-room-step.is-arrow {
+  flex: 0 0 34px;
+  background: none;
+}
+
+.sx-room-step.is-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sx-room-step[data-finished] {
+  background: rgb(255 255 255 / 0.4);
+}
+
+.sx-room-step[data-locked] {
+  background: rgb(0 0 0 / 0.2);
+}
+
+.sx-room-step[aria-current] {
+  background: #fff;
+  box-shadow: 0 4px 0 #b9bec9;
+  color: #0b0c10;
+  transform: translateY(-4px);
+}
+
+@media (hover: hover) {
+  .sx-room-step:not([aria-current], :disabled):hover {
+    background: rgb(255 255 255 / 0.5);
+  }
+}
+
+.sx-room :is(.sx-room-step, .sx-room-start, .sx-room-side):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.sx-room-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sx-room-start {
+  height: 64px;
+  min-width: 232px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: #b9bec9;
+  color: #0b0c10;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sx-room-start-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 58px;
+  margin-bottom: 6px;
+  padding: 0 30px;
+  border-radius: 22px;
+  background: #fff;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
+}
+
+.sx-room-start-face svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (hover: hover) {
+  .sx-room-start:not(:disabled):hover .sx-room-start-face {
+    transform: translateY(-2px);
+  }
+}
+
+.sx-room-start:not(:disabled):active .sx-room-start-face {
+  transform: translateY(5px);
+  transition-duration: 50ms;
+}
+
+.sx-room-start:disabled {
+  background: none;
+  color: #fff;
+  cursor: default;
+}
+
+.sx-room-start:disabled .sx-room-start-face {
+  background: rgb(0 0 0 / 0.26);
+}
+
+.sx-room-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 18px;
+  background: rgb(0 0 0 / 0.22);
+  color: #fff;
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sx-room-side svg {
+  width: 19px;
+  height: 19px;
+}
+
+@media (hover: hover) {
+  .sx-room-side:hover {
+    background: rgb(0 0 0 / 0.36);
+  }
+}
+
+@media (max-height: 760px) and (min-width: 720px) {
+  .sx-room-top {
+    padding-top: 76px;
+  }
+
+  .sx-room-about {
+    display: none;
+  }
+
+  .sx-room-floor {
+    gap: 18px 16px;
+  }
+}
+
+/* ---- Phone: the room over the list ---- */
+.sx-player[data-phone],
+.sx-player[data-phone][data-side='left'] {
+  grid-template: 47% minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.sx-player[data-phone] .sx-player-list {
+  order: 2;
+}
+
+.sx-player[data-phone] .sx-player-tools,
+.sx-player[data-phone][data-side='left'] .sx-player-tools {
+  padding: 12px 16px 6px;
+}
+
+.sx-player[data-phone] .sx-player-search {
+  height: 44px;
+}
+
+.sx-player[data-phone] .sx-player-find {
+  height: 44px;
+}
+
+.sx-player[data-phone] .sx-cl-row {
+  left: 26px;
+}
+
+.sx-player[data-phone] .sx-cl-row[data-kind='lesson'] {
+  left: 48px;
+}
+
+.sx-player[data-phone] .sx-cl-row-pages {
+  display: none;
+}
+
+.sx-player[data-phone] .sx-cl-row-lesson {
+  margin-right: 56px;
+}
+
+.sx-player[data-phone] .sx-cl-row-object.sx-pixels {
+  right: 34px;
+  height: 70%;
+}
+
+.sx-player[data-phone] .sx-player-list {
+  background: var(--ground-floor);
+}
+
+.sx-player[data-phone] .sx-room-scene,
+.sx-player[data-phone][data-side='left'] .sx-room-scene {
+  inset: 0;
+}
+
+.sx-player[data-phone] .sx-room {
+  --floor: 53%;
+}
+
+.sx-player[data-phone] .sx-room-top {
+  max-width: 62%;
+  padding: 62px 0 0 18px;
+}
+
+.sx-player[data-phone] .sx-room-title {
+  font-size: 1.5rem;
+}
+
+.sx-player[data-phone] :is(.sx-room-about, .sx-room-facts) {
+  display: none;
+}
+
+.sx-player[data-phone] .sx-room-scene .sx-room-object {
+  right: 2%;
+  width: 46%;
+  max-height: 34%;
+}
+
+.sx-player[data-phone] .sx-room-floor {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  min-height: 0;
+  padding: 0 16px 6px;
+}
+
+.sx-player[data-phone] .sx-room-lesson {
+  -webkit-line-clamp: 1;
+  font-size: 1.1875rem;
+}
+
+.sx-player[data-phone] .sx-room-track {
+  order: 1;
+}
+
+.sx-player[data-phone] .sx-room-actions {
+  order: 2;
+}
+
+.sx-player[data-phone] .sx-room-step {
+  height: 40px;
+}
+
+.sx-player[data-phone] .sx-room-step.is-arrow {
+  display: none;
+}
+
+.sx-player[data-phone] .sx-room-start {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  border-radius: 18px;
+}
+
+.sx-player[data-phone] .sx-room-start-face {
+  height: 49px;
+  margin-bottom: 5px;
+  border-radius: 18px;
+  font-size: 1.0625rem;
+}
+
+.sx-player[data-phone] .sx-room-side {
+  justify-content: center;
+  width: 50px;
+  padding: 0;
+}
+
+.sx-player[data-phone] .sx-room-side span {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-cl-row[data-exiting],
+  .sx-room-scene,
+  .sx-room-scene:not([data-first]) .sx-room-object,
+  .sx-room-top {
+    animation: none;
+  }
+
+  .sx-cl-row-fold,
+  .sx-cl-row-face,
+  .sx-cl-row-object.sx-pixels,
+  .sx-room-step,
+  .sx-room-start-face {
+    transition: none;
+  }
+}

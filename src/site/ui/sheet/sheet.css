@@ -212,6 +212,43 @@
   max-width: 560px;
 }
 
+/* Slides out from the right edge, as tall as the window (width 'side'). */
+.sx-sheet-dialog-wrap[data-side] {
+  align-items: stretch;
+  justify-content: flex-end;
+  overflow: clip;
+  padding: 10px;
+}
+
+.sx-sheet-dialog-wrap[data-side][data-state='closed'] {
+  animation: sx-sheet-hold 220ms linear both;
+}
+
+.sx-sheet-dialog[data-width='side'] {
+  max-width: 344px;
+  max-height: none;
+  padding: 18px;
+  border-radius: 26px;
+  overscroll-behavior: contain;
+  animation: sx-sheet-side-in 380ms var(--sx-ease-sheet) both;
+}
+
+.sx-sheet-dialog[data-width='side'][data-state='closed'] {
+  animation: sx-sheet-side-out 220ms var(--sx-ease-in) both;
+}
+
+@keyframes sx-sheet-side-in {
+  from { transform: translateX(calc(100% + 20px)); }
+}
+
+@keyframes sx-sheet-side-out {
+  to { transform: translateX(calc(100% + 20px)); }
+}
+
+@keyframes sx-sheet-hold {
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-sheet-content[data-vaul-drawer],
   .sx-sheet-overlay,

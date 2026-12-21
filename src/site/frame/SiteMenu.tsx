@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
+  ArrowLeftRight,
   ArrowUpRight,
   BookOpen,
   Bug,
@@ -10,6 +11,7 @@ import {
   Newspaper,
   PenLine,
   Plus,
+  Settings,
   Smile,
   SunMoon,
   Terminal,
@@ -30,6 +32,7 @@ import { InitialPicture } from '../profile/InitialPicture'
 import { setHomeEditing } from '../home/homeEditing'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 import { routePreloadProps } from './routePreload'
+import type { PlayerSide } from '../settings/settingsModel'
 
 /**
  * The site menu that sits beside the profile button (plan/design/profile-menu.md). One plain list: every row is a sign
@@ -50,6 +53,9 @@ export interface SiteMenuModel {
   showLogs?: boolean
   /** Dev and local: a "States" row opens the States panel. */
   showStates?: boolean
+  /** The Library's course player: which side the player is on. Without it there is no row. */
+  playerSide?: PlayerSide
+  onPlayerSide?: (side: PlayerSide) => void
   /** Sign Out: the last row on a phone, where this menu is also the profile menu. */
   onSignOut?: () => void
 }
@@ -60,6 +66,8 @@ export interface SiteMenuProps extends SiteMenuModel {
   path: string
   channelLabel?: string
   placement?: 'desk' | 'phone'
+  /** Slides out from the right edge and holds everything: places, quick settings and the way into Settings. */
+  slideOut?: boolean
   /**
    * On a phone the menu opens from your picture, and is your profile menu too: the button shows `face`
    * (your picture) instead of three lines. `active` rings it while you are on Profile.
@@ -78,6 +86,11 @@ const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
   { id: 'system', label: 'Auto' },
 ]
 
+const SIDES: ReadonlyArray<{ id: PlayerSide; label: string }> = [
+  { id: 'left', label: 'Left' },
+  { id: 'right', label: 'Right' },
+]
+
 /** Settings is in neither: on a desk it is in the profile menu, on a phone it has its own button in the bar. */
 const MANAGE: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
   { path: '/settings/courses', label: 'Your Courses', icon: BookOpen },
@@ -86,57 +99,48 @@ const MANAGE: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> =
 
 const ICON = { size: 18, strokeWidth: 1.9, 'aria-hidden': true } as const
 
-function MenuModeSwitchRow({
-  colorMode,
-  onColorMode,
+function MenuChoiceRow<T extends string>({
+  choices,
+  value,
+  onChoose,
   labelledBy,
 }: {
-  colorMode: ColorModePreference
-  onColorMode: (mode: ColorModePreference) => void
+  choices: ReadonlyArray<{ id: T; label: string }>
+  value: T
+  onChoose: (next: T) => void
   labelledBy: string
 }) {
   const capsuleRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
-  const pill = useSlidingPill<ColorModePreference>(colorMode, [capsuleRef, trackRef])
+  const pill = useSlidingPill<T>(value, [capsuleRef, trackRef])
 
   return (
-    <>
-      <div
-        ref={capsuleRef}
-        className="sx-capsule sx-site-menu-modes"
-        data-menu-choices="mode"
-        role="group"
-        aria-labelledby={labelledBy}
-        data-ready={pill.ready ? 'true' : undefined}
-      >
-        <div ref={trackRef} className="sx-capsule-track sx-site-menu-modes-track">
-          <span
-            className="sx-capsule-pill"
-            data-place="measured"
-            aria-hidden="true"
-            ref={pill.pillRef}
-            style={pill.pillStyle}
-          />
-          {MODES.map(mode => {
-            const active = colorMode === mode.id
-            return (
-              <button
-                key={mode.id}
-                ref={pill.register(mode.id)}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                data-menu-mode={mode.id}
-                className="sx-capsule-item sx-site-menu-mode"
-                onClick={() => onColorMode(mode.id)}
-              >
-                <span className="sx-capsule-label">{mode.label}</span>
-              </button>
-            )
-          })}
-        </div>
+    <div
+      ref={capsuleRef}
+      className="sx-capsule sx-site-menu-modes"
+      data-menu-choices="mode"
+      role="group"
+      aria-labelledby={labelledBy}
+      data-ready={pill.ready ? 'true' : undefined}
+    >
+      <div ref={trackRef} className="sx-capsule-track sx-site-menu-modes-track">
+        <span className="sx-capsule-pill" data-place="measured" aria-hidden="true" ref={pill.pillRef} style={pill.pillStyle} />
+        {choices.map(choice => (
+          <button
+            key={choice.id}
+            ref={pill.register(choice.id)}
+            type="button"
+            role="menuitemradio"
+            aria-checked={value === choice.id}
+            data-menu-mode={choice.id}
+            className="sx-capsule-item sx-site-menu-mode"
+            onClick={() => onChoose(choice.id)}
+          >
+            <span className="sx-capsule-label">{choice.label}</span>
+          </button>
+        ))}
       </div>
-    </>
+    </div>
   )
 }
 
@@ -155,6 +159,9 @@ export function SiteMenu({
   path,
   channelLabel,
   placement = 'desk',
+  slideOut = false,
+  playerSide,
+  onPlayerSide,
   face,
 }: SiteMenuProps) {
   const [open, setOpen] = useState(false)
@@ -278,6 +285,7 @@ export function SiteMenu({
         ariaLabel="Menu"
         id={menuId}
         align="end"
+        slideOut={slideOut}
         anchorRef={triggerRef}
         testId="site-menu-dropdown"
         className="sx-site-dropdown"
@@ -319,7 +327,7 @@ export function SiteMenu({
         {placement === 'phone' && person && <MenuSeparator />}
         <div className="sx-site-menu-group">
           {/* On a desk Create is in the bar; on a phone it is the first row, with the AIs it works with. */}
-          {placement === 'phone' && (
+          {(placement === 'phone' || slideOut) && (
             <MenuItem
               icon={<PenLine {...ICON} />}
               hint={
@@ -342,9 +350,20 @@ export function SiteMenu({
             </MenuItem>
           )}
           {/* Community is a website of its own, opened in its own tab. */}
-          <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
-            Community
-          </MenuItem>
+          {slideOut ? (
+            <MenuItem
+              icon={<Compass {...ICON} />}
+              testId="site-menu-community"
+              onSelect={() => go('/settings/community')}
+              {...routePreloadProps('/settings/community')}
+            >
+              Community
+            </MenuItem>
+          ) : (
+            <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
+              Community
+            </MenuItem>
+          )}
           <MenuItem
             icon={<Newspaper {...ICON} />}
             testId="site-menu-whats-new"
@@ -368,7 +387,7 @@ export function SiteMenu({
               {place.label}
             </MenuItem>
           ))}
-          <MenuItem
+          {!slideOut && <MenuItem
             icon={<HouseCog {...ICON} />}
             testId="site-menu-edit-home"
             onSelect={() => {
@@ -377,7 +396,17 @@ export function SiteMenu({
             }}
           >
             Edit Home
-          </MenuItem>
+          </MenuItem>}
+          {slideOut && (
+            <MenuItem
+              icon={<Settings {...ICON} />}
+              testId="site-menu-settings"
+              onSelect={() => go('/settings')}
+              {...routePreloadProps('/settings')}
+            >
+              All Settings
+            </MenuItem>
+          )}
         </div>
 
         <MenuSeparator />
@@ -390,8 +419,19 @@ export function SiteMenu({
             <span id={`${menuId}-mode`} className="sx-menu-item-label">
               Theme
             </span>
-            <MenuModeSwitchRow colorMode={colorMode} onColorMode={onColorMode} labelledBy={`${menuId}-mode`} />
+            <MenuChoiceRow choices={MODES} value={colorMode} onChoose={onColorMode} labelledBy={`${menuId}-mode`} />
           </div>
+          {playerSide && onPlayerSide && (
+            <div className="sx-site-menu-switch-row">
+              <span className="sx-menu-item-icon" aria-hidden="true">
+                <ArrowLeftRight {...ICON} />
+              </span>
+              <span id={`${menuId}-side`} className="sx-menu-item-label">
+                Player Side
+              </span>
+              <MenuChoiceRow choices={SIDES} value={playerSide} onChoose={onPlayerSide} labelledBy={`${menuId}-side`} />
+            </div>
+          )}
           <MenuSwitch icon={Volume2} label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
           {SEMA_ON && <MenuSwitch icon={Smile} label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />}
         </div>

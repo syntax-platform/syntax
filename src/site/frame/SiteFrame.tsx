@@ -24,7 +24,6 @@ import { useTabIntent } from './tabIntent'
 import { useLessonTab } from './lessonTab'
 import { useStillPage } from './useStillPage'
 import { useCompactBar } from './useCompactBar'
-import { useLab } from '../core/labs'
 import './frame.css'
 
 interface SitePageErrorBoundaryProps {
@@ -42,7 +41,7 @@ interface SitePageErrorBoundaryState {
   componentStack: string | null
 }
 
-class SitePageErrorBoundary extends Component<
+export class SitePageErrorBoundary extends Component<
   SitePageErrorBoundaryProps,
   SitePageErrorBoundaryState
 > {
@@ -149,6 +148,61 @@ function isPhoneViewport(): boolean {
   return window.innerWidth < 640
 }
 
+/** The lines under the bar that say something is off: no connection, or Syntax started without its tools. */
+export function SiteStatusStrips({ startedWithoutExtensions, onNavigate }: { startedWithoutExtensions: boolean; onNavigate: (path: string) => void }) {
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine === false : false,
+  )
+
+  // Online / offline status strip with structured logging
+  useEffect(() => {
+    const handleOffline = () => {
+      setIsOffline(true)
+      logWarn('network', 'network.offline', 'Connection lost. Courses on this device still work.')
+    }
+    const handleOnline = () => {
+      setIsOffline(false)
+      logInfo('network', 'network.online', 'Connection restored.')
+    }
+    window.addEventListener('offline', handleOffline)
+    window.addEventListener('online', handleOnline)
+    return () => {
+      window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('online', handleOnline)
+    }
+  }, [])
+
+  return (
+    <>
+      {isOffline && (
+        <div className="sx-status-strip" role="status" data-testid="offline-strip">
+          <div className="sx-status-strip-inner">
+            <span>You&apos;re offline. Courses on this device still work.</span>
+          </div>
+        </div>
+      )}
+
+      {startedWithoutExtensions && (
+        <div className="sx-status-strip" role="status" data-testid="safe-mode-strip">
+          <div className="sx-status-strip-inner">
+            <span>Syntax couldn&apos;t start with your tools, so it started without them.</span>
+            <a
+              href="/settings/courses"
+              className="sx-status-strip-action"
+              onClick={event => {
+                event.preventDefault()
+                onNavigate('/settings/courses')
+              }}
+            >
+              See Your Courses
+            </a>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 export function SiteFrame({
   route,
   settingsOrigin,
@@ -175,11 +229,7 @@ export function SiteFrame({
   const deskSearchRef = useRef<HTMLInputElement>(null)
   const phoneSearchRef = useRef<HTMLInputElement>(null)
   const { pendingPath, go: goTab } = useTabIntent(route.cleanPath, onNavigate)
-  const newLibrary = useLab('newLibrary')
 
-  const [isOffline, setIsOffline] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine === false : false,
-  )
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [phoneFocusSignal, setPhoneFocusSignal] = useState(0)
   useStillPage()
@@ -192,24 +242,6 @@ export function SiteFrame({
     route.cleanPath.startsWith('/create/edit/') ||
     route.cleanPath === '/connect'
   const lesson = useLessonTab(route)
-
-  // Online / offline status strip with structured logging
-  useEffect(() => {
-    const handleOffline = () => {
-      setIsOffline(true)
-      logWarn('network', 'network.offline', 'Connection lost. Courses on this device still work.')
-    }
-    const handleOnline = () => {
-      setIsOffline(false)
-      logInfo('network', 'network.online', 'Connection restored.')
-    }
-    window.addEventListener('offline', handleOffline)
-    window.addEventListener('online', handleOnline)
-    return () => {
-      window.removeEventListener('offline', handleOffline)
-      window.removeEventListener('online', handleOnline)
-    }
-  }, [])
 
   // Global Ctrl+K / Cmd+K focuses search outside lessons
   useEffect(() => {
@@ -389,31 +421,7 @@ export function SiteFrame({
         account={account}
       />
 
-      {isOffline && (
-        <div className="sx-status-strip" role="status" data-testid="offline-strip">
-          <div className="sx-status-strip-inner">
-            <span>You&apos;re offline. Courses on this device still work.</span>
-          </div>
-        </div>
-      )}
-
-      {startedWithoutExtensions && (
-        <div className="sx-status-strip" role="status" data-testid="safe-mode-strip">
-          <div className="sx-status-strip-inner">
-            <span>Syntax couldn&apos;t start with your tools, so it started without them.</span>
-            <a
-              href="/settings/courses"
-              className="sx-status-strip-action"
-              onClick={event => {
-                event.preventDefault()
-                onNavigate('/settings/courses')
-              }}
-            >
-              See Your Courses
-            </a>
-          </div>
-        </div>
-      )}
+      <SiteStatusStrips startedWithoutExtensions={startedWithoutExtensions} onNavigate={onNavigate} />
 
       <main
         id="site-main-content"
@@ -426,9 +434,7 @@ export function SiteFrame({
               : route.cleanPath === '/'
                 ? 'sx-site-main sx-site-main-home'
                 : route.cleanPath === '/library'
-                  ? newLibrary
-                    ? 'sx-site-main sx-site-main-stage'
-                    : 'sx-site-main sx-site-main-fit'
+                  ? 'sx-site-main sx-site-main-fit'
                   : 'sx-site-main'
         }
       >

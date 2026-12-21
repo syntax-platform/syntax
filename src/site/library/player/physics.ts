@@ -111,11 +111,10 @@ export class DragTracker {
 }
 
 /**
- * How far right a panel sits for its distance from the middle of the list, so the list curves like the edge of a
- * wheel (Carousel.offsetX). `dist` runs from 0 in the middle to 1 at the top or bottom edge.
+ * How far a panel stands back for its distance from the middle of the list, so the list curves like the edge of a wheel
+ * (Carousel.offsetX). `dist` runs from 0 in the middle to 1 at the top or bottom edge.
  */
 export function offsetX(dist: number, halfHeight: number): number {
   const circleRadius = 3
-  const discriminant = Math.max(0, circleRadius * circleRadius - dist * dist)
-  return (circleRadius - Math.sqrt(discriminant)) * halfHeight
+  return (circleRadius - Math.sqrt(Math.max(0, circleRadius * circleRadius - dist * dist))) * halfHeight
 }

@@ -1,7 +1,7 @@
 import { LibraryBig } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { clearLeftLibrary, getNextLessonForCourse, markLeftLibrary, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from '../courses'
+import { clearLeftLibrary, getNextLessonForCourse, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
@@ -22,9 +22,9 @@ import { arrangeYours, FEW_COURSES, readYourLessons } from './yours'
 import { openCreate } from '../create/createSheetState'
 import { BrowseAllButton } from './BrowseAllButton'
 import { YoursView } from './YoursView'
-import { SongSelect } from './carousel/SongSelect'
-import { PlayerLoader } from './carousel/PlayerLoader'
-import { MedalOverlay } from './carousel/MedalOverlay'
+import { CoursePlayer } from './player/CoursePlayer'
+import { MedalOverlay } from './player/MedalOverlay'
+import type { PlayerSide } from '../settings/settingsModel'
 import { useLab } from '../core/labs'
 import './library.css'
 
@@ -34,6 +34,8 @@ export interface LibraryPageProps {
   onNavigate: (path: string) => void
   onSearchAllOfSyntax: () => void
   searchActionSignal?: { kind: 'enter' | 'down'; seq: number } | null
+  /** Labs, New Library: the side the course player is on. */
+  playerSide?: PlayerSide
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
@@ -48,10 +50,10 @@ function smoothly(change: () => void) {
 }
 
 /** Every course on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
-export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
+export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSide, onNotice }: LibraryPageProps) {
   const { courses, extensions, refresh, waiting } = useSiteCourses()
   const isOffline = useOffline()
-  const carousel = useLab('newLibrary')
+  const player = useLab('newLibrary')
   const { filters, justAddedId, choose } = useLibraryVisit()
 
   const [query, setQuery] = useState(searchValue)
@@ -65,7 +67,6 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const [details, setDetails] = useState<{ course: SiteCourse; open: boolean; madeWithAi: boolean } | null>(null)
   const [card, setCard] = useState<{ courseId: string; open: boolean } | null>(null)
   const [medalCourse, setMedalCourse] = useState<SiteCourse | null>(null)
-  const [launching, setLaunching] = useState<{ course: SiteCourse; lessonId: string; lessonName: string } | null>(null)
 
   const initialSelection = useMemo(() => {
     const params = new URLSearchParams(window.location.search)
@@ -97,7 +98,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const openLesson = (course: SiteCourse, stepId?: string) => {
     logInfo('course', 'course.opened', `Opened "${course.name}" from the Library.`, { courseId: course.id, courseName: course.name, source: 'library' })
     const path = `/course/${encodeURIComponent(course.id)}`
-    if (carousel) {
+    if (player) {
       const targetId = stepId ?? getNextLessonForCourse(course).lessonId ?? course.lessons[0]?.id
       if (targetId) {
         const first = lessonToFinishFirst(course, targetId)
@@ -105,8 +106,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
           onNotice?.(`Finish Lesson ${first.number} and this one opens`)
           return
         }
-        const targetLesson = course.lessons.find(item => item.id === targetId)
-        setLaunching({ course, lessonId: targetId, lessonName: targetLesson?.name ?? course.name })
+        onNavigate(`${path}/lesson/${encodeURIComponent(targetId)}`)
         return
       }
     }
@@ -179,8 +179,8 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
     />
   )
 
-  // Labs: the Library as song select, one dark screen with the list on the left (DECISIONS N174, N175).
-  if (carousel && lessons.length > 0)
+  // Labs: the Library as a course player, the list on one side and the chosen course on the other (DECISIONS N178).
+  if (player && lessons.length > 0)
     return (
       <div className="sx-library-stage" data-testid="page-library">
         <h1 className="sx-sr-only">Library</h1>
@@ -192,13 +192,13 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
           className="sx-library-stage-part"
           model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
         >
-          <SongSelect
+          <CoursePlayer
             groups={nothingFound ? [] : groups}
             lastPlayedId={yours.lastPlayedId}
             initialCourseId={initialSelection.courseId}
             initialLessonId={initialSelection.lessonId}
             query={query}
-            launching={Boolean(launching)}
+            playerSide={playerSide}
             onQuery={changeQuery}
             onOpen={(lesson, lessonId) => (lessonId ? openLesson(lesson.site, lessonId) : actions.onOpen(lesson))}
             onDetails={actions.onDetails}
@@ -207,20 +207,6 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
             noResults={nothingFoundHere}
           />
         </Part>
-        {launching && (
-          <PlayerLoader
-            course={launching.course}
-            lessonId={launching.lessonId}
-            lessonName={launching.lessonName}
-            onReady={() => {
-              const { course: target, lessonId: targetLessonId } = launching
-              setLaunching(null)
-              recordCourseProgressOpened(target.id, targetLessonId)
-              onNavigate(`/course/${encodeURIComponent(target.id)}/lesson/${encodeURIComponent(targetLessonId)}`)
-            }}
-            onCancel={() => setLaunching(null)}
-          />
-        )}
         {medalCourse && (
           <MedalOverlay
             course={medalCourse}

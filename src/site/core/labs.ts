@@ -30,7 +30,7 @@ export const LABS = {
     id: 'newLibrary',
     title: 'New Library',
     description:
-      'Replaces the classic Home and Library tabs with a full-screen Main Menu and curved right-side course carousel, with slanted course details on the left and a smooth lesson-opening transition.',
+      'A full-screen Syntax with no tabs: Home is one screen with the S and its keys, the Library is a course player, and lessons open with nothing around them. Turn it off here anytime.',
     defaultEnabled: false,
     stage: 'experimental',
   },

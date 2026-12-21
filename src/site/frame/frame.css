@@ -841,7 +841,7 @@ html[data-fits] {
   }
 }
 
-/* The Library's song select (Labs: New Library) is one dark screen under the bar, edge to edge. */
+/* The Library's course player (Labs: New Library) fills the window, edge to edge. */
 .sx-site-main-stage {
   display: flex;
   flex-direction: column;

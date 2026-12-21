@@ -1,0 +1,454 @@
+/* Home in the full-screen Syntax (ShellHome.tsx): the pixel worlds, the S on its key, and the keys behind it. */
+.sx-shell-home {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--sx-z-bar) - 10);
+  overflow: hidden;
+  background: var(--sx-bg);
+  animation: sx-shell-home-in 320ms var(--sx-ease-out) both;
+}
+
+.sx-shell-home[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-shell-home-out 260ms ease-out both;
+}
+
+@keyframes sx-shell-home-in {
+  from { opacity: 0; }
+}
+
+@keyframes sx-shell-home-out {
+  to { opacity: 0; }
+}
+
+.sx-home-stage {
+  --spring: cubic-bezier(0.2, 1.15, 0.35, 1);
+}
+
+.sx-home-stage,
+.sx-home-art {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---- The S ---- */
+.sx-home-logo {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--logo-size) * 0.235);
+  background: none;
+  cursor: pointer;
+  transform: translate(var(--rest-x), var(--rest-y)) scale(var(--rest-scale));
+  transition: transform 340ms var(--spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-home-stage[data-dealt] .sx-home-logo {
+  transform: none;
+}
+
+/* It swells under the pointer, sinks for as long as it is held, and springs back. */
+.sx-home-logo-pop,
+.sx-home-logo-hit {
+  display: block;
+}
+
+.sx-home-logo-pop {
+  transition: transform 220ms var(--spring);
+}
+
+@media (hover: hover) {
+  .sx-home-logo:hover .sx-home-logo-pop {
+    transform: scale(1.03);
+  }
+}
+
+.sx-home-logo:active .sx-home-logo-pop {
+  transform: scale(0.95);
+  transition: transform 160ms var(--sx-ease-out-quint);
+}
+
+.sx-home-logo-hit[data-hit] {
+  animation: sx-logo-hit 260ms var(--spring) both;
+}
+
+@keyframes sx-logo-hit {
+  from { transform: scale(0.93); }
+}
+
+/* The shockwave: the key's own outline, thrown outward once. */
+.sx-home-logo-wave {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-logo-wave 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sx-logo-wave {
+  from { opacity: 0.6; transform: scale(0.92); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+
+/* ---- The keys ---- */
+.sx-hk {
+  --key-face: #ffffff;
+  --key-side: #a9b1bf;
+  --key-ink: #0b0c10;
+  --key-quiet: #525866;
+  --depth: 7px;
+  position: absolute;
+  z-index: 1;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: var(--key-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0;
+  transform: translate(var(--back-x), var(--back-y)) scale(var(--back-scale));
+  transition:
+    transform 180ms cubic-bezier(0.5, 0, 0.75, 0.4),
+    opacity 70ms ease-in 110ms;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme='dark'] .sx-hk {
+  --key-face: #1d2027;
+  --key-side: #060709;
+  --key-ink: #f4f5f7;
+  --key-quiet: #a0a7b5;
+}
+
+.sx-home-stage[data-dealt] .sx-hk {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 340ms var(--spring) calc(0ms + var(--order) * 18ms),
+    opacity 60ms ease-out calc(0ms + var(--order) * 18ms);
+}
+
+/* Each key arrives pressed down and pops up as it lands. */
+.sx-home-stage[data-dealt] .sx-hk-pop {
+  animation: sx-hk-pop 220ms var(--spring) calc(150ms + var(--order) * 18ms) backwards;
+}
+
+@keyframes sx-hk-pop {
+  from { transform: translateY(var(--depth)); }
+}
+
+.sx-hk-pop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* Chosen, by pointer or by keyboard, a key turns over to the S's own colours. */
+.sx-hk:is(.is-place, .is-empty, .is-recent):focus-visible {
+  --key-face: #0b0c10;
+  --key-side: #3d424e;
+  --key-ink: #ffffff;
+  --key-quiet: #c5cad4;
+}
+
+:root[data-theme='dark'] .sx-hk:is(.is-place, .is-empty, .is-recent):focus-visible {
+  --key-face: #ffffff;
+  --key-side: #8f97a7;
+  --key-ink: #0b0c10;
+  --key-quiet: #525866;
+}
+
+@media (hover: hover) {
+  .sx-hk:is(.is-place, .is-empty, .is-recent):hover {
+    --key-face: #0b0c10;
+    --key-side: #3d424e;
+    --key-ink: #ffffff;
+    --key-quiet: #c5cad4;
+  }
+
+  :root[data-theme='dark'] .sx-hk:is(.is-place, .is-empty, .is-recent):hover {
+    --key-face: #ffffff;
+    --key-side: #8f97a7;
+    --key-ink: #0b0c10;
+    --key-quiet: #525866;
+  }
+
+  .sx-hk:hover .sx-hk-face {
+    transform: translateY(-3px);
+  }
+}
+
+.sx-hk:focus-visible {
+  outline: 3px solid var(--sx-bg);
+  outline-offset: 3px;
+}
+
+.sx-hk:focus-visible .sx-hk-face {
+  transform: translateY(-2px);
+}
+
+.sx-hk:active .sx-hk-face {
+  transform: translateY(calc(var(--depth) - 1px));
+  transition-duration: 50ms;
+}
+
+.sx-hk-side,
+.sx-hk-face {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: inherit;
+}
+
+.sx-hk-side {
+  top: var(--depth);
+  bottom: 0;
+  background: var(--key-side);
+}
+
+.sx-hk-face {
+  top: 0;
+  bottom: var(--depth);
+  overflow: hidden;
+  background: var(--key-face);
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    background-color 120ms ease-out;
+}
+
+:root[data-theme='dark'] .sx-hk:not(.is-lead) .sx-hk-face {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+}
+
+.sx-hk-line {
+  display: block;
+  overflow: hidden;
+  color: var(--key-quiet);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A place: its sign, its name and the key that opens it. */
+.sx-hk.is-place .sx-hk-face {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+}
+
+.sx-hk-icon {
+  width: clamp(28px, 21%, 38px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.sx-hk-label {
+  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.sx-hk-press {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: none;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--key-quiet);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-hk-press {
+    display: grid;
+  }
+}
+
+/* The lesson to go on with, in its course's colour. */
+.sx-hk.is-lead {
+  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
+  --key-face: var(--ground);
+  --key-side: color-mix(in oklab, var(--course-l) 58%, #000);
+  --key-ink: #ffffff;
+  --key-quiet: rgb(255 255 255 / 0.92);
+}
+
+:root[data-theme='dark'] .sx-hk.is-lead {
+  --ground: color-mix(in oklab, var(--course-l) 56%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 68%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 38%, #0a0c11);
+  --key-side: color-mix(in oklab, var(--course-l) 30%, #050608);
+  --key-ink: #ffffff;
+  --key-quiet: rgb(255 255 255 / 0.86);
+}
+
+.sx-hk .sx-course-ground::before {
+  -webkit-mask: linear-gradient(90deg, transparent 46%, #000 80%);
+  mask: linear-gradient(90deg, transparent 46%, #000 80%);
+}
+
+.sx-hk-object.sx-pixels {
+  position: absolute;
+  right: 0;
+  bottom: 9%;
+  width: 52%;
+  height: 78%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  transition: transform 320ms var(--sx-ease-out-quint);
+}
+
+@media (hover: hover) {
+  .sx-hk.is-lead:hover .sx-hk-object {
+    transform: translateY(-4px) scale(1.04);
+  }
+}
+
+.sx-hk-lead-words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 56%;
+  height: 100%;
+  padding: 18px 0 18px 22px;
+}
+
+.sx-hk-eyebrow {
+  font-size: var(--sx-text-meta);
+  font-weight: 650;
+}
+
+.sx-hk-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 4px 0 4px;
+  font-size: clamp(1.15rem, 1.75vw, 1.6rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.14;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.sx-hk-steps {
+  margin-top: auto;
+}
+
+.sx-hk-steps .sx-lesson-steps {
+  height: 8px;
+}
+
+.sx-hk.is-empty .sx-hk-face {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 22px;
+}
+
+/* The courses opened last. */
+.sx-hk.is-recent {
+  --depth: 5px;
+  border-radius: 18px;
+}
+
+.sx-hk.is-recent .sx-hk-face {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+}
+
+.sx-hk-picture.sx-lesson-picture {
+  flex: none;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.sx-hk-picture .sx-pixels {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sx-hk-words {
+  min-width: 0;
+}
+
+.sx-hk-name {
+  display: block;
+  overflow: hidden;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-home-stage[data-phone] .sx-hk {
+  border-radius: 20px;
+}
+
+.sx-home-stage[data-phone] .sx-hk.is-place .sx-hk-face {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.sx-home-stage[data-phone] .sx-hk-icon {
+  width: 28px;
+}
+
+.sx-home-stage[data-phone] .sx-hk-label {
+  font-size: 0.875rem;
+}
+
+.sx-home-stage[data-phone] .sx-hk-title {
+  font-size: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-shell-home,
+  .sx-shell-home[data-state='closed'] {
+    animation: none;
+  }
+
+  .sx-home-logo-hit[data-hit],
+  .sx-home-logo-wave,
+  .sx-home-stage[data-dealt] .sx-hk-pop {
+    animation: none;
+  }
+
+  .sx-home-logo-pop,
+  .sx-home-logo,
+  .sx-hk,
+  .sx-home-stage[data-dealt] .sx-hk,
+  .sx-hk-face,
+  .sx-hk-object.sx-pixels {
+    transition: none;
+  }
+}

@@ -130,7 +130,7 @@
 }
 
 /* The menu itself takes focus when a pointer opens it; it shows no ring. */
-.sx-menu-panel.sx-menu-panel:focus-visible {
+:is(.sx-menu-panel.sx-menu-panel, .sx-menu-sheet):focus-visible {
   outline: none;
 }
 
