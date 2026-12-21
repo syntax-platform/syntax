@@ -405,7 +405,6 @@ export function reorderInstalledCourseTo(
 export function resetSiteExtensionsForTest(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
-    localStorage.removeItem(LESSON_DRAFTS)
     localStorage.removeItem(SITE_LIBRARY_LEFT_KEY)
     localStorage.removeItem(SITE_INSTALLED_ORDER_KEY)
     clearUnifiedCourseState()
@@ -442,22 +441,7 @@ export function markCourseLessonFinished(
 }
 
 export function deleteCourseProgress(courseId: string): boolean {
-  try {
-    const raw = localStorage.getItem(LESSON_DRAFTS)
-    if (raw === null) return deleteCourseProgressFromState(courseId)
-    const drafts = JSON.parse(raw)
-    if (!drafts || typeof drafts !== 'object' || Array.isArray(drafts)) return false
-    const keys = Object.keys(drafts).filter(key => key.startsWith(courseId + '/'))
-    if (!keys.length) return deleteCourseProgressFromState(courseId)
-    for (const key of keys) delete drafts[key]
-    // Publish the course change only once both records agree.
-    localStorage.setItem(LESSON_DRAFTS, JSON.stringify(drafts))
-    if (deleteCourseProgressFromState(courseId)) return true
-    localStorage.setItem(LESSON_DRAFTS, raw)
-    return false
-  } catch {
-    return false
-  }
+  return deleteCourseProgressFromState(courseId)
 }
 
 export function mergeRemoteCourseProgress(
@@ -478,7 +462,6 @@ export function mergeRemoteCourseProgress(
 export function clearAllDeviceCoursesAndProgress(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
-    localStorage.removeItem(LESSON_DRAFTS)
     clearUnifiedCourseState({ keepActivityAndRecency: true })
   } catch {
     // Ignore storage errors.

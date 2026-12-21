@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   markCourseLessonFinished,
   readAllCourseProgress,
+  readHomeRecency,
   readLocalLessonActivityRecords,
   resetSiteExtensionsForTest,
 } from '../../courses'
 import { readLayout } from '../../home/homeLayout'
 import { readColorModePreference } from '../theme/colorMode'
 import { setSessionTokenGetter } from '../auth/sessionToken'
+import { readPreferencesUpdatedAt } from './cloudSchema'
 import { clearProgressOnServer, syncProgressWithServer } from './serverProgressSync'
 
 describe('serverProgressSync', () => {
@@ -62,12 +64,19 @@ describe('serverProgressSync', () => {
     const result = await syncProgressWithServer()
     expect(result).toEqual({ synced: true, updatedAt: newerTs })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    const sentBody = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string) as {
+      preferences: { updatedAt: number }
+    }
+    // A fresh device sends updatedAt: 0 so its defaults never overwrite saved server preferences.
+    expect(sentBody.preferences.updatedAt).toBe(0)
     expect(readAllCourseProgress().c1?.completedLessonIds.sort()).toEqual(['l1', 'l2'])
     expect(readAllCourseProgress().c1?.lastPlayedAt).toBe(newerTs)
     expect(readLocalLessonActivityRecords()).toHaveLength(2)
+    expect(readHomeRecency().firstLessonDay).toBe('2026-12-19')
     expect(readColorModePreference()).toBe('dark')
     expect(readLayout().hidden).toEqual(['progress'])
     expect(readLayout().column).toBe('right')
+    expect(readPreferencesUpdatedAt()).toBe(newerTs)
   })
 
   it('clears server-stored learner progress via DELETE /api/progress', async () => {

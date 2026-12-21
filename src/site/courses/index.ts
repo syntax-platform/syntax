@@ -27,6 +27,7 @@ export {
   getCourseCreatedAt,
   getCourseLastPlayedAt,
   getCourseOrigin,
+  mergeRemoteFirstLessonDayInState,
   migrateLegacyCourseState,
   readUnifiedCourseState,
   recordCourseViewed,

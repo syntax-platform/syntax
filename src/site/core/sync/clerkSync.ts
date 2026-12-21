@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import {
   extractRemoteCloudPayload,
   fingerprintCloudPayload,
+  touchPreferencesUpdatedAt,
   type SyntaxCloudPayload,
 } from './cloudSchema'
 import {
@@ -85,6 +86,7 @@ export function useCloudSync(): CloudSyncState {
 }
 
 export function markCloudSyncDirty(): void {
+  touchPreferencesUpdatedAt()
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(CLOUD_SYNC_DIRTY_EVENT))
   }

@@ -101,4 +101,8 @@ it('refuses AI connections from reading or writing learner progress', async () =
   const writeRes = await t.call('POST', '/api/progress', ai.tokens.access_token, { library: [] })
   assert.equal(writeRes.status, 403)
   assert.equal(writeRes.body.code, 'not_allowed')
+
+  const deleteRes = await t.call('DELETE', '/api/progress', ai.tokens.access_token)
+  assert.equal(deleteRes.status, 403)
+  assert.equal(deleteRes.body.code, 'not_allowed')
 })

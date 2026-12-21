@@ -1,4 +1,4 @@
-import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { migrateLegacyHashUrl } from './frame/legacyHash'
 import { useAuthActions } from './core/auth/clerkAuth'
@@ -7,28 +7,21 @@ import { useAccountState } from './account/accountState'
 import { getChannel, getChannelLabel, type SyntaxChannel } from './core/channel'
 import { hasDevHome } from './core/dev/devHome'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
-import { logInfo, logWarn, setLogRoute } from './core/log'
+import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { SyntaxQueryProvider } from './core/query/queryClient'
 import { useSitePreferences } from './core/useSitePreferences'
 import type { SiteSearchContext } from './components/SearchField'
-import { lessonToFinishFirst } from './course/courseReading'
-import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
+import { finishedLessonCount, useSiteCourses } from './courses'
 import {
-  DEFAULT_COURSE_ORIGIN,
-  DEFAULT_SETTINGS_ORIGIN,
   defaultResolveCourseName,
   movedAddress,
-  nextCourseOrigin,
-  nextSettingsOrigin,
-  settingsOriginWithoutTab,
   parseSiteRoute,
   profileTabOf,
-  type CourseOrigin,
   type PhoneTab,
-  type SettingsOrigin,
 } from './frame/routeState'
 import { KeepAlivePane } from './frame/KeepAlivePane'
+import { useRouteEffects } from './frame/useRouteEffects'
 import { useTabScrollMemory } from './frame/useTabScrollMemory'
 import { SiteFrame } from './frame/SiteFrame'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
@@ -49,7 +42,6 @@ import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
 import { OnboardingFlow } from './onboarding/OnboardingFlow'
 import { stepOf } from './onboarding/flow'
-import { rememberReturn } from './frame/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { CreateSheetHost } from './create/CreateSheetHost'
@@ -172,7 +164,6 @@ function SiteAppInner({
     patchPrefs,
     soundOn,
     updateSound,
-    hasEverHadCourse,
     resetAllSettings,
   } = useSitePreferences(installedCourses.length)
 
@@ -188,9 +179,6 @@ function SiteAppInner({
     kind: 'enter' | 'down'
     seq: number
   } | null>(null)
-  const [settingsOrigin, setSettingsOrigin] = useState<SettingsOrigin>(DEFAULT_SETTINGS_ORIGIN)
-  const [courseOrigin, setCourseOrigin] = useState<CourseOrigin>(DEFAULT_COURSE_ORIGIN)
-  const [openedLessonFromCourse, setOpenedLessonFromCourse] = useState(false)
 
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
@@ -289,98 +277,21 @@ function SiteAppInner({
     isSignedIn: Boolean(account),
   })
 
-  const installedCoursesRef = useRef(installedCourses)
-  installedCoursesRef.current = installedCourses
-  const lessonsRef = useRef(searchIndex.lessons)
-  lessonsRef.current = searchIndex.lessons
-  const lastRecordedRouteRef = useRef<string | null>(null)
-
-  useEffect(() => {
-    setLogRoute(route.cleanPath)
-    startTransition(() => {
-      setSettingsOrigin(prev => nextSettingsOrigin(prev, route))
-      setCourseOrigin(prev => nextCourseOrigin(prev, route, searchString))
-    })
-    if (lastRecordedRouteRef.current === route.cleanPath) return
-    const prevRecorded = lastRecordedRouteRef.current
-    lastRecordedRouteRef.current = route.cleanPath
-    if (route.area === 'lesson') {
-      setOpenedLessonFromCourse(Boolean(prevRecorded && prevRecorded.startsWith('/course/') && !prevRecorded.includes('/lesson/')))
-    } else {
-      setOpenedLessonFromCourse(false)
-    }
-    if ((route.area === 'course' || route.area === 'lesson') && route.courseId) {
-      const matchedCourse = installedCoursesRef.current.find(c => c.id === route.courseId)
-      if (matchedCourse && !matchedCourse.disabled) {
-        if (route.area === 'lesson' && route.lessonId) {
-          const matchedLesson = lessonsRef.current.find(
-            l => l.courseId === route.courseId && l.id === route.lessonId,
-          )
-          // A locked lesson's address only says it is locked: opening it must not count as being in it.
-          const locked = matchedRouteCourse && lessonToFinishFirst(matchedRouteCourse, route.lessonId)
-          if (matchedLesson && !locked) {
-            recordCourseProgressOpened(route.courseId, route.lessonId)
-            recordRecentSearch({
-              id: `lesson:${matchedLesson.courseId}:${matchedLesson.id}`,
-              kind: 'lesson',
-              title: matchedLesson.title,
-              meta: `Lesson in ${matchedLesson.courseName}`,
-              path: matchedLesson.path,
-              hue: matchedCourse.hue ?? 'blue',
-              art: matchedCourse.art ?? 'slope',
-            })
-          }
-        } else if (route.area === 'course') {
-          recordCourseProgressOpened(route.courseId)
-          recordRecentSearch({
-            id: route.courseId,
-            kind: 'course',
-            title: matchedCourse.name,
-            meta: 'Course',
-            path: `/course/${encodeURIComponent(route.courseId)}`,
-            hue: matchedCourse.hue ?? 'blue',
-            art: matchedCourse.art ?? 'slope',
-          })
-        }
-      }
-    }
-  }, [route, searchString])
-
-  // Clear search text when leaving routes (preserve Library search only when opening a course and returning)
-  const prevCleanPathRef = useRef(route.cleanPath)
-  useEffect(() => {
-    const prev = prevCleanPathRef.current
-    if (prev !== route.cleanPath) {
-      logInfo('navigation', 'navigation.route_changed', `Navigated to ${route.cleanPath}.`, {
-        from: prev,
-        to: route.cleanPath,
-        area: route.area,
-        screenTitle: route.screenTitle,
-      })
-      const keepLibrarySearch =
-        (prev === '/library' && route.cleanPath.startsWith('/course/')) ||
-        (prev.startsWith('/course/') && route.cleanPath.startsWith('/course/')) ||
-        (prev.startsWith('/course/') && route.cleanPath === '/library')
-      if (!keepLibrarySearch) {
-        setSearchValue('')
-      }
-      prevCleanPathRef.current = route.cleanPath
-    }
-  }, [route.cleanPath, route.area, route.screenTitle])
-
-  useEffect(() => {
-    rememberReturn('create', route.cleanPath, route.screenTitle)
-  }, [route.cleanPath, route.screenTitle])
-
-  // Sync document title with current screen and channel
-  useEffect(() => {
-    const channelBadge = getChannelLabel(channel)
-    const baseTitle =
-      route.cleanPath === '/' || route.cleanPath === '/welcome'
-        ? 'Syntax'
-        : `${route.screenTitle} · Syntax`
-    document.title = channelBadge ? `${baseTitle} (${channelBadge})` : baseTitle
-  }, [route, channel])
+  const clearSearch = useCallback(() => setSearchValue(''), [])
+  const {
+    settingsOrigin,
+    courseOrigin,
+    openedLessonFromCourse,
+    handleSettingsEntryWithoutTab,
+  } = useRouteEffects({
+    route,
+    searchString,
+    channel,
+    installedCourses,
+    searchLessons: searchIndex.lessons,
+    matchedRouteCourse,
+    onClearSearch: clearSearch,
+  })
 
   const locationRef = useRef(location)
   locationRef.current = location
@@ -400,10 +311,6 @@ function SiteAppInner({
     },
     [setLocation],
   )
-
-  const handleSettingsEntryWithoutTab = useCallback(() => {
-    setSettingsOrigin(settingsOriginWithoutTab)
-  }, [])
 
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
@@ -536,8 +443,6 @@ function SiteAppInner({
     const rawSearch = searchString || (qIdx >= 0 ? location.slice(qIdx + 1) : '')
     return stepOf(new URLSearchParams(rawSearch).get('step'))
   }, [searchString, location])
-
-  const currentFullRoute = searchString ? `${route.cleanPath}?${searchString}` : route.cleanPath
 
   if (route.cleanPath === '/welcome') {
     // Setting up an account is its own full-screen experience: no site bar, no tabs, nothing over it.

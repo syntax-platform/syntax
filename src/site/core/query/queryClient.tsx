@@ -7,9 +7,10 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { callAction, serverUrl } from '../server'
-import { syncProgressWithServer } from '../sync/serverProgressSync'
+import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/clerkSync'
+import { clearProgressOnServer, syncProgressWithServer } from '../sync/serverProgressSync'
 
 export interface ServerCommunityCourse {
   id: string
@@ -70,6 +71,17 @@ export function SyntaxQueryProvider({
   children: ReactNode
   client?: QueryClient
 }) {
+  useEffect(() => {
+    const onSynced = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail
+      if (detail && typeof detail === 'object' && 'progress' in detail && 'activity' in detail) {
+        client.setQueryData(queryKeys.serverProgress(), detail)
+      }
+    }
+    window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onSynced)
+    return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onSynced)
+  }, [client])
+
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }
 
@@ -137,6 +149,18 @@ export function useSyncProgressMutation() {
     mutationFn: () => syncProgressWithServer(),
     onSuccess: result => {
       if (result.synced) {
+        void client.invalidateQueries({ queryKey: queryKeys.serverProgress() })
+      }
+    },
+  })
+}
+
+export function useClearProgressMutation() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => clearProgressOnServer(),
+    onSuccess: cleared => {
+      if (cleared) {
         void client.invalidateQueries({ queryKey: queryKeys.serverProgress() })
       }
     },
