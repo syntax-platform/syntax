@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { shuffled, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { seedOf } from '../questions/seed'
@@ -24,7 +24,11 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const [offset, setOffset] = useState(0)
   const listRef = useRef<HTMLOListElement>(null)
   const tops = useRef(new Map<string, number>())
-  const pointerY = useRef(0)
+  const held = useRef<Held | null>(null)
+  const latest = useRef(answer)
+  latest.current = answer
+  // A drag still going when the page goes away lets go of the window.
+  useEffect(() => () => held.current?.stop(), [])
 
   useLayoutEffect(() => {
     const root = listRef.current
@@ -52,7 +56,56 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   }, [shown, lift])
 
   const commit = (order: string[]) => {
-    setAnswer({ ...answer, value: order, evaluation: 'unsubmitted' })
+    setAnswer({ ...latest.current, value: order, evaluation: 'unsubmitted' })
+  }
+
+  /**
+   * Picks a row up. It follows the pointer exactly, and passes a neighbour once its middle crosses the neighbour's
+   * middle, measured from the real rows, so a tall row moves as far as it looks. The window hears the pointer, because
+   * moving the row in the list would lose a pointer held by the row itself, and the row would stay lifted.
+   */
+  const pickUp = (event: ReactPointerEvent<HTMLLIElement>, id: string) => {
+    if (showing || held.current || (event.target as HTMLElement).closest('button')) return
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-flip]') ?? [])].map(row => ({ id: row.dataset.flip!, box: row.getBoundingClientRect() }))
+    if (rows.length < 2) return
+    const heights = new Map(rows.map(row => [row.id, row.box.height]))
+    const gap = rows[1]!.box.top - rows[0]!.box.bottom
+    const firstTop = rows[0]!.box.top
+    const grab = event.clientY - event.currentTarget.getBoundingClientRect().top
+    const pointer = event.pointerId
+    let order = [...shown]
+    const topOf = (list: string[], at: number) => list.slice(0, at).reduce((top, other) => top + heights.get(other)! + gap, firstTop)
+    const onMove = (move: PointerEvent) => {
+      if (move.pointerId !== pointer) return
+      const top = move.clientY - grab
+      const middle = top + heights.get(id)! / 2
+      // It goes after every row whose middle, where that row is now, is above its own middle.
+      const rest = order.filter(other => other !== id)
+      const at = rest.filter(other => topOf(order, order.indexOf(other)) + heights.get(other)! / 2 < middle).length
+      const next = [...rest.slice(0, at), id, ...rest.slice(at)]
+      if (next.join() !== order.join()) {
+        order = next
+        commit(next)
+      }
+      setOffset(top - topOf(order, at))
+    }
+    const onEnd = (end: PointerEvent) => {
+      if (end.pointerId === pointer) stop()
+    }
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onEnd)
+      window.removeEventListener('pointercancel', onEnd)
+      held.current = null
+      setLift(null)
+      setOffset(0)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onEnd)
+    window.addEventListener('pointercancel', onEnd)
+    held.current = { stop }
+    setLift(id)
+    setOffset(0)
   }
 
   const move = (index: number, delta: number) => {
@@ -78,42 +131,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
               data-flip={id}
               className={lift === id ? 'is-lifted' : undefined}
               style={lift === id ? { transform: `translateY(${offset}px) scale(1.02)` } : undefined}
-              onPointerDown={event => {
-                if (showing || (event.target as HTMLElement).closest('button')) return
-                pointerY.current = event.clientY
-                setLift(id)
-                setOffset(0)
-                event.currentTarget.setPointerCapture(event.pointerId)
-              }}
-              onPointerMove={event => {
-                if (lift !== id) return
-                let dy = event.clientY - pointerY.current
-                if (Math.abs(dy) < 36) {
-                  setOffset(dy)
-                  return
-                }
-                let indexNow = index
-                let guard = 0
-                while (Math.abs(dy) >= 36 && guard < shown.length) {
-                  const delta = dy > 0 ? 1 : -1
-                  if (indexNow + delta < 0 || indexNow + delta >= shown.length) break
-                  indexNow += delta
-                  dy -= delta * 36
-                  guard += 1
-                }
-                const next = [...shown]
-                const [item] = next.splice(index, 1)
-                next.splice(indexNow, 0, item!)
-                pointerY.current = event.clientY - dy
-                setOffset(dy)
-                commit(next)
-              }}
-              onPointerUp={() => {
-                if (lift === id) {
-                  setLift(null)
-                  setOffset(0)
-                }
-              }}
+              onPointerDown={event => pickUp(event, id)}
             >
               <div className="sx-order-row" data-mark={mark ?? 'open'} data-testid={`order-${id}`}>
                 <span className="sx-order-label">{label}</span>
@@ -133,4 +151,8 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
       </ol>
     </div>
   )
+}
+
+interface Held {
+  stop: () => void
 }

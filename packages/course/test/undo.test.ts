@@ -7,6 +7,7 @@ const kinds = builtInKinds()
 
 const choose = (id: string) => ({
   id,
+  before: [{ text: 'Compare the rise with the run.' }],
   kind: 'choose-one',
   task: 'Pick one',
   input: { prompt: 'Rise 2, run 4?', choices: [{ id: 'a', label: '1/2' }, { id: 'b', label: '2' }], answer: 'a' },
@@ -23,11 +24,20 @@ function bare(): CourseDoc {
 }
 
 function dressed(): CourseDoc {
-  return { ...bare(), description: 'How steep a line is.', facts: ['A ramp for a wheelchair has a slope of about one in twelve.'] }
+  return {
+    ...bare(), description: 'How steep a line is.', facts: ['A ramp for a wheelchair has a slope of about one in twelve.'],
+    colour: 'blue', picture: 'mountain', subject: 'Maths', author: '', levelSize: 7,
+  }
 }
 
 const CALLS: OpCall[] = [
   { op: 'course.rename', args: { name: 'Slopes' } },
+  { op: 'course.set', args: { colour: 'rose' } },
+  { op: 'course.set', args: { picture: 'hill' } },
+  { op: 'course.set', args: { subject: 'Geometry' } },
+  { op: 'course.set', args: { author: 'Alex' } },
+  { op: 'course.set', args: { levelSize: 3 } },
+  { op: 'course.set', args: { colour: null, picture: null, subject: null, author: null } },
   { op: 'course.describe', args: { description: 'New words.' } },
   { op: 'course.describe', args: { description: '' } },
   { op: 'course.describe', args: { facts: ['The steepest street in the world is in Wales.'] } },
@@ -41,6 +51,7 @@ const CALLS: OpCall[] = [
   { op: 'page.remove', args: { lessonId: 'rise', pageId: 'read' } },
   { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', input: { body: 'Changed.' } } },
   { op: 'page.set', args: { lessonId: 'rise', pageId: 'try', task: '', input: choose('try').input } },
+  { op: 'page.set', args: { lessonId: 'rise', pageId: 'try', before: null, input: choose('try').input } },
   { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', task: 'Read this', input: { body: 'Slope is rise over run.' } } },
   { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } },
   { op: 'page.move', args: { lessonId: 'rise', pageId: 'read', toLessonId: 'steep', to: 1 } },
@@ -49,7 +60,8 @@ const CALLS: OpCall[] = [
 ]
 
 describe('undo is exact', () => {
-  for (const [label, make] of [['a course with no description or facts', bare], ['a course with both', dressed]] as const) {
+  const older = () => ({ ...bare(), levelSize: undefined })
+  for (const [label, make] of [['a course with no card details or level size', older], ['a course with all details', dressed]] as const) {
     for (const call of CALLS) {
       it(`${call.op} ${JSON.stringify(call.args).slice(0, 60)} on ${label}`, () => {
         // A stored course has been through the checker, which writes the fields in the format's order.

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import {
   extractRemoteCloudPayload,
   fingerprintCloudPayload,
+  touchPreferencesUpdatedAt,
   type SyntaxCloudPayload,
 } from './cloudSchema'
 import {
@@ -12,7 +13,9 @@ import {
   readAllCourseProgress,
   readLocalLessonActivityRecords,
 } from '../../courses'
+import { forgetAccountLibrary, matchAccountLibrary, officialLibraryIds } from '../../courses/accountLibrary'
 import { logWarn } from '../log'
+import { storedKeysOf } from '../storage/saved'
 import { clearRecentSearches } from '../../search/searchData'
 import {
   DEFAULT_COLOR_MODE,
@@ -69,10 +72,6 @@ export function setCloudSyncState(patch: Partial<CloudSyncState>): void {
   emitSyncState()
 }
 
-export function getCloudSyncState(): CloudSyncState {
-  return syncState
-}
-
 export function useCloudSync(): CloudSyncState {
   return useSyncExternalStore(
     listener => {
@@ -87,6 +86,7 @@ export function useCloudSync(): CloudSyncState {
 }
 
 export function markCloudSyncDirty(): void {
+  touchPreferencesUpdatedAt()
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(CLOUD_SYNC_DIRTY_EVENT))
   }
@@ -113,6 +113,7 @@ export function collectLocalCloudSnapshot(): SyntaxCloudPayload {
     },
     ...(Object.keys(progress).length > 0 ? { progress } : {}),
     ...(activity.length > 0 ? { activity } : {}),
+    library: officialLibraryIds(),
   }
 
   // Keep payload comfortably under Clerk's 8 KB unsafeMetadata ceiling.
@@ -164,6 +165,8 @@ export function mergeCloudIntoLocal(remote: SyntaxCloudPayload): SyntaxCloudPayl
   if (remote.activity && remote.activity.length > 0) {
     mergeRemoteLessonActivityRecords(remote.activity)
   }
+  // The account's Library wins. An account saved before it kept one takes this device's.
+  if (remote.library) matchAccountLibrary(remote.library)
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(CLOUD_SYNC_APPLIED_EVENT, { detail: remote }))
@@ -220,27 +223,14 @@ export async function clearCloudAccountData(user: ClerkMetadataUser): Promise<vo
 
 export function clearAllLocalAccountData(): void {
   clearAllDeviceCoursesAndProgress()
+  forgetAccountLibrary()
   clearAllLocalActivityAndRecency()
   clearRecentSearches()
   saveSitePrefs({ ...DEFAULT_SITE_PREFS })
   writeSoundPreference(DEFAULT_SOUND_ON)
   writeColorModePreference(DEFAULT_COLOR_MODE)
   try {
-    const keysToRemove: string[] = []
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i)
-      if (!key) continue
-      if (
-        key.startsWith('syntax.welcome') ||
-        key.startsWith('syntax.library') ||
-        key.startsWith('syntax.extensions')
-      ) {
-        keysToRemove.push(key)
-      }
-    }
-    for (const key of keysToRemove) {
-      localStorage.removeItem(key)
-    }
+    for (const key of [...storedKeysOf('learning'), ...storedKeysOf('screen')]) localStorage.removeItem(key)
   } catch {
     // Ignore storage errors.
   }

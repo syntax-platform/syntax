@@ -5,7 +5,6 @@ dist/
 .references/
 classroom-materials/
 CODDY/
-docs/
 test-results/
 playwright-report/
 *.local
@@ -14,3 +13,11 @@ playwright-report/
 **/__pycache__/
 *.pyc
 public/assets/walkthroughs/.qa/
+website/.astro/
+
+# Syntax's own courses come from the official course repository (courses/official.json).
+/courses/**/*.syntax
+
+# What Dev's own course server keeps, per checkout (scripts/dev-home.mjs)
+.syntax-dev/
+.wrangler/

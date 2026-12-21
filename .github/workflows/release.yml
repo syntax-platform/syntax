@@ -1,32 +1,32 @@
 name: Release
 
+# Syntax Stable releases (and draft preview dry-runs).
+# Dev is local testing only (`npm run dev`). Beta (nightly-equivalent) lives in
+# .github/workflows/beta.yml. See plan/blueprints/release-channels.md.
+
 on:
   push:
     tags:
       - "v*.*.*"
       - "!v*-nightly.*"
       - "!v*-preview.*"
-  schedule:
-    # Avoid minute zero, when GitHub scheduled runners are busiest.
-    - cron: "8 */6 * * *"
   workflow_dispatch:
     inputs:
       channel:
-        description: "Release channel (nightly -> syntax-dev, stable -> syntax, preview -> draft dry-run)"
+        description: "Release channel (stable -> production site, preview -> draft dry-run)"
         required: false
-        default: nightly
+        default: stable
         type: choice
         options:
-          - nightly
           - stable
           - preview
       version:
-        description: "Optional stable version override (for example 0.3.0). Defaults to latest nightly's base version."
+        description: "Optional stable version override (for example 0.3.0)."
         required: false
         type: string
 
 concurrency:
-  group: release-${{ (github.event_name == 'schedule' || inputs.channel == 'nightly' || inputs.channel == 'preview') && 'nightly' || 'stable' }}
+  group: release-${{ inputs.channel == 'preview' && 'preview' || 'stable' }}
   cancel-in-progress: false
 
 permissions:
@@ -34,10 +34,14 @@ permissions:
   pages: read
   id-token: none
 
+env:
+  PROD_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL || 'https://api.syntax1.one' }}
+  BETA_SERVER_URL: ${{ vars.SYNTAX_BETA_SERVER_URL || 'https://api-beta.syntax1.one' }}
+
 jobs:
   resolve:
     name: Resolve release commit & version
-    if: github.repository == 'syntax-platform/syntax' && (github.event_name != 'schedule' || vars.PAUSE_NIGHTLY != 'true')
+    if: github.repository == 'syntax-platform/syntax'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -53,6 +57,7 @@ jobs:
       make_latest: ${{ steps.meta.outputs.make_latest }}
       vite_base: ${{ steps.meta.outputs.vite_base }}
       vite_channel: ${{ steps.meta.outputs.vite_channel }}
+      vite_server_url: ${{ steps.meta.outputs.vite_server_url }}
     steps:
       - name: Checkout scripts
         uses: actions/checkout@v4
@@ -69,6 +74,8 @@ jobs:
           DISPATCH_VERSION: ${{ github.event.inputs.version }}
           RUN_STARTED_AT: ${{ github.run_started_at }}
           RUN_NUMBER: ${{ github.run_number }}
+          PROD_SERVER_URL: ${{ env.PROD_SERVER_URL }}
+          BETA_SERVER_URL: ${{ env.BETA_SERVER_URL }}
         with:
           script: |
             const fs = require('node:fs');
@@ -80,11 +87,9 @@ jobs:
             const repo = context.repo.repo;
             const defaultBranch = context.payload.repository?.default_branch || 'main';
 
-            const channel = context.eventName === 'schedule'
-              ? 'nightly'
-              : context.eventName === 'workflow_dispatch'
-                ? (process.env.DISPATCH_CHANNEL || 'nightly')
-                : 'stable';
+            const channel = context.eventName === 'workflow_dispatch'
+              ? (process.env.DISPATCH_CHANNEL || 'stable')
+              : 'stable';
 
             const releases = await mod.listPublishedReleases({ github, owner, repo });
             const latestStable = mod.findLatestRelease(releases, tag => mod.isStableTag(tag));
@@ -96,39 +101,7 @@ jobs:
             let isPrerelease = 'false';
             let makeLatest = 'false';
 
-            if (channel === 'nightly') {
-              if (context.eventName === 'workflow_dispatch' && context.ref !== `refs/heads/${defaultBranch}`) {
-                throw new Error(`Nightly releases must run from ${defaultBranch}. Use channel=preview for branches.`);
-              }
-              await mod.assertCommitOnDefaultBranch({ github, owner, repo, defaultBranch, sha: targetSha });
-
-              if (context.eventName === 'schedule') {
-                const due = await mod.shouldReleaseNightly({ github, owner, repo, sha: targetSha, releases, core });
-                if (!due) {
-                  core.setOutput('should_release', 'false');
-                  return;
-                }
-              }
-
-              const baseVersion = mod.resolveNextBaseVersion({
-                latestStableTag: latestStable?.tagName,
-                pkgVersion: pkg.version,
-              });
-              const dateStr = new Date(process.env.RUN_STARTED_AT || Date.now())
-                .toISOString()
-                .slice(0, 10)
-                .replace(/-/g, '');
-              const formatted = mod.formatNightlyTag({
-                baseVersion,
-                dateStr,
-                runNumber: process.env.RUN_NUMBER,
-              });
-              version = formatted.version;
-              tag = formatted.tag;
-              releaseName = `Syntax Dev ${version} (${targetSha.slice(0, 8)})`;
-              isPrerelease = 'true';
-              makeLatest = 'false';
-            } else if (channel === 'preview') {
+            if (channel === 'preview') {
               const baseVersion = mod.resolveNextBaseVersion({
                 latestStableTag: latestStable?.tagName,
                 pkgVersion: pkg.version,
@@ -148,20 +121,12 @@ jobs:
               isPrerelease = 'true';
               makeLatest = 'false';
             } else {
-              // Stable channel: tag push OR manual promotion of the latest published nightly
-              let nightlyVersion = null;
               if (context.eventName === 'workflow_dispatch') {
                 if (context.ref !== `refs/heads/${defaultBranch}`) {
-                  throw new Error(`Stable releases must be dispatched from ${defaultBranch}.`);
-                }
-                const promoted = await mod.resolveLatestNightlyCommit({ github, owner, repo, releases, core });
-                if (promoted) {
-                  targetSha = promoted.sha;
-                  nightlyVersion = promoted.version;
-                  core.notice(`Promoting latest nightly ${promoted.tag} (${targetSha.slice(0, 8)}) to Stable.`);
+                  throw new Error(`Stable releases must be dispatched from ${defaultBranch}. Use channel=preview for branches.`);
                 }
                 await mod.assertCommitOnDefaultBranch({ github, owner, repo, defaultBranch, sha: targetSha });
-                version = (process.env.DISPATCH_VERSION || nightlyVersion || mod.resolveNextBaseVersion({
+                version = (process.env.DISPATCH_VERSION || mod.resolveNextBaseVersion({
                   latestStableTag: latestStable?.tagName,
                   pkgVersion: pkg.version,
                 })).replace(/^v/, '');
@@ -180,8 +145,9 @@ jobs:
             }
 
             const previousTag = mod.resolvePreviousTag({ releases, channel, currentTag: tag });
-            const viteBase = channel === 'stable' ? '/syntax/' : '/syntax-dev/';
-            const viteChannel = channel === 'stable' ? 'stable' : 'dev';
+            const viteBase = channel === 'stable' ? '/syntax/' : '/syntax-beta/';
+            const viteChannel = channel === 'stable' ? 'stable' : 'beta';
+            const viteServerUrl = process.env.PROD_SERVER_URL;
 
             core.setOutput('should_release', 'true');
             core.setOutput('channel', channel);
@@ -195,6 +161,7 @@ jobs:
             core.setOutput('make_latest', makeLatest);
             core.setOutput('vite_base', viteBase);
             core.setOutput('vite_channel', viteChannel);
+            core.setOutput('vite_server_url', viteServerUrl);
 
   build:
     name: Verify & build (${{ needs.resolve.outputs.channel }})
@@ -211,26 +178,33 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify all 335 GeoScenes
-        run: npm run verify:graphs
+      - name: Sync published GitHub Releases into What's New
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sync-whats-new.mjs || true
+
+      - name: Run tests
+        run: npm test
 
       - name: Build production bundle
         env:
-          VITE_BASE: ${{ needs.resolve.outputs.vite_base }}
-          VITE_CHANNEL: ${{ needs.resolve.outputs.vite_channel }}
+          SYNTAX_ADDRESS: https://syntax1.one/
+          # Read by the app and check-build.mjs: Stable and Beta builds never hold Dev's account or home (N155, N170).
+          VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.vite_channel }}
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SYNTAX_SERVER_URL: ${{ needs.resolve.outputs.vite_server_url }}
+          VITE_SYNTAX_CONNECT_URL: ${{ needs.resolve.outputs.vite_server_url }}/mcp
         run: npm run build
 
       - name: Prepare static site archive
         run: |
-          touch dist/.nojekyll
           tar -czf "site-${{ needs.resolve.outputs.channel }}.tar.gz" -C dist .
 
       - name: Upload release bundle artifact
@@ -241,11 +215,14 @@ jobs:
             site-${{ needs.resolve.outputs.channel }}.tar.gz
           retention-days: 7
 
-      - name: Upload GitHub Pages artifact (Stable)
+      - name: Upload Cloudflare Pages artifacts (Stable)
         if: needs.resolve.outputs.channel == 'stable'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          path: ./dist
+          name: stable-dist
+          path: dist
+          include-hidden-files: true
+          retention-days: 7
 
   release:
     name: Publish GitHub Release
@@ -268,7 +245,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Download built bundle
         uses: actions/download-artifact@v4
@@ -276,7 +253,7 @@ jobs:
           name: site-bundle
           path: release-assets
 
-      - name: Generate T3-style release notes
+      - name: Generate release notes
         if: needs.resolve.outputs.channel != 'preview'
         continue-on-error: true
         env:
@@ -302,7 +279,7 @@ jobs:
           > [!WARNING]
           > **This is a preview build cut from an unreleased branch.**
           >
-          > Preview builds stay drafts and never deploy to Syntax Stable or Syntax Dev. For the live app, open [Syntax Stable](https://syntax-platform.github.io/syntax/) or [Syntax Dev](https://syntax-platform.github.io/syntax-dev/).
+          > Preview builds stay drafts and never deploy to Syntax Stable or Syntax Beta. For the live app, open [Syntax Stable](https://syntax-platform.github.io/syntax/) or [Syntax Beta](https://syntax-platform.github.io/syntax-beta/).
 
           Built from `${{ needs.resolve.outputs.ref }}`.
           EOF
@@ -347,59 +324,32 @@ jobs:
           fi
 
   deploy_stable:
-    name: Deploy Syntax Stable (syntax-platform.github.io/syntax)
+    name: Deploy Syntax Stable (syntax1.one + app.syntax1.one)
     needs: [resolve, build, release]
     if: needs.release.result == 'success' && needs.resolve.outputs.channel == 'stable'
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: production
+      url: https://app.syntax1.one/
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-  deploy_dev:
-    name: Deploy Syntax Dev (syntax-platform.github.io/syntax-dev)
-    needs: [resolve, build, release]
-    if: needs.release.result == 'success' && needs.resolve.outputs.channel == 'nightly'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Download Dev bundle
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: site-bundle
-          path: bundle
-
-      - name: Cross-repo deploy to syntax-platform/syntax-dev (gh-pages)
-        env:
-          DEPLOY_KEY: ${{ secrets.SYNTAX_DEV_DEPLOY_KEY }}
-          TAG: ${{ needs.resolve.outputs.tag }}
-          SHORT_SHA: ${{ needs.resolve.outputs.short_sha }}
+          name: stable-dist
+          path: dist
+      - name: Stage landing site (syntax1.one)
         run: |
-          set -euo pipefail
-          if [[ -z "${DEPLOY_KEY:-}" ]]; then
-            echo "::error::Missing SYNTAX_DEV_DEPLOY_KEY secret." >&2
-            exit 1
-          fi
-
-          mkdir -p "$HOME/.ssh" deploy-site
-          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/syntax_dev_key"
-          chmod 600 "$HOME/.ssh/syntax_dev_key"
-          ssh-keyscan -t ed25519 github.com >> "$HOME/.ssh/known_hosts" 2>/dev/null
-
-          tar -xzf bundle/site-nightly.tar.gz -C deploy-site
-          touch deploy-site/.nojekyll
-
-          cd deploy-site
-          git init -b gh-pages
-          git config user.name "Syntax Release Bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add -A
-          git commit -m "deploy(dev): ${TAG} (${SHORT_SHA})"
-          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/syntax_dev_key -o IdentitiesOnly=yes" \
-            git push --force git@github.com:syntax-platform/syntax-dev.git gh-pages:gh-pages
+          mkdir -p web-stage
+          cp -R dist/. web-stage/
+          rm -rf web-stage/app web-stage/mcp-app
+      - name: Deploy landing site to Cloudflare Pages (syntax1.one)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web-stage --project-name=syntax-web --branch=main
+      - name: Deploy Stable app to Cloudflare Pages (app.syntax1.one)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist/app --project-name=syntax-app --branch=main

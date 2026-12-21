@@ -4,6 +4,7 @@ import {
   applyOps,
   builtInKinds,
   checkCourse,
+  COURSE_COLOURS,
   courseJsonSchema,
   levelsOf,
   listOps,
@@ -48,7 +49,10 @@ describe('checkCourse', () => {
     bad.extra = 1
     const result = checkCourse(bad, kinds)
     expect(result.ok).toBe(false)
-    expect(result.problems[0]).toEqual({ at: '(the course)', message: 'Remove "extra": the course format has no such field here.' })
+    expect(result.problems[0]).toEqual({
+      at: '(the course)', code: 'shape-unrecognized-keys', fix: 'Remove extra.',
+      message: 'Remove "extra": the course format has no such field here.',
+    })
 
     const worse = sample()
     worse.lessons.push({ id: 'rise', name: 'Again', pages: [] })
@@ -136,10 +140,35 @@ describe('applyOp', () => {
     expect(back.ok && back.course).toEqual(course)
   })
 
+  it('changes only the requested course details, leaving a custom level size alone', () => {
+    const course = { ...sample(), levelSize: 8, author: 'Jo' }
+    const args = { colour: 'rose', subject: 'Geometry', picture: 'hill', author: null }
+    const done = applyOp(course, { op: 'course.set', args }, kinds)
+    if (!done.ok) throw new Error(done.fix)
+    expect(done.course).toEqual({ ...sample(), levelSize: 8, colour: 'rose', subject: 'Geometry', picture: 'hill' })
+    expect(done.undo.args).toEqual({ colour: null, subject: null, picture: null, author: 'Jo' })
+    expect(course.author).toBe('Jo')
+    const resized = applyOp(done.course, { op: 'course.set', args: { levelSize: 12 } }, kinds)
+    expect(resized).toMatchObject({ ok: true, course: { levelSize: 12, colour: 'rose' } })
+  })
+
+  it('lists the colours on refusal and enforces the course format', () => {
+    const bad = applyOp(sample(), { op: 'course.set', args: { colour: 'invisible' } }, kinds)
+    if (bad.ok) throw new Error('Accepted an unknown colour')
+    expect(bad.fix).toContain(COURSE_COLOURS.join(', '))
+    for (const args of [{}, { name: 'New' }, { levelSize: 13 }, { picture: 'two words' }, { subject: 'a'.repeat(41) }, { author: 'b'.repeat(81) }])
+      expect(applyOp(sample(), { op: 'course.set', args }, kinds).ok).toBe(false)
+  })
+
   it('lists every op with JSON Schema arguments, for the MCP', () => {
     const ops = listOps()
-    expect(ops.map(op => op.op)).toContain('lesson.add')
-    expect(ops.map(op => op.op)).toContain('page.move')
+    const names = ops.map(op => op.op)
+    expect(new Set(names).size).toBe(names.length)
+    expect(names).toContain('lesson.add')
+    expect(names).toContain('page.move')
+    expect(ops.find(op => op.op === 'course.set')?.args).toMatchObject({
+      properties: { levelSize: { minimum: 1, maximum: 12 }, colour: {}, picture: {}, subject: {}, author: {} },
+    })
     expect((ops.find(op => op.op === 'lesson.rename')!.args as any).required).toEqual(['lessonId', 'name'])
   })
 

@@ -1,0 +1,17 @@
+---
+// The one way into the app, always at Home. Signed out it says Start Learning; signed in it says Continue Learning, and
+// Home's Continue card leads on from there (signedIn.ts, run by Layout.astro before the first paint).
+import { APP } from '../lib/site'
+
+interface Props {
+  class?: string
+}
+const { class: cls } = Astro.props
+---
+
+<a class:list={['key', cls]} href={APP}>
+  <span class="key-face">
+    <span class="when-signed-out">Start Learning</span>
+    <span class="when-signed-in">Continue Learning</span>
+  </span>
+</a>

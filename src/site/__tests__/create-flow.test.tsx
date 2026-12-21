@@ -1,9 +1,10 @@
+import { installSiteExtension } from '../courses/deviceStore'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { newCourse, type CourseDoc } from '@syntax-platform/course'
-import { SiteApp } from '../SiteApp'
+import { SiteWithCourses } from './testCourses'
 import { parseSiteRoute } from '../frame/routeState'
 import { CourseFlow } from '../create/flow/CourseFlow'
 import { changedPageIds, nudgeLesson, nudgePage } from '../create/flow/edits'
@@ -116,9 +117,10 @@ function Host({
         onChange={setDraft}
         onAddToLibrary={() => {
           onAdd()
+          const course = draft.course!
+          installSiteExtension({ id: course.id, name: course.name, kind: 'course', doc: course })
           setDraft(current => ({ ...current, libraryId: current.course?.id ?? current.id }))
         }}
-        onAskForChanges={onAsk}
       />
     </>
   )
@@ -209,10 +211,7 @@ describe('CourseFlow', () => {
     fireEvent.click(screen.getByTestId('flow-mark-read'))
     fireEvent.click(screen.getByTestId('flow-mark-kind-too-hard'))
     expect(screen.getByTestId('flow-marks').textContent).toMatch(/1 Page Marked/)
-    expect(screen.getByTestId('flow-ask').textContent).toBe('Ask ChatGPT to Change Them')
     expect(screen.getByTestId('flow-card-read').getAttribute('data-marked')).toBe('too-hard')
-    fireEvent.click(screen.getByTestId('flow-ask'))
-    expect(ask).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByTestId('flow-clear'))
     expect(screen.queryByTestId('flow-marks')).toBeNull()
   })
@@ -302,9 +301,9 @@ describe('CourseFlow', () => {
   it('says what to do when there is no course yet', () => {
     const draft = tiny()
     delete draft.course
-    render(<CourseFlow draft={draft} onChange={() => {}} onAddToLibrary={() => {}} onAskForChanges={() => {}} />)
+    render(<CourseFlow draft={draft} onChange={() => {}} onAddToLibrary={() => {}} />)
     expect(screen.getByText(/No course yet/)).toBeTruthy()
-    expect(screen.getByText(/paste the answer/)).toBeTruthy()
+    expect(screen.getByText(/Ask your connected AI/)).toBeTruthy()
   })
 })
 
@@ -321,8 +320,26 @@ describe('the dev route', () => {
 
   it('mounts on #/dev/flow', async () => {
     const { hook } = memoryLocation({ path: '/dev/flow' })
-    render(<SiteApp routerHook={hook} channelOverride="dev" samplesOverride={true} />)
+    render(<SiteWithCourses routerHook={hook} channelOverride="dev" />)
     expect(await screen.findByTestId('flow-dev')).toBeTruthy()
     expect(screen.getByTestId('flow-course-name').textContent).toBe(LONG_NAME)
   })
+})
+
+it('offers Update again when saving the edited copy failed', () => {
+  const initial = tiny()
+  const course = initial.course!
+  installSiteExtension({ id: course.id, kind: 'course', name: course.name, doc: course })
+  const draft = { ...initial, libraryId: course.id, course: { ...course, name: 'Changed' } }
+  render(<CourseFlow draft={draft} onChange={vi.fn()} onAddToLibrary={vi.fn()} />)
+  const button = screen.getByTestId('flow-library')
+  expect(button.textContent).toBe('Update')
+  fireEvent.click(button)
+  expect(screen.getByTestId('flow-library').textContent).toBe('Update')
+})
+
+it('does not offer to open a removed course', () => {
+  const draft = tiny()
+  render(<Host initial={{ ...draft, libraryId: draft.course!.id }} />)
+  expect(screen.getByTestId('flow-library').textContent).toBe('Add to My Library')
 })

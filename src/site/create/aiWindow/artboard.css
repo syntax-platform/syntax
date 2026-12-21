@@ -1,0 +1,395 @@
+/* Artboard frame, Paper corner handles, staged reveal, PageWordsEditor host, and playable feedback bar. */
+
+.sx-paper-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.sx-paper-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  flex: none;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+  will-change: transform;
+}
+
+.sx-paper-slot.is-hidden-neighbour {
+  pointer-events: none;
+}
+
+.sx-paper-board-wrap {
+  display: grid;
+  gap: 8px;
+  user-select: text;
+  cursor: default;
+}
+
+.sx-paper-board-wrap.is-edit-mode {
+  cursor: text;
+}
+
+.sx-paper-board-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+  min-height: 22px;
+}
+
+.sx-paper-board-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-paper-board-num {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.sx-paper-board-kind {
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.sx-paper-board-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-paper-solved-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #1f9d55 16%, transparent);
+  color: #1f9d55;
+}
+
+.sx-paper-below-pill {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+  pointer-events: none;
+}
+
+.sx-paper-ai-pill {
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: var(--sx-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.sx-paper-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 150ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+@media (hover: hover) {
+  .sx-paper-edit-btn {
+    opacity: 0;
+  }
+  .sx-paper-board-wrap:hover .sx-paper-edit-btn,
+  .sx-paper-board-wrap:focus-within .sx-paper-edit-btn {
+    opacity: 0.85;
+  }
+  .sx-paper-edit-btn:hover {
+    opacity: 1;
+    color: var(--sx-ink);
+    background: color-mix(in srgb, var(--sx-ink) 7%, transparent);
+  }
+}
+
+.sx-paper-board {
+  position: relative;
+  border-radius: 18px;
+  background: var(--pc-surface);
+  border: 2px solid var(--pc-line);
+  padding: 16px 18px 18px;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.sx-paper-board.is-building,
+.sx-paper-board.is-selected {
+  border-color: var(--sx-accent);
+}
+
+.sx-paper-board.is-edit-ready {
+  border-style: dashed;
+  border-color: var(--sx-accent);
+}
+
+.sx-paper-handle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: var(--pc-surface);
+  border: 1.5px solid var(--sx-accent);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sx-paper-handle.is-tl { top: -4px; left: -4px; }
+.sx-paper-handle.is-tr { top: -4px; right: -4px; }
+.sx-paper-handle.is-bl { bottom: -4px; left: -4px; }
+.sx-paper-handle.is-br { bottom: -4px; right: -4px; }
+
+.sx-paper-board.is-problem {
+  border-color: #d93829;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #d93829 16%, transparent);
+}
+
+.sx-paper-board.is-ghost,
+.sx-paper-board.is-planning {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-height: 220px;
+  border-style: dashed;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--pc-surface) 60%, transparent);
+}
+
+.sx-paper-ghost-line {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--pc-line);
+  opacity: 0.5;
+}
+
+.sx-paper-ghost-line.is-short {
+  width: 56%;
+}
+
+.sx-paper-ghost-line.is-tall {
+  height: 92px;
+  border-radius: 12px;
+  opacity: 0.3;
+}
+
+/* Shared PageWordsEditor inside Paper artboards (self-contained for standalone MCP App bundle) */
+.sx-paper-editor-host {
+  min-width: 0;
+}
+
+.sx-paper-editor-host .sx-words-editor {
+  display: grid;
+  gap: 11px;
+}
+
+.sx-paper-editor-host .sx-edit-group {
+  display: grid;
+  gap: 5px;
+}
+
+.sx-paper-editor-host .sx-edit-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--sx-ink-muted);
+}
+
+.sx-paper-editor-host .sx-edit-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--pc-line);
+  background: var(--pc-surface);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.sx-paper-editor-host .sx-edit-input:focus {
+  border-color: var(--sx-accent);
+}
+
+.sx-paper-editor-host .sx-edit-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-paper-editor-host .sx-edit-choice-row {
+  display: grid;
+}
+
+.sx-paper-editor-host .sx-edit-pair {
+  display: grid;
+  grid-template-columns: 1fr 12px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-paper-editor-host .sx-edit-join {
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--pc-line);
+}
+
+.sx-paper-editor-host .sx-words-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--pc-line);
+}
+
+/* Real Syntax lesson pages inside each Paper artboard */
+.sx-paper-live-page {
+  min-width: 0;
+}
+
+.sx-paper-live-page .sx-page-title {
+  margin-top: 0;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.sx-paper-live-page .sx-page-prompt p {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.sx-paper-live-page .sx-plot-canvas {
+  max-height: 192px;
+}
+
+.sx-paper-live-page .sx-plot-sliders {
+  gap: 6px;
+}
+
+.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-page-figure,
+.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-plot-stage,
+.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-plot-sliders,
+.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-page-choices,
+.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-order-list,
+.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-page-text p {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.sx-paper-board[data-reveal='2'] .sx-paper-live-page .sx-page-choices,
+.sx-paper-board[data-reveal='2'] .sx-paper-live-page .sx-order-list,
+.sx-paper-board[data-reveal='2'] .sx-paper-live-page .sx-plot-sliders {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.sx-paper-live-page .sx-page-figure,
+.sx-paper-live-page .sx-plot-stage,
+.sx-paper-live-page .sx-plot-sliders,
+.sx-paper-live-page .sx-page-choices,
+.sx-paper-live-page .sx-order-list,
+.sx-paper-live-page .sx-page-text p {
+  transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1), transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-paper-play-bar {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pc-line);
+}
+
+.sx-paper-play-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sx-paper-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.sx-paper-feedback-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.sx-paper-feedback.is-right .sx-paper-feedback-badge {
+  background: color-mix(in srgb, #1f9d55 16%, transparent);
+  color: #1f9d55;
+}
+
+.sx-paper-feedback.is-wrong .sx-paper-feedback-badge {
+  background: color-mix(in srgb, #d93829 14%, transparent);
+  color: #c83324;
+}
+
+.sx-paper-feedback-text {
+  flex: 1;
+  min-width: 140px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-paper-text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-paper-unreadable {
+  margin: 0;
+  padding: 24px 4px;
+  color: var(--sx-ink-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}

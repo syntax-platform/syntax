@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOp, builtInKinds, checkCourse, kindReference, newCourse, taskOf, type CourseDoc } from '../src/index.js'
+import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc } from '../src/index.js'
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
 import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
 import { putInOrderKind, judge as judgePutInOrder, shuffled } from '../src/kinds/put-in-order.js'
@@ -182,7 +182,8 @@ describe('choose-many, match-pairs and put-in-order', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.warnings).toEqual([
-      { at: 'lessons[0].pages[1].input.why', message: 'Add "why": one sentence the learner reads after answering.' },
+      { at: 'lessons[0].pages[1].input.why', code: 'missing-why', fix: 'Add a sentence explaining the answer in why.',
+        message: 'Add "why": one sentence the learner reads after answering.' },
     ])
 
     const fresh = course()
@@ -201,7 +202,6 @@ describe('task lines', () => {
     expect(taskOf({ kind: 'choose-many' }, all)).toBe('Choose all that apply')
     expect(taskOf({ kind: 'keypad' }, all)).toBe('Type the number')
     expect(taskOf({ kind: 'build-from-tiles' }, all)).toBe('Build the expression')
-    expect(kindReference(kinds)).toContain('Usual task: Match the pairs')
   })
 
   it('sets a task line on a page, and undo clears it', () => {

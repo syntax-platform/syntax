@@ -11,6 +11,8 @@ import {
 import { Check } from 'lucide-react'
 import { Part } from '../../slots/Part'
 import { useOverlayPresence } from '../overlayPresence'
+import { Sheet } from '../sheet'
+import { usePhone } from '../useMedia'
 import './menu.css'
 
 const MENU_ITEM_SELECTOR =
@@ -25,14 +27,56 @@ export interface MenuPanelProps {
   ariaLabel: string
   id?: string
   align?: 'start' | 'end'
-  initialFocus?: 'first' | 'last' | 'none'
+  /** Where focus goes on opening. "panel" focuses the menu itself, so a pointer opening lights no row but arrows still work. */
+  initialFocus?: 'first' | 'last' | 'panel' | 'none'
   anchorRef?: RefObject<HTMLElement | null>
   testId?: string
   className?: string
   children: ReactNode
 }
 
-export function MenuPanel({
+/** Where the keys go inside a menu: up and down by row, Home and End, and a letter to the next row starting with it. */
+function moveInMenu(event: KeyboardEvent<HTMLDivElement>) {
+  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
+  if (items.length === 0) return
+  const at = items.indexOf(document.activeElement as HTMLElement)
+  const go = (item: HTMLElement | undefined) => {
+    event.preventDefault()
+    item?.focus()
+  }
+  if (event.key === 'ArrowDown') go(items[at >= 0 ? (at + 1) % items.length : 0])
+  else if (event.key === 'ArrowUp') go(items[at >= 0 ? (at - 1 + items.length) % items.length : items.length - 1])
+  else if (event.key === 'Home') go(items[0])
+  else if (event.key === 'End') go(items[items.length - 1])
+  else if (/^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    // Pressing S again goes on from Settings to Sign Out.
+    const letter = event.key.toLowerCase()
+    const after = [...items.slice(at + 1), ...items.slice(0, at + 1)]
+    const next = after.find(item => item.textContent?.trim().toLowerCase().startsWith(letter))
+    if (next) go(next)
+  }
+}
+
+/** A menu under its button on a desk. On a phone it is the shared sheet, so it closes with a swipe down like every pop-up. */
+export function MenuPanel(props: MenuPanelProps) {
+  const isPhone = usePhone()
+  return isPhone ? <PhoneMenu {...props} /> : <DeskMenu {...props} />
+}
+
+function PhoneMenu({ open, onClose, ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
+  return (
+    // The sheet gives focus back to the button itself.
+    <Sheet open={open} onClose={() => onClose(false)} title={ariaLabel}>
+      <Part id="ui.menu@1" model={{ open, align }}>
+        <div id={id} role="menu" aria-label={ariaLabel} className={`sx-menu-sheet${className ? ` ${className}` : ''}`} data-testid={testId} onKeyDown={moveInMenu}>
+          {children}
+        </div>
+      </Part>
+    </Sheet>
+  )
+}
+
+function DeskMenu({
   open,
   onClose,
   ariaLabel,
@@ -61,7 +105,7 @@ export function MenuPanel({
     // Bound popup height to available viewport below the trigger with 16px outer clearance (C25).
     const available = Math.floor(window.innerHeight - rect.bottom - 22)
     if (available > 120) {
-      setMaxHeightPx(Math.min(440, available))
+      setMaxHeightPx(Math.min(560, available))
     } else {
       setMaxHeightPx(Math.max(120, Math.floor(window.innerHeight - 32)))
     }
@@ -71,6 +115,10 @@ export function MenuPanel({
     if (!open || initialFocus === 'none') return
     const panel = panelRef.current
     if (!panel) return
+    if (initialFocus === 'panel') {
+      panel.focus()
+      return
+    }
     const items = Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
     if (items.length === 0) return
     const target = initialFocus === 'last' ? items[items.length - 1] : items[0]
@@ -94,7 +142,13 @@ export function MenuPanel({
         onCloseRef.current(true)
         anchorRef?.current?.focus()
       } else if (event.key === 'Tab') {
-        onCloseRef.current(false)
+        // Tab stays in the open menu, from row to row and round again. Escape leaves it.
+        const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR) ?? [])
+        if (items.length === 0) return
+        event.preventDefault()
+        const at = items.indexOf(document.activeElement as HTMLElement)
+        const next = event.shiftKey ? (at > 0 ? at - 1 : items.length - 1) : (at + 1) % items.length
+        items[next]!.focus()
       }
     }
 
@@ -106,30 +160,6 @@ export function MenuPanel({
     }
   }, [open, anchorRef])
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const panel = panelRef.current
-    if (!panel) return
-    const items = Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
-    if (items.length === 0) return
-
-    const currentIndex = items.indexOf(document.activeElement as HTMLElement)
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      const next = currentIndex >= 0 ? (currentIndex + 1) % items.length : 0
-      items[next]?.focus()
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      const next = currentIndex >= 0 ? (currentIndex - 1 + items.length) % items.length : items.length - 1
-      items[next]?.focus()
-    } else if (event.key === 'Home') {
-      event.preventDefault()
-      items[0]?.focus()
-    } else if (event.key === 'End') {
-      event.preventDefault()
-      items[items.length - 1]?.focus()
-    }
-  }
-
   if (!presence.present) return null
 
   const classes = [
@@ -140,7 +170,8 @@ export function MenuPanel({
     .filter(Boolean)
     .join(' ')
 
-  const style: CSSProperties | undefined = maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined
+  // The room below the trigger, as a value menu.css takes the smaller of, so a placement can add its own limit.
+  const style = maxHeightPx ? ({ '--sx-menu-room': `${maxHeightPx}px` } as CSSProperties) : undefined
 
   return (
     <Part id="ui.menu@1" model={{ open, align }}>
@@ -152,12 +183,13 @@ export function MenuPanel({
         id={id}
         role="menu"
         aria-label={ariaLabel}
+        tabIndex={-1}
         className={classes}
         style={style}
         data-state={presence.state}
         data-sx-portal="true"
         data-testid={testId}
-        onKeyDown={handleKeyDown}
+        onKeyDown={moveInMenu}
         onAnimationEnd={presence.onAnimationEnd}
       >
         {children}
@@ -166,9 +198,10 @@ export function MenuPanel({
   )
 }
 
-export function MenuGroupLabel({ children }: { children: ReactNode }) {
+/** `sameAsTitle`: the label repeats the panel's name, so a phone's sheet, which shows that name as its title, leaves it out. */
+export function MenuGroupLabel({ children, sameAsTitle = false }: { children: ReactNode; sameAsTitle?: boolean }) {
   return (
-    <div className="sx-menu-group-label" aria-hidden="true">
+    <div className={`sx-menu-group-label${sameAsTitle ? ' is-same-as-title' : ''}`} aria-hidden="true">
       {children}
     </div>
   )
@@ -180,16 +213,19 @@ export interface MenuItemProps {
   disabled?: boolean
   onSelect: () => void
   testId?: string
+  /** A row that removes or leaves something reads in the danger colour. */
+  danger?: boolean
   children: ReactNode
 }
 
-export function MenuItem({ icon, hint, disabled, onSelect, testId, children }: MenuItemProps) {
+export function MenuItem({ icon, hint, disabled, onSelect, testId, danger = false, children }: MenuItemProps) {
   return (
     <button
       type="button"
       role="menuitem"
       disabled={disabled}
       className="sx-menu-item"
+      data-tone={danger ? 'danger' : undefined}
       data-testid={testId}
       onClick={() => {
         if (!disabled) onSelect()
@@ -213,6 +249,8 @@ export interface MenuRadioItemProps {
   testId?: string
   /** A smaller row, for long lists such as the Library's subjects. */
   compact?: boolean
+  /** A quiet word or number at the right end. */
+  hint?: ReactNode
   children: ReactNode
 }
 
@@ -222,6 +260,7 @@ export function MenuRadioItem({
   onSelect,
   testId,
   compact = false,
+  hint,
   children,
 }: MenuRadioItemProps) {
   return (
@@ -240,6 +279,7 @@ export function MenuRadioItem({
         {checked ? <Check size={16} strokeWidth={2} /> : null}
       </span>
       <span className="sx-menu-item-label">{children}</span>
+      {hint !== undefined && <span className="sx-menu-item-hint">{hint}</span>}
     </button>
   )
 }

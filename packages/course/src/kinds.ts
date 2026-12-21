@@ -3,6 +3,7 @@
 // come from that one declaration. Courses and extensions are separate systems: a mod adds a kind by
 // registering a declaration here (and a renderer in the view registry), and nothing else.
 import { z } from 'zod'
+import { advice } from './problems.js'
 import { chooseManyKind } from './kinds/choose-many.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
@@ -25,6 +26,8 @@ export interface Question<I, A> {
   judge(input: I, answer: A): Verdict | null
   retry?(input: I, answer: A): A
   reveal?(input: I, answer: A): A
+  /** Every wrong answer has been tried. Nobody is asked to press the only one left. */
+  spent?(input: I, tried: readonly unknown[]): boolean
   rightWords(input: I): string
   why(input: I): string
   act?(input: I, answer: A, call: ActionCall): Outcome<A>
@@ -95,6 +98,11 @@ export const textKind: KindDeclaration<{ title?: string; body: string }> = {
   ],
 }
 
+export const chooseOneFixes = {
+  'choose-one-answer-not-an-option': 'Use the id of one of the choices as answer.',
+  'choose-one-duplicate-choice': 'Give each choice a unique id.',
+}
+
 /** One question, a few answers, exactly one right. */
 export const chooseOneKind: KindDeclaration<{
   prompt: string
@@ -111,6 +119,10 @@ export const chooseOneKind: KindDeclaration<{
     canCheck: (_, a) => !!a,
     judge: (q, a) => a === q.answer ? { outcome: 'right' } :
       { outcome: 'wrong', note: q.choices.find(c => c.id === a)?.hint || q.hint },
+    // A choice already tried is closed, so trying again starts with nothing picked.
+    retry: () => '',
+    reveal: q => q.answer,
+    spent: (q, tried) => q.choices.length - new Set(tried).size <= 1,
     rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
     why: q => q.why ?? '',
   },
@@ -133,13 +145,13 @@ export const chooseOneKind: KindDeclaration<{
       const ids = input.choices.map(choice => choice.id)
       if (!ids.includes(input.answer)) {
         ctx.addIssue({
-          code: 'custom',
+          code: 'custom', params: advice(chooseOneFixes, 'choose-one-answer-not-an-option'),
           path: ['answer'],
           message: `"answer" is "${input.answer}", which is not a choice. Use one of: ${ids.join(', ')}.`,
         })
       }
       if (new Set(ids).size !== ids.length) {
-        ctx.addIssue({ code: 'custom', path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
+        ctx.addIssue({ code: 'custom', params: advice(chooseOneFixes, 'choose-one-duplicate-choice'), path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
       }
     }),
   example: {

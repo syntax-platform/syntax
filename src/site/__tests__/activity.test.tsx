@@ -9,11 +9,7 @@ import {
   type LessonFinishRecord,
 } from '../courses'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import {
-  FIXED_PREVIEW_TODAY,
-  SAMPLE_ACTIVITY_RECORDS,
-  SAMPLE_COURSES_THREE_IN_PROGRESS,
-} from '../home/homeFixtures'
+import { finishLog, placedCourses, THREE_COURSES, TODAY } from './testCourses'
 import {
   buildActivityIndex,
   buildCalendarModel,
@@ -24,8 +20,7 @@ import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
 
 /**
  * A dense year of finishes in three courses, for the timeline's interaction
- * tests (popups, capsules, bars). These are not the preview samples: the
- * preview's activity log is built from the sample courses' own progress.
+ * tests (popups, capsules, bars).
  */
 const THREE_COURSE_IDS = [
   'sample-boolean-circuits',
@@ -72,7 +67,7 @@ function buildThreeCourseRecords(todayKey: string): LessonFinishRecord[] {
   return out
 }
 
-const THREE_COURSE_RECORDS = buildThreeCourseRecords(FIXED_PREVIEW_TODAY)
+const THREE_COURSE_RECORDS = buildThreeCourseRecords(TODAY)
 
 function mockMatchMedia(overrides?: { reducedMotion?: boolean; dark?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -94,11 +89,8 @@ function mockMatchMedia(overrides?: { reducedMotion?: boolean; dark?: boolean })
   })
 }
 
-const SAMPLE_COURSES = SAMPLE_COURSES_THREE_IN_PROGRESS.map(c => ({
-  id: c.id,
-  name: c.name,
-  hue: c.hue,
-}))
+const COURSES = placedCourses(THREE_COURSES).map(c => ({ id: c.id, name: c.name, hue: c.cover.hue }))
+const RECORDS = finishLog(placedCourses(THREE_COURSES), TODAY)
 
 beforeEach(() => {
   mockMatchMedia()
@@ -120,7 +112,7 @@ describe('Activity calendar math and deduplication', () => {
         { courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-06' },
         { courseId: 'sample-boolean-circuits', lessonId: 'both-have-to-be-on', localDay: '2026-12-08' },
       ],
-      courseHints: SAMPLE_COURSES,
+      courseHints: COURSES,
       todayKey: '2026-12-06',
     })
     const calSunday = buildCalendarModel({
@@ -141,9 +133,9 @@ describe('Activity calendar math and deduplication', () => {
 
     // Monday 2026-12-07 gives 366 days starting Sunday 2025-12-07 across 53 Sunday-first weeks.
     const indexMonday = buildActivityIndex({
-      records: SAMPLE_ACTIVITY_RECORDS,
-      courseHints: SAMPLE_COURSES,
-      todayKey: FIXED_PREVIEW_TODAY,
+      records: RECORDS,
+      courseHints: COURSES,
+      todayKey: TODAY,
     })
     const calMonday = buildCalendarModel({
       index: indexMonday,
@@ -200,60 +192,60 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
   it('opens day popup on hover, tap, and keyboard focus with date, total, and per-course lines, and Escape closes it', () => {
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         fixtureRecords={THREE_COURSE_RECORDS}
         fixtureState="ready"
       />,
     )
 
     const grid = screen.getByTestId('activity-calendar-grid')
-    const todayCell = grid.querySelector<HTMLButtonElement>(`[data-date="${FIXED_PREVIEW_TODAY}"]`)!
+    const todayCell = grid.querySelector<HTMLButtonElement>(`[data-date="${TODAY}"]`)!
     const emptyCell = grid.querySelector<HTMLButtonElement>('[data-date="2026-12-05"]')!
     const popup = screen.getByTestId('activity-popup')
 
     expect(todayCell.getAttribute('aria-current')).toBe('date')
     expect(todayCell.dataset.count).toBe('6')
-    expect(popup.getAttribute('data-open')).toBe('false')
+    expect(popup.hidden).toBe(true)
 
     // 1. Mouse hover on active day
     fireEvent.pointerOver(todayCell, { pointerType: 'mouse' })
-    expect(popup.getAttribute('data-open')).toBe('true')
-    expect(popup.textContent).toContain('December 7')
-    expect(popup.textContent).toContain('6 Lessons Finished')
+    expect(popup.hidden).toBe(false)
+    expect(popup.textContent).toContain('Dec 7, 2026')
+    expect(popup.textContent).toContain('6 lessons finished')
     expect(popup.textContent).toContain('Circuits That Decide')
     expect(popup.textContent).toContain('Patterns in Sound')
     expect(popup.textContent).toContain('Counting Arrangements')
 
     // Escape closes it
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(popup.getAttribute('data-open')).toBe('false')
+    expect(popup.hidden).toBe(true)
 
     // 2. Touch tap opens popup
     fireEvent.pointerDown(todayCell, { pointerType: 'touch' })
-    expect(popup.getAttribute('data-open')).toBe('true')
-    expect(popup.textContent).toContain('6 Lessons Finished')
+    expect(popup.hidden).toBe(false)
+    expect(popup.textContent).toContain('6 lessons finished')
 
     // Outside tap closes popup
     fireEvent.pointerDown(document.body, { pointerType: 'touch' })
-    expect(popup.getAttribute('data-open')).toBe('false')
+    expect(popup.hidden).toBe(true)
 
     // 3. Keyboard focus + navigation opens popup even for zero days
     fireEvent.keyDown(document, { key: 'Tab' })
     fireEvent.focus(todayCell)
-    expect(popup.getAttribute('data-open')).toBe('true')
-    expect(popup.textContent).toContain('6 Lessons Finished')
+    expect(popup.hidden).toBe(false)
+    expect(popup.textContent).toContain('6 lessons finished')
 
     fireEvent.keyDown(todayCell, { key: 'Enter' })
-    expect(popup.getAttribute('data-open')).toBe('true')
+    expect(popup.hidden).toBe(false)
 
-    // An empty day stays quiet. The square still says the zero out loud.
+    // Focusing an empty day via keyboard shows exact zero
     fireEvent.focus(emptyCell)
-    expect(popup.getAttribute('data-open')).toBe('false')
-    expect(emptyCell.getAttribute('aria-label')).toContain('0 Lessons Finished')
+    expect(popup.hidden).toBe(false)
+    expect(popup.textContent).toContain('0 lessons finished')
 
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(popup.getAttribute('data-open')).toBe('false')
+    expect(popup.hidden).toBe(true)
   })
 
   it('changes displayed data when switching year, course filter, and chart period capsules', () => {
@@ -261,8 +253,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         fixtureRecords={THREE_COURSE_RECORDS}
         fixtureState="ready"
       />,
@@ -274,9 +266,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     const initialChartText = chartHeadline.textContent
 
     // Switch calendar to explicit year 2025
-    fireEvent.click(screen.getByTestId('activity-year-trigger'))
-    fireEvent.click(screen.getByTestId('activity-year-option-2025'))
-    expect(screen.getByTestId('activity-year-trigger').textContent).toContain('2025')
+    const year2025Btn = screen.getByTestId('activity-year-capsule').querySelector<HTMLButtonElement>('[data-choice="2025"]')!
+    fireEvent.click(year2025Btn)
+    expect(year2025Btn.getAttribute('aria-pressed')).toBe('true')
     expect(dayHeadline.textContent).not.toBe(initialDaysText)
     // Chart stays on its own range
     expect(chartHeadline.textContent).toBe(initialChartText)
@@ -284,8 +276,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     expect(window.location.search).toContain('calendar=2025')
 
     // Return to rolling year, then filter to one course
-    fireEvent.click(screen.getByTestId('activity-year-trigger'))
-    fireEvent.click(screen.getByTestId('activity-year-option-rolling'))
+    const rollingBtn = screen.getByTestId('activity-year-capsule').querySelector<HTMLButtonElement>('[data-choice="rolling"]')!
+    fireEvent.click(rollingBtn)
     expect(dayHeadline.textContent).toBe(initialDaysText)
 
     // The course filter is the Library's filter menu (P2): one trigger, a list of courses.
@@ -300,26 +292,26 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     expect(chartHeadline.textContent).toBe(initialChartText)
 
     // Day popup under single-course filter shows only that course
-    const todayCell = screen.getByTestId('activity-calendar-grid').querySelector<HTMLButtonElement>(`[data-date="${FIXED_PREVIEW_TODAY}"]`)!
+    const todayCell = screen.getByTestId('activity-calendar-grid').querySelector<HTMLButtonElement>(`[data-date="${TODAY}"]`)!
     fireEvent.pointerOver(todayCell, { pointerType: 'mouse' })
     const popup = screen.getByTestId('activity-popup')
-    expect(popup.textContent).toContain('3 Lessons Finished')
+    expect(popup.textContent).toContain('3 lessons finished')
     expect(popup.textContent).toContain('Circuits That Decide')
     expect(popup.textContent).not.toContain('Patterns in Sound')
 
     // Switch chart period to Week (7 days)
-    fireEvent.click(screen.getByTestId('activity-period-trigger'))
-    fireEvent.click(screen.getByTestId('activity-period-option-week'))
-    expect(screen.getByTestId('activity-period-trigger').textContent).toContain('Week')
+    const weekBtn = screen.getByTestId('activity-period-capsule').querySelector<HTMLButtonElement>('[data-choice="week"]')!
+    fireEvent.click(weekBtn)
+    expect(weekBtn.getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByTestId('activity-chart-bars').querySelectorAll('.sx-activity-bucket').length).toBe(7)
     expect(window.location.search).toContain('trend=week')
   })
 
   it('keeps stacked bar totals equal to the sum of their course segments and shares cover colours', () => {
     const index = buildActivityIndex({
-      records: SAMPLE_ACTIVITY_RECORDS,
-      courseHints: SAMPLE_COURSES,
-      todayKey: FIXED_PREVIEW_TODAY,
+      records: RECORDS,
+      courseHints: COURSES,
+      todayKey: TODAY,
     })
 
     for (const period of ['week', 'month', 'year'] as const) {
@@ -335,9 +327,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
-        fixtureRecords={SAMPLE_ACTIVITY_RECORDS}
+        courses={COURSES}
+        todayKey={TODAY}
+        fixtureRecords={RECORDS}
         fixtureState="ready"
       />,
     )
@@ -375,19 +367,19 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     fireEvent.pointerOver(lastBar, { pointerType: 'mouse' })
     expect(barsContainer.getAttribute('data-dimming')).toBe('true')
     const popup = screen.getByTestId('activity-popup')
-    expect(popup.getAttribute('data-open')).toBe('true')
+    expect(popup.hidden).toBe(false)
     expect(popup.dataset.kind).toBe('bar')
-    expect(popup.textContent).toContain('December 1 to')
+    expect(popup.textContent).toContain('December 2026')
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(popup.getAttribute('data-open')).toBe('false')
+    expect(popup.hidden).toBe(true)
     expect(barsContainer.getAttribute('data-dimming')).toBeNull()
   })
 
   it('renders loading, empty, and failed states with exact words and working retry', async () => {
     const { rerender } = render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         fixtureState="loading"
         fixtureRecords={[]}
       />,
@@ -395,19 +387,19 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     expect(screen.getByText('Loading learning activity')).toBeTruthy()
     expect(screen.getByTestId('activity-loading-placeholder')).toBeTruthy()
-    expect(screen.getByTestId('activity-year-trigger').hasAttribute('disabled')).toBe(true)
+    expect(screen.getByTestId('activity-year-capsule').getAttribute('data-disabled')).toBe('true')
     expect(screen.queryByTestId('activity-chart-section')).toBeNull()
 
     rerender(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         fixtureState="empty"
         fixtureRecords={[]}
       />,
     )
 
-    expect(screen.getByTestId('activity-day-headline').textContent).toContain('0 lessons')
+    expect(screen.getByTestId('activity-day-headline').textContent).toContain('0 days')
     expect(screen.getByText('Finish a lesson to add your first day.')).toBeTruthy()
     expect(screen.getByTestId('activity-calendar-grid').querySelectorAll('[data-level="0"]').length).toBe(366)
     expect(screen.queryByTestId('activity-chart-section')).toBeNull()
@@ -415,7 +407,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     // Failed state with retry transitioning to ready via async loader
     let attempts = 0
     const recordsAfterRetry: LessonFinishRecord[] = [
-      { courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: FIXED_PREVIEW_TODAY },
+      { courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: TODAY },
     ]
     const loader = vi.fn(async () => {
       attempts += 1
@@ -428,8 +420,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     cleanup()
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
+        courses={COURSES}
+        todayKey={TODAY}
         loadActivity={loader}
       />,
     )
@@ -446,7 +438,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     })
 
     await waitFor(() => {
-      expect(screen.getByTestId('activity-day-headline').textContent).toContain('1 lesson')
+      expect(screen.getByTestId('activity-day-headline').textContent).toContain('1 day')
     })
     expect(screen.getByTestId('activity-chart-section')).toBeTruthy()
     expect(loader).toHaveBeenCalledTimes(2)
@@ -458,9 +450,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     render(
       <ActivityTimeline
-        courses={SAMPLE_COURSES}
-        todayKey={FIXED_PREVIEW_TODAY}
-        fixtureRecords={SAMPLE_ACTIVITY_RECORDS}
+        courses={COURSES}
+        todayKey={TODAY}
+        fixtureRecords={RECORDS}
         fixtureState="ready"
       />,
     )
@@ -469,24 +461,23 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     expect(root.getAttribute('data-reduced-motion')).toBe('true')
 
     rafSpy.mockClear()
-    fireEvent.click(screen.getByTestId('activity-period-trigger'))
-    fireEvent.click(screen.getByTestId('activity-period-option-week'))
+    const weekBtn = screen.getByTestId('activity-period-capsule').querySelector<HTMLButtonElement>('[data-choice="week"]')!
+    fireEvent.click(weekBtn)
 
     const expectedWeekTotal = buildChartModel({
       index: buildActivityIndex({
-        records: SAMPLE_ACTIVITY_RECORDS,
-        courseHints: SAMPLE_COURSES,
-        todayKey: FIXED_PREVIEW_TODAY,
+        records: RECORDS,
+        courseHints: COURSES,
+        todayKey: TODAY,
       }),
       period: 'week',
       locale: 'en-US',
     }).periodTotal
 
-    // Under reduced motion, the total updates at once. The menu may return
-    // focus on one frame; it does not run a counting loop.
+    // Under reduced motion, chart total updates immediately with no tweening rAF loop.
     expect(screen.getByTestId('activity-chart-headline').textContent).toContain(
       `${expectedWeekTotal} lessons`,
     )
-    expect(rafSpy.mock.calls.length).toBeLessThanOrEqual(1)
+    expect(rafSpy).not.toHaveBeenCalled()
   })
 })

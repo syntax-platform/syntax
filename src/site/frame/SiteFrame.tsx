@@ -13,15 +13,17 @@ import { logError, logInfo, logWarn } from '../core/log'
 import { ErrorScreen } from '../components/ErrorScreen'
 import type { SiteSearchContext } from '../components/SearchField'
 import { SiteToaster } from '../notice/SiteToaster'
+import { WhatsNew } from '../whatsNew/WhatsNew'
 import { ModStatusBar } from '../slots/Part'
-import { shouldLoadAgentation } from '../core/dev/AgentationHost'
 import { DesktopBar } from './DesktopBar'
 import type { SiteMenuModel } from './SiteMenu'
 import type { ProfileMenuModel } from './ProfileMenu'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { useTabIntent } from './tabIntent'
-import '../components/capsule/capsule.css'
+import { useLessonTab } from './lessonTab'
+import { useStillPage } from './useStillPage'
+import { useCompactBar } from './useCompactBar'
 import './frame.css'
 
 interface SitePageErrorBoundaryProps {
@@ -178,8 +180,16 @@ export function SiteFrame({
   )
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [phoneFocusSignal, setPhoneFocusSignal] = useState(0)
+  useStillPage()
+  useCompactBar()
 
-  const hideFrame = route.area === 'lesson' || isFullscreenLesson
+  // A lesson, Create's workspace, and the OAuth connect screen fill the screen with no site frame around them.
+  const hideFrame =
+    route.area === 'lesson' ||
+    isFullscreenLesson ||
+    route.cleanPath.startsWith('/create/edit/') ||
+    route.cleanPath === '/connect'
+  const lesson = useLessonTab(route)
 
   // Online / offline status strip with structured logging
   useEffect(() => {
@@ -238,7 +248,8 @@ export function SiteFrame({
         (active instanceof HTMLElement && active.isContentEditable)
 
       const vv = window.visualViewport
-      const viewportShrunk = vv ? window.innerHeight - vv.height > 150 : false
+      // A page zoomed in with two fingers shows less of itself too; only the keyboard takes room on the screen.
+      const viewportShrunk = vv ? window.innerHeight - vv.height * vv.scale > 150 : false
       setKeyboardOpen(Boolean(isTextFocus && viewportShrunk))
     }
 
@@ -278,8 +289,23 @@ export function SiteFrame({
     [routeArea, onNavigate, onSettingsEntryWithoutTab],
   )
 
+  // One phone bar for both branches, so entering the lesson player slides it away instead of cutting it.
+  const phoneBar = (
+    <PhoneBottomBar
+      key="phone-bottom-bar"
+      route={route}
+      lesson={lesson}
+      hidden={keyboardOpen || hideFrame}
+      onNavigate={onNavigate}
+      onTabScrollTop={scrollToTop}
+      pendingPath={pendingPath}
+      onTabGo={goTab}
+    />
+  )
+
   if (hideFrame) {
     return (
+      <>
       <div className="sx-site-root sx-site-fullscreen" data-testid="site-frame-fullscreen">
         <main id="site-main-content" tabIndex={-1} className="sx-site-main-fullscreen">
           <SitePageErrorBoundary
@@ -294,6 +320,8 @@ export function SiteFrame({
           </SitePageErrorBoundary>
         </main>
       </div>
+      {phoneBar}
+      </>
     )
   }
 
@@ -301,10 +329,10 @@ export function SiteFrame({
   const isFullLesson = route.area === 'lesson'
 
   return (
+    <>
     <div
       className="sx-site-root"
       data-testid="site-frame"
-      data-dev-tools={shouldLoadAgentation(channel) ? 'true' : undefined}
     >
       <a
         href="#site-main-content"
@@ -322,7 +350,7 @@ export function SiteFrame({
 
       <DesktopBar
         route={route}
-        settingsOrigin={settingsOrigin}
+        lesson={lesson}
         searchRef={deskSearchRef}
         searchValue={searchValue}
         onSearchChange={onSearchChange}
@@ -356,6 +384,7 @@ export function SiteFrame({
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
+        account={account}
       />
 
       {isOffline && (
@@ -371,14 +400,14 @@ export function SiteFrame({
           <div className="sx-status-strip-inner">
             <span>Syntax couldn&apos;t start with your tools, so it started without them.</span>
             <a
-              href="#/settings/extensions"
+              href="/settings/courses"
               className="sx-status-strip-action"
               onClick={event => {
                 event.preventDefault()
-                onNavigate('/settings/extensions')
+                onNavigate('/settings/courses')
               }}
             >
-              See Courses and Tools
+              See Your Courses
             </a>
           </div>
         </div>
@@ -392,7 +421,11 @@ export function SiteFrame({
             ? 'sx-site-main sx-site-main-lesson'
             : isLegacyCourse
               ? 'sx-site-main sx-site-main-course'
-              : 'sx-site-main'
+              : route.cleanPath === '/'
+                ? 'sx-site-main sx-site-main-home'
+                : route.cleanPath === '/library'
+                  ? 'sx-site-main sx-site-main-fit'
+                  : 'sx-site-main'
         }
       >
         <ModStatusBar hideSafeModeNotice={startedWithoutExtensions} />
@@ -409,16 +442,9 @@ export function SiteFrame({
       </main>
 
       <SiteToaster />
-
-      <PhoneBottomBar
-        route={route}
-        settingsOrigin={settingsOrigin}
-        hidden={keyboardOpen}
-        onNavigate={onNavigate}
-        onTabScrollTop={scrollToTop}
-        pendingPath={pendingPath}
-        onTabGo={goTab}
-      />
+      <WhatsNew mayOpenNow={route.area === 'main' && route.cleanPath === '/'} />
     </div>
+    {phoneBar}
+    </>
   )
 }

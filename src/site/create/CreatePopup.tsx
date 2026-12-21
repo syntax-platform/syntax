@@ -1,0 +1,105 @@
+import { AnimatePresence, m } from 'framer-motion'
+import { ArrowRight, Check } from 'lucide-react'
+import { logInfo } from '../core/log'
+import { Key } from '../ui/key'
+import { CONNECT_LEAD, CONNECT_TITLE, ConnectPanel } from './connect/ConnectPanel'
+import type { CreatePage } from './createSheetState'
+import { usePrefersReducedMotion } from '../ui/useMedia'
+
+export const MAKE_TITLE = 'Make Your Own Course'
+export const MAKE_LINE = 'Make a course in minutes, right here in Syntax.'
+
+/** The pop-up's title and screen reader line for each page. The Connect page is the approved Connect pop-up, unchanged. */
+export const CREATE_PAGES: Record<CreatePage, { title: string; line: string; order: number }> = {
+  make: { title: MAKE_TITLE, line: MAKE_LINE, order: 0 },
+  connect: { title: CONNECT_TITLE, line: CONNECT_LEAD, order: 1 },
+}
+
+/**
+ * Create's pop-up, one page at a time.
+ * 1. Make Your Own Course: a picture of a course being made that plays once and rests, one line and Next. Nothing to fill in (owner, 2026-12-19).
+ * 2. How to Connect Your AI: the approved Connect panel, exactly as it was before this pop-up had pages.
+ * Once an AI is connected, Create opens the Create space instead, so the pop-up has nothing more to show.
+ */
+export function CreatePopup({
+  page,
+  onPage,
+}: {
+  page: CreatePage
+  onPage: (next: CreatePage) => void
+}) {
+  const reduced = usePrefersReducedMotion()
+  // The window eases to each page's size on its own, so a page only fades: the old one leaves quickly, the window
+  // settles while it is clear, then the new one fades in. A sideways slide on top of the resize read as warped (owner, 2026-12-21).
+  const slide = reduced
+    ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
+    : {
+        initial: { opacity: 0 },
+        animate: { opacity: 1, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const } },
+        exit: { opacity: 0, transition: { duration: 0.12, ease: [0.4, 0, 1, 1] as const } },
+      }
+  return (
+    <div className="sx-make" data-testid="create-popup" data-page={CREATE_PAGES[page].order + 1}>
+      <AnimatePresence mode="wait" initial={false}>
+        {page === 'make' && (
+          <m.div key="make" className="sx-make-page" data-testid="create-page-make" {...slide}>
+            <MakingPicture />
+            <p className="sx-make-line">{MAKE_LINE}</p>
+            <Key
+              width="full"
+              data-testid="create-next"
+              onClick={() => {
+                logInfo('create', 'create.popup_next', 'Moved to How to Connect Your AI.')
+                onPage('connect')
+              }}
+            >
+              Next
+              <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
+            </Key>
+          </m.div>
+        )}
+        {page === 'connect' && (
+          <m.div key="connect" className="sx-make-page" data-testid="create-page-connect" {...slide}>
+            <ConnectPanel />
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+/**
+ * A lesson being made. It plays forward once and rests on the finished lesson: three lines are written in, each gets a
+ * check, then Publish is pressed in and stays in. Write, Check and Publish light up in turn below it and stay lit.
+ */
+function MakingPicture() {
+  return (
+    <div className="sx-make-picture" aria-hidden="true" data-testid="create-making-picture">
+      <div className="sx-make-sheet">
+        <div className="sx-make-sheet-top">
+          <span className="sx-make-dot" />
+          <span className="sx-make-title-bar" />
+        </div>
+        {[0, 1, 2].map(i => (
+          <div key={i} className="sx-make-row" style={{ ['--i' as string]: i }}>
+            <span className="sx-make-row-track">
+              <span className="sx-make-row-line" />
+              <span className="sx-make-tip" />
+            </span>
+            <span className="sx-make-row-check">
+              <Check size={12} strokeWidth={3.2} />
+            </span>
+          </div>
+        ))}
+        <span className="sx-make-publish">
+          <span className="sx-make-publish-face">Publish</span>
+        </span>
+      </div>
+      <ol className="sx-make-beats">
+        <li>Write</li>
+        <li>Check</li>
+        <li>Publish</li>
+      </ol>
+    </div>
+  )
+}

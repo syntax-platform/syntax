@@ -1,0 +1,582 @@
+/* Syntax MCP Course Canvas: core layout, inline header/footer, stepper, and Claude side-panel/phone responsive rules.
+ * Animates only transform and opacity (N41). No backdrop blur over scrolling content. */
+@import './artboard.css';
+@import './chrome.css';
+@import './aiWindowDevPage.css';
+
+/* Point 9: collapsed older card shows one quiet line + Open Latest (never looks alive). */
+.sx-paper-collapsed-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--sx-tab-line, var(--sx-border));
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  box-sizing: border-box;
+}
+
+.sx-paper-collapsed-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.sx-paper-collapsed-line {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-paper-canvas {
+  --pc-line: var(--sx-tab-line, var(--sx-border));
+  --pc-surface: var(--sx-bg);
+  --pc-ground: color-mix(in srgb, var(--sx-ink) 7%, var(--sx-bg));
+  position: relative;
+  display: flex;
+  width: 100%;
+  border-radius: 22px;
+  border: 2px solid var(--pc-line);
+  background: var(--pc-ground);
+  color: var(--sx-ink);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Steady inline card: height is measured once from the tallest page (capped at 640 desk / 600 phone)
+   and never changes while moving between pages. Only a page taller than the cap scrolls inside with a soft bottom fade. */
+.sx-paper-canvas.is-inline {
+  height: 520px;
+}
+
+.sx-paper-canvas.is-inline .sx-paper-main {
+  height: 100%;
+}
+
+.sx-paper-flow-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-paper-flow-stage {
+  padding: 14px 16px 16px;
+  min-width: 0;
+}
+
+.sx-paper-canvas.is-inline .sx-paper-flow-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sx-paper-flow-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--pc-ground) 92%);
+  z-index: 4;
+}
+
+/* Hidden offscreen rack used for one frame on load / page-add to measure every page at real width. */
+.sx-paper-measure-rack {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.sx-paper-measure-item {
+  width: 100%;
+}
+
+/* Narrow full screen (<480px side panel & 390px phone): full-size 1:1 readable single-page reader. */
+.sx-paper-reader-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--pc-surface);
+  border-bottom: 1px solid var(--pc-line);
+  z-index: 20;
+}
+
+.sx-paper-reader-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-paper-reader-nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--pc-surface);
+  border-bottom: 1px solid var(--pc-line);
+  z-index: 19;
+}
+
+.sx-paper-reader-nav .sx-paper-dots {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.sx-paper-reader-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  /* Keep all content and controls clear of the phone chat's bottom ~88px Reply bar (fix b). */
+  padding-bottom: 104px;
+}
+
+.sx-paper-reader-scroll .sx-paper-flow-stage {
+  padding: 12px 12px 16px;
+}
+
+.sx-paper-canvas.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  border: 0;
+}
+
+.sx-paper-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sx-paper-boot {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  min-height: 220px;
+  padding: 16px;
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+  text-align: center;
+}
+
+/* Inline header & footer */
+.sx-paper-inline-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--pc-surface);
+  border-bottom: 1.5px solid var(--pc-line);
+  z-index: 20;
+}
+
+.sx-paper-inline-identity {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sx-paper-inline-identity:hover {
+  background: var(--sx-tint-1);
+}
+
+.sx-paper-inline-titles {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.sx-paper-inline-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-paper-inline-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--pc-surface);
+  border-top: 1.5px solid var(--pc-line);
+  z-index: 20;
+}
+
+.sx-paper-inline-foot .sx-paper-dots {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* Top HUD capsules */
+.sx-paper-hud-left {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 216px);
+  height: 44px;
+  padding: 0 14px 0 10px;
+  border-radius: 14px;
+  background: var(--pc-surface);
+  border: 2px solid var(--pc-line);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: border-color 140ms ease;
+}
+
+.sx-paper-hud-left:hover {
+  border-color: color-mix(in srgb, var(--sx-ink) 28%, transparent);
+}
+
+.sx-paper-hud-right {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-paper-fs-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 14px;
+  background: var(--pc-surface);
+  border: 2px solid var(--pc-line);
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+
+.sx-paper-brand {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--sx-tint-1);
+}
+
+.sx-paper-brand img {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.sx-paper-brand-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pc-surface);
+  background: var(--sx-ink-muted);
+}
+
+.sx-paper-brand-dot.is-live {
+  background: #1f9d55;
+}
+
+.sx-paper-course-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-paper-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  line-height: 18px;
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sx-paper-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  animation: sx-paper-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes sx-paper-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(0.8); }
+}
+
+.sx-paper-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 2px solid var(--pc-line);
+  background: var(--pc-surface);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.sx-paper-glass-btn.is-sm {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 10px;
+}
+
+.sx-paper-glass-btn.is-pct {
+  min-width: 54px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .sx-paper-glass-btn:hover {
+    border-color: color-mix(in srgb, var(--sx-ink) 28%, transparent);
+  }
+}
+
+.sx-paper-glass-btn:active {
+  transform: scale(0.95);
+}
+
+/* Viewport & stepper */
+.sx-paper-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: default;
+}
+
+.sx-paper-canvas.is-fullscreen .sx-paper-viewport {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sx-paper-canvas.is-fullscreen .sx-paper-viewport:active {
+  cursor: grabbing;
+}
+
+.sx-paper-viewport.is-pan-tool {
+  cursor: grab;
+}
+
+.sx-paper-viewport.is-pan-tool:active {
+  cursor: grabbing;
+}
+
+.sx-paper-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-paper-step-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1.5px solid var(--pc-line);
+  background: var(--pc-surface);
+  color: var(--sx-ink);
+  cursor: pointer;
+  transition: opacity 140ms ease, border-color 140ms ease;
+}
+
+.sx-paper-step-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sx-paper-dots {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--pc-surface);
+  border: 2px solid var(--pc-line);
+}
+
+.sx-paper-dot-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.sx-paper-dot-btn.is-on {
+  color: var(--sx-bg);
+}
+
+.sx-paper-dot-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--sx-ink);
+  z-index: 0;
+}
+
+.sx-paper-dot-label {
+  position: relative;
+  z-index: 1;
+}
+
+.sx-paper-dot-btn.is-ai:not(.is-on) {
+  color: var(--sx-accent);
+  box-shadow: inset 0 0 0 1.5px var(--sx-accent);
+}
+
+.sx-paper-dot-btn.is-solved:not(.is-on) {
+  color: #1f9d55;
+}
+
+.sx-paper-phone-list {
+  display: grid;
+  gap: 18px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--sx-tint-1);
+}
+
+.sx-paper-phone-list .sx-paper-board {
+  background: var(--sx-bg);
+  border: 2px solid var(--sx-tab-line, var(--sx-border));
+}
+
+/* Claude side-panel responsive adjustments (320-720px wide) */
+@media (max-width: 720px) {
+  .sx-paper-fs-status {
+    display: none;
+  }
+  .sx-paper-hud-left {
+    max-width: calc(100% - 178px);
+    height: 40px;
+    padding: 0 10px 0 8px;
+    font-size: 12.5px;
+  }
+  .sx-paper-glass-btn {
+    min-width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 540px) {
+  .sx-paper-canvas.is-inline {
+    height: 496px;
+  }
+  .sx-paper-measure-rack {
+    left: 12px;
+    right: 12px;
+  }
+  .sx-paper-canvas.is-inline .sx-paper-inline-bar {
+    padding: 9px 12px;
+  }
+  .sx-paper-canvas.is-inline .sx-paper-flow-stage {
+    padding: 10px 12px;
+  }
+  .sx-paper-canvas.is-inline .sx-paper-inline-foot {
+    padding: 8px 12px;
+  }
+  .sx-paper-canvas.is-inline .sx-paper-board {
+    padding: 12px 14px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-paper-dot {
+    animation: none;
+  }
+  .sx-paper-live-page .sx-page-figure,
+  .sx-paper-live-page .sx-plot-stage,
+  .sx-paper-live-page .sx-plot-sliders,
+  .sx-paper-live-page .sx-page-choices,
+  .sx-paper-live-page .sx-order-list,
+  .sx-paper-live-page .sx-page-text p {
+    transition: opacity 120ms ease;
+    transform: none !important;
+  }
+}

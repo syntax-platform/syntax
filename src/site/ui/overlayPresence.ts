@@ -24,41 +24,37 @@ function canAnimateExit(node: HTMLElement | null): boolean {
 
 /**
  * Keeps an overlay mounted briefly with `data-state="closed"` while its shared
- * CSS exit animation plays. Unmounts synchronously under reduced motion or when
- * no CSS animation is active (such as jsdom unit tests).
+ * CSS exit animation plays. Unmounts right after closing under reduced motion or
+ * when no CSS animation is active (such as jsdom unit tests).
  */
 export function useOverlayPresence<T extends HTMLElement = HTMLElement>(
   open: boolean,
   exitFallbackMs = EXIT_FALLBACK_MS,
 ): OverlayPresence<T> {
   const nodeRef = useRef<T | null>(null)
-  const [exiting, setExiting] = useState(false)
-  const [prevOpen, setPrevOpen] = useState(open)
+  // Mounted: true from the moment it opens until its exit has played. Opening mounts at once, in the same render.
+  const [mounted, setMounted] = useState(open)
+  if (open && !mounted) setMounted(true)
 
-  if (open !== prevOpen) {
-    setPrevOpen(open)
-    if (open) {
-      if (exiting) setExiting(false)
-    } else if (canAnimateExit(nodeRef.current)) {
-      setExiting(true)
-    }
-  }
-
+  // Closing waits until the closed state is on screen, then lets the exit play out, or unmounts at once when there is
+  // none (reduced motion, or no CSS as in unit tests).
   useEffect(() => {
-    if (!exiting) return
+    if (open || !mounted) return
     const node = nodeRef.current
+    if (!canAnimateExit(node)) {
+      setMounted(false)
+      return
+    }
     const onEnd = (event: Event) => {
-      if (event.target === node) {
-        setExiting(false)
-      }
+      if (event.target === node) setMounted(false)
     }
     node?.addEventListener('animationend', onEnd)
-    const timer = window.setTimeout(() => setExiting(false), exitFallbackMs)
+    const timer = window.setTimeout(() => setMounted(false), exitFallbackMs)
     return () => {
       node?.removeEventListener('animationend', onEnd)
       window.clearTimeout(timer)
     }
-  }, [exiting, exitFallbackMs])
+  }, [open, mounted, exitFallbackMs])
 
   const setNode = useCallback((node: T | null) => {
     nodeRef.current = node
@@ -66,15 +62,13 @@ export function useOverlayPresence<T extends HTMLElement = HTMLElement>(
 
   const onAnimationEnd = useCallback(
     (event: AnimationEvent<HTMLElement>) => {
-      if (event.target === event.currentTarget) {
-        setExiting(false)
-      }
+      if (!open && event.target === event.currentTarget) setMounted(false)
     },
-    [],
+    [open],
   )
 
   return {
-    present: open || exiting,
+    present: open || mounted,
     state: open ? 'open' : 'closed',
     setNode,
     onAnimationEnd,

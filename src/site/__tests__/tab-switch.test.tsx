@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { resetPartsRegistry } from '../slots/registry'
 
 function mockMatchMedia(overrides?: { phone?: boolean; reducedMotion?: boolean }) {
@@ -38,31 +38,32 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle pre-mount', () => {
-  it('moves the Dock pill by tab index on the compositor and updates active state immediately', () => {
+describe('Phone tab switching: pill, keep-alive, scroll memory, idle pre-mount', () => {
+  it('moves the Dock pill to the pressed tab immediately', async () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const dock = screen.getByTestId('phone-bottom-bar')
-    const pill = within(dock).getByTestId('phone-active-pill')
-    expect(pill.getAttribute('data-pill-index')).toBe('0')
-    expect(pill.style.getPropertyValue('--sx-pill-index')).toBe('0')
+    const pillTab = () => within(dock).getByTestId('phone-active-pill').closest('[data-tab]')!.getAttribute('data-tab')
+    expect(pillTab()).toBe('home')
 
     fireEvent.click(within(dock).getByRole('link', { name: 'Library' }))
-    expect(pill.getAttribute('data-pill-index')).toBe('1')
-    expect(pill.style.getPropertyValue('--sx-pill-index')).toBe('1')
+    expect(pillTab()).toBe('library')
     expect(within(dock).getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
 
-    fireEvent.click(within(dock).getByRole('link', { name: 'Profile' }))
-    expect(pill.getAttribute('data-pill-index')).toBe('2')
-    expect(pill.style.getPropertyValue('--sx-pill-index')).toBe('2')
-    expect(within(dock).getByRole('link', { name: 'Profile' }).getAttribute('aria-current')).toBe('page')
+    // Profile is in the phone top bar now (AGREED.md R2), so the Dock holds Home and Library only.
+    expect(within(dock).queryByRole('link', { name: 'Profile' })).toBeNull()
+    // The picture opens the menu, which is also the profile menu; its first row is you.
+    fireEvent.click(screen.getByTestId('phone-profile-button'))
+    fireEvent.click(await screen.findByTestId('site-menu-person'))
+    await waitFor(() => expect(screen.getByTestId('phone-profile-button').getAttribute('data-active')).toBe('true'))
+    expect(within(dock).queryByTestId('phone-active-pill')).toBeNull()
   })
 
   it('keeps Home, Library and Profile mounted once visited, hiding inactive panes with hidden + inert', async () => {
     const { hook } = memoryLocation({ path: '/' })
     const { container } = render(
-      <SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />,
+      <SiteWithCourses channelOverride="dev" routerHook={hook} />,
     )
 
     const homeNodeBefore = screen.getByTestId('page-home')
@@ -80,14 +81,14 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
     expect(libraryPane.hidden).toBe(false)
     expect(libraryPane.hasAttribute('inert')).toBe(false)
     expect(libraryPane.className).toContain('sx-page-enter')
-    expect(libraryPane.style.getPropertyValue('--sx-page-dx')).toBe('14px')
+    expect(libraryPane.style.getPropertyValue('--sx-page-dx')).toBe('28px')
 
     // Switch Library -> Home: same DOM instance (no remount), entrance from the left
     fireEvent.click(within(dock).getByRole('link', { name: 'Home' }))
     expect(homePane.hidden).toBe(false)
     expect(homePane.hasAttribute('inert')).toBe(false)
     expect(homePane.className).toContain('sx-page-enter')
-    expect(homePane.style.getPropertyValue('--sx-page-dx')).toBe('-14px')
+    expect(homePane.style.getPropertyValue('--sx-page-dx')).toBe('-28px')
     expect(libraryPane.hidden).toBe(true)
     expect(libraryPane.className).not.toContain('sx-page-enter')
     expect(libraryPane.hasAttribute('inert')).toBe(true)
@@ -101,7 +102,7 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
 
   it('remembers and restores scroll position per Dock tab, and resets on active tab re-tap', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
     const dock = screen.getByTestId('phone-bottom-bar')
     const scrollSpy = vi.mocked(window.scrollTo)
 
@@ -135,10 +136,9 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
     vi.useFakeTimers()
     const { hook } = memoryLocation({ path: '/' })
     const { container } = render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={true}
       />,
     )

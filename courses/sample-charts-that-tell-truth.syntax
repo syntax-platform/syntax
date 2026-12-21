@@ -10,7 +10,7 @@
     "A 2012 study found countries that eat more chocolate also win more Nobel prizes per person."
   ],
   "subject": "Data",
-  "colour": "rose",
+  "colour": "plum",
   "picture": "sort",
   "levelSize": 4,
   "lessons": [
@@ -265,6 +265,57 @@
           }
         },
         {
+          "id": "double-the-square",
+          "kind": "plot",
+          "input": {
+            "prompt": "A square 2 cm on each side covers 4 square cm. Set the side so the square covers twice as much, 8 square cm.",
+            "x": {
+              "min": 0,
+              "max": 4,
+              "label": "Side in cm"
+            },
+            "y": {
+              "min": 0,
+              "max": 16,
+              "label": "Space in square cm"
+            },
+            "curves": [
+              {
+                "name": "space",
+                "formula": "x^2",
+                "label": "Space for each side"
+              },
+              {
+                "name": "now",
+                "formula": "space(s)",
+                "label": "Space your square covers"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "s",
+                "label": "Side in cm",
+                "min": 0,
+                "max": 4,
+                "step": 0.1,
+                "start": 2
+              }
+            ],
+            "goal": {
+              "say": "A side of about 2.8 cm covers 8 square cm, twice as much.",
+              "all": [
+                {
+                  "value": "s^2",
+                  "equals": 8,
+                  "within": 0.25
+                }
+              ]
+            },
+            "why": "The side counts twice, once for width and once for height. So twice the space needs a side only about 1.4 times as long: 2.8 × 2.8 is about 8. A side of 4 would cover 16, four times as much.",
+            "hint": "Watch the flat line. It shows the space your square covers. Stop when it reaches 8."
+          }
+        },
+        {
           "id": "two-directions",
           "kind": "text",
           "input": {
@@ -495,6 +546,65 @@
           "input": {
             "title": "One number can pull",
             "body": "The average adds every value, then shares the total equally. One very large value raises every share, even for people who scored far less."
+          }
+        },
+        {
+          "id": "pull-the-average",
+          "kind": "plot",
+          "input": {
+            "prompt": "Ann and Ben each scored 20. Drag Cal's score until the average line sits at 40.",
+            "x": {
+              "min": 0,
+              "max": 4,
+              "label": "Friend"
+            },
+            "y": {
+              "min": 0,
+              "max": 100,
+              "label": "Score"
+            },
+            "curves": [
+              {
+                "name": "average",
+                "formula": "(A.y + B.y + C.y) / 3",
+                "label": "The average of all three"
+              }
+            ],
+            "points": [
+              {
+                "name": "A",
+                "label": "Ann",
+                "x": 1,
+                "y": 20,
+                "drag": "none"
+              },
+              {
+                "name": "B",
+                "label": "Ben",
+                "x": 2,
+                "y": 20,
+                "drag": "none"
+              },
+              {
+                "name": "C",
+                "label": "Cal",
+                "x": 3,
+                "y": 50,
+                "drag": "y",
+                "step": 5
+              }
+            ],
+            "goal": {
+              "say": "A score of 80 for Cal puts the average at 40.",
+              "all": [
+                {
+                  "value": "(A.y + B.y + C.y) / 3",
+                  "equals": 40
+                }
+              ]
+            },
+            "why": "20 + 20 + 80 = 120, and 120 ÷ 3 = 40. Only Cal's score moved, yet the average moved for all three, and two of them still scored 20.",
+            "hint": "Raising one score lifts the average by a third of the rise."
           }
         },
         {

@@ -1,69 +1,7 @@
 /* ==========================================================================
    Big Donut Chart Styles (Slice F2)
    Thick tab container styles live in src/site/ui/island/island.css.
-   2-column internal grid (24px gap) stacking to 1 column on phone.
    ========================================================================== */
-
-/* --------------------------------------------------------------------------
-   Stats Island 2-column internal grid (stacks on phone / narrow tablet)
-   -------------------------------------------------------------------------- */
-.sx-stats-island {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.sx-stats-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: center;
-}
-
-.sx-stats-donut-col,
-.sx-stats-metrics-col {
-  min-width: 0;
-}
-
-.sx-stats-metrics-col {
-  padding-left: 24px;
-  border-left: 1px solid color-mix(in srgb, var(--sx-ink-muted) 15%, transparent);
-}
-
-.sx-stats-metrics-grid {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  row-gap: 16px;
-  column-gap: 8px;
-}
-
-.sx-stats-metric-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.sx-stats-metric-value {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 500;
-  line-height: var(--sx-leading-tight);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--sx-ink);
-}
-
-.sx-stats-metric-label {
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
-}
 
 /* --------------------------------------------------------------------------
    Big Donut Chart + Side Legend
@@ -112,13 +50,33 @@
   fill: var(--slice-dark);
 }
 
+/* The part of a subject still to do, when the ring shows every lesson. */
+.sx-donut-segment.is-left {
+  fill: color-mix(in oklab, var(--slice-light) 30%, var(--sx-bg));
+}
+
+:root[data-theme='dark'] .sx-donut-segment.is-left {
+  fill: color-mix(in oklab, var(--slice-dark) 30%, var(--sx-bg));
+}
+
 .sx-donut-segment.is-active {
   opacity: 1;
   transform: scale(1.04);
 }
 
+/* Resting on a slice only hints: a touch lighter and a hair larger. Nothing else changes. */
+.sx-donut-segment.is-hint {
+  fill: color-mix(in oklab, var(--slice-light) 84%, white);
+  transform: scale(1.02);
+}
+
+:root[data-theme='dark'] .sx-donut-segment.is-hint {
+  fill: color-mix(in oklab, var(--slice-dark) 84%, white);
+}
+
+/* A selected slice: the others step back a little and stay clearly there. */
 .sx-donut-segment.is-dimmed {
-  opacity: 0.35;
+  opacity: 0.62;
 }
 
 .sx-donut-empty-ring {
@@ -131,6 +89,7 @@
 
 .sx-donut-center {
   position: absolute;
+  z-index: 1;
   inset: 0;
   display: flex;
   flex-direction: column;
@@ -156,9 +115,12 @@
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
+  /* At most two lines, broken between words. The ring grows so a name fits (ProgressDonut). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .sx-donut-center-sub {
@@ -169,7 +131,50 @@
   color: var(--sx-ink);
 }
 
-/* Side Legend (measured: 10px row gap, 10px dot, 14px regular label, 14px semibold tabular %) */
+/* The middle of the ring, when it can show every lesson: a round button under the numbers. */
+.sx-donut-hole {
+  position: absolute;
+  inset: 22%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.sx-donut-hole::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--sx-tint-2);
+  opacity: 0;
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-donut-hole[aria-pressed='true']::before {
+  opacity: 0.7;
+}
+
+@media (hover: hover) {
+  .sx-donut-hole:hover::before {
+    opacity: 1;
+  }
+}
+
+.sx-donut-hole:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-donut-lessons small {
+  font-size: var(--sx-text-meta);
+  white-space: pre;
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+
+/* The list beside the ring: a dot, the name and its lessons. */
 .sx-donut-legend {
   list-style: none;
   margin: 0;
@@ -179,6 +184,26 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  container-type: inline-size;
+}
+
+/* A narrow list puts each subject's lessons under its name, so no name is cut short. */
+@container (max-width: 179px) {
+  .sx-donut-legend-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .sx-donut-legend-row .sx-donut-label {
+    flex-basis: calc(100% - 18px);
+  }
+
+  .sx-donut-legend-row .sx-donut-lessons {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-left: 18px;
+    color: var(--sx-ink-muted);
+  }
 }
 
 .sx-donut-legend-item {
@@ -218,7 +243,11 @@
 }
 
 .sx-donut-legend-row.is-dimmed {
-  opacity: 0.48;
+  opacity: 0.62;
+}
+
+.sx-donut-legend-row.is-hint {
+  background-color: var(--sx-tint-1);
 }
 
 .sx-donut-dot {
@@ -250,7 +279,7 @@
   font-weight: 500;
 }
 
-.sx-donut-pct {
+.sx-donut-lessons {
   flex-shrink: 0;
   margin-left: auto;
   font-size: var(--sx-text-meta);
@@ -319,37 +348,6 @@
   background-color: var(--sx-tint-2);
 }
 
-.sx-stats-skeleton-num {
-  width: 44px;
-  height: 26px;
-  border-radius: 6px;
-  background-color: var(--sx-tint-2);
-}
-
-.sx-stats-skeleton-lbl {
-  width: 68px;
-  height: 12px;
-  border-radius: 6px;
-  background-color: var(--sx-tint-2);
-}
-
-/* --------------------------------------------------------------------------
-   Responsive stacking: 2-column stats grid stacks cleanly below 860px & phone
-   -------------------------------------------------------------------------- */
-@media (max-width: 859px) {
-  .sx-stats-grid {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  .sx-stats-metrics-col {
-    padding-left: 0;
-    padding-top: 18px;
-    border-left: 0;
-    border-top: 1px solid color-mix(in srgb, var(--sx-ink-muted) 15%, transparent);
-  }
-}
-
 @media (max-width: 639px) {
   .sx-donut-wrap {
     gap: 16px;
@@ -377,7 +375,7 @@
   }
 
   .sx-donut-label,
-  .sx-donut-pct {
+  .sx-donut-lessons {
     font-size: var(--sx-text-meta);
     line-height: var(--sx-leading-snug);
   }
@@ -416,6 +414,10 @@
 
 /* Reduced motion: no draw-in animation, no segment scale shift */
 @media (prefers-reduced-motion: reduce) {
+  .sx-donut-hole::before {
+    transition: none;
+  }
+
   .sx-donut-reveal-stroke {
     animation: none;
     stroke-dashoffset: 0;
@@ -440,9 +442,7 @@
   .sx-donut-skeleton-ring,
   .sx-donut-skeleton-dot,
   .sx-donut-skeleton-label,
-  .sx-donut-skeleton-pct,
-  .sx-stats-skeleton-num,
-  .sx-stats-skeleton-lbl {
+  .sx-donut-skeleton-pct {
     animation: none;
   }
 }

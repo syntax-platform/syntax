@@ -38,7 +38,7 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
   const input = useMemo(() => readPlot(raw), [raw])
   if (!input) {
     return (
-      <p className="sx-page-note is-retry" role="status">
+      <p className="sx-page-note" role="status">
         This plot could not be drawn. Continue to the next page.
       </p>
     )

@@ -95,7 +95,7 @@ describe('the three new questions', () => {
     if (!bad.ok) expect(bad.errors.join(' ')).toMatch(/same words on the left/)
   })
 
-  it('ticks choose-many, then shows right, wrong and missed by words', () => {
+  it('ticks choose-many, marks only the wrong pick on a miss, and says right and missed once settled', () => {
     const course = lesson([
       { id: 'read', kind: 'text', input: { body: 'Even numbers split into twos.' } },
       { id: 'q', kind: 'choose-many', input: many },
@@ -104,10 +104,10 @@ describe('the three new questions', () => {
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-task').textContent).toBe('Choose all that apply')
     const action = () => screen.getByTestId('lesson-action') as HTMLButtonElement
-    expect(action().disabled).toBe(true)
+    expect(action().getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(screen.getByTestId('many-two'))
     fireEvent.click(screen.getByTestId('many-four'))
-    expect(action().disabled).toBe(false)
+    expect(action().getAttribute('aria-disabled')).toBe(null)
     // Leaving and coming back keeps the ticks.
     first.unmount()
     render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
@@ -117,10 +117,17 @@ describe('the three new questions', () => {
     fireEvent.click(screen.getByTestId('many-four'))
     fireEvent.click(screen.getByTestId('many-three'))
     fireEvent.click(action())
-    expect(screen.getByTestId('many-two').textContent).toContain('Right')
-    expect(screen.getByTestId('many-three').textContent).toContain('Not This')
-    expect(screen.getByTestId('many-four').textContent).toContain('Missed')
+    // A miss gives nothing away: the wrong pick says so, the right one stays chosen, the missed one is quiet.
+    expect(screen.getByTestId('many-three').textContent).toContain('not this one')
+    expect(screen.getByTestId('many-two').getAttribute('data-look')).toBe('picked')
+    expect(screen.getByTestId('many-four').textContent).not.toContain('right answer')
     expect(action().getAttribute('data-label')).toBe('Try Again')
+    // Still forgiving: a press after a miss is the next try.
+    fireEvent.click(screen.getByTestId('many-three'))
+    fireEvent.click(screen.getByTestId('many-four'))
+    fireEvent.click(action())
+    expect(screen.getByTestId('many-two').textContent).toContain('right answer')
+    expect(screen.getByTestId('many-four').getAttribute('data-look')).toBe('right')
   })
 
   it('matches a pair by pressing both sides, and separates it again', () => {
@@ -149,27 +156,21 @@ describe('the three new questions', () => {
     expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).not.toBe(first)
   })
 
-  it('draws every state of the three questions together', () => {
+  it('draws every question in every state, beside the graph', () => {
     render(<DevPartsPage />)
     expect(screen.getByTestId('page-dev-parts')).toBeTruthy()
-    for (const id of [
-      'parts-many-rest',
-      'parts-many-right',
-      'parts-many-wrong',
-      'parts-many-revealed',
-      'parts-match-rest',
-      'parts-match-wrong',
-      'parts-match-revealed',
-      'parts-order-rest',
-      'parts-order-wrong',
-      'parts-order-revealed',
-    ]) {
-      expect(screen.getByTestId(id)).toBeTruthy()
+    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad']) {
+      for (const state of ['live', 'rest', 'chosen', 'right', 'wrong']) expect(screen.getByTestId(`parts-${type}-${state}`)).toBeTruthy()
     }
-    expect(screen.getByTestId('parts-many-wrong').textContent).toContain('Missed')
-    expect(screen.getByTestId('parts-many-wrong').textContent).toContain('Not This')
-    expect(screen.getByTestId('parts-order-revealed').querySelector('.sx-order-list')!.getAttribute('data-order')).toBe('rise run divide')
-    expect(screen.getByTestId('parts-match-revealed').textContent).toContain('How far the line rises')
+    expect(screen.getByTestId('parts-many-wrong').textContent).toContain('not this one')
+    expect(screen.getByTestId('parts-one-right').querySelector('[data-look="right"]')).toBeTruthy()
+    expect(screen.getByTestId('parts-order-right').querySelector('.sx-order-list')!.getAttribute('data-order')).toBe('rise run divide')
+    // The played frame runs the lesson's own rules.
+    const live = screen.getByTestId('parts-many-live')
+    fireEvent.click(live.querySelector('[data-testid="many-two"]')!)
+    fireEvent.click(live.querySelector('[data-testid="many-four"]')!)
+    fireEvent.click(live.querySelector('.sx-key')!)
+    expect(live.textContent).toContain('Yes')
     expect(taskFor({ id: 'q', kind: 'choose-many', input: many })).toBe('Choose all that apply')
   })
 })

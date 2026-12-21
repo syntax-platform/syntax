@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   BotEngine,
   DEFAULT_TAIL,
@@ -14,6 +14,7 @@ import {
 } from '../bloub'
 import { Spring, apply, clamp, deform } from './math'
 import { LitRenderer, type HeadEdge, type RigFrame } from './renderer'
+import { usePrefersReducedMotion } from '../../ui/useMedia'
 import './pixelSema.css'
 
 export type PixelSemaState =
@@ -72,7 +73,28 @@ export interface PixelSemaProps {
 }
 
 const R = RAYON_BOULE // 100
+/** How far a face reaches from its middle, as a share of its round frame: the widest point sits at 72% across. */
+const FACE_FILL = 0.36
 const VB = DEMI_VIEWBOX // 158
+/** One breath at rest, in seconds. The head rises by exactly one art pixel for half of it and settles for the other
+ * half, at every size: less is rounded away by the grid, more stops being calm. Only the place moves, never the
+ * drawing, so the face cannot flicker with it. */
+const BREATH_SEC = 3.6
+/** How far from Sema the pointer turns its eyes most of the way: the eyes saturate smoothly beyond it. */
+const FOLLOW_REACH_PX = 220
+/** How far (bloub units) Sema must be pulled before it looks carried about. */
+const DRAG_MOOD_PULL = 10
+/** How long and how much a pulled body stretches along the pull, at most (it was 0.24: the owner found it weird, N28). */
+const MAX_STRETCH = 0.16
+/** A press that moves less than this (CSS px) is a poke; more, and Sema is being carried, so the squish lets go. */
+const POKE_SLOP_PX = 7
+/** How flat a pressed Sema sits while the finger or button stays down. */
+const PRESS_SQUASH = 0.9
+/** On a phone a touch that starts moving sooner than this, mostly up or down, is the page scrolling, not a grab. */
+const GRAB_HOLD_MS = 140
+const RELEASE_REACTION: PokeReaction = { state: 'idle', expression: 'happy', dur: 1.2 }
+/** How long Sema keeps watching where a finger lifted. */
+const TOUCH_LOOK_MS = 700
 const TAIL_VB_TOP = -130
 const TAIL_VB_HEIGHT = 456
 
@@ -175,6 +197,7 @@ export function PixelSema({
   const engineRef = useRef<BotEngine | null>(null)
   if (!engineRef.current) {
     engineRef.current = new BotEngine(R)
+    engineRef.current.float = false
   }
   const rendererRef = useRef<LitRenderer | null>(null)
 
@@ -192,6 +215,8 @@ export function PixelSema({
   const followRef = useRef(followCursor)
   const lookAtRef = useRef(lookAt)
   const speakLevelRef = useRef(speakLevel)
+  const breatheRef = useRef(true)
+  breatheRef.current = !usePrefersReducedMotion()
   const showTailRef = useRef(effectiveShowTail)
   const onPokeRef = useRef(onPoke)
   const dragLaunchThreshRef = useRef(dragLaunchThresholdPx)
@@ -227,7 +252,9 @@ export function PixelSema({
       ? Math.round(stageHeight * ((VB * 2) / vbHeight))
       : clampedSize
   const faceInnerSize = Math.max(16, clampedSize - 4)
-  const scale = isFace ? (faceInnerSize * 0.43) / R : stageHeight / vbHeight
+  // In a round frame each shape is fitted by its widest point, so a star's points stay inside the circle.
+  const widest = useMemo(() => (isFace ? Math.max(1, ...resolveShapeRadii(shape)) : 1), [isFace, shape])
+  const scale = isFace ? (faceInnerSize * FACE_FILL) / (R * widest) : stageHeight / vbHeight
   const ox = isFace ? clampedSize * 0.5 : VB * scale
   const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
   const artPx = chooseArtPixelSize(stageHeight)
@@ -269,6 +296,11 @@ export function PixelSema({
     vy: 0,
     pokeScaleY: 1,
     pokeVy: 0,
+    /** A finger or button is down on Sema: the body squishes at once and holds it until let go. */
+    pressed: false,
+    /** A touch not yet known to be a grab or a scroll (see onTouchMove). */
+    touchUndecided: false,
+    pressedAt: 0,
     tailX: 0,
     tailY: 0,
     tailVx: 0,
@@ -287,12 +319,12 @@ export function PixelSema({
     cursorX: 0,
     cursorY: 0,
     hasCursor: false,
+    /** When a finger lifted, Sema stops watching where it was at this time (performance.now ms). */
+    cursorUntil: Infinity,
     overrideReaction: null as PokeReaction | null,
     overrideUntil: 0,
     pokeIndex: 0,
-    dragHoldSec: 0,
     peakPullMag: 0,
-    stretchMoodIdx: 0,
     latestFrame: null as RigFrame | null,
     pullX: 0,
     pullY: 0,
@@ -365,6 +397,36 @@ export function PixelSema({
     }
   }, [])
 
+  // On a phone the page must still scroll when a swipe starts on Sema. Sema leaves panning to the browser and decides on
+  // the first move of a touch: a touch that rested on Sema first, or moves sideways, is a grab, and from then on Sema
+  // keeps the page still; a quick swipe up or down lets go of Sema and scrolls the page (N119).
+  const dragRef = useRef<{ move: typeof applyDragMove; finish: typeof finishActiveDrag } | null>(null)
+  useEffect(() => {
+    const el = hostRef.current
+    if (!el || !interactive) return
+    const onTouchMove = (e: TouchEvent) => {
+      const p = physRef.current
+      if (p.pointerId === -1) return
+      if (!p.touchUndecided) {
+        if ((p.dragging || p.tailGrabbing) && e.cancelable) e.preventDefault()
+        return
+      }
+      const t = e.touches[0]
+      if (!t) return
+      const dx = t.clientX - p.startClientX, dy = t.clientY - p.startClientY
+      const rested = performance.now() - p.pressedAt >= GRAB_HOLD_MS
+      p.touchUndecided = false
+      if ((rested || Math.abs(dx) > Math.abs(dy)) && e.cancelable) {
+        e.preventDefault()
+        dragRef.current?.move(p.pointerId, 'touch', 1, t.clientX, t.clientY)
+      } else {
+        dragRef.current?.finish(p.pointerId, p.lastClientX, p.lastClientY, true)
+      }
+    }
+    el.addEventListener('touchmove', onTouchMove, { passive: false })
+    return () => el.removeEventListener('touchmove', onTouchMove)
+  }, [interactive])
+
   // Pointer input reaches the eyes only while Sema is following: following the cursor is on and nothing else (a look
   // target, a drag) is steering the look. The listener below only records where the pointer is, so Sema knows it the
   // moment following starts; the one place that reads it is the follow branch of the look, which runs only when
@@ -376,33 +438,36 @@ export function PixelSema({
       return
     }
     let lastRectRefresh = 0
-    const onMove = (e: PointerEvent) => {
-      physRef.current.cursorX = e.clientX
-      physRef.current.cursorY = e.clientY
-      physRef.current.hasCursor = true
+    const seePointer = (e: PointerEvent) => {
+      const p = physRef.current
+      p.cursorX = e.clientX
+      p.cursorY = e.clientY
+      p.hasCursor = true
+      p.cursorUntil = Infinity
       const now = performance.now()
-      if (now - lastRectRefresh > 450 && hostRef.current) {
+      if (now - lastRectRefresh > 450) {
         lastRectRefresh = now
-        const rect = hostRef.current.getBoundingClientRect()
-        if (rect.width > 0 && rect.height > 0) {
-          geomRef.current.left = rect.left
-          geomRef.current.top = rect.top
-          centerCacheRef.current = {
-            cx: rect.left + rect.width * 0.5,
-            cy: rect.top + rect.height * (showTailRef.current ? 0.37 : 0.5),
-            width: rect.width,
-            valid: true,
-          }
-        }
+        refreshBoundsRef.current()
       }
+    }
+    // A finger leaves no cursor behind: Sema watches it while it touches and for a moment after, then looks away
+    // again, instead of staring at the last place touched (bloub ignores touch for that reason).
+    const letGo = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') physRef.current.cursorUntil = performance.now() + TOUCH_LOOK_MS
     }
     const onLeave = () => {
       physRef.current.hasCursor = false
     }
-    window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointermove', seePointer, { passive: true })
+    window.addEventListener('pointerdown', seePointer, { passive: true })
+    window.addEventListener('pointerup', letGo, { passive: true })
+    window.addEventListener('pointercancel', letGo, { passive: true })
     document.addEventListener('pointerleave', onLeave)
     return () => {
-      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointermove', seePointer)
+      window.removeEventListener('pointerdown', seePointer)
+      window.removeEventListener('pointerup', letGo)
+      window.removeEventListener('pointercancel', letGo)
       document.removeEventListener('pointerleave', onLeave)
       physRef.current.hasCursor = false
     }
@@ -415,7 +480,6 @@ export function PixelSema({
 
     let raf = 0
     let lastTs = performance.now()
-    let lookUpdateTimer = animationPaused ? 0.04 : 0
     let lastEngineState: StateId | null = null
     let lastExprKey: SemaExpressionName | null = null
     let lastShapeKey: SemaShapeName | null = null
@@ -439,17 +503,16 @@ export function PixelSema({
       if (p.tailGrabbing && tailPullMag > 8) {
         activeState = 'idle'
         activeExpr = 'shy'
-      } else if (p.dragging && livePullMag > 10) {
-        p.dragHoldSec += dt
-        if (livePullMag > p.peakPullMag) p.peakPullMag = livePullMag
+      } else if (p.dragging && Math.max(p.peakPullMag, livePullMag) > DRAG_MOOD_PULL) {
+        // Carried about, Sema is delighted, one mood for the whole drag, kept even when brought back near its place. It
+        // used to change mood with how far and how long it was pulled (surprised, scared, sad, angry), so its face
+        // flipped every few frames (N119).
+        p.peakPullMag = Math.max(p.peakPullMag, livePullMag)
         activeState = 'idle'
-        if (livePullMag >= 40 || (livePullMag >= 28 && p.dragHoldSec > 0.65)) {
-          activeExpr = 'angry'
-        } else if (livePullMag >= 22) {
-          activeExpr = p.stretchMoodIdx % 2 === 0 ? 'scared' : 'sad'
-        } else {
-          activeExpr = 'surprised'
-        }
+        activeExpr = 'excited'
+      } else if (p.pressed && p.maxDistPx < POKE_SLOP_PX) {
+        activeState = 'idle'
+        activeExpr = 'surprised'
       } else if (p.overrideReaction && clock < p.overrideUntil) {
         activeState = p.overrideReaction.state
         if (p.overrideReaction.expression) activeExpr = p.overrideReaction.expression
@@ -484,51 +547,48 @@ export function PixelSema({
         engine.blink(clock)
       }
 
-      lookUpdateTimer += dt
-      if (lookUpdateTimer >= 0.04) {
-        lookUpdateTimer = 0
-        const isFaceLook = variantRef.current === 'face'
-        let lookYaw = 0
-        let lookPitch = 0
-        let lookMix = 0
-        let lookWander = 0.12
-        const levelRoll = isFaceLook ? 1 : 0
+      // The look is aimed every frame, as bloub aims it: the engine glides toward each new aim from where it is. Aimed only
+      // 25 times a second, every new aim restarted that glide at full speed, so the eyes moved in small surges (N119).
+      const isFaceLook = variantRef.current === 'face'
+      let lookYaw = 0
+      let lookPitch = 0
+      let lookMix = 0
+      let lookWander = 0.12
+      const levelRoll = isFaceLook ? 1 : 0
 
-        if (p.tailGrabbing) {
-          lookYaw = clamp((p.pullX / 30) * 14, -15, 15)
-          lookPitch = clamp(-4 - (p.pullY / 28) * 5, -10, 4)
-          lookMix = 0.72
-        } else if (p.dragging) {
-          lookYaw = clamp((p.dx / 44) * 20, -22, 22)
-          lookPitch = clamp((-p.dy / 44) * 16, -18, 18)
-          lookMix = 0.95
-        } else if (lookAtRef.current) {
-          lookYaw = clamp(lookAtRef.current.x * 34, -36, 36)
-          lookPitch = clamp(-lookAtRef.current.y * 28, -30, 30)
-          lookMix = 0.92
-        } else if (beh.nodPitchAmp) {
-          lookYaw = 4
-          lookPitch = 6 + Math.sin(clock * Math.PI * 2 * 1.45) * beh.nodPitchAmp
-          lookMix = 0.85
-        } else if (followRef.current && !lookAtRef.current && p.hasCursor && centerCacheRef.current.valid) {
-          const { cx, cy } = centerCacheRef.current
-          const nx = clamp((p.cursorX - cx) / 260, -1, 1)
-          const ny = clamp((p.cursorY - cy) / 260, -1, 1)
-          lookYaw = nx * 30
-          lookPitch = -ny * 24
-          lookMix = 0.88
-        } else if (isFaceLook) {
-          lookYaw = 0
-          lookPitch = 0
-          lookMix = 1
-          lookWander = 0.12
-        }
+      if (p.tailGrabbing) {
+        lookYaw = clamp((p.pullX / 30) * 14, -15, 15)
+        lookPitch = clamp(-4 - (p.pullY / 28) * 5, -10, 4)
+        lookMix = 0.72
+      } else if (p.dragging) {
+        lookYaw = clamp((p.dx / 44) * 20, -22, 22)
+        lookPitch = clamp((-p.dy / 44) * 16, -18, 18)
+        lookMix = 0.95
+      } else if (lookAtRef.current) {
+        lookYaw = clamp(lookAtRef.current.x * 34, -36, 36)
+        lookPitch = clamp(-lookAtRef.current.y * 28, -30, 30)
+        lookMix = 0.92
+      } else if (beh.nodPitchAmp) {
+        lookYaw = 4
+        lookPitch = 6 + Math.sin(clock * Math.PI * 2 * 1.45) * beh.nodPitchAmp
+        lookMix = 0.85
+      } else if (followRef.current && !lookAtRef.current && p.hasCursor && performance.now() < p.cursorUntil && centerCacheRef.current.valid) {
+        // Saturates smoothly instead of hitting a clamp, so the eyes never stop dead at one distance and jump at another.
+        const { cx, cy } = centerCacheRef.current
+        lookYaw = Math.tanh((p.cursorX - cx) / FOLLOW_REACH_PX) * 30
+        lookPitch = -Math.tanh((p.cursorY - cy) / FOLLOW_REACH_PX) * 24
+        lookMix = 0.88
+      } else if (isFaceLook) {
+        lookYaw = 0
+        lookPitch = 0
+        lookMix = 1
+        lookWander = 0.12
+      }
 
-        if (lookMix > 0.01) {
-          engine.setLook({ yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: lookWander, levelRoll }, clock)
-        } else {
-          engine.setLook(null, clock)
-        }
+      if (lookMix > 0.01) {
+        engine.setLook({ yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: lookWander, levelRoll }, clock)
+      } else {
+        engine.setLook(null, clock)
       }
 
       const f = engine.sample(clock)
@@ -540,11 +600,17 @@ export function PixelSema({
       p.dx += p.vx * dt
       p.dy += p.vy * dt
 
-      p.pokeVy += ((1 - p.pokeScaleY) * 240 - p.pokeVy * 14) * dt
+      p.pokeVy += (((p.pressed && p.maxDistPx < POKE_SLOP_PX ? PRESS_SQUASH : 1) - p.pokeScaleY) * 240 - p.pokeVy * 14) * dt
       p.pokeScaleY += p.pokeVy * dt
 
       let extraY = 0
       let extraScaleY = 1
+      // Breathing: a whole Sema at rest rises a little and settles every few seconds, the tail following a beat later on
+      // its spring. Calm enough to sit beside a lesson; a face in its round frame keeps still, and nothing breathes when the
+      // person asks for less motion (plan/design/sema.md, "Motion").
+      if (breatheRef.current && variantRef.current === 'full' && !beh.bobAmp && !p.dragging) {
+        if (Math.sin(clock * Math.PI * 2 / BREATH_SEC) > 0) extraY -= geomRef.current.artPx / geomRef.current.scale
+      }
       if (beh.bobAmp && beh.bobFreq) {
         extraY += Math.sin(clock * Math.PI * 2 * beh.bobFreq) * beh.bobAmp
       }
@@ -561,7 +627,7 @@ export function PixelSema({
       const pullAngleRad = Math.atan2(p.dy, p.dx)
       const stretchAmt = isFaceMode
         ? Math.min(0.12, pullMag * 0.01)
-        : Math.min(0.24, pullMag * 0.0044)
+        : Math.min(MAX_STRETCH, pullMag * 0.0032)
       const stretchX = 1 + stretchAmt
       const pokeSy = isFaceMode
         ? clamp(p.pokeScaleY, 0.86, 1.14)
@@ -755,10 +821,11 @@ export function PixelSema({
     return minTailEdge < slop
   }
 
-  const triggerPoke = () => {
+  const triggerPoke = (fromPress: boolean) => {
     const p = physRef.current
-    p.pokeScaleY = 0.78
-    p.pokeVy = 5.6
+    // From a press the body is already squished, so it springs up out of it. From the keyboard it dips first: the spring
+    // makes the squash, so nothing jumps between two frames.
+    p.pokeVy += fromPress ? 3.4 : -6
     p.flick.v += 160
     const reaction = POKE_REACTIONS[p.pokeIndex % POKE_REACTIONS.length]!
     p.pokeIndex += 1
@@ -781,12 +848,13 @@ export function PixelSema({
       return
     }
 
-    if (p.tailGrabbing) {
+    if (p.tailGrabbing && !p.touchUndecided) {
       const g = geomRef.current
       const dx = (clientX - p.startClientX) / g.scale
       const dy = (clientY - p.startClientY) / g.scale
       const l = Math.hypot(dx, dy)
       p.tailMoved = Math.max(p.tailMoved, l)
+      p.maxDistPx = Math.max(p.maxDistPx, Math.hypot(clientX - p.startClientX, clientY - p.startClientY))
       p.lastClientX = clientX
       p.lastClientY = clientY
       p.pullX = 30 * Math.tanh(dx / 56)
@@ -796,7 +864,7 @@ export function PixelSema({
       return
     }
 
-    if (!p.dragging) return
+    if (!p.dragging || p.touchUndecided) return
     const now = performance.now()
     const dtMove = Math.max(8, now - p.lastMoveTs) * 0.001
     p.velX = (clientX - p.lastClientX) / dtMove
@@ -845,6 +913,8 @@ export function PixelSema({
     }
 
     p.pointerId = -1
+    p.pressed = false
+    p.touchUndecided = false
 
     if (p.tailGrabbing) {
       const strong = p.tailMoved > 10
@@ -882,25 +952,17 @@ export function PixelSema({
       return
     }
 
-    if (p.maxDistPx < 7) {
-      triggerPoke()
+    if (p.maxDistPx < POKE_SLOP_PX) {
+      triggerPoke(true)
     } else {
+      // Let go, it bounces back and is pleased about it.
       p.pokeVy += 3.1
-      p.stretchMoodIdx += 1
-      const releaseReaction: PokeReaction =
-        p.peakPullMag >= 40 || p.dragHoldSec > 0.65
-          ? { state: 'idle', expression: 'angry', dur: 1.35 }
-          : p.peakPullMag >= 22
-            ? {
-                state: 'idle',
-                expression: p.stretchMoodIdx % 2 === 0 ? 'sad' : 'unimpressed',
-                dur: 1.25,
-              }
-            : { state: 'idle', expression: 'shy', dur: 1.1 }
-      p.overrideReaction = releaseReaction
-      p.overrideUntil = p.clock + releaseReaction.dur
+      p.overrideReaction = RELEASE_REACTION
+      p.overrideUntil = p.clock + RELEASE_REACTION.dur
     }
   }
+
+  dragRef.current = { move: applyDragMove, finish: finishActiveDrag }
 
   const attachWindowDrag = () => {
     detachWindowDragRef.current()
@@ -961,6 +1023,9 @@ export function PixelSema({
     p.velX = 0
     p.velY = 0
     p.maxDistPx = 0
+    p.pressed = true
+    p.pressedAt = performance.now()
+    p.touchUndecided = e.pointerType === 'touch'
 
     attachWindowDrag()
 
@@ -975,7 +1040,6 @@ export function PixelSema({
 
     p.dragging = true
     p.tailGrabbing = false
-    p.dragHoldSec = 0
     p.peakPullMag = 0
   }
 
@@ -1025,7 +1089,7 @@ export function PixelSema({
       onKeyDown={e => {
         if (!interactive || decorative || (e.key !== 'Enter' && e.key !== ' ')) return
         e.preventDefault()
-        triggerPoke()
+        triggerPoke(false)
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

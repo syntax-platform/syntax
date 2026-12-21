@@ -1,0 +1,23 @@
+/* The site menu's pill, until the menu uses ui/tabs. It goes with useSlidingPill.ts. */
+.sx-capsule-pill {
+  position: absolute;
+  z-index: 0;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-pill-bg);
+  box-shadow: var(--sx-shadow-pill);
+  pointer-events: none;
+}
+
+.sx-capsule[data-ready='true'] .sx-capsule-pill {
+  transition:
+    transform var(--sx-dur-base) var(--sx-ease-out),
+    inline-size var(--sx-dur-base) var(--sx-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-capsule[data-ready='true'] .sx-capsule-pill {
+    transition: none;
+  }
+}

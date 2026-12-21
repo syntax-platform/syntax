@@ -49,7 +49,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   { type = 'button', className, children, ...rest },
   ref,
 ) {
-  const classes = ['sx-icon-btn', 'sx-pressable', className ?? ''].filter(Boolean).join(' ')
+  const classes = ['sx-icon-btn', className ?? ''].filter(Boolean).join(' ')
   return (
     <Part id="ui.action@1" model={{ kind: 'icon-button' }} asSpan={true}>
       <button ref={ref} type={type} className={classes} {...rest}>

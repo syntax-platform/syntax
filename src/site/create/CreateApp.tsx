@@ -2,35 +2,33 @@ import { saveCourseOnServer } from '../courses/serverCourses'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
-import { installSiteExtension } from '../courses/deviceStore'
+import { newCourseId, sharesLesson } from '../courses/courseIds'
+import { installSiteExtension, readInstalledExtensions } from '../courses/deviceStore'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
-import { Sema } from '../sema/Sema'
-import { markHasHadCourse } from '../welcome/welcomeRule'
-import type { Draft, DraftStore, MessageWriter } from './contract'
+import { Sema, SEMA_ON } from '../semaSwitch'
+import { markHasHadCourse } from '../welcome/hadCourse'
+import type { Draft, DraftStore } from './contract'
 import { draftStore as defaultStore } from './drafts'
-import { messageWriter as defaultWriter } from './message'
 import { CourseFlow } from './flow'
-import { StartScreen } from './StartScreen'
-import { WaitingScreen } from './WaitingScreen'
+import { useAi } from '../ai/aiStore'
+import { openCreateAfterMove } from './createSheetState'
 import { YourCoursesScreen } from './YourCoursesScreen'
-import { copyText } from '../core/copyText'
-import { writeHandoff } from './handoff'
-import { usePhone, usePrefersReducedMotion } from './useMedia'
+import { readDevCreatePreset } from './space/createClient'
+import { CreateSpaceBody } from './space/CreateSpace'
+import { usePhone, usePrefersReducedMotion } from '../ui/useMedia'
 import './create.css'
 
 export interface CreateAppProps {
   onNavigate: (path: string) => void
   showSema?: boolean
-  writer?: MessageWriter
   store?: DraftStore
 }
 
 type CreateScreen =
   | { kind: 'new' }
   | { kind: 'courses' }
-  | { kind: 'waiting'; id: string }
   | { kind: 'course'; id: string }
   | { kind: 'missing' }
 
@@ -38,8 +36,6 @@ export function parseCreateLocation(path: string): CreateScreen {
   const clean = (path.split('?')[0] || '/').replace(/\/+$/, '') || '/'
   if (clean === '/create') return { kind: 'new' }
   if (clean === '/create/courses') return { kind: 'courses' }
-  const waiting = clean.match(/^\/create\/waiting\/([^/]+)$/)
-  if (waiting?.[1]) return { kind: 'waiting', id: safeDecode(waiting[1]) }
   const course = clean.match(/^\/create\/course\/([^/]+)$/)
   if (course?.[1]) return { kind: 'course', id: safeDecode(course[1]) }
   return { kind: 'missing' }
@@ -55,39 +51,57 @@ function safeDecode(value: string): string {
 
 export function CreateApp({
   onNavigate,
-  showSema = true,
-  writer = defaultWriter,
+  showSema = SEMA_ON,
   store = defaultStore,
 }: CreateAppProps) {
   const [location] = useLocation()
   const search = useSearch()
+  const { connections } = useAi()
   const reduced = usePrefersReducedMotion()
   const phone = usePhone()
   const [version, setVersion] = useState(0)
-  const [typing, setTyping] = useState(false)
-  const [watch, setWatch] = useState(0)
-  const [perk, setPerk] = useState(false)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
-  const topic = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('topic') ?? ''
   const screen = parseCreateLocation(location)
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  const publishId = params.get('publish')?.trim() || null
+  const courseId = publishId || params.get('course')?.trim() || null
+  const preset = readDevCreatePreset()
+  const showConnectedSpace =
+    Boolean(courseId) ||
+    (connections.status === 'ready' && connections.list.length > 0) ||
+    (preset !== null && preset !== 'none')
 
   useEffect(() => store.subscribe(() => setVersion(value => value + 1)), [store])
 
   const drafts = useMemo(() => store.list(), [store, version])
-  const draft =
-    screen.kind === 'waiting' || screen.kind === 'course' ? store.get(screen.id) : undefined
 
+  // With no AI connected, Create is its pop-up over Home: there is no Create page to show. Old links land there.
+  const toPopup = !showConnectedSpace && (screen.kind === 'new' || (screen.kind === 'courses' && drafts.length === 0))
   useEffect(() => {
-    if (!perk) return
-    const timer = window.setTimeout(() => setPerk(false), 2800)
-    return () => window.clearTimeout(timer)
-  }, [perk])
+    if (!toPopup) return
+    logInfo('create', 'create.page_to_popup', 'Opened the Create pop-up from an old Create link.')
+    openCreateAfterMove('address', 'make', '/')
+    onNavigate('/')
+  }, [toPopup, onNavigate])
+  const draft = screen.kind === 'course' ? store.get(screen.id) : undefined
+
+  /** The Library copy this draft made. Two drafts could once be saved over each other under one id. */
+  function libraryIdOf(current: Draft): string | null {
+    const copyOf = (id: string) => readInstalledExtensions().find(item => item.id === id)?.doc
+    const id = current.libraryId
+    // A press that added the course but could not note it in the draft is not a second course.
+    if (!id) return JSON.stringify(copyOf(current.course!.id)) === JSON.stringify(current.course) ? current.course!.id : null
+    const copy = copyOf(id)
+    const shared = store.list().some(item => item.id !== current.id && item.libraryId === id)
+    return copy && shared && !sharesLesson(copy, current.course!) ? null : id
+  }
 
   function addToLibrary(current: Draft) {
-    const course = current.course
-    if (!course) return
+    if (!current.course) return
+    const libraryId = libraryIdOf(current)
     // Same id both times: a second press replaces the Library copy with this version.
-    const updating = Boolean(current.libraryId)
+    const updating = Boolean(current.libraryId) && libraryId !== null
+    const course = { ...current.course, id: libraryId ?? newCourseId(current.course.id) }
     const cover = resolveSharedCourseCoverStyle(course.id)
     const saved = installSiteExtension({
       id: course.id,
@@ -120,7 +134,7 @@ export function CreateApp({
       setLibraryProblem(null)
       return
     }
-    const next = { ...current, libraryId: saved.record.id }
+    const next = { ...current, course, libraryId: saved.record.id }
     const stored = store.save(next)
     if (!stored.ok) {
       logWarn('create', 'create.storage_full', stored.say, { id: current.id })
@@ -132,30 +146,13 @@ export function CreateApp({
     setLibraryProblem(null)
   }
 
-  function askForChanges(current: Draft, only?: 'left') {
-    if (!current.course) return
-    const message = only === 'left' && current.fixMessage ? current.fixMessage : writer.change(current.course, current.marks)
-    const popup = window.open(aiHref(current.ai), '_blank')
-    if (popup) popup.opener = null
-    void copyText(message, 'create').then(copied => {
-      const didCopy = copied === 'copied'
-      if (!didCopy || !popup) {
-        writeHandoff({ draftId: current.id, copied: didCopy, blocked: !popup, message })
-      }
-      onNavigate(`/create/waiting/${encodeURIComponent(current.id)}`)
-    })
-  }
-
-  const look = typing ? { x: Math.sin(watch / 3) * 0.35, y: 0.9 } : null
-
   return (
-    <div className="sx-create" data-testid="create-app" data-screen={screen.kind}>
+    <div className="sx-create" data-testid="create-app" data-screen={screen.kind} data-space={((screen.kind === 'new' || screen.kind === 'courses') && showConnectedSpace) || undefined}>
       {showSema && screen.kind !== 'course' && (
         <div className="sx-create-sema">
           <Sema
-            state={perk ? 'celebrate' : typing ? 'focus' : 'idle'}
+            state="idle"
             size={phone ? 64 : 104}
-            lookAt={look}
             followCursor={false}
             interactive={false}
             animationPaused={reduced}
@@ -164,37 +161,22 @@ export function CreateApp({
         </div>
       )}
       <LayoutGroup id="create">
-        {screen.kind === 'new' && (
-          <StartScreen
-            topic={topic}
-            writer={writer}
-            store={store}
-            onNavigate={onNavigate}
-            onTyping={(active, words) => {
-              setWatch(words.length)
-              setTyping(active && words.trim().length > 0)
-            }}
-          />
-        )}
-        {screen.kind === 'courses' && (
-          <YourCoursesScreen
-            drafts={drafts}
-            topic={topic}
-            writer={writer}
-            store={store}
-            onNavigate={onNavigate}
-            onTyping={active => setTyping(active)}
-          />
-        )}
-        {screen.kind === 'waiting' && draft && (
-          <WaitingScreen
-            draft={draft}
-            writer={writer}
-            store={store}
-            onNavigate={onNavigate}
-            onLanded={() => setPerk(true)}
-          />
-        )}
+        {(screen.kind === 'new' || screen.kind === 'courses') &&
+          (showConnectedSpace ? (
+            <CreateSpaceBody
+              phone={phone}
+              embedded
+              initialCourseId={courseId}
+              autoOpenPublish={Boolean(publishId)}
+            />
+          ) : (
+            // Courses made on this device by the old copy-and-paste way, until Your Courses takes them in (Step 4).
+            screen.kind === 'courses' && (
+              <div className="sx-create-screen">
+                <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
+              </div>
+            )
+          ))}
         {screen.kind === 'course' && draft?.course && (
           <>
             {libraryProblem && <p className="sx-create-say" role="alert">{libraryProblem}</p>}
@@ -205,20 +187,18 @@ export function CreateApp({
                 if (!saved.ok) setLibraryProblem(saved.say)
               }}
               onAddToLibrary={() => addToLibrary(draft)}
-              onAskForChanges={() => askForChanges(draft)}
-              onAskForLeft={() => askForChanges(draft, 'left')}
             />
           </>
         )}
-        {(screen.kind === 'waiting' || screen.kind === 'course') && !draft && (
+        {screen.kind === 'course' && !draft && (
           <Missing onNavigate={onNavigate} />
         )}
         {screen.kind === 'course' && draft && !draft.course && (
           <Missing
             onNavigate={onNavigate}
-            say="The answer is not here yet."
-            action="Back to Waiting"
-            path={`/create/waiting/${encodeURIComponent(draft.id)}`}
+            say="This draft has no pages yet."
+            action="Back to Create"
+            path="/create"
           />
         )}
         {screen.kind === 'missing' && <Missing onNavigate={onNavigate} />}
@@ -249,10 +229,4 @@ function Missing({
       </button>
     </div>
   )
-}
-
-function aiHref(ai: Draft['ai']): string {
-  if (ai === 'gemini') return 'https://gemini.google.com/app'
-  if (ai === 'claude') return 'https://claude.ai/new'
-  return 'https://chatgpt.com/'
 }

@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { after, before, it } from 'node:test'
+import { courseKinds } from '@syntax-platform/course/parts'
+import { sampleCourse, setup } from './helpers.ts'
+
+let t: Awaited<ReturnType<typeof setup>>
+before(async () => (t = await setup()))
+after(() => t.close())
+
+it('lists every installed kind and edit in a line each, short enough to read whole', async () => {
+  const { body, status } = await t.call('GET', '/api/reference')
+  assert.equal(status, 200)
+  assert.deepEqual(body.kinds.map((k: { kind: string }) => k.kind).sort(), courseKinds().list().map(k => k.kind).sort())
+  for (const kind of body.kinds) assert.ok(kind.task && kind.purpose, `${kind.kind} has a purpose and a usual task`)
+  assert.ok(body.ops.some((o: { op: string; purpose: string }) => o.op === 'page.add' && o.purpose))
+  assert.ok(JSON.stringify(body).length < 6000, `the list is ${JSON.stringify(body).length} characters`)
+  assert.match(body.version, /^[0-9a-f]{12}$/)
+  assert.equal((await t.call('GET', '/api/reference')).body.version, body.version)
+})
+
+it("gives one kind whole, and passes its own example through the course check", async () => {
+  const { body } = await t.call('GET', '/api/reference')
+  for (const { kind } of body.kinds) {
+    const whole = (await t.call('GET', `/api/reference/${kind}`)).body
+    assert.equal(whole.version, body.version)
+    assert.ok(whole.input && whole.example, `${kind} has its input schema and an example`)
+    const course = { id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, input: whole.example }] }] }
+    const checked = await t.call('POST', '/api/check-course', undefined, { course })
+    assert.equal(checked.body.ok, true, `${kind}: ${JSON.stringify(checked.body.problems)}`)
+  }
+  assert.ok((await t.call('GET', '/api/reference/choose-one')).body.answer, 'question kinds carry their answer shape')
+  const missing = await t.call('GET', '/api/reference/choose-two')
+  assert.equal(missing.status, 404)
+  assert.equal(missing.body.code, 'not_found')
+  assert.match(missing.body.error, /The kinds are: .*choose-one/)
+})
+
+it('checks a whole course without writing it', async () => {
+  const file = await readFile(new URL('../../courses/sample-springs-and-pendulums.syntax', import.meta.url), 'utf8')
+  const physics = await t.call('POST', '/api/check-course', undefined, { course: JSON.parse(file) })
+  assert.equal(physics.status, 200)
+  assert.deepEqual(physics.body.problems, [])
+  assert.equal(physics.body.ok, true)
+  const broken = sampleCourse()
+  broken.lessons[0]!.pages = []
+  const refused = await t.call('POST', '/api/check-course', undefined, { course: broken })
+  assert.equal(refused.body.ok, false)
+  assert.equal(refused.body.problems[0].code, 'empty-lesson')
+  assert.equal((await t.call('GET', '/api/courses', 'user_reference')).body.courses.length, 0)
+})

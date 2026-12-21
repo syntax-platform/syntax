@@ -6,6 +6,8 @@ import './menu.css'
 export interface FilterMenuOption<T extends string> {
   value: T
   label: string
+  /** How many it leaves, at the row's right end. */
+  count?: number
 }
 
 export interface FilterMenuGroup<T extends string> {
@@ -189,7 +191,7 @@ export function FilterMenu({
         {groups.map((group, groupIndex) => (
           <Fragment key={group.label}>
             {groupIndex > 0 && <MenuSeparator />}
-            <MenuGroupLabel>{group.label}</MenuGroupLabel>
+            <MenuGroupLabel sameAsTitle={groups.length === 1 && group.label === ariaLabel}>{group.label}</MenuGroupLabel>
             <div
               role="group"
               aria-label={group.label}
@@ -199,6 +201,7 @@ export function FilterMenu({
               <MenuRadioItem
                 key={`${group.label}:${option.value}`}
                 compact={group.compact}
+                hint={option.count}
                 checked={group.value === option.value}
                 testId={group.itemTestIdPrefix ? `${group.itemTestIdPrefix}-${option.value}` : undefined}
                 onSelect={() => {

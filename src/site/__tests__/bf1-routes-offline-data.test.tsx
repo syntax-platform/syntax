@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import {
   installSiteExtension,
   setSiteExtensionEnabled,
@@ -34,6 +34,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
   it('B1: lazyPage shows a retry screen once on offline chunk failure without flooding requests or logs, and recovers on retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
+    // Offline: a missing page file is not a new version, so no reload, just the retry screen.
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     let attempts = 0
     const TestPage = lazyPage('Profile', async () => {
       attempts += 1
@@ -67,14 +69,14 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
   it('B4: Back to Library from a course does not reopen the lesson just left', async () => {
     window.location.hash = '#/library?show=not-started'
-    render(<SiteApp channelOverride="dev" samplesOverride={true} preloadLibraryOnIdle={false} />)
+    render(<SiteWithCourses channelOverride="dev" preloadLibraryOnIdle={false} />)
 
     // Open a Not started course (Orbits and Gravity)
     const courseCard = await screen.findByText('Orbits and Gravity')
     fireEvent.click(courseCard)
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+      expect(screen.getByTestId('page-course')).toBeTruthy()
     })
 
     // Open its first lesson
@@ -89,7 +91,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     fireEvent.click(screen.getByTestId('remake-back-course'))
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+      expect(screen.getByTestId('page-course')).toBeTruthy()
     })
 
     // Tap top Back to Library button in phone bar
@@ -155,24 +157,24 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const loc = memoryLocation({ path: '/course/ext-small-machines' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('course-turned-off')).toBeTruthy()
+      expect(screen.getByTestId('page-course').getAttribute('data-standing')).toBe('turned-off')
     })
-    expect(screen.queryByTestId('course-lesson-list')).toBeNull()
+    expect(screen.queryByTestId('course-journey')).toBeNull()
     expect(screen.queryByText('Levers')).toBeNull()
 
     // Turning it back on restores the course and lesson links
-    fireEvent.click(screen.getByTestId('course-turn-on'))
+    expect(screen.getByTestId('course-primary-action').textContent).toBe('Turn On')
+    fireEvent.click(screen.getByTestId('course-primary-action'))
     await waitFor(() => {
-      expect(screen.getByTestId('course-lesson-list')).toBeTruthy()
+      expect(screen.getByTestId('course-journey')).toBeTruthy()
       expect(screen.getAllByText('Levers').length).toBeGreaterThan(0)
     })
   })
@@ -182,10 +184,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const locCourse = memoryLocation({ path: '/course/missing-bh1' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={locCourse.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -193,17 +194,16 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     await waitFor(() => {
       expect(screen.getByTestId('page-not-here')).toBeTruthy()
     })
-    expect(screen.queryByTestId('page-course-remake')).toBeNull()
+    expect(screen.queryByTestId('page-course')).toBeNull()
     expect(screen.getByTestId('desktop-bar')).toBeTruthy()
 
     cleanup()
 
     const locLesson = memoryLocation({ path: '/course/sample-boolean-circuits/lesson/missing-bh1' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={locLesson.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -214,7 +214,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       expect(screen.getByTestId('page-lesson-not-found')).toBeTruthy()
     })
     expect(screen.queryByTestId('page-lesson-remake')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Back to course' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to Course' })).toBeTruthy()
   })
 
   it('B12: Add and start opens the first lesson directly after importing a course', async () => {
@@ -227,7 +227,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
         isOffline={false}
         onRetryCatalog={() => {}}
         onNavigate={onNavigate}
-        samplesOverride={true}
       />,
     )
 
@@ -240,8 +239,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       name: 'Orbits Lab',
       subject: 'Physics',
       lessons: [
-        { id: 'orb-1', name: 'Kepler first law' },
-        { id: 'orb-2', name: 'Ellipses' },
+        { id: 'orb-1', name: 'Kepler first law', pages: [{ id: 'p1', kind: 'text', input: { body: 'Planets move on ellipses.' } }] },
+        { id: 'orb-2', name: 'Ellipses', pages: [{ id: 'p2', kind: 'text', input: { body: 'An ellipse has two foci.' } }] },
       ],
     })
     const file = new File([payload], 'orbits.json', { type: 'application/json' })
@@ -260,10 +259,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   it('B19: Library search is preserved across course and lesson navigation back to Library', async () => {
     const loc = memoryLocation({ path: '/library' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -276,7 +274,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     // Open course
     fireEvent.click(screen.getByText('Circuits That Decide'))
     await waitFor(() => {
-      expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+      expect(screen.getByTestId('page-course')).toBeTruthy()
     })
 
     // Open lesson
@@ -290,7 +288,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       loc.navigate('/course/sample-boolean-circuits')
     })
     await waitFor(() => {
-      expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+      expect(screen.getByTestId('page-course')).toBeTruthy()
     })
 
     act(() => {
@@ -309,10 +307,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   it('B26: fullscreen lesson view exposes a main landmark', async () => {
     const loc = memoryLocation({ path: '/course/sample-boolean-circuits/lesson/when-is-a-wire-on' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -327,10 +324,11 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     window.location.hash = '#/welcome?from=settings'
 
-    render(<SiteApp channelOverride="dev" samplesOverride={true} preloadLibraryOnIdle={false} />)
+    render(<SiteWithCourses channelOverride="dev" preloadLibraryOnIdle={false} />)
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-welcome')).toBeTruthy()
+      // v3: #/welcome is the full-screen onboarding (EXPERIENCE.md section 4).
+      expect(screen.getByTestId('onboarding')).toBeTruthy()
     })
 
     const notFoundLogs = getLogEntries().filter(entry => entry.event === 'navigation.not_found')
@@ -341,10 +339,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const loc = memoryLocation({ path: '/course/missing-bh1' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -356,42 +353,39 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(readRecentSearches()).toEqual([])
   })
 
-  it('B31: Library subject filter persists in the URL so remounting or pressing Back restores it', () => {
-    const loc = memoryLocation({ path: '/library', searchPath: 'subject=Math' })
-    render(
-      <LibraryPage
-        searchValue=""
-        onSearchChange={() => {}}
-        onNavigate={() => {}}
-        onSearchAllOfSyntax={() => {}}
-        samplesOverride={true}
-      />,
+  it('B31: a subject chosen on the Library is kept for the visit, across other pages and a reload', () => {
+    const loc = memoryLocation({ path: '/library', searchPath: 'subject=Science', record: true })
+    const app = () => (
+      <SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />
     )
-    // With wouter memoryLocation via SiteApp:
-    cleanup()
+    const first = render(app())
+    const filterOn = () => screen.getByTestId('library-filter').getAttribute('aria-label')
 
-    render(
-      <SiteApp
-        channelOverride="dev"
-        routerHook={loc.hook}
-        samplesOverride={true}
-        preloadLibraryOnIdle={false}
-      />,
-    )
+    expect(filterOn()).toBe('Filter: Science')
+    const narrowed = screen.getAllByTestId('library-course-card').length
+    expect(narrowed).toBeGreaterThan(0)
 
-    const countText = screen.getByTestId('library-count').textContent ?? ''
-    expect(countText).toContain(' of ')
+    act(() => loc.navigate('/course/sample-boolean-circuits'))
+    expect(screen.getByTestId('page-course')).toBeTruthy()
+    act(() => loc.navigate('/library'))
+    expect(filterOn()).toBe('Filter: Science')
+    expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
+
+    // A reload in the same tab keeps it too.
+    first.unmount()
+    render(app())
+    expect(filterOn()).toBe('Filter: Science')
+    expect(screen.getAllByTestId('library-course-card').length).toBe(narrowed)
   })
 
-  it('B32 (map 5): #/add deep link marks Profile in the Dock, as no tab led there, with the Back to Home header', async () => {
+  it('B32: #/add deep link opens Courses with Add, Courses marked in the section list, and the way back to Your Courses', async () => {
     expect(DEFAULT_SETTINGS_ORIGIN.phoneTab).toBe('profile')
 
     const loc = memoryLocation({ path: '/add' })
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )
@@ -401,18 +395,16 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     })
 
     const phoneTop = screen.getByTestId('phone-top-bar')
-    expect(within(phoneTop).getByRole('button', { name: /back to home/i })).toBeTruthy()
+    expect(within(phoneTop).getByRole('button', { name: 'Back to Your Courses', hidden: true })).toBeTruthy()
 
+    // Add opens inside Settings' Courses: the page's own section list marks Courses, and the phone
+    // keeps its tab bar (the settings dock was removed when Settings became one page).
+    const sections = within(screen.getByTestId('settings-sections'))
+    expect(sections.getByRole('button', { name: 'Courses', hidden: true }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('settings-add-course-panel').contains(screen.getByTestId('page-add'))).toBe(true)
     const dock = screen.getByTestId('phone-bottom-bar')
-    const homeTab = dock.querySelector('[data-nav-tab="home"]')
-    const libraryTab = dock.querySelector('[data-nav-tab="library"]')
-    const profileTab = dock.querySelector('[data-nav-tab="profile"]')
-    expect(within(dock).getByTestId('phone-active-pill').getAttribute('data-pill-index')).toBe('2')
-    expect(profileTab?.getAttribute('data-active')).toBe('true')
-    expect(homeTab?.getAttribute('data-active')).toBeNull()
-    expect(libraryTab?.getAttribute('data-active')).toBeNull()
-    // Marked, not the current page: Add is not Profile
-    expect(profileTab?.getAttribute('aria-current')).toBeNull()
+    expect(within(dock).queryByTestId('phone-settings-dock')).toBeNull()
+    expect(dock.querySelector('[data-nav-tab="home"]')).toBeTruthy()
   })
 
   it('B37: Home errorPreview=1 recovers and shows Home after clicking Try again', async () => {
@@ -421,10 +413,9 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const loc = memoryLocation({ path: '/' })
 
     render(
-      <SiteApp
+      <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        samplesOverride={true}
         preloadLibraryOnIdle={false}
       />,
     )

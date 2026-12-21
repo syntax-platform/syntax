@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { TARGETS, defineMod, registerMod, tokens, wrap } from '../slots'
 import { resetPartsRegistry } from '../slots/registry'
 import { Button, IconButton, Switch, TextInput } from '../ui/action'
@@ -11,7 +11,8 @@ import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader, NotchedIsland, buildNotchedIslandPath } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../ui/menu'
-import { LoadingBlock, StateBlock } from '../ui/state'
+import { LoadingBlock } from '../ui/loading'
+import { StateBlock } from '../ui/state'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -185,7 +186,7 @@ describe('Island, NotchedIsland, and CountMark components + part targets', () =>
 describe('Dev-only #/dev/ui route', () => {
   it('renders the UI kit showcase on dev channel', async () => {
     const { hook } = memoryLocation({ path: '/dev/ui' })
-    render(<SiteApp routerHook={hook} channelOverride="dev" samplesOverride={true} />)
+    render(<SiteWithCourses routerHook={hook} channelOverride="dev" />)
 
     const page = await screen.findByTestId('page-dev-ui')
     expect(page).toBeTruthy()

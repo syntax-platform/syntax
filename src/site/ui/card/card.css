@@ -45,7 +45,7 @@
 
 @media (hover: hover) {
   .sx-card:not(.is-disabled):not(:focus-visible):hover .sx-lib-cover {
-    outline-color: var(--sx-ink-subtle);
+    outline-color: var(--sx-control-border);
   }
 
   .sx-card:not(.is-disabled):hover .sx-card-title {

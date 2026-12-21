@@ -1,0 +1,221 @@
+/*
+ * Create's pop-up. Its own prefix, sx-make: the course page owns sx-cp, and sharing it once gave this pop-up the
+ * course page's grid and padding, which pushed everything off centre.
+ * Every page fills the pop-up's width, so its edges line up with the title above it.
+ */
+.sx-make {
+  width: 100%;
+}
+
+.sx-make-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  width: 100%;
+}
+
+.sx-make-line {
+  margin: 0;
+  text-align: center;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  text-wrap: balance;
+}
+
+/* A quiet way from How to Connect Your AI to the AIs already connected. Only there when one is. */
+/* The picture: a lesson written, checked and published, with the three words in a row below it. */
+.sx-make-picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 16px 18px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 60%),
+    color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
+}
+
+.sx-make-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 210px;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 16px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
+  /* The card goes down with Publish, in the same moment, and stays down with it (owner, 2026-12-21). */
+  animation: sx-make-card-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
+}
+
+.sx-make-sheet-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-make-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--sx-accent);
+}
+
+.sx-make-title-bar {
+  height: 10px;
+  width: 96px;
+  border-radius: 5px;
+  background: var(--sx-ink);
+  opacity: 0.85;
+}
+
+.sx-make-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-make-row-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+}
+
+.sx-make-row-line {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--sx-ink) 28%, transparent);
+  transform-origin: left center;
+  animation: sx-make-write 0.48s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: calc(0.3s + var(--i) * 0.48s);
+}
+
+/* As wide as the line, and slid in with the line's own timing, so the blue mark on its right edge is always exactly at the line's end. */
+.sx-make-tip {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation:
+    sx-make-tip 0.48s cubic-bezier(0.4, 0, 0.2, 1) both,
+    sx-make-tip-show 0.6s linear;
+  animation-delay: calc(0.3s + var(--i) * 0.48s);
+}
+
+.sx-make-tip::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--sx-accent);
+}
+
+.sx-make-row-check {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sx-success, #1f9d55);
+  color: #fff;
+  transform: scale(0);
+  animation: sx-make-check 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(1.7s + var(--i) * 0.35s);
+}
+
+/*
+ * A raised key: the darker side shows under the face until the press, when the face goes down onto it and stays.
+ * The press is the picture's last move. Nothing around the key moves after it: the card once lifted here, and that
+ * carried the pressed key back up past where it started, so it looked as if it popped out (owner, 2026-12-20).
+ */
+.sx-make-publish {
+  align-self: flex-end;
+  margin-top: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sx-accent) 62%, #000);
+}
+
+.sx-make-publish-face {
+  display: block;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--sx-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  animation: sx-make-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
+}
+
+.sx-make-beats {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+}
+
+.sx-make-beats li {
+  opacity: 0.4;
+  animation: sx-make-beat 0.35s ease-out 0.3s both;
+}
+
+.sx-make-beats li:nth-child(2) { animation-delay: 1.7s; }
+.sx-make-beats li:nth-child(3) { animation-delay: 2.85s; }
+
+@keyframes sx-make-write {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes sx-make-check {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@keyframes sx-make-press {
+  from { transform: translateY(-4px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sx-make-card-press {
+  from { transform: translateY(0); }
+  to { transform: translateY(3px); }
+}
+
+@keyframes sx-make-tip {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes sx-make-tip-show {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes sx-make-beat {
+  from { opacity: 0.4; }
+  to { opacity: 1; color: var(--sx-ink); }
+}
+
+/* With reduced motion the lines, checks and words still appear in turn, but nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .sx-make-tip {
+    display: none;
+  }
+
+  .sx-make-sheet,
+  .sx-make-publish-face {
+    animation-duration: 0.01s;
+  }
+}

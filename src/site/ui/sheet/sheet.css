@@ -8,7 +8,7 @@
 .sx-sheet-overlay {
   position: fixed;
   inset: 0;
-  z-index: 300;
+  z-index: var(--sx-z-sheet);
   background-color: var(--sx-backdrop);
   -webkit-tap-highlight-color: transparent;
 }
@@ -28,7 +28,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 310;
+  z-index: calc(var(--sx-z-sheet) + 10);
   display: flex;
   flex-direction: column;
   max-height: 92dvh;
@@ -84,12 +84,31 @@
 .sx-sheet-dialog-wrap {
   position: fixed;
   inset: 0;
-  z-index: 310;
+  z-index: calc(var(--sx-z-sheet) + 10);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--sx-gutter);
   pointer-events: none;
+}
+
+/* The window fades itself out; this keeps it there until it has. */
+.sx-sheet-dialog-wrap[data-state='closed'] {
+  animation: sx-backdrop-out var(--sx-dur-exit) var(--sx-ease-in) both;
+}
+
+/* Beside what it changes (Edit Profile): at the right of the page's column on a desk, low on a phone. */
+.sx-sheet-dialog-wrap[data-aside] {
+  justify-content: flex-end;
+  padding-inline-end: max(var(--sx-gutter), calc((100vw - var(--sx-content-max)) / 2));
+}
+
+.sx-sheet-overlay[data-aside] {
+  background-color: color-mix(in srgb, var(--sx-backdrop) 25%, transparent);
+}
+
+.sx-sheet-content[data-aside] {
+  max-height: 62dvh;
 }
 
 .sx-sheet-dialog {
@@ -128,32 +147,19 @@
 .sx-sheet-title {
   margin: 0;
   font-size: var(--sx-text-title);
-  font-weight: 400;
+  font-weight: 650;
+  letter-spacing: -0.015em;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
 }
 
 .sx-sheet-close {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin: -4px -4px -4px 0;
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  cursor: pointer;
-  flex-shrink: 0;
+  margin: -2px -2px -2px 0;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .sx-sheet-close:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
+/* Head buttons sit together at the end, beside the X. */
+.sx-sheet-head > .sx-sheet-title {
+  margin-right: auto;
 }
 
 .sx-sheet-body {
@@ -174,11 +180,67 @@
   border: 0;
 }
 
+/* The keys stand on the sheet's own colour, over whatever scrolls under them. */
+.sx-sheet-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(var(--sx-space-6) * -1);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sx-space-2);
+  margin: 0 calc(var(--sx-space-6) * -1) calc(var(--sx-space-6) * -1);
+  padding: var(--sx-space-4) var(--sx-space-6);
+  border-top: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+}
+
+.sx-sheet-foot > :first-child:not(:last-child) {
+  margin-right: auto;
+}
+
+.sx-sheet-content .sx-sheet-foot {
+  bottom: calc((var(--sx-space-6) + env(safe-area-inset-bottom, 0px)) * -1);
+  margin-bottom: calc((var(--sx-space-6) + env(safe-area-inset-bottom, 0px)) * -1);
+  padding-bottom: calc(var(--sx-space-4) + env(safe-area-inset-bottom, 0px));
+}
+
+.sx-sheet-content .sx-sheet-foot > * {
+  flex: 1;
+}
+
+.sx-sheet-dialog[data-width='reading'] {
+  max-width: 560px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-sheet-content[data-vaul-drawer],
   .sx-sheet-overlay,
+  .sx-sheet-dialog-wrap,
   .sx-sheet-dialog {
     transition: none !important;
     animation: none !important;
   }
+}
+
+.sx-sheet-dialog[data-width='wide'] {
+  max-width: 640px;
+}
+
+.sx-sheet-dialog[data-width='gallery'] {
+  max-width: min(1040px, calc(100vw - 48px));
+  max-height: min(86dvh, 840px);
+  padding: 24px 28px;
+}
+
+/* A resizing window's lining (Sheet `resizes`): fills the window, so nothing in it moves at rest. */
+.sx-sheet-lining {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  width: 100%;
+}
+
+/* Its opening keeps no transform once it has played, so the transform that eases its size is not overridden. */
+.sx-sheet-dialog[data-resizes]:not([data-state='closed']) {
+  animation-fill-mode: backwards;
 }

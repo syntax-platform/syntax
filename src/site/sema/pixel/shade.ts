@@ -54,18 +54,29 @@ export const SPEC = 100, BOUNCE = 101, RIMTONE = 102
 
 /**
  * One fixed light for the whole character. Returns a ramp step or a special tone.
- * Wrapped diffuse gives a soft turn into shadow; each band is then a deliberate step.
+ * Wrapped diffuse gives a soft turn into shadow; each band is then a deliberate step. `form` is the direction of the
+ * whole body at that point (a ball's), which places the shine.
  */
-export function tone(n: V3, ao: number, glossy: boolean): number {
+export function tone(n: V3, ao: number, glossy: boolean, form: V3 = n): number {
   const d = dot(n, KEY)
   const key = Math.pow(clamp((d + .28) / 1.28), 1.25)
   const light = (key * .88 + (.5 - .5 * n[1]) * .12) * (1 - ao * .74)
-  if (glossy && Math.pow(clamp(dot(n, HALF)), 70) > .52) return SPEC
-  const edge = 1 - clamp(n[2])
-  if (d < .12 && edge > .74 && dot(n, RIM) > .66) return RIMTONE
-  if (d < -.1 && edge > .42 && edge < .86 && dot(n, FILL) > .8 && ao < .3) return BOUNCE
+  // The shine is read off the whole form, so a body with points still has one shine, as a ball has.
+  if (glossy && Math.pow(clamp(dot(form, HALF)), 70) > .52) return SPEC
   // One broad base tone with tighter steps around it. Even steps read as stripes.
   return light > .885 ? 5 : light > .68 ? 4 : light > .29 ? 3 : light > .155 ? 2 : light > .05 ? 1 : 0
+}
+
+/**
+ * The light a point would catch if it sits on the body's edge: the rim light from behind on the right, or the light
+ * thrown back from the ground underneath. It is drawn only as an unbroken seam one pixel inside the edge (art.ts,
+ * `seams`), never as a patch or a loose dot. 0 is none.
+ */
+export function edgeLight(n: V3, ao: number): number {
+  const d = dot(n, KEY)
+  if (d < .2 && dot(n, RIM) > .6) return RIMTONE
+  if (d < -.05 && dot(n, FILL) > .62 && ao < .3) return BOUNCE
+  return 0
 }
 
 export const toneColor = (skin: Skin, t: number) =>

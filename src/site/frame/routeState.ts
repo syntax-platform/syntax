@@ -1,7 +1,39 @@
+import { SETTINGS_COMMUNITY } from '../community/communityPath'
+
 export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 export type MainTab = 'home' | 'library'
 export type PhoneTab = 'home' | 'library' | 'profile'
-export type SettingsTab = 'settings' | 'extensions' | 'add'
+export type SettingsTab = 'settings' | 'extensions' | 'add' | 'general' | 'labs' | 'about' | 'courses' | 'community' | 'ai'
+
+/** Profile's tabs, each at its own address: `/profile` is Overview, the others are `/profile/<tab>`. */
+/** 'account' is not a tab any more: its address opens Overview with the account window (EXPERIENCE.md 7b). */
+export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
+export type ProfileTab = (typeof PROFILE_TABS)[number]
+
+/** The Profile tab an address opens, or null when it is not a Profile address. */
+export function profileTabOf(path: string): ProfileTab | null {
+  const clean = (path.split('?')[0] ?? '').replace(/\/$/, '')
+  if (clean === '/profile') return 'overview'
+  const tab = clean.startsWith('/profile/') ? clean.slice('/profile/'.length) : ''
+  return tab !== 'overview' && (PROFILE_TABS as readonly string[]).includes(tab) ? (tab as ProfileTab) : null
+}
+
+/** The address of a Profile tab. */
+/**
+ * Where an address of something taken out of Syntax now leads: School and its links (DECISIONS N144) open Home,
+ * its tabs in Settings and Profile open those pages. Null for every other address.
+ */
+export function movedAddress(path: string): string | null {
+  const clean = (path.split('?')[0] ?? '').replace(/\/$/, '')
+  if (/^\/(school|join|invite)(\/|$)/.test(clean)) return '/'
+  if (clean === '/settings/classes') return '/settings'
+  if (clean === '/profile/classes') return '/profile'
+  return null
+}
+
+export function profilePath(tab: ProfileTab): string {
+  return tab === 'overview' ? '/profile' : `/profile/${tab}`
+}
 
 export interface SettingsOrigin {
   path: string
@@ -113,9 +145,10 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/library') {
+  // Installed and Others were tabs of their own once; their addresses open the Library.
+  if (cleanPath === '/library' || cleanPath === '/installed' || cleanPath === '/others') {
     return {
-      cleanPath,
+      cleanPath: '/library',
       area: 'main',
       pageKey: 'library',
       screenTitle: 'Library',
@@ -130,7 +163,7 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/profile') {
+  if (profileTabOf(cleanPath)) {
     return {
       cleanPath,
       area: 'main',
@@ -147,49 +180,32 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/settings') {
-    return {
-      cleanPath,
-      area: 'settings',
-      pageKey: 'settings',
-      screenTitle: 'Settings',
-      mainTab: null,
-      phoneTab: 'profile',
-      settingsTab: 'settings',
-      courseId: null,
-      courseName: null,
-      lessonId: null,
-      isNotHere: false,
-      showSearchInPhoneTop: false,
-    }
+  // Settings (EXPERIENCE.md section 9): General, Courses and Community. The old addresses of
+  // Courses and Tools and of Add open Courses (Add opens its sheet).
+  // Its tabs share one page, as Profile's do, so moving between them keeps the page and the pill slides across
+  // instead of the whole page being built again.
+  const settingsSections: Record<string, { tab: SettingsTab; pageKey: string; title: string }> = {
+    '/settings': { tab: 'general', pageKey: 'settings', title: 'Settings' },
+    '/settings/general': { tab: 'general', pageKey: 'settings', title: 'Settings' },
+    '/settings/labs': { tab: 'labs', pageKey: 'settings', title: 'Settings' },
+    '/settings/about': { tab: 'about', pageKey: 'settings', title: 'Settings' },
+    '/settings/courses': { tab: 'courses', pageKey: 'settings', title: 'Settings' },
+    '/settings/community': { tab: 'community', pageKey: 'settings', title: 'Settings' },
+    '/settings/ai': { tab: 'ai', pageKey: 'settings-ai', title: 'AI' },
+    '/settings/extensions': { tab: 'courses', pageKey: 'settings', title: 'Settings' },
+    '/add': { tab: 'courses', pageKey: 'add', title: 'Add Lessons' },
   }
-
-  if (cleanPath === '/settings/extensions') {
+  // Community inside Settings has a page for each of its places and for every course, bundle and maker on it.
+  const section = settingsSections[cleanPath] ?? (SETTINGS_COMMUNITY.parse(cleanPath) ? settingsSections['/settings/community'] : undefined)
+  if (section) {
     return {
       cleanPath,
       area: 'settings',
-      pageKey: 'extensions',
-      screenTitle: 'Courses and Tools',
+      pageKey: section.pageKey,
+      screenTitle: section.title,
       mainTab: null,
       phoneTab: 'profile',
-      settingsTab: 'extensions',
-      courseId: null,
-      courseName: null,
-      lessonId: null,
-      isNotHere: false,
-      showSearchInPhoneTop: false,
-    }
-  }
-
-  if (cleanPath === '/add') {
-    return {
-      cleanPath,
-      area: 'settings',
-      pageKey: 'add',
-      screenTitle: 'Add',
-      mainTab: null,
-      phoneTab: 'profile',
-      settingsTab: 'add',
+      settingsTab: section.tab,
       courseId: null,
       courseName: null,
       lessonId: null,
@@ -242,13 +258,14 @@ export function parseSiteRoute(
   if (cleanPath === '/create' || cleanPath.startsWith('/create/')) {
     const waiting = /^\/create\/waiting\/[^/]+$/.test(cleanPath)
     const made = /^\/create\/course\/[^/]+$/.test(cleanPath)
-    const known = cleanPath === '/create' || cleanPath === '/create/courses' || waiting || made
+    const workspace = /^\/create\/edit\/[^/]+$/.test(cleanPath)
+    const known = cleanPath === '/create' || cleanPath === '/create/courses' || waiting || made || workspace
     if (!known) {
       return {
         cleanPath,
         area: 'main',
         pageKey: 'not-here',
-        screenTitle: 'Not here',
+        screenTitle: 'Not Here',
         mainTab: null,
         phoneTab: 'home',
         settingsTab: null,
@@ -265,7 +282,9 @@ export function parseSiteRoute(
         ? 'Paste the Answer'
         : made
           ? 'Your Course'
-          : 'Create'
+          : workspace
+            ? 'Edit Course'
+            : 'Create'
     return {
       cleanPath,
       area: 'create',
@@ -273,6 +292,24 @@ export function parseSiteRoute(
       screenTitle,
       mainTab: null,
       phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
+  // Something handed over by the Community website, being added to the Library (GetPage.tsx).
+  if (/^\/get\/(course|lesson|bundle)\/[^/]+$/.test(cleanPath)) {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: `get:${cleanPath}`,
+      screenTitle: 'Your Library',
+      mainTab: null,
+      phoneTab: 'library',
       settingsTab: null,
       courseId: null,
       courseName: null,
@@ -333,6 +370,41 @@ export function parseSiteRoute(
     }
   }
 
+  if (cleanPath === '/whats-new') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'whats-new',
+      screenTitle: "What's New",
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
+  // The screen an AI's sign-in opens to ask the person (connect/ConnectPage.tsx).
+  if (cleanPath === '/connect') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'connect',
+      screenTitle: 'Connect an AI',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   if (allowDevRoutes && cleanPath === '/dev/flow') {
     return {
       cleanPath,
@@ -350,11 +422,28 @@ export function parseSiteRoute(
     }
   }
 
+  if (allowDevRoutes && cleanPath === '/dev/ai-window') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'dev-ai-window',
+      screenTitle: 'AI Window',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   return {
     cleanPath,
     area: 'main',
     pageKey: 'not-here',
-    screenTitle: 'Not here',
+    screenTitle: 'Not Here',
     mainTab: null,
     phoneTab: 'home',
     settingsTab: null,
@@ -379,8 +468,8 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
     }
   } else if (route.cleanPath === '/library') {
     next = { path: '/library', label: 'Library', phoneTab: 'library' }
-  } else if (route.cleanPath === '/profile') {
-    next = { path: '/profile', label: 'Profile', phoneTab: 'profile' }
+  } else if (profileTabOf(route.cleanPath)) {
+    next = { path: route.cleanPath, label: 'Profile', phoneTab: 'profile' }
   } else {
     next = { path: '/', label: 'Home', phoneTab: 'home' }
   }
@@ -407,12 +496,12 @@ export function nextCourseOrigin(
   let next: CourseOrigin
   if (route.cleanPath === '/library') {
     next = { path: fullPath, label: 'Library', fromHistory: true }
-  } else if (route.cleanPath === '/profile') {
+  } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
-  } else if (route.cleanPath === '/add') {
-    next = { path: fullPath, label: 'Add', fromHistory: true }
-  } else if (route.cleanPath === '/settings/extensions') {
-    next = { path: fullPath, label: 'Courses and Tools', fromHistory: true }
+  } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
+    next = { path: fullPath, label: 'Courses', fromHistory: true }
+  } else if (route.settingsTab === 'community') {
+    next = { path: fullPath, label: 'Community', fromHistory: true }
   } else if (route.cleanPath === '/settings') {
     next = { path: fullPath, label: 'Settings', fromHistory: true }
   } else if (route.cleanPath === '/welcome') {

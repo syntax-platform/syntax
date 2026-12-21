@@ -1,0 +1,93 @@
+// A lesson a line at a time, for an AI or a script: JSON answers in, plain words out, through the same
+// LessonEngine a learner's lesson runs on. Nothing that gives an answer away is shown before it is earned.
+import { createInterface } from 'node:readline'
+import type { CourseDoc } from '../doc.js'
+import { taskOf, type KindRegistry } from '../kinds.js'
+import { LessonEngine } from '../lesson.js'
+import { count } from './report.js'
+
+type Lesson = CourseDoc['lessons'][number]
+export interface Saves { read(lesson: Lesson): unknown; write(lesson: Lesson, save: unknown): void }
+
+const COMMANDS = ['check', 'try-again', 'show-answer', 'continue', 'restart'] as const
+
+export async function playInLines(lesson: Lesson, kinds: KindRegistry, saves: Saves) {
+  const engine = new LessonEngine(lesson.pages, kinds, { saved: saves.read(lesson) })
+  const say = (line: string) => process.stdout.write(`${line}\n`)
+  say(`Lesson: ${lesson.name} (${count(lesson.pages.length, 'page')})`)
+  for (const notice of engine.notices) say(notice)
+  say(`Send one line at a time: an answer as JSON, an action as JSON, or one of ${COMMANDS.join(', ')}, quit.`)
+
+  const next = () => {
+    const now = engine.read()
+    return now.phase === 'ask' ? (now.canCheck ? 'check' : 'your answer, then check')
+      : now.phase === 'hint' ? `a new answer${now.canShowAnswer ? ', or show-answer' : ''}` : 'continue'
+  }
+  // Time passes on every read, so it is left out when telling whether a line changed anything.
+  const state = () => {
+    const { spent, ...rest } = engine.read()
+    return JSON.stringify(rest)
+  }
+
+  let shownActions = ''
+  const show = () => {
+    const now = engine.read()
+    if (now.phase === 'done') return say(`\nFinished. ${now.firstRight.length} of ${now.graded.length} right first time.`)
+    const page = now.page
+    if (!page) return say('This lesson has no page that can be played.')
+    const { answer, answers, worked, why, whyRight, mistakes, sameAs, goal, ...question } = page.input as Record<string, unknown>
+    // Hints come after a wrong answer, and a list to put in order is not shown in its right order.
+    if (page.kind === 'put-in-order') question.items = [...question.items as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id))
+    const shown = JSON.stringify(question, (key, value) => (key === 'hint' ? undefined : value))
+    say(`\nPage ${now.index + 1} of ${now.count}: ${page.id} (${page.kind}). ${taskOf(page, kinds)}`)
+    if (page.before) say(`Above: ${JSON.stringify(page.before)}`)
+    if (now.phase === 'ask' || now.phase === 'read') say(`Question: ${shown}`)
+    if (now.phase === 'ask') say(`Your answer now: ${JSON.stringify(now.answer)}`)
+    if (now.offers.length) {
+      // Each action once per page in full, as a line that can be sent; after that only their names.
+      const names = now.offers.map(offer => offer.action).join(', ')
+      if (shownActions !== `${page.id}:${names}`) {
+        shownActions = `${page.id}:${names}`
+        say('Answer with actions, one JSON line each:')
+        for (const { action, purpose, args } of now.offers) {
+          const example = Object.fromEntries([['action', action], ...Object.entries(args).map(([arg, offer]) => [arg, offer.text ? `<${arg}>` : offer.oneOf[0] ?? ''])])
+          const choices = Object.entries(args).filter(([, offer]) => offer.oneOf.length > 1).map(([arg, offer]) => ` ${arg} is one of: ${offer.oneOf.join(', ')}.`).join('')
+          say(`  ${JSON.stringify(example)}  ${purpose}${choices}`)
+        }
+      } else say(`Actions: ${names}, as above.`)
+    }
+    if (now.phase === 'hint') say('Not yet.')
+    if (now.phase === 'right') say(`Right: ${now.rightWords}`)
+    if (now.phase === 'reveal') say(`The answer: ${now.rightWords}`)
+    if (now.note) say(now.note)
+    if (now.why && now.why !== now.note) say(now.why)
+    say(`Next: ${next()}`)
+  }
+
+  show()
+  const lines = createInterface({ input: process.stdin })
+  for await (const line of lines) {
+    const sent = line.trim()
+    if (sent === 'quit') break
+    const command = COMMANDS.find(name => name === sent)
+    const before = state()
+    if (command) engine.send({ type: command })
+    else {
+      try {
+        const value = JSON.parse(sent)
+        engine.send(value?.action ? { type: 'act', call: value } : { type: 'answer', value })
+      } catch {
+        say(`"${sent}" is not JSON or a command. Send JSON, such as "half" or ["a","b"], or one of ${COMMANDS.join(', ')}, quit.`)
+        continue
+      }
+    }
+    if (state() === before) {
+      say(`That line changes nothing on this page. Next: ${next()}`)
+      continue
+    }
+    saves.write(lesson, engine.save())
+    show()
+    if (engine.read().phase === 'done') break
+  }
+  lines.close()
+}

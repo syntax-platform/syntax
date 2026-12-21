@@ -10,12 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getSiteCourses, resetSiteExtensionsForTest, type SiteCourse } from '../courses'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { NotHerePage } from '../pages/Placeholders'
-import { WelcomePage } from '../welcome/WelcomePage'
 
-function getSampleCourse(): SiteCourse {
-  const { allKnown } = getSiteCourses({ samples: true })
+function firstCourse(): SiteCourse {
+  const { allKnown } = getSiteCourses()
   const course = allKnown[0]
-  if (!course) throw new Error('Expected at least one sample course')
+  if (!course) throw new Error('Expected at least one course')
   return course
 }
 
@@ -31,26 +30,8 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     vi.restoreAllMocks()
   })
 
-  it('C4 & C8: Welcome onboarding step sits inside shared Island and uses shared Button actions', () => {
-    const onNavigate = vi.fn()
-    render(
-      <WelcomePage
-        onNavigate={onNavigate}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        samplesOverride={true}
-      />,
-    )
-
-    const startBtn = screen.getByTestId('onboarding-step1-start')
-    const island = startBtn.closest('.sx-island')
-    expect(island).toBeTruthy()
-    expect(startBtn.classList.contains('sx-action-btn')).toBe(true)
-    expect(startBtn.classList.contains('is-primary')).toBe(true)
-  })
-
   it('C5 & C42: Course stage uses Island and primary action opens the next available lesson instead of leaving to Library', () => {
-    const course = getSampleCourse()
+    const course = firstCourse()
     const onNavigate = vi.fn()
     render(
       <CourseRemakePage
@@ -62,9 +43,9 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
       />,
     )
 
-    // Slice 1 (N56): the course card holds the More menu; the dock holds the one primary link
-    const page = screen.getByTestId('page-course-remake')
-    const stage = page.querySelector('.sx-course-summary')
+    // In-course PR 3: the panel holds the More menu and the one primary link
+    const page = screen.getByTestId('page-course')
+    const stage = page.querySelector('[data-testid="course-about"]')
     expect(stage).toBeTruthy()
 
     const primary = screen.getByTestId('course-primary-action')
@@ -87,7 +68,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
   })
 
   it('C42 and F2: a lesson has one Close at the left, and the stage is its first page', () => {
-    const course = getSampleCourse()
+    const course = firstCourse()
     const firstLesson = course.lessons[0]!
     const onNavigate = vi.fn()
     render(
@@ -102,8 +83,8 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     )
 
     const backLink = screen.getByTestId('remake-back-course')
-    expect(backLink.classList.contains('sx-lesson-close')).toBe(true)
-    expect(backLink.closest('.sx-lesson-navigation')).toBeTruthy()
+    expect(backLink.classList.contains('sx-key-tool')).toBe(true)
+    expect(backLink.closest('.sx-lesson-bar')).toBeTruthy()
     expect(backLink.getAttribute('aria-label')).toBe('Close')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
 
@@ -135,7 +116,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(screen.getByText("There's nothing at this address.")).toBeTruthy()
 
     // Unknown lesson in a known course
-    const course = getSampleCourse()
+    const course = firstCourse()
     rerender(
       <CourseRemakePage
         courseId={course.id}
@@ -146,22 +127,16 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     )
     expect(screen.getByTestId('page-lesson-not-found')).toBeTruthy()
     const backBtn = screen.getByTestId('lesson-not-found-back')
-    expect(backBtn.textContent).toBe('Back to course')
+    expect(backBtn.textContent).toBe('Back to Course')
     fireEvent.click(backBtn)
     expect(onNavigate).toHaveBeenCalledWith(`/course/${encodeURIComponent(course.id)}`)
   })
 
-  it('C13, C22, C23, C64: CSS contracts enforce 22/400 heading, top-anchored back row, 90ms press, and 2px focus', async () => {
-    const lessonCss = await readSiteCss('../lesson/lessonShell.css')
-    const welcomeCss = await readSiteCss('../welcome/welcome.css')
+  it('C13, C22, C23, C64: CSS contracts keep the 2px focus', async () => {
+    const lessonCss = await readSiteCss('../lesson/screen/lesson.css')
 
-    // N56: the lesson is the original's shell; its Close and page arrows keep the 2px focus
-    expect(lessonCss).toMatch(/\.sx-lesson-close:focus-visible,\s*\.sx-lesson-page-arrow:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--sx-accent\);/)
-    // C23: the lesson shell is not vertically centered
-    expect(lessonCss).not.toMatch(/\.sx-lesson-shell\s*\{[^}]*?justify-content:\s*center;/)
-    // C4 & C64: Welcome lead uses 14px CTA radius and 90ms press on Island
-    expect(welcomeCss).toMatch(/\.sx-welcome-lead-cta\s*\{[\s\S]*?border-radius:\s*var\(--sx-radius-md\);/)
-    expect(welcomeCss).toMatch(/\.sx-welcome-lead-island:has\(\.sx-welcome-lead:active\)\s*\{[\s\S]*?transform:\s*scale\(0\.99\);/)
+    // The lesson's small buttons keep the 2px focus
+    expect(lessonCss).toMatch(/\.sx-key-tool\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--sx-accent\);/)
   })
 
   it('NotHerePage adopts shared StateBlock with Go Home and Open your Library actions', () => {
@@ -171,6 +146,8 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
 
     const state = screen.getByTestId('page-not-here')
     expect(state.classList.contains('sx-state')).toBe(true)
+    expect(state.getAttribute('role')).toBe('status')
+    expect(state.textContent).toContain('Check the link')
     fireEvent.click(screen.getByRole('button', { name: 'Go Home' }))
     expect(onNavigate).toHaveBeenCalledWith('/')
     fireEvent.click(screen.getByRole('button', { name: 'Open Your Library' }))

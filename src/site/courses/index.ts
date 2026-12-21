@@ -1,222 +1,136 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  HOME_RECENCY_EVENT,
-  LESSON_ACTIVITY_EVENT,
-  readHomeRecency,
-  type LessonFinishRecord,
-} from './activityStore'
+import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT } from './activityStore'
 import {
   SITE_COURSES_EVENT,
   readAllCourseProgress,
   readInstalledExtensions,
+  readInstalledOrder,
   readLeftLibrary,
 } from './deviceStore'
-import {
-  FIXED_PREVIEW_TODAY,
-  buildSampleActivityRecords,
-  getSampleAvailableCourses,
-  getSampleCourses,
-  getSampleLibraryCourses,
-} from './samples'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
-import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
-import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
+import {
+  readInstalledCourseRecords,
+  recordToSiteCourse,
+} from './courseSelectors'
+import { siteCourseFromDoc } from './fromDoc'
+import { SYNTAX_MAKER } from './maker'
 import { realCourses } from './realCourses'
+import { libraryWaiting } from './libraryGate'
+import { subscribeAccount } from '../account'
 
 export * from './types'
+export * from './maker'
 export * from './activityStore'
+export {
+  COURSE_STATE_STORAGE_KEY,
+  deriveCourseOrigin,
+  getCourseCreatedAt,
+  getCourseLastPlayedAt,
+  getCourseOrigin,
+  mergeRemoteFirstLessonDayInState,
+  migrateLegacyCourseState,
+  readUnifiedCourseState,
+  recordCourseViewed,
+  recordLessonPlayed,
+  selectHomeResumeCourse,
+  selectLibraryCoursesByPriority,
+  type UnifiedCourseState,
+} from './courseStateStore'
+export * from './courseSelectors'
 export * from './deviceStore'
 export * from './stats'
 export * from './finishedLessons'
 export { coverOfDoc, docFromLegacy, lessonsOfDoc, siteCourseFromDoc } from './fromDoc'
-export {
-  FIXED_PREVIEW_TODAY,
-  SAMPLE_ACTIVITY_COURSE_IDS,
-  buildSampleActivityRecords,
-  buildSampleSiteCourses,
-  getSampleAvailableCourses,
-  getSampleCourses,
-  getSampleLibraryCourses,
-} from './samples'
-
-let samplesFlagOverrideForTest: boolean | null = null
-
-export function setSamplesEnabledForTest(value: boolean | null): void {
-  samplesFlagOverrideForTest = value
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SITE_COURSES_EVENT))
-  }
+function currentProgress(
+  lessons: readonly { id: string }[],
+  ids: readonly string[],
+  finished: number | null | undefined,
+  opened: number | null,
+) {
+  const current = new Set(lessons.map(lesson => lesson.id))
+  const completedLessonIds = ids.filter(id => current.has(id))
+  const complete = current.size > 0 && completedLessonIds.length === current.size
+  return { completedLessonIds, finishedAt: complete ? finished ?? opened : null }
 }
 
-/**
- * Sample courses appear only in the demo account (account/accountState.ts),
- * which only the Dev site offers. Signed out and signed in, every page shows
- * this device's own saved courses and progress. A unit test may override.
- */
-export function areSamplesEnabled(override?: boolean): boolean {
-  if (override !== undefined) return override
-  if (samplesFlagOverrideForTest !== null) return samplesFlagOverrideForTest
-  return isDemoActive()
-}
-
-function extensionToSiteCourse(
-  record: SiteExtensionRecord,
-  progressMap: ReturnType<typeof readAllCourseProgress>,
-  recencyMap: ReturnType<typeof readHomeRecency>['lastOpenedByCourse'],
-): SiteCourse {
-  // Syntax's own courses always read the current file, so a fix reaches people who added it earlier.
-  // Courses saved before documents were stored get one made from their names and lessons.
-  const doc = (record.isSample ? realCourses().get(record.id) : undefined) ?? record.doc ?? docFromLegacy(record)
-  const saved = progressMap[record.id]
-  const recency = recencyMap[record.id]
-  const lessonCount = doc.lessons.length
-  const completedLessonIds = saved?.completedLessonIds ?? []
-  const lastOpenedAt = Math.max(saved?.lastOpenedAt ?? 0, recency?.at ?? 0) || null
-  const finishedAt =
-    saved?.finishedAt ??
-    (lessonCount > 0 && completedLessonIds.length >= lessonCount ? lastOpenedAt : null)
-
-  return siteCourseFromDoc(doc, {
-    author: record.author,
-    quietLine: record.quietLine,
-    progress: {
-      completedLessonIds,
-      lastOpenedLessonId: saved?.lastOpenedLessonId ?? recency?.lessonId ?? null,
-      lastOpenedAt,
-      finishedAt,
-    },
-    addedAt: record.installedAt,
-    enabled: record.enabled,
-    isSample: record.isSample,
-  })
-}
-
-function mergeSampleCourseWithDeviceState(
-  sample: SiteCourse,
-  progressMap: ReturnType<typeof readAllCourseProgress>,
-  recencyMap: ReturnType<typeof readHomeRecency>['lastOpenedByCourse'],
-): SiteCourse {
+function withSavedProgress(sample: SiteCourse, progressMap: ReturnType<typeof readAllCourseProgress>): SiteCourse {
   const saved = progressMap[sample.id]
-  const recency = recencyMap[sample.id]
-  if (!saved && !recency) return sample
+  if (!saved) return sample
 
   const completedLessonIds = Array.from(
-    new Set([...sample.progress.completedLessonIds, ...(saved?.completedLessonIds ?? [])]),
+    new Set([...sample.progress.completedLessonIds, ...saved.completedLessonIds]),
   )
-  const lastOpenedAt =
-    Math.max(
-      sample.progress.lastOpenedAt ?? 0,
-      saved?.lastOpenedAt ?? 0,
-      recency?.at ?? 0,
-    ) || null
-  const lastOpenedLessonId =
-    recency?.lessonId ?? saved?.lastOpenedLessonId ?? sample.progress.lastOpenedLessonId
-  const finishedAt =
-    saved?.finishedAt ??
-    sample.progress.finishedAt ??
-    (sample.lessons.length > 0 && completedLessonIds.length >= sample.lessons.length
-      ? lastOpenedAt
-      : null)
-
+  const lastOpenedAt = Math.max(sample.progress.lastOpenedAt ?? 0, saved.lastOpenedAt ?? 0) || null
+  const lastPlayedAt = Math.max(sample.progress.lastPlayedAt ?? 0, saved.lastPlayedAt ?? 0) || null
+  const lastOpenedLessonId = saved.lastOpenedLessonId ?? sample.progress.lastOpenedLessonId
   return {
     ...sample,
     progress: {
-      completedLessonIds,
+      ...currentProgress(sample.lessons, completedLessonIds, saved.finishedAt ?? sample.progress.finishedAt, lastOpenedAt),
       lastOpenedLessonId,
       lastOpenedAt,
-      finishedAt,
+      lastPlayedAt,
     },
   }
 }
 
 /** Syntax's own courses, from the course files, as nobody has started them. */
 export function officialCourses(): SiteCourse[] {
-  return [...realCourses().values()].map(doc => siteCourseFromDoc(doc, { isSample: true }))
+  return [...realCourses().values()].map(doc =>
+    siteCourseFromDoc(doc, { isSample: true, origin: 'builtin', maker: SYNTAX_MAKER }),
+  )
 }
 
 /**
  * Single course source function called by every screen in the new site.
- * Outside the demo it returns only courses and extensions saved on this
- * device, with Syntax's own courses waiting in `available` to be added.
+ * It returns only courses and extensions saved on this device, with Syntax's own courses waiting in `available` to be added.
  */
-export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourceSnapshot {
-  const samplesEnabled = areSamplesEnabled(options?.samples)
+export function getSiteCourses(): SiteCourseSourceSnapshot {
   const extensions = readInstalledExtensions()
+  // Until the account says what is in its Library, nothing from this device's copy shows.
+  if (libraryWaiting()) return { courses: [], available: [], allKnown: [], extensions: [], waiting: true }
   const progressMap = readAllCourseProgress()
-  const recency = readHomeRecency()
 
   const leftLibrary = readLeftLibrary()
-  const installedCourses: SiteCourse[] = extensions
-    .filter(record => record.kind === 'course')
-    .map(record => extensionToSiteCourse(record, progressMap, recency.lastOpenedByCourse))
-
-  // A sample added again is stored on the device, which would hide the sample's
-  // own progress. Keep that progress and any newer progress on top of it.
-  const sampleById = samplesEnabled
-    ? new Map(getSampleCourses().map(sample => [sample.id, sample]))
-    : null
+  const installedCourses: SiteCourse[] = readInstalledCourseRecords()
+    .map(record => recordToSiteCourse(record, progressMap))
 
   const coursesById = new Map<string, SiteCourse>()
   for (const course of installedCourses) {
-    if (leftLibrary.has(course.id)) continue
-    const sample = course.isSample ? sampleById?.get(course.id) : undefined
-    coursesById.set(
-      course.id,
-      sample
-        ? mergeSampleCourseWithDeviceState(sample, progressMap, recency.lastOpenedByCourse)
-        : course,
-    )
+    if (!leftLibrary.has(course.id)) coursesById.set(course.id, course)
   }
 
-  if (samplesEnabled) {
-    for (const sample of getSampleLibraryCourses()) {
-      if (leftLibrary.has(sample.id) || coursesById.has(sample.id)) continue
-      coursesById.set(
-        sample.id,
-        mergeSampleCourseWithDeviceState(sample, progressMap, recency.lastOpenedByCourse),
-      )
-    }
-  }
+  const rawCourses = Array.from(coursesById.values())
+  const customOrder = readInstalledOrder()
+  const orderRank = new Map(customOrder.map((id, idx) => [id, idx]))
+  const courses =
+    customOrder.length === 0
+      ? rawCourses
+      : [...rawCourses].sort((a, b) => {
+          const ra = orderRank.get(a.id)
+          const rb = orderRank.get(b.id)
+          if (ra !== undefined && rb !== undefined) return ra - rb
+          if (ra !== undefined) return -1
+          if (rb !== undefined) return 1
+          return 0
+        })
 
-  const courses = Array.from(coursesById.values())
-
-  const available: SiteCourse[] = []
-  if (samplesEnabled) {
-    const pushAvailable = (sample: SiteCourse) => {
-      if (coursesById.has(sample.id)) return
-      available.push(mergeSampleCourseWithDeviceState(sample, progressMap, recency.lastOpenedByCourse))
-    }
-    for (const sample of getSampleAvailableCourses()) pushAvailable(sample)
-    for (const sample of getSampleLibraryCourses()) {
-      if (leftLibrary.has(sample.id)) pushAvailable(sample)
-    }
-  }
-
-  // Outside the demo, Syntax's own courses are there for everyone to find and add.
-  if (!samplesEnabled) {
-    for (const official of officialCourses()) {
-      if (coursesById.has(official.id)) continue
-      available.push(mergeSampleCourseWithDeviceState(official, progressMap, recency.lastOpenedByCourse))
-    }
-  }
+  // Syntax's own courses are there for everyone to find and add.
+  const available = officialCourses()
+    .filter(official => !coursesById.has(official.id))
+    .map(official => withSavedProgress(official, progressMap))
 
   const allKnownMap = new Map<string, SiteCourse>()
   for (const c of courses) allKnownMap.set(c.id, c)
   for (const c of available) {
     if (!allKnownMap.has(c.id)) allKnownMap.set(c.id, c)
   }
-  if (samplesEnabled) {
-    for (const s of getSampleCourses()) {
-      if (!allKnownMap.has(s.id)) allKnownMap.set(s.id, s)
-    }
-  }
-
   return {
     courses,
     available,
     allKnown: Array.from(allKnownMap.values()),
     extensions,
-    samplesEnabled,
+    waiting: false,
   }
 }
 
@@ -244,16 +158,7 @@ export function getNextLessonForCourse(course: SiteCourse): {
   }
 }
 
-export function getDefaultSampleActivityRecords(
-  options?: { samples?: boolean; todayKey?: string },
-): LessonFinishRecord[] {
-  if (!areSamplesEnabled(options?.samples)) return []
-  return buildSampleActivityRecords(options?.todayKey ?? FIXED_PREVIEW_TODAY)
-}
-
-export function useSiteCourses(options?: {
-  samples?: boolean
-}): SiteCourseSourceSnapshot & { refresh: () => void } {
+export function useSiteCourses(): SiteCourseSourceSnapshot & { refresh: () => void } {
   const [revision, setRevision] = useState(0)
 
   const refresh = useCallback(() => {
@@ -261,11 +166,14 @@ export function useSiteCourses(options?: {
   }, [])
 
   useEffect(() => {
-    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, DEMO_CHANGED_EVENT, 'storage']
+    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, 'storage', 'online', 'offline']
     for (const evt of events) {
       window.addEventListener(evt, refresh)
     }
+    // Signing in or out, or sign-in failing to load, changes whether the Library waits.
+    const offAccount = subscribeAccount(refresh)
     return () => {
+      offAccount()
       for (const evt of events) {
         window.removeEventListener(evt, refresh)
       }
@@ -274,8 +182,8 @@ export function useSiteCourses(options?: {
 
   const snapshot = useMemo(() => {
     void revision
-    return getSiteCourses({ samples: options?.samples })
-  }, [options?.samples, revision])
+    return getSiteCourses()
+  }, [revision])
 
   return { ...snapshot, refresh }
 }

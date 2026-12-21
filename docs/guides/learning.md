@@ -1,0 +1,42 @@
+---
+title: Learning With Syntax
+description: Lessons, answers, the keyboard and your progress.
+---
+
+## A Lesson is Something You Do
+
+A course is a set of lessons, and a lesson is a short run of pages. Most pages ask you something: pick an answer, pick every answer that fits, match pairs, put things in order, type a number, build a line of maths from tiles, or move a point on a graph. A few pages are a short read before the next question.
+
+## Checking an Answer
+
+Answer, then press **Check**.
+
+- **Right.** The page says so, and **Continue** takes you on.
+- **Not Yet.** The page tells you what went wrong. When the author foresaw your mistake, it names it: on a clock question, answering 14 is met with why a clock has no 14. Press **Try Again** and have another go.
+
+You can always try again. Nothing is lost by getting a page wrong.
+
+## The Keyboard
+
+A lesson can be finished with the keyboard alone.
+
+| Key | What it does |
+|---|---|
+| 1 to 5 | Pick an answer |
+| Arrow Keys | Move between answers |
+| Enter | Check, or carry on |
+| Escape | Close the lesson's menu |
+
+## Your Progress
+
+Home shows the lesson to carry on with and your lessons. Profile shows what you finished in each subject, the days you learned and your week.
+
+Your progress is saved in this browser as you go, so a reload or an update never loses it.
+
+## Adding a Course From a File
+
+Someone may send you a course as a file ending in `.syntax`. Open **Add Tools or Files** from the app's menu and choose **Add from a file**. Syntax checks the file before it adds it, and says what is wrong if it cannot.
+
+## Light and Dark
+
+Syntax follows your device's light or dark setting. Change it in the app's menu or in Settings.

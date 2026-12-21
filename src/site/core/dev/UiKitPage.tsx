@@ -1,18 +1,23 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { playSound } from '../sound'
-import { ChevronDown, Settings, SlidersHorizontal, X } from 'lucide-react'
-import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
+import { officialCourses } from '../../courses'
+import { ChevronDown, Download, Settings, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { CapsuleControl, type CapsuleChoice } from '../../ui/tabs'
 import type { CourseCoverCourse } from '../../components/CourseCover'
+import { COURSE_HUE_LINE_COLORS } from '../../components/courseColors'
 import type { ColorModePreference } from '../theme/colorMode'
 import { Button, IconButton, Switch, TextInput } from '../../ui/action'
 import { CourseCard } from '../../ui/card'
 import { CountMark } from '../../ui/countMark'
+import { PressFace, PressName } from '../../ui/key'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Island, IslandHeader, NotchedIsland } from '../../ui/island'
+import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
-import { LoadingBlock, StateBlock } from '../../ui/state'
+import { LoadingBlock, PageSkeleton, type PageShape } from '../../ui/loading'
+import { StateBlock } from '../../ui/state'
 import './uiKit.css'
 
 export interface UiKitPageProps {
@@ -42,53 +47,12 @@ const THEME_CHOICES: readonly CapsuleChoice<ColorModePreference>[] = [
   { value: 'system', label: 'Auto' },
 ]
 
-const DEMO_COURSES: readonly CourseCoverCourse[] = [
-  {
-    id: 'demo-analytic',
-    name: 'Analytic Geometry',
-    completedLessons: 5,
-    totalLessons: 8,
-    hasOpenedLesson: true,
-    hue: 'blue',
-    art: 'slope',
-  },
-  {
-    id: 'demo-code',
-    name: 'Thinking in Code',
-    completedLessons: 2,
-    totalLessons: 10,
-    hasOpenedLesson: true,
-    hue: 'violet',
-    art: 'path',
-  },
-  {
-    id: 'demo-curves',
-    name: 'Curves in Motion',
-    completedLessons: 0,
-    totalLessons: 6,
-    hasOpenedLesson: false,
-    hue: 'teal',
-    art: 'wave',
-  },
-  {
-    id: 'demo-logic',
-    name: 'Proof and Logic',
-    completedLessons: 6,
-    totalLessons: 6,
-    hasOpenedLesson: true,
-    hue: 'amber',
-    art: 'slope',
-  },
-  {
-    id: 'demo-data',
-    name: 'Data Patterns',
-    completedLessons: 1,
-    totalLessons: 7,
-    hasOpenedLesson: true,
-    hue: 'emerald',
-    art: 'path',
-  },
-]
+/** Syntax's own courses, each with a different amount done so every look of the cover shows. */
+const KIT_COURSES: readonly CourseCoverCourse[] = officialCourses().slice(0, 5).map((course, index) => {
+  const totalLessons = course.lessons.length
+  const completedLessons = [1, 2, 0, totalLessons, 1][index]!
+  return { id: course.id, name: course.name, completedLessons, totalLessons, hasOpenedLesson: completedLessons > 0, hue: course.cover.hue, art: course.cover.art }
+})
 
 export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
   const [yearChoice, setYearChoice] = useState('rolling')
@@ -248,6 +212,31 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
         </div>
       </Island>
 
+      <h2 className="sx-uikit-section-label">Raised key (ui/key)</h2>
+      <Island data-testid="uikit-keys">
+        <IslandHeader
+          title="Raised keys"
+          subtitle="A face on a darker side. Press: down in 70 ms. Let go: back up in 220 ms with a little spring."
+        />
+        <div className="sx-uikit-action-group">
+          <div className="sx-uikit-action-row">
+            <Key width="words" data-testid="uikit-key-ink">Continue</Key>
+            <Key width="words" tone="quiet" data-testid="uikit-key-quiet">Not Now</Key>
+            <Key width="words" tone="danger" data-testid="uikit-key-danger">Delete Everything</Key>
+            <Key width="words" waiting>Waiting</Key>
+          </div>
+          <div className="sx-uikit-action-row">
+            <Key size="small" width="words" tone="quiet" data-testid="uikit-key-small">
+              <Download strokeWidth={2} aria-hidden="true" />Download a Backup
+            </Key>
+            <Key size="small" width="words" tone="danger" data-testid="uikit-key-small-danger">
+              <Trash2 strokeWidth={2} aria-hidden="true" />Delete
+            </Key>
+            <Key size="small" width="words" disabled>Turned Off</Key>
+          </div>
+        </div>
+      </Island>
+
       <h2 className="sx-uikit-section-label">Actions, switches, and inputs (ui/action)</h2>
       <Island data-testid="uikit-actions">
         <IslandHeader
@@ -384,11 +373,11 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
         <IslandHeader
           title="Also in progress"
           subtitle="Sideways snapping Lane with gutter-aligned scroll padding, clipping-safe outline room, and shared 14px CourseCard covers."
-          count={<CountMark value={DEMO_COURSES.length} label={`${DEMO_COURSES.length} courses`} />}
+          count={<CountMark value={KIT_COURSES.length} label={`${KIT_COURSES.length} courses`} />}
         />
         <div className="sx-uikit-lane-wrap">
           <Lane ariaLabel="Sample courses" testId="uikit-lane">
-            {DEMO_COURSES.map(course => (
+            {KIT_COURSES.map(course => (
               <CourseCard
                 key={course.id}
                 course={course}
@@ -401,6 +390,45 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
         </div>
       </Island>
 
+      <h2 className="sx-uikit-section-label">Raised link (ui/key, PressFace)</h2>
+      <Island data-testid="uikit-press-section">
+        <IslandHeader
+          title="Course tiles"
+          subtitle="A tile lifts a little under the mouse, and tips toward your finger while held. A big card leans toward the mouse too. The side never moves."
+        />
+        <div className="sx-uikit-press-row">
+          {KIT_COURSES.slice(0, 3).map(course => (
+            <PressFace
+              key={course.id}
+              href="#/dev/ui"
+              className="sx-uikit-press"
+              style={{ '--course-l': COURSE_HUE_LINE_COLORS[course.hue ?? 'blue'].light } as CSSProperties}
+              onClick={event => event.preventDefault()}
+            >
+              <span className="sx-uikit-press-words">
+                <PressName>{course.name}</PressName>
+              </span>
+            </PressFace>
+          ))}
+          <PressFace
+            feel="lean"
+            href="#/dev/ui"
+            className="sx-uikit-press is-big"
+            style={{ '--course-l': COURSE_HUE_LINE_COLORS.emerald.light } as CSSProperties}
+            onClick={event => event.preventDefault()}
+          >
+            <span className="sx-uikit-press-words">
+              <PressName>A Big Card Leans</PressName>
+            </span>
+          </PressFace>
+          <PressFace href="#/dev/ui" className="sx-uikit-press is-quiet" onClick={event => event.preventDefault()}>
+            <span className="sx-uikit-press-words">
+              <PressName>A Quiet Tile</PressName>
+            </span>
+          </PressFace>
+        </div>
+      </Island>
+
       <h2 className="sx-uikit-section-label">State block and loading (ui/state)</h2>
       <div className="sx-uikit-grid-2">
         <Island data-testid="uikit-state-section">
@@ -409,7 +437,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             title="No matches"
             description="Try a shorter word or add a new course from the catalog."
             primaryAction={{ label: 'Clear Search', onClick: () => {} }}
-            secondaryAction={{ label: 'Browse catalog', onClick: () => {}, variant: 'outline' }}
+            secondaryAction={{ label: 'Browse catalog', onClick: () => {} }}
             compact={true}
             testId="uikit-state-block"
           />
@@ -417,13 +445,16 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
 
         <Island data-testid="uikit-loading-section">
           <IslandHeader
-            title="Loading skeleton"
-            subtitle="Shared opacity-only placeholder that pauses off screen and stops under reduced motion."
+            title="Loading"
+            subtitle="Fades in after 120ms with one soft sweep; stops off screen and under reduced motion. Below, each page shape."
           />
           <div className="sx-uikit-loading-stack">
             <LoadingBlock height={88} label="Loading course lead" testId="uikit-loading-block" />
             <LoadingBlock height={20} width="65%" label="Loading title" />
             <LoadingBlock height={16} width="45%" label="Loading subtitle" />
+            {(['library', 'profile', 'page'] as PageShape[]).map(shape => (
+              <PageSkeleton key={shape} shape={shape} label={`Loading ${shape} example`} />
+            ))}
           </div>
         </Island>
       </div>

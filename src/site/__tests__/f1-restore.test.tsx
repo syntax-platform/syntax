@@ -4,14 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { memoryLocation } from 'wouter/memory-location'
 import { ErrorScreen } from '../components/ErrorScreen'
 import { SyntaxMark } from '../components/SyntaxMark'
-import { getSampleCourses, getSampleLibraryCourses, getSiteCourses } from '../courses'
-import { AgentationHost, shouldLoadAgentation } from '../core/dev/AgentationHost'
+import { officialCourses } from '../courses'
 import { CourseCard } from '../ui/card'
-import { LibraryStrip } from '../library/LibraryStrip'
 import { getVisibleStripStates } from '../library/libraryModel'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogSender, type LogEntry } from '../core/log'
-import { SiteApp } from './site-app-warm'
+import { placedCourses, SiteWithCourses } from './testCourses'
 import { SiteRootErrorBoundary } from '../SiteRootErrorBoundary'
 
 function mockMatchMedia(overrides?: { phone?: boolean; dark?: boolean }) {
@@ -73,12 +71,12 @@ describe('F1 item 4: Syntax mark matches old site text and channel word', () => 
   })
 })
 
-describe('F1 item 6: The demo Library and phone strip arrows', () => {
+describe('F1 item 6: The Library and phone strip arrows', () => {
   it('fills every Library state from the real course files, and leaves one to find in Add', () => {
-    const all = getSampleCourses()
+    const all = officialCourses()
     expect(all.map(course => course.id).sort()).toEqual([...realCourses().keys()].sort())
 
-    const libCourses = getSampleLibraryCourses().map(siteCourseToLibraryCourse)
+    const libCourses = placedCourses().map(siteCourseToLibraryCourse)
     expect(libCourses.length).toBeGreaterThanOrEqual(5)
     expect(libCourses.length).toBeLessThan(all.length)
 
@@ -87,9 +85,6 @@ describe('F1 item 6: The demo Library and phone strip arrows', () => {
 
     const subjects = new Set(all.map(c => c.subject))
     expect([...subjects].sort()).toEqual(['Computing', 'Data', 'Math', 'Science'])
-
-    const snapshot = getSiteCourses({ samples: true })
-    expect(snapshot.allKnown.length).toBe(all.length)
   })
 
   it('keeps three long names whole on a course card', () => {
@@ -121,45 +116,6 @@ describe('F1 item 6: The demo Library and phone strip arrows', () => {
       expect(title?.className).toContain('sx-card-title')
       cleanup()
     })
-  })
-
-  it('shows the Library strip scroll arrow when states overflow at phone width (390px)', () => {
-    mockMatchMedia({ phone: true })
-    const libCourses = getSampleLibraryCourses().map(siteCourseToLibraryCourse)
-    const states = getVisibleStripStates(libCourses)
-
-    render(<LibraryStrip states={states} activeState="all" onSelect={vi.fn()} />)
-
-    const scroller = screen.getByTestId('library-strip-scroll')
-    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 352 })
-    Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 412 })
-    Object.defineProperty(scroller, 'scrollLeft', { configurable: true, writable: true, value: 0 })
-
-    fireEvent.scroll(scroller)
-
-    expect(screen.getByTestId('library-strip-next').getAttribute('data-visible')).toBe('true')
-    expect(screen.getByTestId('library-strip-prev').getAttribute('data-visible')).toBe('false')
-  })
-})
-
-describe('F1 item 7: Agentation loads only on Dev, Beta, and local dev', () => {
-  it('does not load Agentation on Stable', () => {
-    expect(shouldLoadAgentation('stable')).toBe(false)
-    expect(shouldLoadAgentation('dev')).toBe(true)
-    expect(shouldLoadAgentation('beta')).toBe(true)
-    expect(shouldLoadAgentation('local')).toBe(true)
-
-    const { container } = render(<AgentationHost channel="stable" />)
-    expect(container.firstChild).toBeNull()
-    expect(screen.queryByTestId('agentation-host')).toBeNull()
-  })
-
-  it('mounts the Agentation host on Dev and Beta', () => {
-    const { rerender } = render(<AgentationHost channel="dev" />)
-    expect(screen.getByTestId('agentation-host').getAttribute('data-channel')).toBe('dev')
-
-    rerender(<AgentationHost channel="beta" />)
-    expect(screen.getByTestId('agentation-host').getAttribute('data-channel')).toBe('beta')
   })
 })
 
@@ -254,7 +210,7 @@ describe('F1 item 9: Course press logs one structured entry through the logging 
     setLogSender(entry => received.push(entry))
 
     const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     const firstCard = screen.getAllByTestId('library-course-card')[0]!
     const courseId = firstCard.getAttribute('data-course-id')
@@ -275,14 +231,17 @@ describe('F1 item 9: Course press logs one structured entry through the logging 
 })
 
 describe('F1 items 1, 2, 5, and 10: Welcome tab, pixel Sema, progress bar, and remake page', () => {
-  it('renders the Welcome back tab with pixel Sema and progress bars without rings', () => {
+  it('greets with pixel Sema beside the words on the Board, with the lesson steps and the ring of Your Progress', () => {
     const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
-    const welcomeTab = screen.getByTestId('home-greeting')
-    expect(welcomeTab.className).toContain('sx-home-welcome-tab')
-    expect(welcomeTab.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-    expect(welcomeTab.querySelectorAll('canvas').length).toBe(3)
-    expect(screen.getAllByTestId('course-progress-plate').length).toBeGreaterThan(0)
+    const greeting = screen.getByTestId('home-greeting')
+    expect(greeting.tagName).toBe('H1')
+    const welcome = greeting.closest('.sx-home-welcome')!
+    // Sema is put away (semaSwitch.tsx): nothing is drawn beside the words.
+    expect(welcome.querySelector('[data-sema-renderer]')).toBeNull()
+    expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
+    // The Board is back (owner, 2026-12-19): Your Progress shows its ring on Home.
+    expect(screen.getByTestId('home-progress')).toBeTruthy()
   })
 })

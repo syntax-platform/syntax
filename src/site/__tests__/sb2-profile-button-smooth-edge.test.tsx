@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { createRef, type RefObject } from 'react'
-import { DesktopBar, PROFILE_BUTTON_SEMA_SIZE } from '../frame/DesktopBar'
-import { DEFAULT_SETTINGS_ORIGIN, parseSiteRoute } from '../frame/routeState'
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup } from '@testing-library/react'
 import { LitRenderer, SMOOTH_RIM_CELLS, type HeadEdge } from '../sema/pixel/renderer'
 import { makeSemaFrames } from './sema-renderer-frames'
+
+/** The size the profile button drew Sema at, before Sema was put away (semaSwitch.tsx). */
+const PROFILE_BUTTON_SEMA_SIZE = 42
 
 /** A 2D context that records the vector calls a smooth edge makes on top of the pixel art. */
 function recordingSink() {
@@ -87,31 +87,5 @@ describe('SB2 smooth head edge', () => {
     expect(sinks[2].calls.filter(c => c.op === 'put').length).toBe(first)
     renderer.draw(frame.rig, { ...frame.extras, edge: 'pixel' }, frame.view)
     expect(sinks[2].calls.filter(c => c.op === 'put').length).toBe(first + 1)
-  })
-})
-
-describe('SB2 profile button Sema', () => {
-  it('shows the whole head at the size that fits the 40 px button with an even margin', () => {
-    render(
-      <DesktopBar
-        route={parseSiteRoute('/')}
-        settingsOrigin={DEFAULT_SETTINGS_ORIGIN}
-        searchRef={createRef<HTMLInputElement>() as RefObject<HTMLInputElement | null>}
-        searchValue=""
-        onSearchChange={vi.fn()}
-        onNavigate={vi.fn()}
-        onTabScrollTop={vi.fn()}
-        account={{ displayName: 'Ada Lovelace' }}
-        channel="dev"
-        logoTargetPath="/"
-        menu={{ colorMode: 'light', onColorMode: vi.fn(), soundOn: false, onSound: vi.fn(), showSema: true, onShowSema: vi.fn() }}
-      />,
-    )
-    const host = within(screen.getByTestId('profile-button')).getByTestId('profile-button-sema')
-    const stage = host.querySelector('[data-sema-variant="face"]') as HTMLElement
-    expect(stage).toBeTruthy()
-    expect(PROFILE_BUTTON_SEMA_SIZE % 2).toBe(0)
-    expect(stage.style.width).toBe(`${PROFILE_BUTTON_SEMA_SIZE}px`)
-    expect(stage.style.height).toBe(`${PROFILE_BUTTON_SEMA_SIZE}px`)
   })
 })

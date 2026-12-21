@@ -8,6 +8,90 @@
       "when": 1797028066479,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797103881368,
+      "tag": "0001_equal_the_hunter",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797167008567,
+      "tag": "0002_shared_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797167564545,
+      "tag": "0003_course_releases",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797184887278,
+      "tag": "0004_request_ids",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797718200196,
+      "tag": "0005_drop_result_document",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797739792515,
+      "tag": "0006_official_makers",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797791248176,
+      "tag": "0007_drop_published_document",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797791290820,
+      "tag": "0008_create_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797807209593,
+      "tag": "0009_course_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797865200000,
+      "tag": "0010_ai_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797875200000,
+      "tag": "0011_learner_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797885200000,
+      "tag": "0012_learner_preferences",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,239 @@
+/* Next Up (HomeLead.tsx): a raised key (ui/key, PressFace) in the course's colour, its picture standing on a floor. */
+
+.sx-home-lead {
+  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
+  --press-face: var(--ground);
+  --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
+  /* Its words stand on the wall, the lightest part of a card, so the light on it is softer. */
+  --press-lit: 0.4;
+  --press-name-rest: rgb(255 255 255 / 0.93);
+  --press-text-left: 32px;
+  /* Shorter in a low window, so the path still shows under it. */
+  min-height: clamp(240px, 100dvh - 540px, 340px);
+  /* Its side is 6 pixels deep, drawn below the box. */
+  margin-bottom: 6px;
+  border-radius: 28px;
+  color: #fff;
+}
+
+:root[data-theme='dark'] .sx-home-lead {
+  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
+  --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
+}
+
+.sx-home-lead:focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
+.sx-home-lead[aria-disabled='true'] {
+  cursor: default;
+}
+
+.sx-home-lead > .sx-press-face {
+  display: flex;
+  padding: 28px 32px;
+}
+
+/* The course's colour as a wall, lit behind the picture, its pattern faint there, and a floor below. */
+.sx-course-ground {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--ground-floor) 0 var(--floor, 30%), transparent calc(var(--floor, 30%) + 0.3%)),
+    radial-gradient(62% 74% at 70% 42%, var(--ground-lit), var(--ground));
+}
+
+.sx-course-ground::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--floor, 30%);
+  background: var(--pattern, none) center / cover;
+  opacity: 0.2;
+  -webkit-mask: linear-gradient(90deg, transparent 50%, #000 80%);
+  mask: linear-gradient(90deg, transparent 50%, #000 80%);
+}
+
+.sx-home-lead-object.sx-pixels {
+  position: absolute;
+  right: 3%;
+  bottom: 12%;
+  width: 50%;
+  height: 80%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  user-select: none;
+}
+
+.sx-home-lead[aria-disabled='true'] .sx-home-lead-object {
+  opacity: 0.5;
+}
+
+.sx-home-lead-words {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(48%, 420px);
+  min-width: 0;
+}
+
+.sx-home-lead-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  min-height: 26px;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+}
+
+.sx-home-lead-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: var(--sx-space-3);
+}
+
+.sx-home-lead-title {
+  position: relative;
+  margin: 0;
+  font-size: calc(var(--sx-text-display) * 1.25);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.sx-home-lead-title.is-arriving {
+  animation: sx-home-lead-arrive var(--sx-dur-slow) var(--sx-ease-out) both;
+}
+
+.sx-home-lead-title.is-leaving {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  animation: sx-home-lead-leave var(--sx-dur-slow) var(--sx-ease-out) both;
+}
+
+@keyframes sx-home-lead-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes sx-home-lead-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+
+.sx-home-lead-course {
+  margin-top: var(--sx-space-2);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-home-lead-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 320px);
+  margin-top: auto;
+  padding-top: var(--sx-space-4);
+}
+
+.sx-home-lead-place {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Phone: the picture above the words, the words on the floor, short enough that what is due shows under it. */
+@media (max-width: 639px) {
+  .sx-home-lead {
+    --floor: 0%;
+    --press-text-left: 18px;
+    min-height: 0;
+    border-radius: 22px;
+  }
+
+  .sx-home-lead > .sx-press-face {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .sx-course-ground::before {
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  .sx-home-lead-object.sx-pixels {
+    position: relative;
+    inset: auto;
+    flex: 1 1 0;
+    width: 100%;
+    height: auto;
+    min-height: 56px;
+    margin: 12px 0 4px;
+  }
+
+  /* The floor sits on the card's bottom edge; any height the card is given beyond its words goes to the picture. */
+  .sx-home-lead-words {
+    flex: none;
+    margin-top: auto;
+    width: 100%;
+    padding: 12px 18px 16px;
+    background: var(--ground-floor);
+  }
+
+  .sx-home-lead-top {
+    min-height: 24px;
+    font-size: var(--sx-text-meta);
+  }
+
+  .sx-home-lead-stage {
+    margin-top: var(--sx-space-1);
+  }
+
+  .sx-home-lead-title {
+    font-size: var(--sx-text-title);
+  }
+
+  .sx-home-lead-course {
+    margin-top: 2px;
+    font-size: var(--sx-text-meta);
+  }
+
+  .sx-home-lead-foot {
+    width: 100%;
+    gap: var(--sx-space-2);
+    padding-top: var(--sx-space-3);
+  }
+
+  .sx-home-lead-place {
+    font-size: var(--sx-text-meta);
+  }
+
+  .sx-lesson-steps {
+    height: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-home-lead-title,
+  .sx-lesson-step.is-animating {
+    animation: none !important;
+  }
+}

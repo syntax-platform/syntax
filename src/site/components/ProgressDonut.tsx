@@ -2,12 +2,13 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
 } from 'react'
-import type { LearningDonutData, LearningStatsSummary } from '../courses/stats'
+import type { DonutSliceData, LearningDonutData, SubjectProgress } from '../courses/stats'
 import {
   DONUT_CENTER,
   DONUT_INNER_RADIUS,
@@ -15,8 +16,6 @@ import {
   DONUT_VIEWBOX_SIZE,
   buildDonutSegments,
 } from './donutGeometry'
-import { Island, IslandHeader } from '../ui/island'
-import { Popup } from '../ui/popup'
 import './progressDonut.css'
 
 export type ProgressStatsState = 'ready' | 'empty' | 'loading' | 'error'
@@ -29,6 +28,43 @@ export interface ProgressDonutProps {
   highlightedSliceId?: string | null
   /** Optional callback whenever the donut's active slice changes via hover, focus, or pin. */
   onActiveSliceChange?: (sliceId: string | null) => void
+  /**
+   * Every subject with its lessons in all. When given, pressing the middle of the ring shows every
+   * lesson: each subject's finished part, then the part still to do, pale.
+   */
+  everything?: readonly SubjectProgress[]
+  /**
+   * Every lesson in the courses this person added. When given, the middle of the ring at rest shows
+   * the share of them finished. The percent lives in the middle and the lessons in the list.
+   */
+  lessonsInAll?: number
+}
+
+/** The share of every lesson that is finished, in whole percent, never 0 once one is finished. */
+function finishedShare(done: number, all: number): number {
+  const share = Math.floor((done / all) * 100)
+  return done > 0 ? Math.max(1, share) : 0
+}
+
+/** The part of a subject still to do, when the ring shows every lesson. */
+const LEFT = ':left'
+const sliceOf = (segmentId: string) => (segmentId.endsWith(LEFT) ? segmentId.slice(0, -LEFT.length) : segmentId)
+
+type Row = DonutSliceData & { total?: number }
+
+/** The share of the ring's width the words in its middle may use: the hole, less a little room. */
+const WORDS_SHARE = 0.5
+/** The ring grows to fit its longest name, up to this much larger than the page asks for. */
+const MOST_GROWTH = 1.3
+
+/** How wide a name is at its widest line, set on at most two lines broken between words. */
+function widestLine(label: string, measure: (text: string) => number): number {
+  const words = label.split(' ')
+  let best = measure(label)
+  for (let i = 1; i < words.length; i++) {
+    best = Math.min(best, Math.max(measure(words.slice(0, i).join(' ')), measure(words.slice(i).join(' '))))
+  }
+  return best
 }
 
 const MASK_RADIUS = (DONUT_OUTER_RADIUS + DONUT_INNER_RADIUS) / 2
@@ -77,28 +113,44 @@ export function ProgressDonut({
   onRetry,
   highlightedSliceId = null,
   onActiveSliceChange,
+  everything,
+  lessonsInAll = 0,
 }: ProgressDonutProps) {
   const maskId = useId().replace(/:/g, '')
   const wrapRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [pinnedId, setPinnedId] = useState<string | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const allLessons = everything?.reduce((sum, s) => sum + s.total, 0) ?? 0
+  const all = showAll && allLessons > 0
 
-  const resolvedState: ProgressStatsState =
-    state ?? (donut.total <= 0 || donut.slices.length === 0 ? 'empty' : 'ready')
+  const resolvedState: ProgressStatsState = all
+    ? 'ready'
+    : (state ?? (donut.total <= 0 || donut.slices.length === 0 ? 'empty' : 'ready'))
+
+  const rows = useMemo<readonly Row[]>(
+    () =>
+      all && everything
+        ? everything.map(s => ({ id: s.id, label: s.label, count: s.done, total: s.total, percentage: 0, color: s.color }))
+        : donut.slices,
+    [all, everything, donut.slices],
+  )
 
   const segments = useMemo(
     () =>
-      resolvedState === 'ready'
-        ? buildDonutSegments(donut.slices.map(s => ({ id: s.id, count: s.count })))
-        : [],
-    [donut.slices, resolvedState],
+      resolvedState !== 'ready'
+        ? []
+        : buildDonutSegments(
+            all
+              ? rows.flatMap(r => [{ id: r.id, count: r.count }, { id: r.id + LEFT, count: (r.total ?? 0) - r.count }])
+              : rows.map(r => ({ id: r.id, count: r.count })),
+          ),
+    [rows, all, resolvedState],
   )
 
-  const sliceById = useMemo(
-    () => new Map(donut.slices.map(slice => [slice.id, slice])),
-    [donut.slices],
-  )
+  const sliceById = useMemo(() => new Map(rows.map(row => [row.id, row])), [rows])
 
   // Clear stale selection if the dataset changes
   useEffect(() => {
@@ -130,19 +182,72 @@ export function ProgressDonut({
     }
   }, [pinnedId])
 
-  const internalActiveId = hoveredId ?? focusedId ?? pinnedId
-  const externalActiveId =
+  // A pointer or the keyboard resting on a slice only hints at it. Pressing it selects it: then the
+  // middle names it and the others step back a little (owner, 2026-12-13). A selection holds
+  // wherever the pointer goes, until it is pressed again, a press lands elsewhere, or Escape: while
+  // one is selected nothing else hints, and the page is told only about the selection.
+  const externalHintId =
     highlightedSliceId && sliceById.has(highlightedSliceId) ? highlightedSliceId : null
-  const activeId = internalActiveId ?? externalActiveId
+  const activeId = pinnedId
   const activeSlice = activeId ? (sliceById.get(activeId) ?? null) : null
+  const hintId = activeId ? null : (hoveredId ?? focusedId ?? externalHintId)
+  const reportedId = pinnedId ?? hoveredId ?? focusedId
 
   useEffect(() => {
-    onActiveSliceChange?.(internalActiveId)
-  }, [internalActiveId, onActiveSliceChange])
+    onActiveSliceChange?.(reportedId)
+  }, [reportedId, onActiveSliceChange])
+
+  // The ring is as large as its longest name needs, between the size the page gives it and a set
+  // limit. A name too long even then is shortened with an ellipsis on purpose, and said so.
+  const longest = useMemo(
+    () => rows.reduce((a, r) => (r.label.length > a.length ? r.label : a), ''),
+    [rows],
+  )
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!stage || typeof document === 'undefined') return
+    const fit = () => {
+      stage.style.removeProperty('width')
+      stage.style.removeProperty('height')
+      stage.style.removeProperty('flex-basis')
+      const base = stage.getBoundingClientRect().width
+      const label = stage.querySelector<HTMLElement>('.sx-donut-center-label')
+      const context = document.createElement('canvas').getContext('2d')
+      if (!base || !label || !context || !longest) return
+      context.font = getComputedStyle(label).font
+      const needed = Math.ceil(widestLine(longest, text => context.measureText(text).width) / WORDS_SHARE)
+      if (needed <= base) return
+      const size = Math.min(needed, Math.floor(base * MOST_GROWTH))
+      if (needed > size && import.meta.env.DEV) {
+        console.warn(`[ProgressDonut] "${longest}" needs a ${needed}px ring; the limit here is ${size}px, so it is shortened.`)
+      }
+      stage.style.width = `${size}px`
+      stage.style.height = `${size}px`
+      stage.style.flexBasis = `${size}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [longest, resolvedState])
 
   const togglePin = useCallback((id: string) => {
     setPinnedId(prev => (prev === id ? null : id))
   }, [])
+
+  // The middle of the ring: press it to show every lesson, and again for those finished.
+  const allButton = everything && allLessons > 0 ? (
+    <button
+      type="button"
+      className="sx-donut-hole sx-pressable"
+      aria-pressed={all}
+      aria-label={all ? 'Show lessons finished only' : 'Show every lesson, finished and not'}
+      data-testid="donut-show-all"
+      onClick={() => {
+        setShowAll(on => !on)
+        setPinnedId(null)
+      }}
+    />
+  ) : null
 
   if (resolvedState === 'loading') {
     return (
@@ -150,7 +255,7 @@ export function ProgressDonut({
         <span className="sx-sr-only" role="status" aria-live="polite">
           Loading your progress
         </span>
-        <div className="sx-donut-stage sx-donut-skeleton-ring" aria-hidden="true" />
+        <div ref={stageRef} className="sx-donut-stage sx-donut-skeleton-ring" aria-hidden="true" />
         <div className="sx-donut-legend" aria-hidden="true">
           {[0, 1, 2, 3].map(idx => (
             <div key={idx} className="sx-donut-skeleton-row">
@@ -233,6 +338,7 @@ export function ProgressDonut({
             </span>
             <span className="sx-donut-center-label">lessons</span>
           </div>
+          {allButton}
         </div>
         <div className="sx-donut-state-copy">
           <p className="sx-donut-state-line" data-testid="donut-empty-message">
@@ -259,7 +365,7 @@ export function ProgressDonut({
       data-donut-mode={donut.mode}
       data-active-slice={activeSlice?.id ?? ''}
     >
-      <div className="sx-donut-stage">
+      <div ref={stageRef} className="sx-donut-stage">
         <svg
           className="sx-donut-svg"
           viewBox={`0 0 ${DONUT_VIEWBOX_SIZE} ${DONUT_VIEWBOX_SIZE}`}
@@ -268,8 +374,10 @@ export function ProgressDonut({
           data-testid="donut-svg"
           onPointerMove={event => {
             if (event.pointerType !== 'mouse') return
-            const next = sliceAtPoint(event.currentTarget, event.clientX, event.clientY, segments)
-            if (next !== undefined) setHoveredId(prev => (prev === next ? prev : next))
+            const hit = sliceAtPoint(event.currentTarget, event.clientX, event.clientY, segments)
+            if (hit === undefined) return
+            const next = hit === null ? null : sliceOf(hit)
+            setHoveredId(prev => (prev === next ? prev : next))
           }}
           onPointerLeave={event => {
             if (event.pointerType === 'mouse') setHoveredId(null)
@@ -298,22 +406,24 @@ export function ProgressDonut({
 
           <g mask={`url(#sx-donut-mask-${maskId})`}>
             {segments.map(seg => {
-              const slice = sliceById.get(seg.id)
+              const id = sliceOf(seg.id)
+              const slice = sliceById.get(id)
               if (!slice) return null
-              const isActive = activeId === seg.id
+              const isActive = activeId === id
               const isDimmed = activeId !== null && !isActive
+              const isHint = hintId === id && !isActive
               return (
                 <path
                   key={seg.id}
                   d={seg.pathD}
                   fillRule="evenodd"
-                  className={`sx-donut-segment${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}`}
+                  className={`sx-donut-segment${id !== seg.id ? ' is-left' : ''}${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}${isHint ? ' is-hint' : ''}`}
                   style={sliceColorVars(slice.color)}
                   data-testid={`donut-segment-${seg.id}`}
-                  data-slice-id={seg.id}
+                  data-slice-id={id}
                   data-slice-count={slice.count}
                   data-slice-percentage={slice.percentage}
-                  onClick={() => togglePin(seg.id)}
+                  onClick={() => togglePin(id)}
                 />
               )
             })}
@@ -324,7 +434,7 @@ export function ProgressDonut({
           {activeSlice ? (
             <>
               <span className="sx-donut-center-count" data-testid="donut-center-count">
-                {activeSlice.count}
+                {all ? activeSlice.count : `${activeSlice.percentage}%`}
               </span>
               <span
                 className="sx-donut-center-label"
@@ -333,8 +443,19 @@ export function ProgressDonut({
               >
                 {activeSlice.label}
               </span>
-              <span className="sx-donut-center-sub" data-testid="donut-center-sub">
-                {activeSlice.count === 1 ? 'lesson' : 'lessons'}
+              {all && (
+                <span className="sx-donut-center-sub" data-testid="donut-center-sub">
+                  of {activeSlice.total}
+                </span>
+              )}
+            </>
+          ) : lessonsInAll > 0 && !all ? (
+            <>
+              <span className="sx-donut-center-count" data-testid="donut-center-count">
+                {finishedShare(donut.total, lessonsInAll)}%
+              </span>
+              <span className="sx-donut-center-label" data-testid="donut-center-label">
+                Finished
               </span>
             </>
           ) : (
@@ -343,28 +464,30 @@ export function ProgressDonut({
                 {donut.total}
               </span>
               <span className="sx-donut-center-label" data-testid="donut-center-label">
-                {donut.total === 1 ? 'lesson' : 'lessons'}
+                {all ? `of ${allLessons}` : donut.total === 1 ? 'lesson' : 'lessons'}
               </span>
             </>
           )}
         </div>
+        {allButton}
       </div>
 
       <ul className="sx-donut-legend" role="list" data-testid="donut-legend">
-        {donut.slices.map(slice => {
+        {rows.map(slice => {
           const isActive = activeId === slice.id
           const isDimmed = activeId !== null && !isActive
           const isPinned = pinnedId === slice.id
+          const isHint = hintId === slice.id && !isActive
           return (
             <li key={slice.id} className="sx-donut-legend-item">
               <button
                 type="button"
-                className={`sx-donut-legend-row${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}`}
+                className={`sx-donut-legend-row${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}${isHint ? ' is-hint' : ''}`}
                 style={sliceColorVars(slice.color)}
                 aria-pressed={isPinned}
-                aria-label={`${slice.label}: ${slice.count} ${
-                  slice.count === 1 ? 'lesson' : 'lessons'
-                } finished`}
+                aria-label={`${slice.label}: ${slice.count} ${slice.count === 1 ? 'lesson' : 'lessons'} finished${
+                  all ? ` of ${slice.total}` : `, ${slice.percentage}% of all you finished`
+                }`}
                 data-testid={`donut-legend-row-${slice.id}`}
                 data-slice-id={slice.id}
                 onPointerEnter={event => {
@@ -375,7 +498,11 @@ export function ProgressDonut({
                     setHoveredId(prev => (prev === slice.id ? null : prev))
                   }
                 }}
-                onFocus={() => setFocusedId(slice.id)}
+                onFocus={event => {
+                  // Only the keyboard's focus hints. A press focuses the row too, and must not
+                  // keep its subject lit after a second press has cleared it.
+                  if (event.currentTarget.matches(':focus-visible')) setFocusedId(slice.id)
+                }}
                 onBlur={() => setFocusedId(prev => (prev === slice.id ? null : prev))}
                 onClick={() => togglePin(slice.id)}
               >
@@ -383,149 +510,19 @@ export function ProgressDonut({
                 <span className="sx-donut-label" title={slice.label}>
                   {slice.label}
                 </span>
-                <span className="sx-donut-pct" data-testid={`donut-legend-pct-${slice.id}`}>
+                <span className="sx-donut-lessons" data-testid={`donut-legend-lessons-${slice.id}`}>
                   {slice.count}
+                  {all ? (
+                    <small>/{slice.total}</small>
+                  ) : (
+                    <small className="sx-donut-unit">{slice.count === 1 ? ' lesson' : ' lessons'}</small>
+                  )}
                 </span>
               </button>
             </li>
           )
         })}
       </ul>
-      <Popup
-        open={internalActiveId !== null}
-        anchor={
-          internalActiveId
-            ? (wrapRef.current?.querySelector<HTMLElement>(`[data-slice-id="${internalActiveId}"]`) ?? null)
-            : null
-        }
-        body={
-          activeSlice && internalActiveId
-            ? { kind: 'slice', name: activeSlice.label, total: activeSlice.count }
-            : null
-        }
-        input={hoveredId ? 'mouse' : focusedId ? 'keyboard' : 'touch'}
-        testId="donut-popup"
-        onClose={() => {
-          setHoveredId(null)
-          setFocusedId(null)
-          setPinnedId(null)
-        }}
-      />
     </div>
-  )
-}
-
-export interface LearningStatsIslandProps {
-  stats: LearningStatsSummary
-  state?: ProgressStatsState
-  onRetry?: () => void
-  onOpenProfile?: () => void
-  /** The six counts beside the ring. Home leaves them to Profile. */
-  numbers?: boolean
-  heading?: string
-  testId?: string
-  className?: string
-  style?: CSSProperties
-}
-
-export function LearningStatsIsland({
-  stats,
-  state,
-  onRetry,
-  onOpenProfile,
-  numbers = true,
-  heading = 'Your Progress',
-  testId = 'home-stats-island',
-  className,
-  style,
-}: LearningStatsIslandProps) {
-  const headingId = useId()
-  const resolvedState: ProgressStatsState =
-    state ?? (stats.donut.total <= 0 ? 'empty' : 'ready')
-
-  const subtitle =
-    resolvedState === 'ready'
-      ? stats.donut.mode === 'subject'
-        ? 'Lessons finished by subject'
-        : 'Lessons finished by course'
-      : 'Lessons Finished'
-
-  const metrics = [
-    { key: 'lessonsFinished', value: stats.lessonsFinished, label: 'Lessons Finished' },
-    { key: 'totalLessons', value: stats.totalLessons, label: 'Total Lessons' },
-    { key: 'coursesInLibrary', value: stats.coursesInLibrary, label: 'Courses' },
-    { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In Progress' },
-    { key: 'coursesNotStarted', value: stats.coursesNotStarted, label: 'Not Started' },
-    { key: 'coursesFinished', value: stats.coursesFinished, label: 'Courses Finished' },
-  ] as const
-
-  return (
-    <Island
-      className={className ? `sx-stats-island ${className}` : 'sx-stats-island'}
-      style={style}
-      aria-labelledby={headingId}
-      data-testid={testId}
-      data-stats-state={resolvedState}
-    >
-      <IslandHeader
-        title={heading}
-        titleId={headingId}
-        subtitle={subtitle}
-        subtitleTestId={`${testId}-subtitle`}
-        action={
-          onOpenProfile ? (
-            <a
-              href="#/profile"
-              className="sx-home-see-all sx-pressable"
-              aria-label="Open Profile"
-              data-testid={`${testId}-profile-link`}
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onOpenProfile()
-              }}
-            >
-              Profile
-            </a>
-          ) : undefined
-        }
-      />
-
-      <div className="sx-stats-grid" data-testid={`${testId}-grid`}>
-        <div className="sx-stats-donut-col">
-          <ProgressDonut donut={stats.donut} state={resolvedState} onRetry={onRetry} />
-        </div>
-
-        {numbers && (
-          <div className="sx-stats-metrics-col" data-testid={`${testId}-metrics`}>
-            {resolvedState === 'loading' ? (
-              <div className="sx-stats-metrics-grid" aria-hidden="true">
-                {metrics.map(item => (
-                  <div key={item.key} className="sx-stats-metric-cell">
-                    <span className="sx-stats-skeleton-num" />
-                    <span className="sx-stats-skeleton-lbl" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <dl className="sx-stats-metrics-grid">
-                {metrics.map(item => (
-                  <div
-                    key={item.key}
-                    className="sx-stats-metric-cell"
-                    data-testid={`stat-cell-${item.key}`}
-                  >
-                    <dd className="sx-stats-metric-value" data-testid={`stat-value-${item.key}`}>
-                      {item.value}
-                    </dd>
-                    <dt className="sx-stats-metric-label">{item.label}</dt>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </div>
-        )}
-      </div>
-    </Island>
   )
 }

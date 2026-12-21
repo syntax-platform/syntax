@@ -1,6 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { SiteMenu } from '../frame/SiteMenu'
+
+const PERSON = { name: 'Ada', line: '3 Lessons Finished', avatarUrl: null } as const
 
 function setup(overrides: Partial<Parameters<typeof SiteMenu>[0]> = {}) {
   const props = {
@@ -25,17 +28,40 @@ async function flushFrame() {
 }
 
 describe('Site menu', () => {
-  it('opens from the trigger, focuses the first item, and navigates to Settings', async () => {
+  it('has you first on a phone and Create as the first thing to manage, which closes the menu and opens Create, and no Create at a desk', async () => {
+    const { view } = setup({ placement: 'phone', person: PERSON })
+    const trigger = screen.getByTestId('site-menu-trigger')
+    fireEvent.click(trigger)
+    await flushFrame()
+    const create = screen.getByRole('menuitem', { name: 'Create' })
+    expect(screen.getAllByRole('menuitem')[0]).toBe(screen.getByTestId('site-menu-person'))
+    expect(create.parentElement?.firstElementChild).toBe(create)
+    const opened = renderHook(() => useCreateSheet())
+    fireEvent.click(create)
+    expect(opened.result.current?.from).toBe('menu')
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    act(() => closeCreate())
+    opened.unmount()
+    view.unmount()
+
+    setup()
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    expect(screen.queryByTestId('menu-create')).toBeNull()
+  })
+
+  it('opens from the trigger, focuses the first item, and navigates to Your Courses', async () => {
     const { props } = setup()
     const trigger = screen.getByTestId('site-menu-trigger')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(trigger)
     await flushFrame()
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    const settings = screen.getByRole('menuitem', { name: 'Settings' })
-    expect(document.activeElement).toBe(settings)
-    fireEvent.click(settings)
-    expect(props.onNavigate).toHaveBeenCalledWith('/settings')
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Community' }))
+    // On a desk Settings is in the profile menu, not here.
+    expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Your Courses' }))
+    expect(props.onNavigate).toHaveBeenCalledWith('/settings/courses')
     expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
   })
 
@@ -44,9 +70,16 @@ describe('Site menu', () => {
     const trigger = screen.getByTestId('site-menu-trigger')
     fireEvent.keyDown(trigger, { key: 'ArrowUp' })
     await flushFrame()
-    expect(document.activeElement).toBe(screen.getByTestId('site-menu-sema-on'))
+    expect(document.activeElement).toBe(screen.getByTestId('site-menu-sound'))
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Settings' }))
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Community' }))
+    // Tab stays in the open menu, round and round; Shift+Tab goes back.
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(screen.getByTestId('site-menu-whats-new'))
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(screen.getByTestId('site-menu-sound'))
+    expect(screen.getByTestId('site-menu-dropdown')).toBeTruthy()
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     await flushFrame()
     expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
@@ -64,7 +97,7 @@ describe('Site menu', () => {
     expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Dark' }))
   })
 
-  it('changes color mode, sounds and Sema without closing', async () => {
+  it('changes color mode and sounds without closing, and has no Sema switch while Sema is put away', async () => {
     const { props } = setup()
     fireEvent.click(screen.getByTestId('site-menu-trigger'))
     await flushFrame()
@@ -72,13 +105,12 @@ describe('Site menu', () => {
     expect(screen.getByRole('menuitemradio', { name: 'Light' }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(dark)
     expect(props.onColorMode).toHaveBeenCalledWith('dark')
-    fireEvent.click(screen.getByTestId('site-menu-sound-off'))
+    // A switch row is one press: it turns its setting over.
+    const sound = screen.getByRole('menuitemcheckbox', { name: 'Sounds' })
+    expect(sound.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(sound)
     expect(props.onSound).toHaveBeenCalledWith(false)
-    fireEvent.click(screen.getByTestId('site-menu-sema-off'))
-    expect(props.onShowSema).toHaveBeenCalledWith(false)
-    // Pressing the chosen word again changes nothing
-    fireEvent.click(screen.getByTestId('site-menu-sound-on'))
-    expect(props.onSound).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Show Sema' })).toBeNull()
     expect(screen.getByTestId('site-menu-dropdown')).toBeTruthy()
   })
 

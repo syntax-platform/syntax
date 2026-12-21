@@ -1,3 +1,29 @@
+export const PREFS_UPDATED_AT_KEY = 'syntax.prefs.updated-at.v1'
+
+export function readPreferencesUpdatedAt(): number {
+  try {
+    const raw = localStorage.getItem(PREFS_UPDATED_AT_KEY)
+    if (!raw) return 0
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+  } catch {
+    return 0
+  }
+}
+
+export function setPreferencesUpdatedAt(at: number): void {
+  if (!Number.isFinite(at) || at <= 0) return
+  try {
+    localStorage.setItem(PREFS_UPDATED_AT_KEY, String(Math.floor(at)))
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function touchPreferencesUpdatedAt(at: number = Date.now()): void {
+  setPreferencesUpdatedAt(at)
+}
+
 export interface CloudCourseProgressEntry {
   completedLessonIds: string[]
   lastOpenedLessonId?: string | null
@@ -31,7 +57,15 @@ export interface SyntaxCloudPayload {
   prefs?: CloudPrefsPayload
   progress?: Record<string, CloudCourseProgressEntry>
   activity?: CloudActivityEntry[]
+  /**
+   * The ids of Syntax's own courses in this account's Library. Courses made on the course server are
+   * listed there instead. Absent on accounts saved before the Library was kept on the account.
+   */
+  library?: string[]
 }
+
+/** More than Syntax will ship for a long time, and still well inside the account's room. */
+export const LIBRARY_LIMIT = 100
 
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -63,7 +97,7 @@ function parsePrefs(raw: unknown): CloudPrefsPayload | undefined {
 
 function parseProgress(raw: unknown): Record<string, CloudCourseProgressEntry> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
-  const out: Record<string, CloudCourseProgressEntry> = {}
+  const out: Record<string, CloudCourseProgressEntry> = Object.create(null)
   for (const [courseId, val] of Object.entries(raw as Record<string, unknown>)) {
     if (!courseId || courseId.length > 64 || !val || typeof val !== 'object' || Array.isArray(val)) {
       continue
@@ -127,6 +161,12 @@ function parseActivity(raw: unknown): CloudActivityEntry[] | undefined {
   return out.length > 0 ? out : undefined
 }
 
+function parseLibrary(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const ids = raw.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64)
+  return [...new Set(ids)].slice(0, LIBRARY_LIMIT)
+}
+
 export function parseSyntaxCloudPayload(raw: unknown): SyntaxCloudPayload | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const rec = raw as Record<string, unknown>
@@ -138,6 +178,7 @@ export function parseSyntaxCloudPayload(raw: unknown): SyntaxCloudPayload | null
   const prefs = parsePrefs(rec.prefs)
   const progress = parseProgress(rec.progress)
   const activity = parseActivity(rec.activity)
+  const library = parseLibrary(rec.library)
 
   return {
     v: 1,
@@ -147,6 +188,7 @@ export function parseSyntaxCloudPayload(raw: unknown): SyntaxCloudPayload | null
     ...(prefs ? { prefs } : {}),
     ...(progress ? { progress } : {}),
     ...(activity ? { activity } : {}),
+    ...(library ? { library } : {}),
   }
 }
 

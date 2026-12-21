@@ -1,30 +1,26 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, User } from 'lucide-react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { AnimatePresence, useReducedMotion } from 'framer-motion'
+import { User } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import { useAccountMode } from '../account/accountState'
 import type { SyntaxChannel } from '../core/channel'
-import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
-import { Button } from '../ui/action'
-import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
+import { profileTabOf, type RouteState } from './routeState'
+import type { LessonTab } from './lessonTab'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { CreateDeskNav, CreateOpenButton, CreateTrail } from '../create/CreateBar'
+import { CreateOpenButton } from '../create/CreateOpenButton'
+import { SUB_SITE_NAMES, SubSiteDeskNav, subSiteOf } from './SubSiteBar'
+import { useShownPicture } from '../profile/profilePicture'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
+import { InitialPicture } from '../profile/InitialPicture'
 import { useTabIntent } from './tabIntent'
-import { usePageVisible } from './pageVisibility'
-import { useInView } from '../home/HomeSema'
-import { Sema } from '../sema/Sema'
-import { useGlance } from '../sema/useGlance'
-import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
-import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
-import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
+import { DesktopMainNav } from './DesktopMainNav'
+import { usePhone } from '../ui/useMedia'
 
 export interface DesktopBarProps {
   route: RouteState
-  settingsOrigin: SettingsOrigin
+  lesson?: LessonTab | null
   searchRef: RefObject<HTMLInputElement | null>
   searchValue: string
   onSearchChange: (next: string) => void
@@ -37,216 +33,22 @@ export interface DesktopBarProps {
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
-  /** Signed in or in the demo, the profile button opens this dropdown (D1); without it the button is a link. */
+  /** Signed in, the profile button opens this dropdown (D1); without it the button is a link. */
   profileMenu?: ProfileMenuModel
   pendingPath?: string | null
   onTabGo?: (path: string, onReselect?: () => void) => void
 }
 
-type DeskMainTabKey = 'home' | 'library' | 'course'
-
-export const PROFILE_BUTTON_SEMA_SIZE = 42
-
-/**
- * The whole pixel Sema inside the round profile button, glancing around, paused when off screen or hidden.
- * Size 42 puts the head 3 px inside the 40 px button on every side at 1x, 2x and 3x (an even size keeps it on
- * whole pixels), and edge="smooth" gives the pixel art a clean anti-aliased silhouette instead of a stair-step one.
- * It wears the head shape and expression chosen in Settings (the face variant draws no tail). While the profile
- * dropdown is open, the profile Sema engine's cue takes over its look, expression and blink.
- */
-function ProfileButtonSema({
-  reducedMotion,
-  shape,
-  expression,
-  cue,
-  blinkKey = 0,
-}: {
-  reducedMotion: boolean
-  shape: SemaShapeName
-  expression: SemaExpressionName
-  cue?: SemaCue
-  blinkKey?: number
-}) {
-  const hostRef = useRef<HTMLSpanElement>(null)
-  const pageVisible = usePageVisible()
-  const inView = useInView(hostRef)
-  const paused = reducedMotion || !pageVisible || !inView
-  const glance = useGlance(paused || Boolean(cue?.gaze))
-  const lookAt = cue?.gaze ? lookAtForGaze(cue.gaze) : glance
-  return (
-    <span ref={hostRef} className="sx-profile-sema" aria-hidden="true" data-testid="profile-button-sema">
-      <Sema
-        variant="face"
-        state={cue?.state ?? 'idle'}
-        shape={shape}
-        expression={cue?.expression ?? expression}
-        blinkKey={blinkKey}
-        size={PROFILE_BUTTON_SEMA_SIZE}
-        edge="smooth"
-        interactive={false}
-        followCursor={false}
-        lookAt={lookAt}
-        animationPaused={paused}
-        decorative={true}
-      />
-    </span>
-  )
-}
-
-const AREA_TRANSITION = {
-  duration: 0.24,
-  ease: [0.2, 0.8, 0.2, 1] as const,
-}
-
-const INSTANT_TRANSITION = {
-  duration: 0,
-} as const
-
-function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  const container = event.currentTarget
-  const tabs = Array.from(container.querySelectorAll<HTMLElement>('[data-nav-tab]'))
-  if (tabs.length < 2) return
-  const index = tabs.indexOf(document.activeElement as HTMLElement)
-  if (index === -1) return
-  event.preventDefault()
-  const nextIndex =
-    event.key === 'ArrowRight'
-      ? (index + 1) % tabs.length
-      : (index - 1 + tabs.length) % tabs.length
-  tabs[nextIndex]?.focus()
-}
-
-function DesktopSettingsNav({
-  route,
-  settingsOrigin,
-  onNavigate,
-  onTabClick,
-  reducedMotion,
-}: {
-  route: RouteState
-  settingsOrigin: SettingsOrigin
-  onNavigate: (path: string) => void
-  onTabClick: (path: string) => void
-  reducedMotion: boolean
-}) {
-  const navRef = useRef<HTMLElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const activeKey: SettingsTab | null = route.settingsTab
-  const pill = useSlidingPill<SettingsTab>(activeKey, [navRef, trackRef])
-
-  return (
-    <m.div
-      key="desk-settings-nav"
-      className="sx-desk-settings-group"
-      initial={reducedMotion ? false : { opacity: 0, x: 12 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 12 }}
-      transition={reducedMotion ? INSTANT_TRANSITION : AREA_TRANSITION}
-    >
-      <Button
-        variant="outline"
-        className="sx-back-bubble"
-        aria-label={`Back to ${settingsOrigin.label}`}
-        data-testid="settings-back-bubble"
-        onClick={() => onNavigate(settingsOrigin.path)}
-      >
-        <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-        <span className="sx-back-bubble-label">{settingsOrigin.label}</span>
-      </Button>
-
-      <nav
-        ref={navRef}
-        className="sx-capsule"
-        aria-label="Settings sections"
-        data-ready={pill.ready ? 'true' : undefined}
-        onKeyDown={handleTabArrowKeys}
-      >
-        <div ref={trackRef} className="sx-capsule-track">
-          {activeKey !== null && (
-            <span
-              className="sx-capsule-pill"
-              data-place="measured"
-              data-testid="active-tab-pill"
-              aria-hidden="true"
-              ref={pill.pillRef}
-              style={pill.pillStyle}
-            />
-          )}
-          {(
-            [
-              { id: 'settings', label: 'Settings', path: '/settings' },
-              { id: 'extensions', label: 'Courses and Tools', path: '/settings/extensions' },
-              { id: 'add', label: 'Add', path: '/add' },
-            ] as const
-          ).map(tab => {
-            const active = activeKey === tab.id
-            return (
-              <a
-                key={tab.id}
-                ref={pill.register(tab.id)}
-                href={`#${tab.path}`}
-                data-nav-tab={tab.id}
-                data-active={active || undefined}
-                aria-current={active ? 'page' : undefined}
-                className="sx-capsule-item"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                    return
-                  }
-                  event.preventDefault()
-                  onTabClick(tab.path)
-                }}
-              >
-                <span className="sx-capsule-label">{tab.label}</span>
-              </a>
-            )
-          })}
-        </div>
-      </nav>
-    </m.div>
-  )
-}
-
-function isHiddenDesktopBar(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(max-width: 639px)').matches
-}
-
-function useIsPhoneViewport(): boolean {
-  const [isPhone, setIsPhone] = useState<boolean>(isHiddenDesktopBar)
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 639px)')
-    const onChange = () => setIsPhone(mq.matches)
-    onChange()
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-    mq.addListener(onChange)
-    return () => mq.removeListener(onChange)
-  }, [])
-  return isPhone
-}
-
+/** How far an open search reaches past its round button (search.css, --open less 40). */
+const SEARCH_REACH = 220
 
 /**
- * How much room the bar has (owner, 2026-12-09: nothing may squeeze the tabs).
- * The mark and the tabs always keep their natural width. When they and a full
- * search field do not fit, the search field folds into an icon ("compact");
- * when even that does not fit, the back button drops its label and a long
- * course name shortens ("tight"). Measured on resize, with a little
- * hysteresis so it never flickers at the edge.
+ * Whether an open search would lie over the tabs, which then fade while it is open. The answer changes nothing that
+ * is measured here. The bar used to fold things away by an answer that depended on the last one, and in one browser
+ * it went back and forth on every frame, for ever.
  */
-type BarRoom = 'full' | 'compact' | 'tight'
-const SEARCH_FULL_WIDTH = 248
-const SEARCH_ICON_WIDTH = 44
-const ROOM_HYSTERESIS = 16
-
-function useBarRoom(inner: RefObject<HTMLElement | null>, left: RefObject<HTMLElement | null>, right: RefObject<HTMLElement | null>, deps: unknown[]): BarRoom {
-  const [room, setRoom] = useState<BarRoom>('full')
-  const roomRef = useRef<BarRoom>('full')
+function useSearchCovers(inner: RefObject<HTMLElement | null>, left: RefObject<HTMLElement | null>, right: RefObject<HTMLElement | null>, deps: unknown[]): boolean {
+  const [covers, setCovers] = useState(false)
   useLayoutEffect(() => {
     const innerEl = inner.current, leftEl = left.current, rightEl = right.current
     if (!innerEl || !leftEl || !rightEl || typeof ResizeObserver === 'undefined') return
@@ -254,130 +56,22 @@ function useBarRoom(inner: RefObject<HTMLElement | null>, left: RefObject<HTMLEl
       const style = getComputedStyle(innerEl)
       const available = innerEl.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0')
       const gap = parseFloat(style.columnGap || style.gap || '0') || 0
-      const current = roomRef.current
-      const leftNeed = leftEl.scrollWidth
-      // The right side's width with the search field folded, whatever it shows now.
-      const rightFolded = rightEl.scrollWidth - (current === 'full' ? SEARCH_FULL_WIDTH - SEARCH_ICON_WIDTH : 0)
-      const rightFull = rightFolded + SEARCH_FULL_WIDTH - SEARCH_ICON_WIDTH
-      const slack = current === 'full' ? 0 : ROOM_HYSTERESIS
-      let next: BarRoom = 'full'
-      if (leftNeed + gap + rightFull + slack > available) next = 'compact'
-      if (leftNeed + gap + rightFolded + (current === 'tight' ? ROOM_HYSTERESIS : 0) > available) next = 'tight'
-      if (next !== current) {
-        roomRef.current = next
-        setRoom(next)
-      }
+      setCovers(leftEl.scrollWidth + gap + rightEl.offsetWidth + SEARCH_REACH > available)
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(innerEl)
     observer.observe(leftEl)
+    observer.observe(rightEl)
     return () => observer.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
-  return room
-}
-
-function DesktopMainNav({
-  route,
-  pendingPath,
-  onTabClick,
-  reducedMotion,
-}: {
-  route: RouteState
-  pendingPath: string | null
-  onTabClick: (path: string) => void
-  reducedMotion: boolean
-}) {
-  const navRef = useRef<HTMLElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
-  const pendingKey: DeskMainTabKey | null =
-    pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
-  const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
-  const pill = useSlidingPill<DeskMainTabKey>(isHiddenDesktopBar() ? null : activeKey, [navRef, trackRef])
-
-  return (
-    <m.nav
-      ref={navRef}
-      key="desk-main-nav"
-      className="sx-capsule"
-      aria-label="Main"
-      data-ready={pill.ready ? 'true' : undefined}
-      initial={reducedMotion ? false : { opacity: 0, x: -12 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
-      transition={reducedMotion ? INSTANT_TRANSITION : AREA_TRANSITION}
-      onKeyDown={handleTabArrowKeys}
-    >
-      <div ref={trackRef} className="sx-capsule-track">
-        {activeKey !== null && (
-          <span
-            className="sx-capsule-pill"
-            data-place="measured"
-            data-testid="active-tab-pill"
-            aria-hidden="true"
-            ref={pill.pillRef}
-            style={pill.pillStyle}
-          />
-        )}
-        {(
-          [
-            { id: 'home', label: 'Home', path: '/' },
-            { id: 'library', label: 'Library', path: '/library' },
-          ] as const
-        ).map(tab => {
-          const active = activeKey === tab.id
-          return (
-            <a
-              key={tab.id}
-              ref={pill.register(tab.id)}
-              href={`#${tab.path}`}
-              data-nav-tab={tab.id}
-              data-active={active || undefined}
-              aria-current={active ? 'page' : undefined}
-              className="sx-capsule-item"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                  return
-                }
-                event.preventDefault()
-                onTabClick(tab.path)
-              }}
-            >
-              <span className="sx-capsule-label">{tab.label}</span>
-            </a>
-          )
-        })}
-
-        {hasCourseTab && route.courseId && route.courseName && (
-          <a
-            ref={pill.register('course')}
-            href={`#/course/${encodeURIComponent(route.courseId)}`}
-            data-nav-tab="course"
-            data-active={activeKey === 'course' || undefined}
-            aria-current={activeKey === 'course' ? 'page' : undefined}
-            title={route.courseName}
-            className="sx-capsule-item sx-tab-item-course"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                return
-              }
-              event.preventDefault()
-              onTabClick(route.cleanPath)
-            }}
-          >
-            <span className="sx-capsule-label sx-tab-label-course">{route.courseName}</span>
-          </a>
-        )}
-      </div>
-    </m.nav>
-  )
+  return covers
 }
 
 export const DesktopBar = memo(function DesktopBar({
   route,
-  settingsOrigin,
+  lesson = null,
   searchRef,
   searchValue,
   onSearchChange,
@@ -394,22 +88,22 @@ export const DesktopBar = memo(function DesktopBar({
   pendingPath: controlledPendingPath,
   onTabGo,
 }: DesktopBarProps) {
-  const isPhone = useIsPhoneViewport()
-  const isSettingsArea = route.area === 'settings'
-  const isCreateArea = route.area === 'create'
+  const isPhone = usePhone()
+  const subSite = subSiteOf(route)
   const reducedMotion = Boolean(useReducedMotion())
   const innerRef = useRef<HTMLDivElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
+  const farewell = useRef<SVGCircleElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
-  const barRoom = useBarRoom(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
-  const isDemo = useAccountMode() === 'demo'
+  const searchCovers = useSearchCovers(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
+  const picture = useShownPicture(account)
 
   if (isPhone) return null
 
-  const isProfile = pendingPath ? pendingPath === '/profile' : route.cleanPath === '/profile'
+  const isProfile = pendingPath ? pendingPath === '/profile' : profileTabOf(route.cleanPath) !== null
   const searchMode =
     route.cleanPath === '/library'
       ? 'library'
@@ -417,22 +111,10 @@ export const DesktopBar = memo(function DesktopBar({
         ? 'add'
         : 'global'
 
-  const profileInitial = account?.displayName?.trim().charAt(0).toUpperCase() || null
+  const profileLabel = account ? 'Profile' : 'Profile, sign in'
 
-  const profileLabel = isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'
-
-  function renderProfileContent({
-    cue,
-    blinkKey,
-    shape = DEFAULT_SEMA_SHAPE,
-    expression = DEFAULT_SEMA_EXPRESSION,
-  }: {
-    cue?: SemaCue
-    blinkKey?: number
-    shape?: SemaShapeName
-    expression?: SemaExpressionName
-  }) {
-    if (!account && !isDemo) {
+  function renderProfileContent() {
+    if (!account) {
       // Signed out (owner, 2026-12-09): the plain grey person outline,
       // with a small dot at the top right that means "sign in here".
       return (
@@ -442,26 +124,8 @@ export const DesktopBar = memo(function DesktopBar({
         </>
       )
     }
-    if (account?.avatarUrl) return <img src={account.avatarUrl} alt="" className="sx-profile-avatar" />
-    if (menu?.showSema ?? true) {
-      return (
-        <ProfileButtonSema
-          reducedMotion={reducedMotion}
-          shape={shape}
-          expression={expression}
-          cue={cue}
-          blinkKey={blinkKey}
-        />
-      )
-    }
-    if (profileInitial) {
-      return (
-        <span className="sx-profile-initial" aria-hidden="true">
-          {profileInitial}
-        </span>
-      )
-    }
-    return <User size={18} strokeWidth={1.85} aria-hidden="true" />
+    if (picture.kind === 'photo') return <img src={picture.url} alt="" className="sx-profile-avatar" />
+    return <InitialPicture name={account.displayName} />
   }
 
   function handleTabClick(path: string) {
@@ -469,15 +133,15 @@ export const DesktopBar = memo(function DesktopBar({
   }
 
   return (
-    <header className="sx-desk-bar" data-testid="desktop-bar" data-room={barRoom}>
+    <header className="sx-desk-bar" data-testid="desktop-bar" data-search-covers={searchCovers || undefined}>
       <div className="sx-desk-bar-inner" ref={innerRef}>
         <div className="sx-desk-bar-left" ref={leftRef}>
           <SyntaxMark
             channel={channel}
             targetPath={logoTargetPath}
             onNavigate={onNavigate}
+            label={subSite ? SUB_SITE_NAMES[subSite] : undefined}
           />
-          {isCreateArea && <CreateTrail />}
 
           <Part
             id="frame.nav@1"
@@ -486,21 +150,13 @@ export const DesktopBar = memo(function DesktopBar({
           >
             <div className="sx-desk-nav-stage">
             <AnimatePresence mode="wait" initial={false}>
-              {isCreateArea ? (
-                <CreateDeskNav key="desk-create-nav" route={route} onNavigate={onNavigate} />
-              ) : isSettingsArea ? (
-                <DesktopSettingsNav
-                  key="desk-settings-nav"
-                  route={route}
-                  settingsOrigin={settingsOrigin}
-                  onNavigate={onNavigate}
-                  onTabClick={handleTabClick}
-                  reducedMotion={reducedMotion}
-                />
+              {subSite ? (
+                <SubSiteDeskNav key={`desk-${subSite}-nav`} site={subSite} onNavigate={onNavigate} />
               ) : (
                 <DesktopMainNav
                   key="desk-main-nav"
                   route={route}
+                  lesson={lesson}
                   pendingPath={pendingPath}
                   onTabClick={handleTabClick}
                   reducedMotion={reducedMotion}
@@ -518,52 +174,66 @@ export const DesktopBar = memo(function DesktopBar({
             onChange={onSearchChange}
             mode={searchMode}
             showShortcutHint={true}
+            inDeskBar={true}
+            // Community has its own search.
+            away={route.settingsTab === 'community'}
             onNavigate={onNavigate}
             globalOpenSignal={globalSearchSignal}
             onLibraryKeyAction={onLibrarySearchKey}
             searchContext={searchContext}
-            collapsibleOnPhone={barRoom !== 'full'}
           />
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
 
-          {!isCreateArea && <CreateOpenButton onNavigate={onNavigate} />}
+          {subSite !== 'create' && <CreateOpenButton />}
 
           {menu && (
             <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />
           )}
 
-          {(account || isDemo) && profileMenu ? (
-            <ProfileMenu
-              {...profileMenu}
-              account={account}
-              isDemo={isDemo}
-              path={route.cleanPath}
-              onNavigate={onNavigate}
-              reducedMotion={reducedMotion}
-              ariaLabel={profileLabel}
-              renderButtonContent={(cue, blinkKey) =>
-                renderProfileContent({ cue, blinkKey, shape: profileMenu.semaShape, expression: profileMenu.semaExpression })
-              }
-            />
-          ) : (
-            <a
-              href="#/profile"
-              className="sx-profile-btn sx-pressable"
-              aria-label={profileLabel}
-              data-demo={isDemo || undefined}
-              aria-current={isProfile ? 'page' : undefined}
-              data-active={isProfile || undefined}
-              data-testid="profile-button"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                handleTabClick('/profile')
-              }}
-            >
-              {renderProfileContent({})}
-            </a>
-          )}
+          <div className="sx-profile-control">
+            {account && profileMenu ? (
+              <ProfileMenu
+                {...profileMenu}
+                onSignOut={profileMenu.onSignOut && (() => {
+                  // Keep the stroke mounted across the change to the signed-out link.
+                  if (!reducedMotion) {
+                    farewell.current?.animate?.([
+                      { strokeDashoffset: 1, opacity: 1 },
+                      { strokeDashoffset: 0, opacity: 1, offset: 0.7 },
+                      { strokeDashoffset: 0, opacity: 0 },
+                    ], { duration: 440, easing: 'ease-out' })
+                  }
+                  profileMenu.onSignOut?.()
+                })}
+                account={account}
+                path={route.cleanPath}
+                onNavigate={onNavigate}
+                ariaLabel={profileLabel}
+                picture={renderProfileContent()}
+              />
+            ) : (
+              <a
+                href="/profile"
+                className="sx-profile-btn"
+                aria-label={profileLabel}
+                aria-current={isProfile ? 'page' : undefined}
+                data-active={isProfile || undefined}
+                data-testid="profile-button"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  handleTabClick('/profile')
+                }}
+              >
+                {renderProfileContent()}
+              </a>
+            )}
+            <svg className="sx-profile-farewell" viewBox="0 0 44 44" aria-hidden="true">
+              <circle ref={farewell} cx="22" cy="22" r="21" pathLength="1" strokeDasharray="1"
+                stroke="currentColor" strokeWidth="2" fill="none" opacity="0" />
+            </svg>
+          </div>
         </div>
       </div>
     </header>

@@ -1,15 +1,24 @@
-import { memo, useEffect, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { memo, type CSSProperties, type RefObject } from 'react'
+import { ArrowLeft, User } from 'lucide-react'
 import type { SyntaxChannel } from '../core/channel'
-import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/FrameIcons'
+import { HomeTabIcon, LibraryTabIcon } from '../components/FrameIcons'
+import type { SiteAccount } from '../account'
+import type { LessonTab } from './lessonTab'
+import { InitialPicture } from '../profile/InitialPicture'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
-import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin, SettingsTab } from './routeState'
+import { profileTabOf, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
+import { useShownPicture } from '../profile/profilePicture'
+import { PhoneSettingsButton } from './PhoneSettingsButton'
+import { useNameOnScreen } from './useNameOnScreen'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { CreateOpenButton, CreatePhoneBar } from '../create/CreateBar'
-import { pathToPhoneTab, useTabIntent } from './tabIntent'
+import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
+import { useTabIntent } from './tabIntent'
+import { usePressedTab } from './usePressedTab'
+import { tabOfPath, useMainTabs, type MainTabKey } from './mainTabs'
+import { Tab, Tabs } from '../ui/tabs'
 
 export interface PhoneTopBarProps {
   route: RouteState
@@ -27,36 +36,18 @@ export interface PhoneTopBarProps {
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
+  /** Profile sits at the right of the phone top bar (AGREED.md R2). */
+  account?: SiteAccount | null
 }
 
 export interface PhoneBottomBarProps {
   route: RouteState
-  settingsOrigin: SettingsOrigin
+  lesson: LessonTab | null
   hidden: boolean
   onNavigate: (path: string) => void
   onTabScrollTop: () => void
   pendingPath?: string | null
   onTabGo?: (path: string, onReselect?: () => void) => void
-}
-
-const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string; path: string }> = [
-  { id: 'settings', label: 'Settings', path: '/settings' },
-  { id: 'extensions', label: 'Courses and Tools', path: '/settings/extensions' },
-  { id: 'add', label: 'Add', path: '/add' },
-]
-
-function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-nav-tab]'))
-  if (tabs.length < 2) return
-  const index = tabs.indexOf(document.activeElement as HTMLElement)
-  if (index === -1) return
-  event.preventDefault()
-  const nextIndex =
-    event.key === 'ArrowRight'
-      ? (index + 1) % tabs.length
-      : (index - 1 + tabs.length) % tabs.length
-  tabs[nextIndex]?.focus()
 }
 
 export const PhoneTopBar = memo(function PhoneTopBar({
@@ -75,37 +66,24 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   onLibrarySearchKey,
   searchContext,
   menu,
+  account = null,
 }: PhoneTopBarProps) {
+  // A course page shows its name big in its own panel: the bar's copy waits until that scrolls away.
+  const nameOnScreen = useNameOnScreen(route.area === 'course' ? 'course-title' : null, route.cleanPath)
   const isPrimaryTop =
     !route.isNotHere &&
     (route.cleanPath === '/' ||
       route.cleanPath === '/welcome' ||
       route.cleanPath === '/library' ||
-      route.cleanPath === '/profile')
+      profileTabOf(route.cleanPath) !== null)
 
   const isSettingsArea = route.area === 'settings'
-  const isCreateArea = route.area === 'create'
+  const subSite = subSiteOf(route)
   const isAdd = route.cleanPath === '/add'
 
-  const [settingsPillReady, setSettingsPillReady] = useState(false)
-  useEffect(() => {
-    if (!isSettingsArea) {
-      setSettingsPillReady(false)
-      return
-    }
-    if (typeof requestAnimationFrame !== 'function') {
-      setSettingsPillReady(true)
-      return
-    }
-    const frame = requestAnimationFrame(() => setSettingsPillReady(true))
-    return () => cancelAnimationFrame(frame)
-  }, [isSettingsArea])
-
-  const settingsTabIndex = route.settingsTab
-    ? SETTINGS_TABS.findIndex(tab => tab.id === route.settingsTab)
-    : -1
-
-  const backTarget = isSettingsArea
+  const backTarget = isAdd
+    ? { path: '/settings/courses', label: 'Your Courses' }
+    : isSettingsArea
     ? settingsOrigin
     : route.area === 'course'
       ? {
@@ -121,8 +99,31 @@ export const PhoneTopBar = memo(function PhoneTopBar({
         ? 'add'
         : 'global'
 
-  if (isCreateArea) {
-    return <CreatePhoneBar route={route} onNavigate={onNavigate} menu={menu} />
+  // One button, your picture: it opens the menu, which is also your profile menu (DECISIONS N104).
+  const profileButton = menu ? (
+    <SiteMenu
+      {...menu}
+      onNavigate={onNavigate}
+      path={route.cleanPath}
+      placement="phone"
+      face={{
+        content: (
+          <ProfileFace account={account} />
+        ),
+        label: account ? 'Menu and profile' : 'Menu, sign in',
+        active: profileTabOf(route.cleanPath) !== null,
+      }}
+    />
+  ) : (
+    <PhoneProfileButton
+      account={account}
+      active={profileTabOf(route.cleanPath) !== null}
+      onNavigate={onNavigate}
+    />
+  )
+
+  if (subSite) {
+    return <SubSitePhoneBar site={subSite} route={route} onNavigate={onNavigate} menu={menu} />
   }
 
   return (
@@ -155,11 +156,9 @@ export const PhoneTopBar = memo(function PhoneTopBar({
                 searchContext={searchContext}
               />
             </div>
-            <CreateOpenButton onNavigate={onNavigate} />
-            {menu && (
-              <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />
-            )}
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
+            <PhoneSettingsButton open={false} onPress={() => onNavigate('/settings')} />
+            {profileButton}
           </>
         ) : (
           <>
@@ -192,7 +191,17 @@ export const PhoneTopBar = memo(function PhoneTopBar({
                 />
               </div>
             ) : (
-              <span className="sx-phone-top-title">{route.screenTitle}</span>
+              <span className="sx-phone-top-title" data-waiting={nameOnScreen || undefined} aria-hidden={nameOnScreen || undefined}>
+                {route.screenTitle}
+              </span>
+            )}
+
+            {/* In Settings its gear stays where it was, now on its plate: pressing it again goes back. */}
+            {route.cleanPath.startsWith('/settings') && (
+              <>
+                <PhoneSettingsButton open onPress={() => onNavigate(backTarget.path)} />
+                {profileButton}
+              </>
             )}
 
             {route.area === 'course' && (
@@ -215,62 +224,65 @@ export const PhoneTopBar = memo(function PhoneTopBar({
         )}
       </header>
 
-      {isSettingsArea && (
-        <div className="sx-phone-settings-subbar">
-          <nav
-            className="sx-capsule sx-tab-capsule-full"
-            aria-label="Settings sections"
-            onKeyDown={handleTabArrowKeys}
-          >
-            {settingsTabIndex >= 0 && (
-              <span
-                className="sx-capsule-pill sx-phone-settings-pill"
-                data-ready={settingsPillReady ? 'true' : undefined}
-                aria-hidden="true"
-                style={{ '--sx-settings-pill-index': settingsTabIndex } as CSSProperties}
-              />
-            )}
-            {SETTINGS_TABS.map(tab => {
-              const active = route.settingsTab === tab.id
-              return (
-                <a
-                  key={tab.id}
-                  href={`#${tab.path}`}
-                  data-nav-tab={tab.id}
-                  data-active={active || undefined}
-                  aria-current={active ? 'page' : undefined}
-                  className="sx-capsule-item sx-tab-item-equal"
-                  onClick={event => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                    event.preventDefault()
-                    onNavigate(tab.path)
-                  }}
-                >
-                  <span className="sx-capsule-label">{tab.label}</span>
-                </a>
-              )
-            })}
-          </nav>
-        </div>
-      )}
     </div>
   )
 })
 
-const PHONE_TABS: ReadonlyArray<{
-  id: PhoneTab
-  label: string
-  path: string
-  Icon: typeof HomeTabIcon
-}> = [
-  { id: 'home', label: 'Home', path: '/', Icon: HomeTabIcon },
-  { id: 'library', label: 'Library', path: '/library', Icon: LibraryTabIcon },
-  { id: 'profile', label: 'Profile', path: '/profile', Icon: ProfileTabIcon },
-]
+function PhoneProfileButton({
+  account,
+  active,
+  onNavigate,
+}: {
+  account: SiteAccount | null
+  active: boolean
+  onNavigate: (path: string) => void
+}) {
+  return (
+    <a
+      href="/profile"
+      className="sx-profile-btn sx-phone-profile-btn"
+      aria-label={account ? 'Profile' : 'Profile, sign in'}
+      aria-current={active ? 'page' : undefined}
+      data-active={active || undefined}
+      data-testid="phone-profile-button"
+      onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        onNavigate('/profile')
+      }}
+    >
+      <ProfileFace account={account} />
+    </a>
+  )
+}
 
+/** What the phone's profile button shows: your photo or your initial, or a sign-in mark. */
+function ProfileFace({ account }: { account: SiteAccount | null }) {
+  const picture = useShownPicture(account)
+  return (
+    <>
+    {!account ? (
+      <>
+        <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
+        <span className="sx-profile-sign-in-dot" aria-hidden="true" />
+      </>
+    ) : picture.kind === 'photo' ? (
+      <img src={picture.url} alt="" className="sx-profile-avatar" />
+    ) : (
+      <InitialPicture name={account.displayName} />
+    )}
+    </>
+  )
+}
+
+/**
+ * The phone's bottom bar: the same tabs as the desktop bar, in equal columns, so it never scrolls and never
+ * pushes a tab off the screen, and whatever an extension puts beside them takes its room from them. Profile lives
+ * in the top bar. It slides away inside the lesson player and while the keyboard is up.
+ */
 export const PhoneBottomBar = memo(function PhoneBottomBar({
   route,
-  settingsOrigin,
+  lesson,
   hidden,
   onNavigate,
   onTabScrollTop,
@@ -280,83 +292,68 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
-
-  // Enable the pill's CSS transform transition only after the first paint so
-  // landing directly on /library or /profile never slides in from index 0.
-  const [pillReady, setPillReady] = useState(false)
-  useEffect(() => {
-    if (typeof requestAnimationFrame !== 'function') {
-      setPillReady(true)
-      return
-    }
-    const frame = requestAnimationFrame(() => setPillReady(true))
-    return () => cancelAnimationFrame(frame)
-  }, [])
-
-  if (hidden) return null
-
-  const pendingTab = pathToPhoneTab(pendingPath)
+  const tabs = useMainTabs()
   const inSettingsArea = route.area === 'settings'
-  const inCreate = route.area === 'create'
-  // In the settings area the tab that led here stays marked; Profile when no
-  // tab did (Search, the Menu, a link). Map 5. Create marks no tab.
-  const activePhoneTab: PhoneTab | null = inCreate
+  // Settings is not a tab's page, so no tab is lit there, as on Profile, Create and What's New.
+  const routeKey: MainTabKey | null = route.isNotHere || inSettingsArea
     ? null
-    : pendingTab ??
-      (route.isNotHere ? null : inSettingsArea ? settingsOrigin.phoneTab : route.phoneTab)
-  const activeIndex = activePhoneTab
-    ? PHONE_TABS.findIndex(tab => tab.id === activePhoneTab)
-    : -1
+    : lesson
+      ? lesson.parent
+      : tabOfPath(route.cleanPath)
+  const pick = (key: string) => {
+    const tab = tabs.find(one => one.key === key)
+    if (tab) go(tab.path, onTabScrollTop)
+  }
+  const { held, bind } = usePressedTab(pick)
+  const settledKey: MainTabKey | null = subSiteOf(route) ? null : pendingPath ? tabOfPath(pendingPath) : routeKey
+  const activeKey = (held as MainTabKey | null) ?? settledKey
 
   return (
-    <div className="sx-phone-bottom-dock" data-testid="phone-bottom-bar">
+    <div className="sx-phone-bottom-dock" data-testid="phone-bottom-bar" data-hidden={hidden || undefined} aria-hidden={hidden || undefined} inert={hidden || undefined}>
       <div className="sx-phone-bottom-fade" aria-hidden="true" />
       <Part
         id="frame.phone-nav@1"
         model={{ route, onNavigate, isPhone: true }}
         className="sx-part-token-scope"
       >
-        <nav
-          className="sx-phone-bottom-bar"
-          aria-label="Main"
-          onKeyDown={handleTabArrowKeys}
-        >
-          {activeIndex >= 0 && (
-            <span
-              className="sx-phone-tab-pill"
-              data-testid="phone-active-pill"
-              data-ready={pillReady ? 'true' : undefined}
-              data-pill-index={activeIndex}
-              aria-hidden="true"
-              style={{ '--sx-pill-index': activeIndex } as CSSProperties}
-            />
-          )}
-          {PHONE_TABS.map(({ id, label, path, Icon }) => {
-            const active = activePhoneTab === id
-            return (
-              <a
-                key={id}
-                href={`#${path}`}
-                data-nav-tab={id}
-                data-active={active || undefined}
-                aria-current={active && !inSettingsArea ? 'page' : undefined}
-                className="sx-phone-tab"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  go(path, onTabScrollTop)
-                }}
-              >
-                <span className="sx-phone-tab-content">
-                  <span className="sx-phone-tab-icon" aria-hidden="true">
-                    <Icon filled={active} />
+        <div className="sx-phone-bottom-row">
+          <Tabs
+            as="nav"
+            active={activeKey}
+            pillTestId="phone-active-pill"
+            className="sx-phone-bottom-bar"
+            aria-label="Main"
+            {...bind}
+            style={{ '--sx-tab-count': tabs.length } as CSSProperties}
+          >
+            {tabs.map(tab => {
+              const active = activeKey === tab.key
+              const Icon = tab.key === 'home' ? HomeTabIcon : LibraryTabIcon
+              return (
+                <Tab
+                  key={tab.key}
+                  value={tab.key}
+                  href={tab.path}
+                  data-nav-tab={tab.key}
+                  // Lit for a lesson opened from it, but then it is not the page you are on.
+                  aria-current={active && !lesson ? 'page' : undefined}
+                  className="sx-phone-tab"
+                  draggable={false}
+                  onPick={() => pick(tab.key)}
+                >
+                  <span className="sx-phone-tab-content">
+                    <span className="sx-phone-tab-icon" aria-hidden="true">
+                      <Icon />
+                      <Icon filled />
+                    </span>
+                    <span className="sx-phone-tab-label">{tab.label}</span>
                   </span>
-                  <span className="sx-phone-tab-label">{label}</span>
-                </span>
-              </a>
-            )
-          })}
-        </nav>
+                </Tab>
+              )
+            })}
+          </Tabs>
+          <Slot id="frame.phone-nav.end@1" model={{}} className="sx-phone-beside" />
+        </div>
       </Part>
     </div>
   )

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Part } from '../../slots/Part'
-import { Button, type ButtonVariant } from '../action'
+import { Key } from '../key'
 import './state.css'
 
 export type StateArtKind = 'empty' | 'search' | 'offline' | 'failed' | 'not-found'
@@ -118,7 +118,6 @@ export function StateArt({ kind }: { kind: StateArtKind }) {
 export interface StateAction {
   label: string
   onClick: () => void
-  variant?: ButtonVariant
   testId?: string
 }
 
@@ -159,81 +158,20 @@ export function StateBlock({
         {description && <p className="sx-state-description">{description}</p>}
         {(primaryAction || secondaryAction) && (
           <div className="sx-state-actions">
+            {/* Raised keys, as everywhere else: the one way forward in ink, a second one quiet beside it. */}
             {primaryAction && (
-              <Button
-                variant={primaryAction.variant ?? 'primary'}
-                data-testid={primaryAction.testId}
-                onClick={primaryAction.onClick}
-              >
+              <Key size="small" width="words" data-testid={primaryAction.testId} onClick={primaryAction.onClick}>
                 {primaryAction.label}
-              </Button>
+              </Key>
             )}
             {secondaryAction && (
-              <Button
-                variant={secondaryAction.variant ?? 'outline'}
-                data-testid={secondaryAction.testId}
-                onClick={secondaryAction.onClick}
-              >
+              <Key size="small" width="words" tone="quiet" data-testid={secondaryAction.testId} onClick={secondaryAction.onClick}>
                 {secondaryAction.label}
-              </Button>
+              </Key>
             )}
           </div>
         )}
       </div>
     </Part>
-  )
-}
-
-export interface LoadingBlockProps {
-  height?: number | string
-  width?: number | string
-  label?: string
-  className?: string
-  style?: CSSProperties
-  testId?: string
-}
-
-export function LoadingBlock({
-  height = 120,
-  width,
-  label = 'Loading',
-  className,
-  style,
-  testId,
-}: LoadingBlockProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [offscreen, setOffscreen] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(
-      entries => {
-        const entry = entries[0]
-        if (entry) setOffscreen(!entry.isIntersecting)
-      },
-      { threshold: 0 },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
-  const mergedStyle: CSSProperties = {
-    height: typeof height === 'number' ? `${height}px` : height,
-    ...(width !== undefined ? { width: typeof width === 'number' ? `${width}px` : width } : {}),
-    ...style,
-  }
-
-  return (
-    <div
-      ref={ref}
-      className={className ? `sx-loading-block ${className}` : 'sx-loading-block'}
-      style={mergedStyle}
-      role="status"
-      aria-busy="true"
-      aria-label={label}
-      data-offscreen={offscreen ? 'true' : undefined}
-      data-testid={testId}
-    />
   )
 }

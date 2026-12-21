@@ -6,7 +6,7 @@ async function readSiteCss(relativePath: string): Promise<string> {
   return fs.readFileSync(new URL(relativePath, import.meta.url), 'utf8')
 }
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   DONUT_GAP_PX,
@@ -16,20 +16,13 @@ import { ProgressDonut } from '../components/ProgressDonut'
 import {
   computeIntegerPercentages,
   computeLearningStats,
-  buildSampleSiteCourses,
-  sampleFinishedLessonRecords,
   installSiteExtension,
   markCourseLessonFinished,
   siteCoursesToStatInputs,
 } from '../courses'
 import { HomePage } from '../home/HomePage'
-import {
-  FIXED_PREVIEW_TODAY,
-  SAMPLE_ACTIVITY_RECORDS,
-  SAMPLE_COURSES_THREE_IN_PROGRESS,
-  SAMPLE_TRY_NEXT_COURSES,
-} from '../home/homeFixtures'
 import { SiteApp } from './site-app-warm'
+import { finishLog, placedCourses, saveCourses, SiteWithCourses, threeItems, THREE_COURSES, TODAY } from './testCourses'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
@@ -133,41 +126,41 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 
   it('groups by course when 5 or fewer courses have finishes and by subject when more than 5 do', () => {
     const threeStats = computeLearningStats({
-      courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-      activityRecords: SAMPLE_ACTIVITY_RECORDS,
-      todayKey: FIXED_PREVIEW_TODAY,
+      courses: threeItems(),
+      activityRecords: finishLog(placedCourses(THREE_COURSES), TODAY),
+      todayKey: TODAY,
     })
     expect(threeStats.donut.mode).toBe('course')
     expect(threeStats.donut.slices).toHaveLength(3)
     expect(threeStats.donut.slices.reduce((sum, s) => sum + s.percentage, 0)).toBe(100)
 
     // Enough courses that more than five of them have finishes.
-    const many = buildSampleSiteCourses(40)
-    const fortyCourses = siteCoursesToStatInputs(many)
-    const fortyStats = computeLearningStats({
-      courses: fortyCourses,
-      activityRecords: sampleFinishedLessonRecords(many, FIXED_PREVIEW_TODAY),
-      todayKey: FIXED_PREVIEW_TODAY,
+    const many = [1, 2].flatMap(copy => placedCourses().map(course => ({ ...course, id: `${course.id}-${copy}` })))
+    const manyInputs = siteCoursesToStatInputs(many)
+    const manyStats = computeLearningStats({
+      courses: manyInputs,
+      activityRecords: finishLog(many, TODAY),
+      todayKey: TODAY,
     })
-    expect(fortyStats.donut.mode).toBe('subject')
-    expect(fortyStats.donut.slices.length).toBeLessThanOrEqual(6)
-    expect(fortyStats.donut.slices.reduce((sum, s) => sum + s.percentage, 0)).toBe(100)
-    expect(fortyStats.donut.slices.reduce((sum, s) => sum + s.count, 0)).toBe(
-      fortyStats.lessonsFinished,
+    expect(manyStats.donut.mode).toBe('subject')
+    expect(manyStats.donut.slices.length).toBeLessThanOrEqual(6)
+    expect(manyStats.donut.slices.reduce((sum, s) => sum + s.percentage, 0)).toBe(100)
+    expect(manyStats.donut.slices.reduce((sum, s) => sum + s.count, 0)).toBe(
+      manyStats.lessonsFinished,
     )
   })
 
   it('renders legend counts that sum to the total and supports hover/tap highlight with centre readout', () => {
     const stats = computeLearningStats({
-      courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-      activityRecords: SAMPLE_ACTIVITY_RECORDS,
-      todayKey: FIXED_PREVIEW_TODAY,
+      courses: threeItems(),
+      activityRecords: finishLog(placedCourses(THREE_COURSES), TODAY),
+      todayKey: TODAY,
     })
     render(<ProgressDonut donut={stats.donut} />)
 
     const legend = screen.getByTestId('donut-legend')
-    // Map section 8: progress is said in counts, never a percentage.
-    const countNodes = Array.from(legend.querySelectorAll('.sx-donut-pct'))
+    // The list says lessons; the percent lives only in the middle (owner, 2026-12-13).
+    const countNodes = Array.from(legend.querySelectorAll('.sx-donut-lessons'))
     expect(countNodes.every(el => !(el.textContent ?? '').includes('%'))).toBe(true)
     const countSum = countNodes.reduce((sum, el) => sum + Number.parseInt(el.textContent || '0', 10), 0)
     expect(countSum).toBe(stats.donut.total)
@@ -176,9 +169,12 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
     expect(screen.getByTestId('donut-center-label').textContent).toBe('lessons')
 
     const firstRow = screen.getByTestId('donut-legend-row-sample-boolean-circuits')
+    expect(firstRow.textContent).toContain('2 lessons')
     fireEvent.click(firstRow)
-    expect(screen.getByTestId('donut-center-count').textContent).toBe('2')
+    const picked = stats.donut.slices.find(s => s.id === 'sample-boolean-circuits')!
+    expect(screen.getByTestId('donut-center-count').textContent).toBe(`${picked.percentage}%`)
     expect(screen.getByTestId('donut-center-label').textContent).toBe('Circuits That Decide')
+    expect(screen.queryByTestId('donut-center-sub')).toBeNull()
     expect(screen.getByTestId('donut-segment-sample-boolean-circuits').getAttribute('class')).toContain(
       'is-active',
     )
@@ -194,33 +190,12 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 })
 
 describe('F2 donut states: empty, loading, and failed', () => {
-  it('shows a quiet empty ring and one line when there are no finishes yet', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS.map(c => ({
-            ...c,
-            completedLessons: 0,
-            hasOpenedLesson: true,
-          })),
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: [],
-          activityState: 'empty',
-        }}
-      />,
-    )
+  it('Home shows the ring of Your Progress beside the lead, on the Board (owner, 2026-12-19)', () => {
+    saveCourses(THREE_COURSES)
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} />)
 
-    expect(screen.getByTestId('donut-empty')).toBeTruthy()
-    expect(screen.getByTestId('donut-center-count').textContent).toBe('0')
-    expect(screen.getByTestId('donut-empty-message').textContent).toBe(
-      'Finish a lesson to see your progress here.',
-    )
+    expect(screen.getByTestId('home-progress').textContent).toContain('Your Progress')
+    expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
 
   it('shows still loading placeholders and failure recovery state', () => {
@@ -239,93 +214,46 @@ describe('F2 donut states: empty, loading, and failed', () => {
   })
 })
 
-describe('F2 dashboard islands and responsive phone stacking', () => {
-  it('renders Home sections inside island cards in blueprint order while keeping F1 features', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: SAMPLE_ACTIVITY_RECORDS,
-          activityState: 'ready',
-        }}
-      />,
-    )
+describe('Home is the one page shape', () => {
+  beforeEach(() => void saveCourses(THREE_COURSES))
 
-    const page = screen.getByTestId('page-home')
-    const orderedTestIds = [
-      'home-greeting',
-      'home-continue-island',
-      'home-stats-island',
-      'home-next-up',
-    ]
-    const elements = orderedTestIds.map(id => screen.getByTestId(id))
+  it('greets, then leads with one lesson, in that order', () => {
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} />)
 
-    // Confirm DOM order matches blueprint order
-    for (let i = 1; i < elements.length; i += 1) {
-      const relation = elements[i - 1]!.compareDocumentPosition(elements[i]!)
+    const order = ['home-greeting', 'home-lead'].map(id => screen.getByTestId(id))
+    for (let i = 1; i < order.length; i += 1) {
+      const relation = order[i - 1]!.compareDocumentPosition(order[i]!)
       expect(Boolean(relation & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
     }
-
-    // Confirm island class is applied to dashboard cards and F1 elements are kept
-    for (const el of elements.slice(1)) {
-      expect(el.className).toContain('sx-island')
-    }
-    expect(page.querySelector('.sx-home-welcome-tab')).toBeTruthy()
-    expect(page.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-    expect(screen.getAllByTestId('course-progress-plate').length).toBeGreaterThan(0)
+    const page = screen.getByTestId('page-home')
+    expect(page.querySelectorAll('h1')).toHaveLength(1)
+    expect(page.querySelector('.sx-home-board')).toBeTruthy()
+    expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-lead-verb'))).toBe(true)
+    expect(page.querySelector('[data-sema-renderer]')).toBeNull()
+    expect(within(screen.getByTestId('home-lead')).getAllByTestId('home-lesson-steps')).toHaveLength(1)
   })
 
-  it('stacks the islands and internal stats grid to one column at phone width', async () => {
-    mockMatchMedia({ phone: true })
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: SAMPLE_ACTIVITY_RECORDS,
-          activityState: 'ready',
-        }}
-      />,
-    )
+  it('leaves Sema out when Sema is off', () => {
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} />)
+    expect(screen.queryByTestId('home-sema')).toBeNull()
+    expect(screen.getByTestId('home-greeting').textContent).toBe('Welcome Back, Ada')
+  })
 
-    expect(screen.getByTestId('home-stats-island-grid')).toBeTruthy()
-    expect(screen.getByTestId('progress-donut')).toBeTruthy()
-
-    // Verify stylesheet responsive rules explicitly stack the 2-column stats grid and resize the donut on phones
-    const donutCss = await readSiteCss('../components/progressDonut.css')
-    const islandCss = await readSiteCss('../ui/island/island.css')
-    const homeCss = await readSiteCss('../home/home.css')
-    expect(donutCss).toMatch(/@media\s*\(max-width:\s*859px\)[\s\S]*?\.sx-stats-grid\s*\{[\s\S]*?grid-template-columns:\s*1fr/)
-    expect(donutCss).not.toMatch(/\.sx-island\s*\{/)
-    expect(islandCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-island\s*\{[\s\S]*?padding:\s*18px/)
+  it('on a phone the cards stand one under another in the layout\'s order, the lead stacked', async () => {
+    const [homeCss, leadCss, donutCss] = await Promise.all([
+      readSiteCss('../home/home.css'),
+      readSiteCss('../home/homeLead.css'),
+      readSiteCss('../components/progressDonut.css'),
+    ])
+    expect(leadCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-lead > \.sx-press-face \{[\s\S]*?flex-direction: column/)
+    expect(homeCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-place \{[\s\S]*?order: var\(--order\)/)
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*152px;[\s\S]*?height:\s*152px/)
-    expect(homeCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-home-lead\s*\{[\s\S]*?flex-direction:\s*column/)
   })
 })
 
-describe('F2 single data source: Home and Profile totals agree', () => {
+describe('F2 single data source: the ring and the numbers on Profile agree', () => {
   function readDisplayedStats(container: HTMLElement) {
-    const keys = [
-      'lessonsFinished',
-      'totalLessons',
-      'coursesInLibrary',
-      'coursesInProgress',
-      'coursesNotStarted',
-      'coursesFinished',
-    ] as const
+    const keys = ['lessonsFinished', 'totalLessons', 'coursesFinished', 'daysActive', 'bestStreak'] as const
     const values: Record<string, string> = {}
     for (const key of keys) {
       values[key] =
@@ -333,35 +261,26 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     }
     const slices = Array.from(container.querySelectorAll('.sx-donut-legend-row')).map(row => ({
       label: row.querySelector('.sx-donut-label')?.textContent?.trim() ?? '',
-      pct: row.querySelector('.sx-donut-pct')?.textContent?.trim() ?? '',
+      lessons: row.querySelector('.sx-donut-lessons')?.textContent?.trim() ?? '',
     }))
     const ring = container.querySelector('[data-testid="donut-center-count"]')?.textContent?.trim() ?? ''
     return { values, slices, ring }
   }
 
-  it('shows identical totals and donut breakdown on Home and Profile with 40 sample courses', () => {
-    const homeLoc = memoryLocation({ path: '/' })
-    const homeRender = render(
-      <SiteApp channelOverride="dev" routerHook={homeLoc.hook} samplesOverride={true} />,
-    )
-    const homeStats = readDisplayedStats(homeRender.container)
-    homeRender.unmount()
-
+  it('shows the same total in the ring and the numbers with sample courses', () => {
     const profileLoc = memoryLocation({ path: '/profile' })
     const profileRender = render(
-      <SiteApp channelOverride="dev" routerHook={profileLoc.hook} samplesOverride={true} />,
+      <SiteWithCourses channelOverride="dev" routerHook={profileLoc.hook} />,
     )
     const profileStats = readDisplayedStats(profileRender.container)
 
-    // Home shows the ring alone, by subject; its total is the number Profile counts.
-    expect(homeStats.ring).toBe(profileStats.values.lessonsFinished)
-    expect(homeStats.slices.reduce((sum, slice) => sum + Number(slice.pct), 0)).toBe(Number(homeStats.ring))
-    expect(homeStats.values.totalLessons).toBe('')
-    expect(Number(homeStats.ring)).toBeGreaterThan(0)
-    expect(homeStats.slices.length).toBeGreaterThan(0)
+    const listed = profileStats.slices.reduce((sum, slice) => sum + Number.parseInt(slice.lessons, 10), 0)
+    expect(String(listed)).toBe(profileStats.values.lessonsFinished)
+    expect(listed).toBeGreaterThan(0)
+    expect(profileStats.slices.length).toBeGreaterThan(0)
   })
 
-  it('shows identical totals and donut breakdown on Home and Profile with real device-stored courses', () => {
+  it('shows the same total in the ring and the numbers with courses stored on the device', () => {
     installSiteExtension({
       id: 'device-geometry',
       kind: 'course',
@@ -399,49 +318,40 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     markCourseLessonFinished('device-geometry', 'g-3', 4, '2026-12-06')
     markCourseLessonFinished('device-waves', 'w-1', 2, '2026-12-06')
     markCourseLessonFinished('device-waves', 'w-2', 2, '2026-12-06')
-    // Your progress is an account tile (owner, 2026-12-08): sign in first.
+    // Your progress belongs to an account (owner, 2026-12-08): sign in first.
     syncClerkUser({ uid: 'u-f2', displayName: 'Ada', provider: 'clerk' })
-
-    const homeLoc = memoryLocation({ path: '/' })
-    const homeRender = render(
-      <SiteApp channelOverride="stable" routerHook={homeLoc.hook} samplesOverride={false} />,
-    )
-    const homeStats = readDisplayedStats(homeRender.container)
-    homeRender.unmount()
 
     const profileLoc = memoryLocation({ path: '/profile' })
     const profileRender = render(
-      <SiteApp channelOverride="stable" routerHook={profileLoc.hook} samplesOverride={false} />,
+      <SiteApp channelOverride="stable" routerHook={profileLoc.hook} />,
     )
     const profileStats = readDisplayedStats(profileRender.container)
 
-    expect(homeStats.ring).toBe('5')
-    expect(homeStats.slices).toEqual([
-      { label: 'Math', pct: '3' },
-      { label: 'Physics', pct: '2' },
-    ])
+    expect(profileStats.slices.reduce((sum, slice) => sum + Number.parseInt(slice.lessons, 10), 0)).toBe(5)
+    // Wave Motion is finished; the lessons were on 5 and 6 December.
     expect(profileStats.values).toMatchObject({
       lessonsFinished: '5',
-      totalLessons: '6',
-      coursesInLibrary: '2',
-      coursesInProgress: '1',
+      coursesFinished: '1',
+      daysActive: '2',
+      bestStreak: '2',
     })
     expect(profileStats.slices).toEqual([
-      { label: 'Analytic Geometry', pct: '3' },
-      { label: 'Wave Motion', pct: '2' },
+      { label: 'Math', lessons: '3 lessons' },
+      { label: 'Physics', lessons: '2 lessons' },
     ])
   })
 })
 
-describe('F3 owner fixes: calm Welcome island and restored course card selection effect', () => {
-  it('omits Open Library and Quick Search buttons from the Welcome back island', () => {
+describe('F3 owner fixes: calm greeting and restored course card selection effect', () => {
+  it('omits Open Library and Quick Search buttons from the greeting, which is words and not a box', () => {
     const loc = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
-    const welcomeIsland = screen.getByTestId('home-greeting')
-    expect(welcomeIsland.className).toContain('sx-island')
-    expect(welcomeIsland.className).toContain('sx-home-welcome-tab')
-    expect(welcomeIsland.querySelector('button')).toBeNull()
+    const greeting = screen.getByTestId('home-greeting')
+    expect(greeting.tagName).toBe('H1')
+    // The welcome has no button: Edit Home is on no card, so putting one away never loses it (owner, 2026-12-21).
+    expect(greeting.closest('.sx-home-welcome')!.querySelectorAll('button')).toHaveLength(0)
+    expect(screen.getByTestId('home-edit').closest('.sx-home-place')).toBeNull()
     expect(screen.queryByRole('button', { name: /open library/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /quick search/i })).toBeNull()
     // The counts live on Profile; the greeting only greets.
@@ -449,81 +359,63 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
   })
 
   it('restores the hover cover selection outline alongside the title underline and focus ring', async () => {
-    const [coverCss, cardCss, homeCss, welcomeCss] = await Promise.all([
+    const [coverCss, cardCss, leadCss, pressCss, welcomeCss] = await Promise.all([
       readSiteCss('../components/courseCover.css'),
       readSiteCss('../ui/card/card.css'),
-      readSiteCss('../home/home.css'),
+      readSiteCss('../home/homeLead.css'),
+      readSiteCss('../ui/key/pressFace.css'),
       readSiteCss('../welcome/welcome.css'),
     ])
 
     // Base cover outline geometry
     expect(coverCss).toMatch(/\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid transparent;[\s\S]*?outline-offset:\s*3px;/)
 
-    // Library (via shared ui/card): focus-visible selection ring + hover cover outline + hover title underline
+    // Library and Home's shelves (via shared ui/card): focus-visible selection ring + hover cover outline + hover title underline
     expect(cardCss).toMatch(/\.sx-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
+    expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-control-border\);/)
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
-    // Home: focus-visible selection ring + hover cover outline + hover title underline
-    expect(homeCss).toMatch(/\.sx-course-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
-    expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
+    // Home's lead is a raised key: a focus ring, and on hover the key goes in under the pointer (owner,
+    // 2026-12-13: no light behind the picture) and its name is underlined
+    expect(pressCss).toMatch(/\.sx-press:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    expect(leadCss).not.toMatch(/\.sx-course-ground::after/)
+    expect(pressCss).toMatch(/\.sx-press:not\(\[aria-disabled='true'\]\):hover \.sx-press-name-words\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
 
-    // Welcome uses the same shared CourseCard rules checked above.
-    expect(welcomeCss).toMatch(/\.sx-welcome-lead:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    // The old Welcome page with course cards is gone in v3 (sign-in is full screen); its sheet has no course cards.
+    expect(welcomeCss).not.toMatch(/\.sx-welcome-lead/)
 
     // Verify a rendered Library course card accepts keyboard focus and holds .sx-lib-cover + title
     const libLoc = memoryLocation({ path: '/library' })
-    render(<SiteApp channelOverride="dev" routerHook={libLoc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={libLoc.hook} />)
     const firstCard = screen.getAllByTestId('library-course-card')[0]!
     firstCard.focus()
     expect(document.activeElement).toBe(firstCard)
-    expect(firstCard.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(firstCard.querySelector('.sx-card-title')).toBeTruthy()
+    // A Library course is pressable and shows its picture and its name.
+    expect(['A', 'BUTTON']).toContain(firstCard.tagName)
+    expect(firstCard.querySelector('.sx-lesson-tile-window')).toBeTruthy()
+    expect(firstCard.textContent?.trim()).toBeTruthy()
   })
 })
 
-describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/B25/B34/B35)', () => {
-  it('renders no Sema on the Lead tile (it lives in the profile button) and CountMark on Lanes', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: SAMPLE_ACTIVITY_RECORDS,
-          activityState: 'ready',
-        }}
-      />,
-    )
-
-    const lead = screen.getByTestId('home-lead')
-    expect(lead.querySelector('[data-testid="home-lead-sema"]')).toBeNull()
-    expect(screen.getByTestId('home-next-up').querySelector('.sx-count-mark')).toBeTruthy()
-    expect(screen.queryByTestId('home-try-next')).toBeNull()
+describe('Home keeps what the owner tuned', () => {
+  it('holds no Sema on the lead and no counts beside headings', () => {
+    saveCourses(THREE_COURSES)
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('home-lead').querySelector('[data-sema-renderer]')).toBeNull()
+    expect(screen.getByTestId('page-home').querySelector('.sx-count-mark')).toBeNull()
   })
 
-  it('enforces 5+3+4 grid, zero cover rotation/zoom (B34), lead hover outline+underline (B35), unclipped phone snap (B15), and 360px legend fit (B25)', async () => {
-    const [homeCss, donutCss] = await Promise.all([
+  it('keeps pictures still and level (B34), no glow on the lead title (B35), and the ring small at 360px (B25)', async () => {
+    const [homeCss, leadCss, donutCss] = await Promise.all([
       readSiteCss('../home/home.css'),
+      readSiteCss('../home/homeLead.css'),
       readSiteCss('../components/progressDonut.css'),
     ])
-
-    // Row 1 desktop Board grid: Welcome takes the streak's room (owner, 2026-12-09)
-    expect(homeCss).toContain("'w w w w w w w w p p p p'")
-    // B34: no cover rotation or 1.04 scale zoom anywhere
-    expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)|scale\(1\.04\)/)
-    // B35: Lead hover outline and title underline
-    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
-    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
-    // B15 / C18: Phone lanes snap with page-gutter inline padding (16px) and 6px block padding so outlines never clip
-    expect(homeCss).toMatch(/\.sx-home-card-list\s*\{[\s\S]*?margin-inline:\s*-18px;[\s\S]*?padding-inline:\s*var\(--sx-gutter\);[\s\S]*?padding-block:\s*6px;[\s\S]*?scroll-snap-type:\s*x mandatory;[\s\S]*?scroll-padding-inline:\s*var\(--sx-gutter\);/)
-    // B25: Narrow phone (360px) shrinks donut stage to 128px so legend labels fit untruncated
+    for (const css of [homeCss, leadCss]) {
+      expect(css).not.toMatch(/rotate\(/)
+      expect(css).not.toMatch(/:hover \.sx-home-lead-object/)
+      expect(css).not.toMatch(/text-shadow/)
+    }
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*379px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*128px;[\s\S]*?height:\s*128px;/)
   })
 })

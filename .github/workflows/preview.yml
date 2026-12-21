@@ -1,0 +1,192 @@
+name: Preview
+
+# Builds each pull request into next and puts it on the Infra site
+# (vars.SYNTAX_INFRA_ORIGIN, served by GitHub Pages from the gh-pages branch of
+# vars.SYNTAX_INFRA_REPO) at <origin>/pr-<number>/, then leaves the link as a
+# comment. This repository's own Pages serves the live site, so a preview
+# cannot live here. A merged pull request keeps its preview, so a link already
+# sent still opens; one closed without merging loses it. Only the newest 30
+# previews are kept. See plan/blueprints/pr-preview.md.
+
+on:
+  pull_request:
+    branches: [next]
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+# One preview job at a time, so two pushes to the Infra site never race.
+concurrency:
+  group: preview-infra
+  cancel-in-progress: false
+
+env:
+  INFRA_ORIGIN: ${{ vars.SYNTAX_INFRA_ORIGIN }}
+  INFRA_REPO: ${{ vars.SYNTAX_INFRA_REPO }}
+
+jobs:
+  build:
+    # Pull requests from forks get no preview: they cannot reach the deploy key.
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    outputs:
+      base: ${{ steps.base.outputs.base }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Work out the preview's address
+        id: base
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$INFRA_ORIGIN" || -z "$INFRA_REPO" ]]; then
+            echo "::error::Set the repository variables SYNTAX_INFRA_ORIGIN and SYNTAX_INFRA_REPO."
+            exit 1
+          fi
+          base=$(node -e '
+            const u = new URL(process.env.INFRA_ORIGIN.replace(/\/+$/, ""));
+            if (u.protocol !== "https:") throw Error("The Infra address must start with https.");
+            const prefix = u.pathname === "/" ? "" : u.pathname.replace(/\/+$/, "");
+            process.stdout.write(`${prefix}/pr-${process.env.NUMBER}/`);
+          ')
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_BASE: ${{ steps.base.outputs.base }}
+          # Like the Dev site: accounts work (Clerk's test key, which is public).
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SYNTAX_CHANNEL: dev
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: dist
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    # The deploy key for the Infra repository lives in this environment.
+    environment: syntax-infra
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview
+          path: dist
+      - name: Put the build on the Infra site
+        env:
+          DEPLOY_KEY: ${{ secrets.SYNTAX_INFRA_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/meta |
+            jq -er '.ssh_keys[] | "github.com " + .' > "$work/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $work/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$work/known_hosts"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            rm -rf site
+            git clone -q --depth=1 --branch gh-pages "git@github.com:${INFRA_REPO}.git" site
+            cd site
+            touch .nojekyll
+            rm -rf "pr-${NUMBER}"
+            cp -R ../dist "pr-${NUMBER}"
+            printf '%s\n' "$SHA" > "pr-${NUMBER}/preview-commit.txt"
+            # Keep the newest 30 previews by pull request number.
+            ls -d pr-*/ 2>/dev/null | tr -d '/' | sed 's/^pr-//' | sort -n | head -n -30 |
+              while read -r old; do rm -rf "pr-${old}"; done
+            git add -A
+            if git diff --cached --quiet; then
+              echo "Nothing changed"
+              exit 0
+            fi
+            git commit -q -m "preview: pr-${NUMBER} at ${SHA:0:7} from ${REPOSITORY}"
+            if git push -q origin HEAD:gh-pages; then exit 0; fi
+            cd ..
+            echo "The push lost a race. Trying again (${attempt})."
+            sleep $((attempt * 5))
+          done
+          echo "::error::The preview could not be pushed to ${INFRA_REPO} after 5 tries."
+          exit 1
+      - name: Leave the link on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          url="${INFRA_ORIGIN%/}/pr-${NUMBER}/"
+          marker='<!-- syntax-preview -->'
+          body="${marker}
+          **Preview:** ${url}"
+          for page in app docs changelog; do
+            if [[ -f "dist/${page}/index.html" ]]; then
+              body="${body}
+          - ${page}: ${url}${page}/"
+            fi
+          done
+          body="${body}
+
+          Built from ${SHA:0:7}. Pages can take a minute or two to show a new build."
+          id=$(gh api "repos/${REPOSITORY}/issues/${NUMBER}/comments?per_page=100" \
+            --jq "[.[] | select(.body | startswith(\"${marker}\"))][0].id // empty")
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/${REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
+          else
+            gh api "repos/${REPOSITORY}/issues/${NUMBER}/comments" -f body="$body" >/dev/null
+          fi
+
+  remove:
+    # Merged pull requests keep their preview; only one closed without merging loses it.
+    if: >-
+      github.event.action == 'closed' && !github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    environment: syntax-infra
+    permissions:
+      contents: read
+    steps:
+      - name: Take the preview off the Infra site
+        env:
+          DEPLOY_KEY: ${{ secrets.SYNTAX_INFRA_DEPLOY_KEY }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/meta |
+            jq -er '.ssh_keys[] | "github.com " + .' > "$work/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $work/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$work/known_hosts"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone -q --depth=1 --branch gh-pages "git@github.com:${INFRA_REPO}.git" site
+          cd site
+          if [[ ! -d "pr-${NUMBER}" ]]; then
+            echo "No preview for pr-${NUMBER}"
+            exit 0
+          fi
+          git rm -q -r "pr-${NUMBER}"
+          git commit -q -m "preview: remove pr-${NUMBER}"
+          git push -q origin HEAD:gh-pages

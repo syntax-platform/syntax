@@ -2,6 +2,7 @@
    Shared Menu Shell (src/site/ui/menu/)
    C25 (viewport-bounded height + 44px phone rows), C63 (160ms 4px entrance),
    C67 (14px radius, 1px border, 6px inset, 10px row corners).
+   On a phone it is a sheet: rows that press in under the thumb.
    ========================================================================== */
 
 .sx-menu-panel {
@@ -10,7 +11,7 @@
   z-index: var(--sx-z-popover);
   min-width: 210px;
   max-width: min(320px, calc(100vw - 32px));
-  max-height: min(440px, calc(100dvh - 32px));
+  max-height: min(var(--sx-menu-room, 560px), calc(100dvh - 32px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
@@ -44,9 +45,9 @@
 .sx-menu-group-label {
   padding: 6px 10px 4px;
   font-size: var(--sx-text-meta);
-  font-weight: 400;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
+  color: var(--sx-ink-subtle);
   user-select: none;
 }
 
@@ -68,19 +69,69 @@
   line-height: var(--sx-leading-snug);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-@media (max-width: 639px) {
-  .sx-menu-item {
-    min-height: 44px;
-  }
+/* On a phone a menu is a sheet, so its rows are as wide as the thumb's reach and roomy. */
+.sx-menu-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline: -12px;
 }
 
+.sx-menu-sheet .sx-menu-item {
+  min-height: 52px;
+  padding: 6px 12px;
+  gap: 14px;
+  font-size: 1rem;
+  border-radius: 14px;
+  transition: transform 140ms var(--sx-ease-out);
+}
+
+/* The row gives under the thumb. */
+.sx-menu-sheet .sx-menu-item:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.sx-menu-sheet .sx-menu-item[role='menuitem'][data-tone='danger'] .sx-menu-item-icon {
+  color: var(--sx-danger-ink);
+}
+
+.sx-menu-sheet .sx-menu-item-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sx-menu-sheet .sx-menu-item-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.sx-menu-sheet .sx-menu-group-label {
+  padding-inline: 12px;
+}
+
+/* The sheet's title already says it. */
+.sx-menu-sheet .sx-menu-group-label.is-same-as-title {
+  display: none;
+}
+
+/* The row under the pointer turns a soft grey at once: no fade, no movement, no colour. */
 @media (hover: hover) {
   .sx-menu-item:not(:disabled):hover {
     background-color: var(--sx-tint-1);
   }
+}
+
+/* A row reached by keyboard is the same grey, with the site's ring drawn inside it, where no edge can cut it. */
+:is(.sx-menu-panel, .sx-menu-sheet) .sx-menu-item:focus-visible {
+  background-color: var(--sx-tint-1);
+  outline-offset: -2px;
+}
+
+/* The menu itself takes focus when a pointer opens it; it shows no ring. */
+.sx-menu-panel.sx-menu-panel:focus-visible {
+  outline: none;
 }
 
 .sx-menu-item:not(:disabled):active {
@@ -129,7 +180,7 @@
     animation: none !important;
   }
 
-  .sx-menu-item {
+  .sx-menu-sheet .sx-menu-item {
     transition: none;
   }
 }
@@ -315,5 +366,70 @@
     width: 36px;
     height: 36px;
     margin-right: 3px;
+  }
+}
+
+.sx-menu-item[data-tone='danger'] {
+  color: var(--sx-danger-ink);
+}
+
+/* A filter or a sort beside a search, in the Library, Community and the Community website. */
+.sx-tool-menu .sx-filter-trigger {
+  height: 44px;
+  padding-inline: 15px 13px;
+  border-color: var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  color: var(--sx-ink);
+}
+
+.sx-tool-menu .sx-filter-trigger > svg {
+  color: var(--sx-ink-subtle);
+}
+
+.sx-tool-menu .sx-filter-trigger-label {
+  max-width: 180px;
+}
+
+.sx-tool-menu .sx-filter-trigger[aria-expanded='true'] {
+  background-color: var(--sx-tint-1);
+}
+
+.sx-tool-menu.sx-filter-menu.has-clear {
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+  height: 42px;
+}
+
+@media (max-width: 639px) {
+  /* Only the icon on a phone, so the search keeps room for its words; its name is read out and in its sheet. */
+  .sx-tool-menu .sx-filter-trigger-label,
+  .sx-tool-menu .sx-filter-chev,
+  .sx-tool-menu .sx-filter-clear {
+    display: none;
+  }
+
+  .sx-tool-menu .sx-filter-trigger,
+  .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .sx-tool-menu.sx-filter-menu.has-clear {
+    border-color: transparent;
+    background: none;
+  }
+
+  /* Holding something back shows as a filled button. */
+  .sx-tool-menu .sx-filter-trigger.is-filtered {
+    border-color: var(--sx-ink);
+    background-color: var(--sx-ink);
+  }
+
+  .sx-tool-menu .sx-filter-trigger.is-filtered > svg {
+    color: var(--sx-bg);
   }
 }

@@ -1,0 +1,402 @@
+/* ==========================================================================
+   Loading (src/site/ui/loading/), plan/blueprints/loading.md
+   A wait shows nothing for its first 120ms, then the shape of what is coming fades in and one
+   soft light sweeps across it. Only transform and opacity move (N41); a block off screen
+   stops; reduced motion keeps the shape and drops the movement.
+   ========================================================================== */
+
+:root {
+  --sx-shine: rgba(255, 255, 255, 0.75);
+  --sx-skel-edge: #e6e8ec;
+}
+
+:root[data-theme='dark'] {
+  --sx-shine: rgba(255, 255, 255, 0.045);
+  --sx-skel-edge: #23262d;
+}
+
+/* One block: a tinted shape with its own sweep. */
+.sx-loading-block {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-tint-1);
+  contain: layout paint style;
+  animation: sx-loading-in 360ms var(--sx-ease-out) 120ms backwards;
+}
+
+.sx-loading-block::after,
+.sx-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, var(--sx-shine) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sx-loading-sweep 1.6s cubic-bezier(0.45, 0, 0.25, 1) 480ms infinite;
+  pointer-events: none;
+}
+
+.sx-loading-block[data-offscreen='true']::after {
+  animation-play-state: paused;
+}
+
+/* A whole page's shape: its parts are plain tinted shapes, and one sweep crosses them all. */
+.sx-skeleton {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  min-height: 48vh;
+  animation: sx-loading-in 360ms var(--sx-ease-out) 120ms backwards;
+}
+
+.sx-skeleton i {
+  display: block;
+  border-radius: 8px;
+  background: var(--sx-tint-1);
+}
+
+/* A page's title plate (PageTitle in ui/page), at its size. */
+.sx-skeleton-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 84px;
+  padding: 18px 18px 18px 20px;
+  border-radius: var(--sx-radius-lg);
+  background: var(--sx-tint-1);
+}
+
+.sx-skeleton .sx-skeleton-title i {
+  width: 136px;
+  height: 30px;
+  background: var(--sx-tint-2);
+}
+
+.sx-skeleton .sx-skeleton-title .is-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--sx-bg);
+}
+
+@media (max-width: 639px) {
+  .sx-skeleton-title {
+    gap: 12px;
+    min-height: 72px;
+    padding: 14px;
+  }
+
+  .sx-skeleton .sx-skeleton-title .is-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+}
+
+.sx-skeleton-cover {
+  height: 232px;
+  border-radius: var(--sx-radius-lg);
+}
+
+.sx-skeleton-who {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sx-space-4);
+  margin: -66px 0 0 12px;
+}
+
+.sx-skeleton-who > i {
+  flex: none;
+  width: 156px;
+  height: 156px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 4px var(--sx-bg);
+}
+
+/* The Library's head: its picture's strip, the tile standing over its foot and the name beside it (page.css). */
+.sx-skeleton-cover.is-head {
+  height: 120px;
+}
+
+.sx-skeleton-who.is-head {
+  gap: 20px;
+  margin: -44px 0 0 24px;
+}
+
+.sx-skeleton-who.is-head > i {
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  box-shadow: 0 0 0 6px var(--sx-bg);
+}
+
+@media (min-width: 1200px) and (min-height: 860px) {
+  .sx-skeleton-cover.is-head {
+    height: 204px;
+  }
+
+  .sx-skeleton-who.is-head {
+    margin-top: -64px;
+  }
+
+  .sx-skeleton-who.is-head > i {
+    width: 112px;
+    height: 112px;
+    border-radius: 32px;
+  }
+}
+
+.sx-skeleton-who .sx-skeleton-words {
+  padding-bottom: var(--sx-space-2);
+}
+
+.sx-skeleton-who .sx-skeleton-words i {
+  width: min(180px, 70%);
+  height: 26px;
+}
+
+.sx-skeleton-who .sx-skeleton-words i + i {
+  width: min(130px, 50%);
+  height: 13px;
+}
+
+.sx-skeleton-words {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-skeleton-words i {
+  width: 40%;
+  height: 22px;
+}
+
+.sx-skeleton-words i + i {
+  width: 26%;
+  height: 13px;
+}
+
+.sx-skeleton-tools {
+  display: flex;
+  gap: 10px;
+}
+
+.sx-skeleton-tools i {
+  flex: none;
+  width: 154px;
+  height: 44px;
+  border-radius: 9999px;
+}
+
+.sx-skeleton-tools i:first-child {
+  width: 360px;
+  margin-right: auto;
+}
+
+.sx-skeleton-tools i:last-child {
+  width: 190px;
+}
+
+.sx-skeleton-tools.is-profile i {
+  width: 120px;
+}
+
+.sx-skeleton-tools.is-profile i:first-child {
+  width: 204px;
+}
+
+.sx-skeleton-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px 12px;
+}
+
+/* A number over its name. */
+.sx-skeleton .sx-skeleton-stats i {
+  height: 46px;
+  background:
+    linear-gradient(var(--sx-tint-1), var(--sx-tint-1)) center top / 40px 26px no-repeat,
+    linear-gradient(var(--sx-tint-1), var(--sx-tint-1)) center bottom / 72px 12px no-repeat;
+}
+
+.sx-skeleton-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-space-4);
+}
+
+.sx-skeleton .sx-skeleton-pair i {
+  height: 260px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-tab);
+  background: none;
+}
+
+.sx-skeleton-label {
+  width: 120px;
+  height: 18px;
+  margin-top: var(--sx-space-2);
+}
+
+/* Lesson buttons: a tinted face on a deeper lip, as the real one stands. */
+.sx-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--library-columns, 6), minmax(0, 1fr));
+  gap: var(--sx-space-6) var(--sx-space-4);
+}
+
+.sx-skeleton-grid i {
+  height: 200px;
+  border-radius: 14px;
+  box-shadow: inset 0 -5px 0 var(--sx-skel-edge);
+}
+
+.sx-skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+  max-width: 720px;
+}
+
+.sx-skeleton-rows i {
+  height: 64px;
+  border-radius: var(--sx-radius-md);
+}
+
+@media (max-width: 959px) {
+  .sx-skeleton-grid {
+    --library-columns: 4;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-skeleton-grid {
+    --library-columns: 2;
+    gap: var(--sx-space-4) var(--sx-space-3);
+  }
+
+  .sx-skeleton-tools i,
+  .sx-skeleton-tools i:last-child,
+  .sx-skeleton-tools.is-profile i {
+    width: 44px;
+  }
+
+  .sx-skeleton-tools i:first-child,
+  .sx-skeleton-tools.is-profile i:first-child {
+    flex: 1;
+    width: auto;
+    margin-right: 0;
+  }
+
+  .sx-skeleton-tools.is-profile i + i {
+    border-radius: 14px;
+  }
+
+  .sx-skeleton-cover {
+    height: 148px;
+  }
+
+  .sx-skeleton-who {
+    margin: -52px 0 0 8px;
+  }
+
+  .sx-skeleton-who.is-head {
+    gap: 14px;
+    margin: -44px 0 0 16px;
+  }
+
+  .sx-skeleton-who > i {
+    width: 96px;
+    height: 96px;
+  }
+
+  .sx-skeleton-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sx-skeleton-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-skeleton .sx-skeleton-pair i + i {
+    display: none;
+  }
+}
+
+/* Arrival (core/arrival.ts): the page that replaces an outline rises into place part by part,
+   and on starting Syntax the phone's tab bar slides up, instead of everything snapping in. */
+:root[data-arriving]
+  :is(.sx-home-board > *, .sx-page > .sx-page-head, .sx-page-main > *, .sx-profile-page > *) {
+  animation: sx-arrive 440ms var(--sx-ease-out) backwards;
+}
+
+:root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(2) {
+  animation-delay: 50ms;
+}
+
+:root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(3) {
+  animation-delay: 100ms;
+}
+
+:root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(4) {
+  animation-delay: 150ms;
+}
+
+:root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(n + 5) {
+  animation-delay: 200ms;
+}
+
+:root[data-arriving='start'] .sx-phone-bottom-bar {
+  animation: sx-arrive-dock 520ms var(--sx-ease-out) 160ms backwards;
+}
+
+@keyframes sx-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes sx-arrive-dock {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes sx-loading-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes sx-loading-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  70%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-loading-block,
+  .sx-skeleton,
+  :root[data-arriving] :is(.sx-home-board > *, .sx-page > .sx-page-head, .sx-page-main > *, .sx-profile-page > *),
+  :root[data-arriving='start'] .sx-phone-bottom-bar {
+    animation: none;
+  }
+
+  .sx-loading-block::after,
+  .sx-skeleton::after {
+    display: none;
+  }
+}

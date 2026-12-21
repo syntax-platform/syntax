@@ -1,0 +1,430 @@
+/* ==========================================================================
+   Keys (src/site/ui/key/): everything a learner presses is one material, a
+   face standing on a darker side. Pressed, the face goes down and covers the
+   side. No other file draws a raised edge.
+     .sx-key        the main button, 340 x 52, the same box in every state; tones ink,
+                    quiet (the second button), danger, course, right; size small is 44
+     .sx-key-tile   an answer
+     .sx-key-tool   a small button in the lesson's bar
+     .sx-key-piece  one page in the lesson's bar, drawn and never pressed
+   ========================================================================== */
+
+/* ---- The main button: 48 of face and 4 of side ---- */
+.sx-key {
+  --key-face: var(--sx-key-face);
+  --key-hover: var(--sx-key-face-hover);
+  --key-side: var(--sx-key-side);
+  --key-ink: var(--sx-key-ink);
+  --key-shine: rgba(255, 255, 255, 0.16);
+  position: relative;
+  display: block;
+  flex: none;
+  width: 340px;
+  max-width: 100%;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sx-key[data-width='full'] { width: 100%; }
+.sx-key[data-width='words'] { display: inline-block; width: auto; }
+.sx-key[data-tone='right'] {
+  --key-face: var(--sx-right-face);
+  --key-hover: var(--sx-right-face);
+  --key-side: var(--sx-right-side);
+  --key-ink: var(--sx-right-ink);
+}
+.sx-key[data-tone='course'] {
+  /* A touch of black, so the label reads on every one of the 13 hues. Orange alone is 4.48 to 1. */
+  --key-face: color-mix(in srgb, var(--course), #000 4%);
+  --key-hover: color-mix(in srgb, var(--course), #000 12%);
+  --key-side: color-mix(in srgb, var(--course), #000 36%);
+  --key-ink: #ffffff;
+}
+:root[data-theme='dark'] .sx-key[data-tone='course'] {
+  --key-face: var(--course);
+  --key-hover: color-mix(in srgb, var(--course), #fff 14%);
+  --key-side: color-mix(in srgb, var(--course), #000 40%);
+  --key-ink: #111318;
+}
+.sx-key[data-tone='waiting'] {
+  --key-face: var(--sx-tint-2);
+  --key-hover: var(--sx-tint-2);
+  --key-side: var(--sx-tint-3);
+  --key-ink: var(--sx-disabled-ink);
+  --key-shine: transparent;
+}
+.sx-key[data-tone='quiet'],
+.sx-key[data-tone='danger'] {
+  /* The second button: a white face with a grey line, on a grey side. */
+  --key-face: var(--sx-tile-face);
+  --key-hover: var(--sx-tile-face);
+  --key-side: var(--sx-tile-side);
+  --key-line: var(--sx-tile-line);
+  --key-ink: var(--sx-ink);
+  --key-shine: transparent;
+}
+.sx-key[data-tone='danger'] { --key-ink: var(--sx-danger-ink); }
+@media (hover: hover) {
+  .sx-key:is([data-tone='quiet'], [data-tone='danger']):hover { --key-line: var(--sx-control-border); }
+}
+
+/* The small one: 40 of face and 4 of side, for rows of actions. */
+.sx-key[data-size='small'] { height: 44px; border-radius: 14px; }
+.sx-key[data-size='small'] .sx-key-face {
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.sx-key-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  /* Reserve the side when the browser centres a button face. */
+  margin-bottom: 4px;
+  padding: 0 24px;
+  border-radius: 24px;
+  background: var(--key-face);
+  color: var(--key-ink);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 4px 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent), inset 0 1.5px 0 var(--key-shine);
+  /* Let go: the face springs back up past its place and settles (the study's spring curve). */
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    background-color 200ms ease;
+}
+.sx-key-face > svg { flex: none; width: 18px; height: 18px; }
+.sx-key[data-width='words'] .sx-key-face { white-space: nowrap; }
+/* Turned off (the disabled attribute): it does not lift, press or answer the pointer. */
+.sx-key:disabled { cursor: default; }
+.sx-key:disabled .sx-key-face { opacity: 0.45; }
+@media (hover: hover) {
+  .sx-key:hover .sx-key-face { background: var(--key-hover); }
+  /* Under the pointer it stands one pixel taller, so it asks to be pressed. */
+  .sx-key:not([aria-disabled='true'], :disabled):hover .sx-key-face {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent), inset 0 1.5px 0 var(--key-shine);
+  }
+}
+/* Pressed: the face goes all the way down in 70ms and covers its side. */
+.sx-key:not(:disabled):active .sx-key-face,
+.sx-key[data-down] .sx-key-face,
+.sx-key:not([aria-disabled='true'], :disabled):hover:active .sx-key-face {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent), inset 0 1.5px 0 var(--key-shine);
+  transition-duration: 70ms, 70ms, 200ms;
+  transition-timing-function: ease-out, ease-out, ease;
+}
+.sx-key.sx-key:focus-visible,
+.sx-key-tile.sx-key-tile:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
+
+/* ---- An answer ---- */
+.sx-key-tile {
+  --tile-line: var(--sx-tile-line);
+  --tile-side: var(--sx-tile-side);
+  --tile-face: var(--sx-tile-face);
+  --tile-ink: var(--sx-ink);
+  position: relative;
+  min-width: 0;
+  min-height: 63px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 2px solid var(--tile-line);
+  border-bottom: 5px solid var(--tile-side);
+  border-radius: 14px;
+  background: var(--tile-face);
+  color: var(--tile-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .sx-key-tile:not([data-look], [aria-disabled='true']):hover { --tile-line: var(--sx-control-border); }
+}
+/* The face goes down 3; what it loses at the foot it takes as room on top, so nothing beside it moves. */
+.sx-key-tile:not([aria-disabled='true']):active {
+  min-height: 60px;
+  margin-top: 3px;
+  border-bottom-width: 2px;
+}
+.sx-key-tile[data-look='picked'] { --tile-line: var(--sx-accent); --tile-side: var(--sx-pick-side); --tile-face: var(--sx-pick-tint); }
+.sx-key-tile[data-look='again'] { --tile-line: var(--sx-again-line); --tile-side: var(--sx-again-side); --tile-face: var(--sx-again-tint); --tile-ink: var(--sx-again-text); }
+.sx-key-tile[data-look='right'] { --tile-line: var(--sx-right-line); --tile-side: var(--sx-right-side); --tile-face: var(--sx-right-tint); --tile-ink: var(--sx-right-text); }
+.sx-key-tile[data-look='shown'] { --tile-line: var(--sx-ink); --tile-side: var(--sx-ink); --tile-face: var(--sx-tint-1); }
+.sx-key-tile[data-look='tried'] { --tile-line: var(--sx-border); --tile-side: var(--sx-border); --tile-face: var(--sx-tint-1); --tile-ink: var(--sx-ink-muted); }
+.sx-key-tile[data-look='quiet'] { --tile-line: var(--sx-border); --tile-side: var(--sx-border); --tile-ink: var(--sx-ink-muted); }
+.sx-key-tile[aria-disabled='true'] { cursor: default; }
+
+/* Right: the tile rises and settles. Not yet: it shakes. */
+.sx-key-tile[data-look='right'] { animation: sx-key-rise 320ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+.sx-key-tile[data-look='again'] { animation: sx-key-shake 420ms linear; }
+@keyframes sx-key-rise { 45% { transform: translateY(-4px); } }
+@keyframes sx-key-shake {
+  20% { transform: translateX(6px); }
+  40% { transform: translateX(-5px); }
+  60% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+/* The round sign on the corner, clear of the words. */
+.sx-key-mark {
+  position: absolute;
+  right: -8px;
+  top: -11px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  box-shadow: 0 0 0 3px var(--sx-bg);
+}
+.sx-key-mark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+[data-look='right'] > .sx-key-mark { background: var(--sx-right-face); color: var(--sx-right-ink); }
+[data-look='again'] > .sx-key-mark { background: var(--sx-again-badge); color: var(--sx-again-badge-ink); }
+[data-look='tried'] > .sx-key-mark { background: var(--sx-tint-3); color: var(--sx-ink-muted); }
+[data-look='shown'] > .sx-key-mark { background: var(--sx-ink); color: var(--sx-bg); }
+[data-look='right'] > .sx-key-mark path { stroke-dasharray: 1; animation: sx-key-draw 240ms 80ms ease-out backwards; }
+@keyframes sx-key-draw { from { stroke-dashoffset: 1; } }
+
+/* ---- A small button in the bar: 40 drawn in a 44 box ---- */
+.sx-key-tool {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sx-key-tool > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  border: 2px solid var(--sx-tile-line);
+  border-bottom: 5px solid var(--sx-tile-side);
+  border-radius: 13px;
+  background: var(--sx-tile-face);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+.sx-key-tool svg { flex: none; width: 20px; height: 20px; }
+@media (hover: hover) {
+  .sx-key-tool:hover > span {
+    border-color: var(--sx-control-border);
+    border-bottom-color: var(--sx-tile-side);
+  }
+}
+.sx-key-tool:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+.sx-key-tool:active > span,
+.sx-key-tool[data-down] > span,
+.sx-key-tool[aria-expanded='true'] > span,
+.sx-key-tool[aria-pressed='true'] > span { height: 37px; margin-top: 3px; border-bottom-width: 2px; }
+
+/* ---- A raised 3D choice key (Settings, Add filters, pickers) ---- */
+.sx-key-choice {
+  --choice-face: var(--sx-tile-face);
+  --choice-hover: var(--sx-tile-face);
+  --choice-line: var(--sx-tile-line);
+  --choice-side: var(--sx-tile-side);
+  --choice-ink: var(--sx-ink);
+  --choice-shine: transparent;
+  --choice-depth: 4px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0 0 var(--choice-depth);
+  padding: 8px 15px;
+  border: 2px solid var(--choice-line);
+  border-radius: 14px;
+  background: var(--choice-face);
+  color: var(--choice-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  box-shadow: 0 var(--choice-depth) 0 var(--choice-side), inset 0 1.5px 0 var(--choice-shine);
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.sx-key-choice:not([data-layout='tile']) > svg { flex: none; width: 16px; height: 16px; }
+.sx-key-choice[data-size='compact'] {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.sx-key-choice:is([aria-pressed='true'], [aria-checked='true']) {
+  --choice-face: var(--sx-key-face);
+  --choice-hover: var(--sx-key-face-hover);
+  --choice-line: var(--sx-key-face);
+  --choice-side: var(--sx-key-side);
+  --choice-ink: var(--sx-key-ink);
+  --choice-shine: rgba(255, 255, 255, 0.16);
+  font-weight: 600;
+}
+/* Visual 3D tile choice (e.g. Color Mode previews, Course Page Layout cards) */
+.sx-key-choice[data-layout='tile'] {
+  --choice-depth: 5px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 12px 11px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sx-key-choice[data-layout='tile']:is([aria-pressed='true'], [aria-checked='true']) {
+  --choice-face: var(--sx-pick-tint);
+  --choice-hover: var(--sx-pick-tint);
+  --choice-line: var(--sx-accent);
+  --choice-side: var(--sx-pick-side);
+  --choice-ink: var(--sx-ink);
+  --choice-shine: transparent;
+}
+.sx-key-choice:disabled { cursor: default; opacity: 0.48; }
+@media (hover: hover) {
+  .sx-key-choice:not(:disabled):hover {
+    background: var(--choice-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 calc(var(--choice-depth) + 1px) 0 var(--choice-side), inset 0 1.5px 0 var(--choice-shine);
+  }
+  .sx-key-choice:not(:disabled, [aria-pressed='true'], [aria-checked='true']):hover {
+    --choice-line: var(--sx-control-border);
+  }
+}
+.sx-key-choice:not(:disabled):active,
+.sx-key-choice[data-down] {
+  transform: translateY(var(--choice-depth));
+  box-shadow: 0 0 0 var(--choice-side), inset 0 1.5px 0 var(--choice-shine);
+  transition-duration: 70ms, 70ms, 160ms, 160ms, 160ms;
+  transition-timing-function: ease-out, ease-out, ease, ease, ease;
+}
+.sx-key-choice:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
+
+/* ---- A raised 3D native select (long option lists like Sema Expression) ---- */
+
+/* ---- A raised 3D boolean switch (Courses and Tools rows) ---- */
+
+/* ---- One page in the bar. Height, fill and sign say how it went, so it reads without colour. ---- */
+.sx-key-pieces {
+  --tall: 22px;
+  --side: 4px;
+  --round: 8px;
+  --gap: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  width: 100%;
+  height: 36px;
+}
+.sx-key-piece { position: relative; flex: 1 1 0; min-width: 0; max-width: 76px; height: 12px; }
+.sx-key-piece-body { position: absolute; inset: 0; border-radius: 6px; background: var(--sx-tint-3); }
+.sx-key-piece:not([data-look='todo']) { height: calc(var(--tall) + var(--side)); }
+.sx-key-piece:not([data-look='todo']) .sx-key-piece-body { border-radius: var(--round); background: var(--piece-side); }
+.sx-key-piece-face {
+  position: absolute;
+  inset: 0 0 var(--side);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--piece-face);
+  color: var(--piece-ink);
+}
+.sx-key-piece-face::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--piece-line); border-radius: inherit; }
+.sx-key-piece-fill { position: absolute; inset: 0; background: var(--piece-fill); transform-origin: left; }
+.sx-key-piece svg { position: relative; z-index: 1; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sx-key-piece b { position: relative; z-index: 1; font-size: 14px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
+.sx-key-piece-ring { position: absolute; inset: 0; border: 3px solid var(--sx-right-line); border-radius: var(--round); opacity: 0; pointer-events: none; }
+.sx-key-piece[data-look='first'] { --piece-face: var(--sx-right-tint); --piece-fill: var(--sx-right-face); --piece-line: transparent; --piece-side: var(--sx-right-side); --piece-ink: var(--sx-right-ink); }
+.sx-key-piece[data-look='miss'] { --piece-face: var(--sx-right-tint); --piece-fill: linear-gradient(transparent 72%, var(--sx-right-line) 72%); --piece-line: var(--sx-right-line); --piece-side: var(--sx-right-side); --piece-ink: var(--sx-right-text); }
+.sx-key-piece[data-look='shown'] { --piece-face: var(--sx-again-tint); --piece-fill: linear-gradient(transparent 50%, var(--piece-half) 50%); --piece-line: var(--sx-again-line); --piece-side: var(--sx-again-side); --piece-ink: var(--sx-again-text); --piece-half: var(--sx-again-fill); }
+:root[data-theme='dark'] .sx-key-piece[data-look='shown'] { --piece-half: color-mix(in srgb, var(--sx-again-fill) 45%, var(--sx-again-tint)); }
+.sx-key-piece[data-look='now'] { --piece-face: var(--sx-tile-face); --piece-fill: transparent; --piece-line: var(--sx-ink); --piece-side: var(--sx-ink); --piece-ink: var(--sx-ink); --round: 11px; flex-grow: 1.35; min-width: 28px; max-width: 92px; height: 34px; }
+
+.sx-key-pieces[data-size='many'] { --gap: 3px; --round: 6px; }
+.sx-key-pieces[data-size='many'] svg { width: 12px; height: 12px; stroke-width: 3.2; }
+/* Under 17 px a piece there is no room for a sign, so the fill speaks alone. */
+.sx-key-pieces[data-size='tiny'] { --gap: 2px; --round: 4px; }
+.sx-key-pieces[data-size='tiny'] svg { display: none; }
+.sx-key-pieces[data-size='tiny'] .sx-key-piece[data-look='now'] { --round: 9px; }
+
+/* More than 24 pages: one bar, with the page number on a marker. */
+.sx-key-pieces[data-size='bar'] { position: relative; }
+.sx-key-groove { flex: 1; height: 16px; border-radius: 8px; background: var(--sx-tint-3); overflow: hidden; }
+.sx-key-groove > i { display: block; height: 100%; background: linear-gradient(var(--sx-right-fill) 70%, var(--sx-right-side) 70%); transform-origin: left; transition: transform 260ms var(--sx-ease-out); }
+.sx-key-marker { position: absolute; top: 0; display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 6px; border: 2px solid var(--sx-ink); border-bottom-width: 5px; border-radius: 13px; background: var(--sx-tile-face); transform: translateX(-50%); font-size: 14px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 639px) {
+  .sx-key[data-width='set'] { width: 100%; }
+  .sx-key-pieces { --tall: 18px; --gap: 3px; height: 32px; }
+  .sx-key-piece { height: 10px; }
+  .sx-key-piece[data-look='now'] { height: 30px; }
+  .sx-key-piece b { font-size: 13px; }
+  .sx-key-marker { height: 32px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-key-tile[data-look='right'],
+  .sx-key-tile[data-look='again'],
+  [data-look='right'] > .sx-key-mark path { animation: none; }
+  .sx-key-groove > i { transition: none; }
+  .sx-key-face,
+  .sx-key-choice,
+  .sx-key-tool > span { transition: background-color 200ms ease, border-color 160ms ease; }
+  .sx-key:not([aria-disabled='true'], :disabled):hover .sx-key-face,
+  .sx-key-choice:not(:disabled):hover { transform: none; }
+}

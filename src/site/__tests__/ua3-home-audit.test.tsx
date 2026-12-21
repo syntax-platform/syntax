@@ -3,12 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { HomePage } from '../home/HomePage'
 import { LessonSteps } from '../home/HomeDecor'
 import { CourseCover } from '../components/CourseCover'
-import {
-  FIXED_PREVIEW_TODAY,
-  SAMPLE_COURSES_THREE_IN_PROGRESS,
-  SAMPLE_TRY_NEXT_COURSES,
-  getDevHomePreviewFixture,
-} from '../home/homeFixtures'
+import { saveCourses } from './testCourses'
+import { SEMA_ON } from '../semaSwitch'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -29,6 +25,7 @@ function mockMatchMedia() {
 beforeEach(() => {
   mockMatchMedia()
   localStorage.clear()
+  saveCourses()
 })
 
 afterEach(() => {
@@ -37,27 +34,20 @@ afterEach(() => {
 })
 
 describe('UA3 Home board, Lead, and Lane audit fixes', () => {
-  it('C6: Lead Island is the single inset/outline owner (not is-flush)', () => {
-    render(
+  it('C6: the lead is the one raised thing on Home, and the other cards are boxes around it', () => {
+    const { container } = render(
       <HomePage
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-        }}
       />,
     )
 
-    const island = screen.getByTestId('home-continue-island')
-    expect(island.classList.contains('sx-island')).toBe(true)
-    expect(island.classList.contains('is-flush')).toBe(false)
-    expect(island.classList.contains('is-interactive')).toBe(false)
-    expect(screen.getByTestId('home-lead')).toBeTruthy()
+    expect(screen.getByTestId('home-lead').closest('.sx-island')).toBeNull()
+    // Raised: the lead, and your other lessons as the Library's keys (owner, 2026-12-19). Nothing else.
+    const raised = [...container.querySelectorAll('.sx-press, .sx-key, .sx-key-choice')]
+    expect(raised[0]).toBe(screen.getByTestId('home-lead'))
+    expect(raised.slice(1).every(key => key.classList.contains('sx-lesson-tile'))).toBe(true)
   })
 
   it('C62: Home tiles do not apply mount stagger classes and LessonSteps animates only when requested', () => {
@@ -66,7 +56,6 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={getDevHomePreviewFixture('demo-library')}
       />,
     )
 
@@ -74,25 +63,24 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(container.querySelector('.sx-lesson-step.is-animating')).toBeNull()
 
     const { container: animated } = render(
-      <LessonSteps total={8} done={3} hue="blue" animate={true} />,
+      <LessonSteps total={8} done={3} animate={true} />,
     )
     expect(animated.querySelectorAll('.sx-lesson-step.is-done.is-animating').length).toBe(3)
     expect(animated.querySelectorAll('.sx-lesson-step.is-next').length).toBe(1)
   })
 
-  it('C17/C72: Next Up is one sideways Lane of up to 5 cards that ends with Add a Course', () => {
+  it('C17/C72: one lead, and your other lessons in one row of covers under it', () => {
     render(
       <HomePage
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={getDevHomePreviewFixture('demo-library')}
       />,
     )
 
-    const lane = screen.getByTestId('home-next-up').querySelector('[data-lane="true"]')
-    expect(lane?.querySelectorAll('.sx-course-card').length).toBe(4)
-    expect(lane?.lastElementChild?.querySelector('[data-testid="home-add-course"]')).toBeTruthy()
+    expect(screen.getByTestId('home-lead').contains(screen.getByTestId('home-lead-verb'))).toBe(true)
+    expect(screen.queryAllByTestId(/^course-card-/)).toHaveLength(0)
+    expect(screen.getByTestId('home-more').querySelectorAll('.sx-home-more-row > li').length).toBeLessThanOrEqual(5)
   })
 
   it('CourseCover animates progress fill via compositor transform scaleX', () => {
@@ -116,7 +104,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(fill?.style.transform).toBe('scaleX(0.5)')
   })
 
-  it('HomeSema observes visibility via IntersectionObserver and disconnect on unmount', () => {
+  it.skipIf(!SEMA_ON)('HomeSema observes visibility via IntersectionObserver and disconnect on unmount', () => {
     const observe = vi.fn()
     const disconnect = vi.fn()
     class MockIntersectionObserver {
@@ -131,13 +119,6 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-        }}
       />,
     )
 

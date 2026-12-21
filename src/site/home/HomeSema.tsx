@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { usePageVisible } from '../frame/pageVisibility'
-import { Sema, type SemaLookPoint } from '../sema/Sema'
+import { Sema, type SemaLookPoint } from '../semaSwitch'
 
 export interface HomeSemaProps {
-  /** Whether Home is currently showing a centred state block instead of the lead. */
+  /** Home shows a choice or a message in the middle of the page instead of the lead. */
   lookingAtStateButton?: boolean
   size?: number
 }
@@ -11,11 +11,6 @@ export interface HomeSemaProps {
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-function isPhoneViewport(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(max-width: 639px)').matches
 }
 
 function useReducedMotion(): boolean {
@@ -28,18 +23,6 @@ function useReducedMotion(): boolean {
     return () => mq.removeEventListener('change', onChange)
   }, [])
   return reducedMotion
-}
-
-function useIsPhone(): boolean {
-  const [phone, setPhone] = useState<boolean>(isPhoneViewport)
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 639px)')
-    const onChange = () => setPhone(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return phone
 }
 
 export function useInView(ref: RefObject<HTMLElement | null>): boolean {
@@ -64,20 +47,17 @@ export function useInView(ref: RefObject<HTMLElement | null>): boolean {
 export const HOVER_IN_MS = 220
 export const HOVER_OUT_MS = 450
 
-export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) {
+export function HomeSema({ lookingAtStateButton = false, size = 40 }: HomeSemaProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const pageVisible = usePageVisible()
   const inView = useInView(hostRef)
   const reducedMotion = useReducedMotion()
-  const isPhone = useIsPhone()
   const [hovered, setHovered] = useState(false)
   // Hover is an event with hold times: it starts once the pointer rests on Sema and ends a beat after it leaves, so a
   // pointer passing over Sema does not flip the face between two moods and two looks (E1, faceState.ts).
   const hoverTimer = useRef(0)
   useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
   const [pausedForReduced, setPausedForReduced] = useState(false)
-
-  const resolvedSize = size ?? (isPhone ? 64 : 88)
 
   const restingLook: SemaLookPoint = lookingAtStateButton
     ? { x: 0.3, y: 0.3 }
@@ -124,11 +104,9 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
       }}
     >
       <Sema
-        size={resolvedSize}
+        size={size}
         state="idle"
-        expression={hovered ? 'curious' : 'attentive'}
-        shape="classic"
-        skin="blueberry"
+        expression={hovered ? 'curious' : undefined}
         interactive={!reducedMotion}
         followCursor={!reducedMotion}
         lookAt={hovered ? null : lookAt}

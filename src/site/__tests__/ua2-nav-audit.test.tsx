@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { SiteMenu } from '../frame/SiteMenu'
 import { DEFAULT_SETTINGS_ORIGIN, nextSettingsOrigin, parseSiteRoute } from '../frame/routeState'
 import { resetPartsRegistry } from '../slots/registry'
@@ -45,58 +45,52 @@ afterEach(() => {
 })
 
 describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
-  it('marks Profile in the Dock on Settings, Extensions, and Add when no tab led there (map 5)', () => {
-    for (const path of ['/settings', '/settings/extensions', '/add']) {
+  it('keeps the phone tab bar on Settings, Courses and Add, and the section list marks where you are', () => {
+    for (const [path, label] of [['/settings', 'Settings'], ['/settings/extensions', 'Courses'], ['/add', 'Courses']] as const) {
       cleanup()
       const { hook } = memoryLocation({ path })
-      render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+      render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
+      // One way to move between sections: the page's own list, never a second dock.
       const dock = screen.getByTestId('phone-bottom-bar')
-      expect(within(dock).getByTestId('phone-active-pill').getAttribute('data-pill-index')).toBe('2')
-      for (const link of within(dock).getAllByRole('link')) {
-        expect(link.getAttribute('aria-current')).toBeNull()
-        const isProfile = link.getAttribute('data-nav-tab') === 'profile'
-        expect(link.getAttribute('data-active')).toBe(isProfile ? 'true' : null)
-      }
+      expect(within(dock).queryByTestId('phone-settings-dock')).toBeNull()
+      expect(dock.querySelector('[data-nav-tab="home"]')).toBeTruthy()
+      const sections = within(screen.getByTestId('settings-sections'))
+      expect(sections.getByRole('button', { name: label, hidden: true }).getAttribute('aria-pressed')).toBe('true')
     }
   })
 
-  it('keeps the Library tab marked when Add is reached from the Library, and marks Profile when the Menu led there', async () => {
+  it("opening Settings from the bar's gear on the Library opens General, and the gear, now open, goes back to Library", async () => {
     const { hook, navigate } = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
-    act(() => navigate('/add'))
-    const dock = screen.getByTestId('phone-bottom-bar')
-    await waitFor(() => {
-      expect(dock.querySelector('[data-nav-tab="library"]')?.getAttribute('data-active')).toBe('true')
-    })
-
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
     act(() => navigate('/library'))
     const phoneBar = screen.getByTestId('phone-top-bar')
-    fireEvent.click(within(phoneBar).getByTestId('site-menu-trigger'))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
+    fireEvent.click(within(phoneBar).getByRole('button', { name: 'Settings' }))
     await waitFor(() => {
-      expect(dock.querySelector('[data-nav-tab="profile"]')?.getAttribute('data-active')).toBe('true')
+      const sections = within(screen.getByTestId('settings-sections'))
+      expect(sections.getByRole('button', { name: 'Settings' }).getAttribute('aria-pressed')).toBe('true')
     })
     expect(within(phoneBar).getByRole('button', { name: 'Back to Library' })).toBeTruthy()
+    fireEvent.click(within(phoneBar).getByRole('button', { name: 'Close Settings' }))
+    await waitFor(() => expect(screen.queryByTestId('settings-sections')).toBeNull())
   })
 
-  it('shows the back arrow then the screen name on Settings and Extensions, and the search on Add (map 5)', () => {
+  it('shows the back arrow then Settings on every Settings tab, and the search on Add (map 5)', () => {
     for (const path of ['/settings', '/settings/extensions', '/add']) {
       cleanup()
       const { hook } = memoryLocation({ path })
-      render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+      render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
       const phoneBar = screen.getByTestId('phone-top-bar')
       if (path === '/add') {
         expect(phoneBar.querySelector('.sx-phone-top-title')).toBeNull()
         expect(phoneBar.querySelector('input[type="search"]')).toBeTruthy()
       } else {
-        expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe(
-          path === '/settings' ? 'Settings' : 'Courses and Tools',
-        )
+        expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe('Settings')
         expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
       }
-      const backBtn = within(phoneBar).getByRole('button', { name: /^Back to / })
+      // On Add the Add sheet is open, so the frame behind it is hidden from the reader.
+      const backBtn = within(phoneBar).getByRole('button', { name: /^Back to /, hidden: true })
       expect(backBtn.classList.contains('sx-icon-btn')).toBe(true)
       const arrowSvg = backBtn.querySelector('svg')
       expect(arrowSvg?.getAttribute('width')).toBe('18')
@@ -107,17 +101,17 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
   it('puts Add search in the phone top bar, in place of the screen name', () => {
     expect(parseSiteRoute('/add').showSearchInPhoneTop).toBe(false)
     const { hook } = memoryLocation({ path: '/add' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const phoneBar = screen.getByTestId('phone-top-bar')
     expect(within(phoneBar).queryByTestId('phone-search-trigger')).toBeNull()
     expect(phoneBar.querySelector('.sx-phone-top-title')).toBeNull()
     const input = phoneBar.querySelector('input[type="search"]') as HTMLInputElement
-    expect(input.placeholder).toBe('Search courses and tools')
+    expect(input.placeholder).toBe('Search Tools')
     expect(screen.queryByTestId('add-search-row')).toBeNull()
   })
 
-  it('uses ui/menu, ui/action IconButton, Match device capsule, and shared Switch in SiteMenu (C14, C39, C40, C67)', async () => {
+  it('uses ui/menu, ui/action IconButton, Auto capsule, and shared Switch in SiteMenu (C14, C39, C40, C67)', async () => {
     const onColorMode = vi.fn()
     render(
       <SiteMenu
@@ -140,45 +134,45 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     await flushFrame()
 
     const panel = screen.getByTestId('site-menu-dropdown')
-    expect(panel.classList.contains('sx-menu-panel')).toBe(true)
-    expect(panel.getAttribute('data-sx-portal')).toBe('true')
+    // On a phone the menu is the shared sheet, so it closes with a swipe down.
+    expect(panel.classList.contains('sx-menu-sheet')).toBe(true)
 
-    const matchDevice = within(panel).getByRole('menuitemradio', { name: 'Match device' })
-    expect(matchDevice.getAttribute('aria-checked')).toBe('true')
-    expect(within(panel).queryByRole('menuitemradio', { name: 'Auto' })).toBeNull()
+    const auto = within(panel).getByRole('menuitemradio', { name: 'Auto' })
+    expect(auto.getAttribute('aria-checked')).toBe('true')
 
     // ArrowLeft/ArrowRight move within the Appearance switch row
-    matchDevice.focus()
-    fireEvent.keyDown(matchDevice, { key: 'ArrowRight' })
+    auto.focus()
+    fireEvent.keyDown(auto, { key: 'ArrowRight' })
     expect(document.activeElement).toBe(within(panel).getByRole('menuitemradio', { name: 'Light' }))
 
-    // Sounds uses the same On/Off capsule as Settings, not a coloured toggle (rule 1)
+    // Sounds is one row with the same switch as Settings
     const soundRow = within(panel).getByTestId('site-menu-sound')
-    expect(soundRow.querySelector('.sx-switch')).toBeNull()
-    expect(soundRow.querySelector('.sx-capsule')).toBeTruthy()
-    expect(within(soundRow).getByTestId('site-menu-sound-off').getAttribute('aria-checked')).toBe('true')
+    expect(soundRow.getAttribute('role')).toBe('menuitemcheckbox')
+    expect(soundRow.querySelector('.sx-switch')).toBeTruthy()
+    expect(soundRow.getAttribute('aria-checked')).toBe('false')
   })
 
   it('applies sx-page-enter consistently on initial load as well as navigation (C59)', () => {
     const { hook } = memoryLocation({ path: '/' })
     const { container } = render(
-      <SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />,
+      <SiteWithCourses channelOverride="dev" routerHook={hook} />,
     )
 
     const homePane = container.querySelector('[data-keepalive-tab="home"]') as HTMLElement
     expect(homePane.className).toContain('sx-page-enter')
   })
 
-  it('uses an 18px back arrow and ui/action Button in DesktopBar settings nav (C47)', () => {
+  it('on a desk the tabs are the centred switch, as on Profile, each one an address (C47)', () => {
     mockMatchMedia({ phone: false })
-    const { hook } = memoryLocation({ path: '/settings' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    const { hook, history } = memoryLocation({ path: '/settings', record: true })
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
-    const backBtn = screen.getByTestId('settings-back-bubble')
-    expect(backBtn.classList.contains('sx-action-btn')).toBe(true)
-    const arrowSvg = backBtn.querySelector('svg')
-    expect(arrowSvg?.getAttribute('width')).toBe('18')
-    expect(arrowSvg?.getAttribute('height')).toBe('18')
+    // The bar keeps no settings nav of its own; the page's switch is the one way between tabs.
+    expect(screen.queryByTestId('settings-back-bubble')).toBeNull()
+    const tabs = within(screen.getByTestId('settings-sections'))
+    expect(tabs.getAllByRole('button').map(b => b.textContent)).toEqual(['Settings', 'Courses', 'Community'])
+    fireEvent.click(tabs.getByRole('button', { name: 'Courses' }))
+    expect(history?.at(-1)).toBe('/settings/courses')
   })
 
   it('preserves reference equality in nextSettingsOrigin when unchanged (C60)', () => {

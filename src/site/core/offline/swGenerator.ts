@@ -108,6 +108,11 @@ self.addEventListener('fetch', event => {
   const scopeUrl = new URL('./', self.registration.scope);
   if (!url.pathname.startsWith(scopeUrl.pathname)) return;
 
+  // A private reply must never become another person's offline page.
+  if (request.headers?.has('authorization')) return;
+  const path = url.pathname.slice(scopeUrl.pathname.length);
+  if (/^(api|oauth|\\.well-known)(\\/|$)/.test(path)) return;
+
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -147,17 +152,10 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(request)),
-  );
+  // Only the build's public files are safe to serve by URL alone.
+  if (PRECACHE_URLS.some(file => new URL(file, scopeUrl).href === url.href)) {
+    event.respondWith(caches.match(request).then(hit => hit || fetch(request)));
+  }
 });
 
 function offlinePage() {

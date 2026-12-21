@@ -2,7 +2,7 @@ export type CourseProgressState = 'in-progress' | 'not-started' | 'finished'
 
 export type LibraryStripState = 'all' | CourseProgressState
 
-export type LibraryOrder = 'active' | 'recent' | 'name'
+export type LibraryOrder = 'active' | 'recent' | 'added' | 'name'
 
 export type CourseCoverHue =
   | 'blue'
@@ -50,8 +50,6 @@ export interface LibraryCourse {
   hue: CourseCoverHue
   art: CourseArtKind
   disabled?: boolean
-  needsConnection?: boolean
-  loadFailed?: boolean
 }
 
 export const LIBRARY_ORDER_STORAGE_KEY = 'syntax.library.order.v1'
@@ -66,6 +64,7 @@ export const STRIP_STATE_LABELS: Record<LibraryStripState, string> = {
 export const ORDER_OPTIONS: ReadonlyArray<{ id: LibraryOrder; label: string }> = [
   { id: 'active', label: 'In Progress First' },
   { id: 'recent', label: 'Recently Opened' },
+  { id: 'added', label: 'Recently Added' },
   { id: 'name', label: 'Name' },
 ]
 
@@ -150,6 +149,11 @@ export function sortLibraryCourses(
     return list
   }
 
+  if (order === 'added') {
+    list.sort((a, b) => b.addedAt - a.addedAt || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+    return list
+  }
+
   if (order === 'recent') {
     list.sort((a, b) => {
       const aOpened = a.lastOpenedAt !== null
@@ -186,86 +190,11 @@ export function sortLibraryCourses(
   return list
 }
 
-export function filterAndOrderCourses(
-  courses: readonly LibraryCourse[],
-  opts: {
-    state: LibraryStripState
-    subject: string | null
-    query: string
-    order: LibraryOrder
-  },
-): LibraryCourse[] {
-  const filtered = courses.filter(course => {
-    if (opts.state !== 'all' && getCourseState(course) !== opts.state) {
-      return false
-    }
-    if (opts.subject && course.subject !== opts.subject) {
-      return false
-    }
-    if (opts.query.trim() && !matchesSearch(course, opts.query)) {
-      return false
-    }
-    return true
-  })
-
-  return sortLibraryCourses(filtered, opts.order)
-}
-
-export function parseStripStateFromSearch(
-  search: string,
-  availableStates: readonly LibraryStripState[],
-): LibraryStripState {
-  const clean = search.startsWith('?') ? search.slice(1) : search
-  const params = new URLSearchParams(clean)
-  const raw = params.get('show')
-  if (raw === 'in-progress' || raw === 'not-started' || raw === 'finished') {
-    return availableStates.includes(raw) ? raw : 'all'
-  }
-  return 'all'
-}
-
-export function parseAddedCourseFromSearch(search: string): string | null {
-  const clean = search.startsWith('?') ? search.slice(1) : search
-  const params = new URLSearchParams(clean)
-  const added = params.get('added')?.trim()
-  return added ? added : null
-}
-
-export function parseSubjectFromSearch(
-  search: string,
-  availableSubjects: readonly string[],
-): string | null {
-  const clean = search.startsWith('?') ? search.slice(1) : search
-  const params = new URLSearchParams(clean)
-  const raw = params.get('subject')?.trim()
-  if (!raw) return null
-  return availableSubjects.includes(raw) ? raw : null
-}
-
-export function buildLibraryUrl(opts: {
-  state: LibraryStripState
-  subject: string | null
-}): string {
-  const params = new URLSearchParams()
-  if (opts.state !== 'all') {
-    params.set('show', opts.state)
-  }
-  if (opts.subject) {
-    params.set('subject', opts.subject)
-  }
-  const qs = params.toString()
-  return qs ? `/library?${qs}` : '/library?'
-}
-
-export function buildLibraryUrlForState(state: LibraryStripState): string {
-  return buildLibraryUrl({ state, subject: null })
-}
-
 export function readSavedOrder(): LibraryOrder {
   try {
     const raw = localStorage.getItem(LIBRARY_ORDER_STORAGE_KEY)
-    if (raw === 'active' || raw === 'recent' || raw === 'name') {
-      return raw
+    if (ORDER_OPTIONS.some(option => option.id === raw)) {
+      return raw as LibraryOrder
     }
   } catch {
     // ignore storage errors
@@ -285,14 +214,6 @@ export function getOrderLabel(order: LibraryOrder): string {
   return ORDER_OPTIONS.find(option => option.id === order)?.label ?? 'In Progress First'
 }
 
-export function formatLibraryCount(shown: number, total: number, isNarrowed: boolean): string {
-  const unit = total === 1 ? 'course' : 'courses'
-  if (isNarrowed) {
-    return `${shown} of ${total} ${unit}`
-  }
-  return `${total} ${unit}`
-}
-
 export function formatLessonProgressLine(completed: number, total: number): string {
   const unit = total === 1 ? 'lesson' : 'lessons'
   return `${completed} of ${total} ${unit}`
@@ -305,14 +226,8 @@ export function truncateSearchQuote(rawQuery: string, maxChars = 20): string {
 }
 
 export function formatCardAriaLabel(course: LibraryCourse, isOffline: boolean): string {
-  if (isOffline && course.needsConnection) {
-    return `${course.name}. Needs a connection.`
-  }
   if (course.disabled) {
     return `${course.name}. Turned off.`
-  }
-  if (course.loadFailed) {
-    return `${course.name}. Didn't load.`
   }
   const state = getCourseState(course)
   if (state === 'finished') {

@@ -79,7 +79,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     const tall = inner.scrollHeight
     if (tall > room) inner.style.transform = `scale(${room / tall})`
     const caret = inner.querySelector<HTMLElement>('.sx-caret')
-    const scroller = box.querySelector<HTMLElement>('.sx-slot-scroll')
+    const scroller = box.querySelector<HTMLElement>('.sx-keypad-slot-scroll')
     if (caret && scroller) {
       const c = caret.getBoundingClientRect()
       const s = scroller.getBoundingClientRect()
@@ -231,7 +231,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   }
 
   const words = entryWords(state.entry)
-  const faceOf = (key: string) => FACES[key] ?? (SIGN_FACES[key] !== undefined ? <span className="sx-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
+  const faceOf = (key: string) => FACES[key] ?? (SIGN_FACES[key] !== undefined ? <span className="sx-pad-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
 
   return (
     <div className="sx-keypad" role="group" aria-label="Type your answer" data-mark={mark} data-pad={q.worked.pad}>
@@ -240,7 +240,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
         {/* The slot: typeset maths with a cursor. It is a text box to a screen reader, named by what it holds in words. */}
         <div
           ref={slot}
-          className="sx-slot"
+          className="sx-keypad-slot"
           role="textbox"
           tabIndex={0}
           // Its name is what it holds, read in words, so it is heard on arriving and after each change.
@@ -250,11 +250,11 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
           onKeyDown={e => onType(e, false)}
           onPointerDown={onSlotPointer}
         >
-          <span className="sx-slot-scroll">
-            <span ref={maths} className="sx-slot-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
+          <span className="sx-keypad-slot-scroll">
+            <span ref={maths} className="sx-keypad-slot-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
           </span>
           {/* Right and wrong are never told by colour alone. */}
-          {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-slot-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
+          {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-keypad-slot-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
         </div>
         {q.after && <span className="sx-answer-side"><Tex latex={q.after} /></span>}
       </div>
@@ -265,7 +265,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
             key ? (
               <button
                 type="button"
-                className="sx-key"
+                className="sx-pad-key"
                 key={`${r}-${key}`}
                 ref={el => { if (el) keyEls.current.set(key, el); else keyEls.current.delete(key) }}
                 data-press={key}
@@ -283,7 +283,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
                 {faceOf(key)}
               </button>
             ) : (
-              <span className="sx-key-gap" key={`${r}-gap-${c}`} style={{ gridRow: r + 1, gridColumn: padColumn(c) }} aria-hidden="true" />
+              <span className="sx-pad-key-gap" key={`${r}-gap-${c}`} style={{ gridRow: r + 1, gridColumn: padColumn(c) }} aria-hidden="true" />
             ),
           ),
         )}

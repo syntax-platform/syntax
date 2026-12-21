@@ -1,142 +1,61 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react'
-import { AnimatePresence, m, type Variants } from 'framer-motion'
-import { ChevronRight, DoorOpen, LogOut, Settings, User } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
-import { Sema } from '../sema/Sema'
-import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
-import { useProfileSema } from '../sema/pixel/useProfileSema'
+import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { logInfo } from '../core/log'
 
 /**
- * The profile dropdown (D1, 2026-12-09). Signed in or in the demo, the round profile button opens this panel instead
+ * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
  * of going to Profile; a modifier-click still opens #/profile. Signed out, the button stays a plain link to Profile
- * (DesktopBar keeps that path). The two Semas, the one in the button and the large one in the header, are driven by
- * the profile Sema engine and wear the head, tail and expression chosen in Settings.
+ * (DesktopBar keeps that path). It is the shared menu (ui/menu) with a header that says who you are: your picture, your
+ * name, your account and one line about your progress.
  */
 export interface ProfileMenuModel {
-  /** A one-line summary from the account's own data ("12 lessons finished in 3 courses"). */
-  summary?: string | null
-  /** The two numbers shown as chips in the header: finished lessons and courses on. */
-  stats?: { lessons: number; courses: number } | null
-  semaShape: SemaShapeName
-  semaTail: SemaTailName
-  semaExpression: SemaExpressionName
-  /** Sign out, or leave the demo when in the demo (the app's existing paths). */
+  /** Finished lessons, counted from the account's own data as Profile counts them. */
+  stats?: { lessons: number } | null
+  /** Sign out (the app's existing path). */
   onSignOut?: () => void
 }
 
 export interface ProfileMenuProps extends ProfileMenuModel {
   account: SiteAccount | null
-  isDemo: boolean
-  /** The current path: a route change closes the panel. */
+  /** The current path: a route change closes the menu. */
   path: string
   onNavigate: (path: string) => void
-  reducedMotion: boolean
   ariaLabel: string
-  /** What the round button shows (the picture, the Sema or the initial). */
-  renderButtonContent: (buttonCue: SemaCue, buttonBlink: number) => ReactNode
+  /** Your picture: the photo or your initial. The round button shows it, and the header larger. */
+  picture: ReactNode
 }
 
-export const PROFILE_HEADER_SEMA_SIZE = 72
+type FocusOnOpen = 'first' | 'last' | 'panel'
+type CloseReason = 'dismiss' | 'escape' | 'route' | 'select' | 'toggle'
 
-const ITEM_SELECTOR = '[role="menuitem"]'
-
-/** One spring for the panel, from the button's corner; the rows follow a beat apart. */
-const PANEL_SPRING = { type: 'spring', stiffness: 520, damping: 34, mass: 0.8 } as const
-
-const PANEL_VARIANTS: Variants = {
-  closed: {
-    opacity: 0,
-    scale: 0.82,
-    y: -6,
-    transition: { ...PANEL_SPRING, staggerChildren: 0.025, staggerDirection: -1 },
-  },
-  open: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: { ...PANEL_SPRING, delayChildren: 0.03, staggerChildren: 0.035 },
-  },
-}
-
-const ROW_VARIANTS: Variants = {
-  closed: { opacity: 0, y: -4, transition: { duration: 0.12 } },
-  open: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 600, damping: 36 } },
-}
-
-const FADE_VARIANTS: Variants = {
-  closed: { opacity: 0, transition: { duration: 0.16 } },
-  open: { opacity: 1, transition: { duration: 0.16 } },
-}
-
-const STILL_ROW: Variants = { closed: { opacity: 1 }, open: { opacity: 1 } }
-
-interface Row {
-  id: 'profile' | 'settings' | 'sign-out'
-  label: string
-  icon: ReactNode
-  farewell: boolean
-}
+const ICON = { size: 18, strokeWidth: 1.9, 'aria-hidden': true } as const
 
 export function ProfileMenu({
   account,
-  isDemo,
   path,
   onNavigate,
-  reducedMotion,
   ariaLabel,
-  summary,
   stats,
-  semaShape,
-  semaTail,
-  semaExpression,
   onSignOut,
-  renderButtonContent,
+  picture,
 }: ProfileMenuProps) {
   const [open, setOpen] = useState(false)
+  const [focusOnOpen, setFocusOnOpen] = useState<FocusOnOpen>('panel')
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLAnchorElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
-  const focusOnOpen = useRef<'first' | 'last' | 'panel'>('panel')
   const menuId = useId()
-  const sema = useProfileSema(semaExpression)
-  const { react } = sema
-
-  const rows: Row[] = [
-    { id: 'profile', label: 'Your Profile', icon: <User size={16} strokeWidth={2} aria-hidden="true" />, farewell: false },
-    { id: 'settings', label: 'Settings', icon: <Settings size={16} strokeWidth={2} aria-hidden="true" />, farewell: false },
-    ...(onSignOut
-      ? [
-          {
-            id: 'sign-out' as const,
-            label: isDemo ? 'Leave the Demo' : 'Sign Out',
-            icon: isDemo ? (
-              <DoorOpen size={16} strokeWidth={2} aria-hidden="true" />
-            ) : (
-              <LogOut size={16} strokeWidth={2} aria-hidden="true" />
-            ),
-            farewell: true,
-          },
-        ]
-      : []),
-  ]
 
   const close = useCallback(
-    (reason: 'escape' | 'outside' | 'route' | 'select' | 'toggle' | 'tab', returnFocus: boolean) => {
+    (reason: CloseReason, returnFocus: boolean) => {
       setOpen(prev => {
-        if (prev) logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', { reason })
+        if (prev)
+          logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', {
+            reason,
+          })
         return false
       })
-      react('close')
       if (!returnFocus) return
       requestAnimationFrame(() => {
         const active = document.activeElement
@@ -146,89 +65,25 @@ export function ProfileMenu({
         }
       })
     },
-    [react],
+    [],
   )
 
-  const openMenu = useCallback(
-    (focus: 'first' | 'last' | 'panel') => {
-      focusOnOpen.current = focus
-      setOpen(true)
-      react('open')
-      logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', { focus, demo: isDemo })
-    },
-    [react, isDemo],
-  )
+  const openMenu = (focus: FocusOnOpen) => {
+    setFocusOnOpen(focus)
+    setOpen(true)
+    logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', {
+      focus,
+    })
+  }
 
-  // A route change, from the panel or anywhere else, closes it.
+  // A route change, from the menu or anywhere else, closes it. With the menu shut it leaves focus alone: taking it put
+  // a ring on the picture after Back.
   const lastPath = useRef(path)
   useEffect(() => {
     if (lastPath.current === path) return
     lastPath.current = path
-    close('route', true)
-  }, [path, close])
-
-  // Where focus goes once the panel is there.
-  useEffect(() => {
-    if (!open) return
-    const panel = panelRef.current
-    if (!panel) return
-    const items = Array.from(panel.querySelectorAll<HTMLElement>(ITEM_SELECTOR))
-    const target =
-      focusOnOpen.current === 'first' ? items[0] : focusOnOpen.current === 'last' ? items[items.length - 1] : panel
-    target?.focus({ preventScroll: true })
-  }, [open])
-
-  // Escape from anywhere, and a press outside, close it.
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      if (wrapRef.current?.contains(event.target as Node)) return
-      close('outside', true)
-    }
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      close('escape', true)
-    }
-    document.addEventListener('pointerdown', onPointerDown, true)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open, close])
-
-  const focusItem = (index: number) => {
-    const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])
-    if (items.length === 0) return
-    items[((index % items.length) + items.length) % items.length]?.focus()
-  }
-
-  const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])
-    const index = items.indexOf(document.activeElement as HTMLElement)
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault()
-        focusItem(index === -1 ? 0 : index + 1)
-        break
-      case 'ArrowUp':
-        event.preventDefault()
-        focusItem(index === -1 ? items.length - 1 : index - 1)
-        break
-      case 'Home':
-        event.preventDefault()
-        focusItem(0)
-        break
-      case 'End':
-        event.preventDefault()
-        focusItem(items.length - 1)
-        break
-      case 'Tab':
-        close('tab', false)
-        break
-    }
-  }
+    if (open) close('route', true)
+  }, [path, open, close])
 
   const onButtonKeyDown = (event: KeyboardEvent<HTMLAnchorElement>) => {
     if (event.key === 'ArrowDown' || event.key === ' ' || event.key === 'Enter') {
@@ -241,35 +96,25 @@ export function ProfileMenu({
     }
   }
 
-  const choose = (row: Row) => {
+  const choose = (to: '/profile' | '/settings' | 'leave') => {
     close('select', true)
-    if (row.id === 'profile') onNavigate('/profile')
-    else if (row.id === 'settings') onNavigate('/settings')
-    else onSignOut?.()
+    if (to === 'leave') onSignOut?.()
+    else onNavigate(to)
   }
 
-  const lookAtRow = (row: Row, index: number) => {
-    react(row.farewell ? 'farewell' : 'row', { row: index, rowCount: rows.length })
-  }
-
-  const buttonCue = sema.snapshot.cues.button
-  const headerCue = sema.snapshot.cues.header
-  const name = account?.displayName?.trim() || (isDemo ? 'Demo Account' : 'Your Account')
-  const subline = isDemo ? 'Demo Account' : account?.email ?? null
-  const panelVariants = reducedMotion ? FADE_VARIANTS : PANEL_VARIANTS
-  const rowVariants = reducedMotion ? STILL_ROW : ROW_VARIANTS
+  const name = account?.displayName?.trim() || 'Your Account'
+  const subline = account?.email ?? null
 
   return (
     <div ref={wrapRef} className="sx-profile-menu" data-testid="profile-menu" data-open={open || undefined}>
       <a
         ref={buttonRef}
-        href="#/profile"
-        className="sx-profile-btn sx-pressable"
+        href="/profile"
+        className="sx-profile-btn"
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        data-demo={isDemo || undefined}
         data-open={open || undefined}
         data-testid="profile-button"
         onClick={event => {
@@ -281,115 +126,71 @@ export function ProfileMenu({
         }}
         onKeyDown={onButtonKeyDown}
       >
-        {renderButtonContent(buttonCue, sema.snapshot.blinks.button)}
+        {picture}
       </a>
 
-      <AnimatePresence>
-        {open && (
-          <m.div
-            ref={panelRef}
-            key="profile-panel"
-            id={menuId}
-            role="menu"
-            aria-label="Profile"
-            tabIndex={-1}
-            className="sx-profile-panel"
-            data-testid="profile-panel"
-            data-reaction={sema.snapshot.reaction}
-            style={{ transformOrigin: 'top right' }}
-            variants={panelVariants}
-            initial="closed"
-            animate="open"
-            exit="closed"
-            onKeyDown={onPanelKeyDown}
-          >
-            <m.div className="sx-profile-panel-head" variants={rowVariants} data-testid="profile-panel-head">
-              <span className="sx-profile-panel-sema" aria-hidden="true" data-testid="profile-header-sema">
-                <Sema
-                  variant="full"
-                  size={PROFILE_HEADER_SEMA_SIZE}
-                  shape={semaShape}
-                  tail={semaTail}
-                  expression={headerCue.expression}
-                  state={headerCue.state}
-                  lookAt={lookAtForGaze(headerCue.gaze)}
-                  blinkKey={sema.snapshot.blinks.header}
-                  followCursor={false}
-                  interactive={false}
-                  decorative={true}
-                  animationPaused={reducedMotion}
-                />
+      <MenuPanel
+        open={open}
+        onClose={restoreFocus => close(restoreFocus ? 'escape' : 'dismiss', Boolean(restoreFocus))}
+        ariaLabel={`Profile, ${name}`}
+        id={menuId}
+        align="end"
+        initialFocus={focusOnOpen}
+        anchorRef={buttonRef}
+        testId="profile-panel"
+        className="sx-profile-panel"
+      >
+        <div className="sx-profile-menu-head" data-testid="profile-panel-head">
+          <span className="sx-profile-menu-head-picture" aria-hidden="true" data-testid="profile-header-picture">
+            {picture}
+          </span>
+          <span className="sx-profile-menu-head-who">
+            <span className="sx-profile-menu-head-name" data-testid="profile-panel-name">
+              {name}
+            </span>
+            {subline && (
+              <span className="sx-profile-menu-head-line" data-testid="profile-panel-sub">
+                {subline}
               </span>
-              <span className="sx-profile-panel-who">
-                <span className="sx-profile-panel-name" data-testid="profile-panel-name">
-                  {name}
-                </span>
-                {subline && (
-                  <span className="sx-profile-panel-sub" data-testid="profile-panel-sub">
-                    {subline}
-                  </span>
-                )}
+            )}
+            {stats && (
+              <span className="sx-profile-menu-head-line" data-testid="profile-panel-summary">
+                {profileSummary(stats.lessons)}
               </span>
-              {(stats || summary) && (
-                <span className="sx-profile-panel-stats" data-testid="profile-panel-summary" aria-label={summary ?? undefined}>
-                  {stats ? (
-                    <>
-                      <span className="sx-profile-panel-stat" aria-hidden="true">
-                        <strong>{stats.lessons}</strong> {stats.lessons === 1 ? 'Lesson' : 'Lessons'}
-                      </span>
-                      <span className="sx-profile-panel-stat" aria-hidden="true">
-                        <strong>{stats.courses}</strong> {stats.courses === 1 ? 'Course' : 'Courses'}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="sx-profile-panel-stat">{summary}</span>
-                  )}
-                </span>
-              )}
-            </m.div>
-
-            <div
-              className="sx-profile-panel-rows"
-              role="none"
-              onPointerLeave={() => react('attend')}
-            >
-              {rows.map((row, index) => [
-                row.farewell ? <div key="divider" className="sx-profile-panel-divider" role="separator" /> : null,
-                <m.button
-                  key={row.id}
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  className={`sx-profile-panel-row${row.farewell ? ' is-farewell' : ''}`}
-                  data-testid={`profile-menu-${row.id}`}
-                  variants={rowVariants}
-                  onPointerEnter={() => lookAtRow(row, index)}
-                  onFocus={() => lookAtRow(row, index)}
-                  onBlur={event => {
-                    if (!panelRef.current?.contains(event.relatedTarget as Node | null)) react('attend')
-                  }}
-                  onClick={() => choose(row)}
-                >
-                  <span className="sx-profile-panel-row-icon">{row.icon}</span>
-                  <span className="sx-profile-panel-row-label">{row.label}</span>
-                  {!row.farewell && (
-                    <span className="sx-profile-panel-row-chevron" aria-hidden="true">
-                      <ChevronRight size={16} strokeWidth={2} />
-                    </span>
-                  )}
-                </m.button>,
-              ])}
+            )}
+          </span>
+        </div>
+        <MenuSeparator />
+        <div className="sx-site-menu-group">
+          <MenuItem icon={<User {...ICON} />} testId="profile-menu-profile" onSelect={() => choose('/profile')}>
+            Your Profile
+          </MenuItem>
+          <MenuItem icon={<Settings {...ICON} />} testId="profile-menu-settings" onSelect={() => choose('/settings')}>
+            Settings
+          </MenuItem>
+        </div>
+        {onSignOut && (
+          <>
+            <MenuSeparator />
+            <div className="sx-site-menu-group">
+              <MenuItem
+                icon={<LogOut {...ICON} />}
+                testId="profile-menu-sign-out"
+                onSelect={() => choose('leave')}
+              >
+                Sign Out
+              </MenuItem>
             </div>
-          </m.div>
+          </>
         )}
-      </AnimatePresence>
+      </MenuPanel>
     </div>
   )
 }
 
-/** The one-line summary: lessons finished and courses, from the data already on the account or demo. */
-export function profileSummary(lessonsFinished: number, courses: number): string {
-  if (courses <= 0) return 'No courses yet'
-  const lessons = `${lessonsFinished} ${lessonsFinished === 1 ? 'lesson' : 'lessons'} finished`
-  return `${lessons} in ${courses} ${courses === 1 ? 'course' : 'courses'}`
+/** The header's line: "12 lessons finished". */
+export function profileSummary(lessonsFinished: number): string {
+  return lessonsFinished === 0
+    ? 'No lessons finished yet'
+    : `${lessonsFinished} ${lessonsFinished === 1 ? 'lesson' : 'lessons'} finished`
 }

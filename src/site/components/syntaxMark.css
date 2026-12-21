@@ -1,0 +1,121 @@
+/* The Mark (SyntaxMark.tsx), drawn the same on both websites. */
+.sx-mark {
+  width: auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-size: var(--sx-text-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--sx-ink);
+  /* The mark gives up room last, and then only by dropping words (below), never by squeezing them. */
+  flex-shrink: 1;
+  padding: var(--sx-space-1) 2px;
+  border-radius: var(--sx-radius-sm);
+  white-space: nowrap;
+}
+
+.sx-mark-compact {
+  font-size: var(--sx-text-title);
+}
+
+@media (max-width: 1120px) {
+  .sx-mark {
+    font-size: var(--sx-text-title);
+  }
+}
+
+@media (max-width: 768px) {
+  .sx-mark {
+    font-size: 22px;
+  }
+}
+
+/* The mark's press area is 44px high on the phone, the least a finger can be sure of. */
+@media (max-width: 639px) {
+  .sx-mark {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .sx-mark,
+  .sx-mark-compact {
+    font-size: var(--sx-text-title);
+  }
+}
+
+.sx-mark-channel {
+  margin-left: 5px;
+  padding-right: 1px;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+}
+
+/* With too little room (useMarkRoom in SyntaxMark.tsx), "Syntax" fades where it stands and the rainbow word slides into
+   its place. With less still, that word fades too and the mark is gone. Stable has no second word, so it goes from
+   "Syntax" to nothing. "Syntax" leaves the row rather than the rainbow word being moved over it, because Firefox does
+   not draw letters clipped from a gradient once the box they are laid out in is outside the mark. Only opacity and
+   transform move. */
+/* "Syntax" fades quickly, so the rainbow word passes over little of it. */
+.sx-mark-word {
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-mark-channel.sx-mark-rainbow {
+  transition: opacity var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-mark:is([data-room='second'], [data-room='none']) .sx-mark-word,
+.sx-mark[data-room='none'] .sx-mark-channel {
+  opacity: 0;
+}
+
+.sx-mark[data-room='second'] .sx-mark-word {
+  position: absolute;
+}
+
+.sx-mark[data-room='second'] .sx-mark-channel {
+  margin-left: 0;
+}
+
+.sx-mark[data-room='second'][data-from='all'] .sx-mark-channel.sx-mark-rainbow {
+  animation:
+    sx-rainbow-flow 5.5s linear infinite,
+    sx-mark-to-start var(--sx-dur-slow) var(--sx-ease-out);
+}
+
+.sx-mark[data-room='all'][data-from='second'] .sx-mark-channel.sx-mark-rainbow {
+  animation:
+    sx-rainbow-flow 5.5s linear infinite,
+    sx-mark-to-place var(--sx-dur-slow) var(--sx-ease-out);
+}
+
+@keyframes sx-mark-to-start {
+  from {
+    transform: translateX(var(--mark-shift));
+  }
+}
+
+@keyframes sx-mark-to-place {
+  from {
+    transform: translateX(calc(-1 * var(--mark-shift)));
+  }
+}
+
+/* Gone, it can no longer be reached by keyboard, once it has faded. */
+.sx-mark[data-room='none'] {
+  visibility: hidden;
+  transition: visibility 0s var(--sx-dur-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-mark-word,
+  .sx-mark-channel.sx-mark-rainbow,
+  .sx-mark[data-room='none'] {
+    transition: none;
+  }
+}

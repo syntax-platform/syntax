@@ -5,11 +5,13 @@
   overflow: visible;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
 }
 
+/* Panning stays the browser's: a swipe that starts on Sema still scrolls the page, and PixelSema keeps the page still
+   only once a touch is a grab (N119). Manipulation only turns off double-tap zoom, so a quick second poke is a poke. */
 .sx-pixel-sema.is-interactive {
   cursor: grab;
+  touch-action: manipulation;
 }
 
 .sx-pixel-sema.is-interactive:active {

@@ -68,7 +68,7 @@ async function verifyWithKey(token: unknown, config: AuthConfig): Promise<AuthRe
   }
 }
 
-/** A bearer value: a Clerk session token, or an access token of an AI connection (see oauth.ts). */
+/** A bearer value: a Clerk session token or an AI connection access token. */
 export async function authenticate(db: Db, config: AuthConfig, bearer: string | undefined): Promise<AuthResult> {
   if (!bearer) return { ok: false, reason: 'send Authorization: Bearer with a Clerk session token or a connection access token' }
   if (bearer.startsWith(ACCESS_PREFIX)) return checkAccessToken(db, bearer)

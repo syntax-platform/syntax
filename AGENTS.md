@@ -1,162 +1,153 @@
 # Syntax
 
-Syntax is an open learning platform. A lesson is something you do, not something you read: you see an idea, touch it, get it wrong, and the lesson tells you exactly why. Courses are made from excellent ready-made pieces, so a teacher, a student or a small AI can make one that looks and works like the best.
+Syntax is an open interactive learning platform where a lesson is something you do, not something you read: you see an idea, touch it, get it wrong, and the lesson tells you why. A Hono + Drizzle + Postgres + MCP course server (`server/`) pairs with a React/Vite web app (`src/site/`) and a shared course rulebook (`packages/course/`) so a teacher, a student, or a small AI can build interactive courses that feel as good as the best learning apps in the world.
 
-This branch, `next`, is a rebuild from scratch. The original app, the example of what the owner wants, is kept at the tag `baseline-original` and on `main` (DECISIONS N39).
+Read [plan/VISION.md](plan/VISION.md) for the product vision and [plan/DECISIONS.md](plan/DECISIONS.md) for durable architectural decisions.
 
-Read these in this order before you do anything else: [plan/VISION.md](plan/VISION.md) for what we are building, [plan/STATE.md](plan/STATE.md) for what is happening now, and [plan/PROCESS.md](plan/PROCESS.md) for how work is done.
+## What makes Syntax special?
 
-## What we never compromise on
+These are the four things we never compromise on.
 
 ### 1. The lesson is the product
 
-Everything else exists to get a learner into a great lesson, and an author to a great lesson faster. The lesson is held to the standard of the best learning product in the world, and the website's own screens to a second bar the owner named (`plan/DECISIONS.md` N36, item 4). Our own work, in our own style, at that level.
+Everything else exists to get a learner into a great lesson, or an author to one faster. Lessons, interactive components, and tuned mechanics (answer forgiveness, graph motion, keyboard flow) are held to the highest craft bar. Anything tuned by hand never gets worse.
 
-### 2. Nothing the owner tuned may get worse
+### 2. Performance and craft without compromise
 
-The owner built the original by hand over many sessions: how forgiving a wrong answer is, how a graph moves, how the drawing space opens. That is the specification. Any change that touches it is proved against the original side by side. Every earlier rewrite that came out worse cost the owner an entire attempt. One exception is the owner's own: the lesson page. They judged a faithful rebuild of it short of the best, so it is rebuilt to the product study's standard, and from it only the graph with its slider is kept (`plan/DECISIONS.md` N36, item 5).
+Syntax should feel fast, calm, and intentional on both desktop and phone, in light and dark mode. We audit for jank, oversized payloads, off-screen loops, backdrop blur over scrolling content, and layout reads during scroll or animation. Nothing kept may look generated or half-finished.
 
-### 3. Simple all the way down
+### 3. AI-native and open at the core
 
-The simplest thing that fully works, in every part. Fewer ideas, each one obvious. Complexity is how four earlier attempts failed. Use a proven library when a good one exists. Delete before you add.
+Courses, tools, and extensions are real code with real power, and core Syntax keeps working even if an extension breaks. Every course action flows through one shared rulebook (`packages/course/`) and one server door (`server/src/door.ts`), exposed identically to the web app, CLI, and MCP clients like ChatGPT and Claude so even a small AI succeeds on its first or second try.
 
-### 4. Every line is planned, reviewed and proved before it is kept
+### 4. Only our own work ships
 
-Nothing is merged because it works. It is merged when it has been shown to be the most organised, simplest and best way to write it. Each small part gets a reviewed blueprint before its code is kept, and each change is read line by line against it.
-
-### 5. Extensions are real code, and they can never break Syntax
-
-A course, a tool or a change to Syntax is real code with real power, like a mod in a game. There is no permission system and no approval list. The one protection is that core Syntax keeps working whatever an extension does.
-
-### 6. Only our own work ships
-
-We study the best to understand why it is good, and we use what we learn: how a screen is laid out and moves, how a lesson is paced, how code is organised. Someone else's material never goes into Syntax, whether a company's or a person's: not code or stylesheets, text (lesson text and interface wording), artwork, sounds, fonts or a name. Nothing of unknown origin goes in either. Openly licensed work is the one exception (`plan/DECISIONS.md` N10). N32 draws the exact line for the private product study, and N35 says when a component rebuilt there may cross.
+We study great products to understand why they work, then build in our own code and style. Never bring in third-party proprietary code, fonts, artwork, sounds, stylesheets, or wording. Openly licensed material is allowed only with attribution recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## A note from the owner
 
-The owner is not a developer, and has said so. They dictate by voice, so read their messages for meaning. These are their words:
+The owner is not a developer and dictates by voice, so read their messages for intent rather than literal transcription.
 
 > "Simple, because making complex stuff simple at the low level is massively what makes good projects."
 
-> "Every line of code has to be planned, reviewed, and seen as the simplest, best possible implementation. That way we actually know that every piece of code was proven to be the most organized, simplest, and best way to write it."
-
 > "It's about us being on the same page, with you interpreting and outputting something that I will like and be happy with. That is the ultimate goal, not just satisfying the criteria of everything I've said."
 
-So: understand what the owner is after, decide as a senior engineer and designer would, and show a real thing they can open. When choices compete, rank them by what it can do, then how reliably it works, then how simple it is, then how easy it is to extend. Do not ask them technical questions. Do not agree with a doubt before checking the facts. Usage is unlimited, so depth is never cut to save effort.
+Do not preserve complexity or dead code just because it already exists. Do not add machinery because it looks architecturally impressive. Understand the real constraint, delete before you add, and fight for the smallest model that makes the right behavior obvious.
+
+Think of this document less as rigid bureaucracy and more as strong defaults. The owner's preferences always override anything written here. Decide as a senior engineer and designer would, show a real running thing early, do not ask the owner technical questions, check the facts before agreeing with a doubt, and write in plain English without internal jargon.
 
 ## Terminology
 
-- **you** is the agent reading this file. **The owner** is the person who owns Syntax and judges the result. **We** is everyone working on the rebuild.
-- **Learner**: someone taking a course. **Author**: someone, or some AI, making a course. **Builder**: someone changing Syntax itself.
-- **Extension**: a course, a tool, or a change to Syntax, written as real code. The word is never "plugin".
-- **Component**: one thing a learner does in a lesson, such as choosing an answer, typing a number or dragging a point. Older files say "block" or "piece" for the same thing. The buttons, menus and dialogs of the website's own screens are **controls**.
-- **The player**: what a question sits in during a lesson: the check, the tries, the feedback, moving on. **The lesson's header and end screen** are around it, and are the website's own. **The site frame**: what is on every screen of the website, the header and the tabs at the bottom on a phone.
-- **The original**: the app at the tag `baseline-original` and on `main`, no longer on this branch (N39). **The rebuild**: what this branch is for.
-- **Blueprint**: the reviewed plan for one small part. Its kept code follows it.
-- **Council**: independent critics, each attacking one idea from a different seat. About twenty for a decision that is costly to undo, five otherwise.
-- **The reference build**: the original, unchanged, running at a private address, for side-by-side comparison.
-- **The product study**: the private study of another product (DECISIONS N11, N32). Its own agents also rebuild every kind of component there, in our own code (N35). It has one name (N36, item 12).
-- **Trial**: throwaway code written to learn something. It lives on a `trial/` branch and never enters `next`.
+- **you** = the agent reading this file. **the owner** = owns Syntax and judges the result. **we** = everyone building Syntax.
+- **course** = the whole thing a learner adds, opens, and finishes. **lesson** = one activity inside a course. **page** = one step inside a lesson. Never call a whole course a lesson, on screen or in code.
+- **learner** takes courses. **author** (a person or an AI) makes them. **builder** changes Syntax itself.
+- **extension** = a course, tool, or mod written as real code (never say "plugin").
+- **component** = an interactive piece on a lesson page in `packages/course/`; **control** = a shared UI button, menu, or dialog on Syntax's own screens in `src/site/ui/`.
+- **channel** = **dev** (local only), **beta** (`beta.syntax1.one`, sharing Stable's account server `api.syntax1.one`), or **stable** (`app.syntax1.one`, `syntax1.one` + Railway `production`).
 
-## The four ways to hurt the project
+## The four ways to hurt yourself
 
-1. **Touching the original.** Since decision N39 the original app is no longer on `next`. It lives at the tag `baseline-original` and on `main`, and those are the reference every comparison is made against. Never move or delete the tag and never push to `main`. To compare, open the reference build (its address is in `LINKS.md` in the planning folder) or read a file with `git show baseline-original:<path>`. Never copy the original's code into kept code without a blueprint that says why.
-2. **Triggering a release.** `.github/workflows/release.yml` belongs to the original and publishes to the live sites. Never push a tag that looks like `v1.2.3`, never run that workflow by hand, and never touch `main`. The original's skill that explained how to release was removed from this branch for that reason.
-3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private captures guide layout, hierarchy, spacing and states, and never enter this repository. From the private product study you may use the design, the measured values and the way the code is organised, under Syntax's own names, once its written standards have been checked. A piece of the study's own code is read, and comes in, only after it has passed its origin check, and the blueprint that takes it gives the study's commit, the path of its entry in the study's code origin list and the thread of the agent that checked it (DECISIONS N32). The studied product's own files never come in, whatever was done to them: reformatted, renamed or translated.
-4. **Keeping code that has no blueprint.** This covers all code: product code, scripts, services and workflows. A part that others build on has its blueprint merged before its code. A leaf part, one that nothing else depends on, has its blueprint in the same pull request. A throwaway trial may come before either, on a `trial/` branch that is never merged. Code with no blueprint has no reason anyone can check. It will be sent back.
+1. **Killing by pattern.** Never run `pkill -f`, `pgrep | kill`, or kill a PID matched by a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs several dev servers at once. Stop only PIDs you captured at spawn.
+2. **Deploying to Stable or triggering a release unasked.** Routine deploys go to **Beta only**: the `beta.syntax1.one` site, and server changes to Railway `beta` (`api-beta.syntax1.one`) for testing. Beta's site talks to Stable's account server (`api.syntax1.one`), so a server change only reaches it through an owner-approved production deploy. Never deploy to Stable (`app.syntax1.one`, `syntax1.one`, Railway `production`), never push a `v*.*.*` tag, never run `.github/workflows/release.yml` by hand, and never move or delete `baseline-original` without explicit owner approval. See [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md).
+3. **Baking origins into dev.** Never hardcode `http://localhost:...` or bake a remote server URL into local dev. Local dev is single-origin: Vite proxies `/api` and WebSockets to the local course server (`scripts/dev-server.mjs`), so LAN and Tailscale browsers keep working.
+4. **Losing saved progress or leaking Dev.** Saved browser readers must keep reading every older shape. Register every browser storage key in [src/site/core/storage/saved.ts](src/site/core/storage/saved.ts) first (tests fail otherwise), and never remove a learning key. `scripts/check-build.mjs` proves Dev's local account and test markers never enter Beta or Stable bundles.
 
-## How work is done here
+## Hit every surface
 
-[plan/PROCESS.md](plan/PROCESS.md) is binding. In short:
+The most common defect in this repo is a change that works on the one path you tested and breaks everywhere else. Before calling any feature or fix done, walk this list:
 
-- **The owner sees it first.** The original runs at a private address as the reference build. Every new piece is compared with it side by side, and the owner is sent something new to open every day the work runs.
-- **Write so the owner can follow.** The owner reads agents' threads. Say what a person would see, in plain words, with no inside names, and explain a term the first time you use it. Show the thing inside the conversation as soon as it can be looked at, labelled as not yet judged. If the owner writes to you directly, answer them first (PROCESS.md, section 0).
-- **The order.** The owner set the order (DECISIONS N36). [plan/ROADMAP.md](plan/ROADMAP.md) has it, and each milestone ends in something the owner opens. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No kept product code exists until its design is recorded in `plan/` and has survived critique.
-- **Research** is one focused question, one report with sources. A second agent checks the claims a decision is about to rest on.
-- **Decisions that shape the system** get many independent plans, then a council. The shape of the codebase gets about fifty one-page sketches and real trials of the best three. A finding is serious only if it shows its case, and there are two rounds at most.
-- **A part** gets a blueprint before its kept code. Use the `write-a-blueprint` skill.
-- **A change** is evaluated by an agent that did not write it, using the running thing, then read line by line against its blueprint. Use the `review-a-change` skill.
-- **Milestones have time budgets, and there are stop signs.** PROCESS.md, section 10.
-- **The owner sets how many agents run at once** (DECISIONS N36, item 8, and N37, item 1), and [plan/STATE.md](plan/STATE.md) gives today's count. The total can be in the hundreds. The limit is on how many run together, never on how much is done. The models are named in DECISIONS N36, item 8: one for planning and kept code, and a faster one for research, ideas and testing, whose reports a second agent checks.
-- **Record decisions when you make them** in [plan/DECISIONS.md](plan/DECISIONS.md), with the reason and what was rejected. Keep [plan/STATE.md](plan/STATE.md) true.
+- **The three people.** Learner, author, and builder. Better for one and worse for another is not done.
+- **Screens.** Desk (`1440x900`) and phone (`390x844`), light and dark.
+- **Phone pop-ups.** Every pop-up on a phone closes with a swipe down. Use `Sheet`, `MenuPanel`, `Dialog`, or `ConfirmDialog` from `src/site/ui/`; never build a one-off modal (`popups-swipe.test.ts` fails otherwise).
+- **Reverse states.** Every way in needs a way out and a way to see it (enable/disable, switch Beta/Stable, open/close). A one-way door is a bug.
+- **Shared logic.** Course schema, checker, edits, page kinds, and action contracts live in `packages/course/`, never duplicated across `src/site/` and `server/`.
+- **Input and accessibility.** Mouse, touch, and keyboard. A lesson must be finishable with keyboard alone.
+- **Motion, sound, and smoothness.** Honor reduced motion and sound off. Animate only `transform` and `opacity`; nothing loops off screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops.
+- **Account and network states.** Offline, signed-out, signed-in, and Dev's local account. Unusual states need a plain message, a next step, and a log entry. Nothing fails silently.
+- **Saved progress and broken extensions.** Progress survives reloads, updates, and extension removal. A broken extension never breaks core Syntax.
+- **Channels and Labs.** Experimental or unfinished UI goes behind a typed flag in [src/site/core/labs.ts](src/site/core/labs.ts) (`defaultEnabled: false`) and toggles in **Settings -> Labs**.
+- **A small AI.** Could a small, cheap model use this MCP tool or course API correctly on its first or second try?
+- **Docs.** If your change makes anything in `docs/` or `AGENTS.md` untrue, fix it in the same change.
 
-## Check every side
+## Channels and releases
 
-The most common failure on this project is a change that is right where its author looked and wrong everywhere else. Before calling anything done, walk this list and say which entries applied:
+Syntax uses three channels modeled on T3 Code:
 
-- **The three people.** The learner, the author and the builder. Good for one and worse for another is not done.
-- **Against the original.** Wherever the original does the same job, compare side by side.
-- **Screens.** A desk and a phone, light and dark.
-- **Input.** Mouse, touch and keyboard. The original can be finished with the keyboard alone, so the rebuild can too.
-- **Motion and sound.** Reduced motion honoured. Sound off works.
-- **Unusual situations.** Each one has a message for the person, a next step, and a log entry. Nothing fails silently.
-- **Saved progress.** Never lost: on reload, on an update, when an extension is removed.
-- **A broken extension.** Core Syntax keeps working.
-- **A small AI.** Could a small, cheap model use this correctly on its first or second try?
-- **The record.** Is anything in `plan/` now untrue? Fix it in the same pull request.
+- **Dev (`dev` / `local`):** Local testing only (`npm run dev`, per-worktree `.syntax-dev/`). Includes Dev's local account and States menu; `scripts/check-build.mjs` proves these never leak into Beta or Stable.
+- **Beta (`beta`):** Hosted on Cloudflare Pages (`https://beta.syntax1.one/`, project `syntax-beta`). Shares the unified account and MCP server (`https://api.syntax1.one`) with Stable so learners keep the same AI connections, courses, and progress when switching channels. Railway's `beta` environment (`https://api-beta.syntax1.one`) serves as a staging sandbox for testing server and database migrations before production promotion. Built by `.github/workflows/beta.yml`. **Routine frontend deploys always target Beta only.**
+- **Stable (`stable`):** Production on Cloudflare Pages (`https://syntax1.one/` landing + docs via `syntax-web`, `https://app.syntax1.one/` app via `syntax-app`) backed by Railway `production` (`https://api.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/release.yml` on `v*.*.*` tags or manual dispatch. **Owner-gated promotion only.**
 
-## Checking your work
+Always read [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md) before deploying or promoting a build.
 
-- `npm ci`, then `npx tsc -b` (no errors) and `npm test` (Vitest, all pass). `npm run build` must pass before a pull request.
-- `npm run dev` serves the rebuild on port 5189. Builds and the dev server show six invented sample courses only with `VITE_SYNTAX_SAMPLES=1`; add `?homePreview=forty-samples` to the address for Home and Profile full of sample progress.
-- Every slice ends with a private preview and screenshots at 1440x900 and 390x844, light and dark (PROCESS.md).
-- Smoothness (DECISIONS N41): animate only `transform` and `opacity`; nothing loops unless it is on screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops. A change to a page shows a scroll trace at 4x CPU slowdown with Paint near 0 while scrolling.
-- For a change under `plan/`: every link resolves, nothing contradicts [plan/VISION.md](plan/VISION.md), and there is not one em dash.
-- A picture you open as a file may reach you as nothing, with no error. Judge how something looks only as [plan/PROCESS.md](plan/PROCESS.md) section 7 says, under "A look must be able to see".
-- Say what you checked and what you did not. "Not run" is an acceptable answer. A guess presented as a result is not.
+## Dev servers and test data
+
+- `npm ci` installs root dependencies and syncs built-in courses (`scripts/courses.mjs`). Run `cd server && npm ci` when working on `server/`.
+- `npm run dev` starts Vite and the local embedded-Postgres (`pglite`) course server together. The main checkout uses port `5189`; linked worktrees derive a stable port of their own (`scripts/dev-home.mjs`) with isolated state in gitignored `.syntax-dev/`.
+- Dev opens signed in as its own local account with isolated browser storage (`syntax-dev/`), kept completely apart from any real account. Use **States** in the menu (or `Ctrl + .`) to jump directly to any screen state with real courses.
+- `npm run dev:website` serves the Astro landing site; `npm run dev:docs` serves the Blume docs; `npm run preview` serves built `dist/`.
+- Start dev servers and builds in your own shell and stop only the PIDs you tracked.
+
+## Verifying
+
+- Iterate fast on what you touched: `npm run test:changed` (or `npx vitest run <files>`) and `npx tsc -b`.
+- Before finishing a larger change, deploying, or opening a PR, run the full checks: `npx tsc -b`, `npm test`, `cd server && npm run typecheck && npm test` (when `server/` or `packages/course/` changed), and `npm run build` (which runs `scripts/check-build.mjs`).
+- Test meaningful logic and observable behavior. Do not render components just to assert prop wiring or mirror implementation details; zero new tests is valid when existing coverage already proves the change.
+- Give user-visible frontend changes one integrated pass in a real browser using [test-syntax](.claude/skills/test-syntax/SKILL.md) (desk `1440x900` and phone `390x844`, light and dark) and [test-syntax-phone](.claude/skills/test-syntax-phone/SKILL.md) for native mobile browser behavior (Safari bars, swipes, keyboard, home indicator). Subagents do not launch extra browsers unasked.
+- Always state what you actually ran and saw, and what you did not run; "not run" is acceptable, a guess is not.
 
 ## Pull requests
 
-- Small pull requests into `next`. Never commit to `next` directly.
-- Titles follow the conventional form in plain language: `docs(plan): record why the lesson player is one component`.
-- The body says what the problem was, what changed, what was checked and what was not. It ends with the model that did the work. The template GitHub offers is the original's and asks for less. Add the rest.
-- Anything a person sees needs before and after images. Motion needs a short recording. Upload them to the pull request. Never commit them.
-- Every pull request is reviewed against [REVIEW.md](REVIEW.md) before it is merged. Wait for the review. If the latest commit of a ready pull request has had no review and no failure note for an hour, and the pull request has not had its two reviews, check that the service is running (`.review-service/HOW-IT-RUNS.md`, "Is it running?"). Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason. Two rounds at most, then it merges or is closed.
-- One problem per pull request.
+- Never open a PR unless asked. Keep PRs small and focused on one concern.
+- Conventional commit titles in plain language: `fix(lesson): keep graph slider responsive on phone`.
+- PR body states the problem, what changed, what was verified, what was not checked, and ends with the model that did the work.
+- UI changes need before/after screenshots; motion or timing changes need a short clip (`record-feature-clip`). Upload evidence to the PR; never commit PR-only screenshots or recordings.
+- Verify every review finding against source before changing code: fix real bugs, dismiss false positives with a concrete reason.
 
-## Documents
+## Documentation
 
-- `plan/` holds the plan: the vision, the state, the method, the decisions and the milestones. It lives in the repository on purpose, because a session can end at any moment and the next one must be able to pick up from the files alone.
-- Research notes, agent scratch files, private reference material and raw copies of the owner's messages stay in the planning folder beside the checkout (`../syntax-next-planning`). They are never committed.
-- Write down decisions and their reasons, limits that span several parts, and traps that cannot be seen from the code. Do not write what the code already says. Anything that can drift will.
-- When a decision changes, rewrite the text that is now wrong. Do not add a second account beside the first. The exception is `plan/DECISIONS.md`, where the old decision stays and both point at each other.
-- Plain English. No em dashes, anywhere: code comments, messages a person sees, documents, commit messages.
+Most code changes do not need a documentation update. Agents can read the code.
 
-## Where things are
+- `docs/` is published by Blume (`website/docs/`) for learners, authors, and builders: keep it current, short, and useful. Never put internal scratch or archive files in `docs/`.
+- Write down durable decisions and their reasons, cross-boundary constraints, and traps the code cannot show. Do not narrate control flow or maintain redundant file catalogs.
+- When a documented constraint changes, rewrite or remove the old text in place. The exception is [plan/DECISIONS.md](plan/DECISIONS.md), where the old entry stays and links to the new one.
+- Plain English everywhere. No em dashes anywhere: code comments, UI copy, docs, or commit messages.
 
-| Path | What it is |
-|---|---|
-| `plan/` | The plan. Blueprints go in `plan/blueprints/`. |
-| `.claude/skills/` | Skills for the rebuild: `write-a-blueprint`, `review-a-change`, `council`. |
-| `REVIEW.md` | What a reviewer checks on every pull request. |
-| `.review-service/` | The service that reviews each ready pull request into `next` from this repository, on the review machine. Whatever is on `next` in this folder runs on the owner's machine from its next run: read `HOW-IT-RUNS.md` there before changing it. |
-| `CLAUDE.md` | One line that makes Claude Code load this file. |
-| `src/site/` | The rebuild: the website's screens (`home/`, `library/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared parts (`ui/`, every one shown at `#/dev/ui`), Sema (`sema/`, every size at `#/dev/sema`), accounts (`clerkAuth.tsx`, `clerkSync.ts`), courses (`courses/`) and the places extensions plug into (`slots/`). |
-| `src/site/ui/README.md` | The list of shared parts and how to use them. Use a shared part before writing a new one. |
+## Where code lives
 
-### What to read before working in an area
+- `src/site/` - React/Vite web app: screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `create/`, `whatsNew/`, `pages/`), frame (`frame/`), shared controls (`ui/`, catalog at `/dev/ui`), core services (`core/`), courses, auth, and extension slots (`slots/`).
+- `packages/course/` - Shared course rulebook: document schema, checker, checked edits, interactive page kinds, server action contracts, and `syntax-course` CLI.
+- `server/` - Hono + Drizzle + Postgres course server, migrations (`server/drizzle/`), live WebSocket rooms, OAuth, and Streamable HTTP MCP endpoint (`/mcp`).
+- `courses/` - Built-in official courses synced by `scripts/courses.mjs`.
+- `website/` - Astro landing site, changelog, and Blume docs build (reads `docs/`).
+- `docs/` - Public learner, author, and operations guides (`docs/running/`).
+- `plan/` - [plan/VISION.md](plan/VISION.md), [plan/DECISIONS.md](plan/DECISIONS.md), and historical records in `plan/archive/`.
+- `.claude/skills/` (mirrored at `.agents/skills/`) - Project skills (`deploy-syntax`, `test-syntax`, `test-syntax-phone`, `review-a-change`, `council`, `record-feature-clip`, `launch-video`), Syntax-specific guides to our hosting (`clerk`, `railway`, `cloudflare-pages`), and the official vendor skills unchanged: Clerk (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), Railway (`use-railway`), and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
+
+### Docs and entry points by area
+
+Read the matching file before making non-trivial changes in that area:
 
 | Area | Read first |
-|---|---|
-| Any design choice | [plan/VISION.md](plan/VISION.md) |
-| What is happening now, and what is next | [plan/STATE.md](plan/STATE.md) |
-| How a piece of work must be done | [plan/PROCESS.md](plan/PROCESS.md) |
-| Why something is the way it is | [plan/DECISIONS.md](plan/DECISIONS.md) |
-| What "done" means for a milestone | [plan/ROADMAP.md](plan/ROADMAP.md) |
-| What the owner has asked for, in their words | `research/B1-owner-requirements.md` in the planning folder |
-| How lessons work in the original | `research/A2-original-lesson-system.md` in the planning folder |
-| How the earlier attempts were run, and why the method is what it is | `research/B4-process-postmortem.md` in the planning folder |
-| The private address of the reference build | `LINKS.md` in the planning folder |
-| Reviewing a pull request | [REVIEW.md](REVIEW.md) and the `review-a-change` skill |
+| --- | --- |
+| Course schema, page kinds, actions & CLI | [packages/course/README.md](packages/course/README.md), [packages/course/src/actions.ts](packages/course/src/actions.ts) |
+| Course server, MCP, OAuth & WebSockets | [server/README.md](server/README.md), [server/src/door.ts](server/src/door.ts), [server/src/mcp.ts](server/src/mcp.ts) |
+| Web UI primitives, sheets & swipe pop-ups | [src/site/ui/README.md](src/site/ui/README.md) |
+| Browser storage keys & backups | [src/site/core/storage/saved.ts](src/site/core/storage/saved.ts) |
+| Experimental features (Labs) | [src/site/core/labs.ts](src/site/core/labs.ts) |
+| Release channels, addresses & domains | [address.ts](address.ts), [docs/running/addresses.md](docs/running/addresses.md), [docs/running/railway.md](docs/running/railway.md) |
+| Deploying to Beta & promoting Stable | [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md) |
+| Local dev servers & public builds | [docs/running/development.md](docs/running/development.md), [docs/running/public-build.md](docs/running/public-build.md) |
+| Clerk auth, Railway & Cloudflare | [clerk](.claude/skills/clerk/SKILL.md), [railway](.claude/skills/railway/SKILL.md), [cloudflare-pages](.claude/skills/cloudflare-pages/SKILL.md), then the vendor skills for anything they do not cover |
 
 ## Taste
 
-- The best change removes an idea.
-- One way to do each thing. A second way needs a reason that is written down.
-- Names are chosen, not accepted. If a name needs a comment to explain it, it is the wrong name.
-- Decide what the person sees before designing what is underneath.
-- A message tells the person what happened and what to do next, in words they would use themselves.
-- Nothing kept may look generated or unfinished: icons, motion, spacing, wording. What the owner is shown before that is labelled with what is finished and what is not.
-- Small pieces that can each be made perfect, not large ones that are roughly right.
-- Never show the owner a toy, or a document alone.
-- If a rule here fights the task in front of you, say so plainly and record the decision before you break it.
+- Complexity belongs at the boundary. Keep `packages/course/` pure, server handlers thin around `server/src/door.ts`, and UI components focused on rendering.
+- The best change removes an idea. One way to do each thing; a second way needs a clear reason.
+- Shared UI parts in `src/site/ui/` own their look and swipe/focus behavior. Use them instead of building one-offs.
+- Gate unfinished or experimental features behind `src/site/core/labs.ts` (`defaultEnabled: false`) rather than leaving half-baked UI turned on.
+- Inferred types over redundant annotations. `any` is the enemy.
+- Default to no comment. Write one only for a constraint, external quirk, or invariant the code cannot show (1-4 lines max).
+- React effects are only for synchronizing with external systems. Derive state in render and act in event handlers.
+- No continuously repainting off-screen animations, no layout reads during scroll, and no backdrop blur over scrolling content.
+- User-facing copy says what happened and what to do next in plain words; labels use Title Case.
+- If a rule here fights the task in front of you, say so plainly and get owner sign-off before breaking it.

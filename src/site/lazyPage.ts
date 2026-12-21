@@ -1,6 +1,8 @@
 import { createElement, Fragment, useEffect, useState, type ComponentType } from 'react'
 import { ErrorScreen } from './components/ErrorScreen'
-import { logError } from './core/log'
+import { logError, logWarn } from './core/log'
+import { PageSkeleton, type PageShape } from './ui/loading'
+import { arrive } from './core/arrival'
 import { whenCalm } from './core/whenCalm'
 
 /**
@@ -12,17 +14,54 @@ import { whenCalm } from './core/whenCalm'
  * logged once, and the page renders a clear retry screen instead of looping.
  * Reconnecting online or clicking Try again retries once.
  */
+/** Set while the site reloads itself for a new version, so it can never reload twice in a row. */
+export const RELOAD_FOR_NEW_VERSION_KEY = 'syntax.reload-for-new-version.v1'
+
+/** How the site reloads itself; a test replaces run to watch it. */
+export const pageReload = { run: () => window.location.reload() }
+
+/** The browser's words when a page's file is gone, as after a new version replaced it. */
+const MISSING_FILE = /dynamically imported module|Importing a module script failed|module script/i
+
+/**
+ * When a page's file is gone because a new version of the site replaced it, load the new
+ * version once instead of showing an error. Returns true when the reload has started.
+ */
+export function reloadForNewVersion(name: string, error: Error): boolean {
+  if (typeof window === 'undefined' || !MISSING_FILE.test(error.message)) return false
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
+  try {
+    if (sessionStorage.getItem(RELOAD_FOR_NEW_VERSION_KEY)) return false
+    sessionStorage.setItem(RELOAD_FOR_NEW_VERSION_KEY, '1')
+  } catch {
+    return false
+  }
+  logWarn('app', 'app.page_reload_new_version', `The ${name} page changed in a new version, so Syntax is loading it.`, {
+    page: name,
+    reason: error.message,
+  })
+  pageReload.run()
+  return true
+}
+
 export interface LazyPage<P> {
   (props: P): ReturnType<typeof createElement>
   preload: () => Promise<void>
   retry: () => Promise<void>
 }
 
+/**
+ * How a page waits for its file: in the shape of the page (PageSkeleton), or, for a page with a
+ * wait of its own, a component drawn beside it that is told whether the page is still pending.
+ */
+export type PageWait<P> = PageShape | ComponentType<P & { pending: boolean }>
+
 export function lazyPage<P extends object>(
   name: string,
   load: () => Promise<ComponentType<P>>,
-  Loading?: ComponentType<P & { pending: boolean }>,
+  wait: PageWait<P> = 'page',
 ): LazyPage<P> {
+  const Loading = typeof wait === 'string' ? null : wait
   let Loaded: ComponentType<P> | null = null
   let failure: Error | null = null
   let pending: Promise<void> | null = null
@@ -65,14 +104,22 @@ export function lazyPage<P extends object>(
         Loaded = component
         failure = null
         pending = null
+        try {
+          sessionStorage.removeItem(RELOAD_FOR_NEW_VERSION_KEY)
+        } catch {
+          // Storage unavailable: nothing to clear.
+        }
         detachOnlineListener()
+        // Someone is looking at the outline: the page rises into its place instead of snapping.
+        if (listeners.size > 0) arrive()
         notify()
       },
       (error: unknown) => {
         const err =
           error instanceof Error ? error : new Error(`The ${name} page could not be loaded.`)
-        failure = err
         pending = null
+        if (reloadForNewVersion(name, err)) return
+        failure = err
         logError('app', 'app.page_load_failed', `The ${name} page could not be loaded.`, {
           page: name,
           reason: err.message,
@@ -114,7 +161,7 @@ export function lazyPage<P extends object>(
     if (Loading) {
       return createElement(Fragment, null, page, createElement(Loading, { ...props, pending: page === null }))
     }
-    return page ?? createElement('div', { className: 'sx-page-loading', 'aria-busy': 'true' })
+    return page ?? createElement(PageSkeleton, { shape: wait as PageShape, label: `Loading ${name}` })
   }
 
   function renderError(failure: Error) {

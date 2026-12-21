@@ -1,0 +1,27 @@
+// One source for page kind names and one-line previews, shared by Create and the chat card.
+
+export const KIND_NAMES: Record<string, string> = {
+  text: 'Read',
+  'choose-one': 'Choose One',
+  'choose-many': 'Choose Many',
+  keypad: 'Keypad',
+  plot: 'Graph',
+  'match-pairs': 'Match Pairs',
+  'put-in-order': 'Put in Order',
+  'build-from-tiles': 'Build From Tiles',
+}
+
+export function kindName(kind: string): string {
+  return KIND_NAMES[kind] ?? kind
+}
+
+export function previewLine(input: Record<string, unknown>, fallback = ''): string {
+  for (const key of ['prompt', 'title', 'body', 'why']) {
+    const value = input[key]
+    if (typeof value === 'string' && value.trim()) {
+      const clean = value.trim().replace(/\s+/g, ' ')
+      return clean.length > 90 ? `${clean.slice(0, 87)}...` : clean
+    }
+  }
+  return fallback || 'Interactive page'
+}

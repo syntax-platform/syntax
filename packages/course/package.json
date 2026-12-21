@@ -1,7 +1,23 @@
 {
   "name": "@syntax-platform/course",
-  "version": "0.1.0",
-  "description": "The Syntax course core: the course document, its checker, the checked edits, the store, the view registry and the question parts. Shared by Syntax, Syntax Canvas, the CLI and the MCP.",
+  "version": "0.1.1",
+  "description": "Make, check and play Syntax courses from the command line, made for AI agents: the syntax-course command and the course core it runs on.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "syntax",
+    "course",
+    "lessons",
+    "education",
+    "cli",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/syntax-platform/syntax/tree/next/packages/course#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syntax-platform/syntax.git",
+    "directory": "packages/course"
+  },
+  "bugs": "https://github.com/syntax-platform/syntax/issues",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,6 +25,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./actions": {
+      "types": "./dist/actions.d.ts",
+      "import": "./dist/actions.js"
     },
     "./parts": {
       "types": "./dist/parts/index.d.ts",
@@ -21,20 +41,28 @@
     "./parts/*": {
       "types": "./dist/parts/*.d.ts",
       "import": "./dist/parts/*.js"
+    },
+    "./directions": {
+      "types": "./dist/directions.d.ts",
+      "import": "./dist/directions.js"
     }
   },
   "bin": {
-    "syntax-course": "./dist/cli.js"
+    "syntax-course": "dist/cli.js"
   },
   "files": [
     "dist",
-    "README.md"
+    "directions",
+    "skills",
+    "README.md",
+    "NOTICE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run",
-    "check": "tsc -p tsconfig.json --noEmit && vitest run",
-    "prepare": "tsc -p tsconfig.json"
+    "test": "tsc -p tsconfig.json && vitest run",
+    "check": "npm test",
+    "prepare": "tsc -p tsconfig.json",
+    "directions": "node scripts/directions.mjs"
   },
   "dependencies": {
     "@cortex-js/compute-engine": "0.212.0",
@@ -44,5 +72,11 @@
     "@types/node": "^22.0.0",
     "typescript": "~5.8.0",
     "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

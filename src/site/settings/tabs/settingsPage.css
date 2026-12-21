@@ -1,0 +1,635 @@
+/* Settings, in Profile's shape: the page's picture and name, which scroll away with the page, then the centred tabs,
+   held under the site bar at one height, then thick cards (ui/island) holding the shared rows (ui/page). Nothing
+   changes size while the page scrolls. */
+
+.sx-settings {
+  --set-top: var(--sx-bar-height);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  padding-bottom: 16px;
+}
+
+/* The tabs come close under the name, so the cards start in the top half of a big screen. */
+.sx-set-head {
+  position: relative;
+  margin-bottom: -12px;
+}
+
+/* Community needs the room: the picture leaves the flow and is hidden; SettingsPage.tsx (useArtAway) fades it away
+   and back and slides what is under it. */
+.sx-settings[data-art-away] .sx-set-head {
+  grid-template-areas: 'words actions';
+}
+
+.sx-settings[data-art-away] .sx-set-head .sx-ph-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sx-settings[data-art-away] .sx-set-head .sx-page-head-words {
+  margin-top: 0;
+}
+
+.sx-set-edge {
+  display: block;
+  height: 0;
+  margin-bottom: -20px;
+}
+
+.sx-set-bar {
+  position: sticky;
+  top: var(--set-top);
+  z-index: 4;
+  margin-block: -8px;
+  padding-block: 8px;
+  background: var(--sx-bg);
+  /* Its ground reaches the screen's sides and a little above it, under the soft foot of the site bar, so no card shows
+     beside it or over it. Painted outside its box, so nothing is laid out wider. */
+  border-image: linear-gradient(var(--sx-bg), var(--sx-bg)) fill 0 / 0 / 8px 100vmax 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Held under the site bar, the page slides away under a short fade instead of being cut in a hard line. */
+.sx-set-bar::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 16px;
+  border-image: linear-gradient(var(--sx-bg), transparent) fill 0 / 0 / 0 100vmax;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-set-bar[data-stuck]::after {
+  opacity: 1;
+}
+
+/* The tab's cards. Settings pages (General, Labs, About) use one straight, centred column so every card is even. */
+.sx-set-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  animation: sx-set-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-set-panel:is([data-tab='general'], [data-tab='labs'], [data-tab='about']) {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.sx-set-subnav {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+@keyframes sx-set-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.sx-set-card > .sx-island-header + * {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-set-panel {
+    animation: none;
+  }
+
+  .sx-set-bar::after {
+    transition: none;
+  }
+}
+
+/* A setting's line wraps instead of being cut: it explains the choice beside it. */
+.sx-settings .sx-row-meta:not(.sx-community-rows *) {
+  white-space: normal;
+}
+
+/* An open list stands over the rows after it. */
+.sx-settings .sx-row:has([aria-haspopup='menu'][aria-expanded='true']) {
+  z-index: 3;
+}
+
+.sx-set-stack {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+.sx-set-slot:empty {
+  display: none;
+}
+
+/* Sema: standing beside its choices, above them on a phone ------------------ */
+
+.sx-set-sema[data-showing] {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: var(--sx-space-6);
+  align-items: center;
+}
+
+.sx-set-sema-stage {
+  display: grid;
+  place-items: center;
+  height: 240px;
+  border-radius: var(--sx-radius-lg);
+  background-color: var(--sx-tint-1);
+  overflow: hidden;
+}
+
+/* Courses on this device --------------------------------------------------- */
+
+.sx-settings .sx-row-icon:has(.sx-set-grip) {
+  grid-auto-flow: column;
+  gap: var(--sx-space-2);
+}
+
+.sx-set-cover {
+  display: block;
+  width: 56px;
+}
+
+.sx-set-tool {
+  display: grid;
+  width: 48px;
+  height: 40px;
+  place-items: center;
+  border-radius: var(--sx-radius-sm);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+}
+
+.sx-set-grip {
+  position: relative;
+  z-index: 1;
+  display: none;
+  margin-left: -4px;
+  color: var(--sx-ink-subtle);
+  cursor: grab;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-set-grip {
+    display: grid;
+  }
+}
+
+.sx-set-more-host {
+  position: relative;
+  display: inline-flex;
+}
+
+.sx-set-more {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-set-more:hover {
+    background-color: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-set-more:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+.sx-set-add {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-4);
+  min-width: 0;
+}
+
+.sx-set-add-back.sx-set-add-back {
+  margin-left: calc(-1 * var(--sx-space-3));
+}
+
+.sx-set-add > :not(.sx-set-add-back) {
+  width: 100%;
+}
+
+@media (max-width: 639px) {
+  .sx-settings {
+    --set-top: var(--sx-phone-bar-height);
+    gap: 16px;
+    padding-bottom: 0;
+  }
+
+  .sx-set-panel {
+    gap: 16px;
+  }
+
+  /* The phone's top bar says Settings, so under the picture the page's name and tile are only read out. */
+  .sx-set-head .sx-page-head-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sx-set-bar {
+    align-items: stretch;
+  }
+
+  /* The tabs share the width of the screen equally, as on Profile. */
+  .sx-set-bar .sx-capsule {
+    width: 100%;
+  }
+
+  .sx-set-bar .sx-capsule-scroll {
+    flex: 1;
+  }
+
+  .sx-set-bar .sx-capsule-track {
+    min-inline-size: 100%;
+  }
+
+  .sx-set-bar .sx-capsule-item {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    block-size: 40px;
+    font-size: var(--sx-text-meta);
+  }
+
+  .sx-set-sema[data-showing] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sx-space-3);
+  }
+
+  .sx-set-more {
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+  }
+}
+
+/* Straight single-column layout for Settings -> General, Labs, and About; keep Sema tidy inside its card. */
+.sx-set-panel[data-tab='general'] .sx-set-sema {
+  grid-template-columns: 200px minmax(0, 1fr);
+}
+
+/* Labs tab: warning gate + experimental rows ------------------------------ */
+
+.sx-labs-intro {
+  margin: 4px 0 8px;
+  font-size: var(--sx-text-meta);
+  line-height: 1.5;
+  color: var(--sx-ink-muted);
+}
+
+.sx-lab-title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-lab-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--sx-radius-pill);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  background: color-mix(in srgb, #7c3aed 12%, var(--sx-tint-1));
+  color: #6d28d9;
+}
+
+:root[data-theme='dark'] .sx-lab-badge {
+  background: rgb(139 92 246 / 20%);
+  color: #d8b4fe;
+}
+
+.sx-labs-gated {
+  position: relative;
+  min-height: 300px;
+}
+
+.sx-labs-dimmed {
+  opacity: 0.28;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sx-labs-gate-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.sx-labs-gate-card {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 28px 24px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  border: 2px solid var(--sx-border);
+  background: var(--sx-bg);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 10%);
+}
+
+:root[data-theme='dark'] .sx-labs-gate-card {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+}
+
+.sx-labs-gate-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: color-mix(in srgb, #7c3aed 14%, var(--sx-tint-1));
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, #6d28d9 22%, transparent);
+  color: #6d28d9;
+}
+
+:root[data-theme='dark'] .sx-labs-gate-icon {
+  background: rgb(139 92 246 / 20%);
+  box-shadow: inset 0 -3px 0 rgb(167 139 250 / 28%);
+  color: #d8b4fe;
+}
+
+.sx-labs-gate-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 740;
+  letter-spacing: -0.025em;
+  color: var(--sx-ink);
+}
+
+.sx-labs-gate-copy {
+  margin: 0 0 4px;
+  font-size: var(--sx-text-meta);
+  line-height: 1.5;
+  color: var(--sx-ink-muted);
+}
+
+/* About tab: hero card + release channel + project links ------------------ */
+
+.sx-about-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.sx-about-banner.sx-about-hero {
+  margin: 0;
+  padding: 26px 24px;
+  border-radius: 22px;
+  border-width: 2px;
+}
+
+.sx-about-env-mono {
+  font-family: var(--sx-font-mono);
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+}
+
+/* About card: signature channel banner + build chip ----------------------- */
+
+.sx-about-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sx-space-4);
+  margin: var(--sx-space-3) 0 var(--sx-space-2);
+  padding: 20px 22px;
+  border-radius: var(--sx-radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.sx-about-banner[data-channel='stable'] {
+  background:
+    radial-gradient(240px 120px at 92% 0%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--sx-tint-1) 0%, var(--sx-bg) 100%);
+}
+
+.sx-about-banner[data-channel='beta'] {
+  border-color: rgb(139 92 246 / 45%);
+  background:
+    radial-gradient(220px 120px at 85% 0%, rgb(244 114 182 / 42%), transparent 72%),
+    radial-gradient(260px 140px at 12% 100%, rgb(99 102 241 / 46%), transparent 72%),
+    linear-gradient(125deg, #4c1d95 0%, #6d28d9 48%, #4338ca 100%);
+  color: #ffffff;
+}
+
+.sx-about-banner[data-channel='dev'] {
+  border-color: rgb(20 184 166 / 45%);
+  background:
+    radial-gradient(220px 120px at 88% 0%, rgb(56 189 248 / 38%), transparent 72%),
+    radial-gradient(240px 140px at 14% 100%, rgb(20 184 166 / 42%), transparent 72%),
+    linear-gradient(125deg, #0c4a6e 0%, #0369a1 50%, #0f766e 100%);
+  color: #ffffff;
+}
+
+.sx-about-banner-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.sx-about-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sx-about-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 24px;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.sx-about-channel-word {
+  margin-left: 5px;
+  font-weight: 820;
+  letter-spacing: -0.025em;
+  background: linear-gradient(90deg, #f5d0fe 0%, #fbcfe8 48%, #ddd6fe 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sx-about-banner[data-channel='dev'] .sx-about-channel-word {
+  background: linear-gradient(90deg, #99f6e4 0%, #bae6fd 52%, #ccfbf1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sx-about-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--sx-radius-pill);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  background: color-mix(in srgb, var(--sx-ink) 8%, transparent);
+  color: var(--sx-ink);
+}
+
+.sx-about-banner:is([data-channel='beta'], [data-channel='dev']) .sx-about-pill {
+  background: rgb(255 255 255 / 18%);
+  color: #ffffff;
+}
+
+.sx-about-tagline {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: 1.45;
+  color: var(--sx-ink-muted);
+}
+
+.sx-about-banner:is([data-channel='beta'], [data-channel='dev']) .sx-about-tagline {
+  color: rgb(255 255 255 / 86%);
+}
+
+.sx-about-build-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font-family: var(--sx-font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out), opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-about-banner:is([data-channel='beta'], [data-channel='dev']) .sx-about-build-chip {
+  border-color: rgb(255 255 255 / 26%);
+  background: rgb(15 10 35 / 32%);
+  color: #ffffff;
+}
+
+.sx-about-build-chip[data-copied] {
+  border-color: var(--sx-accent);
+  color: var(--sx-accent);
+}
+
+.sx-about-banner:is([data-channel='beta'], [data-channel='dev']) .sx-about-build-chip[data-copied] {
+  border-color: rgb(255 255 255 / 65%);
+  color: #ffffff;
+}
+
+.sx-about-build-commit {
+  opacity: 0.72;
+}
+
+.sx-about-build-chip:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .sx-about-banner {
+    padding: 16px;
+    gap: var(--sx-space-3);
+  }
+
+  .sx-about-wordmark {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-about-build-chip {
+    transition: none;
+  }
+}
+
+/* Community: what it is, and the way to its own site. */
+.sx-set-community {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* The way to the website itself, at the end of the row the tabs are in. */
+/* On a phone the way to the Community website is its sign alone, round like the two buttons beside it. */
+@media (max-width: 639px) {
+  .sx-open-community-words {
+    display: none;
+  }
+
+  .sx-open-community[data-size] {
+    flex: none;
+    width: 44px;
+  }
+
+  .sx-open-community .sx-key-face.sx-key-face {
+    padding: 0;
+  }
+
+  .sx-open-community[data-size],
+  .sx-open-community .sx-key-face.sx-key-face {
+    border-radius: var(--sx-radius-pill);
+  }
+
+  /* The bar's back arrow already leads to Your Courses. */
+  .sx-set-add-back.sx-set-add-back {
+    display: none;
+  }
+}

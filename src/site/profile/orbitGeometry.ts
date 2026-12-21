@@ -157,22 +157,6 @@ export function projectRingPoint(
   }
 }
 
-/** Screen direction a small step along the ring moves, and how many px one radian moves. */
-export function ringScreenTangent(
-  basis: RingBasis,
-  radius: number,
-  theta: number,
-  outerRadius: number = radius,
-): { x: number; y: number; perRad: number } {
-  const step = 0.01
-  const a = projectRingPoint(basis, radius, theta, outerRadius)
-  const b = projectRingPoint(basis, radius, theta + step, outerRadius)
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const len = Math.hypot(dx, dy)
-  return { x: dx / (len || 1), y: dy / (len || 1), perRad: len / step }
-}
-
 /**
  * Furthest a point of a ring of radius r (with the camera for outer radius R)
  * can land from the centre on screen, at any orientation, and the
@@ -207,7 +191,6 @@ export interface OrbitLayoutInput {
   /** Clear space kept round the furthest a planet reaches. */
   clearance: number
   /** Ring radii as fractions of the outer ring (default RING_RATIO). */
-  ringRatio?: readonly [number, number, number]
 }
 
 export interface OrbitLayout {
@@ -248,14 +231,13 @@ const reachCache = new Map<string, SceneReach>()
 export function sceneReach(
   outerRadius: number,
   planetHalf: number,
-  ringRatio: readonly [number, number, number] = RING_RATIO,
 ): SceneReach {
-  const key = `${outerRadius.toFixed(2)}|${planetHalf.toFixed(2)}|${ringRatio.map(n => n.toFixed(4)).join(',')}`
+  const key = `${outerRadius.toFixed(2)}|${planetHalf.toFixed(2)}`
   const hit = reachCache.get(key)
   if (hit) return hit
   const out: SceneReach = { x: 0, up: 0, down: 0, ringX: 0, ringUp: 0, ringDown: 0 }
   for (const ring of [0, 1, 2] as const) {
-    const r = outerRadius * ringRatio[ring]
+    const r = outerRadius * RING_RATIO[ring]
     const period = ringPrecessSec(ring)
     for (let k = 0; k < 48; k += 1) {
       const basis = ringBasis(ring, (k / 48) * period)
@@ -277,8 +259,8 @@ export function sceneReach(
   return out
 }
 
-export function orbitLayout({ ringsSize, planetMax, clearance, ringRatio = RING_RATIO }: OrbitLayoutInput): OrbitLayout {
-  const reach = sceneReach(ringsSize / 2, planetMax / 2, ringRatio)
+export function orbitLayout({ ringsSize, planetMax, clearance }: OrbitLayoutInput): OrbitLayout {
+  const reach = sceneReach(ringsSize / 2, planetMax / 2)
   // Even sizes, so the centre lands on a whole pixel and the art stays crisp.
   const stageW = 2 * Math.ceil(reach.x + clearance)
   // Vertically the stage holds the rings and most of a planet riding their
@@ -297,80 +279,4 @@ export function orbitLayout({ ringsSize, planetMax, clearance, ringRatio = RING_
     ringReachUp: reach.ringUp,
     ringReachDown: reach.ringDown,
   }
-}
-
-/**
- * Ring radii, as fractions of the outer ring, that keep the inner ring's far
- * side (pulled in by perspective) at least `clear` px outside the avatar.
- * The avatar never shrinks (owner, 2026-12-08; UI-FINAL section 5: 144px
- * desk, 120px phone). On a phone the hole cannot grow past the tab's width,
- * so when the usual 1 : 1.45 : 1.95 spacing would put the inner ring inside
- * the avatar, the inner ring moves out just far enough and the middle ring
- * sits halfway between it and the outer ring.
- */
-export function ringRatioForAvatar(
-  ringsSize: number,
-  avatarSize: number,
-  clear = 14,
-): readonly [number, number, number] {
-  const outer = ringsSize / 2
-  if (outer <= 0) return RING_RATIO
-  const cam = CAMERA_DISTANCE * outer
-  const want = avatarSize / 2 + clear
-  // Far side on screen: r * cam / (cam + r) >= want, so r >= want * cam / (cam - want).
-  const needed = want >= cam ? outer : (want * cam) / (cam - want)
-  const inner = Math.min(0.9, Math.max(RING_RATIO[0], needed / outer))
-  if (inner === RING_RATIO[0]) return RING_RATIO
-  const middle = Math.max(RING_RATIO[1], (inner + 1) / 2)
-  return [inner, middle, 1]
-}
-
-export interface HeroRingsInput {
-  /** Width the hero may use, in px (0 before the first measure). */
-  width: number
-  /** Window height in px (0 when unknown). */
-  viewportHeight: number
-  /** Height kept for everything else in the first screen: the bar, the name block and a peek of what follows. */
-  heightReserve: number
-  planetMax: number
-  clearance: number
-  /** Smallest and largest outer ring diameters. */
-  min: number
-  max: number
-}
-
-/**
- * Outer ring diameter for the open hero (owner, 2026-12-09: "a clean, huge
- * ring with the huge planet at the top"). As large as `max`, smaller when the
- * stage (rings plus planets riding them) would not fit the hero's width or
- * the window's height left after `heightReserve`, never below `min`. A large
- * but short window (1440x700) gets a smaller ring, so the name under it still
- * shows in the first screen.
- */
-export function heroRingsSize({
-  width,
-  viewportHeight,
-  heightReserve,
-  planetMax,
-  clearance,
-  min,
-  max,
-}: HeroRingsInput): number {
-  const roomW = width > 0 ? width : Number.POSITIVE_INFINITY
-  const roomH = viewportHeight > 0 ? viewportHeight - heightReserve : Number.POSITIVE_INFINITY
-  if (!Number.isFinite(roomW) && !Number.isFinite(roomH)) return max
-  const fits = (size: number) => {
-    const layout = orbitLayout({ ringsSize: size, planetMax, clearance })
-    return layout.stageW <= roomW && layout.stageH <= roomH
-  }
-  if (fits(max)) return max
-  // The stage grows with the ring, so the largest ring that fits is found by halving.
-  let lo = min
-  let hi = max
-  while (hi - lo > 2) {
-    const mid = Math.round((lo + hi) / 4) * 2
-    if (fits(mid)) lo = mid
-    else hi = mid
-  }
-  return lo
 }

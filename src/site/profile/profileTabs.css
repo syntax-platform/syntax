@@ -1,0 +1,308 @@
+/* Profile's tabs and Overview (plan/design/profile.md section 3). Thick tabs (Island) and the
+   outlined capsule are the site's own; only transform and opacity move. */
+
+.sx-profile-page {
+  --pt-top: var(--sx-bar-height);
+}
+
+/* One row: the switch on the left, Edit Profile and Account on the right. It stays under the site bar; once held
+   there, a short fade under it lets the page slide away softly. */
+.sx-pt-edge {
+  display: block;
+  height: 0;
+  margin-bottom: -20px;
+}
+.sx-pt-bar {
+  position: sticky;
+  top: var(--pt-top);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  margin-block: -8px;
+  padding-block: 8px;
+  background: var(--sx-bg);
+}
+/* Held under the site bar, the page slides away under a short fade instead of being cut in a hard line. */
+.sx-pt-bar::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 16px;
+  background: linear-gradient(var(--sx-bg), transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+.sx-pt-bar[data-stuck]::after {
+  opacity: 1;
+}
+.sx-pt-keys {
+  display: flex;
+  flex: none;
+  gap: var(--sx-space-2);
+}
+.sx-pt-keys .sx-key-face {
+  gap: 7px;
+}
+
+/* A new tab slides in 18 px from the side of the tab it replaces (the first tab arrives with the page). */
+.sx-pt-panel {
+  min-width: 0;
+}
+.sx-pt-panel[data-from] {
+  animation: sx-pt-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sx-pt-panel[data-from='left'] {
+  --from: -18px;
+}
+@keyframes sx-pt-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 18px));
+  }
+}
+.sx-pt-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.sx-pt-none {
+  margin: 10px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+}
+
+/* ---- Overview: the numbers, then how it is going, then what is finished ---- */
+.sx-pt-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.sx-pt-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--sx-text-meta);
+}
+.sx-pt-who .sx-profile-id-dot {
+  flex: none;
+}
+
+/* ---- Account: Your Account and This Device side by side, then Saved Progress, then Delete Everything ---- */
+.sx-pt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.sx-pt-head,
+.sx-pt-danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.sx-pt-head > .sx-island-header,
+.sx-pt-danger > .sx-island-header {
+  flex: 1 1 auto;
+}
+
+/* This Week: seven days, today last. The squares are made like the site's keys: a face standing on
+   a darker side. */
+.sx-pt-week-island {
+  display: flex;
+  flex-direction: column;
+}
+.sx-pt-week {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: auto 0;
+  padding: 16px 0 4px;
+}
+.sx-pt-day {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--sx-ink-muted);
+  font-size: 12px;
+}
+.sx-pt-day b {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 56px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 2px solid var(--sx-tile-line);
+  background: var(--sx-bg);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sx-pt-day[data-done] b {
+  border-color: var(--sx-accent);
+  background: var(--sx-accent);
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--sx-accent) 62%, black);
+  color: #fff;
+}
+:root[data-theme='dark'] .sx-pt-day[data-done] b {
+  color: #0b1430;
+}
+.sx-pt-day[data-today] {
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+/* Six numbers in a row on the page itself, each over its word. */
+.sx-pt-figures {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  margin: 4px 0;
+}
+.sx-pt-figure {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+.sx-pt-figure dd {
+  margin: 0;
+  color: var(--sx-ink);
+  font-size: 2rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.sx-pt-figure dt {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+/* ---- Statistics: the charts, then each course ---- */
+/* Progress by Course: the name and "2 of 4" on one line, a bar in the course's colour under them. */
+.sx-pt-courses {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sx-pt-course {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+}
+.sx-pt-course-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--sx-ink);
+}
+.sx-pt-course-count {
+  color: var(--sx-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sx-pt-course-bar {
+  grid-column: 1 / -1;
+  display: block;
+  block-size: 4px;
+  border-radius: 999px;
+  background: var(--sx-tint-1, var(--sx-border));
+  overflow: hidden;
+}
+.sx-pt-course-bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--course-color-light);
+  transform-origin: left center;
+}
+:root[data-theme='dark'] .sx-pt-course-bar > span {
+  background: var(--course-color-dark);
+}
+
+@media (max-width: 819px) {
+  .sx-pt-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-pt-stack,
+  .sx-pt-overview {
+    gap: 16px;
+  }
+  .sx-pt-head,
+  .sx-pt-danger {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sx-profile-page {
+    --pt-top: var(--sx-phone-bar-height);
+  }
+  /* The switch takes the room the two keys leave; the keys show only their signs, 44 square. */
+  .sx-pt-switch {
+    flex: 1;
+    min-width: 0;
+  }
+  .sx-pt-key-word {
+    display: none;
+  }
+  .sx-pt-keys .sx-key {
+    width: 44px;
+  }
+  .sx-pt-keys .sx-key-face {
+    padding: 0;
+    justify-content: center;
+  }
+  /* Round, so they end the row in the switch's own shape. */
+  .sx-pt-keys .sx-key[data-size],
+  .sx-pt-keys .sx-key-face.sx-key-face {
+    border-radius: var(--sx-radius-pill);
+  }
+  .sx-pt-switch .sx-capsule-scroll {
+    flex: 1;
+  }
+  .sx-pt-switch .sx-capsule-track {
+    min-inline-size: 100%;
+  }
+  .sx-pt-switch .sx-capsule-item {
+    flex: 1 1 auto;
+  }
+  .sx-pt-panel .sx-island-header {
+    min-height: 0;
+  }
+  /* Three numbers to a row. */
+  .sx-pt-figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 8px;
+  }
+  .sx-pt-figure dd {
+    font-size: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-pt-panel[data-from] {
+    animation: none;
+  }
+  .sx-pt-bar::after {
+    transition: none;
+  }
+}

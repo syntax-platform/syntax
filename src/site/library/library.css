@@ -1,432 +1,481 @@
-/* ==========================================================================
-   Syntax Library Styles (UA5: shared ui/menu, ui/card, ui/state, ui/countMark)
-   Uses Slice 1 tokens strictly. Covers carry the page's colour.
-   ========================================================================== */
+/* The Library. The page's shape, its covers and its side column are the shared ones (ui/page). */
 
-.sx-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+/* The title's row: Library on the left; at its right end the tools on one soft plate, then Browse All. The head with
+   its picture is what the pointer finds (the tools rest out of sight on a desk until it does). */
+
+.sx-library .sx-page-main {
+  gap: var(--sx-space-6);
+}
+
+/* The plate, the profile menu's grey: inside it the search is a white field and the rest are quiet buttons that turn
+   one step darker under the pointer, at once. */
+.sx-library-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+}
+
+.sx-library-search {
+  flex: 0 1 236px;
+  margin-inline-end: 2px;
+}
+
+.sx-library-tools .sx-searchbox .sx-input {
+  height: 38px;
+  background-color: var(--sx-bg);
+}
+
+.sx-library-tools .sx-searchbox > svg {
+  left: 13px;
+}
+
+.sx-library-tools .sx-searchbox-clear {
+  width: 38px;
+  height: 38px;
+}
+
+.sx-library-tools .sx-tool-menu .sx-filter-trigger,
+.sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+  height: 38px;
+  padding-inline: 12px 10px;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear {
+  border-color: transparent;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-library-tools .sx-tool-menu .sx-filter-trigger[aria-expanded='true'] {
+  background-color: var(--sx-tint-2);
+}
+
+/* Official Only: the check alone, filled in ink while only Syntax's courses show. */
+.sx-library-official {
+  display: grid;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: none;
+  color: var(--sx-accent);
+  cursor: pointer;
+}
+
+.sx-library-official[aria-pressed='true'] {
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-library-official:focus-visible,
+.sx-browse-all:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+/* Browse All: flat, on the same grey. A compass, its name and a way-on arrow. */
+.sx-browse-all {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding-inline: 15px 11px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 550;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.sx-lib-num {
-  font-variant-numeric: tabular-nums;
+.sx-browse-all-sign,
+.sx-browse-all-go {
+  flex: none;
+  transition: transform var(--sx-dur-base) var(--sx-ease-out);
 }
 
-.sx-lib-page {
-  width: 100%;
+.sx-browse-all-sign {
+  color: var(--sx-accent);
+}
+
+.sx-browse-all-go {
+  margin-left: -2px;
+  color: var(--sx-ink-subtle);
+}
+
+@media (hover: hover) {
+  .sx-library-official[aria-pressed='false']:hover,
+  .sx-library-tools .sx-tool-menu .sx-filter-trigger:not(:disabled):hover,
+  .sx-browse-all:hover {
+    background-color: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+
+  .sx-library-official[aria-pressed='false']:hover {
+    color: var(--sx-accent);
+  }
+
+  .sx-browse-all:hover .sx-browse-all-sign {
+    transform: rotate(45deg);
+  }
+
+  .sx-browse-all:hover .sx-browse-all-go {
+    transform: translateX(2px);
+  }
+}
+
+.sx-browse-all:active,
+.sx-library-official[aria-pressed='false']:active {
+  background-color: var(--sx-tint-3);
+}
+
+/* On a desk the tools rest out of sight, and Browse All alone marks the corner. They come in when the pointer reaches
+   the title's row, when the keyboard reaches them, while one of their menus is open, and while a search or a filter
+   is at work. They leave a moment after the pointer does, so passing by does not make them flicker. Touch screens
+   always show them, and so does a narrow window, where they have a line of their own. */
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .sx-library-tools {
+    opacity: 0;
+    transform: translateX(8px);
+    transition:
+      opacity 180ms var(--sx-ease-out) 400ms,
+      transform 220ms var(--sx-ease-out) 400ms;
+  }
+
+  .sx-library .sx-page-head:hover .sx-library-tools,
+  .sx-library-tools:focus-within,
+  .sx-library-tools:has([aria-expanded='true']),
+  .sx-library-tools[data-in-use] {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-library-tools {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .sx-browse-all-sign,
+  .sx-browse-all-go {
+    transition: none;
+  }
+}
+
+/* New covers arrive together, quickly, so a press on a filter is seen to have worked. */
+.sx-library-shown {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+.sx-library-shown[data-filtered] {
+  animation: sx-library-in 180ms var(--sx-ease-out);
+}
+
+@keyframes sx-library-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-library-shown[data-filtered] {
+    animation: none;
+  }
+}
+
+/* Read out, never seen: how many lessons a search or a filter left. */
+
+.sx-library-slot:empty {
+  display: none;
+}
+
+/* Each section's name is a quiet label, as the Profile names what it counts: the covers are what you look at. */
+.sx-library .sx-section {
+  gap: var(--sx-space-3);
+}
+
+.sx-library .sx-section-head {
+  min-height: 24px;
+}
+
+.sx-library .sx-section-title {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--sx-ink-muted);
+}
+
+/* Everything, in vertical sections: Just Made, Continue (large, with Last Played), Not Started and Finished. */
+.sx-library-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-8);
+}
+
+/* Every section of Yours sits on the same columns, edge to edge, so a row of lessons lines up with the rows above
+   and below it. The lessons you are doing are two columns wide: the same key, bigger, and first. */
+.sx-library-grid {
+  --library-columns: 6;
+  grid-template-columns: repeat(var(--library-columns), minmax(0, 1fr));
+}
+
+.sx-library-continue > :has(.sx-lesson-tile[data-large]) {
+  grid-column: span 2;
+}
+
+@media (max-width: 1099px) {
+  .sx-library-grid {
+    --library-columns: 4;
+  }
+}
+
+/* A phone: two columns, and the lessons you are doing in a row you swipe along, the next one peeking in. */
+@media (max-width: 639px) {
+  .sx-library-grid {
+    --library-columns: 2;
+  }
+
+  .sx-library-continue {
+    grid-auto-columns: 84%;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    overflow-x: auto;
+    margin: -4px calc(-1 * var(--sx-gutter));
+    padding: 4px var(--sx-gutter);
+    scroll-padding-inline: var(--sx-gutter);
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .sx-library-continue::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sx-library-continue > *,
+  .sx-library-continue > :has(.sx-lesson-tile[data-large]) {
+    grid-column: auto;
+    scroll-snap-align: start;
+  }
+
+  .sx-library-continue:has(> :only-child) {
+    grid-auto-columns: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: visible;
+  }
+
+  .sx-library-continue > :only-child {
+    width: 100%;
+  }
+}
+
+/* A lesson and its menu, at the end of its quiet line on the floor. */
+.sx-library-item {
+  position: relative;
   min-width: 0;
 }
 
-/* --------------------------------------------------------------------------
-   Header Row 1: Title + Count + Add a course (quiet 1px outline, 14px corners)
-   -------------------------------------------------------------------------- */
-.sx-lib-title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-3);
-  margin-bottom: var(--sx-space-4);
-}
-
-.sx-lib-title {
-  margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 600;
-  line-height: var(--sx-leading-tight);
-  letter-spacing: -0.025em;
-  color: var(--sx-ink);
-}
-
-.sx-lib-count-desk {
-  display: inline-flex;
-}
-
-.sx-lib-add-btn {
-  margin-left: auto;
-  align-self: center;
+.sx-library-last-played {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
   display: inline-flex;
   align-items: center;
-  gap: var(--sx-space-2);
-  height: 44px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--sx-radius-pill);
+  background: rgb(15 17 23 / 0.84);
+  color: #fff;
+  font-size: var(--sx-text-small);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.24);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .sx-lib-add-btn:hover {
-    background-color: var(--sx-tint-1);
-    border-color: var(--sx-border-strong);
-  }
+.sx-library-item :is(.sx-lesson-tile-line, .sx-lesson-tile-next) {
+  padding-right: 30px;
 }
 
-/* --------------------------------------------------------------------------
-   Header Row 2: States Strip + Combined Subject and Order Menu
-   -------------------------------------------------------------------------- */
-.sx-lib-controls-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-  margin-bottom: var(--sx-space-6);
+.sx-library-item-more {
+  position: absolute;
+  right: 8px;
+  bottom: 12px;
 }
 
-.sx-lib-controls-row.is-count-only-phone {
-  display: none;
-}
-
-.sx-lib-count-phone {
-  display: none;
-}
-
-/* Outlined capsule strip + sliding pill + 44px edge scroll buttons (C31, C44) */
-.sx-capsule-item.sx-lib-strip-btn {
-  transition:
-    color var(--sx-dur-fast) var(--sx-ease-out),
-    opacity var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
-}
-
-/* C31: keep every strip label at >= 4.5:1 AA contrast (ink-subtle is 5.70:1 light, 6.03:1 dark) */
-.sx-lib-strip-btn.is-dimmed {
-  color: var(--sx-ink-subtle);
-  opacity: 1;
-}
-
-.sx-lib-strip-shell:not(.is-ready) .sx-lib-strip-btn {
-  transition: none !important;
-}
-
-/* The filter menu holds Subject (two to a line) and Order. */
-.sx-lib-menu-wrap .sx-filter-panel {
-  min-width: 288px;
-}
-
-/* Combined Subject and Order Menu trigger (popup shell owned by src/site/ui/menu) */
-.sx-lib-menu-wrap {
+.sx-library-dots {
   position: relative;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-/* Before-grid extension slot */
-.sx-lib-before-grid-slot {
-  display: flex;
-  flex-wrap: wrap;
-  margin-bottom: var(--sx-space-4);
-}
-
-/* --------------------------------------------------------------------------
-   Even Collection Grid (identical card size from 1 to 400 courses)
-   CourseCard look is owned by src/site/ui/card/card.css.
-   -------------------------------------------------------------------------- */
-.sx-lib-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sx-space-6) var(--sx-space-4);
+  width: 32px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--sx-radius-sm);
+  background: none;
+  color: rgb(255 255 255 / 0.8);
+  cursor: pointer;
 }
 
-/* C65: stationary cards on sort/filter with one short compositor opacity transition */
-.sx-lib-grid.is-updating {
-  animation: sx-lib-grid-settle var(--sx-dur-enter) var(--sx-ease-out) both;
+/* The 44 box to press. */
+.sx-library-dots::after {
+  position: absolute;
+  inset: -8px -6px;
+  content: '';
 }
 
-@keyframes sx-lib-grid-settle {
-  from {
-    opacity: 0.45;
+.sx-library-dots[aria-expanded='true'] {
+  background-color: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .sx-library-dots:hover {
+    color: #fff;
   }
-  to {
+}
+
+/* On a desk a card's menu button shows when the card is pointed at or reached with the keyboard, so a wall of covers
+   is not a wall of dots. Touch screens always show it. */
+@media (hover: hover) and (pointer: fine) {
+  .sx-library-dots {
+    opacity: 0;
+    transition: opacity 160ms var(--sx-ease-out);
+  }
+
+  .sx-library-item:hover .sx-library-dots,
+  .sx-library-item:focus-within .sx-library-dots,
+  .sx-library-dots[aria-expanded='true'] {
     opacity: 1;
   }
 }
 
-@media (min-width: 920px) {
-  .sx-lib-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.sx-library-dots:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
 }
 
-@media (min-width: 1080px) {
-  .sx-lib-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.sx-lib-grid-item {
-  min-width: 0;
-}
-
-/* Keep row height even across 1-line and 2-line titles */
-.sx-lib-card .sx-card-caption {
-  min-height: calc(
-    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
-    var(--sx-space-1) +
-    var(--sx-text-meta) * var(--sx-leading-snug)
-  );
-}
-
-.sx-lib-card .sx-card-meta {
-  font-variant-numeric: tabular-nums;
-  min-height: calc(var(--sx-text-meta) * var(--sx-leading-snug));
-}
-
-/* Search hand-over link after the last cover */
-.sx-lib-search-more {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: var(--sx-space-4);
-  margin-left: -8px;
-  padding: 0 var(--sx-space-2);
-  border: 0;
-  border-radius: var(--sx-radius-sm);
-  background: transparent;
-  color: var(--sx-ink-muted);
+.sx-library-maker,
+.sx-library-note {
+  margin: 0;
   font-size: var(--sx-text-meta);
-  font-weight: 500;
-  cursor: pointer;
+  color: var(--sx-ink-muted);
 }
 
-/* --------------------------------------------------------------------------
-   Loading Skeleton (C53: matches ready control band and card caption geometry)
-   -------------------------------------------------------------------------- */
-.sx-lib-skel-strip {
-  width: 340px;
-  max-width: 100%;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
+.sx-library-maker {
+  flex: none;
 }
 
-.sx-lib-skel-order {
-  width: 164px;
-  border-radius: var(--sx-radius-md);
-  margin-left: auto;
-}
-
-.sx-lib-skel-card {
+/* The end of a sheet: its one key, always in reach while the rest scrolls. */
+.sx-library-sheet-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--sx-space-2);
+  padding-top: var(--sx-space-3);
+  background-color: var(--sx-bg);
 }
 
-.sx-lib-skel-cover {
-  aspect-ratio: 4 / 3;
-  border-radius: var(--sx-radius-md);
+.sx-library-sheet-foot > .sx-key {
+  flex: 1;
 }
 
-.sx-lib-skel-cap {
-  margin-top: var(--sx-space-2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-1);
-  min-height: calc(
-    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
-    var(--sx-space-1) +
-    var(--sx-text-meta) * var(--sx-leading-snug)
-  );
-}
-
-.sx-lib-skel-title {
-  width: 78%;
-  border-radius: var(--sx-radius-sm);
-}
-
-.sx-lib-skel-meta {
-  width: 48%;
-  border-radius: var(--sx-radius-sm);
-}
-
-/* --------------------------------------------------------------------------
-   Hover states (mouse only)
-   -------------------------------------------------------------------------- */
-@media (hover: hover) and (pointer: fine) {
-  .sx-lib-search-more:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Phone Layout (< 640px)
-   -------------------------------------------------------------------------- */
 @media (max-width: 639px) {
-  .sx-lib-title-row {
-    align-items: center;
-    margin-bottom: var(--sx-space-3);
+  .sx-library .sx-page-main {
+    gap: var(--sx-space-4);
   }
 
-  .sx-lib-count-desk {
+  /* A phone: the picture, then Library and Browse All on one line, then the tools across the whole line under them. */
+  .sx-library .sx-page-head[data-scene] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'art art' 'words browse' 'tools tools';
+  }
+
+  .sx-library .sx-browse-all {
+    grid-area: browse;
+    align-self: end;
+    margin-bottom: 4px;
+  }
+
+  .sx-library .sx-page-actions {
+    display: contents;
+  }
+
+  .sx-library-tools {
+    grid-area: tools;
+  }
+
+  .sx-library-search {
+    flex: 1;
+  }
+
+  .sx-library-tools .sx-tool-menu .sx-filter-trigger,
+  .sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+    width: 38px;
+    padding: 0;
+  }
+
+  .sx-library-tools .sx-tool-menu .sx-filter-trigger.is-filtered {
+    background-color: var(--sx-ink);
+    color: var(--sx-bg);
+  }
+
+  /* Browse All is its compass and the one word Browse, so it is plain what it does. Its whole name is read out. */
+  .sx-browse-all {
+    gap: 6px;
+    padding-inline: 13px 16px;
+  }
+
+  .sx-browse-all-more,
+  .sx-browse-all-go {
     display: none;
   }
-
-  .sx-lib-add-btn {
-    height: 44px;
-    padding: 0 var(--sx-space-3);
-  }
-
-  .sx-lib-controls-row {
-    flex-wrap: wrap;
-    gap: var(--sx-space-2);
-    margin-bottom: var(--sx-space-4);
-  }
-
-  .sx-lib-controls-row.is-count-only-phone {
-    display: flex;
-  }
-
-  .sx-lib-strip-shell {
-    width: 100%;
-    min-height: 44px;
-    height: auto;
-  }
-
-  .sx-lib-strip-scroll {
-    scroll-padding-inline: 44px;
-  }
-
-  .sx-lib-strip-btn {
-    min-width: 44px;
-    padding: 0 11px;
-  }
-
-  .sx-lib-count-phone {
-    display: inline-flex;
-  }
-
-  .sx-lib-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sx-space-4) var(--sx-space-3);
-  }
-
-  .sx-lib-done-badge {
-    top: 8px;
-    right: 8px;
-    width: 22px;
-    height: 22px;
-  }
-
-  .sx-lib-skel-strip {
-    width: 100%;
-  }
-
-  .sx-lib-skel-order {
-    height: 44px;
-  }
 }
 
-@media (max-width: 390px) {
-  .sx-lib-strip-btn {
-    min-width: 44px;
-    padding: 0 9px;
-  }
+/* Empty Library: the three small cards sit in the middle of a 144x100 art
+   slot, which left an empty band under the head. Trim the slot's blank top
+   and bottom so "No Courses Yet" and Browse All sit where the eye lands
+   (owner 2026-12-20, plan/design/page-heads.md). */
+.sx-library-empty {
+  padding-top: var(--sx-space-4);
 }
 
-/* --------------------------------------------------------------------------
-   Reduced Motion
-   -------------------------------------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  .sx-lib-strip-btn {
-    transition: none !important;
-  }
-
-  .sx-lib-grid.is-updating {
-    animation: none !important;
-  }
-
-  .sx-lib-strip-btn:active {
-    transform: none;
-  }
+.sx-library-empty .sx-state-art {
+  margin-block: -28px -32px;
 }
 
-.sx-lib-make-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: inherit;
-  text-decoration: none;
+/* Each section of the Library on its own soft panel, so Just Made, Continue, Not Started and Finished read apart. */
+.sx-library-panel {
+  --library-panel-pad: 20px;
+  padding: 16px var(--library-panel-pad) var(--library-panel-pad);
+  border-radius: 24px;
+  background: var(--sx-tint-1);
 }
-.sx-lib-make-tile-cover {
-  aspect-ratio: 1.35 / 1;
-  border-radius: var(--sx-radius-md);
-  border: 1.5px dashed var(--sx-border-strong);
-  background: var(--sx-bg);
-  display: grid;
-  place-items: center;
-  color: #fff;
-  transition:
-    border-color var(--sx-dur-press) var(--sx-ease-out),
-    background-color 0.25s var(--sx-ease-out);
-}
-/* The same rainbow plus as the Create door in the top bar, so the two read as one way in. */
-.sx-lib-make-tile-plus {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--sx-rainbow-gradient);
-  background-size: 240% 240%;
-  animation: sx-rainbow-flow 7s linear infinite;
-}
-@media (hover: hover) {
-  .sx-lib-make-tile:hover .sx-lib-make-tile-cover {
-    border-color: var(--sx-ink);
-    background: var(--sx-tint-1);
+
+@media (max-width: 639px) {
+  .sx-library-panel {
+    --library-panel-pad: 12px;
+    padding-top: 12px;
+    border-radius: 20px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sx-lib-make-tile-plus {
-    animation: none;
-  }
-}
-.sx-lib-make-tile-name {
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  line-height: var(--sx-leading-snug);
-}
-.sx-lib-make-tile-meta {
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  color: var(--sx-ink-muted);
-}
-.sx-lib-invite {
-  margin-top: var(--sx-space-8);
-  max-width: 36rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sx-space-3);
-}
-.sx-lib-invite-copy {
-  margin: 0;
-  max-width: 40ch;
-  font-size: 1.0625rem;
-  line-height: var(--sx-leading-body);
-  font-weight: 400;
-  color: var(--sx-ink-muted);
-}
-.sx-lib-invite-words {
-  margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 600;
-  line-height: var(--sx-leading-tight);
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-}
-.sx-lib-invite-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sx-space-2);
-  margin-top: var(--sx-space-2);
 }

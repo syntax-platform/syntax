@@ -590,18 +590,17 @@
     min-height: 44px;
   }
 
-  .sx-flow-pop,
-  .sx-flow-pop.sx-menu-panel {
-    position: fixed;
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: auto;
-    max-width: none;
+  /* In the shared sheet the panel has no box of its own. */
+  .sx-flow-pop[data-in-sheet] {
+    position: static;
     min-width: 0;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
-    border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .sx-flow-pop[data-in-sheet] button {
+    min-height: 48px;
   }
 
   .sx-flow-stage {

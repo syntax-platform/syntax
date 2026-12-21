@@ -8,21 +8,17 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from 'react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
-import { LessonEngine, type LessonAction, type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
+import { type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
+import { readInstalledExtensions, SITE_COURSES_EVENT } from '../../courses/deviceStore'
 import { logInfo, logWarn } from '../../core/log'
-import { EMPTY_ANSWER, canDrawPage, pageContext, renderPage } from '../../course/pages'
-import { siteCourseKinds } from '../../course/kinds'
+import { EMPTY_ANSWER, canDrawPage, renderPage } from '../../course/pages'
 import type { PageContext } from '../../course/pageTypes'
 import { Button } from '../../ui/action'
 import type { Draft, Mark, MarkKind } from '../contract'
 import {
-  MARK_KINDS,
   MARK_LABEL,
   askLabel,
   changedPageIds,
@@ -37,19 +33,18 @@ import {
   nudgePage,
   pageCaption,
   pageCountLine,
-  wordsKey,
-  wordsLimit,
-  type WordsKey,
 } from './edits'
+import { LiveCard } from './LiveCard'
+import { FlowPanel } from './FlowPanel'
+import { MarkPanel } from './MarkPanel'
+import { NameControl } from './NameControl'
+import { Stage } from './Stage'
 import './flow.css'
 
 export interface CourseFlowProps {
   draft: Draft
   onChange: (draft: Draft) => void
   onAddToLibrary: () => void
-  onAskForChanges: () => void
-  /** Copies the message that asks for the pages that could not be used. */
-  onAskForLeft?: () => void
 }
 
 type UndoStep =
@@ -72,64 +67,11 @@ const PREVIEW: PageContext = {
   setAnswer() {},
 }
 
-function libraryKey(id: string): string {
-  return `syntax-flow-added:${id}`
-}
-
-function readLibraryCopy(id: string): string | null {
-  try {
-    return localStorage.getItem(libraryKey(id))
-  } catch {
-    return null
-  }
-}
-
-function writeLibraryCopy(id: string, json: string): boolean {
-  try {
-    localStorage.setItem(libraryKey(id), json)
-    return true
-  } catch {
-    return false
-  }
-}
-
 function cardWords(page: PageDoc): string {
   if (!canDrawPage(page.kind)) {
     return `This page is a "${page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.`
   }
   return pageCaption(page)
-}
-
-const LIVE_WIDTH = 640
-
-/** A page drawn at full lesson width, shrunk to fit its card. Measured, so every browser agrees. */
-function LiveCard({ pageId, children }: { pageId: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState(0.3)
-  useLayoutEffect(() => {
-    const frame = ref.current?.parentElement
-    if (!frame) return
-    const fit = () => {
-      const width = frame.clientWidth
-      if (width > 0) setScale(width / LIVE_WIDTH)
-    }
-    fit()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(fit)
-    watch.observe(frame)
-    return () => watch.disconnect()
-  }, [])
-  return (
-    <div
-      ref={ref}
-      className="sx-flow-card-live"
-      data-testid={`flow-live-${pageId}`}
-      aria-hidden="true"
-      style={{ width: LIVE_WIDTH, transform: `scale(${scale})` }}
-    >
-      {children}
-    </div>
-  )
 }
 
 function firstPageIds(course: CourseDoc | undefined, count: number): Set<string> {
@@ -176,7 +118,7 @@ function hintAt(session: DragSession, x: number, y: number): Hint | null {
   return null
 }
 
-export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, onAskForLeft }: CourseFlowProps) {
+export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps) {
   const course = draft.course
   const reduce = useReducedMotion()
   const titleId = useId()
@@ -186,8 +128,6 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
   onChangeRef.current = onChange
   const onAddRef = useRef(onAddToLibrary)
   onAddRef.current = onAddToLibrary
-  const onAskRef = useRef(onAskForChanges)
-  onAskRef.current = onAskForChanges
 
   const [stack, setStack] = useState<UndoStep[]>([])
   const stackRef = useRef(stack)
@@ -200,7 +140,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
   const [near, setNear] = useState<Set<string>>(() => firstPageIds(course, 8))
   const [fresh, setFresh] = useState<Set<string>>(() => new Set())
   const [restoreCourse, setRestoreCourse] = useState<CourseDoc | null>(null)
-  const [libraryCopy, setLibraryCopy] = useState<string | null>(() => readLibraryCopy(draft.id))
+  const [libraryCopy, setLibraryCopy] = useState<string | null>(null)
   const [drag, setDrag] = useState<DragSession | null>(null)
   const [dropOn, setDropOn] = useState<string | null>(null)
   const dragRef = useRef<DragSession | null>(null)
@@ -385,7 +325,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
       warned.current = true
       logWarn('create', 'flow.no_course', 'Opened the course page before a course was ready.', {
         draftId: draft.id,
-        next: 'Go back and paste the answer from your AI.',
+        next: 'Ask your connected AI to make a course.',
       })
     }
   }, [course, draft.id])
@@ -403,7 +343,6 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     setFresh(new Set())
     setRestoreCourse(null)
     setNear(firstPageIds(draft.course, 8))
-    setLibraryCopy(readLibraryCopy(draft.id))
     seen.current = draft.course
     own.current = false
   }, [draft.id])
@@ -429,19 +368,19 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     })
   }, [course, draft.id])
 
-  useEffect(() => {
-    if (!draft.libraryId || !course) return
-    if (readLibraryCopy(draft.id) === null) {
-      const json = JSON.stringify(course)
-      if (!writeLibraryCopy(draft.id, json)) {
-        logWarn('create', 'flow.library_copy', 'Could not remember which version is in the library. Update will stay available after the next change.', {
-          draftId: draft.id,
-          next: 'Free some space on this device, then press Update.',
-        })
-      }
-      setLibraryCopy(json)
+  useLayoutEffect(() => {
+    const refresh = () => {
+      const saved = draft.libraryId && readInstalledExtensions().find(item => item.id === draft.libraryId)
+      setLibraryCopy(saved && saved.doc ? JSON.stringify(saved.doc) : null)
     }
-  }, [draft.libraryId, draft.id, course])
+    refresh()
+    window.addEventListener(SITE_COURSES_EVENT, refresh)
+    window.addEventListener('storage', refresh)
+    return () => {
+      window.removeEventListener(SITE_COURSES_EVENT, refresh)
+      window.removeEventListener('storage', refresh)
+    }
+  }, [draft.libraryId])
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
@@ -539,7 +478,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     const onDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null
       if (!target) return
-      if (target.closest('[data-flow-panel], [data-flow-panel-anchor]')) return
+      if (target.closest('[data-flow-panel], [data-flow-panel-anchor], .sx-sheet-content, .sx-sheet-overlay')) return
       setPanel(null)
     }
     document.addEventListener('pointerdown', onDown)
@@ -559,14 +498,14 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     return (
       <section className="sx-flow sx-flow-missing" data-testid="flow-root">
         <h1>No course yet</h1>
-        <p>Go back and paste the answer from your AI. This page will be here when you return.</p>
+        <p>Ask your connected AI to make a course. This page will show it once it starts.</p>
       </section>
     )
   }
 
   const courseJson = JSON.stringify(course)
-  const inLibrary = Boolean(draft.libraryId)
-  const dirty = inLibrary && libraryCopy !== null && libraryCopy !== courseJson
+  const inLibrary = libraryCopy !== null
+  const dirty = inLibrary && libraryCopy !== courseJson
   const markCount = Object.keys(draft.marks).length
   const openSpot = openId ? spots.find(spot => spot.page.id === openId) ?? null : null
   const openIndex = openSpot ? spots.findIndex(spot => spot.page.id === openSpot.page.id) : -1
@@ -621,24 +560,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
   }
 
   function onLibrary() {
-    const current = draftRef.current
-    if (current.libraryId && current.course) {
-      const json = JSON.stringify(current.course)
-      if (!writeLibraryCopy(current.id, json)) {
-        logWarn('create', 'flow.library_copy', 'Could not remember the updated version. The library button may ask to update again.', {
-          draftId: current.id,
-          next: 'Free some space on this device, then press Update.',
-        })
-        setNotice({
-          say: 'There is not enough room on this device to remember the update. Free some space, then press Update.',
-          canUndo: false,
-        })
-      }
-      setLibraryCopy(json)
-      logInfo('create', 'flow.library', 'Asked to update the course in the library.', { draftId: current.id })
-    } else {
-      logInfo('create', 'flow.library', 'Asked to add the course to the library.', { draftId: current.id })
-    }
+    logInfo('create', 'flow.library', 'Asked to save this course in the Library.', { draftId: draft.id })
     onAddRef.current()
   }
 
@@ -681,7 +603,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
               Undo
             </Button>
             {inLibrary && !dirty ? (
-              <a className="sx-action-btn is-outline sx-pressable" href={`#/course/${encodeURIComponent(draft.libraryId ?? '')}`} data-testid="flow-library">
+              <a className="sx-action-btn is-outline sx-pressable" href={`/course/${encodeURIComponent(draft.libraryId ?? '')}`} data-testid="flow-library">
                 Open in Your Library
               </a>
             ) : (
@@ -695,23 +617,13 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
         {markCount > 0 ? (
           <div className="sx-flow-marks" data-testid="flow-marks" role="status">
             <p>{markedLine(markCount)}</p>
-            <Button
-              variant="primary"
-              data-testid="flow-ask"
-              onClick={() => {
-                logInfo('create', 'flow.ask', 'Asked for changes to the marked pages.', { draftId: draft.id, pages: markCount })
-                onAskRef.current()
-              }}
-            >
-              {askLabel(draft.ai)}
-            </Button>
             <Button variant="quiet" data-testid="flow-clear" onClick={clearMarks}>
               Clear
             </Button>
           </div>
         ) : null}
 
-        {draft.left?.length && draft.fixMessage && onAskForLeft ? (
+        {draft.left?.length ? (
           <div className="sx-flow-left" data-testid="flow-left" role="status">
             <div className="sx-flow-left-words">
               <p>
@@ -725,16 +637,6 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
                 ))}
               </ul>
             </div>
-            <Button
-              variant="outline"
-              data-testid="flow-ask-left"
-              onClick={() => {
-                logInfo('create', 'flow.ask_left', 'Asked again for the pages that could not be used.', { draftId: draft.id, pages: draft.left?.length ?? 0 })
-                onAskForLeft()
-              }}
-            >
-              {draft.left.length === 1 ? 'Ask for It Again' : 'Ask for Them Again'}
-            </Button>
           </div>
         ) : null}
 
@@ -930,10 +832,11 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
                                 setMark(page.id, kind, note)
                               }}
                               onClear={() => clearPage(page.id)}
+                              onClose={() => setPanel(null)}
                             />
                           ) : null}
                           {panel?.pageId === page.id && panel.which === 'more' ? (
-                            <div className="sx-flow-pop" role="menu" aria-label="Page actions" data-flow-panel="true" data-testid={`flow-menu-${page.id}`}>
+                            <FlowPanel role="menu" label="This Page" onClose={() => setPanel(null)} testId={`flow-menu-${page.id}`}>
                               <button
                                 type="button"
                                 role="menuitem"
@@ -958,7 +861,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
                               >
                                 Delete
                               </button>
-                            </div>
+                            </FlowPanel>
                           ) : null}
                         </article>
                       )
@@ -1015,316 +918,3 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     </LayoutGroup>
   )
 }
-
-function NameControl({
-  value,
-  label,
-  className,
-  inputClass,
-  testId,
-  onSave,
-  onRefuse,
-  suppress,
-  onPointerDown,
-  onKeyDown,
-}: {
-  value: string
-  label: string
-  className: string
-  inputClass: string
-  testId: string
-  onSave: (next: string) => void
-  onRefuse?: () => void
-  suppress?: { current: boolean }
-  onPointerDown?: (event: ReactPointerEvent<HTMLButtonElement>) => void
-  onKeyDown?: (event: ReactKeyboardEvent<HTMLButtonElement>) => void
-}) {
-  const [editing, setEditing] = useState(false)
-  const [text, setText] = useState(value)
-  const cancel = useRef(false)
-  useEffect(() => setText(value), [value])
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        className={className}
-        data-testid={testId}
-        aria-label={label}
-        onPointerDown={onPointerDown}
-        onKeyDown={onKeyDown}
-        onClick={() => {
-          if (suppress?.current) {
-            suppress.current = false
-            return
-          }
-          setEditing(true)
-        }}
-      >
-        {value}
-      </button>
-    )
-  }
-  return (
-    <input
-      className={inputClass}
-      data-testid={`${testId}-input`}
-      aria-label={label}
-      value={text}
-      maxLength={80}
-      autoFocus
-      onChange={event => setText(event.target.value)}
-      onBlur={() => {
-        setEditing(false)
-        if (cancel.current) {
-          cancel.current = false
-          setText(value)
-          return
-        }
-        const next = text.trim()
-        if (!next) {
-          setText(value)
-          onRefuse?.()
-          return
-        }
-        if (next !== value) onSave(next)
-      }}
-      onKeyDown={event => {
-        if (event.key === 'Enter') event.currentTarget.blur()
-        if (event.key === 'Escape') {
-          cancel.current = true
-          setText(value)
-          setEditing(false)
-        }
-      }}
-    />
-  )
-}
-
-function MarkPanel({
-  mark,
-  onPick,
-  onClear,
-}: {
-  mark: Mark | undefined
-  onPick: (kind: MarkKind, note?: string) => void
-  onClear: () => void
-}) {
-  const [note, setNote] = useState(mark?.note ?? '')
-  useEffect(() => setNote(mark?.note ?? ''), [mark?.kind, mark?.note])
-  return (
-    <div className="sx-flow-pop" role="dialog" aria-label="Mark this page" data-flow-panel="true" data-testid="flow-mark-panel">
-      {MARK_KINDS.map(kind => (
-        <button
-          key={kind}
-          type="button"
-          data-testid={`flow-mark-kind-${kind}`}
-          aria-pressed={mark?.kind === kind}
-          onClick={() => onPick(kind, note)}
-        >
-          {MARK_LABEL[kind]}
-        </button>
-      ))}
-      <label className="sx-flow-note">
-        A short note, if you want
-        <input
-          data-testid="flow-note"
-          value={note}
-          maxLength={240}
-          onChange={event => setNote(event.target.value)}
-          onBlur={() => {
-            if (mark && (note.trim() || '') !== (mark.note ?? '')) onPick(mark.kind, note)
-          }}
-        />
-      </label>
-      {mark ? (
-        <button type="button" onClick={onClear}>
-          Clear This Mark
-        </button>
-      ) : null}
-    </div>
-  )
-}
-
-function Stage({
-  spot,
-  index,
-  total,
-  mark,
-  fresh,
-  reduce,
-  transition,
-  onBack,
-  onStep,
-  onMark,
-  onClearMark,
-  onWords,
-}: {
-  spot: { lessonId: string; lessonName: string; page: PageDoc }
-  index: number
-  total: number
-  mark: Mark | undefined
-  fresh: boolean
-  reduce: boolean
-  transition: { duration: number } | { type: 'spring'; bounce: number; duration: number }
-  onBack: () => void
-  onStep: (delta: number) => void
-  onMark: (kind: MarkKind, note?: string) => void
-  onClearMark: () => void
-  onWords: (key: WordsKey, value: string) => void
-}) {
-  const page = spot.page
-  const engine = useMemo(() => new LessonEngine([page], siteCourseKinds), [page])
-  const [, redraw] = useState(0)
-  const state = engine.read()
-  const send = (action: LessonAction) => {
-    engine.send(action)
-    redraw(n => n + 1)
-  }
-  const [marking, setMarking] = useState(false)
-  const [words, setWords] = useState<{ key: WordsKey; value: string } | null>(null)
-  const backRef = useRef<HTMLButtonElement>(null)
-  const swipe = useRef<{ x: number; y: number } | null>(null)
-  const label = state.button === 'Check' || state.button === 'Try Again' ? state.button : null
-
-  useEffect(() => {
-    backRef.current?.focus()
-  }, [])
-
-  useEffect(() => {
-    setWords(null)
-    setMarking(false)
-  }, [page.id])
-
-  // The lesson says this in its bottom bar; the opened card says it under the page.
-  const result = state.phase === 'right' ? { tone: 'right', title: 'Right', body: state.why }
-    : state.phase === 'reveal' ? { tone: 'hint', title: state.rightWords, body: state.why }
-    : state.phase === 'hint' ? { tone: 'hint', title: 'Not quite', body: state.note || 'Have another look, then try again.' }
-    : state.note ? { tone: 'hint', title: 'Not counted', body: state.note } : null
-
-  function onPageClick(event: ReactMouseEvent) {
-    const target = event.target as HTMLElement
-    if (target.closest('button, a, input, textarea')) return
-    const node = target.closest('.sx-page-title, .sx-page-text p, .sx-page-prompt, .sx-prompt')
-    if (!node) return
-    const hit: WordsKey = node.matches('.sx-page-title') ? 'title' : node.closest('.sx-page-text') ? 'body' : 'prompt'
-    const key = wordsKey(page, hit)
-    if (!key) return
-    const input = page.input as Record<string, unknown>
-    setWords({ key, value: typeof input[key] === 'string' ? (input[key] as string) : '' })
-  }
-
-  function pressCheck() {
-    if (!label) return
-    send({ type: label === 'Check' ? 'check' : 'try-again' })
-    if (label === 'Check') logInfo('create', 'flow.checked', 'Checked a page.', { pageId: page.id })
-  }
-
-  return (
-    <div className="sx-flow-stage" data-testid="flow-stage" role="presentation">
-      <motion.div
-        className="sx-flow-stage-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label={pageCaption(page)}
-        layoutId={reduce ? undefined : `flow-card-${page.id}`}
-        transition={transition}
-        onPointerDown={event => {
-          const target = event.target as HTMLElement
-          if (target.closest('button, a, input, textarea, .sx-lesson-graph, .sx-keypad, .sx-part, .sx-page-choice')) return
-          swipe.current = { x: event.clientX, y: event.clientY }
-        }}
-        onPointerUp={event => {
-          const start = swipe.current
-          swipe.current = null
-          if (!start) return
-          const dx = event.clientX - start.x
-          const dy = event.clientY - start.y
-          if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)) return
-          onStep(dx < 0 ? 1 : -1)
-        }}
-      >
-        <div className="sx-flow-stage-bar">
-          <Button variant="quiet" data-testid="flow-back" ref={backRef} onClick={onBack}>
-            Back
-          </Button>
-          <p className="sx-flow-count">
-            {spot.lessonName}
-            {total > 0 ? ` · ${index + 1} of ${total}` : ''}
-          </p>
-          {fresh ? <span className="sx-flow-new" style={{ position: 'static' }}>New</span> : null}
-          <Button variant="outline" aria-expanded={marking} onClick={() => setMarking(open => !open)}>
-            {mark ? MARK_LABEL[mark.kind] : 'Mark'}
-          </Button>
-        </div>
-        {marking ? <MarkPanel mark={mark} onPick={onMark} onClear={onClearMark} /> : null}
-        {words ? (
-          <form
-            className="sx-flow-words"
-            data-testid="flow-words"
-            onSubmit={event => {
-              event.preventDefault()
-              onWords(words.key, words.value)
-              setWords(null)
-            }}
-          >
-            <p>Change the words, then save.</p>
-            <textarea
-              aria-label="Words"
-              value={words.value}
-              maxLength={wordsLimit(words.key)}
-              autoFocus
-              onChange={event => setWords({ ...words, value: event.target.value })}
-              onKeyDown={event => {
-                if (event.key === 'Escape') {
-                  event.preventDefault()
-                  setWords(null)
-                }
-              }}
-            />
-            <div className="sx-flow-stage-bar">
-              <Button variant="primary" type="submit" data-testid="flow-words-save">
-                Save
-              </Button>
-              <Button variant="quiet" type="button" onClick={() => setWords(null)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <div className="sx-flow-stage-page" data-testid="flow-stage-page" onClick={onPageClick}>
-            {renderPage(state.page ?? page, pageContext(state, send))}
-          </div>
-        )}
-        {result ? (
-          <div className="sx-flow-result" data-tone={result.tone} role="status" data-testid="flow-result">
-            <p className="sx-flow-result-title">{result.title}</p>
-            {result.body ? (
-              <p data-testid={result.tone === 'right' ? 'page-why' : 'page-hint'}>{result.body}</p>
-            ) : null}
-          </div>
-        ) : null}
-        <div className="sx-flow-stage-foot">
-          <Button variant="outline" data-testid="flow-prev" disabled={index <= 0} onClick={() => onStep(-1)}>
-            Previous
-          </Button>
-          {label ? (
-            <Button
-              variant="primary"
-              data-testid="flow-check"
-              disabled={label === 'Check' && !state.canCheck}
-              onClick={pressCheck}
-            >
-              {label}
-            </Button>
-          ) : (
-            <span />
-          )}
-          <Button variant="outline" data-testid="flow-next" disabled={index < 0 || index >= total - 1} onClick={() => onStep(1)}>
-            Next
-          </Button>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
-

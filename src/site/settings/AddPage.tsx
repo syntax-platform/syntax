@@ -5,6 +5,7 @@ import {
   useSiteCourses,
   type ParsedExtensionDraft,
 } from '../courses'
+import { courseIdToAdd } from '../courses/courseIds'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { SearchField } from '../components/SearchField'
 import { truncateSearchQuote } from '../library/libraryModel'
@@ -13,12 +14,13 @@ import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
-import { markHasHadCourse } from '../welcome/welcomeRule'
+import { Key } from '../ui/key'
+import { usePhone } from '../ui/useMedia'
+import { markHasHadCourse } from '../welcome/hadCourse'
 import {
   buildAddCatalogEntries,
   filterAddCatalogEntries,
   formatAddCount,
-  getSampleAvailableTools,
   readAddPreviewMode,
   type AddCatalogEntry,
 } from './addData'
@@ -36,7 +38,6 @@ export interface AddPageProps {
   onNavigate: (path: string) => void
   onNotice?: (message: string, action?: AddNoticeAction) => void
   entriesOverride?: AddCatalogEntry[]
-  samplesOverride?: boolean
 }
 
 export interface AddNoticeAction {
@@ -48,30 +49,9 @@ type AddKindFilter = 'all' | 'course' | 'tool'
 
 const KIND_FILTER_CHOICES: readonly CapsuleChoice<AddKindFilter>[] = [
   { value: 'all', label: 'All' },
-  { value: 'course', label: 'Courses' },
+  { value: 'course', label: 'Lessons' },
   { value: 'tool', label: 'Tools' },
 ]
-
-function usePhoneViewport(): boolean {
-  const [phone, setPhone] = useState(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 639px)').matches
-      : false,
-  )
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 639px)')
-    const onChange = () => setPhone(mq.matches)
-    onChange()
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-    mq.addListener(onChange)
-    return () => mq.removeListener(onChange)
-  }, [])
-  return phone
-}
 
 export function AddPage({
   searchValue,
@@ -82,10 +62,8 @@ export function AddPage({
   onNavigate,
   onNotice,
   entriesOverride,
-  samplesOverride,
 }: AddPageProps) {
-  const { courses: installedCourses, available: availableCourses, extensions, samplesEnabled } =
-    useSiteCourses({ samples: samplesOverride })
+  const { courses: installedCourses, available: availableCourses, extensions } = useSiteCourses()
 
   // Capture what was already in Library or Extensions when Add opened so newly added
   // items keep their place marked "Added" until Add is next opened (SITE.md section 3).
@@ -100,18 +78,15 @@ export function AddPage({
   // Keep a snapshot of the catalog entries present when Add opened so clicking Add
   // does not immediately make the row vanish out from under the pointer.
   const initialCatalogRef = useRef<AddCatalogEntry[] | null>(null)
-  const initialSamplesRef = useRef<boolean>(samplesEnabled)
-  if (initialCatalogRef.current === null || initialSamplesRef.current !== samplesEnabled) {
-    initialSamplesRef.current = samplesEnabled
+  if (initialCatalogRef.current === null) {
     initialCatalogRef.current = buildAddCatalogEntries(
       availableCourses,
       initialInstalledIdsRef.current,
-      samplesEnabled ? getSampleAvailableTools() : [],
     )
   }
 
   const addSearchInputRef = useRef<HTMLInputElement>(null)
-  const searchInBar = usePhoneViewport()
+  const searchInBar = usePhone()
   const [sessionAddedIds, setSessionAddedIds] = useState<Set<string>>(() => new Set())
   const [kindFilter, setKindFilter] = useState<AddKindFilter>('all')
   const [importMode, setImportMode] = useState<AddImportMode>(null)
@@ -146,10 +121,11 @@ export function AddPage({
     [installedCourses, extensions],
   )
 
+  // Lessons are found and added on Community (N91); Add lists tools, and takes a lesson or a tool from a file or a link.
   const allEntries = useMemo(() => {
     if (entriesOverride) return entriesOverride
-    return initialCatalogRef.current ?? []
-  }, [entriesOverride, samplesEnabled])
+    return (initialCatalogRef.current ?? []).filter(entry => entry.kind === 'tool')
+  }, [entriesOverride])
 
   const hasCourses = useMemo(() => allEntries.some(e => e.kind === 'course'), [allEntries])
   const hasTools = useMemo(() => allEntries.some(e => e.kind === 'tool'), [allEntries])
@@ -171,7 +147,7 @@ export function AddPage({
       startAfter: boolean,
     ): { ok: true } | { ok: false; error: string } => {
       const result = installSiteExtension({
-        id: draft.id,
+        id: draft.doc ? courseIdToAdd(draft.doc) : draft.id,
         kind: draft.kind,
         name: draft.name,
         subject: draft.subject,
@@ -226,9 +202,9 @@ export function AddPage({
       } else {
         onNotice?.(`${draft.name} added`, {
           label: 'See it',
-          onPress: () => onNavigate('/settings/extensions'),
+          onPress: () => onNavigate('/settings/courses'),
         })
-        onNavigate('/settings/extensions')
+        onNavigate('/settings/courses')
       }
 
       return { ok: true }
@@ -284,7 +260,7 @@ export function AddPage({
     setLookOpen(false)
     onNotice?.(`${entry.name} added`, {
       label: 'See it',
-      onPress: () => onNavigate('/settings/extensions'),
+      onPress: () => onNavigate('/settings/courses'),
     })
   }
 
@@ -293,12 +269,11 @@ export function AddPage({
   const hideCount = effectiveOffline || isFailed || (!isLoading && allEntries.length === 0)
 
   const countText = isLoading
-    ? 'Loading courses and tools'
+    ? 'Loading Tools'
     : hideCount
       ? ''
       : formatAddCount(filteredEntries.length, allEntries.length, isNarrowed, hasCourses, hasTools)
 
-  const hasAnyInstalled = installedCourses.length > 0
   const trimmedSearch = searchValue.trim()
 
   return (
@@ -317,8 +292,8 @@ export function AddPage({
       )}
 
       <header className="sx-set-title-row">
-        <h1 className="sx-set-title">Add</h1>
-        {countText && (
+        <h1 className="sx-set-title">Add Tools or Files</h1>
+        {countText && (isNarrowed || isLoading) && (
           <CountMark
             aria-live="polite"
             data-testid="add-count"
@@ -327,26 +302,42 @@ export function AddPage({
           </CountMark>
         )}
         <div className="sx-set-title-actions">
-          <button
-            type="button"
-            className="sx-set-quiet-choice sx-pressable"
+          <Key
+            size="small"
+            width="words"
+            tone="quiet"
             data-testid="add-from-file-trigger"
             onClick={() => setImportMode('file')}
           >
             <FileUp size={15} strokeWidth={2} aria-hidden="true" />
             <span>From a File</span>
-          </button>
-          <button
-            type="button"
-            className="sx-set-quiet-choice sx-pressable"
+          </Key>
+          <Key
+            size="small"
+            width="words"
+            tone="quiet"
             data-testid="add-from-link-trigger"
             onClick={() => setImportMode('link')}
           >
             <Link2 size={15} strokeWidth={2} aria-hidden="true" />
             <span>From a Link</span>
-          </button>
+          </Key>
         </div>
       </header>
+
+      <p className="sx-add-community-line" data-testid="add-community-line">
+        Looking for lessons?{' '}
+        <a
+          href="/settings/community"
+          data-testid="add-browse-community"
+          onClick={event => {
+            event.preventDefault()
+            onNavigate('/settings/community')
+          }}
+        >
+          Browse Community
+        </a>
+      </p>
 
       {showKindFilter && (
         <div className="sx-add-filter-row">
@@ -375,7 +366,7 @@ export function AddPage({
       ) : isLoading ? (
         <ul
           className="sx-add-grid"
-          aria-label="Loading courses and tools"
+          aria-label="Loading Tools"
           data-testid="add-state-loading"
         >
           {Array.from({ length: 5 }, (_, idx) => (
@@ -398,17 +389,7 @@ export function AddPage({
           role="alert"
         />
       ) : allEntries.length === 0 ? (
-        hasAnyInstalled ? (
-          <SettingsStateBlock
-            art="empty"
-            title="You already have everything in the list"
-            subtitle="You can still add a course or tool from a file or a link."
-            primaryLabel="Open Your Library"
-            onPrimary={() => onNavigate('/library')}
-            testId="add-state-all-added"
-          />
-        ) : (
-          <SettingsStateBlock
+        <SettingsStateBlock
             art="empty"
             title="Nothing in the List Yet"
             subtitle="You can still add a course or tool from a file or a link."
@@ -418,7 +399,6 @@ export function AddPage({
             onSecondary={() => setImportMode('link')}
             testId="add-state-empty"
           />
-        )
       ) : filteredEntries.length === 0 ? (
         <SettingsStateBlock
           art="search"
@@ -473,7 +453,7 @@ export function AddPage({
             }
             const kindWord = entry.kind === 'course' ? 'course' : 'tool'
             const href =
-              entry.kind === 'course' ? `#/course/${encodeURIComponent(entry.id)}` : undefined
+              entry.kind === 'course' ? `/course/${encodeURIComponent(entry.id)}` : undefined
 
             return (
               <li
@@ -515,7 +495,7 @@ export function AddPage({
         onAdd={handleAddTool}
         onSeeIt={() => {
           setLookOpen(false)
-          onNavigate('/settings/extensions')
+          onNavigate('/settings/courses')
         }}
       />
 

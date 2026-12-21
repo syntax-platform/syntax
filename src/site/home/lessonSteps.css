@@ -1,0 +1,51 @@
+/* A lesson's steps as a row (HomeDecor, LessonSteps): white on a course's colour, on Home and on every lesson tile. */
+.sx-lesson-steps {
+  display: flex;
+  gap: 5px;
+  height: 10px;
+}
+
+.sx-lesson-steps.is-bar {
+  overflow: hidden;
+  border-radius: 99px;
+  background-color: rgb(255 255 255 / 0.28);
+}
+
+.sx-lesson-step {
+  flex: 1 1 0;
+  border-radius: 99px;
+  background-color: rgb(255 255 255 / 0.28);
+  transform-origin: left center;
+}
+
+.sx-lesson-step.is-done {
+  background-color: #fff;
+}
+
+.sx-lesson-step.is-next {
+  background-image: linear-gradient(90deg, #fff 0 50%, transparent 50% 100%);
+}
+
+.sx-lesson-step.is-done.is-animating {
+  animation: sx-lesson-step-in var(--sx-dur-slow) var(--sx-ease-out) calc(var(--i, 0) * var(--sx-stagger)) backwards;
+}
+
+.sx-lesson-step-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: #fff;
+  transform-origin: left center;
+}
+
+@keyframes sx-lesson-step-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-lesson-step.is-animating {
+    animation: none;
+  }
+}

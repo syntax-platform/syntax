@@ -1,18 +1,21 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Rich } from '../lesson/parts/core/Rich'
+import { AnswerTile, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
 import { LessonMotion } from '../lesson/LessonMotion'
 import type { PageAnswer, PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
-import { PartPage } from './partPages'
+import { plain } from '../lesson/parts/core/text'
+import { PartPage, PartTokens } from './partPages'
 import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { PlotPage } from '../lesson/parts/plot/PlotPage'
+import '../ui/key/key.css'
 import './pages.css'
 
 export { EMPTY_ANSWER } from './pageTypes'
@@ -24,47 +27,79 @@ function TextPage({ input }: { input: TextInput }) {
   return (
     <div className="sx-page-text" data-testid="page-text">
       {input.title ? <h2 className="sx-page-title"><Rich text={input.title} /></h2> : null}
-      {input.body.split(/\n{2,}/).map((paragraph, index) => (
-        <p key={index}><Rich text={paragraph} /></p>
-      ))}
+      <Paragraphs text={input.body} />
     </div>
   )
 }
 
-function choiceMark(choiceId: string, input: ChooseOneInput, answer: PageAnswer): string | undefined {
-  const right = choiceId === input.answer
-  const chosen = answer.value === choiceId
-  if (answer.evaluation === 'correct' && chosen) return 'correct'
-  if (answer.evaluation === 'revealed' && right) return 'correct'
-  if ((answer.evaluation === 'incorrect-retry' || answer.evaluation === 'revealed') && chosen && !right) return 'wrong'
-  if (chosen) return 'chosen'
-  return undefined
+/** Setting and question are separate paragraphs. A new line in the file starts a new one. */
+function Paragraphs({ text }: { text: string }) {
+  return <>{text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index}><Rich text={line} /></p>)}</>
 }
 
-function ChooseOnePage({ input, context }: { input: ChooseOneInput; context: PageContext }) {
-  const { answer, setAnswer } = context
-  const locked = answer.evaluation === 'correct' || answer.evaluation === 'incorrect-retry' || answer.evaluation === 'revealed'
+function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageContext): TileLook | undefined {
+  const { evaluation, value } = answer
+  if (id === input.answer && evaluation === 'correct') return 'right'
+  if (id === input.answer && evaluation === 'revealed') return 'shown'
+  if (id === value && evaluation === 'incorrect-retry') return 'again'
+  if (tried?.includes(id)) return 'tried'
+  if (evaluation === 'correct' || evaluation === 'revealed') return 'quiet'
+  return id === value ? 'picked' : undefined
+}
+
+function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; before: readonly PageContent[]; context: PageContext }) {
+  const id = useId()
+  const group = useRef<HTMLDivElement>(null)
+  const figures = before.filter(item => !('text' in item))
+  const looks = input.choices.map(choice => choiceLook(choice.id, input, context))
+  const closed = looks.map(look => look !== undefined && look !== 'picked')
+  // One stop for Tab: the picked answer, else the first that can still be picked.
+  const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
+  const pair = (input.choices.length === 2 || input.choices.length === 4) && input.choices.every(choice => plain(choice.label).length <= 14)
+  const pick = (index: number) => {
+    if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: pair ? -2 : -1, ArrowDown: pair ? 2 : 1 }
+    const step = steps[event.key]
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    const tiles = [...(group.current?.querySelectorAll<HTMLElement>('.sx-page-choice') ?? [])]
+    const count = tiles.length
+    let at = tiles.indexOf(event.target as HTMLElement)
+    for (let tries = 0; tries < count; tries += 1) {
+      at = (at + step + count) % count
+      if (closed[at]) continue
+      tiles[at]!.focus()
+      tiles[at]!.click()
+      return
+    }
+  }
+
   return (
-    <div className="sx-page-choose" data-testid="page-choose-one">
-      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
-      <div className="sx-page-choices" role="radiogroup" aria-label={input.prompt}>
+    <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length ? '' : undefined}>
+      <div className="sx-page-prompt" id={id}>
+        {before.map((item, index) => ('text' in item ? <Paragraphs key={index} text={item.text} /> : null))}
+        <Paragraphs text={input.prompt} />
+      </div>
+      {figures.length ? <div className="sx-page-figure">{figures.map((item, index) => <Content key={index} item={item} />)}</div> : null}
+      <div ref={group} className="sx-page-choices" data-pair={pair || undefined} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
-          const chosen = answer.value === choice.id
+          const look = looks[index]
           return (
-            <button
+            <AnswerTile
               key={choice.id}
-              type="button"
               role="radio"
-              aria-checked={chosen}
-              className="sx-page-choice"
-              data-state={choiceMark(choice.id, input, answer)}
-              data-testid={`page-choice-${choice.id}`}
-              disabled={locked}
-              onClick={() => setAnswer({ value: choice.id, evaluation: 'unsubmitted' })}
+              look={look}
+              checked={look === 'picked' || look === 'again' || look === 'right'}
+              closed={closed[index]}
+              tabIndex={index === stop ? 0 : -1}
+              testId={`page-choice-${choice.id}`}
+              onPress={() => pick(index)}
             >
-              <span className="sx-page-choice-key" aria-hidden="true">{index + 1}</span>
               <Rich text={choice.label} />
-            </button>
+            </AnswerTile>
           )
         })}
       </div>
@@ -74,7 +109,7 @@ function ChooseOnePage({ input, context }: { input: ChooseOneInput; context: Pag
 
 export const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('text', page => () => <TextPage input={page.input as TextInput} />)
-  .registerPage('choose-one', page => context => <ChooseOnePage input={page.input as ChooseOneInput} context={context} />)
+  .registerPage('choose-one', page => context => <ChooseOnePage input={page.input as ChooseOneInput} before={page.before ?? []} context={context} />)
   .registerPage('choose-many', page => context => <ChooseManyPage page={page} context={context} />)
   .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
   .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
@@ -83,7 +118,15 @@ export const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('keypad', page => context => <PartPage page={page} context={context} part={keypadPart} />)
   .registerPage('build-from-tiles', page => context => <PartPage page={page} context={context} part={buildFromTilesPart} />)
 
-/** One short line for the page. The lesson shell draws it above the question. */
+/** Kinds whose control does not show how to answer. The others need no task line. */
+const SAYS_HOW = new Set(['choose-many', 'match-pairs', 'put-in-order'])
+
+/** One short line above the question, only where it is needed. */
+export function taskLine(page: PageDoc): string | null {
+  return SAYS_HOW.has(page.kind) ? taskFor(page) : null
+}
+
+/** What to do on a page, in one short line. */
 export function taskFor(page: PageDoc): string {
   return taskOf(page, siteCourseKinds) || 'Do this'
 }
@@ -99,6 +142,7 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
       evaluation: state.phase === 'right' ? 'correct' : state.phase === 'hint' ? 'incorrect-retry' :
         state.phase === 'reveal' ? 'revealed' : 'unsubmitted',
     },
+    tried: state.tried,
     setAnswer: next => send({ type: 'answer', value: next.value }),
     act: call => send({ type: 'act', call }),
     showAnswer: () => send({ type: 'show-answer' }),
@@ -107,23 +151,25 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
 
 function Content({ item }: { item: PageContent }) {
   const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
-  if ('text' in item) return <p><Rich text={item.text} /></p>
+  if ('text' in item) return <div className="sx-page-prompt"><Paragraphs text={item.text} /></div>
   if ('motion' in item) return (
     <div className="sx-remake-lesson-stage" data-testid="page-graph">
       <LessonMotion lessonId={item.motion} />
     </div>
   )
-  if ('picture' in item) return <img src={item.picture} alt={item.alt} style={{ maxWidth: '100%' }} />
-  if ('figure' in item) return <FigureView figure={item.figure} />
+  if ('picture' in item) return <img className="sx-page-picture" src={item.picture} alt={item.alt} />
+  if ('figure' in item) return <PartTokens><FigureView figure={item.figure} /></PartTokens>
   return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
 }
 
 /** Draws a page. A kind with no renderer says so plainly instead of breaking the lesson. */
 export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   const drawing = sitePageViews.renderPage(page, missing => () => (
-    <p className="sx-page-note is-retry" role="status">
+    <p className="sx-page-note" role="status">
       This page is a "{missing.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.
     </p>
   ))(context)
+  // Choose one puts its words together and its figure beside or above the answers, so it draws these itself.
+  if (page.kind === 'choose-one') return drawing
   return <>{page.before?.map((item, i) => <Content key={i} item={item} />)}{drawing}</>
 }

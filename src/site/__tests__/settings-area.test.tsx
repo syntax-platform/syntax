@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   installSiteExtension,
   readInstalledExtensions,
   resetSiteExtensionsForTest,
 } from '../courses'
+import { closeCreate } from '../create/createSheetState'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -41,135 +44,173 @@ beforeEach(() => {
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
   resetPartsRegistry()
+  // Settings sit behind sign-in, so every test here is signed in.
+  syncClerkUser({ uid: 'u-settings', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
 })
 
 afterEach(() => {
   cleanup()
+  // The Create pop-up's store outlives a render; one test opens it.
+  closeCreate()
+  resetAccountStoreForTest()
   resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
-describe('Settings screen (/settings)', () => {
-  it('saves every setting immediately, updates live Sema, and survives a reload', () => {
-    const loc1 = memoryLocation({ path: '/settings' })
-    render(<SiteApp channelOverride="dev" routerHook={loc1.hook} />)
+// Settings: a list of sections down the side, and in each one flat rows with their control at the end.
+function openSettings(path = '/settings') {
+  const loc = memoryLocation({ path, record: true })
+  render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+  return loc
+}
 
-    expect(screen.getByTestId('page-settings')).toBeTruthy()
-    expect(screen.getByTestId('settings-sema').querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
+/** Picks a word in a segmented choice (Colours, Logo Opens). */
+function pick(control: string, word: string) {
+  fireEvent.click(within(screen.getByTestId(control)).getByRole('button', { name: new RegExp(`^${word}`) }))
+}
 
-    const colorCapsule = screen.getByTestId('settings-color-mode')
-    fireEvent.click(within(colorCapsule).getByText('Dark'))
-    expect(screen.getByTestId('settings-saved-status').textContent).toBe('Saved')
-    expect(document.documentElement.dataset.theme).toBe('dark')
+const pressed = (control: string) =>
+  within(screen.getByTestId(control)).getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
 
-    const soundCapsule = screen.getByTestId('settings-sound')
-    fireEvent.click(within(soundCapsule).getByText('Off'))
-    expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
+describe('Settings, General (/settings)', () => {
+  it('has the centred switch (Settings, Courses, Community) with General, Labs, and About sub-tabs and no AI', async () => {
+    const loc = openSettings()
+    const nav = within(screen.getByTestId('settings-sections'))
+    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['Settings', 'Courses', 'Community'])
+    expect(nav.getByRole('button', { name: 'Settings' }).getAttribute('aria-pressed')).toBe('true')
 
-    fireEvent.click(within(screen.getByTestId('settings-sema-shape')).getByText('Cloud'))
-    fireEvent.click(within(screen.getByTestId('settings-sema-tail')).getByText('Palatino'))
-    fireEvent.change(screen.getByTestId('settings-sema-expression'), { target: { value: 'happy' } })
+    const sub = within(screen.getByTestId('settings-subnav'))
+    expect(sub.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Labs', 'About'])
+    expect(sub.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
 
-    const semaStage = screen.getByTestId('settings-sema')
-    expect(semaStage.getAttribute('data-sema-shape')).toBe('cloud')
-    expect(semaStage.getAttribute('data-sema-tail')).toBe('palatino')
-    expect(semaStage.getAttribute('data-sema-expression')).toBe('happy')
+    fireEvent.click(sub.getByRole('button', { name: 'Labs' }))
+    expect(loc.history?.at(-1)).toBe('/settings/labs')
+    expect(screen.getByTestId('settings-labs-warning')).toBeTruthy()
 
-    fireEvent.click(within(screen.getByTestId('settings-mark-target')).getByText('Library'))
-    expect(screen.getByTestId('settings-mark-target-reset').hasAttribute('disabled')).toBe(false)
+    fireEvent.click(sub.getByRole('button', { name: 'About' }))
+    expect(loc.history?.at(-1)).toBe('/settings/about')
+    expect(screen.getByTestId('settings-about-section')).toBeTruthy()
 
-    cleanup()
-    const loc2 = memoryLocation({ path: '/settings' })
-    render(<SiteApp channelOverride="dev" routerHook={loc2.hook} />)
-
-    expect(
-      within(screen.getByTestId('settings-color-mode'))
-        .getByText('Dark')
-        .getAttribute('aria-pressed'),
-    ).toBe('true')
-    expect(
-      within(screen.getByTestId('settings-sound')).getByText('Off').getAttribute('aria-pressed'),
-    ).toBe('true')
-    expect(
-      within(screen.getByTestId('settings-sema-shape'))
-        .getByText('Cloud')
-        .getAttribute('aria-pressed'),
-    ).toBe('true')
-    expect(
-      within(screen.getByTestId('settings-sema-tail'))
-        .getByText('Palatino')
-        .getAttribute('aria-pressed'),
-    ).toBe('true')
-    expect(
-      (screen.getByTestId('settings-sema-expression') as HTMLSelectElement).value,
-    ).toBe('happy')
-    expect(
-      within(screen.getByTestId('settings-mark-target'))
-        .getByText('Library')
-        .getAttribute('aria-pressed'),
-    ).toBe('true')
-
-    fireEvent.click(screen.getByTestId('settings-mark-target-reset'))
-    expect(
-      within(screen.getByTestId('settings-mark-target'))
-        .getByText('Home')
-        .getAttribute('aria-pressed'),
-    ).toBe('true')
+    fireEvent.click(nav.getByRole('button', { name: 'Courses' }))
+    expect(loc.history?.at(-1)).toBe('/settings/courses')
+    // AI lives in Create now: its old address opens Create on Your AI, over Home.
+    act(() => loc.navigate('/settings/ai'))
+    expect(loc.history?.at(-1)).toBe('/')
+    // No AI is connected here, so it shows how to connect one.
+    expect(await screen.findByTestId('create-page-connect')).toBeTruthy()
   })
 
-  it('asks before resetting all settings and restores defaults on confirm', () => {
-    const loc = memoryLocation({ path: '/settings' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+  it('an old Create address, with no AI connected, opens the Create pop-up over Home', async () => {
+    const loc = openSettings('/create')
+    expect(await screen.findByTestId('create-page-make')).toBeTruthy()
+    expect(loc.history?.at(-1)).toBe('/')
+  })
 
-    fireEvent.click(within(screen.getByTestId('settings-color-mode')).getByText('Dark'))
-    fireEvent.click(within(screen.getByTestId('settings-sound')).getByText('Off'))
-    fireEvent.click(within(screen.getByTestId('settings-sema-shape')).getByText('Cloud'))
-
+  it('tells the person when a change or a reset could not be saved', async () => {
+    openSettings()
+    pick('settings-color-mode', 'Dark')
+    const write = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (['syntax.color-mode.v1', SOUND_STORAGE_KEY, 'syntax.site.prefs.v1'].includes(key)) throw new Error('Full')
+      write.call(this, key, value)
+    })
+    pick('settings-color-mode', 'Light')
+    expect((await screen.findByTestId('site-notice')).textContent).toContain('try again')
     fireEvent.click(screen.getByTestId('settings-reset-all'))
-    const dialog = screen.getByTestId('settings-reset-dialog')
-    expect(within(dialog).getByText('Reset All Settings?')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('settings-reset-dialog-confirm'))
+    expect((await screen.findByTestId('site-notice')).textContent).toContain('try again')
+  })
+
+  it('saves every change at once from the row, and keeps it after a reload', () => {
+    openSettings()
+    expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('general')
+
+    pick('settings-color-mode', 'Dark')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(pressed('settings-color-mode')).toBe('Dark')
+
+    fireEvent.click(screen.getByTestId('settings-sound'))
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
+    pick('settings-logo-target', 'Library')
+
+    cleanup()
+    openSettings()
+    expect(pressed('settings-color-mode')).toBe('Dark')
+    expect(screen.getByTestId('settings-sound').getAttribute('aria-checked')).toBe('false')
+    expect(pressed('settings-logo-target')).toBe('Library')
+    // Sema is put away (semaSwitch.tsx), so Settings has no Sema rows.
+    expect(screen.queryByTestId('settings-sema-shape')).toBeNull()
+  })
+
+  it('keeps Reset last in General, asks first, and restores defaults on confirm', () => {
+    openSettings()
+    const rows = screen.getByTestId('settings-tab-general').querySelectorAll('.sx-row')
+    expect(rows[rows.length - 1]!.getAttribute('data-testid')).toBe('settings-reset-row')
+    expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(true)
+
+    pick('settings-color-mode', 'Dark')
+    fireEvent.click(screen.getByTestId('settings-sound'))
+    expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(false)
+
+    fireEvent.click(screen.getByTestId('settings-reset-all'))
+    expect(within(screen.getByTestId('settings-reset-dialog')).getByText('Reset All Settings?')).toBeTruthy()
     fireEvent.click(screen.getByTestId('settings-reset-dialog-cancel'))
-    expect(screen.queryByTestId('settings-reset-dialog')).toBeNull()
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
     fireEvent.click(screen.getByTestId('settings-reset-all'))
     fireEvent.click(screen.getByTestId('settings-reset-dialog-confirm'))
-    expect(screen.queryByTestId('settings-reset-dialog')).toBeNull()
-    expect(screen.getByTestId('settings-saved-status').textContent).toBe('Settings reset')
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('true')
-    expect(
-      within(screen.getByTestId('settings-color-mode'))
-        .getByText('Match device')
-        .getAttribute('aria-pressed'),
-    ).toBe('true')
-    expect(
-      within(screen.getByTestId('settings-sema-shape'))
-        .getByText('Jenson Star')
-        .getAttribute('aria-pressed'),
-    ).toBe('true')
+    expect(pressed('settings-color-mode')).toBe('Auto')
   })
 })
 
-describe('Extensions screen (/settings/extensions)', () => {
-  it('shows the designed empty Extensions state by default with one next step to Add', () => {
-    const loc = memoryLocation({ path: '/settings/extensions', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-
-    const emptyBlock = screen.getByTestId('extensions-state-empty')
-    expect(within(emptyBlock).getByText('Nothing Added Yet')).toBeTruthy()
-    expect(screen.queryByTestId('extensions-count')).toBeNull()
-
-    fireEvent.click(within(emptyBlock).getByText('Add a Course'))
+describe('Settings, Courses (/settings/courses)', () => {
+  it('shows one next step when nothing is added, Browse Community for lessons, and Add Tools or Files opens in place', () => {
+    const loc = openSettings('/settings/courses')
+    expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('settings-browse-community'))
+    expect(loc.history?.at(-1)).toBe('/settings/community')
+    cleanup()
+    const add = openSettings('/add')
+    expect(screen.getByTestId('settings-add-course-panel')).toBeTruthy()
     expect(screen.getByTestId('page-add')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('settings-add-close'))
+    expect(add.history?.at(-1)).toBe('/settings/courses')
   })
 
-  it('turns an installed extension off and on, repairs a broken one, and confirms before removing', () => {
+  it('gets the starter courses in one press when there are none, and lists them like the Library', () => {
+    openSettings('/settings/courses')
+    fireEvent.click(screen.getByTestId('settings-get-starters'))
+    const ids = readInstalledExtensions().map(r => r.id)
+    expect(ids).toEqual(expect.arrayContaining(['sample-counting-arrangements', 'sample-orbits-and-gravity', 'sample-boolean-circuits']))
+    expect(screen.getByTestId('extension-row-sample-orbits-and-gravity')).toBeTruthy()
+    expect(screen.queryByTestId('extensions-state-empty')).toBeNull()
+  })
+
+  it('lists the demo Library courses too, and removing one takes it out of the Library', () => {
+    cleanup()
+    const loc = memoryLocation({ path: '/settings/courses' })
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
+    const row = screen.getByTestId('extension-row-sample-boolean-circuits')
+    expect(row).toBeTruthy()
+    fireEvent.click(screen.getByTestId('extension-open-sample-boolean-circuits'))
+    fireEvent.click(screen.getByTestId('extension-remove-sample-boolean-circuits'))
+    fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
+    expect(screen.queryByTestId('extension-row-sample-boolean-circuits')).toBeNull()
+  })
+
+  it('the old Courses and Tools address opens Courses', () => {
+    openSettings('/settings/extensions')
+    expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('courses')
+  })
+
+  it('turns a course off and on, repairs a broken one, and asks before removing', () => {
     installSiteExtension({
       id: 'sketch-pad',
-      kind: 'tool',
+      kind: 'course',
       name: 'Sketch Pad',
+      subject: 'Math',
       author: 'Syntax',
       quietLine: 'A drawing space for working out problems.',
     })
@@ -182,124 +223,86 @@ describe('Extensions screen (/settings/extensions)', () => {
       quietLine: 'Interactive curves course.',
       brokenReason: 'Stopped working on this device.',
     })
-
-    const loc = memoryLocation({ path: '/settings/extensions' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-
+    openSettings('/settings/courses')
     expect(screen.getByTestId('page-extensions')).toBeTruthy()
-    expect(screen.getByTestId('extension-row-sketch-pad')).toBeTruthy()
 
-    // Turn off Sketch Pad via switch and check explicit Off label (C38)
-    const toggleSwitch = screen.getByTestId('extension-toggle-sketch-pad')
-    expect(toggleSwitch.getAttribute('role')).toBe('switch')
-    expect(toggleSwitch.getAttribute('aria-checked')).toBe('true')
-
-    fireEvent.click(toggleSwitch)
+    const toggle = screen.getByTestId('extension-toggle-sketch-pad')
+    expect(toggle.getAttribute('role')).toBe('switch')
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(toggle)
     expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(false)
-    expect(toggleSwitch.getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByTestId('extension-toggle-sketch-pad').getAttribute('aria-checked')).toBe('false')
     expect(screen.getByTestId('extension-off-label-sketch-pad').textContent).toBe('Off')
-
-    // Turn back on Sketch Pad
-    fireEvent.click(toggleSwitch)
+    fireEvent.click(screen.getByTestId('extension-toggle-sketch-pad'))
     expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(true)
-    expect(toggleSwitch.getAttribute('aria-checked')).toBe('true')
     expect(screen.queryByTestId('extension-off-label-sketch-pad')).toBeNull()
 
-    // Broken course shows Repair and fixes cleanly
-    const brokenRow = screen.getByTestId('extension-row-curves-local')
-    expect(brokenRow.getAttribute('data-extension-broken')).toBe('true')
-    expect(within(brokenRow).getByText('Stopped working on this device.')).toBeTruthy()
-
+    expect(screen.getByTestId('extension-broken-curves-local').textContent).toBe('Stopped working on this device.')
     fireEvent.click(screen.getByTestId('extension-repair-curves-local'))
-    expect(
-      screen.getByTestId('extension-row-curves-local').getAttribute('data-extension-broken'),
-    ).toBe('false')
+    expect(screen.queryByTestId('extension-broken-curves-local')).toBeNull()
+    expect(screen.getByTestId('extension-toggle-curves-local').getAttribute('aria-checked')).toBe('true')
 
-    // Removing asks first; Cancel leaves it; Confirm removes it
+    fireEvent.click(screen.getByTestId('extension-open-curves-local'))
     fireEvent.click(screen.getByTestId('extension-remove-curves-local'))
-    const removeDialog = screen.getByTestId('extension-remove-dialog')
-    expect(within(removeDialog).getByText('Remove Curves Local?')).toBeTruthy()
-    expect(
-      within(removeDialog).getByText('Removing keeps your progress. You can add it again later.'),
-    ).toBeTruthy()
-
-    fireEvent.click(screen.getByTestId('extension-remove-dialog-cancel'))
+    const dialog = screen.getByTestId('extensions-remove-dialog')
+    expect(within(dialog).getByText('Remove Curves Local?')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('extensions-remove-dialog-cancel'))
     expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(true)
 
+    fireEvent.click(screen.getByTestId('extension-open-curves-local'))
     fireEvent.click(screen.getByTestId('extension-remove-curves-local'))
-    fireEvent.click(screen.getByTestId('extension-remove-dialog-confirm'))
+    fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
     expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(false)
     expect(screen.queryByTestId('extension-row-curves-local')).toBeNull()
+  })
+
+  it('reorders installed lessons by dragging or with Move Up and Move Down inside the row menu, and persists the order', () => {
+    openSettings('/settings/courses')
+    fireEvent.click(screen.getByTestId('settings-get-starters'))
+
+    const rowIds = () =>
+      Array.from(screen.getByTestId('page-extensions').querySelectorAll('[data-testid^="extension-row-"]')).map(el =>
+        el.getAttribute('data-testid')!.replace('extension-row-', ''),
+      )
+
+    const before = rowIds()
+    expect(before.length).toBe(3)
+    const first = before[0]!
+    const second = before[1]!
+    const third = before[2]!
+
+    // Move Down in the row's menu, for the keyboard and touch
+    fireEvent.click(screen.getByTestId(`extension-open-${first}`))
+    fireEvent.click(screen.getByTestId(`installed-move-down-${first}`))
+    expect(rowIds().slice(0, 2)).toEqual([second, first])
+
+    // Drag a row by its handle onto another
+    const handle = screen.getByTestId(`installed-drag-${third}`)
+    const targetRow = screen.getByTestId(`extension-row-${second}`)
+    fireEvent.dragStart(handle)
+    fireEvent.dragOver(targetRow)
+    fireEvent.drop(targetRow)
+    fireEvent.dragEnd(handle)
+    expect(rowIds()[0]).toBe(third)
+
+    // Order survives reload
+    cleanup()
+    openSettings('/settings/courses')
+    expect(rowIds()[0]).toBe(third)
   })
 })
 
 describe('Add screen (/add)', () => {
-  it('narrows samples in place from the top search field, opens a course on its Course page, and Add and start lands in its first lesson', () => {
+  it('lists no lessons, offers a file or a link, and points to Community for lessons', () => {
     const loc = memoryLocation({ path: '/add', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    const listBefore = screen.getByTestId('add-catalog-list')
-    const initialRows = within(listBefore).getAllByRole('listitem').length
-    expect(initialRows).toBe(3)
-    expect(screen.getByTestId('add-kind-filter')).toBeTruthy()
-    // F2 (map 7): the count carries its thing
-    expect(screen.getByTestId('add-count').textContent).toBe('3 courses and tools')
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'charts' } })
-
-    expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
-    const narrowedRows = within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
-    expect(narrowedRows.length).toBe(1)
-    expect(screen.getByTestId('add-count').textContent).toBe('1 of 3 courses and tools')
-
-    // F2 (rules 1 and 14): a card with its cover, no Add button, no subject or author line
-    const card = screen.getByTestId('add-card-sample-charts-that-tell-truth')
-    expect(card.tagName).toBe('A')
-    expect(card.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(card.textContent).not.toMatch(/by Syntax/)
-    expect(screen.queryByTestId('add-action-sample-charts-that-tell-truth')).toBeNull()
-
-    fireEvent.click(card)
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
-    const lead = screen.getByTestId('course-primary-action')
-    expect(lead.getAttribute('data-lead-word')).toBe('Add and start')
-    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(false)
-
-    fireEvent.click(lead)
-    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(true)
-    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-  })
-
-  it('opens a tool in a look-before-adding sheet with a real cover, and a course menu adds with a Start notice', async () => {
-    const loc = memoryLocation({ path: '/add', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
-
-    const toolCard = screen.getByTestId('add-card-sample-pen-studio')
-    expect(toolCard.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(toolCard.querySelector('[data-testid="plain-letter-cover"]')).toBeNull()
-    fireEvent.click(toolCard)
-    expect(screen.getByTestId('add-tool-sheet')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('add-tool-add'))
-    expect(readInstalledExtensions().some(r => r.id === 'sample-pen-studio')).toBe(true)
-    expect((await screen.findByTestId('site-notice')).textContent).toContain('See it')
-    // It keeps its place on Add, marked Added (map section 3)
-    expect(screen.getByTestId('add-row-sample-pen-studio').getAttribute('data-added')).toBe('true')
-    expect(screen.getByTestId('add-card-sample-pen-studio').textContent).toContain('Added')
-
-    // A course not yet added: "Add to Library" in its More menu, then the notice's Start
-    fireEvent.click(screen.getByTestId('add-card-sample-charts-that-tell-truth'))
-    fireEvent.click(screen.getByTestId('course-more'))
-    fireEvent.click(screen.getByTestId('course-add-to-library'))
-    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(true)
-    // The earlier notice gives way to this one; find the one with "Start".
-    const start = await screen.findByRole('button', { name: 'Start' })
-    expect(start.closest('[data-testid="site-notice"]')?.textContent).toContain('Charts That Fool You added')
-    fireEvent.click(start)
-    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
+    expect(screen.getByTestId('add-state-empty')).toBeTruthy()
+    expect(screen.queryByTestId('add-kind-filter')).toBeNull()
+    expect(screen.queryByTestId('add-card-sample-charts-that-tell-truth')).toBeNull()
+    fireEvent.click(screen.getByTestId('add-browse-community'))
+    expect(screen.getByTestId('settings-community')).toBeTruthy()
   })
 
   it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {
@@ -320,6 +323,31 @@ describe('Add screen (/add)', () => {
     fireEvent.change(input, { target: { files: [file] } })
     expect(await screen.findByTestId('add-import-preview')).toBeTruthy()
     expect(screen.getByTestId('add-import-preview').textContent).toContain('Dot Syntax')
+  })
+
+  it('refuses a file in the original app\'s course format like any other wrong file', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const loc = memoryLocation({ path: '/add' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
+    const text = JSON.stringify({
+      kind: 'plugin',
+      id: 'old-course',
+      name: 'Old Course',
+      tagline: 'From the original app.',
+      accentColor: '#22c55e',
+      author: { name: 'Someone' },
+      lessons: [{ title: 'First Lesson' }],
+    })
+    const file = new File([text], 'old-course.json', { type: 'application/json' })
+    Object.defineProperty(file, 'text', { value: async () => text })
+    fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [file] } })
+    await waitFor(() => {
+      expect(screen.getByTestId('add-import-error').textContent).toBe(
+        "This file isn't a Syntax course or tool. Choose another file.",
+      )
+    })
+    expect(screen.queryByTestId('add-import-preview')).toBeNull()
   })
 
   it('opens From a file and From a link panels and reports plain errors for invalid input', async () => {
@@ -389,7 +417,7 @@ describe('Add screen (/add)', () => {
   })
 })
 
-describe('Slot isolation across Settings, Extensions, and Add', () => {
+describe('Slot isolation across Settings, Courses, and Add', () => {
   it('isolates throwing entries in settings.end, extensions.row.actions, and add.end', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -411,9 +439,9 @@ describe('Slot isolation across Settings, Extensions, and Add', () => {
     const cases = [
       { path: '/settings', slot: 'settings.end@1', pageTestId: 'page-settings', label: 'Broken settings extra' },
       {
-        path: '/settings/extensions',
+        path: '/settings/courses',
         slot: 'extensions.row.actions@1',
-        pageTestId: 'page-extensions',
+        pageTestId: 'page-settings',
         label: 'Broken row action',
       },
       { path: '/add', slot: 'add.end@1', pageTestId: 'page-add', label: 'Broken add extra' },

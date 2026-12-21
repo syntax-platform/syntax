@@ -1,12 +1,21 @@
+// First: anything below may read what is saved on this device.
+import './site/core/storage/endOldDemo'
 import React, { startTransition } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
 import './site/core/theme/tokens.css'
-import { SiteApp } from './site/SiteApp'
+import { SiteApp, startPageFile } from './site/SiteApp'
+import { migrateLegacyHashUrl } from './site/frame/legacyHash'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
+import { logWarn } from './site/core/log'
+import { settle } from './site/core/arrival'
+
+// Migrate legacy #/... URLs to clean History API paths before routing starts. The move to Beta, when the learner
+// chose it, already happened in the page's first script (channelSky/channelSky.ts).
+migrateLegacyHashUrl()
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
@@ -29,9 +38,23 @@ function warmPrimaryFont(attempt = 0): void {
 }
 warmPrimaryFont()
 
-const loadMotionFeatures = () => import('./site/core/motionFeatures').then(mod => mod.default)
+// Retried once, then logged: an uncaught failure here left every animated element at its start.
+const loadMotionFeatures = () =>
+  import('./site/core/motionFeatures')
+    .catch(() => import('./site/core/motionFeatures'))
+    .then(
+      mod => mod.default,
+      (error: unknown) => {
+        logWarn('app', 'app.motion_load_failed', 'Animations could not load; Syntax works without them.', {
+          reason: error instanceof Error ? error.message : String(error),
+        })
+        return new Promise<never>(() => {})
+      },
+    )
 
 function SyntaxRoot() {
+  // The first page has replaced the start-up screen and is settling in.
+  React.useEffect(settle, [])
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
@@ -49,12 +72,33 @@ function SyntaxRoot() {
 // slices and yields to the browser between them, instead of one long task
 // that blocks input while Home is built. The boot screen in index.html stays
 // up until the finished tree commits in one piece, so nothing half-built is
-// ever shown.
+// ever shown; the page then settles in (core/arrival.ts).
+/** The longest the start-up screen waits for the start page's own file before the site starts without it. */
+const START_PAGE_WAIT_MS = 2500
+
 const root = createRoot(document.getElementById('root')!)
-startTransition(() => {
-  root.render(
-    <React.StrictMode>
-      <SyntaxRoot />
-    </React.StrictMode>,
-  )
-})
+if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (location.pathname === '/dev/reports' || location.hash === '#/dev/reports')) {
+  void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
+    root.render(<Reports />)
+    settle()
+  })
+} else {
+  if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev') void import('./site/core/dev/reports/record').then(m => m.record())
+  const start = () =>
+    startTransition(() => {
+      root.render(
+        <React.StrictMode>
+          <SyntaxRoot />
+        </React.StrictMode>,
+      )
+    })
+  // A visit that starts on a page with a file of its own (Profile, Settings, a lesson) fetches that file now. When the
+  // start-up screen already stands for the page, it waits for the file, at most START_PAGE_WAIT_MS, so the page takes
+  // its place in one step (plan/blueprints/performance.md).
+  const startPage = startPageFile(location.pathname || location.hash)
+  if (startPage?.hold) {
+    void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)
+  } else {
+    start()
+  }
+}

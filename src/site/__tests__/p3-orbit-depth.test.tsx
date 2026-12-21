@@ -1,15 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   createRingCells,
-  decaySpin,
   imagePixels,
   rasterRings,
-  releaseVelocity,
-  SPIN_FRICTION_SEC,
-  SPIN_KEY_IMPULSE,
-  SPIN_MAX_EXTRA,
 } from '../profile/ProfileOrbit'
 import { orbitLayout, projectRingPoint, ringBasis, RING_RATIO } from '../profile/orbitGeometry'
 import {
@@ -22,7 +17,7 @@ import {
 } from '../profile/orbitPlanetArt'
 import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
-import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
+import { signInTestPerson } from './testCourses'
 import { SiteApp } from './site-app-warm'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
@@ -70,7 +65,7 @@ describe('orbit depth: rings seen from a little above', () => {
   })
 
   it('the stage is a wide band centred on the avatar row, taller below where the near side swings', () => {
-    const layout = orbitLayout({ ringsSize: 600, planetMax: 72, clearance: 8, ringRatio: RING_RATIO })
+    const layout = orbitLayout({ ringsSize: 600, planetMax: 72, clearance: 8 })
     expect(layout.stageW).toBeGreaterThan(layout.stageH * 1.25)
     expect(layout.centerY).toBeGreaterThan(0)
     expect(layout.centerY).toBeLessThan(layout.stageH)
@@ -102,13 +97,13 @@ describe('ring lines: strong in front, faint behind, hidden behind nearer planet
     const ringZ = open.z[k]!
 
     const covered = createRingCells(GRID)
-    rasterRings(covered, GRID, OUTER, [tipped, away, away], 0.1, 0.5, RING_RATIO, null, [
+    rasterRings(covered, GRID, OUTER, [tipped, away, away], 0.1, 0.5, null, [
       { gx: gx + 0.5, gy: gy + 0.5, gr: 5, z: ringZ + 20, scale: 1 },
     ])
     expect(covered.alpha[k]).toBe(0)
 
     const behind = createRingCells(GRID)
-    rasterRings(behind, GRID, OUTER, [tipped, away, away], 0.1, 0.5, RING_RATIO, null, [
+    rasterRings(behind, GRID, OUTER, [tipped, away, away], 0.1, 0.5, null, [
       { gx: gx + 0.5, gy: gy + 0.5, gr: 5, z: ringZ - 40, scale: 1 },
     ])
     expect(behind.alpha[k]).toBeGreaterThan(0)
@@ -156,41 +151,6 @@ describe('3D planets: light from the centre, a turning surface, depth haze', () 
   })
 })
 
-describe('spinning rings: inertia with friction', () => {
-  it('a flick slows back toward the base speed without stopping dead or snapping', () => {
-    let extra = SPIN_MAX_EXTRA
-    const seen: number[] = []
-    for (let i = 0; i < 60; i += 1) {
-      extra = decaySpin(extra, 0.1)
-      seen.push(extra)
-    }
-    for (let i = 1; i < seen.length; i += 1) expect(seen[i]).toBeLessThanOrEqual(seen[i - 1]!)
-    // After one friction time about 37% remains; after a few it is gone.
-    expect(decaySpin(1, SPIN_FRICTION_SEC)).toBeCloseTo(Math.exp(-1), 3)
-    expect(seen[seen.length - 1]).toBeLessThan(0.2)
-    expect(decaySpin(0.0005, 0.016)).toBe(0)
-  })
-
-  it('release speed comes from the last 90 ms; a drag held still throws nothing', () => {
-    const samples = [
-      { t: 0, a: 0 },
-      { t: 200, a: 0.1 },
-      { t: 250, a: 0.3 },
-      { t: 300, a: 0.5 },
-    ]
-    expect(releaseVelocity(samples, 300)).toBeCloseTo(4, 5)
-    expect(releaseVelocity(samples, 500)).toBe(0)
-    expect(releaseVelocity([{ t: 0, a: 0 }], 0)).toBe(0)
-  })
-
-  it('an arrow key gives a nudge that coasts, not a jump', () => {
-    // One press coasts about SPIN_KEY_IMPULSE * friction radians (an eighth of a turn or so).
-    const coast = SPIN_KEY_IMPULSE * SPIN_FRICTION_SEC
-    expect(coast).toBeGreaterThan(0.6)
-    expect(coast).toBeLessThan(2)
-  })
-})
-
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -214,49 +174,25 @@ describe('the identity piece and its main button', () => {
     sessionStorage.clear()
     window.scrollTo = vi.fn()
     resetAccountStoreForTest()
-    resetAccountStateForTest()
-    setAccountChannel('dev')
   })
   afterEach(() => {
     cleanup()
-    if (isDemoActive()) leaveDemo('test')
     resetAccountStoreForTest()
-    resetAccountStateForTest()
     vi.restoreAllMocks()
   })
 
-  it('signed out: Sign Up and Sign In sit side by side at the top; Sign Up opens the sign-in dialog here', async () => {
+  it('signed in: the name and where this is kept, with the buttons on the Account tab', async () => {
+    signInTestPerson()
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    const block = await screen.findByTestId('profile-sign-in-block')
-    const up = screen.getByTestId('profile-sign-up')
-    const inBtn = screen.getByTestId('profile-sign-in')
-    expect(block.contains(up) && block.contains(inBtn)).toBe(true)
-    expect(up.textContent).toContain('Sign Up')
-    fireEvent.click(up)
-    expect(screen.getByTestId('sign-in-window')).toBeTruthy()
-  })
+    // Overview: the name, then where this is kept. No buttons and no numbers under it.
+    const name = await screen.findByTestId('profile-display-name')
+    const status = screen.getByTestId('profile-status')
+    expect(name.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(screen.getByTestId('profile-identity')).queryByRole('button')).toBeNull()
+    expect(screen.queryByTestId('profile-sign-out')).toBeNull()
 
-  it('in the demo: the status capsule says Demo Account and leads with Leave the Demo, which works', async () => {
-    act(() => {
-      startDemo('test')
-    })
-    const loc = memoryLocation({ path: '/profile' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    const capsule = await screen.findByTestId('profile-hero-actions')
-    expect(screen.getByTestId('profile-status').textContent).toContain('Demo Account')
-    const leave = screen.getByTestId('profile-leave-demo')
-    expect(capsule.contains(leave)).toBe(true)
-    // The capsule sits above the name.
-    const name = screen.getByTestId('profile-display-name')
-    expect(capsule.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // The stat line uses Title Case labels.
-    const stats = screen.getByTestId('profile-id-stats')
-    expect(stats.textContent).toMatch(/Lessons/)
-    expect(stats.textContent).toMatch(/Days in a Row/)
-    act(() => {
-      fireEvent.click(leave)
-    })
-    expect(isDemoActive()).toBe(false)
+    fireEvent.click(screen.getByTestId('profile-open-account'))
+    expect(screen.getByTestId('profile-account-actions').contains(screen.getByTestId('profile-sign-out'))).toBe(true)
   })
 })

@@ -4,11 +4,12 @@ import { cleanup, render } from '@testing-library/react'
 import { BotEngine, RAYON_BOULE, SEMA_TAILS, resolveExpression, resolveShapeRadii, resolveTailProfile, type SemaTailName } from '../sema/bloub'
 import { Tail } from '../sema/pixel/tail'
 import { probeRenderer, viewFor } from './sema-face-check'
+import { SEMA_ON } from '../semaSwitch'
 
-const seen: { shape?: string; tail?: string; variant?: string }[] = []
+const seen: { shape?: string; tail?: string; expression?: string; variant?: string }[] = []
 vi.mock('../sema/pixel/PixelSema', async importOriginal => {
   const real = await importOriginal<typeof import('../sema/pixel/PixelSema')>()
-  return { ...real, PixelSema: (props: { shape?: string; tail?: string; variant?: string }) => { seen.push({ shape: props.shape, tail: props.tail, variant: props.variant }); return null } }
+  return { ...real, PixelSema: (props: { shape?: string; tail?: string; expression?: string; variant?: string }) => { seen.push({ shape: props.shape, tail: props.tail, expression: props.expression, variant: props.variant }); return null } }
 })
 
 afterEach(() => { cleanup(); seen.length = 0 })
@@ -54,20 +55,21 @@ describe('the tail choice', () => {
     expect(changed).toBeGreaterThan(3)
   })
 
-  it('reaches every Sema that is not given its own tail', async () => {
+  it.skipIf(!SEMA_ON)('reaches every Sema that is not given its own look, Home included', async () => {
     const { Sema } = await import('../sema/Sema')
     const { SemaLookProvider } = await import('../sema/semaLook')
     const { HomeSema } = await import('../home/HomeSema')
     render(
-      <SemaLookProvider tail="didot">
+      <SemaLookProvider shape="hexagon" tail="didot" expression="proud">
         <Sema variant="face" size={42} />
         <HomeSema />
-        <Sema shape="cloud" tail="bembo" size={88} />
+        <Sema shape="cloud" tail="bembo" expression="sleepy" size={88} />
       </SemaLookProvider>,
     )
-    expect(seen[0]).toMatchObject({ tail: 'didot', variant: 'face' })
-    // Home keeps its own head shape and takes the chosen tail.
-    expect(seen.some(s => s.variant !== 'face' && s.shape === 'classic' && s.tail === 'didot')).toBe(true)
-    expect(seen.some(s => s.shape === 'cloud' && s.tail === 'bembo')).toBe(true)
+    expect(seen[0]).toMatchObject({ shape: 'hexagon', tail: 'didot', expression: 'proud', variant: 'face' })
+    // Home wears the learner's whole look, not a shape of its own.
+    expect(seen.some(s => s.variant !== 'face' && s.shape === 'hexagon' && s.tail === 'didot' && s.expression === 'proud')).toBe(true)
+    // A place that gives its own keeps it.
+    expect(seen.some(s => s.shape === 'cloud' && s.tail === 'bembo' && s.expression === 'sleepy')).toBe(true)
   })
 })

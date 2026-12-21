@@ -1,0 +1,208 @@
+/* A lesson: the bar, then one frame with the page in it and the shelf at its foot.
+   Only the page scrolls. The shelf takes its room from the page, so it never covers an
+   answer, and the button is the same box in the same place in every state. */
+.sx-lesson {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+/* ---- The bar ---- */
+.sx-lesson-bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 620px) 1fr;
+  align-items: center;
+  gap: 24px;
+  height: 72px;
+  padding: 0 32px;
+}
+.sx-lesson-side { display: flex; align-items: center; gap: 8px; }
+.sx-lesson-side.is-end { justify-content: flex-end; }
+.sx-lesson-word { padding-right: 4px; }
+.sx-lesson-more { position: relative; }
+.sx-lesson-menu { width: 240px; }
+
+/* ---- The frame ---- */
+.sx-lesson-frame {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 32px calc(32px + env(safe-area-inset-bottom, 0px));
+  border: 3px solid var(--sx-tint-3);
+  border-radius: 26px;
+  overflow: hidden;
+  transition: border-color 200ms ease;
+}
+.sx-lesson[data-verdict='right'] .sx-lesson-frame { border-color: var(--sx-right-line); }
+.sx-lesson[data-verdict='wrong'] .sx-lesson-frame { border-color: var(--sx-again-fill); }
+.sx-lesson-stage {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: 32px 24px 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.sx-lesson-column { width: 100%; max-width: 540px; margin: auto; }
+.sx-lesson-column :is(.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
+.sx-lesson-column:focus { outline: none; }
+.sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: 14px; line-height: 20px; }
+.sx-lesson-page { display: flex; flex-direction: column; gap: 24px; }
+.sx-lesson-ghost { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
+.sx-lesson-ghost > * { max-width: none; }
+
+/* ---- The shelf: one solid band across the foot of the frame, in the verdict's colour ---- */
+.sx-lesson-shelf {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 24px 24px;
+}
+.sx-lesson-shelf[data-tone='right'] { --shelf: var(--sx-right-tint); --shelf-line: var(--sx-right-line); --shelf-ink: var(--sx-right-text); --sign: var(--sx-right-face); --sign-ink: var(--sx-right-ink); }
+.sx-lesson-shelf[data-tone='wrong'] { --shelf: var(--sx-again-tint); --shelf-line: var(--sx-again-fill); --shelf-ink: var(--sx-again-text); --sign: var(--sx-again-badge); --sign-ink: var(--sx-again-badge-ink); }
+.sx-lesson-shelf:is([data-tone='shown'], [data-tone='quiet']) { --shelf: var(--sx-tint-1); --shelf-line: var(--sx-tint-3); --shelf-ink: var(--sx-ink); --sign: var(--sx-ink); --sign-ink: var(--sx-bg); }
+/* Before a check the page fades into the foot instead of being cut. */
+.sx-lesson-shelf:not([data-tone])::after {
+  content: '';
+  position: absolute;
+  inset: -24px 0 auto;
+  height: 24px;
+  background: linear-gradient(transparent, var(--sx-bg));
+  pointer-events: none;
+}
+.sx-lesson-band {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-top: 3px solid var(--shelf-line);
+  background: var(--shelf);
+  animation: sx-lesson-shelf 260ms var(--sx-ease-out) backwards;
+}
+.sx-lesson-note {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 540px;
+  min-height: 104px;
+  padding: 14px 0 12px;
+  color: var(--shelf-ink);
+}
+.sx-lesson-sign,
+.sx-lesson-said > p { animation: sx-lesson-words 260ms 60ms ease-out backwards; }
+.sx-lesson-said > p { margin: 0; }
+.sx-lesson-sign { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; background: var(--sign); color: var(--sign-ink); }
+.sx-lesson-sign svg { width: 24px; height: 24px; }
+.sx-lesson-say { position: relative; }
+.sx-lesson-said-title { font-size: 20px; line-height: 26px; font-weight: 700; }
+.sx-lesson-said[data-link] .sx-lesson-said-title { padding-right: 112px; }
+.sx-lesson-said-body { font-size: 17px; line-height: 24px; text-wrap: pretty; }
+/* Level with the title, 44 tall to press. The reason keeps its full width under it. */
+.sx-lesson-link {
+  position: absolute;
+  right: 0;
+  top: -10px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@keyframes sx-lesson-shelf { from { transform: translateY(100%); } }
+@keyframes sx-lesson-words { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sx-lesson-fade { from { opacity: 0; } }
+
+/* ---- The end, and a lesson with nothing to show ---- */
+.sx-lesson-end { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.sx-lesson-end h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em; }
+.sx-lesson-end > p { margin: 0; max-width: 420px; color: var(--sx-ink-muted); font-size: 16px; line-height: 26px; }
+.sx-lesson-facts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  width: 100%;
+  margin: 16px 0 0;
+  border-block: 1px solid var(--sx-border);
+}
+.sx-lesson-facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 16px 8px; }
+.sx-lesson-facts > div + div { border-left: 1px solid var(--sx-border); }
+.sx-lesson-facts dt { color: var(--sx-ink-muted); font-size: 13px; line-height: 18px; }
+.sx-lesson-facts dd { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sx-lesson-quiet {
+  grid-column: 1 / -1;
+  justify-self: center;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+@media (hover: hover) { .sx-lesson-quiet:hover { background: var(--sx-tint-1); color: var(--sx-ink); } }
+:is(.sx-lesson-quiet, .sx-lesson-link, .sx-key-tool):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
+
+.sx-lesson-keys { display: grid; gap: 12px; margin: 0; font-size: 15px; line-height: 22px; }
+.sx-lesson-keys > div { display: flex; justify-content: space-between; gap: 24px; }
+.sx-lesson-keys dt { font-weight: 600; }
+.sx-lesson-keys dd { margin: 0; color: var(--sx-ink-muted); text-align: right; }
+
+/* A short, wide window puts the figure beside the question, so nothing has to scroll. */
+@media (min-width: 900px) and (max-height: 759px) {
+  .sx-lesson-frame { margin-bottom: 20px; }
+  .sx-lesson-stage { padding: 20px 32px; }
+  .sx-lesson-column:has([data-figure]) { max-width: 980px; }
+  .sx-lesson-shelf { padding-bottom: 16px; }
+  .sx-lesson-note { min-height: 88px; padding: 10px 0 8px; }
+}
+
+@media (max-width: 639px) {
+  .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; height: 60px; padding: 0 8px; }
+  .sx-lesson-side { gap: 2px; }
+  .sx-lesson-word { display: none; }
+  .sx-lesson-frame { margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 22px; }
+  .sx-lesson-stage { padding: 20px 16px 16px; }
+  .sx-lesson-page { gap: 16px; }
+  .sx-lesson-shelf { padding: 0 16px 12px; }
+  .sx-lesson-note { grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
+  .sx-lesson-sign { width: 36px; height: 36px; border-radius: 18px; }
+  .sx-lesson-end-sema { zoom: 0.8; }
+}
+/* A short phone keeps no empty room for the note. The page gets shorter when it opens. */
+@media (max-width: 639px) and (max-height: 739px) {
+  .sx-lesson-note { min-height: 0; padding: 12px 0; }
+  .sx-lesson-note[data-empty] { padding: 0; }
+}
+@media (max-width: 359px) {
+  .sx-lesson-bar { gap: 6px; padding: 0 6px; }
+  .sx-lesson-side { gap: 0; }
+  .sx-lesson-stage { padding: 16px 12px 12px; }
+  .sx-lesson-shelf { padding: 0 12px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-lesson-frame { transition: none; }
+  .sx-lesson-band,
+  .sx-lesson-sign,
+  .sx-lesson-said > p { animation: sx-lesson-fade 120ms linear backwards; }
+}

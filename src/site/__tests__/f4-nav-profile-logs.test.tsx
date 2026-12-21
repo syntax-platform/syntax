@@ -5,9 +5,8 @@ import { ErrorScreen, formatErrorReport } from '../components/ErrorScreen'
 import {
   installSiteExtension,
   markCourseLessonFinished,
-  markLeftLibrary,
   readCourseProgress,
-  setSamplesEnabledForTest,
+  removeSiteExtension,
 } from '../courses'
 import { LogViewer, shouldShowLogViewer } from '../core/dev/LogViewer'
 import { openLogViewer } from '../core/dev/logViewerControl'
@@ -24,6 +23,7 @@ import {
   setLogSender,
 } from '../core/log'
 import { SiteApp } from './site-app-warm'
+import { saveCourses, SiteWithCourses } from './testCourses'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 function mockMatchMedia(overrides?: { phone?: boolean; dark?: boolean }) {
@@ -67,38 +67,29 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('F4 item 1: Desktop tab nav sliding pill stays inside the active tab after leaving a course', () => {
-  it('uses the measured capsule pill and snaps cleanly onto Library when the course tab unmounts', () => {
+describe('F4 item 1: the pill is inside the active tab, also after leaving a course', () => {
+  it('moves from Library to the course and back, and the course tab goes by itself', () => {
     const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
+    const nav = within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
+    const pillTab = () => within(nav).getByTestId('active-tab-pill').closest('[data-nav-tab]')!.getAttribute('data-nav-tab')
+    expect(pillTab()).toBe('library')
 
-    const deskBar = screen.getByTestId('desktop-bar')
-    const nav = within(deskBar).getByRole('navigation', { name: 'Main' })
-    const pillBefore = within(nav).getByTestId('active-tab-pill')
-    expect(pillBefore.getAttribute('data-place')).toBe('measured')
-
-    // Open a course from Library -> transient course tab mounts
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
-    expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
+    expect(pillTab()).toBe('course')
 
-    // Return to Library via nav tab -> course tab unmounts and capsule temporarily resets data-ready so pill snaps instead of gliding from outside
-    const libraryTab = nav.querySelector<HTMLElement>('[data-nav-tab="library"]')!
-    fireEvent.click(libraryTab)
+    act(() => loc.navigate('/library'))
     expect(screen.getByTestId('page-library')).toBeTruthy()
     expect(nav.querySelector('[data-nav-tab="course"]')).toBeNull()
-    expect(nav.getAttribute('data-ready')).toBeNull()
-
-    const pillAfter = within(nav).getByTestId('active-tab-pill')
-    expect(pillAfter.getAttribute('data-place')).toBe('measured')
-    expect(pillAfter.style.transform).toBe('translateX(0px)')
+    expect(pillTab()).toBe('library')
   })
 })
 
 describe('F4 item 3: Course Back flow returns to where the learner was', () => {
   it('returns straight to Home from a lesson opened via Home lead without showing a second remake page', () => {
     const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     // Click the Home Continue lead -> opens fullscreen lesson remake
     fireEvent.click(screen.getByTestId('home-lead'))
@@ -107,16 +98,16 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
     // F2 (map 5): one Close at the left, which returns to Home where the lesson was opened
     const topBack = screen.getByTestId('remake-back-course')
     expect(topBack.getAttribute('aria-label')).toBe('Close')
-    expect(topBack.getAttribute('href')).toBe('#/')
+    expect(topBack.getAttribute('href')).toBe('/')
     expect(screen.queryByTestId('remake-back-origin')).toBeNull()
   })
 
   it('preserves Library origin when returning from a course opened in Library', () => {
     const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
     // F2: the page no longer repeats "Back to Library"; the frame keeps the Library origin
     expect(screen.queryByTestId('remake-back-library')).toBeNull()
     expect(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' })).toBeTruthy()
@@ -142,32 +133,40 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     })
     markCourseLessonFinished('profile-test-course', 'la-1', 2)
 
-    // The full Profile is the signed-in (and demo) Profile (owner, 2026-12-08).
+    // The full Profile is the signed-in Profile (owner, 2026-12-08).
     syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
     const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
 
     expect(screen.getByTestId('page-profile')).toBeTruthy()
-    expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
+    expect(screen.getByTestId('profile-head').textContent).not.toContain('Guest learner')
     expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
-    // The rhythm numbers have their own card, Study Rhythm, after the hero
-    // (owner, 2026-12-09: the data in its own place, clean and simple).
     expect(screen.queryByTestId('profile-sign-in')).toBeNull()
-    const rhythm = screen.getByTestId('profile-hero-rhythm')
-    expect(screen.getByTestId('profile-hero').contains(rhythm)).toBe(false)
-    expect(screen.getByTestId('profile-rhythm-island').contains(rhythm)).toBe(true)
-    expect(rhythm.textContent).toContain('Days Active')
-    expect(rhythm.textContent).toContain('Longest Run')
-    expect(screen.getByTestId('profile-lessons-this-week').textContent).toMatch(/^\d+$/)
-    const syncLine = screen.getByTestId('profile-sync-line')
-    expect(syncLine.compareDocumentPosition(rhythm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByTestId('profile-summary-stats')).toBeTruthy()
+    // Overview: the person, Your Progress and This Week. The figures stand under the tabs.
     expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
     expect(screen.getByTestId('progress-donut')).toBeTruthy()
+    expect(screen.getByTestId('profile-week').textContent).toContain('+1 lesson in the last 7 days')
+    const figures = screen.getByTestId('profile-summary-stats')
+    expect(screen.getByTestId('stat-value-lessonsFinished').textContent).toBe('1')
+    expect(figures.textContent).toContain('Day in a Row')
+    const tabs = within(screen.getByTestId('profile-tabs'))
+
+    // Statistics: the activity, its charts, and how far into each course. The person stays at the top.
+    fireEvent.click(tabs.getByRole('button', { name: 'Statistics' }))
+    expect(screen.getByTestId('profile-head')).toBeTruthy()
+    expect(screen.queryByTestId('profile-summary-stats')).toBeNull()
+    expect(screen.getByTestId('profile-by-course').textContent).toContain('Linear Algebra1 of 2 lessons finished')
     expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()
-    expect(screen.getByTestId('profile-installed-section').textContent).toContain('Linear Algebra')
+
+    // Account: where it is kept, this device, and each course's saved progress.
+    fireEvent.click(screen.getByTestId('profile-open-account'))
+    expect(screen.getByTestId('profile-sync-line')).toBeTruthy()
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
+    act(() => loc.navigate('/profile/statistics'))
+    expect(screen.getByTestId('profile-saved-course-profile-test-course').textContent).toContain(
+      'Linear Algebra1 of 2 lessons finished',
+    )
 
     // Delete progress asks once, and Cancel leaves the lessons finished.
     expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual(['la-1'])
@@ -184,32 +183,31 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
   })
 
   it('lists a course that left the Library under Saved on this device and opens it', () => {
-    setSamplesEnabledForTest(true)
-    markLeftLibrary('sample-boolean-circuits')
-    const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={true} />)
+    saveCourses()
+    removeSiteExtension('sample-boolean-circuits')
+    const loc = memoryLocation({ path: '/profile/statistics', record: true })
+    render(<SiteWithCourses channelOverride="stable" routerHook={loc.hook} />)
 
     const row = screen.getByTestId('profile-saved-course-sample-boolean-circuits')
     expect(row.textContent).toContain('Circuits That Decide')
     expect(row.textContent).toContain('Not in your Library yet.')
     expect(row.textContent).toContain('lessons finished')
     fireEvent.click(screen.getByTestId('profile-saved-open-sample-boolean-circuits'))
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
-    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
-    setSamplesEnabledForTest(null)
+    expect(screen.getByTestId('page-course')).toBeTruthy()
+    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and Start')
   })
 
   it('asks once before a backup replaces what is saved on this device', async () => {
-    localStorage.setItem('syntax.site.progress.v1', 'before')
+    localStorage.setItem('syntax.site.progress.v1', '{"before":{}}')
     localStorage.setItem('keep-me', 'yes')
     syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
-    const loc = memoryLocation({ path: '/profile', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+    const loc = memoryLocation({ path: '/profile/account', record: true })
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
 
     const input = document.querySelector('[data-testid="profile-restore-file"]') as HTMLInputElement
     expect(input).toBeTruthy()
     const backup = new File(
-      [JSON.stringify({ version: 1, data: { 'syntax.site.progress.v1': 'after' } })],
+      [JSON.stringify({ version: 1, data: { 'syntax.site.progress.v1': '{"after":{}}' } })],
       'syntax-backup.json',
       { type: 'application/json' },
     )
@@ -217,22 +215,22 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
 
     expect(await screen.findByTestId('profile-restore-dialog')).toBeTruthy()
     expect(screen.getByText('This replaces what is saved on this device.')).toBeTruthy()
-    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('before')
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('{"before":{}}')
 
     fireEvent.click(screen.getByTestId('profile-restore-dialog-cancel'))
     await waitFor(() => expect(screen.queryByTestId('profile-restore-dialog')).toBeNull())
-    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('before')
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('{"before":{}}')
 
     fireEvent.change(input, { target: { files: [backup] } })
     expect(await screen.findByTestId('profile-restore-dialog')).toBeTruthy()
     fireEvent.click(screen.getByTestId('profile-restore-dialog-confirm'))
-    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('after')
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('{"after":{}}')
     expect(localStorage.getItem('keep-me')).toBe('yes')
 
     const bad = new File(['{"version":2,"data":{}}'], 'notes.json', { type: 'application/json' })
     fireEvent.change(input, { target: { files: [bad] } })
     expect(await screen.findByText("This file isn't a Syntax backup. Choose another file.")).toBeTruthy()
-    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('after')
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('{"after":{}}')
     resetAccountStoreForTest()
   })
 })
@@ -304,7 +302,7 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
   it('debounces search query logs so typing does not log in a hot loop', () => {
     vi.useFakeTimers()
     const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
     clearLogEntries()
 
     const deskBar = screen.getByTestId('desktop-bar')

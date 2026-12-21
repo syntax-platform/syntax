@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetSiteExtensionsForTest } from '../courses'
-import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { clearRecentSearches, recordRecentSearch } from '../search/searchData'
 import {
   extractCourseIdFromPath,
@@ -14,7 +14,7 @@ import {
 } from '../search/searchModel'
 import { resetPartsRegistry } from '../slots/registry'
 import { TARGETS } from '../slots/targets'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import type { LibraryCourse } from '../library/libraryModel'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
@@ -172,7 +172,7 @@ describe('U4 phone search icon expansion and Add page search', () => {
   it('renders a 44px icon trigger in the phone Top bar, expands on tap, and collapses on Cancel', () => {
     mockMatchMedia({ phone: true })
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const phoneBar = screen.getByTestId('phone-top-bar')
     const trigger = within(phoneBar).getByTestId('phone-search-trigger')
@@ -198,7 +198,7 @@ describe('U4 phone search icon expansion and Add page search', () => {
   it('filters Add from the phone top bar, where the search takes the place of the name', () => {
     mockMatchMedia({ phone: true })
     const { hook } = memoryLocation({ path: '/add' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const phoneBar = screen.getByTestId('phone-top-bar')
     expect(within(phoneBar).queryByTestId('phone-search-trigger')).toBeNull()
@@ -208,11 +208,9 @@ describe('U4 phone search icon expansion and Add page search', () => {
     const input = phoneBar.querySelector('input[type="search"]') as HTMLInputElement
     expect(input).toBeTruthy()
 
-    fireEvent.change(input, { target: { value: 'charts' } })
-    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(1)
-
-    fireEvent.change(input, { target: { value: '' } })
-    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(3)
+    // Nothing is listed yet, so a search leaves the way to add from a file or a link.
+    fireEvent.change(input, { target: { value: 'pen' } })
+    expect(screen.getByTestId('add-state-empty')).toBeTruthy()
   })
 })
 
@@ -238,7 +236,7 @@ describe('U4 inside-course empty search panel', () => {
     })
 
     const { hook } = memoryLocation({ path: '/course/sample-boolean-circuits' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -280,7 +278,7 @@ describe('U4 shared Sheet for From a file / From a link', () => {
   it('opens a phone bottom Sheet with grabber handle under 640px and a desk dialog at >= 640px', () => {
     mockMatchMedia({ phone: true })
     const phoneLoc = memoryLocation({ path: '/add' })
-    render(<SiteApp channelOverride="dev" routerHook={phoneLoc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={phoneLoc.hook} />)
 
     fireEvent.click(screen.getByTestId('add-from-file-trigger'))
     const phoneSheet = screen.getByTestId('add-panel-file')
@@ -294,7 +292,7 @@ describe('U4 shared Sheet for From a file / From a link', () => {
 
     mockMatchMedia({ phone: false })
     const deskLoc = memoryLocation({ path: '/add' })
-    render(<SiteApp channelOverride="dev" routerHook={deskLoc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={deskLoc.hook} />)
 
     fireEvent.click(screen.getByTestId('add-from-link-trigger'))
     const deskDialog = screen.getByTestId('add-panel-link')

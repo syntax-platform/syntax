@@ -1,0 +1,226 @@
+/* What's New reads like a short letter: the day, then each part of Syntax that changed. The pop-up and the page share
+   these parts, and both keep to type, space and one hairline: no badges, frames or dots. */
+.sx-whats-new {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+}
+
+.sx-whats-new-update {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* "21 December 2026 · v0.1": the version is a quiet word after the day. */
+.sx-whats-new-date {
+  display: flex;
+  gap: var(--sx-space-2);
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-whats-new-date span::before {
+  content: '·';
+  content: '·' / '';
+  margin-right: var(--sx-space-2);
+  color: var(--sx-ink-subtle);
+}
+
+.sx-whats-new-part h3 {
+  margin: 0 0 var(--sx-space-2);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.sx-whats-new-part ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-2);
+  margin: 0;
+  padding: 0 0 0 18px;
+  color: var(--sx-ink-muted);
+  line-height: 1.55;
+}
+
+.sx-whats-new-part li::marker {
+  color: var(--sx-ink-subtle);
+}
+
+.sx-whats-new-part :is(a, strong) {
+  border-radius: 4px;
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+.sx-whats-new-part a {
+  text-decoration: underline;
+  text-decoration-color: var(--sx-border-strong);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+/* Who made a change: a plain credit at the end of its line, quieter than the line itself. */
+.sx-whats-new-part .sx-whats-new-authors,
+.sx-whats-new-part .sx-whats-new-authors a {
+  color: var(--sx-ink-subtle);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .sx-whats-new-part a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .sx-whats-new-part .sx-whats-new-authors a:hover {
+    color: var(--sx-ink);
+    text-decoration: underline;
+  }
+}
+
+/* An experiment's line starts with a quiet word, not a badge. */
+.sx-whats-new-labs {
+  margin-right: var(--sx-space-2);
+  color: var(--sx-ink-subtle);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+}
+
+/* On Stable: one quiet line saying Beta has more, with Show Beta and Try It on Beta as plain links. */
+.sx-news-beta-note {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  line-height: 1.55;
+}
+
+.sx-news-beta-intro {
+  margin-bottom: var(--sx-space-4);
+}
+
+.sx-news-link {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--sx-border-strong);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-news-link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* The What's New page: each update's day and version in a narrow column on the left, staying in view while its
+   parts scroll past on the right. One hairline between updates. */
+.sx-news {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-news-update {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--sx-space-8);
+  padding: 40px 0;
+}
+
+.sx-news-update:first-child {
+  padding-top: var(--sx-space-2);
+}
+
+.sx-news-update + .sx-news-update,
+.sx-news + .sx-news > .sx-news-update:first-child {
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-news + .sx-news > .sx-news-update:first-child {
+  padding-top: 40px;
+}
+
+.sx-news-when {
+  position: sticky;
+  top: calc(var(--sx-bar-height) + var(--sx-space-6));
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.sx-news-when time {
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+.sx-news-version {
+  color: var(--sx-ink-subtle);
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-news-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+}
+
+@media (max-width: 639px) {
+  .sx-news-update {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sx-space-4);
+    padding: var(--sx-space-8) 0;
+  }
+
+  .sx-news + .sx-news > .sx-news-update:first-child {
+    padding-top: var(--sx-space-8);
+  }
+
+  .sx-news-when {
+    position: static;
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--sx-space-2);
+  }
+
+  .sx-news-version::before {
+    content: '·';
+    content: '·' / '';
+    margin-right: var(--sx-space-2);
+  }
+}
+
+/* On a phone the bar above already says What's New, so the page's name is only read out: under the picture when
+   pixel banners are on, and with no plate at all when they are off. */
+@media (max-width: 639px) {
+  .sx-news-page .sx-page-head:not([data-scene]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sx-news-page .sx-page-head-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

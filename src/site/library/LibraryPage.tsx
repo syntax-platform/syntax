@@ -1,46 +1,26 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
-import { useLocation, useSearch } from 'wouter'
-import { usePageVisible } from '../frame/pageVisibility'
-import { logDebug, logInfo, logWarn } from '../core/log'
+import { LibraryBig } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
+import { logInfo } from '../core/log'
+import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
-import { CourseCard } from '../ui/card'
-import { CountMark } from '../ui/countMark'
-import {
-  readLastKnownCourseCount,
-  recordCourseOpened,
-  useLibraryCourses,
-  type LibraryLoadStatus,
-} from './libraryData'
-import {
-  buildLibraryUrl,
-  filterAndOrderCourses,
-  formatCardAriaLabel,
-  formatLessonProgressLine,
-  formatLibraryCount,
-  getAvailableSubjects,
-  getCourseState,
-  getVisibleStripStates,
-  matchesSearch,
-  parseAddedCourseFromSearch,
-  parseStripStateFromSearch,
-  parseSubjectFromSearch,
-  readSavedOrder,
-  saveOrder,
-  STRIP_STATE_LABELS,
-  type LibraryCourse,
-  type LibraryOrder,
-  type LibraryStripState,
-} from './libraryModel'
-import {
-  EmptyLibraryState,
-  FailedLibraryState,
-  LibraryLoadingSkeleton,
-  NothingFoundState,
-  OfflineEmptyLibraryState,
-} from './LibraryStates'
-import { LibraryStrip } from './LibraryStrip'
-import { LibraryViewMenu } from './LibraryViewMenu'
+import { PageSkeleton } from '../ui/loading'
+import { Page } from '../ui/page'
+import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
+import { readCommunityCourses } from '../community/community'
+import { LessonSheet } from './LessonSheet'
+import { canReadSavedLessons } from './libraryData'
+import type { LibraryItemActions } from './LibraryItem'
+import { matchesSearch, ORDER_OPTIONS, readSavedOrder, saveOrder, type LibraryOrder } from './libraryModel'
+import { EmptyLibrary, NothingFound, UnreadableLibrary } from './LibraryStates'
+import { LibraryToolbar } from './LibraryToolbar'
+import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
+import { useOffline } from './useOffline'
+import { arrangeYours, FEW_COURSES, readYourLessons } from './yours'
+import { openCreate } from '../create/createSheetState'
+import { BrowseAllButton } from './BrowseAllButton'
+import { YoursView } from './YoursView'
 import './library.css'
 
 export interface LibraryPageProps {
@@ -49,599 +29,178 @@ export interface LibraryPageProps {
   onNavigate: (path: string) => void
   onSearchAllOfSyntax: () => void
   searchActionSignal?: { kind: 'enter' | 'down'; seq: number } | null
-  coursesOverride?: LibraryCourse[]
-  statusOverride?: LibraryLoadStatus
-  isOfflineOverride?: boolean
-  loadingTimeoutMs?: number
-  samplesOverride?: boolean
+  onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
-const DEFAULT_LOADING_TIMEOUT_MS = 8000
-
-function usePrefersReducedMotion(): boolean {
-  const [mediaReduced, setMediaReduced] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  })
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setMediaReduced(mq.matches)
-    const onChange = (event: MediaQueryListEvent) => setMediaReduced(event.matches)
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-    return undefined
-  }, [])
-
-  return mediaReduced
+/**
+ * A change that reshapes the page, such as the last course of a section going, cross-fades from the old page to the
+ * new one, so covers never jump. The browser draws the fade from two pictures of the page, moving only opacity.
+ */
+function smoothly(change: () => void) {
+  const start = (document as Document & { startViewTransition?: (update: () => void) => unknown }).startViewTransition
+  if (!start || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return change()
+  start.call(document, () => flushSync(change))
 }
 
-interface LibraryCardItemProps {
-  course: LibraryCourse
-  isOffline: boolean
-  justAdded: boolean
-  onOpen: (course: LibraryCourse) => void
-  registerCardRef: (courseId: string, el: HTMLElement | null) => void
-}
+/** Every course on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
+export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
+  const { courses, extensions, refresh, waiting } = useSiteCourses()
+  const isOffline = useOffline()
+  const { filters, justAddedId, choose } = useLibraryVisit()
 
-// Memoized so a tab switch, which re-renders LibraryPage through usePageVisible,
-// does not re-render every card whose props are unchanged.
-const LibraryCardItem = memo(function LibraryCardItem({
-  course,
-  isOffline,
-  justAdded,
-  onOpen,
-  registerCardRef,
-}: LibraryCardItemProps) {
-  const state = getCourseState(course)
-  const unavailable = isOffline && Boolean(course.needsConnection)
-  const metaText = unavailable
-    ? 'Needs a connection'
-    : course.disabled
-      ? 'Turned off'
-      : course.loadFailed
-        ? "Didn't load"
-        : state === 'in-progress'
-          ? formatLessonProgressLine(course.completedLessons, course.totalLessons)
-          : ''
+  const [query, setQuery] = useState(searchValue)
+  useEffect(() => setQuery(searchValue), [searchValue])
+  const changeQuery = (next: string) => {
+    setQuery(next)
+    onSearchChange(next)
+  }
 
-  const ariaLabel = formatCardAriaLabel(course, isOffline)
-  const href = `#/course/${encodeURIComponent(course.id)}`
-  const setCardRef = useCallback(
-    (el: HTMLElement | null) => {
-      registerCardRef(course.id, el)
-    },
-    [course.id, registerCardRef],
-  )
-
-  return (
-    <li className="sx-lib-grid-item">
-      <CourseCard
-        ref={setCardRef}
-        course={course}
-        href={unavailable ? undefined : href}
-        ariaLabel={ariaLabel}
-        data-course-id={course.id}
-        tabIndex={unavailable ? -1 : undefined}
-        disabled={unavailable}
-        isOffline={isOffline}
-        justAdded={justAdded}
-        showBadgeSlot={true}
-        meta={metaText || '\u00A0'}
-        className="sx-lib-card"
-        testId="library-course-card"
-        onClick={event => {
-          if (unavailable) {
-            event.preventDefault()
-            return
-          }
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          event.preventDefault()
-          onOpen(course)
-        }}
-      />
-    </li>
-  )
-})
-
-export function LibraryPage({
-  searchValue,
-  onSearchChange,
-  onNavigate,
-  onSearchAllOfSyntax,
-  searchActionSignal = null,
-  coursesOverride,
-  statusOverride,
-  isOfflineOverride,
-  loadingTimeoutMs = DEFAULT_LOADING_TIMEOUT_MS,
-  samplesOverride,
-}: LibraryPageProps) {
-  const [, setLocation] = useLocation()
-  const searchString = useSearch()
-  const reducedMotion = usePrefersReducedMotion()
-
-  const liveData = useLibraryCourses({ samples: samplesOverride })
-  const courses = coursesOverride ?? liveData.courses
-  const baseStatus: LibraryLoadStatus = statusOverride ?? liveData.status
-
-  const [browserOffline, setBrowserOffline] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine === false : false,
-  )
-  const [timedOut, setTimedOut] = useState(false)
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
-  const [justAddedId, setJustAddedId] = useState<string | null>(null)
-  const [addedAnnouncement, setAddedAnnouncement] = useState<string | null>(null)
+  const [details, setDetails] = useState<{ course: SiteCourse; open: boolean; madeWithAi: boolean } | null>(null)
+  const [card, setCard] = useState<{ courseId: string; open: boolean } | null>(null)
 
-  const cardRefs = useRef<Map<string, HTMLElement>>(new Map())
-  const lastSearchSeqRef = useRef<number>(0)
+  const lessons = useMemo(() => readYourLessons(courses, extensions), [courses, extensions])
+  const siteById = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
+  const inLibrary = useMemo(() => new Set(siteById.keys()), [siteById])
+  const communityCourses = useMemo(readCommunityCourses, [])
 
-  const registerCardRef = useCallback((courseId: string, el: HTMLElement | null) => {
-    if (el) cardRefs.current.set(courseId, el)
-    else cardRefs.current.delete(courseId)
-  }, [])
-
-  const isOffline =
-    isOfflineOverride !== undefined
-      ? isOfflineOverride
-      : liveData.previewOffline || browserOffline
-
-  useEffect(() => {
-    const onOffline = () => setBrowserOffline(true)
-    const onOnline = () => setBrowserOffline(false)
-    window.addEventListener('offline', onOffline)
-    window.addEventListener('online', onOnline)
-    return () => {
-      window.removeEventListener('offline', onOffline)
-      window.removeEventListener('online', onOnline)
-    }
-  }, [])
-
-  // 8-second loading timeout falls back to the failed state (library.md 7.4)
-  useEffect(() => {
-    if (baseStatus !== 'loading') {
-      setTimedOut(false)
-      return
-    }
-    const timer = window.setTimeout(() => {
-      setTimedOut(true)
-      logWarn('library', 'library.load_timeout', 'Library courses did not arrive within 8 seconds.')
-    }, loadingTimeoutMs)
-    return () => window.clearTimeout(timer)
-  }, [baseStatus, loadingTimeoutMs])
-
-  const effectiveStatus: LibraryLoadStatus =
-    baseStatus === 'loading' && timedOut ? 'failed' : baseStatus
-
-  const totalCount = courses.length
-  const showControls = effectiveStatus === 'ready' && totalCount >= 5
-
-  const visibleStates = useMemo(() => getVisibleStripStates(courses), [courses])
-  const availableSubjects = useMemo(() => getAvailableSubjects(courses), [courses])
-  // The strip holds the progress choices; the subjects live in the filter
-  // button's menu (owner 12-09), and the two narrow the view together.
-  const showStrip = showControls && visibleStates.length > 1
-
-  // Active strip state and subject filter live in the URL (?show=...&subject=...)
-  const activeSubject: string | null = useMemo(() => {
-    if (!showControls) return null
-    return parseSubjectFromSearch(searchString, availableSubjects)
-  }, [showControls, searchString, availableSubjects])
-
-  const activeState: LibraryStripState = useMemo(() => {
-    if (!showStrip) return 'all'
-    return parseStripStateFromSearch(searchString, visibleStates)
-  }, [showStrip, searchString, visibleStates])
-
-  // Handle a newly added course (?added=<id>): open on All, scroll into view, outline once
-  const pageVisible = usePageVisible()
-  const addedParam = useMemo(() => parseAddedCourseFromSearch(searchString), [searchString])
-  useEffect(() => {
-    if (!pageVisible || !addedParam || effectiveStatus !== 'ready') return
-    const target = courses.find(c => c.id === addedParam)
-    if (!target) return
-    setJustAddedId(target.id)
-    setAddedAnnouncement(`${target.name} was added to your Library.`)
-    logInfo('library', 'library.course_added_revealed', `Revealed newly added course "${target.name}".`, {
-      courseId: target.id,
-    })
-
-    const scrollTimer = window.setTimeout(() => {
-      const el = cardRefs.current.get(target.id)
-      if (el && typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({
-          behavior: reducedMotion ? 'auto' : 'smooth',
-          block: 'center',
-        })
-      }
-    }, 60)
-
-    const clearTimer = window.setTimeout(
-      () => {
-        setJustAddedId(null)
-      },
-      reducedMotion ? 2000 : 1600,
-    )
-
-    return () => {
-      window.clearTimeout(scrollTimer)
-      window.clearTimeout(clearTimer)
-    }
-  }, [pageVisible, addedParam, courses, effectiveStatus, reducedMotion])
-
-  const effectiveOrder: LibraryOrder = showControls ? order : 'active'
-
-  const filteredCourses = useMemo(
-    () =>
-      filterAndOrderCourses(courses, {
-        state: activeState,
-        subject: showControls ? activeSubject : null,
-        query: searchValue,
-        order: effectiveOrder,
-      }),
-    [courses, activeState, showControls, activeSubject, searchValue, effectiveOrder],
+  const yours = useMemo(
+    () => arrangeYours({ lessons, filters, query, order, now: Date.now(), onChoose: choose }),
+    [lessons, filters, query, order, choose],
   )
+  // The covers fade in when a filter changes them. The first ones arrive with the page instead: a fade kept for them
+  // would play again as the page's arrival ends (plan/blueprints/performance.md).
+  const shownKey = JSON.stringify(yours.filters)
+  const [firstShownKey] = useState(shownKey)
+  const [filtered, setFiltered] = useState(false)
+  if (!filtered && shownKey !== firstShownKey) setFiltered(true)
+  const browseAll = () => onNavigate('/settings/community')
+  const clearFilters = () => choose(NO_FILTERS)
+  const clearAll = () => {
+    clearFilters()
+    changeQuery('')
+  }
 
-  // Count how many courses across the whole Library match the typed search query
-  const allSearchMatchesCount = useMemo(() => {
-    if (!searchValue.trim()) return totalCount
-    return courses.filter(course => matchesSearch(course, searchValue)).length
-  }, [courses, searchValue, totalCount])
+  const openLesson = (course: SiteCourse, stepId?: string) => {
+    logInfo('course', 'course.opened', `Opened "${course.name}" from the Library.`, { courseId: course.id, courseName: course.name, source: 'library' })
+    const path = `/course/${encodeURIComponent(course.id)}`
+    onNavigate(stepId ? `${path}/lesson/${encodeURIComponent(stepId)}` : path)
+  }
 
-  const isNarrowed =
-    activeState !== 'all' ||
-    (showControls && activeSubject !== null) ||
-    searchValue.trim().length > 0
+  const remove = (course: SiteCourse) => {
+    setDetails(current => current && { ...current, open: false })
+    smoothly(() => markLeftLibrary(course.id))
+    logInfo('library', 'library.lesson_removed', `Removed "${course.name}" from the Library.`, { courseId: course.id })
+    onNotice?.(`${course.name} removed. Your progress is kept.`, () => smoothly(() => clearLeftLibrary(course.id)), 'Undo')
+  }
 
-  // Track view-key changes after mount for a single short opacity transition on the settled grid (C65).
-  const filterKey = `${activeState}:${activeSubject ?? ''}:${effectiveOrder}:${searchValue.trim()}`
-  const prevFilterKeyRef = useRef<string>(filterKey)
-  const [hasFilterChanged, setHasFilterChanged] = useState(false)
-  useEffect(() => {
-    if (prevFilterKeyRef.current !== filterKey) {
-      prevFilterKeyRef.current = filterKey
-      setHasFilterChanged(true)
-    }
-  }, [filterKey])
-
-  const handleSelectState = useCallback(
-    (nextState: LibraryStripState) => {
-      if (nextState === activeState) return
-      logDebug('library', 'library.filter_changed', `Changed Library filter to ${nextState}.`, {
-        from: activeState,
-        to: nextState,
-      })
-      setLocation(buildLibraryUrl({ state: nextState, subject: activeSubject }))
+  const actions: LibraryItemActions = {
+    onOpen: ({ site, course, madeWithAi }) => {
+      // A lesson made with AI is looked over once before it is started.
+      if (madeWithAi && !course.hasOpenedLesson && !hasPreviewedAiLesson(site.id)) setDetails({ course: site, open: true, madeWithAi: true })
+      else openLesson(site)
     },
-    [activeState, activeSubject, setLocation],
-  )
+    onDetails: ({ site, madeWithAi }) => setDetails({ course: site, open: true, madeWithAi }),
+    onSeeCard: ({ site }) => setCard({ courseId: site.id, open: true }),
+    onChange: () => openCreate('library'),
+    onRemove: ({ site }) => remove(site),
+  }
 
-  // A subject keeps the progress choice: "In Progress" and "Math" together.
-  const handleSelectSubject = useCallback(
-    (nextSubject: string | null) => {
-      if (nextSubject === activeSubject) return
-      logDebug('library', 'library.subject_changed', `Changed Library subject to ${nextSubject ?? 'all subjects'}.`, {
-        from: activeSubject,
-        to: nextSubject,
-        state: activeState,
-      })
-      setLocation(buildLibraryUrl({ state: activeState, subject: nextSubject }))
-    },
-    [activeState, activeSubject, setLocation],
-  )
+  const nothingFound = yours.shown.length === 0
 
-  const handleSelectOrder = useCallback((nextOrder: LibraryOrder) => {
-    setOrder(nextOrder)
-    saveOrder(nextOrder)
-  }, [])
-
-  const handleResetFilters = useCallback(() => {
-    if (activeState !== 'all' || activeSubject !== null) {
-      setLocation(buildLibraryUrl({ state: 'all', subject: null }))
-    }
-  }, [activeState, activeSubject, setLocation])
-
-  const handleShowAllMatches = useCallback(() => {
-    if (activeState !== 'all' || activeSubject !== null) {
-      setLocation(buildLibraryUrl({ state: 'all', subject: null }))
-    }
-  }, [activeState, activeSubject, setLocation])
-
-  const handleClearSearch = useCallback(() => {
-    onSearchChange('')
-  }, [onSearchChange])
-
-  const handleOpenCourse = useCallback(
-    (course: LibraryCourse) => {
-      if (isOffline && course.needsConnection) return
-      recordCourseOpened(course.id)
-      logInfo('course', 'course.opened', `Opened course "${course.name}".`, {
-        courseId: course.id,
-        courseName: course.name,
-        source: 'library',
-        state: getCourseState(course),
-      })
-      onNavigate(`/course/${encodeURIComponent(course.id)}`)
-    },
-    [isOffline, onNavigate],
-  )
-
-  const handleRetry = useCallback(() => {
-    setTimedOut(false)
-    liveData.retry()
-  }, [liveData])
-
-  // Active filter label for filtered nothing-found copy
-  const activeFilterLabel = useMemo(() => {
-    const parts: string[] = []
-    if (activeState !== 'all') parts.push(STRIP_STATE_LABELS[activeState])
-    if (showControls && activeSubject) parts.push(activeSubject)
-    return parts.length > 0 ? parts.join(', ') : null
-  }, [activeState, showControls, activeSubject])
-
-  // Respond to Enter and ArrowDown from the frame's search field while on /library
-  useEffect(() => {
-    if (!searchActionSignal || searchActionSignal.seq === lastSearchSeqRef.current) return
-    lastSearchSeqRef.current = searchActionSignal.seq
-    if (effectiveStatus !== 'ready' || totalCount === 0) return
-
-    if (searchActionSignal.kind === 'down') {
-      const first = filteredCourses[0]
-      if (first) {
-        cardRefs.current.get(first.id)?.focus()
-      }
-      return
-    }
-
-    if (searchActionSignal.kind === 'enter') {
-      const first = filteredCourses.find(c => !(isOffline && c.needsConnection))
-      if (first) {
-        handleOpenCourse(first)
-        return
-      }
-      if (searchValue.trim()) {
-        if (activeFilterLabel && allSearchMatchesCount > 0) {
-          handleShowAllMatches()
-        } else if (isOffline) {
-          handleClearSearch()
-        } else {
-          onSearchAllOfSyntax()
-        }
-      }
-    }
-  }, [
-    searchActionSignal,
-    effectiveStatus,
-    totalCount,
-    filteredCourses,
-    isOffline,
-    handleOpenCourse,
-    searchValue,
-    activeFilterLabel,
-    allSearchMatchesCount,
-    handleShowAllMatches,
-    handleClearSearch,
-    onSearchAllOfSyntax,
-  ])
-
-  const isEmpty = effectiveStatus === 'ready' && totalCount === 0
-  const isFailed = effectiveStatus === 'failed'
-  const isLoading = effectiveStatus === 'loading'
-  const hideHeaderExtras = isEmpty || isFailed
-
-  const countText = isLoading
-    ? 'Loading your courses'
-    : hideHeaderExtras
-      ? ''
-      : formatLibraryCount(filteredCourses.length, totalCount, isNarrowed)
-
-  const useNumericCountMark = !isLoading && !isNarrowed && !hideHeaderExtras
-
-  const lastKnownCount = useMemo(() => readLastKnownCourseCount(), [])
-
-  const gridAriaLabel = `Your Courses, ${filteredCourses.length} ${
-    filteredCourses.length === 1 ? 'item' : 'items'
-  }`
-
-  const gridModel = useMemo(
-    () => ({
-      count: filteredCourses.length,
-      total: totalCount,
-      activeState,
-      activeSubject,
-      searchValue,
-    }),
-    [filteredCourses.length, totalCount, activeState, activeSubject, searchValue],
-  )
+  // A few courses are taken in at a glance, so the page is their title and their covers, with Browse All at the
+  // title's end. The tools come with more, or while a search or a filter from earlier is still at work.
+  const inUse = query.trim() !== '' || yours.filterCount > 0
+  const showTools = lessons.length > FEW_COURSES || (lessons.length > 0 && inUse)
+  // The account has not said what is in its Library yet: show its shape, never a course it may not have.
+  if (waiting) return <PageSkeleton shape="library" label="Loading your Library" />
 
   return (
-    <section className="sx-lib-page" data-testid="page-library">
-      <div className="sx-lib-title-row">
-        <h1 className="sx-lib-title">Library</h1>
-        {!hideHeaderExtras && (
-          <CountMark
-            value={useNumericCountMark ? totalCount : undefined}
-            label={countText}
-            className="sx-lib-count-desk"
-            aria-live="polite"
-            role={isLoading ? 'status' : undefined}
-            data-testid="library-count"
-          >
-            {useNumericCountMark ? undefined : countText}
-          </CountMark>
-        )}
-        {!hideHeaderExtras && (
-          <Part id="library.add-button@1" model={{ onNavigate }}>
-            <a
-              href="#/add"
-              className="sx-lib-add-btn sx-pressable"
-              data-testid="library-add-course"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onNavigate('/add')
-              }}
-            >
-              <Plus size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Add a Course</span>
-            </a>
-          </Part>
-        )}
-      </div>
-
-      {addedAnnouncement && (
-        <span className="sx-sr-only" role="status" aria-live="polite">
-          {addedAnnouncement}
-        </span>
-      )}
-
-      {effectiveStatus === 'ready' && totalCount > 0 && (
-        <div
-          className={`sx-lib-controls-row${showControls ? '' : ' is-count-only-phone'}`}
-          data-testid="library-controls-row"
-        >
-          {showStrip && (
+    <Page
+      title="Library"
+      icon={LibraryBig}
+      hue="violet"
+      scene="library"
+      className="sx-library"
+      testId="page-library"
+      actions={lessons.length > 0 && (
+        <>
+          {showTools && (
             <Part
               id="library.strip@1"
-              model={{
-                states: visibleStates,
-                subjects: availableSubjects,
-                activeState,
-                activeSubject,
-                onSelect: handleSelectState,
-              }}
-              className="sx-part-token-scope"
+              model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}
             >
-              <LibraryStrip
-                states={visibleStates}
-                activeState={activeState}
-                onSelect={handleSelectState}
+              <LibraryToolbar
+                query={query}
+                onQuery={changeQuery}
+                narrowings={yours.narrowings}
+                onClearNarrowings={() => choose(NO_FILTERS)}
+                sort={yours.bundle ? null : { value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
+                officialOnly={yours.filters.origin === 'syntax'}
+                onOfficialOnly={() => choose({ origin: yours.filters.origin === 'syntax' ? null : 'syntax' })}
+                inUse={inUse}
               />
             </Part>
           )}
-
-          <CountMark
-            value={useNumericCountMark ? totalCount : undefined}
-            label={countText}
-            className="sx-lib-count-phone"
-            aria-hidden="true"
-            data-testid="library-count-phone"
-          >
-            {useNumericCountMark ? undefined : countText}
-          </CountMark>
-
-          {showControls && (
-            <LibraryViewMenu
-              activeOrder={order}
-              onSelectOrder={handleSelectOrder}
-              subjects={availableSubjects}
-              activeSubject={activeSubject}
-              onSelectSubject={handleSelectSubject}
-            />
-          )}
-        </div>
+          <Part id="library.add-button@1" model={{ onNavigate }}>
+            <BrowseAllButton onPress={browseAll} />
+          </Part>
+        </>
       )}
+    >
+      <p className="sx-sr-only" role="status">
+        {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Course' : 'Courses'}` : ''}
+      </p>
 
       <Slot
         id="library.before-grid@1"
-        model={gridModel}
-        className="sx-lib-before-grid-slot"
+        model={{ count: yours.shown.length, total: lessons.length, activeState: filters.progress, activeSubject: filters.subject, searchValue: query }}
+        className="sx-library-slot"
       />
 
-      {isLoading ? (
-        <LibraryLoadingSkeleton lastKnownCount={lastKnownCount} />
-      ) : isFailed ? (
-        <FailedLibraryState
-          onTryAgain={handleRetry}
-          onGoHome={() => onNavigate('/')}
-        />
-      ) : isEmpty ? (
-        isOffline ? (
-          <OfflineEmptyLibraryState
-            onAddCourse={() => onNavigate('/add')}
-            onTryAgain={handleRetry}
-          />
-        ) : (
-          <EmptyLibraryState onAddCourse={() => onNavigate('/add')} />
-        )
-      ) : filteredCourses.length === 0 ? (
-        <NothingFoundState
-          query={searchValue}
-          filterLabel={activeFilterLabel}
-          otherMatchCount={allSearchMatchesCount}
-          isOffline={isOffline}
-          onSearchAllOfSyntax={onSearchAllOfSyntax}
-          onShowAllMatches={handleShowAllMatches}
-          onClearSearch={handleClearSearch}
-          onShowAllCourses={handleResetFilters}
-          onMakeCourse={() => {
-            const words = searchValue.trim()
-            logInfo('library', 'library.make_course', 'Offered to make a course from a search that found nothing.', { words })
-            onNavigate(`/create?topic=${encodeURIComponent(words)}`)
-          }}
+      {lessons.length === 0 ? (
+        canReadSavedLessons() ? <EmptyLibrary onBrowse={browseAll} /> : <UnreadableLibrary onTryAgain={refresh} />
+      ) : nothingFound ? (
+        <NothingFound
+          query={query}
+          communityMatches={query.trim() ? communityCourses.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
+          onSeeCommunity={browseAll}
+          onClear={clearAll}
         />
       ) : (
-        <>
-          <Part id="library.grid@1" model={gridModel}>
-            <ul
-              key={hasFilterChanged && !reducedMotion ? filterKey : 'grid'}
-              className={
-                hasFilterChanged && !reducedMotion ? 'sx-lib-grid is-updating' : 'sx-lib-grid'
-              }
-              role="list"
-              aria-label={gridAriaLabel}
-              data-testid="library-grid"
-            >
-              {filteredCourses.map(course => (
-                <LibraryCardItem
-                  key={course.id}
-                  course={course}
-                  isOffline={isOffline}
-                  justAdded={justAddedId === course.id}
-                  onOpen={handleOpenCourse}
-                  registerCardRef={registerCardRef}
-                />
-              ))}
-              {searchValue.trim().length === 0 && (
-                <li className="sx-lib-grid-item">
-                  <a
-                    href="#/create"
-                    className="sx-lib-make-tile sx-pressable"
-                    data-testid="library-make-course"
-                    onClick={event => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                      event.preventDefault()
-                      logInfo('library', 'library.make_course', 'Opened Create from the end of the Library.', {})
-                      onNavigate('/create')
-                    }}
-                  >
-                    <span className="sx-lib-make-tile-cover" aria-hidden="true">
-                      <span className="sx-lib-make-tile-plus">
-                        <Plus size={24} strokeWidth={2.5} />
-                      </span>
-                    </span>
-                    <span className="sx-lib-make-tile-name">Make Your Own Course</span>
-                    <span className="sx-lib-make-tile-meta">With the AI you already use</span>
-                  </a>
-                </li>
-              )}
-            </ul>
-          </Part>
-
-          {searchValue.trim().length > 0 && (
-            <button
-              type="button"
-              className="sx-lib-search-more sx-pressable"
-              data-testid="library-search-all"
-              onClick={onSearchAllOfSyntax}
-            >
-              Search All of Syntax
-            </button>
-          )}
-        </>
+        <Part
+          id="library.grid@1"
+          model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
+        >
+          <div key={shownKey} className="sx-library-shown" data-filtered={filtered || undefined}>
+            <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
+          </div>
+        </Part>
       )}
-    </section>
+
+      {details && (
+        <LessonSheet
+          course={details.course}
+          open={details.open}
+          madeWithAi={details.madeWithAi}
+          onClose={() => setDetails({ ...details, open: false })}
+          onStart={(course, stepId) => {
+            if (details.madeWithAi) markAiLessonPreviewed(course.id)
+            setDetails({ ...details, open: false })
+            openLesson(course, stepId)
+          }}
+          onChange={() => openCreate('library')}
+          onRemove={remove}
+        />
+      )}
+      {card && (
+        <AccoladesSheet
+          open={card.open}
+          onClose={() => setCard({ ...card, open: false })}
+          onNavigate={onNavigate}
+          initialCourseId={card.courseId}
+        />
+      )}
+    </Page>
   )
 }

@@ -1,0 +1,85 @@
+name: Beta
+
+# Syntax Beta: Syntax's nightly-equivalent pre-release channel, hosted on
+# Cloudflare Pages at https://beta.syntax1.one/ (project `syntax-beta`).
+# Shares the unified account and MCP server (https://api.syntax1.one) with Stable
+# so learners keep the same AI connections, courses, and progress across channels.
+#
+# Dev is local testing only (`npm run dev`). Stable is a numbered release in
+# release.yml. Beta runs on push to `beta`, on a 6-hour schedule, or by manual
+# dispatch.
+
+on:
+  push:
+    branches: [beta]
+  schedule:
+    # Avoid minute zero, when GitHub scheduled runners are busiest.
+    - cron: "8 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta
+  cancel-in-progress: true
+
+env:
+  BETA_ORIGIN: ${{ vars.SYNTAX_BETA_ORIGIN || 'https://beta.syntax1.one' }}
+  BETA_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL || 'https://api.syntax1.one' }}
+
+jobs:
+  build:
+    if: github.repository == 'syntax-platform/syntax' && (github.event_name != 'schedule' || vars.PAUSE_BETA != 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'beta' || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Installing also puts Syntax's courses in courses/ (scripts/courses.mjs).
+      - run: npm ci
+      - name: Sync published GitHub Releases into What's New
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sync-whats-new.mjs || true
+      - run: npm test
+      - run: npm run build
+        env:
+          SYNTAX_ADDRESS: https://syntax1.one/
+          VITE_SYNTAX_CHANNEL: beta
+          VITE_SYNTAX_COMMIT: ${{ github.sha }}
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SYNTAX_SERVER_URL: ${{ env.BETA_SERVER_URL }}
+          VITE_SYNTAX_CONNECT_URL: ${{ env.BETA_SERVER_URL }}/mcp
+      - run: printf '%s\n' "$GITHUB_SHA" > dist/app/beta-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-app
+          path: dist/app
+          include-hidden-files: true
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: syntax-beta
+      url: ${{ env.BETA_ORIGIN }}/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: beta-app
+          path: dist/app
+      - name: Deploy Beta to Cloudflare Pages (beta.syntax1.one)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist/app --project-name=syntax-beta --branch=main
+      - run: echo "Beta now shows ${GITHUB_SHA:0:8}: ${BETA_ORIGIN}/" >> "$GITHUB_STEP_SUMMARY"

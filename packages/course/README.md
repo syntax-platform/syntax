@@ -9,12 +9,12 @@ The course package has these parts.
 | **The player** (`LessonEngine`) | Read the current page and button, send an action and save a versioned snapshot. |
 | **The document** (`Course`) | Plain JSON: a course has lessons, a lesson has pages, a page is one component of a declared kind with its own input. Every part has a stable id. Levels are the lessons in groups of `levelSize` (4). A course may carry up to three facts, plain sentences for the back of its card. A page may carry a `task` line of at most 60 characters. |
 | **The checker** (`checkCourse`) | Returns every problem at once, each with where it is and what to write instead. It also returns warnings. A question page with no "why" still opens, and the checker warns to add one. |
-| **The edits** (`applyOp`, `listOps`) | Every change is a named operation (`lesson.add`, `lesson.move`, `page.move`, `page.set`, `course.describe`, ...). Each checks its arguments, returns the call that undoes it, and is refused if it would add a problem. `course.describe` sets the description, the facts, or both. `listOps()` is the MCP's tool list. |
+| **The edits** (`applyOp`, `listOps`) | Every change is a named operation (`lesson.add`, `lesson.move`, `page.move`, `page.set`, `course.describe`, ...). Each checks its arguments, returns the call that undoes it, and is refused if it would add a problem. `course.describe` sets the description, the facts, or both. `course.set` changes colour, picture, subject, author or level size. Omit a field to keep it. Use null to clear any of the first four. |
 | **The store and views** (`CourseStore`, `ViewRegistry`) | One storage interface for every host, progress kept apart from the course, and a registry of views (course path, lesson player, outline) and page renderers. |
 
 Page kinds are declared once (`KindRegistry`): input schema, one example, a usual task line, and advice to the author. The core's own kinds are `text`, `choose-one`, `choose-many`, `match-pairs`, `put-in-order` and `plot`. The question parts `keypad` (type an answer) and `build-from-tiles` come from `@syntax-platform/course/parts`, which has no maths library; `courseKinds()` gives all eight. `taskOf(page, kinds)` returns the page's own task line, or the kind's usual one ("Choose the right answer", "Choose all that apply", "Match the pairs", "Put these in order", "Type the number", "Build the expression"). `match-pairs`, `put-in-order` and `choose-many` each export a pure `judge`. `put-in-order` also exports `shuffled(input, seed)`, which never returns the right order.
 
-An author never types the answer to a keypad or tiles question. They write the maths the answer must equal, or a line with spaces and tiles, and `work` (`@syntax-platform/course/work`, the only entry that loads the maths library) works the answer out and stores it in the page as `worked`. A page that was never worked out is refused by the checker, with the command to run. The JSON Schema (`courseJsonSchema`) and the reference (`kindReference`) come from those declarations. Courses and extensions are separate systems: a mod adds a kind by declaring it and registering its renderer.
+An author never types the answer to a keypad or tiles question. They write the maths the answer must equal, or a line with spaces and tiles, and `work` (`@syntax-platform/course/work`, the only entry that loads the maths library) works the answer out and stores it in the page as `worked`. A page that was never worked out is refused by the checker, with the command to run. The JSON Schema (`courseJsonSchema`) and the short and whole kinds (`listKinds`, `readKind`) come from those declarations. Courses and extensions are separate systems: a mod adds a kind by declaring it and registering its renderer.
 
 ## Playing a lesson
 
@@ -32,14 +32,22 @@ Use `[[rise|change in height]]` to define a word.
 
 ## The CLI
 
+On npm as `@syntax-platform/course`: `npm install -g @syntax-platform/course`, or `npx @syntax-platform/course` in place of `syntax-course`. An AI learns it from the skill in `skills/make-a-course/SKILL.md`, which ships in the package; Syntax's server serves the same skill to a connected AI.
+
 ```sh
-npx syntax-course new slope "Slope of a Line" > slope.syntax
-npx syntax-course check slope.syntax
-npx syntax-course play slope.syntax first-lesson progress.json
-npx syntax-course work slope.syntax               # work out every keypad and tiles page
-npx syntax-course apply slope.syntax edits.json   # a JSON list of {"op", "args"}
-npx syntax-course ops | schema | kinds
+syntax-course help                            # every command, and the order that works
+syntax-course new slope "Slope of a Line"     # makes slope.syntax
+syntax-course check slope.syntax
+syntax-course play slope.syntax               # every lesson; add a lesson id for one
+syntax-course play slope.syntax first-lesson progress.json   # keeps your place in a file
+syntax-course work slope.syntax               # work out every keypad and tiles page
+syntax-course apply slope.syntax edits.json   # a JSON list of {"op", "args"}
+syntax-course kinds                           # the page kinds and the edits, a line each
+syntax-course kinds plot                      # one kind whole, with an example
+syntax-course ops | schema                    # JSON Schema of the edits, and of a course
 ```
+
+The tool is made for an AI. It never asks a question, and every answer is plain lines that end with the next step. Each command that does what one of the course server's actions does names it in `syntax-course help`, and `--json` prints that action's answer: `check --json` gives `{ ok, problems, warnings, notes }` as `check_course` does. It leaves with 0 when done, 1 when the course has problems and 2 when the command was written wrong. A person tries the course in Syntax, with Add from a file.
 
 A course file is named `<course-id>.syntax`: the course document as JSON. Syntax's Add from a file offers `.syntax` first and still opens `.syntaxcourse` and `.json`.
 

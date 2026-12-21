@@ -1,16 +1,40 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Blocks, LogOut, Plus, Settings, Sparkles, Terminal } from 'lucide-react'
+import {
+  ArrowUpRight,
+  BookOpen,
+  Bug,
+  Compass,
+  HouseCog,
+  Layers,
+  LogOut,
+  Newspaper,
+  PenLine,
+  Plus,
+  Smile,
+  SunMoon,
+  Terminal,
+  User,
+  Volume2,
+  type LucideIcon,
+} from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
+import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
-import { MenuGroupLabel, MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
+import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
+import { AI_CHOICES } from '../create/ai'
+import { openCreate } from '../create/createSheetState'
+import { SEMA_ON } from '../semaSwitch'
+import { InitialPicture } from '../profile/InitialPicture'
+import { setHomeEditing } from '../home/homeEditing'
+import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 
 /**
- * The site menu that sits beside the profile button. It holds the few things a
- * learner reaches for from anywhere: Settings, Extensions, adding a course, the
- * color mode, sounds, and Sema. Built on the shared ui/menu shell, ui/action
- * controls, and the shared Switch row so menu and Settings stay one family.
+ * The site menu that sits beside the profile button (plan/design/profile-menu.md). One plain list: every row is a sign
+ * and a word, every sign and every word on one line down the menu, and each group on its own rounded plate: where to go, what
+ * is yours to manage, and how Syntax looks and sounds. Home and Library are not here, since the tabs are always in view.
+ * The same on a desk and, larger, on a phone. Built on the shared ui/menu shell and ui/action controls.
  */
 export interface SiteMenuModel {
   colorMode: ColorModePreference
@@ -19,9 +43,14 @@ export interface SiteMenuModel {
   onSound: (on: boolean) => void
   showSema: boolean
   onShowSema: (on: boolean) => void
-  /** The Menu holds no account rows (owner, 2026-12-09): Sign In lives on Profile, the account in the profile dropdown. */
+  /** Who is learning: the first row on a phone, where the profile button opens the page and not a dropdown. */
+  person?: { name: string; line: string; avatarUrl: string | null } | null
   /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
   showLogs?: boolean
+  /** Dev and local: a "States" row opens the States panel. */
+  showStates?: boolean
+  /** Sign Out: the last row on a phone, where this menu is also the profile menu. */
+  onSignOut?: () => void
 }
 
 export interface SiteMenuProps extends SiteMenuModel {
@@ -30,6 +59,11 @@ export interface SiteMenuProps extends SiteMenuModel {
   path: string
   channelLabel?: string
   placement?: 'desk' | 'phone'
+  /**
+   * On a phone the menu opens from your picture, and is your profile menu too: the button shows `face`
+   * (your picture) instead of three lines. `active` rings it while you are on Profile.
+   */
+  face?: { content: ReactNode; label: string; active: boolean }
 }
 
 // Up and down stop once on each On/Off row (on its chosen word); left and
@@ -40,14 +74,16 @@ const MENU_ITEM_SELECTOR =
 const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
   { id: 'light', label: 'Light' },
   { id: 'dark', label: 'Dark' },
-  { id: 'system', label: 'Match device' },
+  { id: 'system', label: 'Auto' },
 ]
 
-const LINKS: ReadonlyArray<{ path: string; label: string; icon: ReactNode }> = [
-  { path: '/settings', label: 'Settings', icon: <Settings size={16} strokeWidth={2} aria-hidden="true" /> },
-  { path: '/settings/extensions', label: 'Courses and Tools', icon: <Blocks size={16} strokeWidth={2} aria-hidden="true" /> },
-  { path: '/add', label: 'Add Courses', icon: <Plus size={16} strokeWidth={2} aria-hidden="true" /> },
+/** Settings is in neither: on a desk it is in the profile menu, on a phone it has its own button in the bar. */
+const MANAGE: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
+  { path: '/settings/courses', label: 'Your Courses', icon: BookOpen },
+  { path: '/add', label: 'Add Tools or Files', icon: Plus },
 ]
+
+const ICON = { size: 18, strokeWidth: 1.9, 'aria-hidden': true } as const
 
 function MenuModeSwitchRow({
   colorMode,
@@ -63,7 +99,7 @@ function MenuModeSwitchRow({
   const pill = useSlidingPill<ColorModePreference>(colorMode, [capsuleRef, trackRef])
 
   return (
-    <div className="sx-site-menu-modes-wrap">
+    <>
       <div
         ref={capsuleRef}
         className="sx-capsule sx-site-menu-modes"
@@ -99,7 +135,7 @@ function MenuModeSwitchRow({
           })}
         </div>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -110,11 +146,15 @@ export function SiteMenu({
   onSound,
   showSema,
   onShowSema,
+  person,
   showLogs = false,
+  showStates = false,
+  onSignOut,
   onNavigate,
   path,
   channelLabel,
   placement = 'desk',
+  face,
 }: SiteMenuProps) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -161,10 +201,6 @@ export function SiteMenu({
 
   const onWrapKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!open) return
-    if (event.key === 'Tab') {
-      close(false)
-      return
-    }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       const current = document.activeElement as HTMLElement | null
       const group = current?.closest<HTMLElement>('[data-menu-choices]')
@@ -174,9 +210,7 @@ export function SiteMenu({
       if (index === -1 || modes.length < 2) return
       event.preventDefault()
       const nextIndex =
-        event.key === 'ArrowRight'
-          ? (index + 1) % modes.length
-          : (index - 1 + modes.length) % modes.length
+        event.key === 'ArrowRight' ? (index + 1) % modes.length : (index - 1 + modes.length) % modes.length
       const next = modes[nextIndex]
       next?.focus()
       // Arrow keys choose the word, the same as a press. Focus alone left the
@@ -187,7 +221,8 @@ export function SiteMenu({
 
   const go = (to: string) => {
     close(false)
-    onNavigate(to)
+    if (to.startsWith('/')) onNavigate(to)
+    else openSite(to, COMMUNITY_TAB)
   }
 
   return (
@@ -198,24 +233,43 @@ export function SiteMenu({
       data-testid="site-menu"
       onKeyDown={onWrapKeyDown}
     >
-      <IconButton
-        ref={triggerRef}
-        className="sx-site-menu-trigger"
-        aria-label="Menu"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        data-open={open || undefined}
-        data-testid="site-menu-trigger"
-        onClick={() => (open ? close(true) : openAt('first'))}
-        onKeyDown={onTriggerKeyDown}
-      >
-        <span className="sx-pancake" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-      </IconButton>
+      {face ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          className="sx-profile-btn sx-phone-profile-btn"
+          aria-label={face.label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          data-open={open || undefined}
+          data-active={face.active || undefined}
+          data-testid="phone-profile-button"
+          onClick={() => (open ? close(true) : openAt('first'))}
+          onKeyDown={onTriggerKeyDown}
+        >
+          {face.content}
+        </button>
+      ) : (
+        <IconButton
+          ref={triggerRef}
+          className="sx-site-menu-trigger"
+          aria-label="Menu"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          data-open={open || undefined}
+          data-testid="site-menu-trigger"
+          onClick={() => (open ? close(true) : openAt('first'))}
+          onKeyDown={onTriggerKeyDown}
+        >
+          <span className="sx-pancake" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </IconButton>
+      )}
 
       <MenuPanel
         open={open}
@@ -227,51 +281,163 @@ export function SiteMenu({
         testId="site-menu-dropdown"
         className="sx-site-dropdown"
       >
-        {placement === 'phone' && (
-          <MenuItem
-            icon={<Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
-            testId="menu-create"
-            onSelect={() => go('/create')}
-          >
-            Create
+        {placement === 'phone' && !person && (
+          <MenuItem icon={<User {...ICON} />} testId="site-menu-sign-in" onSelect={() => go('/profile')}>
+            Sign In
           </MenuItem>
         )}
-        {LINKS.map(link => (
-          <MenuItem
-            key={link.path}
-            icon={link.icon}
-            onSelect={() => go(link.path)}
-          >
-            {link.label}
-          </MenuItem>
-        ))}
-
-        {showLogs && (
-          <MenuItem
-            icon={<Terminal size={16} strokeWidth={2} aria-hidden="true" />}
-            testId="site-menu-logs"
-            onSelect={() => {
-              close(false)
-              openLogViewer()
-            }}
-          >
-            Logs
-          </MenuItem>
+        {placement === 'phone' && person && (
+          <div className="sx-site-menu-group">
+            <button
+              type="button"
+              role="menuitem"
+              className="sx-menu-item sx-site-menu-person"
+              data-testid="site-menu-person"
+              onClick={() => go('/profile')}
+            >
+              <span className="sx-site-menu-face" aria-hidden="true">
+                {person.avatarUrl ? (
+                  <img src={person.avatarUrl} alt="" />
+                ) : (
+                  <InitialPicture name={person.name} />
+                )}
+              </span>
+              <span className="sx-menu-item-label">
+                <b>{person.name}</b>
+                <small>{person.line}</small>
+              </span>
+            </button>
+          </div>
         )}
+        {placement === 'phone' && person && <MenuSeparator />}
+        <div className="sx-site-menu-group">
+          {/* On a desk Create is in the bar; on a phone it is the first row, with the AIs it works with. */}
+          {placement === 'phone' && (
+            <MenuItem
+              icon={<PenLine {...ICON} />}
+              hint={
+                <span className="sx-site-menu-ais">
+                  {AI_CHOICES.map(choice => (
+                    <img key={choice.id} src={choice.mark} alt="" width={18} height={18} draggable={false} />
+                  ))}
+                </span>
+              }
+              testId="menu-create"
+              onSelect={() => {
+                // Closing Create gives focus back to what had it, and this row will be gone by then.
+                triggerRef.current?.focus()
+                close(false)
+                openCreate('menu')
+              }}
+            >
+              Create
+            </MenuItem>
+          )}
+          {/* Community is a website of its own, opened in its own tab. */}
+          <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
+            Community
+          </MenuItem>
+          <MenuItem icon={<Newspaper {...ICON} />} testId="site-menu-whats-new" onSelect={() => go('/whats-new')}>
+            What's New
+          </MenuItem>
+        </div>
 
         <MenuSeparator />
 
-        <div id={`${menuId}-mode`}>
-          <MenuGroupLabel>Appearance</MenuGroupLabel>
+        <div className="sx-site-menu-group">
+          {MANAGE.map(place => (
+            <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
+              {place.label}
+            </MenuItem>
+          ))}
+          <MenuItem
+            icon={<HouseCog {...ICON} />}
+            testId="site-menu-edit-home"
+            onSelect={() => {
+              go('/')
+              setHomeEditing(true, 'menu')
+            }}
+          >
+            Edit Home
+          </MenuItem>
         </div>
-        <MenuModeSwitchRow
-          colorMode={colorMode}
-          onColorMode={onColorMode}
-          labelledBy={`${menuId}-mode`}
-        />
 
-        <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
-        <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
+        <MenuSeparator />
+
+        <div className="sx-site-menu-prefs">
+          <div className="sx-site-menu-switch-row">
+            <span className="sx-menu-item-icon" aria-hidden="true">
+              <SunMoon {...ICON} />
+            </span>
+            <span id={`${menuId}-mode`} className="sx-menu-item-label">
+              Theme
+            </span>
+            <MenuModeSwitchRow colorMode={colorMode} onColorMode={onColorMode} labelledBy={`${menuId}-mode`} />
+          </div>
+          <MenuSwitch icon={Volume2} label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
+          {SEMA_ON && <MenuSwitch icon={Smile} label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />}
+        </div>
+
+        {placement === 'phone' && onSignOut && (
+          <>
+            <MenuSeparator />
+            <div className="sx-site-menu-group">
+              <MenuItem
+                icon={<LogOut {...ICON} />}
+                testId="site-menu-leave"
+                onSelect={() => {
+                  close(false)
+                  onSignOut()
+                }}
+              >
+                Sign Out
+              </MenuItem>
+            </div>
+          </>
+        )}
+
+        {(showStates || showLogs) && (
+          <>
+            <MenuSeparator />
+            <div className="sx-site-menu-group is-tools">
+              {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (
+                <MenuItem
+                  icon={<Bug {...ICON} />}
+                  onSelect={() => {
+                    close(false)
+                    window.dispatchEvent(new Event('syntax-report'))
+                  }}
+                >
+                  Report a Problem
+                </MenuItem>
+              )}
+              {showStates && (
+                <MenuItem
+                  icon={<Layers {...ICON} />}
+                  testId="site-menu-states"
+                  onSelect={() => {
+                    close(false)
+                    setDevStatesMenuOpen(true)
+                  }}
+                >
+                  States
+                </MenuItem>
+              )}
+              {showLogs && (
+                <MenuItem
+                  icon={<Terminal {...ICON} />}
+                  testId="site-menu-logs"
+                  onSelect={() => {
+                    close(false)
+                    openLogViewer()
+                  }}
+                >
+                  Logs
+                </MenuItem>
+              )}
+            </div>
+          </>
+        )}
 
         {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
       </MenuPanel>
@@ -280,75 +446,38 @@ export function SiteMenu({
 }
 
 /**
- * Sounds and Show Sema: the same On/Off control as Settings (the outlined
- * capsule with the raised pill), not a coloured toggle (rule 1).
+ * Sounds and Show Sema: the whole row is one press, and its switch is the one Settings uses (ui/action Switch), drawn
+ * here as part of the row so the row, not the switch, is the menu's item.
  */
 function MenuSwitch({
+  icon: Icon,
   label,
   checked,
   onChange,
   testId,
 }: {
+  icon: LucideIcon
   label: string
   checked: boolean
   onChange: (next: boolean) => void
   testId: string
 }) {
-  const labelId = useId()
-  const capsuleRef = useRef<HTMLDivElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const value = checked ? 'on' : 'off'
-  const pill = useSlidingPill<'on' | 'off'>(value, [capsuleRef, trackRef])
-  const choices = [
-    { id: 'on' as const, label: 'On' },
-    { id: 'off' as const, label: 'Off' },
-  ]
-
   return (
-    <div className="sx-site-menu-switch-row" data-testid={testId}>
-      <span id={labelId} className="sx-menu-item-label">
-        {label}
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      className="sx-menu-item sx-site-menu-switch-row"
+      data-testid={testId}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="sx-menu-item-icon" aria-hidden="true">
+        <Icon {...ICON} />
       </span>
-      <div
-        ref={capsuleRef}
-        className="sx-capsule sx-site-menu-onoff"
-        role="group"
-        aria-labelledby={labelId}
-        data-menu-choices={testId}
-        data-ready={pill.ready ? 'true' : undefined}
-      >
-        <div ref={trackRef} className="sx-capsule-track">
-          <span
-            className="sx-capsule-pill"
-            data-place="measured"
-            aria-hidden="true"
-            ref={pill.pillRef}
-            style={pill.pillStyle}
-          />
-          {choices.map(choice => {
-            const active = value === choice.id
-            return (
-              <button
-                key={choice.id}
-                ref={pill.register(choice.id)}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                aria-label={`${label} ${choice.label}`}
-                data-roving={active ? undefined : 'off'}
-                data-testid={`${testId}-${choice.id}`}
-                tabIndex={active ? 0 : -1}
-                className="sx-capsule-item sx-site-menu-onoff-item"
-                onClick={() => {
-                  if (!active) onChange(choice.id === 'on')
-                }}
-              >
-                <span className="sx-capsule-label">{choice.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    </div>
+      <span className="sx-menu-item-label">{label}</span>
+      <span className="sx-switch" data-on={checked || undefined} aria-hidden="true">
+        <span className="sx-switch-thumb" />
+      </span>
+    </button>
   )
 }

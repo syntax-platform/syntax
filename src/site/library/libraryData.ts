@@ -1,48 +1,18 @@
-import { useEffect, useMemo } from 'react'
 import {
-  buildSampleSiteCourses,
+  SITE_EXTENSIONS_STORAGE_KEY,
   finishedLessonCount,
-  recordCourseProgressOpened,
-  useSiteCourses,
   type SiteCourse,
 } from '../courses'
 import type { LibraryCourse } from './libraryModel'
 
-export type LibraryLoadStatus = 'ready' | 'loading' | 'failed'
-
-const LAST_COUNT_KEY = 'syntax.library.last-count.v1'
-
-export function recordCourseOpened(courseId: string): void {
-  recordCourseProgressOpened(courseId)
-}
-
-export function readLastKnownCourseCount(): number | null {
-  try {
-    const raw = localStorage.getItem(LAST_COUNT_KEY)
-    if (raw === null) return null
-    const parsed = Number.parseInt(raw, 10)
-    if (Number.isFinite(parsed) && parsed >= 0) return parsed
-  } catch {
-    // Ignore storage errors.
-  }
-  return null
-}
-
-export function saveLastKnownCourseCount(count: number): void {
-  try {
-    localStorage.setItem(LAST_COUNT_KEY, String(Math.max(0, Math.floor(count))))
-  } catch {
-    // Ignore storage errors.
-  }
-}
-
 export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
   const completedLessons = finishedLessonCount(course)
   const totalLessons = course.lessons.length
+  const lastPlayedAt = course.progress.lastPlayedAt ?? course.progress.lastOpenedAt
   const hasOpenedLesson =
     completedLessons > 0 ||
     course.progress.lastOpenedLessonId !== null ||
-    course.progress.lastOpenedAt !== null
+    lastPlayedAt !== null
 
   return {
     id: course.id,
@@ -52,85 +22,21 @@ export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
     completedLessons,
     totalLessons,
     hasOpenedLesson,
-    lastOpenedAt: course.progress.lastOpenedAt,
+    lastOpenedAt: lastPlayedAt,
     addedAt: course.addedAt,
     finishedAt: course.progress.finishedAt,
     hue: course.cover.hue,
     art: course.cover.art,
     disabled: !course.enabled,
-    needsConnection: course.needsConnection,
   }
 }
 
-/**
- * Generates deterministic invented sample courses for multi-course tests and previews.
- */
-export function buildLibraryCoursesFromSamples(count: number): LibraryCourse[] {
-  return buildSampleSiteCourses(count).map(siteCourseToLibraryCourse)
-}
-
-export function readPreviewModeOverride(): {
-  courses?: LibraryCourse[]
-  status?: LibraryLoadStatus
-  offline?: boolean
-} | null {
-  if (typeof window === 'undefined') return null
+/** False when the browser refuses to read this device's saved lessons, so an empty Library would be a lie. */
+export function canReadSavedLessons(): boolean {
   try {
-    const mode = sessionStorage.getItem('syntax.library.preview-mode')
-    if (!mode) return null
-    if (mode === '3') {
-      return { courses: buildLibraryCoursesFromSamples(3), status: 'ready' }
-    }
-    if (mode === '40') {
-      return { courses: buildLibraryCoursesFromSamples(40), status: 'ready' }
-    }
-    if (mode === '400') {
-      return { courses: buildLibraryCoursesFromSamples(400), status: 'ready' }
-    }
-    if (mode === 'empty') {
-      return { courses: [], status: 'ready' }
-    }
-    if (mode === 'loading') {
-      return { courses: [], status: 'loading' }
-    }
-    if (mode === 'failed') {
-      return { courses: [], status: 'failed' }
-    }
-    if (mode === 'offline-empty') {
-      return { courses: [], status: 'ready', offline: true }
-    }
+    localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY)
+    return true
   } catch {
-    // Ignore storage errors.
-  }
-  return null
-}
-
-export function useLibraryCourses(options?: { samples?: boolean }): {
-  courses: LibraryCourse[]
-  status: LibraryLoadStatus
-  previewOffline: boolean
-  retry: () => void
-} {
-  const { courses: siteCourses, refresh } = useSiteCourses({ samples: options?.samples })
-  const preview = useMemo(() => readPreviewModeOverride(), [siteCourses])
-
-  const courses = useMemo(() => {
-    if (preview?.courses) return preview.courses
-    return siteCourses.map(siteCourseToLibraryCourse)
-  }, [preview, siteCourses])
-
-  const status: LibraryLoadStatus = preview?.status ?? 'ready'
-
-  useEffect(() => {
-    if (status === 'ready') {
-      saveLastKnownCourseCount(courses.length)
-    }
-  }, [status, courses.length])
-
-  return {
-    courses,
-    status,
-    previewOffline: Boolean(preview?.offline),
-    retry: refresh,
+    return false
   }
 }

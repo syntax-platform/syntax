@@ -1,16 +1,15 @@
-import { realCourses } from '../courses/realCourses'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
-  areSamplesEnabled,
   getSiteCourses,
   resetSiteExtensionsForTest,
-  setSamplesEnabledForTest,
 } from '../courses'
 import { SiteApp } from './site-app-warm'
+import { SiteWithCourses } from './testCourses'
 import { resetPartsRegistry } from '../slots/registry'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 const SITE_SOURCE_FILES = import.meta.glob('../**/*.{ts,tsx,js,jsx,css}', {
   query: '?raw',
@@ -54,7 +53,6 @@ beforeEach(() => {
   sessionStorage.clear()
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
-  setSamplesEnabledForTest(null)
   window.scrollTo = vi.fn()
   resetPartsRegistry()
 })
@@ -62,7 +60,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   resetPartsRegistry()
-  setSamplesEnabledForTest(null)
   vi.restoreAllMocks()
 })
 
@@ -92,28 +89,21 @@ describe('Clean slate isolation: no import in src/site/ reaches outside it', () 
   })
 })
 
-describe('Real build without samples shows each screen empty state', () => {
-  it('keeps samples off by default: only the demo account turns them on', () => {
-    expect(areSamplesEnabled()).toBe(false)
+describe("A new account shows each screen's empty state", () => {
+  it("starts with no courses, and Syntax's own waiting to be added", () => {
     const snapshot = getSiteCourses()
-    expect(snapshot.samplesEnabled).toBe(false)
     expect(snapshot.courses).toEqual([])
-    // Syntax's own courses are there to add for everyone, demo or not.
+    // Syntax's own courses are there to add for everyone.
     expect(snapshot.available.length).toBeGreaterThan(0)
     expect(snapshot.available.every(course => course.isSample)).toBe(true)
     expect(snapshot.extensions).toEqual([])
   })
 
-  it("offers Syntax's courses on Home and Add, and shows designed empty states in Library and Extensions", () => {
-    // First visit to / without samples shows onboarding; skipping leads to Home empty state
+  it("points Add to Community for lessons, and shows designed empty states on Home, Library and Extensions", () => {
+    syncClerkUser({ uid: 'clean-slate-user', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
-    expect(screen.getByTestId('page-welcome')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('onboarding-skip'))
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    // Signed out with nothing saved: the first lesson of one of Syntax's courses, no days tile and
-    // no Your progress (owner, 2026-12-08).
-    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('stats-island')).toBeNull()
     expect(document.body.textContent).not.toContain('Analytic Geometry')
@@ -124,8 +114,9 @@ describe('Real build without samples shows each screen empty state', () => {
     const libLoc = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="stable" routerHook={libLoc.hook} />)
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(screen.getByText('No Courses Yet')).toBeTruthy()
-    expect(screen.getByText('Every course you add is kept here.')).toBeTruthy()
+    // The designed empty state, with its one way forward (its words belong to the Library).
+    expect(screen.getByTestId('library-empty')).toBeTruthy()
+    expect(screen.getByTestId('library-browse-community')).toBeTruthy()
     expect(screen.queryByTestId('library-course-card')).toBeNull()
     cleanup()
 
@@ -133,58 +124,27 @@ describe('Real build without samples shows each screen empty state', () => {
     const addLoc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    // Every one of Syntax's courses can be found here, with no account and no demo.
-    for (const id of realCourses().keys()) expect(screen.getByTestId(`add-card-${id}`)).toBeTruthy()
+    // Lessons are found on Community; Add says where.
+    expect(screen.getByTestId('add-browse-community')).toBeTruthy()
     cleanup()
 
     // Extensions
-    const extLoc = memoryLocation({ path: '/settings/extensions' })
+    const extLoc = memoryLocation({ path: '/settings/courses' })
     render(<SiteApp channelOverride="stable" routerHook={extLoc.hook} />)
-    expect(screen.getByTestId('page-extensions')).toBeTruthy()
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
-    expect(screen.getByText('Nothing Added Yet')).toBeTruthy()
+    resetAccountStoreForTest()
   })
 })
 
-describe('Samples appear only with the flag and every sample is marked', () => {
-  it('puts courses in the Library only in the demo, and every course is a real one', () => {
-    const withoutSamples = getSiteCourses({ samples: false })
-    expect(withoutSamples.courses).toHaveLength(0)
-
-    const withSamples = getSiteCourses({ samples: true })
-    expect(withSamples.samplesEnabled).toBe(true)
-    expect(withSamples.allKnown.map(course => course.id).sort()).toEqual([...realCourses().keys()].sort())
-
-    const forbiddenOldNames = [
-      'Analytic Geometry',
-      'Thinking in Code',
-      'MPM2D',
-      'Scientific Thinking',
-      'Winning with Probability',
-    ]
-
-    for (const course of withSamples.allKnown) {
-      expect(course.isSample).toBe(true)
-      expect(course.lessons.length).toBeGreaterThan(0)
-      expect(course.quietLine.length).toBeGreaterThan(0)
-      expect(course.cover.description.length).toBeGreaterThan(0)
-      for (const oldName of forbiddenOldNames) {
-        expect(course.name).not.toContain(oldName)
-      }
-    }
-
-    // Extensions stays empty even when samples are enabled until something is added on this device
-    expect(withSamples.extensions).toEqual([])
-  })
-
+describe('Courses and lessons open and close', () => {
   it('opens the quiet remake page for courses and lessons with working links back', () => {
     const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
-    const firstCard = screen.getAllByTestId('library-course-card')[0]!
-    fireEvent.click(firstCard)
+    const card = screen.getAllByTestId('library-course-card').find(c => c.dataset.courseId === 'sample-boolean-circuits')!
+    fireEvent.click(card)
 
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
     // F2: Sema no longer stands beside the course cover (UI-FINAL SM1, 2026-12-08)
     expect(screen.queryByTestId('remake-sema')).toBeNull()
     // The course page shows the course, not the remake notice
@@ -202,7 +162,7 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     // Close returns to the course; the frame's Library tab returns to Library cleanly
     // (the page itself no longer repeats "Back to Library", F2)
     fireEvent.click(screen.getByTestId('remake-back-course'))
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
     expect(screen.queryByTestId('remake-back-library')).toBeNull()
     fireEvent.click(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' }))
     expect(screen.getByTestId('page-library')).toBeTruthy()

@@ -46,16 +46,16 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5189/. Add `?homePreview=forty-samples` to the address to see Home and Profile full of sample progress.
+Open http://localhost:5189/.
 
 | Command | What it does |
 | :--- | :--- |
-| `npm run dev` | Starts the development server on port 5189. |
+| `npm run dev` | Starts the app on port 5189, signed in as Dev's own account, with the course server beside it. |
 | `npm test` | Runs the tests. |
 | `npm run build` | Checks types and builds the site. It must pass before a pull request. |
 | `npm run preview` | Serves the built site. |
 
-To check a course file: `cd packages/course && npm install && npx syntax-course check ../../courses/sample-modular-clocks.syntax`. The server has its own steps in [`server/README.md`](server/README.md).
+To check a course file: `cd packages/course && npm install && npx syntax-course check ../../courses/sample-modular-clocks.syntax`. Syntax's own courses live in the official course repository, [syntax-official-extensions](https://github.com/syntax-platform/syntax-official-extensions/tree/main/courses); `npm ci` puts the files `courses/official.json` names in `courses/`. The server has its own steps in [`server/README.md`](server/README.md).
 
 ## Contributing
 

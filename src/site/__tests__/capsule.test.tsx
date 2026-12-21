@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { CapsuleControl } from '../components/capsule/CapsuleControl'
-import { LibraryStrip } from '../library/LibraryStrip'
+import { CapsuleControl } from '../ui/tabs'
 
 afterEach(() => cleanup())
 
@@ -31,15 +30,5 @@ describe('the shared capsule', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Year' }))
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.getByTestId('cap').getAttribute('data-disabled')).toBe('true')
-  })
-
-  it('is the same look as the Library strip', () => {
-    render(<LibraryStrip states={['all', 'in-progress']} activeState="all" onSelect={() => {}} />)
-    const strip = screen.getByTestId('library-strip')
-    expect(strip.classList.contains('sx-capsule')).toBe(true)
-    expect(screen.getByTestId('library-strip-pill').classList.contains('sx-capsule-pill')).toBe(true)
-    for (const tab of screen.getAllByRole('tab')) {
-      expect(tab.classList.contains('sx-capsule-item')).toBe(true)
-    }
   })
 })

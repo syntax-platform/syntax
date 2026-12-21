@@ -11,17 +11,39 @@ import { and, desc, eq, isNull, lt } from 'drizzle-orm'
 import type { AuthResult } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
+import { events, stopRunsForConnection } from './courses.ts'
 import { log } from './log.ts'
+import { connectedSince, lastCallAt } from './presence.ts'
 
 export const ACCESS_PREFIX = 'sat_'
 const REFRESH_PREFIX = 'srt_'
 const MINUTE = 60_000
-const LIFETIME = { code: 10 * MINUTE, access: 60 * MINUTE, refresh: 30 * 24 * 60 * MINUTE }
+const LIFETIME = { code: 10 * MINUTE, access: 60 * MINUTE, refresh: 90 * 24 * 60 * MINUTE }
+/** Short idempotent grace window so concurrent refreshes or dropped responses never burn a live connection. */
+const DEFAULT_REFRESH_GRACE_MS = 15_000
+
+interface CachedRefresh {
+  connectionId: string
+  clientId: string
+  tokens: { access_token: string; token_type: 'Bearer'; expires_in: number; refresh_token: string }
+  until: number
+}
+const recentRefreshes = new Map<string, CachedRefresh>()
+
+function pruneRecentRefreshes(now: number) {
+  for (const [key, entry] of recentRefreshes) {
+    if (entry.until <= now) recentRefreshes.delete(key)
+  }
+}
+
+export function clearRecentRefreshesForTest(): void {
+  recentRefreshes.clear()
+}
 
 export interface OAuthUrls {
   /** SYNTAX_SERVER_URL: this server, as AI apps reach it. */
   server: string
-  /** SYNTAX_SITE_URL: the website, which shows the approval screen at /#/connect. */
+  /** SYNTAX_SITE_URL: the website, which shows the approval screen at /connect. */
   site: string
 }
 
@@ -100,7 +122,7 @@ async function issueTokens(db: Db, connectionId: string) {
     { hash: hashOf(access), connectionId, kind: 'access', expiresAt: now + LIFETIME.access },
     { hash: hashOf(refresh), connectionId, kind: 'refresh', expiresAt: now + LIFETIME.refresh },
   ])
-  return { access_token: access, token_type: 'Bearer', expires_in: LIFETIME.access / 1000, refresh_token: refresh }
+  return { access_token: access, token_type: 'Bearer' as const, expires_in: LIFETIME.access / 1000, refresh_token: refresh }
 }
 
 /** Takes a stored code or refresh token once: it is deleted as it is read. */
@@ -113,7 +135,7 @@ async function take(db: Db, value: unknown, kind: 'code' | 'refresh') {
   return { row, connection }
 }
 
-export async function exchange(db: Db, form: Record<string, unknown>) {
+export async function exchange(db: Db, form: Record<string, unknown>, options?: { refreshGraceMs?: number }) {
   if (form.grant_type === 'authorization_code') {
     const taken = await take(db, form.code, 'code')
     if (!taken || taken.connection.clientId !== form.client_id || taken.row.redirectUri !== form.redirect_uri)
@@ -128,8 +150,23 @@ export async function exchange(db: Db, form: Record<string, unknown>) {
     if (typeof form.refresh_token !== 'string')
       return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
     const hash = hashOf(form.refresh_token)
+    const now = Date.now()
+    const graceMs = options?.refreshGraceMs ?? DEFAULT_REFRESH_GRACE_MS
+    pruneRecentRefreshes(now)
+
+    const cached = graceMs > 0 ? recentRefreshes.get(hash) : undefined
+    if (cached && cached.until > now) {
+      if (form.client_id !== undefined && cached.clientId !== form.client_id)
+        return fail('invalid_grant', 'The refresh token was issued to another app. Connect the app again.')
+      const [connection] = await db.select().from(aiConnections).where(eq(aiConnections.id, cached.connectionId))
+      if (connection && !connection.revokedAt) {
+        return { ok: true as const, tokens: cached.tokens }
+      }
+      recentRefreshes.delete(hash)
+    }
+
     const [row] = await db.select().from(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh')))
-    if (!row || row.expiresAt < Date.now())
+    if (!row || row.expiresAt < now)
       return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
     const [connection] = await db.select().from(aiConnections).where(eq(aiConnections.id, row.connectionId))
     if (!connection || connection.revokedAt)
@@ -138,8 +175,17 @@ export async function exchange(db: Db, form: Record<string, unknown>) {
     if (form.client_id !== undefined && connection.clientId !== form.client_id)
       return fail('invalid_grant', 'The refresh token was issued to another app. Connect the app again.')
     const [deleted] = await db.delete(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh'))).returning()
-    if (!deleted) return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
-    return { ok: true as const, tokens: await issueTokens(db, connection.id) }
+    if (!deleted) {
+      // A parallel request won the delete race: serve the rotated pair from the grace cache if present.
+      const raced = graceMs > 0 ? recentRefreshes.get(hash) : undefined
+      if (raced && raced.until > Date.now()) return { ok: true as const, tokens: raced.tokens }
+      return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
+    }
+    const tokens = await issueTokens(db, connection.id)
+    if (graceMs > 0) {
+      recentRefreshes.set(hash, { connectionId: connection.id, clientId: connection.clientId, tokens, until: Date.now() + graceMs })
+    }
+    return { ok: true as const, tokens }
   }
   return fail('unsupported_grant_type', 'Use authorization_code or refresh_token.')
 }
@@ -159,13 +205,25 @@ export async function checkAccessToken(db: Db, token: string): Promise<AuthResul
 }
 
 /** The AI apps a person allowed, for Profile. */
-export function listConnections(db: Db, userId: string) {
-  return db
-    .select({ id: aiConnections.id, name: oauthClients.name, allowedAt: aiConnections.createdAt, lastUsedAt: aiConnections.lastUsedAt })
+export async function listConnections(db: Db, userId: string) {
+  const rows = await db
+    .select({
+      id: aiConnections.id,
+      name: oauthClients.name,
+      allowedAt: aiConnections.createdAt,
+      lastUsedAt: aiConnections.lastUsedAt,
+      lastAiCallAt: aiConnections.lastAiCallAt,
+    })
     .from(aiConnections)
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
     .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .orderBy(desc(aiConnections.createdAt))
+  return rows.map(({ lastAiCallAt, ...row }) => ({
+    ...row,
+    connected: connectedSince(row.id) !== null,
+    connectedSince: connectedSince(row.id),
+    lastCallAt: lastCallAt(row.id, lastAiCallAt ?? null),
+  }))
 }
 
 export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {
@@ -175,7 +233,12 @@ export async function revokeConnection(db: Db, userId: string, id: string): Prom
     .where(and(eq(aiConnections.id, id), eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .returning({ id: aiConnections.id })
   if (done.length !== 1) return false
+  for (const [key, entry] of recentRefreshes) {
+    if (entry.connectionId === id) recentRefreshes.delete(key)
+  }
   await db.delete(oauthTokens).where(eq(oauthTokens.connectionId, id))
+  await stopRunsForConnection(db, id)
+  events.emit('connection_revoked', id, userId)
   log('info', 'connection.revoked', { userId, connectionId: id })
   return true
 }
@@ -187,6 +250,9 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
 
   app.get('/.well-known/oauth-protected-resource', c =>
     c.json({ resource: urls.server, authorization_servers: [urls.server], bearer_methods_supported: ['header'] }),
+  )
+  app.get('/.well-known/oauth-protected-resource/mcp', c =>
+    c.json({ resource: `${urls.server}/mcp`, authorization_servers: [urls.server], bearer_methods_supported: ['header'] }),
   )
   app.get('/.well-known/oauth-authorization-server', c =>
     c.json({
@@ -203,7 +269,7 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
 
   app.post('/oauth/register', async c => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
-    const uris = body.redirect_uris
+    const uris = body?.redirect_uris
     if (!Array.isArray(uris) || uris.length === 0 || uris.length > 10 || !uris.every(redirectAllowed))
       return c.json({ error: 'invalid_redirect_uri', error_description: 'redirect_uris must be https, or http to localhost, or an app scheme.' }, 400)
     const name = typeof body.client_name === 'string' && body.client_name.trim() ? body.client_name.trim().slice(0, 60) : 'An AI app'
@@ -222,9 +288,10 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
     const checked = await checkRequest(db, query)
     if (!checked.ok) {
       log('warn', 'oauth.authorize_refused', { error: checked.error, clientId: query.client_id })
-      return c.text(`Syntax could not connect this app: ${checked.description}`, 400)
+      // A person is looking at this, not the app: Syntax's own screen says what happened and what to do.
+      return c.redirect(`${urls.site}/connect?${new URLSearchParams({ problem: checked.error })}`)
     }
-    return c.redirect(`${urls.site}/#/connect?${new URLSearchParams(query as Record<string, string>)}`)
+    return c.redirect(`${urls.site}/connect?${new URLSearchParams(query as Record<string, string>)}`)
   })
 
   app.post('/oauth/token', async c => {

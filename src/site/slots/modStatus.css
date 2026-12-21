@@ -14,7 +14,7 @@
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 150;
+  z-index: var(--sx-z-mod);
 }
 
 .sx-mod-portal[data-extension] > * {
@@ -77,11 +77,6 @@
 .sx-mod-notice-btn.is-active {
   border-color: var(--sx-accent);
   color: var(--sx-accent);
-}
-
-.sx-lib-cover-slot-frame {
-  position: relative;
-  width: 100%;
 }
 
 .sx-part-token-scope {

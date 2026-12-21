@@ -10,6 +10,8 @@ const Visit = z.object({
   misses: z.int().min(0).max(3),
   repeat: z.int().nonnegative(),
   note: z.string(),
+  /** Wrong answers since the page was last opened fresh, oldest first. Saves made before 2026-12-13 have none. */
+  tried: z.array(z.unknown()).default([]),
 })
 type Visit = z.infer<typeof Visit>
 const Snapshot = z.object({
@@ -25,6 +27,16 @@ export type LessonAction =
   | { type: 'answer'; value: unknown }
   | { type: 'act'; call: ActionCall }
   | { type: 'check' | 'try-again' | 'show-answer' | 'continue' | 'restart' }
+
+/** How one page went. The lesson's top bar draws one piece for each of these. */
+export type PageOutcome = 'none' | 'first' | 'miss' | 'shown'
+
+export interface LessonStep {
+  id: string
+  /** "now" is the page still being worked on. A page that comes back at the end is "again". */
+  state: 'todo' | 'now' | 'done' | 'again'
+  outcome: PageOutcome
+}
 
 export interface LessonOptions {
   saved?: unknown
@@ -57,7 +69,7 @@ export function pageSignature(page: Pick<PageDoc, 'kind' | 'input' | 'before' | 
 function fresh(doc: PageDoc, rules: Page['rules'], graded: boolean, repeat = 0): Visit {
   return {
     signature: pageSignature(doc), phase: graded ? 'ask' : 'read',
-    answer: rules ? rules.begin(doc.input) : null, misses: 0, repeat, note: '',
+    answer: rules ? rules.begin(doc.input) : null, misses: 0, repeat, note: '', tried: [],
   }
 }
 
@@ -75,6 +87,22 @@ function fits(page: Page, v: Visit): boolean {
     return outcome === (v.phase === 'hint' ? 'wrong' : 'right')
   }
   return true
+}
+
+/** Everything wrong has been tried, so there is nothing left to ask. */
+function spent({ rules, doc }: Page, tried: readonly unknown[]): boolean {
+  return rules?.spent?.(doc.input, tried) ?? false
+}
+
+/** The page's own hint. Some kinds have none. */
+function hintOf({ doc }: Page): string | null {
+  const hint = (doc.input as { hint?: unknown } | null)?.hint
+  return typeof hint === 'string' && hint.trim() ? hint : null
+}
+
+function outcomeOf({ visit: v }: Page): PageOutcome {
+  if (v.phase === 'right' || v.phase === 'passed') return v.misses || v.repeat ? 'miss' : 'first'
+  return v.phase === 'reveal' || v.repeat ? 'shown' : 'none'
 }
 
 /** The next page is derived from unfinished visits. A reveal goes to the tail with a fresh answer. */
@@ -115,7 +143,9 @@ export class LessonEngine {
           const prior = Visit.safeParse(saved.visits[doc.id]).data
           try {
             if (prior && fits(page, prior)) {
-              page.visit = prior
+              // An older save says a page was missed but not with what. The answer it kept is the last one.
+              page.visit = prior.phase === 'hint' && !prior.tried.length ? { ...prior, tried: [prior.answer] } : prior
+              if (prior.phase === 'hint' && spent(page, page.visit.tried)) this.show(page)
               this.spent = saved.spent
             } else this.notices.push(`Page "${doc.id}" changed or could not be restored. Try it again.`)
           } catch {
@@ -127,6 +157,18 @@ export class LessonEngine {
         skip(raw.id)
       }
     }
+  }
+
+  private show({ visit: v, rules: q, doc }: Page) {
+    if (q?.reveal) v.answer = q.reveal(doc.input, v.answer)
+    v.phase = 'reveal'
+  }
+
+  private step(page: Page, current: Page | undefined): LessonStep {
+    const outcome = outcomeOf(page)
+    const open = ['ask', 'hint', 'read'].includes(page.visit.phase)
+    const state = page === current && open ? 'now' : outcome === 'none' ? 'todo' : outcome === 'shown' ? 'again' : 'done'
+    return { id: page.doc.id, state, outcome }
   }
 
   private get current() {
@@ -160,23 +202,29 @@ export class LessonEngine {
     const firstRight = solved.filter(p => !p.visit.misses && !p.visit.repeat)
     const button = phase === 'empty' ? 'Back' : phase === 'done' ? (this.options.hasNext ? 'Next Lesson' : 'Finish Course')
       : phase === 'hint' ? 'Try Again' : phase === 'ask' ? 'Check' : 'Continue'
+    const over = phase === 'right' || phase === 'reveal'
     const status = {
       phase, button, page: page?.doc, answer: v?.answer, misses: v?.misses ?? 0,
       repeat: !!v?.repeat, visit: v?.repeat ?? 0, note: v?.note ?? '', spent: this.elapsed,
       index: page ? this.pages.indexOf(page) : this.pages.length, count: this.pages.length,
       graded: graded.map(p => p.doc.id), mastered: solved.map(p => p.doc.id), firstRight: firstRight.map(p => p.doc.id),
-      fill: phase === 'done' ? 1 : 0.1 + 0.9 * solved.length / Math.max(1, graded.length),
+      steps: this.pages.map(p => this.step(p, page)),
+      missedPages: graded.filter(p => p.visit.misses || p.visit.repeat).map(p => p.doc.id),
+      tried: structuredClone(v?.tried ?? []),
+      canShowAnswer: phase === 'hint' && (v?.misses ?? 0) >= 2,
     }
     try {
       return {
         ...status,
         canCheck: phase === 'ask' && !!q?.canCheck(input, v?.answer),
         offers: phase === 'ask' ? q?.offers?.(input, v?.answer) ?? [] : [],
-        rightWords: phase === 'reveal' ? q?.rightWords(input) ?? '' : '',
-        why: phase === 'right' || phase === 'reveal' ? q?.why(input) ?? '' : '',
+        rightWords: over ? q?.rightWords(input) ?? '' : '',
+        why: over ? q?.why(input) ?? '' : '',
+        hint: page ? hintOf(page) : null,
+        shownAnswer: over ? structuredClone(q?.reveal ? q.reveal(input, v!.answer) : v!.answer) : null,
       }
     } catch {
-      return { ...status, canCheck: false, offers: [], rightWords: '', why: '', note: 'This question stopped working. Start over or open another lesson.' }
+      return { ...status, canCheck: false, offers: [], rightWords: '', why: '', hint: null, shownAnswer: null, note: 'This question stopped working. Start over or open another lesson.' }
     }
   }
 
@@ -213,15 +261,16 @@ export class LessonEngine {
       return
     }
     if (!q) return
-    if (action.type === 'try-again' && v.phase === 'hint') {
+    // A new answer while the page says "not yet" is trying again and answering in one step.
+    const answering = action.type === 'answer' || action.type === 'act'
+    if (v.phase === 'hint' && (action.type === 'try-again' || answering)) {
       if (q.retry) v.answer = q.retry(input, v.answer)
       v.phase = 'ask'
       v.note = ''
-      return
+      if (!answering) return
     }
     if (action.type === 'show-answer' && (v.phase === 'ask' || v.phase === 'hint')) {
-      if (q.reveal) v.answer = q.reveal(input, v.answer)
-      v.phase = 'reveal'
+      this.show(page)
       v.note = ''
       return
     }
@@ -243,13 +292,11 @@ export class LessonEngine {
     }
     v.note = verdict.note ?? ''
     if (verdict.outcome === 'right') v.phase = 'right'
-    else if (v.misses < 2) {
+    else {
       v.misses++
-      v.phase = 'hint'
-    } else {
-      if (q.reveal) v.answer = q.reveal(input, v.answer)
-      v.misses++
-      v.phase = 'reveal'
+      v.tried = [...v.tried, structuredClone(v.answer)]
+      if (v.misses >= 3 || spent(page, v.tried)) this.show(page)
+      else v.phase = 'hint'
     }
   }
 }

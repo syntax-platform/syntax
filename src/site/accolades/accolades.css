@@ -1,0 +1,554 @@
+/* Accolades: the pockets, an open pocket, and the button that opens them (AccoladesButton).
+   Only transform and opacity move. The cards themselves are holoCard.css. */
+
+.sx-accolades-icon-key {
+  position: relative;
+}
+
+.sx-accolades-icon-face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sx-accolades-new-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  box-shadow: 0 0 0 2px var(--sx-tile-face);
+}
+
+/* The dialog is as tall as what it holds. Two rows of pockets and an open pocket need the same
+   room (--acc-room), so opening one never resizes it and no empty band is left under the pockets. */
+.sx-sheet-dialog[data-testid='accolades-sheet'] {
+  --acc-room: 664px;
+  width: min(1000px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+  padding: var(--sx-space-6) var(--sx-space-8);
+}
+
+.sx-sheet-dialog[data-testid='accolades-sheet'] .sx-sheet-body {
+  min-height: var(--acc-room);
+}
+
+/* On a phone the sheet is the whole screen, short of the status bar. */
+.sx-sheet-content[data-testid='accolades-sheet'] {
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+  max-height: none;
+}
+
+.sx-sheet-content[data-testid='accolades-sheet'] .sx-sheet-inner {
+  flex: 1;
+  min-height: 0;
+  padding-inline: var(--sx-gutter);
+}
+
+/* An open pocket fills the height, so its button stands at the foot of the sheet. */
+[data-testid='accolades-sheet'] .sx-sheet-body {
+  flex: 1;
+}
+
+.sx-acc-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-4);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-acc-summary-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  overflow: hidden;
+}
+
+.sx-acc-summary-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sx-accent);
+  transform-origin: left center;
+}
+
+/* Pockets ------------------------------------------------------------------ */
+
+.sx-acc-pockets {
+  --peek: 120px;
+  --pocket: 276px;
+  --lip: 92px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sx-space-4) var(--sx-space-6);
+  padding-bottom: 6px;
+}
+
+.sx-acc-pocket {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: var(--pocket);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sx-radius-lg);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-acc-pocket:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+.sx-acc-pocket:active {
+  transform: translateY(2px);
+}
+
+.sx-acc-pocket-back {
+  position: absolute;
+  inset: 34px 0 0;
+  border-radius: var(--sx-radius-lg);
+  border: 2px solid color-mix(in oklab, var(--pkt-l) 52%, #0f172a);
+  background: color-mix(in oklab, var(--pkt-l) 68%, #0f172a);
+  box-shadow: 0 5px 0 color-mix(in oklab, var(--pkt-l) 40%, #090d16);
+}
+
+:root[data-theme='dark'] .sx-acc-pocket-back {
+  border-color: color-mix(in oklab, var(--pkt-d) 48%, #1e2432);
+  background: color-mix(in oklab, var(--pkt-d) 36%, #0c1018);
+  box-shadow: 0 5px 0 #07090f;
+}
+
+.sx-acc-pocket-fan {
+  position: absolute;
+  inset: 0 14px calc(var(--lip) - 10px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* A card standing up out of the pocket. Each lean is a place and an angle, at rest and fanned out. */
+.sx-acc-peek {
+  --at: translate(0, 4%);
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--peek) / 2);
+  width: var(--peek);
+  aspect-ratio: 114 / 148;
+  padding: 4px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  background: #171b26;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26);
+  transform: var(--at);
+  transform-origin: 50% 95%;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-acc-peek[data-earned] {
+  border-color: rgba(255, 255, 255, 0.68);
+}
+
+.sx-acc-peek[data-lean='mid'] {
+  z-index: 1;
+}
+
+.sx-acc-peek[data-lean='solo'] {
+  --at: translateY(7%);
+}
+
+.sx-acc-peek[data-lean='two-left'] {
+  --at: translate(-35%, 9%) rotate(-6deg);
+}
+
+.sx-acc-peek[data-lean='two-right'] {
+  --at: translate(35%, 9%) rotate(6deg);
+}
+
+.sx-acc-peek[data-lean='left'] {
+  --at: translate(-53%, 12%) rotate(-9deg);
+}
+
+.sx-acc-peek[data-lean='right'] {
+  --at: translate(53%, 12%) rotate(9deg);
+}
+
+@media (hover: hover) {
+  .sx-acc-pocket:is(:hover, :focus-visible) .sx-acc-peek[data-lean='solo'] {
+    --at: translateY(-7%) scale(1.03);
+  }
+
+  .sx-acc-pocket:is(:hover, :focus-visible) .sx-acc-peek[data-lean='two-left'] {
+    --at: translate(-46%, -4%) rotate(-11deg);
+  }
+
+  .sx-acc-pocket:is(:hover, :focus-visible) .sx-acc-peek[data-lean='two-right'] {
+    --at: translate(46%, -4%) rotate(11deg);
+  }
+
+  .sx-acc-pocket:is(:hover, :focus-visible) .sx-acc-peek[data-lean='left'] {
+    --at: translate(-67%, -1%) rotate(-14deg);
+  }
+
+  .sx-acc-pocket:is(:hover, :focus-visible) .sx-acc-peek[data-lean='mid'] {
+    --at: translateY(-9%) scale(1.04);
+  }
+
+  .sx-acc-pocket:is(:hover, :focus-visible) .sx-acc-peek[data-lean='right'] {
+    --at: translate(67%, -1%) rotate(14deg);
+  }
+}
+
+.sx-acc-peek canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.sx-acc-peek:not([data-earned]) canvas {
+  opacity: 0.42;
+  filter: saturate(0.32);
+}
+
+.sx-acc-peek-lock {
+  position: absolute;
+  top: 26%;
+  left: calc(50% - 14px);
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(12, 15, 24, 0.82);
+  color: #f4f6fa;
+}
+
+.sx-acc-pocket-front {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  height: var(--lip);
+  padding: 0 var(--sx-space-4);
+  border: 2px solid color-mix(in oklab, var(--pkt-l) 78%, #000);
+  border-top-color: rgba(255, 255, 255, 0.35);
+  border-radius: 18px 18px var(--sx-radius-lg) var(--sx-radius-lg);
+  background: var(--pkt-l);
+}
+
+:root[data-theme='dark'] .sx-acc-pocket-front {
+  border-color: color-mix(in oklab, var(--pkt-d) 64%, #0a0d14);
+  border-top-color: rgba(255, 255, 255, 0.2);
+  background: color-mix(in oklab, var(--pkt-d) 54%, #10141f);
+}
+
+.sx-acc-pocket-mark {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.sx-acc-pocket-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-acc-pocket-title {
+  overflow: hidden;
+  line-height: var(--sx-leading-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-acc-pocket-title {
+  font-size: var(--sx-text-item);
+  font-weight: 700;
+}
+
+.sx-acc-pocket-tally {
+  flex: none;
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* An open pocket ----------------------------------------------------------- */
+
+.sx-acc-open {
+  --card: 324px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  /* The room a raised key's side needs. */
+  padding-bottom: 6px;
+}
+
+.sx-acc-open-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.sx-action-btn.sx-acc-back {
+  margin-left: calc(var(--sx-space-4) * -1);
+}
+
+.sx-acc-place {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-acc-stage {
+  position: relative;
+  display: grid;
+  width: 100%;
+  place-items: center;
+  overflow: hidden;
+  /* The same proportions as the card, with room for its tilt and shadow. */
+  height: calc(var(--card) * 1.4 + 28px);
+}
+
+.sx-acc-slot {
+  grid-area: 1 / 1;
+  width: var(--card);
+  height: calc(var(--card) * 1.4);
+  cursor: pointer;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.sx-acc-slot[data-place='middle'] {
+  z-index: 2;
+}
+
+.sx-acc-slot[data-place='left'] {
+  transform: translateX(-100%) scale(0.8);
+  opacity: 0.74;
+}
+
+.sx-acc-slot[data-place='right'] {
+  transform: translateX(100%) scale(0.8);
+  opacity: 0.74;
+}
+
+@media (hover: hover) {
+  .sx-acc-slot:is([data-place='left'], [data-place='right']):hover {
+    opacity: 0.92;
+  }
+}
+
+.sx-acc-arrow {
+  position: absolute;
+  top: calc(50% - 22px);
+  z-index: 3;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--sx-border-strong);
+  border-radius: 50%;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  cursor: pointer;
+}
+
+.sx-acc-arrow.is-left {
+  left: 0;
+}
+
+.sx-acc-arrow.is-right {
+  right: 0;
+}
+
+.sx-acc-arrow:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+/* A card not earned yet ---------------------------------------------------- */
+
+.sx-acc-locked-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  border: 2px solid color-mix(in srgb, var(--lck-l) 42%, #2b3245);
+  border-radius: 22px;
+  background: #141822;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+  color: #f4f6fc;
+}
+
+.sx-acc-locked-card[data-rattling] {
+  animation: sx-acc-rattle 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes sx-acc-rattle {
+  20% { transform: translateX(-4px) rotate(-1deg); }
+  45% { transform: translateX(4px) rotate(1deg); }
+  70% { transform: translateX(-2px); }
+}
+
+.sx-acc-locked-title {
+  overflow: hidden;
+  font-size: var(--sx-text-item);
+  font-weight: 700;
+  line-height: var(--sx-leading-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-acc-locked-window {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 12px;
+  background: #0b0e15;
+  overflow: hidden;
+}
+
+.sx-acc-locked-window canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0.42;
+  filter: saturate(0.38);
+}
+
+.sx-acc-locked-badge {
+  position: absolute;
+  top: calc(50% - 28px);
+  left: calc(50% - 28px);
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(14, 18, 28, 0.9);
+}
+
+.sx-acc-locked-foot {
+  color: rgba(244, 246, 252, 0.78);
+  font-size: var(--sx-text-meta);
+}
+
+/* Less room ---------------------------------------------------------------- */
+
+@media (max-width: 980px), (max-height: 800px) {
+  .sx-acc-open {
+    --card: 280px;
+  }
+
+  .sx-sheet-dialog[data-testid='accolades-sheet'] {
+    --acc-room: 592px;
+  }
+
+  .sx-acc-pockets {
+    --peek: 104px;
+    --pocket: 245px;
+  }
+}
+
+@media (max-width: 819px) {
+  .sx-acc-pockets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-acc-pockets {
+    --peek: 68px;
+    --pocket: 172px;
+    --lip: 72px;
+    gap: var(--sx-space-4) var(--sx-space-3);
+  }
+
+  .sx-acc-pocket-front {
+    gap: var(--sx-space-2);
+    padding: 0 10px;
+  }
+
+  .sx-acc-pocket-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sx-acc-pocket-mark > * {
+    max-width: 30px;
+    max-height: 30px;
+  }
+
+  .sx-acc-pocket-title {
+    font-size: var(--sx-text-body);
+  }
+
+  .sx-acc-open {
+    --card: min(288px, 74vw, 48dvh);
+    justify-content: flex-start;
+    gap: var(--sx-space-6);
+  }
+
+  /* A finger going down over the card closes the sheet; the pocket is never taller than the screen. */
+  .sx-acc-stage {
+    touch-action: none;
+  }
+
+  .sx-acc-slot[data-place='left'] {
+    transform: translateX(-84%) scale(0.76);
+    opacity: 0.48;
+  }
+
+  .sx-acc-slot[data-place='right'] {
+    transform: translateX(84%) scale(0.76);
+    opacity: 0.48;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-acc-pocket,
+  .sx-acc-peek,
+  .sx-acc-slot {
+    transition: none;
+  }
+
+  .sx-acc-locked-card[data-rattling] {
+    animation: none;
+  }
+}

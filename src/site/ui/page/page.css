@@ -1,0 +1,627 @@
+/* The one page shape (Page.tsx). Widths live here and nowhere else. */
+
+.sx-page {
+  --side-width: 232px;
+  --side-gap: 40px;
+  display: grid;
+  /* minmax(0, 1fr): a long name or a wide row can never push the page sideways. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'head' 'main';
+  row-gap: var(--sx-space-6);
+  width: 100%;
+}
+
+.sx-page[data-width='read'] {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.sx-page-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-4);
+  min-height: 84px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 18px 18px 18px 20px;
+  border-radius: var(--sx-radius-lg);
+  background: var(--sx-cov-bg);
+}
+
+.sx-page-head-words {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sx-page-head-text {
+  min-width: 0;
+}
+
+/* The page's icon stands on a raised tile, as a lesson button does. */
+.sx-page-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--sx-bg);
+  box-shadow: inset 0 -3px 0 var(--sx-cov-md);
+  color: var(--sx-cov-ln);
+}
+
+.sx-page-name {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 720;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.03em;
+  color: var(--sx-ink);
+  text-wrap: balance;
+}
+
+.sx-page-lead {
+  margin: 2px 0 0;
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink-muted);
+}
+
+@media (max-width: 639px) {
+  /* The actions go under the name when they do not fit beside it. */
+  .sx-page-head {
+    flex-wrap: wrap;
+    min-height: 72px;
+    padding: 14px 14px 14px 14px;
+  }
+
+  .sx-page-head-words {
+    gap: 12px;
+  }
+
+  .sx-page-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+
+  .sx-page-name {
+    font-size: 26px;
+  }
+
+  .sx-page-head[data-scene] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'art' 'words' 'actions';
+    padding: 0;
+  }
+
+  .sx-page-head[data-scene] .sx-page-head-words {
+    gap: 14px;
+    padding-left: 16px;
+  }
+
+  .sx-page-head[data-scene] .sx-page-name {
+    padding-bottom: 4px;
+    font-size: 30px;
+  }
+}
+
+.sx-page-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sx-space-2);
+}
+
+/* A page with a picture (plan/design/page-heads.md): the pixel picture across the top, the page's tile standing over
+   its left foot, the name beside the tile and the actions at the end of that row. The picture is full size only on a
+   big screen, where the page's own content still starts in the top half; everywhere else it is the compact one. Its
+   size comes from the screen alone, so it never changes while the page scrolls. */
+.sx-page-head[data-scene] {
+  --art-h: 120px;
+  --tile: 84px;
+  --tile-over: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'art art' 'words actions';
+  gap: 12px 16px;
+  align-items: end;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+@media (min-width: 1200px) and (min-height: 860px) {
+  .sx-page-head[data-scene] {
+    --art-h: 204px;
+    --tile: 112px;
+    --tile-over: 64px;
+  }
+}
+
+.sx-ph-art {
+  grid-area: art;
+  height: var(--art-h, 120px);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--sx-radius-lg);
+  background: var(--ph-deep);
+}
+
+.sx-ph-art[data-compact] {
+  --art-h: 120px;
+}
+
+.sx-ph-art > canvas,
+.sx-ph-icon-art {
+  display: block;
+}
+
+.sx-page-head[data-scene] .sx-page-head-words {
+  grid-area: words;
+  align-items: flex-end;
+  gap: 20px;
+  margin-top: calc(var(--tile-over) * -1);
+  padding-left: 24px;
+}
+
+/* The tile is a small picture of its own, 28 art pixels drawn at a whole number of screen pixels. */
+.sx-page-head[data-scene] .sx-page-icon {
+  width: var(--tile);
+  height: var(--tile);
+  overflow: hidden;
+  border-radius: calc(var(--tile) * 0.28);
+  background: var(--ph-deep);
+  box-shadow:
+    0 0 0 6px var(--sx-bg),
+    inset 0 -6px 0 var(--sx-cov-md);
+}
+
+.sx-ph-icon-art {
+  width: 100%;
+  height: 100%;
+}
+
+.sx-page-head[data-scene] .sx-page-name {
+  padding-bottom: 6px;
+  font-size: 34px;
+  font-weight: 760;
+  letter-spacing: -0.035em;
+}
+
+@media (min-width: 1200px) and (min-height: 860px) {
+  .sx-page-head[data-scene] .sx-page-name {
+    padding-bottom: 8px;
+    font-size: 40px;
+  }
+}
+
+.sx-page-head[data-scene] .sx-page-actions {
+  grid-area: actions;
+  padding-bottom: 6px;
+}
+
+/* Compact centred heading when pixel banners are off (Settings): calm icon + name directly above the tabs. */
+.sx-page-head[data-centred]:not([data-scene]) {
+  justify-content: center;
+  min-height: 0;
+  padding: 4px 0 6px;
+  border-radius: 0;
+  background: none;
+}
+
+.sx-page-head[data-centred]:not([data-scene]) .sx-page-head-words {
+  gap: 12px;
+}
+
+.sx-page-head[data-centred]:not([data-scene]) .sx-page-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--sx-cov-bg);
+}
+
+.sx-page-head[data-centred]:not([data-scene]) .sx-page-name {
+  font-size: 32px;
+  font-weight: 760;
+  letter-spacing: -0.035em;
+}
+
+/* Centred: the tile and the name in the middle under the picture, the tile not over it (Settings, whose tabs are
+   centred under them). */
+.sx-page-head[data-scene][data-centred] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'art' 'words';
+  row-gap: 8px;
+}
+
+.sx-page-head[data-scene][data-centred] .sx-page-head-words {
+  justify-self: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+  padding-left: 0;
+}
+
+.sx-page-head[data-scene][data-centred] .sx-page-icon {
+  --tile: 56px;
+  box-shadow: inset 0 -4px 0 var(--sx-cov-md);
+}
+
+.sx-page-head[data-scene][data-centred] .sx-page-name {
+  padding-bottom: 0;
+  font-size: 34px;
+}
+
+.sx-page-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.sx-page-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+  min-width: 0;
+}
+
+/* Beside the main column, from the width where both have room. */
+@media (min-width: 960px) {
+  .sx-page[data-side='left'] {
+    grid-template-columns: var(--side-width) minmax(0, 1fr);
+    grid-template-areas: 'head head' 'side main';
+    column-gap: var(--side-gap);
+  }
+
+  .sx-page[data-side='right'] {
+    --side-width: 296px;
+    grid-template-columns: minmax(0, 1fr) var(--side-width);
+    grid-template-areas: 'head head' 'main side';
+    column-gap: var(--side-gap);
+  }
+
+  .sx-page-side {
+    position: sticky;
+    top: calc(var(--sx-bar-height) + var(--sx-space-4));
+    align-self: start;
+    max-height: calc(100dvh - var(--sx-bar-height) - var(--sx-space-8));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    /* Room for a focus ring and a raised key's edge inside the scrolling box. */
+    margin: -4px;
+    padding: 4px;
+  }
+}
+
+@media (max-width: 959px) {
+  .sx-page[data-side-narrow='above'] {
+    grid-template-areas: 'head' 'side' 'main';
+  }
+
+  .sx-page[data-side-narrow='below'] {
+    grid-template-areas: 'head' 'main' 'side';
+    row-gap: var(--sx-space-8);
+  }
+
+  .sx-page[data-side-narrow='hidden'] > .sx-page-side {
+    display: none;
+  }
+}
+
+/* Section ------------------------------------------------------------------ */
+
+.sx-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  min-width: 0;
+}
+
+.sx-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-4);
+  min-height: 36px;
+}
+
+.sx-section-title {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  letter-spacing: -0.015em;
+  color: var(--sx-ink);
+}
+
+.sx-section[data-size='small'] {
+  gap: var(--sx-space-2);
+}
+
+.sx-section[data-size='small'] > .sx-section-head {
+  min-height: 28px;
+}
+
+.sx-section[data-size='small'] .sx-section-title {
+  font-size: var(--sx-text-body);
+  letter-spacing: 0;
+}
+
+.sx-section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--sx-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.sx-section-link > svg {
+  flex: none;
+  color: var(--sx-ink-subtle);
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-section-link:hover > svg {
+    transform: translateX(3px);
+  }
+}
+
+/* Covers ------------------------------------------------------------------- */
+
+.sx-cover-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(168px, calc(50% - 8px)), 1fr));
+  gap: 28px 16px;
+}
+
+/* Rows --------------------------------------------------------------------- */
+
+.sx-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  min-width: 0;
+  min-height: 60px;
+  padding: var(--sx-space-2) 0;
+}
+
+.sx-row + .sx-row {
+  box-shadow: inset 0 1px 0 var(--sx-border);
+}
+
+.sx-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.sx-row-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+/* The words' press area is the whole row; what is at its end stays above it. */
+a.sx-row-words::after,
+button.sx-row-words::after {
+  position: absolute;
+  inset: 0 calc(var(--sx-space-3) * -1);
+  border-radius: var(--sx-radius-sm);
+  content: '';
+}
+
+.sx-row-words:focus-visible {
+  outline: none;
+}
+
+.sx-row-words:focus-visible::after {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+.sx-row-title {
+  overflow: hidden;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-row-meta {
+  overflow: hidden;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-row-end {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sx-space-2);
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+@media (hover: hover) {
+  .sx-row[data-pressable]:hover .sx-row-words::after {
+    background-color: color-mix(in srgb, var(--sx-ink) 5%, transparent);
+  }
+}
+
+.sx-row[data-current] .sx-row-words::after {
+  background-color: color-mix(in srgb, var(--sx-ink) 7%, transparent);
+}
+
+/* Side nav ----------------------------------------------------------------- */
+
+.sx-side-nav {
+  min-width: 0;
+}
+
+.sx-side-heading {
+  margin: 0 0 var(--sx-space-2);
+  padding-inline: var(--sx-space-3);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-side-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-side-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--sx-space-3);
+  border: 0;
+  border-radius: var(--sx-radius-sm);
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sx-side-icon {
+  display: grid;
+  flex: none;
+  width: 20px;
+  place-items: center;
+}
+
+.sx-side-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-side-count {
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink-subtle);
+}
+
+@media (hover: hover) {
+  .sx-side-item:hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-side-item:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+.sx-side-item:is([aria-current='page'], [aria-pressed='true']) {
+  background-color: var(--sx-tint-2);
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 959px) {
+  .sx-side-heading {
+    padding-inline: 0;
+  }
+
+  .sx-side-items {
+    flex-direction: row;
+    gap: var(--sx-space-2);
+    /* Swipes from edge to edge of the screen, with the first item on the page's own line. */
+    margin-inline: calc(var(--sx-gutter) * -1);
+    padding: 4px var(--sx-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sx-side-items > li {
+    flex: none;
+  }
+
+  .sx-side-item {
+    min-height: 44px;
+    padding-inline: var(--sx-space-4);
+    border-radius: var(--sx-radius-pill);
+    background-color: var(--sx-tint-1);
+  }
+
+  .sx-side-item:is([aria-current='page'], [aria-pressed='true']) {
+    background-color: var(--sx-ink);
+    color: var(--sx-bg);
+  }
+
+  .sx-side-item:is([aria-current='page'], [aria-pressed='true']) .sx-side-count {
+    color: inherit;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-page {
+    row-gap: var(--sx-space-4);
+  }
+
+  .sx-page-main {
+    gap: var(--sx-space-8);
+  }
+
+  .sx-cover-grid {
+    gap: 20px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-section-link > svg {
+    transition: none;
+  }
+}
