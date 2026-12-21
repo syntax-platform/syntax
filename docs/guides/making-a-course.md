@@ -11,7 +11,7 @@ Syntax's own courses live in the [official course repository](https://github.com
 
 The `syntax-course` command is on npm as `@syntax-platform/course`. Install it once with `npm install -g @syntax-platform/course`, or write `npx @syntax-platform/course` wherever this page writes `syntax-course`.
 
-To have an AI make the course, give it the skill that comes with the command, [make-a-syntax-course](https://github.com/syntax-platform/syntax/blob/next/packages/course/skills/make-a-syntax-course/SKILL.md). It is also in the installed package, in `skills/`.
+To have an AI make the course, give it the skill that comes with the command, [make-a-course](https://github.com/syntax-platform/syntax/blob/next/packages/course/skills/make-a-course/SKILL.md). It is also in the installed package, in `skills/`.
 
 ```sh
 syntax-course new my-course "My Course"

@@ -13,6 +13,7 @@ import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
 import { events, stopRunsForConnection } from './courses.ts'
 import { log } from './log.ts'
+import { connectedSince } from './presence.ts'
 
 export const ACCESS_PREFIX = 'sat_'
 const REFRESH_PREFIX = 'srt_'
@@ -160,13 +161,14 @@ export async function checkAccessToken(db: Db, token: string): Promise<AuthResul
 }
 
 /** The AI apps a person allowed, for Profile. */
-export function listConnections(db: Db, userId: string) {
-  return db
+export async function listConnections(db: Db, userId: string) {
+  const rows = await db
     .select({ id: aiConnections.id, name: oauthClients.name, allowedAt: aiConnections.createdAt, lastUsedAt: aiConnections.lastUsedAt })
     .from(aiConnections)
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
     .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .orderBy(desc(aiConnections.createdAt))
+  return rows.map(row => ({ ...row, connected: connectedSince(row.id) !== null, connectedSince: connectedSince(row.id) }))
 }
 
 export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {

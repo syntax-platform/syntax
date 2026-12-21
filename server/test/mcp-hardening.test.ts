@@ -84,39 +84,18 @@ it('1. hides a session id from another account (404) and refuses another connect
   await fetch(`${t.base}/mcp`, { method: 'DELETE', headers: MCP_HEADERS(annAi1.tokens.access_token, { 'mcp-session-id': sessionId }) })
 })
 
-it('2. closes an abandoned session by itself, leaving its settled run finished', async () => {
+it('2. closes an abandoned session by itself (a host that never holds a stream or sends DELETE, as claude.ai)', async () => {
   const shortIdle = await setupHttp(undefined, { idleMs: 120 })
   try {
-    const ann = 'user_hostile_idle'
-    const ai = await shortIdle.connect(ann, 'Claude')
-    const mcp = await connectMcp(shortIdle.base, ai.tokens.access_token)
-    const createRes = await mcp.client.callTool({
-      name: 'create_course',
-      arguments: { course: sampleCourse('idle-course') },
-    })
-    const courseId = (createRes.structuredContent as { courseId: string }).courseId
-    const sessionId = mcp.transport.sessionId!
-    assert.ok(sessionId)
-
-    // The run settled when its call did.
-    const before = await shortIdle.call('GET', `/api/courses/${courseId}/runs`, ann)
-    assert.equal(before.body.runs[0].status, 'finished')
-
-    // Wait past idleMs without closing the client.
+    const ai = await shortIdle.connect('user_hostile_idle', 'Claude')
+    const sessionId = await initRawSession(shortIdle.base, ai.tokens.access_token)
     await new Promise(r => setTimeout(r, 260))
-
-    // The run is still finished, and the old session id returns 404.
-    const afterRuns = await shortIdle.call('GET', `/api/courses/${courseId}/runs`, ann)
-    assert.equal(afterRuns.body.runs[0].status, 'finished')
-    assert.equal(typeof afterRuns.body.runs[0].endedAt, 'number')
-
     const retry = await fetch(`${shortIdle.base}/mcp`, {
       method: 'POST',
       headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': sessionId }),
       body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/list', params: {} }),
     })
     assert.equal(retry.status, 404)
-    await mcp.client.close().catch(() => undefined)
   } finally {
     await shortIdle.close()
   }

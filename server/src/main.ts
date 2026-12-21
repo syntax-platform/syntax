@@ -54,7 +54,20 @@ const server = serve({ fetch: app.fetch, port, ...(env.HOST ? { hostname: env.HO
   log('info', 'boot.listening', { port: info.port, host: env.HOST ?? 'all', origins: auth.origins }),
 ) as Server
 const sockets = new WebSocketServer({ server, path: '/api/live', maxPayload: 16 * 1024 })
+// A ping every 25 seconds keeps each live connection open through proxies that drop quiet ones
+// (Tailscale Funnel does); a socket that missed the last ping is gone and is closed.
+const alive = new WeakSet<object>()
+const heartbeat = setInterval(() => {
+  for (const socket of sockets.clients) {
+    if (!alive.has(socket)) { socket.terminate(); continue }
+    alive.delete(socket)
+    socket.ping()
+  }
+}, 25_000)
+heartbeat.unref()
 sockets.on('connection', socket => {
+  alive.add(socket)
+  socket.on('pong', () => alive.add(socket))
   const handlers = live.connect({ send: data => socket.send(data), close: (code, reason) => socket.close(code, reason) })
   socket.on('message', data => void handlers.message(String(data)).catch(error => log('error', 'live.message_failed', { error: String(error) })))
   socket.on('close', () => handlers.closed())

@@ -14,7 +14,10 @@ it('lists every installed kind and edit in a line each, short enough to read who
   assert.deepEqual(body.kinds.map((k: { kind: string }) => k.kind).sort(), courseKinds().list().map(k => k.kind).sort())
   for (const kind of body.kinds) assert.ok(kind.task && kind.purpose, `${kind.kind} has a purpose and a usual task`)
   assert.ok(body.ops.some((o: { op: string; purpose: string }) => o.op === 'page.add' && o.purpose))
-  assert.ok(JSON.stringify(body).length < 6000, `the list is ${JSON.stringify(body).length} characters`)
+  // The guide (the make-a-course skill) is read whole once; the list itself stays short.
+  const { guide, ...list } = body
+  assert.match(guide, /ask_to_publish/)
+  assert.ok(JSON.stringify(list).length < 6000, `the list is ${JSON.stringify(list).length} characters`)
   assert.match(body.version, /^[0-9a-f]{12}$/)
   assert.equal((await t.call('GET', '/api/reference')).body.version, body.version)
 })
