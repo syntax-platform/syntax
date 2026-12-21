@@ -481,12 +481,13 @@ p {
    animation repaints every frame, so the mark gets its own small layer
    (will-change and paint containment): only the word "Dev" is repainted, never
    the sticky header around it, which was the cause of the scroll stutter that
-   #130 fixed by pausing the flow until hover. */
+   #130 fixed by pausing the flow until hover. It moves about one pixel at a
+   time, 20 times a second, so it is not repainted between. */
 .sx-mark-channel.sx-mark-rainbow {
   display: inline-block;
   will-change: transform;
   contain: paint;
-  animation: sx-rainbow-flow 5.5s linear infinite;
+  animation: sx-rainbow-flow 5.5s steps(55) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

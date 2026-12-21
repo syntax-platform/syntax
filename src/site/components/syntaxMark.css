@@ -84,13 +84,13 @@
 
 .sx-mark[data-room='second'][data-from='all'] .sx-mark-channel.sx-mark-rainbow {
   animation:
-    sx-rainbow-flow 5.5s linear infinite,
+    sx-rainbow-flow 5.5s steps(55) infinite,
     sx-mark-to-start var(--sx-dur-slow) var(--sx-ease-out);
 }
 
 .sx-mark[data-room='all'][data-from='second'] .sx-mark-channel.sx-mark-rainbow {
   animation:
-    sx-rainbow-flow 5.5s linear infinite,
+    sx-rainbow-flow 5.5s steps(55) infinite,
     sx-mark-to-place var(--sx-dur-slow) var(--sx-ease-out);
 }
 
