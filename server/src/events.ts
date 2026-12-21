@@ -31,6 +31,9 @@ export type Fail = {
   problems?: Problem[]
   resetAt?: number
   next?: string
+  courseId?: string
+  lessonId?: string
+  prerequisite?: { id: string; name: string; number: number }
 }
 
 export type Done<T> = ({ ok: true } & T) | Fail

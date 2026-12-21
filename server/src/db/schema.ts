@@ -1,42 +1,51 @@
-// A course is one checked document with a version; every change to it is a row in
-// course_changes with the ops that made it and the ops that undo it, so history, catch-up and undo
-// all read the same log.
-import { bigint, boolean, index, integer, jsonb, pgTable, primaryKey, text, uniqueIndex } from 'drizzle-orm/pg-core'
+// Database v2 normalized per-user Postgres schema.
+// Every user-scoped table references users(id) with explicit delete behavior, learner state is
+// normalized into per-user tables ready for row-level sync, and all timestamps use timestamptz.
+import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
+
+export type UserRole = 'learner' | 'admin'
+export type LibrarySource = 'official' | 'community' | 'authored' | 'file'
+export type LessonProgressStatus = 'completed' | 'in_progress'
+
+export const users = pgTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    /** Public maker name, null until the user chooses one. */
+    displayName: text('display_name'),
+    /** Opaque public profile id so the Clerk user id is never exposed publicly. */
+    publicId: text('public_id'),
+    role: text('role').$type<UserRole>().notNull().default('learner'),
+    /** Gives everything this account makes the official check. Only an admin writes it (setOfficial). */
+    official: boolean('official').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  table => [uniqueIndex('users_public_id').on(table.publicId)],
+)
 
 export const courses = pgTable(
   'courses',
   {
     id: text('id').primaryKey(),
-    ownerId: text('owner_id').notNull(),
+    ownerId: text('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     requestId: text('request_id'),
     document: jsonb('document').$type<CourseDoc>().notNull(),
     version: integer('version').notNull(),
     /** Who else may open it with the link: none, viewer, commenter or editor. */
     linkAccess: text('link_access').notNull().default('none'),
-    removedAt: bigint('removed_at', { mode: 'number' }),
+    removedAt: timestamp('removed_at', { withTimezone: true, mode: 'date' }),
     listed: boolean('listed').notNull().default(false),
     publishedVersion: integer('published_version'),
-    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
-    updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
   table => [
     index('courses_owner').on(table.ownerId),
     index('courses_owner_listed').on(table.ownerId, table.listed, table.removedAt),
     uniqueIndex('courses_request').on(table.ownerId, table.requestId),
   ],
-)
-
-export const makers = pgTable(
-  'makers',
-  {
-    userId: text('user_id').primaryKey(),
-    publicId: text('public_id'),
-    displayName: text('display_name').notNull(),
-    /** Gives everything this account makes the official check. Only an admin writes it (setOfficial). */
-    official: boolean('official').notNull().default(false),
-  },
-  table => [uniqueIndex('makers_public_id').on(table.publicId)],
 )
 
 export const releases = pgTable(
@@ -48,8 +57,8 @@ export const releases = pgTable(
     version: integer('version').notNull(),
     document: jsonb('document').$type<CourseDoc>().notNull(),
     note: text('note'),
-    publishedAt: bigint('published_at', { mode: 'number' }).notNull(),
-    publishedBy: text('published_by').notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true, mode: 'date' }).notNull(),
+    publishedBy: text('published_by').references(() => users.id, { onDelete: 'set null' }),
   },
   table => [
     primaryKey({ columns: [table.docType, table.docId, table.number] }),
@@ -67,7 +76,7 @@ export const courseChanges = pgTable(
     /** For undo and redo: the version this change reverses. */
     undoes: integer('undoes'),
     actorKind: text('actor_kind').notNull(),
-    actorId: text('actor_id').notNull(),
+    actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
     connectionId: text('connection_id'),
     runId: text('run_id'),
     requestId: text('request_id'),
@@ -76,7 +85,7 @@ export const courseChanges = pgTable(
     summary: text('summary'),
     ops: jsonb('ops').$type<OpCall[]>().notNull(),
     inverseOps: jsonb('inverse_ops').$type<OpCall[]>().notNull(),
-    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
   table => [
     primaryKey({ columns: [table.courseId, table.version] }),
@@ -89,7 +98,7 @@ export const runs = pgTable(
   'runs',
   {
     id: text('id').primaryKey(),
-    userId: text('user_id').notNull(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     connectionId: text('connection_id'),
     aiName: text('ai_name'),
     job: text('job'),
@@ -99,9 +108,9 @@ export const runs = pgTable(
     courseId: text('course_id'),
     lessonId: text('lesson_id'),
     pageId: text('page_id'),
-    startedAt: bigint('started_at', { mode: 'number' }).notNull(),
-    updatedAt: bigint('updated_at', { mode: 'number' }),
-    endedAt: bigint('ended_at', { mode: 'number' }),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }),
+    endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
   },
   table => [
     index('runs_connection_status').on(table.connectionId, table.status),
@@ -113,9 +122,9 @@ export const courseMembers = pgTable(
   'course_members',
   {
     courseId: text('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-    userId: text('user_id').notNull(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     role: text('role').notNull(),
-    addedAt: bigint('added_at', { mode: 'number' }).notNull(),
+    addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
   table => [primaryKey({ columns: [table.courseId, table.userId] }), index('course_members_user').on(table.userId)],
 )
@@ -125,7 +134,7 @@ export const oauthClients = pgTable('oauth_clients', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   redirectUris: jsonb('redirect_uris').$type<string[]>().notNull(),
-  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
 })
 
 /** A person's approval of one AI app: shown to them as a connection, revocable. */
@@ -133,13 +142,13 @@ export const aiConnections = pgTable(
   'ai_connections',
   {
     id: text('id').primaryKey(),
-    userId: text('user_id').notNull(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     clientId: text('client_id').notNull().references(() => oauthClients.id, { onDelete: 'cascade' }),
-    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
-    lastUsedAt: bigint('last_used_at', { mode: 'number' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'date' }),
     /** The last call the AI itself made: survives server restarts for presence. */
-    lastAiCallAt: bigint('last_ai_call_at', { mode: 'number' }),
-    revokedAt: bigint('revoked_at', { mode: 'number' }),
+    lastAiCallAt: timestamp('last_ai_call_at', { withTimezone: true, mode: 'date' }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
   },
   table => [index('ai_connections_user').on(table.userId)],
 )
@@ -152,7 +161,7 @@ export const oauthTokens = pgTable(
     connectionId: text('connection_id').notNull().references(() => aiConnections.id, { onDelete: 'cascade' }),
     /** code, access or refresh. */
     kind: text('kind').notNull(),
-    expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
     /** For a code: the PKCE challenge and the redirect it was issued for. */
     codeChallenge: text('code_challenge'),
     redirectUri: text('redirect_uri'),
@@ -188,23 +197,98 @@ export interface StoredLearnerPreferences {
   updatedAt?: number | null
 }
 
-/**
- * Authoritative learner progress, finish diary, official Library list, and preferences per account.
- * Replaces Clerk's 8 KB unsafeMetadata ceiling.
- */
-export const learnerProgress = pgTable('learner_progress', {
-  userId: text('user_id').primaryKey(),
-  progress: jsonb('progress').$type<Record<string, StoredCourseProgress>>().notNull().default({}),
-  activity: jsonb('activity').$type<StoredActivityEntry[]>().notNull().default([]),
-  library: jsonb('library').$type<string[]>().notNull().default([]),
-  preferences: jsonb('preferences').$type<StoredLearnerPreferences>().notNull().default({}),
-  firstLessonDay: text('first_lesson_day'),
-  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+/** Per-user UI preferences, Home board layout, first lesson day, and sync timestamps. */
+export const userPreferences = pgTable('user_preferences', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  theme: text('theme').$type<'system' | 'light' | 'dark'>(),
+  soundOn: boolean('sound_on'),
+  homeLayout: jsonb('home_layout').$type<Record<string, unknown> | null>(),
+  logoClickTarget: text('logo_click_target').$type<'home' | 'library'>(),
+  showSema: boolean('show_sema'),
+  semaShape: text('sema_shape'),
+  semaTail: text('sema_tail'),
+  semaExpression: text('sema_expression'),
+  firstLessonDay: date('first_lesson_day', { mode: 'string' }),
+  prefsUpdatedAt: timestamp('prefs_updated_at', { withTimezone: true, mode: 'date' }),
+  progressUpdatedAt: timestamp('progress_updated_at', { withTimezone: true, mode: 'date' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 })
+
+/** Per-user Library entries with stable order and soft-delete tombstones for row-level sync. */
+export const userLibrary = pgTable(
+  'user_library',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    courseId: text('course_id').notNull(),
+    source: text('source').$type<LibrarySource>().notNull().default('official'),
+    position: integer('position').notNull().default(0),
+    addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    removedAt: timestamp('removed_at', { withTimezone: true, mode: 'date' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  table => [
+    primaryKey({ columns: [table.userId, table.courseId] }),
+    index('user_library_user_active').on(table.userId, table.removedAt, table.position),
+  ],
+)
+
+/** Per-user course-level recency and finish timestamps (kept even before opening a lesson). */
+export const courseProgress = pgTable(
+  'course_progress',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    courseId: text('course_id').notNull(),
+    lastOpenedLessonId: text('last_opened_lesson_id'),
+    lastOpenedAt: timestamp('last_opened_at', { withTimezone: true, mode: 'date' }),
+    lastPlayedAt: timestamp('last_played_at', { withTimezone: true, mode: 'date' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  table => [
+    primaryKey({ columns: [table.userId, table.courseId] }),
+    index('course_progress_user_played').on(table.userId, table.lastPlayedAt),
+  ],
+)
+
+/** Per-user, per-lesson completion and in-progress state, ready for row-level sync. */
+export const lessonProgress = pgTable(
+  'lesson_progress',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    courseId: text('course_id').notNull(),
+    lessonId: text('lesson_id').notNull(),
+    status: text('status').$type<LessonProgressStatus>().notNull().default('in_progress'),
+    completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }),
+    lastOpenedAt: timestamp('last_opened_at', { withTimezone: true, mode: 'date' }),
+    lastPlayedAt: timestamp('last_played_at', { withTimezone: true, mode: 'date' }),
+    draft: jsonb('draft'),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  table => [
+    primaryKey({ columns: [table.userId, table.courseId, table.lessonId] }),
+    index('lesson_progress_user_course').on(table.userId, table.courseId),
+  ],
+)
+
+/** Per-user daily lesson finish diary for streaks and activity history. */
+export const lessonActivity = pgTable(
+  'lesson_activity',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    courseId: text('course_id').notNull(),
+    lessonId: text('lesson_id').notNull(),
+    localDay: date('local_day', { mode: 'string' }).notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  table => [
+    primaryKey({ columns: [table.userId, table.courseId, table.lessonId, table.localDay] }),
+    index('lesson_activity_user_day').on(table.userId, table.localDay),
+  ],
+)
 
 export const problemReports = pgTable('problem_reports', {
   id: text('id').primaryKey(),
-  received: bigint('received', { mode: 'number' }).notNull(),
+  received: timestamp('received', { withTimezone: true, mode: 'date' }).notNull(),
   kind: text('kind').notNull(),
   body: jsonb('body').notNull(),
 }, table => [index('problem_reports_received').on(table.received)])
@@ -219,16 +303,16 @@ export const courseNotes = pgTable(
   {
     id: text('id').primaryKey(),
     courseId: text('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-    /** asked, publish_asked, publish_closed or unpublished. */
+    /** asked, publish_asked, publish_closed, publish_allowed or unpublished. */
     kind: text('kind').notNull(),
     actorKind: text('actor_kind').notNull(),
-    actorId: text('actor_id').notNull(),
+    actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
     connectionId: text('connection_id'),
     runId: text('run_id'),
     /** The course version the note is about. */
     version: integer('version').notNull(),
     text: text('text'),
-    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
   table => [index('course_notes_course').on(table.courseId, table.createdAt), index('course_notes_run').on(table.runId)],
 )

@@ -15,10 +15,13 @@ import { runAction } from './door.ts'
 import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
+import { checkLessonUnlocked, readCourseLocks } from './locks.ts'
 import { mcpRoutes, type McpOptions } from './mcp.ts'
 import { rateLimit, securityHeaders, type RateLimitOptions } from './rateLimit.ts'
+import { readLatestReleaseWithOwner } from './releases.ts'
 import { reportRoutes } from './reports.ts'
 import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
+import { ensureUser } from './users.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
 
@@ -118,6 +121,20 @@ export function createApp(
   app.get('/api/guide', act('guide'))
   app.get('/api/reference/:kind', act('read_kind'))
   app.post('/api/check-course', act('check_course'))
+  app.get('/api/published/course/:id/lessons/:lessonId', async c => {
+    const release = await readLatestReleaseWithOwner(db, c.req.param('id'))
+    if (!release) return refuse(c, 404, 'This release is unavailable. Ask the maker for a current link.')
+    const lessonId = c.req.param('lessonId')
+    const lessonResult = courses.lessonOf(release.course, release.version, lessonId)
+    if (!lessonResult.ok) return reply(c, lessonResult)
+    const bearer = c.req.header('authorization')?.match(/^Bearer (.+)$/)?.[1]
+    const checked = bearer ? await authenticate(db, auth, bearer) : null
+    const userId = checked?.ok ? checked.caller.userId : null
+    const isAuthor = userId !== null && userId === release.ownerId
+    const locked = await checkLessonUnlocked(db, c.req.param('id'), lessonId, release.course, userId, isAuthor)
+    if (locked) return reply(c, locked)
+    return c.json({ number: release.number, version: release.version, lesson: lessonResult.lesson })
+  })
   app.get('/api/published/course/:id/:number?', async c => {
     const raw = c.req.param('number')
     if (raw !== undefined && !/^[1-9]\d{0,8}$/.test(raw)) return refuse(c, 400, 'Choose a release number starting at 1.')
@@ -139,6 +156,7 @@ export function createApp(
       return c.json({ code: 'not_signed_in', error: `Not signed in: ${checked.reason}.` }, 401)
     }
     const { caller } = checked
+    await ensureUser(db, caller.userId, { role: admins.includes(caller.userId) ? 'admin' : 'learner' })
     /* A person is a person. A connection is an AI, with an optional run id, unless it says it is the CLI. */
     let actor: Actor = { kind: 'person', id: caller.userId }
     if (caller.via === 'connection') {
@@ -187,6 +205,12 @@ export function createApp(
   app.get('/api/progress', act('read_progress'))
   app.post('/api/progress', act('sync_progress'))
   app.delete('/api/progress', act('clear_progress'))
+  app.delete('/api/account', act('delete_account'))
+
+  app.get('/api/courses/:id/locks', async c => {
+    const locks = await readCourseLocks(db, c.get('caller').userId, c.req.param('id'))
+    return locks ? c.json(locks) : refuse(c, 404, 'There is no course with that id, or it is not shared with you.')
+  })
 
   app.get('/api/courses', act('list_courses'))
   app.get('/api/removed', async c => c.json({ courses: await courses.listCourses(db, c.get('caller').userId, true) }))

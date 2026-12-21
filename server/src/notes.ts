@@ -6,9 +6,11 @@ import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import type { OpCall } from '@syntax-platform/course'
 import type { Db } from './db/index.ts'
 import { courseChanges, courseNotes, courses, releases, runs } from './db/schema.ts'
+import { toMs } from './db/time.ts'
 import type { Actor } from './events.ts'
 import { log } from './log.ts'
 import { mayPublish } from './releases.ts'
+import { ensureUser } from './users.ts'
 
 /** publish_asked and publish_closed are no longer written (2026-12-21), but older courses hold them. */
 export type NoteKind = 'asked' | 'publish_allowed' | 'unpublished' | 'publish_asked' | 'publish_closed'
@@ -19,10 +21,11 @@ const LIMIT_DEFAULT = 30
 const LIMIT_MAX = 100
 
 export async function addNote(db: Db, courseId: string, kind: NoteKind, actor: Actor, version: number, text?: string | null) {
+  await ensureUser(db, actor.id)
   await db.insert(courseNotes).values({
     id: randomUUID(), courseId, kind, actorKind: actor.kind, actorId: actor.id,
     connectionId: actor.connectionId ?? null, runId: actor.runId ?? null, version,
-    text: text ? text.slice(0, TEXT_MAX) : null, createdAt: Date.now(),
+    text: text ? text.slice(0, TEXT_MAX) : null, createdAt: new Date(),
   })
   log('info', 'course.noted', { courseId, kind, version, runId: actor.runId })
 }
@@ -87,38 +90,46 @@ export async function readSession(db: Db, courseId: string, before?: number, lim
   // Each entry sorts by when it happened, except that a request sits just before the change it came
   // with (written after it) and a run's start just before its first change.
   const all: (Omit<SessionEntry, 'position'> & { sortAt: number })[] = []
-  const changedAt = new Map(changes.map(({ change }) => [change.version, change.createdAt]))
+  const changedAt = new Map(changes.map(({ change }) => [change.version, toMs(change.createdAt)]))
   const firstOfRun = new Map<string, number>()
   for (const { change } of changes) {
-    if (change.runId && !(firstOfRun.get(change.runId)! <= change.createdAt)) firstOfRun.set(change.runId, change.createdAt)
+    const at = toMs(change.createdAt)
+    if (change.runId && !(firstOfRun.get(change.runId)! <= at)) firstOfRun.set(change.runId, at)
   }
   for (const { note, aiName } of notes) {
     const by = who(note.actorKind, aiName)
+    const noteAt = toMs(note.createdAt)
     const text = note.kind === 'asked' ? `${by} says the person asked: ${note.text ?? ''}`
       : note.kind === 'publish_asked' ? `${by} asked the person to publish version ${note.version}.`
       : note.kind === 'publish_closed' ? `The person closed the Publish window without publishing.`
       : note.kind === 'publish_allowed' ? 'The person allowed their AI to publish it, from the card.'
       : 'The person unpublished the course.'
-    const sortAt = note.kind === 'asked' ? (changedAt.get(note.version) ?? note.createdAt) - 0.5 : note.createdAt
-    all.push({ at: note.createdAt, sortAt, who: by, kind: note.kind, text, version: note.version, run: note.runId })
+    const sortAt = note.kind === 'asked' ? (changedAt.get(note.version) ?? noteAt) - 0.5 : noteAt
+    all.push({ at: noteAt, sortAt, who: by, kind: note.kind, text, version: note.version, run: note.runId })
   }
   for (const { change, aiName } of changes) {
+    const changeAt = toMs(change.createdAt)
     const lines = change.ops.slice(0, 6).map(editLine)
     if (change.ops.length > 6) lines.push(`and ${change.ops.length - 6} more`)
     const head = change.kind === 'create' ? 'Made the course.' : change.kind === 'undo' ? `Undid version ${change.undoes}.`
       : change.kind === 'redo' ? `Redid version ${change.undoes}.` : change.summary ?? 'Changed the course.'
     const text = change.kind === 'edit' ? `${head} (${lines.join('; ')})` : head
-    all.push({ at: change.createdAt, sortAt: change.createdAt, who: who(change.actorKind, aiName), kind: change.kind, text, version: change.version, run: change.runId })
+    all.push({ at: changeAt, sortAt: changeAt, who: who(change.actorKind, aiName), kind: change.kind, text, version: change.version, run: change.runId })
   }
   for (const release of published) {
-    all.push({ at: release.publishedAt, sortAt: release.publishedAt, who: 'the person', kind: 'published', text: `Published version ${release.version} (release ${release.number}).`, version: release.version, run: null })
+    const pubAt = toMs(release.publishedAt)
+    all.push({ at: pubAt, sortAt: pubAt, who: 'the person', kind: 'published', text: `Published version ${release.version} (release ${release.number}).`, version: release.version, run: null })
   }
   for (const run of courseRuns) {
     const by = aiOf(run.aiName)
     if (!run.connectionId) continue
-    const startAt = Math.min(run.startedAt, (firstOfRun.get(run.id) ?? run.startedAt) - 1)
-    all.push({ at: run.startedAt, sortAt: startAt, who: by, kind: 'run_started', text: `${by} started working.`, version: null, run: run.id })
-    if (run.endedAt && run.status === 'stopped') all.push({ at: run.endedAt, sortAt: run.endedAt, who: by, kind: 'run_stopped', text: `${by} stopped partway.`, version: null, run: run.id })
+    const startedMs = toMs(run.startedAt)
+    const startAt = Math.min(startedMs, (firstOfRun.get(run.id) ?? startedMs) - 1)
+    all.push({ at: startedMs, sortAt: startAt, who: by, kind: 'run_started', text: `${by} started working.`, version: null, run: run.id })
+    if (run.endedAt && run.status === 'stopped') {
+      const endedMs = toMs(run.endedAt)
+      all.push({ at: endedMs, sortAt: endedMs, who: by, kind: 'run_stopped', text: `${by} stopped partway.`, version: null, run: run.id })
+    }
   }
   all.sort((a, b) => a.sortAt - b.sortAt || (a.version ?? 0) - (b.version ?? 0))
   const numbered: SessionEntry[] = all.map(({ sortAt: _, ...entry }, i) => ({ position: i + 1, ...entry, text: clip(entry.text) }))

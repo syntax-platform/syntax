@@ -31,7 +31,7 @@ it('limits writes, protects reads, deduplicates retries and removes expired repo
     assert.equal((await app.request('/' + id)).status, 401)
     assert.deepEqual(await (await app.request('/' + id, { headers })).json(), report)
     assert.equal((await db.select().from(problemReports)).length, 1)
-    await db.update(problemReports).set({ received: 1 })
+    await db.update(problemReports).set({ received: new Date(1) })
     assert.deepEqual(await (await app.request('/', { headers })).json(), [])
     assert.equal((await app.request('/' + id, { headers })).status, 404)
     await sweepReports(db)

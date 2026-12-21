@@ -57,7 +57,7 @@ export function toolCalled(connectionId: string, userId: string, db?: Db) {
   if (db && written === now) {
     void db
       .update(aiConnections)
-      .set({ lastAiCallAt: now })
+      .set({ lastAiCallAt: new Date(now) })
       .where(eq(aiConnections.id, connectionId))
       .catch(error => log('warn', 'presence.write_failed', { connectionId, error: String(error) }))
   }

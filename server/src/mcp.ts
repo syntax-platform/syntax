@@ -39,6 +39,7 @@ import { runAction } from './door.ts'
 import { log } from './log.ts'
 import { sessionClosed, sessionOpened, toolCalled } from './presence.ts'
 import type { OAuthUrls } from './oauth.ts'
+import { ensureUser } from './users.ts'
 
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
 const WRITE_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'undo', 'redo'])
@@ -46,10 +47,12 @@ const WRITE_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'undo
 const UI_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'publish_course'])
 /** Small courses ship every page in `_meta.syntax`; larger courses send touched pages + full outline. */
 const FULL_PAGES_LIMIT = 12
-const DEFAULT_APP_HTML_PATH = fileURLToPath(new URL('../../dist/mcp-app/course-window-1.html', import.meta.url))
+export const DEFAULT_APP_HTML_PATH = fileURLToPath(new URL('../../dist/mcp-app/course-window-1.html', import.meta.url))
 
 const appOnly = (name: ActionName) => 'appOnly' in ACTIONS[name]
-const TOOLS = ACTION_NAMES.map(name => ({
+const httpOnly = (name: ActionName) => 'httpOnly' in ACTIONS[name]
+const MCP_ACTION_NAMES = ACTION_NAMES.filter(name => !httpOnly(name))
+const TOOLS = MCP_ACTION_NAMES.map(name => ({
   name,
   description: ACTIONS[name].does,
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
@@ -400,10 +403,12 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       transport: null as unknown as WebStandardStreamableHTTPServerTransport,
     }
 
+    const sessionDrawsCards = () =>
+      !!(server.getClientCapabilities() as { extensions?: Record<string, unknown> } | undefined)?.extensions?.[APPS_EXTENSION]
+
     // An app-only tool is listed only to a host that draws cards; one that does not could show it to the model.
     server.setRequestHandler(ListToolsRequestSchema, async () => {
-      const drawsCards = !!(server.getClientCapabilities() as { extensions?: Record<string, unknown> } | undefined)?.extensions?.[APPS_EXTENSION]
-      return { tools: drawsCards ? TOOLS : TOOLS.filter(tool => !appOnly(tool.name)) }
+      return { tools: sessionDrawsCards() ? TOOLS : TOOLS.filter(tool => !appOnly(tool.name)) }
     })
 
     server.setRequestHandler(ListResourcesRequestSchema, async () => ({
@@ -450,17 +455,25 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
 
     server.setRequestHandler(CallToolRequestSchema, async request => {
       const name = request.params.name as ActionName
-      // The card's own tools are the person in the card, not the AI.
-      if (session.connectionId && !(name in ACTIONS && appOnly(name))) toolCalled(session.connectionId, session.userId, db)
-      if (!(name in ACTIONS)) {
+      if (!(name in ACTIONS) || httpOnly(name)) {
         const publishHint = /publish/i.test(request.params.name)
           ? ' Only the person decides to publish: tell them to press Publish in the card, then publish_course once they allow it.'
           : ''
         return {
           isError: true,
-          content: [{ type: 'text', text: `Unknown tool "${request.params.name}".${publishHint} The tools are: ${ACTION_NAMES.join(', ')}.` }],
+          content: [{ type: 'text', text: `Unknown tool "${request.params.name}".${publishHint} The tools are: ${MCP_ACTION_NAMES.filter(n => !appOnly(n)).join(', ')}.` }],
         }
       }
+      // App-only card tools (person_edit, allow_publish, take_back) are only callable from an MCP Apps card host or Clerk session.
+      if (appOnly(name) && session.caller.via === 'connection' && !sessionDrawsCards()) {
+        log('warn', 'mcp.app_only_refused', { tool: name, connectionId: session.connectionId, runId: session.runId })
+        return {
+          isError: true,
+          content: [{ type: 'text', text: `Only the person in the Syntax course card or web app can call "${name}".` }],
+        }
+      }
+      // The card's own tools are the person in the card, not the AI.
+      if (session.connectionId && !appOnly(name)) toolCalled(session.connectionId, session.userId, db)
       const rawArgs = (request.params.arguments ?? {}) as Record<string, unknown>
       const args = name === 'undo_run' && !rawArgs.runId ? { ...rawArgs, runId: session.runId } : rawArgs
       // A person's edit in the card is theirs, outside the AI's run, so undo_run never takes it back.
@@ -540,6 +553,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       return c.json({ code: 'not_signed_in', error: `Not signed in: ${checked.reason}.` }, 401)
     }
     const { caller } = checked
+    await ensureUser(db, caller.userId)
     const sessionId = c.req.header('mcp-session-id')
     if (sessionId) {
       const existing = sessions.get(sessionId)
