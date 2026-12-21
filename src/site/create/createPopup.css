@@ -24,28 +24,6 @@
 }
 
 /* A quiet way from How to Connect Your AI to the AIs already connected. Only there when one is. */
-.sx-make-more {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .sx-make-more:hover {
-    color: var(--sx-ink);
-  }
-}
-
 /* The picture: a lesson written, checked and published, with the three words in a row below it. */
 .sx-make-picture {
   display: flex;

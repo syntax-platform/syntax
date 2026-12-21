@@ -538,6 +538,7 @@
 }
 
 .sx-space-page-preview {
+  position: relative;
   width: 100%;
   height: 100%;
   display: flex;
@@ -715,10 +716,6 @@
   border-radius: 50%;
   background: var(--sx-tint-1);
   color: var(--sx-ink);
-}
-
-.sx-space-history-section {
-  margin-top: 20px;
 }
 
 /* Small quiet Show Address row */
@@ -1236,5 +1233,32 @@
   .sx-space-card,
   .sx-space-page-preview {
     transition: none;
+  }
+}
+
+/* A page the AI just changed: a soft tint that fades, the only sign the AI is at work (owner, 2026-12-21). */
+.sx-space-page-preview[data-fresh]::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 2px solid var(--sx-accent);
+  background: color-mix(in srgb, var(--sx-accent) 10%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: sx-space-fresh 2600ms var(--sx-ease-out) both;
+}
+
+@keyframes sx-space-fresh {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-space-page-preview[data-fresh]::after {
+    animation: none;
+    opacity: 1;
   }
 }

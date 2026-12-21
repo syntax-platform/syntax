@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import { ExternalLink, Globe, Lock, Search } from 'lucide-react'
 import { AiMark } from '../../ai/AiMark'
-import type { AiConnection, AiJob } from '../../ai/types'
+import type { AiConnection } from '../../ai/types'
 import { CourseCover } from '../../components/CourseCover'
 import { Button, TextInput } from '../../ui/action'
 import { Key } from '../../ui/key'
@@ -16,15 +16,11 @@ export function YourCoursesTab({
   loading,
   error,
   connected,
-  workingJob,
-  stoppedJob,
   isConnecting,
   isOffline,
   isSignedOut,
-  isDisconnected,
   onOpenCourse,
   onGoConnect,
-  onGoAi,
   onRetry,
   onSignIn,
 }: {
@@ -32,15 +28,11 @@ export function YourCoursesTab({
   loading: boolean
   error: string | null
   connected: AiConnection[]
-  workingJob: AiJob | null
-  stoppedJob: AiJob | null
   isConnecting: boolean
   isOffline: boolean
   isSignedOut: boolean
-  isDisconnected: boolean
   onOpenCourse: (id: string) => void
   onGoConnect: () => void
-  onGoAi: () => void
   onRetry: () => void
   onSignIn: () => void
 }) {
@@ -77,17 +69,7 @@ export function YourCoursesTab({
         <div className="sx-space-plate-main">
           <div className="sx-space-plate-top">
             <h1 className="sx-space-title">Your Courses</h1>
-            <StatusLine
-              connected={connected}
-              workingJob={workingJob}
-              stoppedJob={stoppedJob}
-              isConnecting={isConnecting}
-              isOffline={isOffline}
-              isDisconnected={isDisconnected}
-              onOpenCourse={onOpenCourse}
-              onGoConnect={onGoConnect}
-              onGoAi={onGoAi}
-            />
+            <StatusLine connected={connected} isOffline={isOffline} />
           </div>
           <p className="sx-space-lead">
             {courses.length === 0
@@ -222,27 +204,16 @@ export function YourCoursesTab({
   )
 }
 
-/** One calm line at the top of Your Courses: AI mark, status, live dot only while working, and the active course. */
+/**
+ * One quiet line at the top of Your Courses: whether an AI is with Syntax right now, and nothing else. It never says
+ * an AI is working or stopped (owner, 2026-12-21): the pages it changes light up softly instead (CourseDetailView).
+ */
 function StatusLine({
   connected,
-  workingJob,
-  stoppedJob,
-  isConnecting,
   isOffline,
-  isDisconnected,
-  onOpenCourse,
-  onGoConnect,
-  onGoAi,
 }: {
   connected: AiConnection[]
-  workingJob: AiJob | null
-  stoppedJob: AiJob | null
-  isConnecting: boolean
   isOffline: boolean
-  isDisconnected: boolean
-  onOpenCourse: (id: string) => void
-  onGoConnect: () => void
-  onGoAi: () => void
 }) {
   if (isOffline) {
     return (
@@ -251,73 +222,14 @@ function StatusLine({
       </div>
     )
   }
-
-  if (isConnecting) {
-    return (
-      <div className="sx-space-status" data-tone="muted" data-testid="space-status-line" role="status">
-        <span className="sx-space-status-text">Connecting your AI...</span>
-      </div>
-    )
-  }
-
-  if (isDisconnected) {
-    return (
-      <div className="sx-space-status" data-tone="muted" data-testid="space-status-line" role="status">
-        <span className="sx-space-status-text">No AI Connected · Everything you made stays here</span>
-        <Button size="compact" variant="quiet" onClick={onGoConnect}>
-          Connect an AI
-        </Button>
-      </div>
-    )
-  }
-
-  const primary = connected[0]
-  if (!primary) return null
-
-  const activePlace = workingJob?.steps[0]?.place ?? null
-  const stoppedPlace = stoppedJob?.steps[0]?.place ?? null
-  const label =
-    connected.length > 1
-      ? `${connected.map(item => item.name).join(' and ')} Connected`
-      : workingJob
-        ? `${primary.name} Working`
-        : `${primary.name} Connected`
-
+  const here = connected.filter(item => item.connected)
+  if (here.length === 0) return null
   return (
-    <div
-      className="sx-space-status"
-      data-working={Boolean(workingJob) || undefined}
-      data-testid="space-status-line"
-      role="status"
-    >
-      <AiMark name={workingJob?.aiName ?? primary.name} size={24} live={Boolean(workingJob)} />
-      <span className="sx-space-status-label">{label}</span>
-      {workingJob && activePlace && (
-        <>
-          <span className="sx-space-status-sep" aria-hidden="true">·</span>
-          <button
-            type="button"
-            className="sx-space-status-link"
-            data-testid="space-status-course"
-            onClick={() => onOpenCourse(activePlace.courseId)}
-          >
-            {activePlace.courseName}
-          </button>
-        </>
-      )}
-      {!workingJob && stoppedJob && stoppedPlace && (
-        <>
-          <span className="sx-space-status-sep" aria-hidden="true">·</span>
-          <button
-            type="button"
-            className="sx-space-status-link"
-            data-testid="space-status-stopped"
-            onClick={onGoAi}
-          >
-            Stopped partway in {stoppedPlace.courseName}
-          </button>
-        </>
-      )}
+    <div className="sx-space-status" data-testid="space-status-line" role="status">
+      <AiMark name={here[0]!.name} size={24} />
+      <span className="sx-space-status-label">{here.map(item => item.name).join(' and ')}</span>
+      <span className="sx-space-status-sep" aria-hidden="true">·</span>
+      <span className="sx-space-status-text">Connected</span>
     </div>
   )
 }

@@ -18,6 +18,7 @@ import { LibraryToolbar } from './LibraryToolbar'
 import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
 import { useOffline } from './useOffline'
 import { arrangeYours, FEW_COURSES, readYourLessons } from './yours'
+import { openCreate } from '../create/createSheetState'
 import { BrowseAllButton } from './BrowseAllButton'
 import { YoursView } from './YoursView'
 import './library.css'
@@ -101,7 +102,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
     },
     onDetails: ({ site, madeWithAi }) => setDetails({ course: site, open: true, madeWithAi }),
     onSeeCard: ({ site }) => setCard({ courseId: site.id, open: true }),
-    onChange: () => onNavigate('/create'),
+    onChange: () => openCreate('library'),
     onRemove: ({ site }) => remove(site),
   }
 
@@ -188,7 +189,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
             setDetails({ ...details, open: false })
             openLesson(course, stepId)
           }}
-          onChange={() => onNavigate('/create')}
+          onChange={() => openCreate('library')}
           onRemove={remove}
         />
       )}

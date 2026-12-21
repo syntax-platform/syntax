@@ -17,8 +17,8 @@ export interface AiActivityButtonProps {
 }
 
 /**
- * The way to what your AIs are doing, from anywhere. It wears the mark of the AI that worked last, with a
- * dot while it works. With no AI connected and no work today it is not there at all.
+ * The way to what your AIs did, from anywhere. It wears the mark of the AI that worked last. It never says an AI is
+ * working (owner, 2026-12-21). With no AI connected and no work today it is not there at all.
  */
 export function AiActivityButton({ onNavigate, placement = 'desk' }: AiActivityButtonProps) {
   const state = useAi()
@@ -28,7 +28,6 @@ export function AiActivityButton({ onNavigate, placement = 'desk' }: AiActivityB
   const newest = state.activity.jobs[0]
   const connected = state.connections.status === 'ready' ? state.connections.list : []
   const name = newest?.aiName ?? connected[0]?.name
-  const working = newest?.state === 'working'
   const close = useCallback(() => setOpen(false), [])
 
   if (!name) return null
@@ -37,17 +36,17 @@ export function AiActivityButton({ onNavigate, placement = 'desk' }: AiActivityB
     <div className="sx-ai-activity">
       <IconButton
         ref={button}
-        aria-label={working ? `${name} is working. See what it is doing` : 'See what your AI did'}
+        aria-label="See what your AI did"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         data-testid="ai-activity-button"
         onClick={() => {
-          if (!open) logInfo('ai', 'ai.activity_opened', 'Opened the AI activity panel.', { working })
+          if (!open) logInfo('ai', 'ai.activity_opened', 'Opened the AI activity panel.')
           setOpen(value => !value)
         }}
       >
-        <AiMark name={name} size={40} live={working} />
+        <AiMark name={name} size={40} />
       </IconButton>
       {placement === 'phone' ? (
         <Sheet open={open} onClose={close} title={PANEL_TITLE} description="What your AI is doing in Syntax" testId="ai-activity-panel">

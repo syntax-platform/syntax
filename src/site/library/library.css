@@ -224,9 +224,9 @@
 /* A few courses: every section side by side on one row, all the covers one size, a little more air between sections
    than between covers. A cover's width is the row's columns' width, so it is the size it would be in a full row. */
 .sx-library-together {
-  --cover: calc((100cqw - (var(--library-columns) - 1) * 16px - (var(--library-sets) - 1) * 16px) / var(--library-columns));
+  --cover: calc((100cqw - (var(--library-columns) - 1) * 16px - (var(--library-sets) - 1) * 16px - var(--library-sets) * 2 * var(--library-panel-pad)) / var(--library-columns));
   display: flex;
-  gap: 32px;
+  gap: 16px;
   container-type: inline-size;
 }
 
@@ -459,4 +459,28 @@
 
 .sx-library-empty .sx-state-art {
   margin-block: -28px -32px;
+}
+
+/* Each section of the Library on its own soft panel, so Continue, Not Started and Finished read apart (owner, 2026-12-21). */
+.sx-library-panel {
+  --library-panel-pad: 20px;
+  padding: 16px var(--library-panel-pad) var(--library-panel-pad);
+  border-radius: 24px;
+  background: var(--sx-tint-1);
+}
+
+.sx-library-together {
+  --library-panel-pad: 20px;
+}
+
+@media (max-width: 639px) {
+  .sx-library-panel,
+  .sx-library-together {
+    --library-panel-pad: 12px;
+  }
+
+  .sx-library-panel {
+    padding-top: 12px;
+    border-radius: 20px;
+  }
 }

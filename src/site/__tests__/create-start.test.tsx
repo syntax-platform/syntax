@@ -77,11 +77,11 @@ describe('how to connect your AI', () => {
     wrap(<ConnectPanel />)
     await choose(ai)
     const open = screen.getByTestId('create-open-ai')
-    expect(open.getAttribute('href')).toBe(href)
+    expect(open.getAttribute('href')?.startsWith(href)).toBe(true)
     expect(open.getAttribute('target')).toBe('_blank')
   })
 
-  it('pre-fills Claude custom connector form when Syntax link is configured', async () => {
+  it("pre-fills Claude's add-a-connector form with Syntax's MCP address", async () => {
     vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
     wrap(<ConnectPanel />)
     await choose('claude')
@@ -109,12 +109,14 @@ describe('how to connect your AI', () => {
     await screen.findByText('The browser did not copy it, so it is selected below.')
   })
 
-  it('says the link is not switched on when this build has none', async () => {
+  it("is never off: a build with no course server of its own gives this site's own /mcp", async () => {
     vi.stubEnv('VITE_SYNTAX_SERVER_URL', '')
+    vi.stubGlobal('isSecureContext', true)
     wrap(<ConnectPanel />)
     await choose('gemini')
-    expect(screen.getByText('It is not switched on yet. You can read the steps now.')).toBeTruthy()
-    expect((screen.getByTestId('create-copy-link') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByText(/not switched on/i)).toBeNull()
+    fireEvent.click(screen.getByTestId('create-copy-link'))
+    await vi.waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/mcp`))
   })
 
   it('goes back to all the AIs, with the keyboard on the one it came from', async () => {
@@ -143,16 +145,15 @@ describe("the chosen AI's three-dot menu", () => {
     expect(more.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('cannot copy before the address is switched on, and says why', async () => {
-    vi.stubEnv('VITE_SYNTAX_SERVER_URL', '')
+  it('says so when the browser will not copy, and points at the AI\'s own button', async () => {
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
     wrap(<ConnectPanel />)
     await choose('claude')
     fireEvent.click(screen.getByTestId('create-ai-more'))
-    const item = (await screen.findByTestId('create-copy-mcp-url')) as HTMLButtonElement
-    expect(item.disabled).toBe(true)
-    expect(item.textContent).toContain('Not switched on yet')
-    fireEvent.click(item)
-    expect(navigator.clipboard.writeText).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByTestId('create-copy-mcp-url'))
+    await vi.waitFor(() =>
+      expect(notify).toHaveBeenCalledWith('The browser did not copy it. Press Add to Claude instead, or try again.', expect.objectContaining({ tone: 'error' })),
+    )
   })
 })
 

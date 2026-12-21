@@ -137,7 +137,7 @@ describe('States', () => {
     expect(screen.getByTestId('dev-states-tab-Home').closest('[hidden]')).toBeNull()
   })
 
-  it.each(['welcome', 'sign-in', 'lesson', 'create-start'])('opens over the %s state too, where there may be no menu', async id => {
+  it.each(['welcome', 'sign-in', 'lesson', 'create-made'])('opens over the %s state too, where there may be no menu', async id => {
     await press(id)
     await act(async () => {})
     fireEvent.keyDown(window, { key: '.', ctrlKey: true })
@@ -183,13 +183,11 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
+  // Create with no AI is its pop-up (create-popup below); with one, the Create space's own states.
   create: {
-    new: true,
     connecting: true,
     'connected-empty': true,
     'connected-quiet': true,
-    working: true,
-    stopped: true,
     offline: true,
     disconnected: true,
     'signed-out': true,
@@ -199,7 +197,7 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
     course: true,
     'course-no-answer': true,
     missing: true,
-  } satisfies Record<ReturnType<typeof parseCreateLocation>['kind'] | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
+  } satisfies Record<Exclude<ReturnType<typeof parseCreateLocation>['kind'], 'new'> | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
   'create-popup': Object.fromEntries(CREATE_POPUP_STATES.map(state => [state, true])) as Record<CreatePopupState, true>,
   community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
@@ -229,12 +227,9 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'course:turned-off': () => attr('page-course', 'data-standing', 'turned-off'),
   'course:no-lessons': () => attr('page-course', 'data-standing', 'no-lessons'),
   'course:lesson': () => findId('page-lesson-remake'),
-  'create:new': () => attr('create-app', 'data-screen', 'new'),
   'create:connecting': () => attr('create-space-body', 'data-state', 'connecting'),
   'create:connected-empty': () => attr('create-space-body', 'data-state', 'connected-empty'),
   'create:connected-quiet': () => attr('create-space-body', 'data-state', 'connected-quiet'),
-  'create:working': () => attr('create-space-body', 'data-state', 'working'),
-  'create:stopped': () => attr('create-space-body', 'data-state', 'stopped'),
   'create:offline': () => attr('create-space-body', 'data-state', 'offline'),
   'create:disconnected': () => attr('create-space-body', 'data-state', 'disconnected'),
   'create:signed-out': () => attr('create-space-body', 'data-state', 'signed-out'),
@@ -280,7 +275,6 @@ function popupReached(): Record<`create-popup:${CreatePopupState}`, () => Promis
     'edit-words': 'create-edit',
     'your-ai': 'space-your-ai',
     disconnect: 'space-disconnect-confirm-confirm',
-    'undo-run': 'space-undo-job-confirm-confirm',
     address: 'space-address-revealed',
     'connect-tab': 'create-route-claude',
   }

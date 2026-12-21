@@ -47,7 +47,7 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
   const backRef = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
   const initialTab: SpaceTab =
-    request?.start === 'connected' ? 'ai' : request?.start === 'connect' ? 'connect' : 'courses'
+    request?.start === 'ai' ? 'ai' : request?.start === 'connect' ? 'connect' : 'courses'
 
   useEffect(() => {
     if (phone) return
@@ -243,8 +243,6 @@ export function CreateSpaceBody({
   }, [selectedCourseId, selectedCourseVersion])
 
   const connectedList = aiState.connections.status === 'ready' ? aiState.connections.list : []
-  const workingJob = aiState.activity.jobs.find(job => job.state === 'working') ?? null
-  const stoppedJob = !workingJob ? aiState.activity.jobs.find(job => job.state === 'stopped') ?? null : null
   const isOffline =
     (aiState.connections.status === 'problem' && aiState.connections.why === 'offline') ||
     (!devOverride && !aiState.activity.live)
@@ -321,11 +319,7 @@ export function CreateSpaceBody({
             ? 'offline'
             : isConnecting
               ? 'connecting'
-              : workingJob
-                ? 'working'
-                : stoppedJob
-                  ? 'stopped'
-                  : isDisconnected
+              : isDisconnected
                     ? 'disconnected'
                     : courses.length > 0
                       ? 'connected-quiet'
@@ -413,15 +407,11 @@ export function CreateSpaceBody({
                 loading={coursesLoading}
                 error={coursesError}
                 connected={connectedList}
-                workingJob={workingJob}
-                stoppedJob={stoppedJob}
                 isConnecting={isConnecting}
                 isOffline={isOffline}
                 isSignedOut={isSignedOut}
-                isDisconnected={isDisconnected}
                 onOpenCourse={openCourseById}
                 onGoConnect={() => pickTab('connect')}
-                onGoAi={() => pickTab('ai')}
                 onRetry={() => {
                   void refreshConnections()
                   void loadCourses()
@@ -478,11 +468,6 @@ export function CreateSpaceBody({
                 isOffline={isOffline}
                 isSignedOut={isSignedOut}
                 onConnect={() => pickTab('connect')}
-                onOpenCourse={openCourseById}
-                onNavigate={path => {
-                  onClose?.()
-                  navigate(path)
-                }}
                 onRetry={() => void refreshConnections()}
                 onSignIn={() => {
                   onClose?.()
