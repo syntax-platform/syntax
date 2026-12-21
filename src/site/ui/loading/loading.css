@@ -1,17 +1,17 @@
 /* ==========================================================================
-   Loading (src/site/ui/loading/), plan/blueprints/loading.md
-   A wait shows nothing for its first 120ms, then the shape of what is coming fades in and one
-   soft light sweeps across it. Only transform and opacity move (N41); a block off screen
-   stops; reduced motion keeps the shape and drops the movement.
+   Loading (src/site/ui/loading/), plan/blueprints/loading-and-transitions.md
+   A wait stays invisible for its first 150ms (anti-flash), then fades in and
+   sweeps one soft light across the incoming shape. Only transform and opacity
+   move (N41); off-screen skeletons pause; reduced motion drops all movement.
    ========================================================================== */
 
 :root {
-  --sx-shine: rgba(255, 255, 255, 0.75);
+  --sx-shine: rgba(255, 255, 255, 0.72);
   --sx-skel-edge: #e6e8ec;
 }
 
 :root[data-theme='dark'] {
-  --sx-shine: rgba(255, 255, 255, 0.045);
+  --sx-shine: rgba(255, 255, 255, 0.05);
   --sx-skel-edge: #23262d;
 }
 
@@ -24,7 +24,26 @@
   border-radius: var(--sx-radius-md);
   background-color: var(--sx-tint-1);
   contain: layout paint style;
-  animation: sx-loading-in 360ms var(--sx-ease-out) 120ms backwards;
+  opacity: 0;
+  transform: translate3d(0, 4px, 0);
+  pointer-events: none;
+  transition:
+    opacity 180ms var(--sx-ease-out-quint),
+    transform 180ms var(--sx-ease-out-quint);
+}
+
+.sx-loading-block[data-visible='true'],
+.sx-skeleton[data-visible='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+
+.sx-loading-block[data-exiting='true'],
+.sx-skeleton[data-exiting='true'] {
+  opacity: 0;
+  transform: translate3d(0, -2px, 0);
+  pointer-events: none;
 }
 
 .sx-loading-block::after,
@@ -34,15 +53,17 @@
   inset: 0;
   background: linear-gradient(105deg, transparent 30%, var(--sx-shine) 50%, transparent 70%);
   transform: translateX(-100%);
-  animation: sx-loading-sweep 1.6s cubic-bezier(0.45, 0, 0.25, 1) 480ms infinite;
+  animation: sx-loading-sweep 1.6s cubic-bezier(0.45, 0, 0.25, 1) 180ms infinite;
+  animation-play-state: paused;
   pointer-events: none;
 }
 
-.sx-loading-block[data-offscreen='true']::after {
-  animation-play-state: paused;
+.sx-loading-block[data-visible='true']:not([data-offscreen='true']):not([data-exiting='true'])::after,
+.sx-skeleton[data-visible='true']:not([data-offscreen='true']):not([data-exiting='true'])::after {
+  animation-play-state: running;
 }
 
-/* A whole page's shape: its parts are plain tinted shapes, and one sweep crosses them all. */
+/* A whole page's shape: plain tinted blocks with one shared sweep. */
 .sx-skeleton {
   position: relative;
   overflow: hidden;
@@ -50,7 +71,13 @@
   flex-direction: column;
   gap: var(--sx-space-4);
   min-height: 48vh;
-  animation: sx-loading-in 360ms var(--sx-ease-out) 120ms backwards;
+  contain: layout paint style;
+  opacity: 0;
+  transform: translate3d(0, 4px, 0);
+  pointer-events: none;
+  transition:
+    opacity 180ms var(--sx-ease-out-quint),
+    transform 180ms var(--sx-ease-out-quint);
 }
 
 .sx-skeleton i {
@@ -59,7 +86,7 @@
   background: var(--sx-tint-1);
 }
 
-/* A page's title plate (PageTitle in ui/page), at its size. */
+/* Shared title plate (PageTitle in ui/page) */
 .sx-skeleton-title {
   display: flex;
   align-items: center;
@@ -72,8 +99,8 @@
 }
 
 .sx-skeleton .sx-skeleton-title i {
-  width: 136px;
-  height: 30px;
+  width: 144px;
+  height: 28px;
   background: var(--sx-tint-2);
 }
 
@@ -84,20 +111,126 @@
   background: var(--sx-bg);
 }
 
-@media (max-width: 639px) {
-  .sx-skeleton-title {
-    gap: 12px;
-    min-height: 72px;
-    padding: 14px;
-  }
-
-  .sx-skeleton .sx-skeleton-title .is-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 14px;
-  }
+/* Shared text lines, tab row, search pill, section label */
+.sx-skeleton-words {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
+.sx-skeleton-words i {
+  width: 48%;
+  height: 20px;
+}
+
+.sx-skeleton-words i + i {
+  width: 30%;
+  height: 13px;
+}
+
+.sx-skeleton-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-skeleton-tabs.is-centered {
+  justify-content: center;
+}
+
+.sx-skeleton-tabs i {
+  width: 96px;
+  height: 36px;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-skeleton-search-input {
+  width: 100%;
+  max-width: 520px;
+  height: 44px;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-skeleton-label {
+  width: 120px;
+  height: 18px;
+  margin-top: var(--sx-space-2);
+}
+
+/* Home: greeting + 2-column bento board + lower strip */
+.sx-skeleton-home-greet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: var(--sx-space-2);
+}
+
+.sx-skeleton-home-greet i {
+  width: 220px;
+  height: 28px;
+}
+
+.sx-skeleton-home-greet i + i {
+  width: 148px;
+  height: 14px;
+}
+
+.sx-skeleton-home-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--sx-space-4);
+}
+
+.sx-skeleton-home-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  padding: var(--sx-space-6);
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-tab);
+  min-height: 260px;
+}
+
+.sx-skeleton-home-hero .is-art {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+}
+
+.sx-skeleton-home-hero .is-cta {
+  width: 168px;
+  height: 44px;
+  border-radius: var(--sx-radius-md);
+  box-shadow: inset 0 -4px 0 var(--sx-skel-edge);
+  margin-top: auto;
+}
+
+.sx-skeleton-home-side {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-space-4);
+}
+
+.sx-skeleton-home-side i {
+  min-height: 120px;
+  border-radius: var(--sx-radius-tab);
+  border: 2px solid var(--sx-tab-line);
+  background: var(--sx-tint-1);
+}
+
+.sx-skeleton-home-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sx-space-4);
+}
+
+.sx-skeleton-home-row i {
+  height: 124px;
+  border-radius: var(--sx-radius-tab);
+}
+
+/* Profile & Library head covers */
 .sx-skeleton-cover {
   height: 232px;
   border-radius: var(--sx-radius-lg);
@@ -118,7 +251,6 @@
   box-shadow: 0 0 0 4px var(--sx-bg);
 }
 
-/* The Library's head: its picture's strip, the tile standing over its foot and the name beside it (page.css). */
 .sx-skeleton-cover.is-head {
   height: 120px;
 }
@@ -165,23 +297,6 @@
   height: 13px;
 }
 
-.sx-skeleton-words {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sx-skeleton-words i {
-  width: 40%;
-  height: 22px;
-}
-
-.sx-skeleton-words i + i {
-  width: 26%;
-  height: 13px;
-}
-
 .sx-skeleton-tools {
   display: flex;
   gap: 10px;
@@ -217,7 +332,6 @@
   gap: 20px 12px;
 }
 
-/* A number over its name. */
 .sx-skeleton .sx-skeleton-stats i {
   height: 46px;
   background:
@@ -238,13 +352,7 @@
   background: none;
 }
 
-.sx-skeleton-label {
-  width: 120px;
-  height: 18px;
-  margin-top: var(--sx-space-2);
-}
-
-/* Lesson buttons: a tinted face on a deeper lip, as the real one stands. */
+/* Library & Community course card grid */
 .sx-skeleton-grid {
   display: grid;
   grid-template-columns: repeat(var(--library-columns, 6), minmax(0, 1fr));
@@ -257,6 +365,304 @@
   box-shadow: inset 0 -5px 0 var(--sx-skel-edge);
 }
 
+/* Course: hero banner + lesson path */
+.sx-skeleton-course-hero {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--sx-space-6);
+  align-items: center;
+  padding: var(--sx-space-6);
+  border-radius: var(--sx-radius-lg);
+  border: 2px solid var(--sx-tab-line);
+}
+
+.sx-skeleton-course-hero .is-cover {
+  width: 120px;
+  height: 120px;
+  border-radius: 24px;
+}
+
+.sx-skeleton-course-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-skeleton-course-meta .is-heading {
+  width: min(280px, 80%);
+  height: 28px;
+}
+
+.sx-skeleton-course-meta .is-sub {
+  width: min(380px, 90%);
+  height: 14px;
+}
+
+.sx-skeleton-course-meta .is-progress {
+  width: min(220px, 60%);
+  height: 10px;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-skeleton-course-meta .is-key {
+  width: 164px;
+  height: 44px;
+  margin-top: 4px;
+  border-radius: var(--sx-radius-md);
+  box-shadow: inset 0 -4px 0 var(--sx-skel-edge);
+}
+
+.sx-skeleton-course-map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+  max-width: 640px;
+  width: 100%;
+  margin: var(--sx-space-2) auto 0;
+}
+
+.sx-skeleton-course-node {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-4);
+  padding: var(--sx-space-4);
+  border-radius: var(--sx-radius-md);
+  border: 2px solid var(--sx-tab-line);
+}
+
+.sx-skeleton-course-node .is-badge {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  box-shadow: inset 0 -4px 0 var(--sx-skel-edge);
+}
+
+/* Lesson: top progress bar + centered stage + bottom check bar */
+.sx-skeleton-lesson {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sx-space-6);
+  min-height: 68vh;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  padding-block: var(--sx-space-4);
+}
+
+.sx-skeleton-lesson-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+}
+
+.sx-skeleton-lesson-bar .is-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-skeleton-lesson-bar .is-track {
+  flex: 1;
+  height: 10px;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-skeleton-lesson-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+}
+
+.sx-skeleton-lesson-stage .is-prompt {
+  width: 68%;
+  height: 24px;
+}
+
+.sx-skeleton-lesson-stage .is-prompt-sub {
+  width: 46%;
+  height: 15px;
+}
+
+.sx-skeleton-lesson-stage .is-canvas {
+  width: 100%;
+  height: 280px;
+  margin-top: var(--sx-space-2);
+  border-radius: var(--sx-radius-lg);
+}
+
+.sx-skeleton-lesson-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--sx-space-3);
+  border-top: 1px solid var(--sx-tab-line);
+}
+
+.sx-skeleton-lesson-foot .is-check {
+  width: 144px;
+  height: 46px;
+  border-radius: var(--sx-radius-md);
+  box-shadow: inset 0 -4px 0 var(--sx-skel-edge);
+}
+
+/* Community: centered heading + sub-tabs + search + featured banner + shelf */
+.sx-skeleton-community-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--sx-space-2);
+}
+
+.sx-skeleton-community-head .is-heading {
+  width: 180px;
+  height: 30px;
+}
+
+.sx-skeleton-community-head .is-sub {
+  width: min(320px, 80%);
+  height: 15px;
+}
+
+.sx-skeleton[data-shape='community'] .sx-skeleton-tabs,
+.sx-skeleton[data-shape='community'] .sx-skeleton-search-input {
+  justify-content: center;
+  margin-inline: auto;
+}
+
+.sx-skeleton-community-banner {
+  width: 100%;
+  height: 190px;
+  border-radius: var(--sx-radius-lg);
+}
+
+/* Create: title plate + tabs + 2-column course cards */
+.sx-skeleton-create-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-space-4);
+}
+
+.sx-skeleton-create-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-4);
+  padding: var(--sx-space-4);
+  border-radius: var(--sx-radius-tab);
+  border: 2px solid var(--sx-tab-line);
+}
+
+.sx-skeleton-create-card .is-thumb {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+}
+
+/* Settings: title plate + centered tabs + 2-column island cards */
+.sx-skeleton-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-space-4);
+}
+
+.sx-skeleton-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-6);
+  border-radius: var(--sx-radius-tab);
+  border: 2px solid var(--sx-tab-line);
+}
+
+.sx-skeleton-settings-card .is-card-head {
+  width: 120px;
+  height: 20px;
+  margin-bottom: var(--sx-space-1);
+}
+
+.sx-skeleton-settings-card .is-row {
+  width: 100%;
+  height: 44px;
+  border-radius: var(--sx-radius-sm);
+}
+
+/* Search: search input + filter chips + stacked rows */
+.sx-skeleton-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sx-skeleton-chips i {
+  width: 76px;
+  height: 32px;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-skeleton-search-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+  max-width: 720px;
+}
+
+.sx-skeleton-search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-3);
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-tab-line);
+}
+
+.sx-skeleton-search-row .is-tile {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+/* What's New: release timeline entries */
+.sx-skeleton-whats-new {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+  max-width: 720px;
+}
+
+.sx-skeleton-release {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--sx-space-6);
+  border-radius: var(--sx-radius-tab);
+  border: 2px solid var(--sx-tab-line);
+}
+
+.sx-skeleton-release .is-date {
+  width: 96px;
+  height: 22px;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-skeleton-release .is-heading {
+  width: 55%;
+  height: 24px;
+}
+
+.sx-skeleton-release .is-line {
+  width: 92%;
+  height: 14px;
+}
+
+.sx-skeleton-release .is-line.is-short {
+  width: 66%;
+}
+
+/* Default page rows */
 .sx-skeleton-rows {
   display: flex;
   flex-direction: column;
@@ -273,12 +679,44 @@
   .sx-skeleton-grid {
     --library-columns: 4;
   }
+
+  .sx-skeleton-home-board,
+  .sx-skeleton-settings-grid,
+  .sx-skeleton-create-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 639px) {
+  .sx-skeleton-title {
+    gap: 12px;
+    min-height: 72px;
+    padding: 14px;
+  }
+
+  .sx-skeleton .sx-skeleton-title .is-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+
   .sx-skeleton-grid {
     --library-columns: 2;
     gap: var(--sx-space-4) var(--sx-space-3);
+  }
+
+  .sx-skeleton-home-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-skeleton-course-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--sx-space-4);
+  }
+
+  .sx-skeleton-course-hero .is-cover {
+    width: 84px;
+    height: 84px;
   }
 
   .sx-skeleton-tools i,
@@ -333,7 +771,7 @@
    and on starting Syntax the phone's tab bar slides up, instead of everything snapping in. */
 :root[data-arriving]
   :is(.sx-home-board > *, .sx-page > .sx-page-head, .sx-page-main > *, .sx-profile-page > *) {
-  animation: sx-arrive 440ms var(--sx-ease-out) backwards;
+  animation: sx-arrive 440ms var(--sx-ease-out-quint) backwards;
 }
 
 :root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(2) {
@@ -353,7 +791,7 @@
 }
 
 :root[data-arriving='start'] .sx-phone-bottom-bar {
-  animation: sx-arrive-dock 520ms var(--sx-ease-out) 160ms backwards;
+  animation: sx-arrive-dock 520ms var(--sx-ease-out-quint) 160ms backwards;
 }
 
 @keyframes sx-arrive {
@@ -370,13 +808,6 @@
   }
 }
 
-@keyframes sx-loading-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
 @keyframes sx-loading-sweep {
   0% {
     transform: translateX(-100%);
@@ -389,7 +820,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-loading-block,
-  .sx-skeleton,
+  .sx-skeleton {
+    transition: none;
+    transform: none;
+  }
+
   :root[data-arriving] :is(.sx-home-board > *, .sx-page > .sx-page-head, .sx-page-main > *, .sx-profile-page > *),
   :root[data-arriving='start'] .sx-phone-bottom-bar {
     animation: none;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Settings } from 'lucide-react'
 import { IconButton } from '../ui/action'
+import { routePreloadProps } from './routePreload'
 
 /** Whether the last gear on screen was the open one, so the next can turn from where it was. Null before the first. */
 let lastOpen: boolean | null = null
@@ -24,6 +25,7 @@ export function PhoneSettingsButton({ open, onPress }: { open: boolean; onPress:
       data-turn={turn}
       data-testid="phone-settings-button"
       onClick={onPress}
+      {...(!open ? routePreloadProps('/settings') : {})}
     >
       <Settings size={19} strokeWidth={2} aria-hidden="true" />
     </IconButton>

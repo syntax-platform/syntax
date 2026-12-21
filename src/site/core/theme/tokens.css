@@ -50,11 +50,12 @@
   --sx-dur-fast: 160ms;
   --sx-dur-base: 220ms;
   --sx-dur-nav: 240ms;
-  --sx-dur-page: 200ms;
+  --sx-dur-page: 180ms;
   --sx-dur-slow: 300ms;
   --sx-dur-sheet: 360ms;
   --sx-stagger: 35ms;
   --sx-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sx-ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --sx-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --sx-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
