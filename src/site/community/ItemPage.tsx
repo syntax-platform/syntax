@@ -47,9 +47,9 @@ export function ItemPage({
   return (
     <article className="sx-community-item" data-testid={testId}>
       <nav className="sx-community-trail" aria-label="Where You Are">
-        <a href={`#${home}`} onClick={event => pressLink(event, () => go(home))}>Community</a>
+        <a href={home} onClick={event => pressLink(event, () => go(home))}>Community</a>
         <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
-        <a href={`#${trail.path}`} onClick={event => pressLink(event, () => go(trail.path))}>{trail.label}</a>
+        <a href={trail.path} onClick={event => pressLink(event, () => go(trail.path))}>{trail.label}</a>
       </nav>
       <header className="sx-community-item-head" data-round={round || undefined}>
         <div className="sx-community-item-picture">{picture}</div>
@@ -62,7 +62,7 @@ export function ItemPage({
           <p className="sx-community-item-facts">
             {maker && (
               <span>
-                by <a href={`#${maker.path}`} onClick={event => pressLink(event, () => go(maker.path))}>{maker.name}</a>
+                by <a href={maker.path} onClick={event => pressLink(event, () => go(maker.path))}>{maker.name}</a>
               </span>
             )}
             {facts.map(fact => <span key={fact}>{fact}</span>)}

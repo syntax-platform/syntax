@@ -118,7 +118,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
                 {...rowActions}
                 dropHere={order.over === row.id}
                 onOpen={() => onNavigate(coursePath(row.id))}
-                href={`#${coursePath(row.id)}`}
+                href={coursePath(row.id)}
                 order={
                   courses.length > 1
                     ? {

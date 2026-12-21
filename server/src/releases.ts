@@ -68,7 +68,7 @@ export async function publishAllowed(db: Db, courseId: string, actor: Actor, sho
   const done = await publishCourse(db, courseId, grant.ownerId)
   if (!done.ok) return done
   allowed.delete(courseId)
-  return { ok: true, courseId, number: done.number, publishedVersion: done.publishedVersion, shownName: maker!.name, url: `${site}/#/maker/${encodeURIComponent(grant.ownerId)}` }
+  return { ok: true, courseId, number: done.number, publishedVersion: done.publishedVersion, shownName: maker!.name, url: `${site}/maker/${encodeURIComponent(grant.ownerId)}` }
 }
 
 type Publication = { number: number; publishedVersion: number }

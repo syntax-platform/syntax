@@ -15,7 +15,7 @@ export function ClerkForm({ form, onShown, onFailed }: { form: WelcomeForm; onSh
   const hostRef = useRef<HTMLDivElement>(null)
   const told = useRef({ onShown, onFailed })
   told.current = { onShown, onFailed }
-  const doneUrl = useMemo(() => `${window.location.origin}${window.location.pathname}${window.location.search}#/`, [])
+  const doneUrl = useMemo(() => `${window.location.origin}${window.location.pathname}${window.location.search}`, [])
   const appearance = useMemo(
     () =>
       clerkEmbedAppearance({

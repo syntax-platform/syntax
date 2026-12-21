@@ -603,7 +603,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
               Undo
             </Button>
             {inLibrary && !dirty ? (
-              <a className="sx-action-btn is-outline sx-pressable" href={`#/course/${encodeURIComponent(draft.libraryId ?? '')}`} data-testid="flow-library">
+              <a className="sx-action-btn is-outline sx-pressable" href={`/course/${encodeURIComponent(draft.libraryId ?? '')}`} data-testid="flow-library">
                 Open in Your Library
               </a>
             ) : (
