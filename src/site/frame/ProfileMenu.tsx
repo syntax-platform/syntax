@@ -3,6 +3,7 @@ import { LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { logInfo } from '../core/log'
+import { routePreloadProps } from './routePreload'
 
 /**
  * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
@@ -117,6 +118,7 @@ export function ProfileMenu({
         aria-controls={open ? menuId : undefined}
         data-open={open || undefined}
         data-testid="profile-button"
+        {...routePreloadProps('/profile')}
         onClick={event => {
           // A modifier-click keeps the link: a new tab or window on Profile.
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -162,10 +164,20 @@ export function ProfileMenu({
         </div>
         <MenuSeparator />
         <div className="sx-site-menu-group">
-          <MenuItem icon={<User {...ICON} />} testId="profile-menu-profile" onSelect={() => choose('/profile')}>
+          <MenuItem
+            icon={<User {...ICON} />}
+            testId="profile-menu-profile"
+            onSelect={() => choose('/profile')}
+            {...routePreloadProps('/profile')}
+          >
             Your Profile
           </MenuItem>
-          <MenuItem icon={<Settings {...ICON} />} testId="profile-menu-settings" onSelect={() => choose('/settings')}>
+          <MenuItem
+            icon={<Settings {...ICON} />}
+            testId="profile-menu-settings"
+            onSelect={() => choose('/settings')}
+            {...routePreloadProps('/settings')}
+          >
             Settings
           </MenuItem>
         </div>

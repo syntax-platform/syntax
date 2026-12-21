@@ -900,7 +900,7 @@ html[data-fits] {
 /* backwards, not both: the transform must not stay after the entrance, or
    position: fixed children would be placed against the pane. */
 .sx-page-enter {
-  animation: sx-page-fade-in var(--sx-dur-page) var(--sx-ease-out) backwards;
+  animation: sx-page-fade-in var(--sx-dur-page) var(--sx-ease-out-quint) backwards;
 }
 
 /* Shared page title row */

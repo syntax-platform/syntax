@@ -5,6 +5,7 @@ import { AI_CHOICES } from './ai'
 import { openCreate, useCreateSheet } from './createSheetState'
 import { useOpenSweep, type SweepParts } from './openSweep'
 import { markTeased, teasedThisVisit } from './tease'
+import { preloadRoute } from '../frame/routePreload'
 import './create.css'
 
 /** How long a tap's own movement runs before the pop-up rises over it. */
@@ -72,9 +73,18 @@ export function CreateOpenButton() {
       data-on={tapped || sheetOpen || undefined}
       data-tease={teasing || undefined}
       aria-label="Create a course with your AI"
-      onPointerEnter={event => event.pointerType === 'mouse' && setPointed(true)}
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse') {
+          setPointed(true)
+          preloadRoute('/create')
+        }
+      }}
       onPointerLeave={() => setPointed(false)}
-      onFocus={event => setFocused(event.currentTarget.matches(':focus-visible'))}
+      onFocus={event => {
+        const visible = event.currentTarget.matches(':focus-visible')
+        setFocused(visible)
+        if (visible) preloadRoute('/create')
+      }}
       onBlur={() => setFocused(false)}
       onClick={() => {
         if (!still && window.matchMedia?.('(hover: none)').matches) setTapped(true)

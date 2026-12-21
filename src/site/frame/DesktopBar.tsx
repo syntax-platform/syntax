@@ -7,6 +7,7 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { profileTabOf, type RouteState } from './routeState'
+import { routePreloadProps } from './routePreload'
 import type { LessonTab } from './lessonTab'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateOpenButton } from '../create/CreateOpenButton'
@@ -220,6 +221,7 @@ export const DesktopBar = memo(function DesktopBar({
                 aria-current={isProfile ? 'page' : undefined}
                 data-active={isProfile || undefined}
                 data-testid="profile-button"
+                {...routePreloadProps('/profile')}
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                   event.preventDefault()

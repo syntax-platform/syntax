@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { migrateLegacyHashUrl } from './frame/legacyHash'
 import { useAuthActions } from './core/auth/clerkAuth'
@@ -19,7 +19,9 @@ import {
   parseSiteRoute,
   profileTabOf,
   type PhoneTab,
+  type RouteState,
 } from './frame/routeState'
+import { registerRoutePreloaders } from './frame/routePreload'
 import { KeepAlivePane } from './frame/KeepAlivePane'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { useTabScrollMemory } from './frame/useTabScrollMemory'
@@ -46,7 +48,7 @@ import { stepOf } from './onboarding/flow'
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { CreateSheetHost } from './create/CreateSheetHost'
 import { useCreateSheet } from './create/createSheetState'
-import { PageSkeleton } from './ui/loading'
+import { PageSkeleton, type PageShape } from './ui/loading'
 
 // Pages off the first screen load in their own chunks, so the first paint
 // carries only Home, Library and the frame. See lazyPage.ts. Every split page
@@ -65,10 +67,10 @@ const States = () =>
 
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
 const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage), 'profile')
-const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
-const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
-const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
-const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
+const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage), 'settings')
+const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage), 'whats-new')
+const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage), 'course')
+const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage), 'search')
 const CourseRemakePage = lazyPage(
   'Course',
   () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage),
@@ -76,14 +78,33 @@ const CourseRemakePage = lazyPage(
 )
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
-const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
+const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp), 'create')
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
-const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace))
-const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage))
+const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace), 'create')
+const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage), 'page')
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp] as const
+
+const RESOLVED_PRELOAD = () => Promise.resolve()
+
+registerRoutePreloaders({
+  home: RESOLVED_PRELOAD,
+  library: RESOLVED_PRELOAD,
+  profile: () => ProfilePage.preload(),
+  maker: () => MakerProfilePage.preload(),
+  settings: () => SettingsPage.preload(),
+  community: () => SettingsPage.preload(),
+  add: () => Promise.all([SettingsPage.preload(), AddPage.preload()]).then(() => undefined),
+  search: () => AddPage.preload(),
+  'whats-new': () => WhatsNewPage.preload(),
+  course: () => CourseRemakePage.preload(),
+  create: () => CreateApp.preload(),
+  'create-edit': () => CreateWorkspace.preload(),
+  get: () => GetPage.preload(),
+  connect: () => ConnectPage.preload(),
+})
 
 /**
  * The pages fetched in the first quiet moment: the ones a person opens next. Create is not one of
@@ -125,8 +146,22 @@ function ErrorPreviewThrower(): null {
   throw new Error('Preview error: course manifest could not be parsed')
 }
 
-function RouteLoadingFallback() {
-  return <PageSkeleton />
+function routePageShape(route: RouteState): PageShape {
+  if (route.cleanPath === '/') return 'home'
+  if (route.cleanPath === '/library') return 'library'
+  if (route.area === 'lesson') return 'lesson'
+  if (route.area === 'course') return 'course'
+  if (route.settingsTab === 'community') return 'community'
+  if (route.cleanPath === '/add') return 'search'
+  if (route.area === 'settings') return 'settings'
+  if (route.area === 'create') return 'create'
+  if (route.pageKey === 'profile') return 'profile'
+  if (route.pageKey === 'whats-new') return 'whats-new'
+  return 'page'
+}
+
+function RouteLoadingFallback({ shape = 'page' }: { shape?: PageShape }) {
+  return <PageSkeleton shape={shape} />
 }
 
 const rawBase = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '')
@@ -306,7 +341,9 @@ function SiteAppInner({
       if (target !== locationRef.current || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
         // Another tab press can arrive before the router renders this location.
         locationRef.current = path.split('?')[0] || '/'
-        setLocation(target)
+        startTransition(() => {
+          setLocation(target)
+        })
       }
     },
     [setLocation],
@@ -531,7 +568,7 @@ function SiteAppInner({
           active={activeKeepAliveTab === 'profile'}
           shouldAnimate={true}
         >
-          <Suspense fallback={<RouteLoadingFallback />}>
+          <Suspense fallback={<RouteLoadingFallback shape="profile" />}>
             <MemoProfilePage
               prefs={prefs}
               onNavigate={navigate}
@@ -551,7 +588,7 @@ function SiteAppInner({
             .filter(Boolean)
             .join(' ') || undefined}
         >
-          <Suspense fallback={<RouteLoadingFallback />}>
+          <Suspense fallback={<RouteLoadingFallback shape={routePageShape(route)} />}>
             <Switch>
 
               <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions|community(\/.*)?))?|add)$/}>
@@ -595,7 +632,7 @@ function SiteAppInner({
               <Route path="/course/:courseId/*?">
                 {() => {
                   // Until the account says what is in its Library, a course neither opens nor is called missing.
-                  if (libraryWaiting) return <RouteLoadingFallback />
+                  if (libraryWaiting) return <RouteLoadingFallback shape={route.lessonId ? 'lesson' : 'course'} />
                   // An unknown lesson inside a known course opens the course page's own
                   // "Back to course" recovery state, not the generic Not here page.
                   if (!route.courseId || !matchedRouteCourse) {

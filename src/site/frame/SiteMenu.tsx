@@ -29,6 +29,7 @@ import { SEMA_ON } from '../semaSwitch'
 import { InitialPicture } from '../profile/InitialPicture'
 import { setHomeEditing } from '../home/homeEditing'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
+import { routePreloadProps } from './routePreload'
 
 /**
  * The site menu that sits beside the profile button (plan/design/profile-menu.md). One plain list: every row is a sign
@@ -282,7 +283,12 @@ export function SiteMenu({
         className="sx-site-dropdown"
       >
         {placement === 'phone' && !person && (
-          <MenuItem icon={<User {...ICON} />} testId="site-menu-sign-in" onSelect={() => go('/profile')}>
+          <MenuItem
+            icon={<User {...ICON} />}
+            testId="site-menu-sign-in"
+            onSelect={() => go('/profile')}
+            {...routePreloadProps('/profile')}
+          >
             Sign In
           </MenuItem>
         )}
@@ -294,6 +300,7 @@ export function SiteMenu({
               className="sx-menu-item sx-site-menu-person"
               data-testid="site-menu-person"
               onClick={() => go('/profile')}
+              {...routePreloadProps('/profile')}
             >
               <span className="sx-site-menu-face" aria-hidden="true">
                 {person.avatarUrl ? (
@@ -323,6 +330,7 @@ export function SiteMenu({
                 </span>
               }
               testId="menu-create"
+              {...routePreloadProps('/create')}
               onSelect={() => {
                 // Closing Create gives focus back to what had it, and this row will be gone by then.
                 triggerRef.current?.focus()
@@ -337,7 +345,12 @@ export function SiteMenu({
           <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
             Community
           </MenuItem>
-          <MenuItem icon={<Newspaper {...ICON} />} testId="site-menu-whats-new" onSelect={() => go('/whats-new')}>
+          <MenuItem
+            icon={<Newspaper {...ICON} />}
+            testId="site-menu-whats-new"
+            onSelect={() => go('/whats-new')}
+            {...routePreloadProps('/whats-new')}
+          >
             What's New
           </MenuItem>
         </div>
@@ -346,7 +359,12 @@ export function SiteMenu({
 
         <div className="sx-site-menu-group">
           {MANAGE.map(place => (
-            <MenuItem key={place.path} icon={<place.icon {...ICON} />} onSelect={() => go(place.path)}>
+            <MenuItem
+              key={place.path}
+              icon={<place.icon {...ICON} />}
+              onSelect={() => go(place.path)}
+              {...routePreloadProps(place.path)}
+            >
               {place.label}
             </MenuItem>
           ))}

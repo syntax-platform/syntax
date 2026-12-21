@@ -4,7 +4,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent as ReactFocusEvent,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -212,13 +214,25 @@ export interface MenuItemProps {
   hint?: ReactNode
   disabled?: boolean
   onSelect: () => void
+  onPointerEnter?: (event: ReactPointerEvent<HTMLButtonElement>) => void
+  onFocus?: (event: ReactFocusEvent<HTMLButtonElement>) => void
   testId?: string
   /** A row that removes or leaves something reads in the danger colour. */
   danger?: boolean
   children: ReactNode
 }
 
-export function MenuItem({ icon, hint, disabled, onSelect, testId, danger = false, children }: MenuItemProps) {
+export function MenuItem({
+  icon,
+  hint,
+  disabled,
+  onSelect,
+  onPointerEnter,
+  onFocus,
+  testId,
+  danger = false,
+  children,
+}: MenuItemProps) {
   return (
     <button
       type="button"
@@ -227,6 +241,8 @@ export function MenuItem({ icon, hint, disabled, onSelect, testId, danger = fals
       className="sx-menu-item"
       data-tone={danger ? 'danger' : undefined}
       data-testid={testId}
+      onPointerEnter={onPointerEnter}
+      onFocus={onFocus}
       onClick={() => {
         if (!disabled) onSelect()
       }}
