@@ -55,7 +55,7 @@ export function YoursView({
         data-testid="library-installed-list"
       >
         {groups.map(group => (
-          <Section key={group.state} title={group.title} testId={`library-group-${group.state}`}>
+          <Section className="sx-library-panel" key={group.state} title={group.title} testId={`library-group-${group.state}`}>
             <div className="sx-library-set">{items(group.lessons)}</div>
           </Section>
         ))}
@@ -66,7 +66,7 @@ export function YoursView({
     return (
       <div className="sx-library-groups" data-testid="library-installed-list">
         {groups.map(group => (
-          <Section key={group.state} title={group.title} testId={`library-group-${group.state}`}>
+          <Section className="sx-library-panel" key={group.state} title={group.title} testId={`library-group-${group.state}`}>
             {group.state === 'in-progress' ? (
               <CoverGrid className="sx-library-grid sx-library-continue">{items(group.lessons, true)}</CoverGrid>
             ) : (
@@ -80,8 +80,8 @@ export function YoursView({
   if (recent.length === 0) return covers(shown, 'library-installed-list')
   return (
     <>
-      <Section title="Recently Added" testId="library-recent">{covers(recent, 'library-recent-list')}</Section>
-      <Section title="All Courses">{covers(shown, 'library-installed-list')}</Section>
+      <Section className="sx-library-panel" title="Recently Added" testId="library-recent">{covers(recent, 'library-recent-list')}</Section>
+      <Section className="sx-library-panel" title="All Courses">{covers(shown, 'library-installed-list')}</Section>
     </>
   )
 }
