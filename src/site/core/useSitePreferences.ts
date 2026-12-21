@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './sync/clerkSync'
+import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './sync/syncState'
 import { readColorModePreference, useColorMode } from './theme/colorMode'
 import { SEMA_ON } from '../semaSwitch'
 import {

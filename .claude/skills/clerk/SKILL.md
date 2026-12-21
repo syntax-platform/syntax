@@ -3,7 +3,7 @@ name: clerk
 description: >
   Work with Clerk authentication and JWT verification in Syntax. Covers
   @clerk/react patterns in the Vite SPA (src/site/core/auth/clerkAuth.tsx,
-  src/site/core/sync/clerkSync.ts), custom sign-in flows, and networkless JWT
+  src/site/core/sync/accountSync.ts), custom sign-in flows, and networkless JWT
   verification with CLERK_JWT_KEY in the Node course server (server/src/auth.ts).
   Use when touching sign-in, session tokens, auth hooks, Clerk domains, or
   server-side token verification.
@@ -19,7 +19,7 @@ Adapted from the official Clerk agent skills (`clerk/skills`: `clerk-react-patte
 | Area | File | Role |
 |---|---|---|
 | React auth provider and hooks | `src/site/core/auth/clerkAuth.tsx` | Wraps `@clerk/react` (`ClerkProvider`, `useUser`, `useAuth`, `SignIn`, `SignUp`) and bridges Clerk users into Syntax's account state |
-| Cloud progress sync | `src/site/core/sync/clerkSync.ts` | Merges and pushes saved device progress when a Clerk user is signed in |
+| Account progress sync | `src/site/core/sync/accountSync.ts` | Keeps this device and the course server the same while a Clerk user is signed in. Clerk itself keeps no progress; `clerkCopy.ts` moves what it once held, once |
 | Account state | `src/site/account/accountState.ts` | Holds the active learner account (`provider: 'clerk'` vs local/dev) |
 | Server JWT verification | `server/src/auth.ts`, `server/src/main.ts` | Verifies Clerk session JWTs using `CLERK_JWT_KEY` (PEM public key, networkless) or `CLERK_SECRET_KEY` |
 | Auth tests | `src/site/__tests__/clerk-auth.test.tsx`, `src/site/__tests__/signin.test.tsx` | Hoisted `@clerk/react` mocks for signed-out, signed-in, and sync failure states |

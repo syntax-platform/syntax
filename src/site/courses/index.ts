@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT } from './activityStore'
+import { useMemo, useSyncExternalStore } from 'react'
+import { LESSON_ACTIVITY_EVENT } from './activityStore'
+import { readUnifiedCourseState } from './courseStateStore'
 import {
   SITE_COURSES_EVENT,
-  readAllCourseProgress,
   readInstalledExtensions,
   readInstalledOrder,
   readLeftLibrary,
 } from './deviceStore'
-import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
+import type { SiteCourse, SiteCourseProgress, SiteCourseSourceSnapshot } from './types'
 import {
   readInstalledCourseRecords,
   recordToSiteCourse,
@@ -27,8 +27,7 @@ export {
   getCourseCreatedAt,
   getCourseLastPlayedAt,
   getCourseOrigin,
-  mergeRemoteFirstLessonDayInState,
-  migrateLegacyCourseState,
+  mergeAccountState,
   readUnifiedCourseState,
   recordCourseViewed,
   recordLessonPlayed,
@@ -53,8 +52,7 @@ function currentProgress(
   return { completedLessonIds, finishedAt: complete ? finished ?? opened : null }
 }
 
-function withSavedProgress(sample: SiteCourse, progressMap: ReturnType<typeof readAllCourseProgress>): SiteCourse {
-  const saved = progressMap[sample.id]
+function withSavedProgress(sample: SiteCourse, saved: SiteCourseProgress | undefined): SiteCourse {
   if (!saved) return sample
 
   const completedLessonIds = Array.from(
@@ -74,64 +72,70 @@ function withSavedProgress(sample: SiteCourse, progressMap: ReturnType<typeof re
   }
 }
 
+let official: { from: ReturnType<typeof realCourses>; courses: SiteCourse[] } | null = null
+
 /** Syntax's own courses, from the course files, as nobody has started them. */
 export function officialCourses(): SiteCourse[] {
-  return [...realCourses().values()].map(doc =>
-    siteCourseFromDoc(doc, { isSample: true, origin: 'builtin', maker: SYNTAX_MAKER }),
-  )
+  const from = realCourses()
+  if (official?.from !== from) {
+    official = {
+      from,
+      courses: [...from.values()].map(doc => siteCourseFromDoc(doc, { isSample: true, origin: 'builtin', maker: SYNTAX_MAKER })),
+    }
+  }
+  return [...official.courses]
 }
+
+/**
+ * The course worked out from one source (a saved record, or one of Syntax's own) and its progress. The same course
+ * object comes back until one of the two changes, so finishing a lesson draws that course again and no other.
+ */
+const worked = new WeakMap<object, { saved: string; course: SiteCourse }>()
+function workedOut(source: object, progress: SiteCourseProgress | undefined, make: () => SiteCourse): SiteCourse {
+  const saved = JSON.stringify(progress) ?? ''
+  const last = worked.get(source)
+  if (last?.saved === saved) return last.course
+  const course = make()
+  worked.set(source, { saved, course })
+  return course
+}
+
+const WAITING: SiteCourseSourceSnapshot = { courses: [], available: [], allKnown: [], extensions: [], waiting: true }
+let lastSnapshot: { from: unknown[]; value: SiteCourseSourceSnapshot } | null = null
 
 /**
  * Single course source function called by every screen in the new site.
  * It returns only courses and extensions saved on this device, with Syntax's own courses waiting in `available` to be added.
+ * The same object comes back until something it is made from changes.
  */
 export function getSiteCourses(): SiteCourseSourceSnapshot {
   const extensions = readInstalledExtensions()
   // Until the account says what is in its Library, nothing from this device's copy shows.
-  if (libraryWaiting()) return { courses: [], available: [], allKnown: [], extensions: [], waiting: true }
-  const progressMap = readAllCourseProgress()
-
-  const leftLibrary = readLeftLibrary()
-  const installedCourses: SiteCourse[] = readInstalledCourseRecords()
-    .map(record => recordToSiteCourse(record, progressMap))
+  if (libraryWaiting()) return WAITING
+  const { progress, activity } = readUnifiedCourseState()
+  const left = readLeftLibrary()
+  const order = readInstalledOrder()
+  // The diary is not in here, but screens that count its days read it when these courses change.
+  const from = [extensions, progress, activity, realCourses(), [...left].join('\n'), order.join('\n')]
+  if (lastSnapshot && from.every((part, i) => part === lastSnapshot!.from[i])) return lastSnapshot.value
 
   const coursesById = new Map<string, SiteCourse>()
-  for (const course of installedCourses) {
-    if (!leftLibrary.has(course.id)) coursesById.set(course.id, course)
+  for (const record of readInstalledCourseRecords()) {
+    if (left.has(record.id)) continue
+    coursesById.set(record.id, workedOut(record, progress[record.id], () => recordToSiteCourse(record, progress)))
   }
-
-  const rawCourses = Array.from(coursesById.values())
-  const customOrder = readInstalledOrder()
-  const orderRank = new Map(customOrder.map((id, idx) => [id, idx]))
-  const courses =
-    customOrder.length === 0
-      ? rawCourses
-      : [...rawCourses].sort((a, b) => {
-          const ra = orderRank.get(a.id)
-          const rb = orderRank.get(b.id)
-          if (ra !== undefined && rb !== undefined) return ra - rb
-          if (ra !== undefined) return -1
-          if (rb !== undefined) return 1
-          return 0
-        })
+  const rank = new Map(order.map((id, at) => [id, at]))
+  const place = (course: SiteCourse) => rank.get(course.id) ?? Infinity
+  const courses = [...coursesById.values()].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)))
 
   // Syntax's own courses are there for everyone to find and add.
   const available = officialCourses()
-    .filter(official => !coursesById.has(official.id))
-    .map(official => withSavedProgress(official, progressMap))
+    .filter(course => !coursesById.has(course.id))
+    .map(course => workedOut(course, progress[course.id], () => withSavedProgress(course, progress[course.id])))
 
-  const allKnownMap = new Map<string, SiteCourse>()
-  for (const c of courses) allKnownMap.set(c.id, c)
-  for (const c of available) {
-    if (!allKnownMap.has(c.id)) allKnownMap.set(c.id, c)
-  }
-  return {
-    courses,
-    available,
-    allKnown: Array.from(allKnownMap.values()),
-    extensions,
-    waiting: false,
-  }
+  const value = { courses, available, allKnown: [...courses, ...available], extensions, waiting: false }
+  lastSnapshot = { from, value }
+  return value
 }
 
 export function getNextLessonForCourse(course: SiteCourse): {
@@ -158,32 +162,39 @@ export function getNextLessonForCourse(course: SiteCourse): {
   }
 }
 
-export function useSiteCourses(): SiteCourseSourceSnapshot & { refresh: () => void } {
-  const [revision, setRevision] = useState(0)
+// Every screen reads one snapshot. It is worked out again once for each change, not once for each screen that shows it.
+const CHANGES = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, 'storage', 'online', 'offline']
+const watchers = new Set<() => void>()
+let current: SiteCourseSourceSnapshot | null = null
+let offAccount = () => {}
 
-  const refresh = useCallback(() => {
-    setRevision(r => r + 1)
-  }, [])
+function look(): void {
+  const next = getSiteCourses()
+  if (next === current) return
+  current = next
+  for (const watcher of [...watchers]) watcher()
+}
 
-  useEffect(() => {
-    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, 'storage', 'online', 'offline']
-    for (const evt of events) {
-      window.addEventListener(evt, refresh)
-    }
+function watch(watcher: () => void): () => void {
+  if (watchers.size === 0) {
+    current = getSiteCourses()
+    for (const name of CHANGES) window.addEventListener(name, look)
     // Signing in or out, or sign-in failing to load, changes whether the Library waits.
-    const offAccount = subscribeAccount(refresh)
-    return () => {
-      offAccount()
-      for (const evt of events) {
-        window.removeEventListener(evt, refresh)
-      }
-    }
-  }, [refresh])
+    offAccount = subscribeAccount(look)
+  }
+  watchers.add(watcher)
+  return () => {
+    watchers.delete(watcher)
+    if (watchers.size > 0) return
+    for (const name of CHANGES) window.removeEventListener(name, look)
+    offAccount()
+    current = null
+  }
+}
 
-  const snapshot = useMemo(() => {
-    void revision
-    return getSiteCourses()
-  }, [revision])
+const snapshotNow = () => current ?? getSiteCourses()
 
-  return { ...snapshot, refresh }
+export function useSiteCourses(): SiteCourseSourceSnapshot & { refresh: () => void } {
+  const snapshot = useSyncExternalStore(watch, snapshotNow, snapshotNow)
+  return useMemo(() => ({ ...snapshot, refresh: look }), [snapshot])
 }

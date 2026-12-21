@@ -168,6 +168,18 @@ describe('playSound suspended unlock', () => {
     vi.useRealTimers()
   })
 
+  it('plays again after a phone call or a locked screen interrupted it', async () => {
+    localStorage.setItem('syntax.site.sound.v1', 'true')
+    // Safari's own state, not in every TypeScript library.
+    const mock = createMockAudioContext('interrupted' as AudioContextState)
+    vi.stubGlobal('AudioContext', vi.fn(function () { return mock.instance }))
+    playSound('press')
+    mock.finishResume()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(mock.oscillatorStarts.length).toBeGreaterThan(0)
+  })
+
   it('unlocks AudioContext on the first user gesture and cleans up listeners once running', async () => {
     localStorage.setItem('syntax.site.sound.v1', 'true')
     const mock = createMockAudioContext('suspended')

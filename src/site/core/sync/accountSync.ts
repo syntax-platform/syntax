@@ -1,0 +1,279 @@
+// Keeps what a signed-in person did, their Library and their settings the same on this device and on their account
+// (Postgres, `sync_progress` in server/src/door.ts). Work is saved here first and sent after, so nothing waits on the
+// network, and whatever could not be sent is sent later.
+import {
+  HOME_RECENCY_EVENT,
+  LESSON_ACTIVITY_EVENT,
+  SITE_COURSES_EVENT,
+  mergeAccountState,
+  readInstalledCourseRecords,
+  readUnifiedCourseState,
+} from '../../courses'
+import { matchAccountLibrary, mergeLibrary, officialLibraryIds } from '../../courses/accountLibrary'
+import { parseLayout, readLayout, writeLayout } from '../../home/homeLayout'
+import {
+  loadSitePrefs,
+  readSoundPreference,
+  saveSitePrefs,
+  writeSoundPreference,
+} from '../../settings/settingsModel'
+import { logInfo, logWarn } from '../log'
+import { callAction, serverUrl, type Unreached } from '../server'
+import { readColorModePreference, writeColorModePreference } from '../theme/colorMode'
+import { readClerkCopy, removeClerkCopy, type ClerkUser } from './clerkCopy'
+import {
+  CLOUD_SYNC_APPLIED_EVENT,
+  CLOUD_SYNC_DIRTY_EVENT,
+  readDeviceOwner,
+  readPreferencesUpdatedAt,
+  resetCloudSyncState,
+  setCloudSyncState,
+  setPreferencesUpdatedAt,
+} from './syncState'
+
+/** What the account last confirmed: its Library, and a mark of the work it holds. Goes with the learning it describes. */
+const CONFIRMED_KEY = 'syntax.account.confirmed.v1'
+const SOON_MS = 2_200
+const FIRST_RETRY_MS = 5_000
+const LONGEST_RETRY_MS = 5 * 60_000
+/** The longest id the server takes. One longer would have it refuse everything else as well. */
+const LONGEST_ID = 64
+
+const fits = (id: string) => id.length <= LONGEST_ID
+
+function localWork() {
+  const { progress, activity, firstLessonDay } = readUnifiedCourseState()
+  return {
+    progress: Object.fromEntries(
+      Object.entries(progress).filter(([id]) => fits(id)).map(([id, entry]) => [id, {
+        ...entry,
+        completedLessonIds: entry.completedLessonIds.filter(fits),
+        lastOpenedLessonId: entry.lastOpenedLessonId && fits(entry.lastOpenedLessonId) ? entry.lastOpenedLessonId : null,
+      }]),
+    ),
+    activity: activity.filter(record => fits(record.courseId) && fits(record.lessonId)),
+    firstLessonDay,
+  }
+}
+
+function localPreferences() {
+  const { logoClickTarget, showSema, semaShape, semaTail, semaExpression } = loadSitePrefs()
+  return {
+    theme: readColorModePreference(),
+    soundOn: readSoundPreference(),
+    homeLayout: readLayout() as unknown as Record<string, unknown>,
+    prefs: { logoClickTarget, showSema, semaShape, semaTail, semaExpression },
+    updatedAt: readPreferencesUpdatedAt(),
+  }
+}
+
+function markOf(work: unknown): string {
+  const text = JSON.stringify(work)
+  let hash = 2166136261
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
+  return `${text.length}:${hash >>> 0}`
+}
+
+/** A mark of everything here that the account keeps. */
+const markOfAll = () => markOf([localWork(), localPreferences(), officialLibraryIds()])
+
+function readConfirmed(): { library: string[]; work: string } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CONFIRMED_KEY) ?? 'null') as { library?: unknown; work?: unknown } | null
+    return saved && Array.isArray(saved.library) && typeof saved.work === 'string' ? (saved as { library: string[]; work: string }) : null
+  } catch {
+    return null
+  }
+}
+
+/** Whether this device holds work its account has not confirmed: progress, or a course made here. */
+export function holdsUnsentWork(): boolean {
+  if (readInstalledCourseRecords().some(record => record.doc && !record.isSample && (!record.serverId || record.pendingSave))) return true
+  const work = localWork()
+  return Object.keys(work.progress).length > 0 && readConfirmed()?.work !== markOf(work)
+}
+
+/** Takes the account's settings when they are newer than the ones here. */
+function applyPreferences(from: { theme?: unknown; soundOn?: unknown; prefs?: unknown; homeLayout?: unknown; updatedAt?: number | null }) {
+  if ((from.updatedAt ?? 0) <= readPreferencesUpdatedAt()) return
+  const { theme, soundOn } = from
+  if (from.prefs && typeof from.prefs === 'object') saveSitePrefs({ ...loadSitePrefs(), ...from.prefs })
+  if (theme === 'system' || theme === 'light' || theme === 'dark') writeColorModePreference(theme)
+  if (typeof soundOn === 'boolean') writeSoundPreference(soundOn)
+  const layout = from.homeLayout ? parseLayout(from.homeLayout) : null
+  if (layout) writeLayout(layout)
+  setPreferencesUpdatedAt(from.updatedAt!)
+  window.dispatchEvent(new CustomEvent(CLOUD_SYNC_APPLIED_EVENT))
+}
+
+/** Lessons the account left out because an earlier one is not finished. Older servers never name any. */
+type LockedOut = { locked?: { courseId: string; lessonId: string; prerequisite: { name: string; number: number } }[] }
+
+type Synced = { ok: true; updatedAt: number | null; settled: string } | { ok: false; why: Unreached; say: string }
+
+/**
+ * Sends this device's work and takes the account's. Progress is joined, never replaced. The Library is worked out from
+ * three lists, the account's, this device's and the one both last agreed on, so a course added or removed on either
+ * side is, and a new device never empties the account.
+ */
+export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Synced> {
+  // Another tab may have signed in as someone else since: then what is saved here is theirs.
+  const stillOurs = () => readDeviceOwner() === uid
+  const gone: Synced = { ok: false, why: 'signed-out', say: 'Someone else signed in on this device.' }
+  if (!stillOurs()) return gone
+
+  const old = user ? readClerkCopy(user) : null
+  if (old) {
+    mergeAccountState(old)
+    applyPreferences({ ...old.preferences, updatedAt: old.updatedAt })
+  }
+
+  const sent = markOfAll()
+  const reply = await callAction('sync_progress', { ...localWork(), preferences: localPreferences() })
+  if (!reply.ok) return reply
+  if (!stillOurs()) return gone
+  const account: typeof reply.value & LockedOut = reply.value
+  const locked = account.locked ?? []
+  // Whatever changed while waiting was not in what was sent.
+  const unchanged = markOfAll() === sent
+  mergeAccountState(account)
+  if (account.preferences) applyPreferences(account.preferences)
+
+  // An empty list on the account never empties this device: the build before this one sent one from every new device.
+  const agreed = account.library.length > 0 ? (readConfirmed()?.library ?? null) : null
+  const accountLibrary = account.library.length > 0 ? account.library : (old?.library ?? [])
+  const library = mergeLibrary(agreed, accountLibrary, officialLibraryIds())
+  matchAccountLibrary(library)
+  // Lessons left out are only on this device, so signing out must still keep them.
+  const work = unchanged && locked.length === 0 ? markOf(localWork()) : ''
+  const settled = unchanged ? markOfAll() : ''
+  if ([...library].sort().join() !== [...account.library].sort().join()) {
+    // `since` keeps what another device added or removed between that answer and this list.
+    const list = { library, since: account.updatedAt }
+    const kept = await callAction('sync_progress', list)
+    if (!kept.ok) return kept
+    if (!stillOurs()) return gone
+  }
+
+  // A course there was no room for is left out of the agreed list, or its absence would read as the person removing it.
+  const here = new Set(officialLibraryIds())
+  const confirmed = { library: library.filter(id => here.has(id)), work }
+  try {
+    localStorage.setItem(CONFIRMED_KEY, JSON.stringify(confirmed))
+  } catch {
+    logWarn('sync', 'sync.failed', 'This device is full, so it could not note what your account holds. It sends it again next time.', { reason: 'storage-full' })
+  }
+  if (locked[0]) {
+    const { name, number } = locked[0].prerequisite
+    logWarn('sync', 'sync.locked', `Some lessons are saved on this device only, because an earlier one is not finished. Finish Lesson ${number} (${name}) first.`, {
+      lessons: locked.map(item => `${item.courseId}/${item.lessonId}`),
+    })
+  }
+  if (old && user) {
+    await removeClerkCopy(user).catch((error: unknown) => {
+      logWarn('sync', 'sync.old_copy_kept', 'An old copy of your progress could not be tidied away. Syntax tries again next time.', { reason: String(error) })
+    })
+  }
+  return { ok: true, updatedAt: account.updatedAt, settled }
+}
+
+export interface AccountSync {
+  /** Sends and takes now. Settles once the account has answered or could not be reached. */
+  now(): Promise<void>
+  /** Deletes what the account holds. Throws when the account did not say it is gone. */
+  clear(): Promise<void>
+  stop(): void
+}
+
+/**
+ * Keeps this device and the account the same for as long as someone is signed in: at once, soon after each change, when
+ * the network or the person comes back, and again after a failure, waiting longer each time.
+ */
+export function startAccountSync(uid: string, user: () => ClerkUser): AccountSync {
+  let timer = 0
+  let tries = 0
+  let settled = ''
+  let stopped = false
+  let running: Promise<void> | null = null
+
+  const later = (wait: number) => {
+    window.clearTimeout(timer)
+    if (!stopped) timer = window.setTimeout(() => { if (markOfAll() !== settled) void now() }, wait)
+  }
+
+  async function run() {
+    setCloudSyncState({ status: 'syncing', lastError: null })
+    logInfo('sync', 'sync.start', 'Saving to your account.')
+    const result = await syncWithAccount(uid, user())
+    if (stopped) return
+    if (result.ok) {
+      tries = 0
+      settled = result.settled
+      setCloudSyncState({ status: 'synced', lastSyncedAt: new Date(result.updatedAt ?? Date.now()).toISOString(), lastError: null })
+      logInfo('sync', 'sync.done', 'Saved to your account.')
+      if (!settled) later(SOON_MS)
+      return
+    }
+    settled = ''
+    setCloudSyncState({ status: 'error', lastError: result.say })
+    logWarn('sync', 'sync.failed', 'Your progress is saved on this device and not yet on your account. Syntax keeps trying.', { why: result.why, reason: result.say })
+    // Coming back online tries at once; until then there is nobody to ask.
+    if (result.why !== 'offline') later(Math.min(LONGEST_RETRY_MS, FIRST_RETRY_MS * 2 ** tries++))
+  }
+
+  function now(): Promise<void> {
+    window.clearTimeout(timer)
+    if (stopped || !serverUrl()) return Promise.resolve()
+    if (!running) running = run().finally(() => { running = null })
+    else later(SOON_MS)
+    return running
+  }
+
+  const changed = () => later(SOON_MS)
+  const back = () => {
+    tries = 0
+    void now()
+  }
+  const seen = () => {
+    if (document.visibilityState === 'visible' && tries > 0) back()
+  }
+  const changes = [CLOUD_SYNC_DIRTY_EVENT, SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT]
+  if (serverUrl()) {
+    for (const name of changes) window.addEventListener(name, changed)
+    window.addEventListener('online', back)
+    document.addEventListener('visibilitychange', seen)
+  }
+
+  function stop() {
+    stopped = true
+    window.clearTimeout(timer)
+    for (const name of changes) window.removeEventListener(name, changed)
+    window.removeEventListener('online', back)
+    document.removeEventListener('visibilitychange', seen)
+    resetCloudSyncState()
+  }
+
+  return {
+    now,
+    async clear() {
+      // Nothing may be sent again behind the deletion.
+      stopped = true
+      window.clearTimeout(timer)
+      try {
+        await running
+        const reply = serverUrl() ? await callAction('clear_progress', {}) : null
+        if (reply && !reply.ok) throw new Error(reply.say)
+        await removeClerkCopy(user())
+        setCloudSyncState({ status: 'idle', lastSyncedAt: null, lastError: null })
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        logWarn('sync', 'sync.failed', 'What your account holds could not be deleted, so nothing here was either. Try again when online.', { reason })
+        setCloudSyncState({ status: 'error', lastError: reason })
+        throw error
+      } finally {
+        stopped = false
+      }
+    },
+    stop,
+  }
+}
