@@ -24,8 +24,6 @@ export type DevCreatePreset =
   | 'connecting'
   | 'connected-empty'
   | 'connected-quiet'
-  | 'working'
-  | 'stopped'
   | 'offline'
   | 'disconnected'
   | 'signed-out'
@@ -184,6 +182,8 @@ function readDevAiOverride(): {
     name: 'Claude',
     allowedAt: nowMinus(8 * DAY),
     lastUsedAt: nowMinus(18 * 60_000),
+    connected: true,
+    connectedSince: nowMinus(25 * 60_000),
   }
   const chatgpt: AiConnection = {
     id: 'conn-chatgpt',
@@ -276,56 +276,6 @@ function readDevAiOverride(): {
     return {
       connections: { status: 'ready', list: [{ ...claude, lastUsedAt: null }] },
       activity: { jobs: [], people: {}, live: true },
-    }
-  }
-  if (preset === 'working') {
-    const workingJob: AiJob = {
-      id: 'run-live',
-      aiName: 'Claude',
-      state: 'working',
-      line: 'Adding a practice question to Lesson 2',
-      startedAt: nowMinus(2 * 60_000),
-      lastAt: nowMinus(10_000),
-      canUndo: true,
-      undone: false,
-      steps: [
-        {
-          id: 's-live-1',
-          words: `Added a question to ${firstName}`,
-          place: { courseId: firstId, courseName: firstName },
-          at: nowMinus(10_000),
-          madeCourse: false,
-        },
-      ],
-    }
-    return {
-      connections: { status: 'ready', list: [claude] },
-      activity: { jobs: [workingJob, ...doneJobs], people: {}, live: true },
-    }
-  }
-  if (preset === 'stopped') {
-    const stoppedJob: AiJob = {
-      id: 'run-stopped',
-      aiName: 'Claude',
-      state: 'stopped',
-      line: null,
-      startedAt: nowMinus(12 * 60_000),
-      lastAt: nowMinus(9 * 60_000),
-      canUndo: true,
-      undone: false,
-      steps: [
-        {
-          id: 's-stop-1',
-          words: `Started editing ${firstName}`,
-          place: { courseId: firstId, courseName: firstName },
-          at: nowMinus(9 * 60_000),
-          madeCourse: false,
-        },
-      ],
-    }
-    return {
-      connections: { status: 'ready', list: [claude] },
-      activity: { jobs: [stoppedJob, ...doneJobs], people: {}, live: true },
     }
   }
   if (preset === 'two-ais') {

@@ -9,21 +9,16 @@ import { MenuItem, MenuPanel } from '../../ui/menu'
 import { AI_CHOICES, aiChoice } from '../ai'
 import type { AiName } from '../contract'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
-import { CONNECT_ROUTES, claudeConnectHref, connectLink } from './routes'
+import { CONNECT_ROUTES, claudeConnectHref, mcpAddress } from './routes'
 
 export const CONNECT_TITLE = 'How to Connect Your AI'
 export const CONNECT_LEAD = 'Connect it once. Then ask it for any course.'
 
 /**
- * Create, as one panel: choose an AI, then follow that AI's own steps to connect it to Syntax. The
- * pop-up and the Create page both show it.
+ * Create, as one panel: choose an AI, then follow that AI's own steps to connect it to Syntax. The pop-up and the
+ * Create space's Connect tab both show it, under their own title.
  */
-export function ConnectPanel({
-  heading = false,
-}: {
-  /** The Create page shows its own title. The pop-up has it in its header instead. */
-  heading?: boolean
-}) {
+export function ConnectPanel() {
   const reduced = usePrefersReducedMotion()
   const [ai, setAi] = useState<AiName | null>(null)
   // Going back puts the keyboard on the AI the person came from.
@@ -40,12 +35,6 @@ export function ConnectPanel({
 
   return (
     <div className="sx-connect" data-testid="create-start">
-      {heading && (
-        <header className="sx-create-head">
-          <h1 className="sx-create-title">{CONNECT_TITLE}</h1>
-          <p className="sx-create-lead">{CONNECT_LEAD}</p>
-        </header>
-      )}
       <AnimatePresence mode="wait" initial={false}>
         {ai === null ? (
           <m.ul key="choose" className="sx-connect-ais" aria-label="Choose your AI" layout="position" {...slide}>
@@ -87,7 +76,7 @@ export function ConnectPanel({
 function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
   const route = CONNECT_ROUTES[ai]
   const { label, mark } = aiChoice(ai)
-  const link = connectLink()
+  const link = mcpAddress()
   const back = useRef<HTMLButtonElement>(null)
   const [copied, setCopied] = useState(false)
   const [opened, setOpened] = useState(false)
@@ -98,7 +87,6 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
   }, [])
 
   function copy() {
-    if (!link) return
     void copyText(link, 'create').then(result => {
       const ok = result === 'copied'
       if (ok) logInfo('create', 'create.link_copied', "Copied Syntax's link.", { ai })
@@ -134,7 +122,7 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
               n={1}
               done={opened}
               title="Add Syntax to Claude"
-              detail={link ? route.add : 'It is not switched on yet. You can read the steps now.'}
+              detail={route.add}
             >
               <a
                 className="sx-connect-action sx-pressable"
@@ -160,20 +148,19 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
               n={1}
               done={copied}
               title="Copy Syntax's link"
-              detail={link ? `It tells ${label} where Syntax is.` : 'It is not switched on yet. You can read the steps now.'}
+              detail={`It tells ${label} where Syntax is.`}
             >
               <button
                 type="button"
                 className="sx-connect-action sx-pressable"
                 data-testid="create-copy-link"
-                disabled={!link}
                 onClick={copy}
               >
                 {copied ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
-                {copied ? 'Copied' : link ? 'Copy' : 'Soon'}
+                {copied ? 'Copied' : 'Copy'}
               </button>
             </Step>
-            {held && link && (
+            {held && (
               <li className="sx-connect-held">
                 <div className="sx-create-held" role="status">
                   <p>The browser did not copy it, so it is selected below.</p>
@@ -215,13 +202,12 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
             type="button"
             className="sx-connect-back sx-pressable"
             data-testid="create-copy-link"
-            disabled={!link}
             onClick={copy}
           >
             {copied ? <Check size={15} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={15} strokeWidth={2} aria-hidden="true" />}
-            {copied ? 'Copied' : link ? 'Or copy the address manually' : 'Address not switched on yet'}
+            {copied ? 'Copied' : 'Or copy the address manually'}
           </button>
-          {held && link && (
+          {held && (
             <div className="sx-create-held" role="status">
               <p>The browser did not copy it, so it is selected below.</p>
               <input
@@ -245,14 +231,13 @@ function Route({ ai, onBack }: { ai: AiName; onBack: () => void }) {
  * A quiet three-dot button beside the chosen AI, for people who add Syntax by hand: one item, Copy MCP URL, so the
  * address is never shown by itself on the page (owner, 2026-12-20).
  */
-function AddressMenu({ ai, label, link }: { ai: AiName; label: string; link: string | null }) {
+function AddressMenu({ ai, label, link }: { ai: AiName; label: string; link: string }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const menuId = useId()
 
   function copy() {
     setOpen(false)
-    if (!link) return
     void copyText(link, 'create').then(result => {
       if (result === 'copied') {
         logInfo('create', 'create.mcp_url_copied', "Copied Syntax's MCP URL.", { ai })
@@ -293,8 +278,6 @@ function AddressMenu({ ai, label, link }: { ai: AiName; label: string; link: str
       >
         <MenuItem
           icon={<Copy size={16} strokeWidth={2} />}
-          disabled={!link}
-          hint={link ? undefined : 'Not switched on yet'}
           onSelect={copy}
           testId="create-copy-mcp-url"
         >

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { CreateSheet } from '../create/CreateSheet'
-import { closeCreate, type CreatePage } from '../create/createSheetState'
+import { closeCreate, type CreateStart } from '../create/createSheetState'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -20,7 +20,7 @@ function mockMatchMedia() {
   })
 }
 
-function open(start: CreatePage = 'make') {
+function open(start: CreateStart = 'make') {
   render(
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="always">
@@ -69,14 +69,10 @@ describe('Create before an AI is connected', () => {
     expect(screen.queryByTestId('create-making-picture')).toBeNull()
   })
 
-  it('the activity button can open it on Connected AI, and Connect an AI goes to the steps', async () => {
-    open('connected')
-    const page = await screen.findByTestId('create-page-connected')
-    expect(within(screen.getByTestId('create-sheet')).getByText('Connected AI')).toBeTruthy()
-    expect(within(page).getByText('Connected Now')).toBeTruthy()
-    await act(async () => {
-      fireEvent.click(within(page).getByTestId('ai-connect'))
-    })
+  it('asked to open on Your AI with no AI connected, it shows how to connect one', async () => {
+    open('ai')
     expect(await screen.findByTestId('create-page-connect')).toBeTruthy()
+    expect(within(screen.getByTestId('create-sheet')).getByText('How to Connect Your AI')).toBeTruthy()
+    expect(screen.queryByTestId('create-page-connected')).toBeNull()
   })
 })

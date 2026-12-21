@@ -42,7 +42,7 @@ export function ActivityPanel({ state, onNavigate, onClose }: ActivityPanelProps
             <JobView
               key={job.id}
               job={job}
-              startsOpen={index === 0 || job.state === 'working'}
+              startsOpen={index === 0}
               onOpenPlace={place => {
                 onClose()
                 void openPlace(place, onNavigate)
@@ -62,7 +62,7 @@ export function ActivityPanel({ state, onNavigate, onClose }: ActivityPanelProps
         onClick={() => {
           logInfo('ai', 'ai.connected_opened', 'Opened Connected AI from the activity panel.')
           onClose()
-          openCreate('activity', 'connected')
+          openCreate('activity', 'ai')
         }}
       >
         Connected AI

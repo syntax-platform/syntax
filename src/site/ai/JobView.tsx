@@ -20,13 +20,12 @@ export interface JobViewProps {
 export function JobView({ job, startsOpen, onOpenPlace, onUndo }: JobViewProps) {
   const [open, setOpen] = useState(startsOpen)
   const [all, setAll] = useState(false)
-  const working = job.state === 'working'
   const steps = all ? job.steps : job.steps.slice(0, FIRST_STEPS)
   const hidden = job.steps.length - steps.length
   return (
     <li className="sx-ai-job" data-state={job.state} data-testid={`ai-job-${job.id}`}>
       <button type="button" className="sx-ai-job-head" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-        <AiMark name={job.aiName} size={36} live={working} />
+        <AiMark name={job.aiName} size={36} />
         <span className="sx-ai-words">
           <span className="sx-ai-title">{job.aiName}</span>
           <span className="sx-ai-meta">{headline(job)}</span>
@@ -35,11 +34,6 @@ export function JobView({ job, startsOpen, onOpenPlace, onUndo }: JobViewProps) 
       </button>
       {open && (
         <div className="sx-ai-job-body">
-          {working && job.line && (
-            <p className="sx-ai-now" role="status">
-              {job.line}
-            </p>
-          )}
           <ol className="sx-ai-steps">
             {steps.map(step => (
               <li key={step.id}>
@@ -47,7 +41,6 @@ export function JobView({ job, startsOpen, onOpenPlace, onUndo }: JobViewProps) 
                   <span className="sx-ai-step-words">{step.words}</span>
                   <span className="sx-ai-meta">
                     {placeWords(step.place)}
-                    {working && `, ${whenWords(step.at).toLowerCase()}`}
                   </span>
                 </button>
               </li>
@@ -77,7 +70,5 @@ export function JobView({ job, startsOpen, onOpenPlace, onUndo }: JobViewProps) 
 function headline(job: AiJob): string {
   const course = job.steps[0]?.place.courseName ?? 'your course'
   if (job.undone) return `Undone in ${course}`
-  if (job.state === 'working') return `Working on ${course}`
-  if (job.state === 'stopped') return `Stopped partway in ${course}, ${whenWords(job.lastAt).toLowerCase()}`
   return `Changed ${course}, ${whenWords(job.lastAt).toLowerCase()}`
 }

@@ -20,28 +20,3 @@
   font-weight: 600;
   line-height: 1;
 }
-
-.sx-ai-mark[data-live]::after {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--sx-accent);
-  box-shadow: 0 0 0 2px var(--sx-bg);
-  content: '';
-  animation: sx-ai-live 1.8s ease-in-out infinite;
-}
-
-@keyframes sx-ai-live {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-ai-mark[data-live]::after {
-    animation: none;
-  }
-}
