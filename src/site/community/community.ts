@@ -58,26 +58,6 @@ export const dayOf = (date: string) => DAY.format(new Date(date))
 
 export const countOf = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 
-/** Deterministic learner/play count for a course (trial display until server stats arrive). */
-export function learnersOf(courseId: string): number {
-  let h = 2166136261
-  for (let i = 0; i < courseId.length; i += 1) {
-    h ^= courseId.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  const bucket = Math.abs(h) % 4200
-  return 340 + bucket
-}
-
-export function formatCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`
-  return String(n)
-}
-
-export function makerLearners(maker: CommunityMaker): number {
-  return maker.courses.reduce((sum, item) => sum + learnersOf(item.course.id), 0)
-}
-
 export interface CommunityMaker {
   name: string
   /** The account has the official check. */

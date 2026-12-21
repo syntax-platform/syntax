@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { shelfOf } from '@syntax-platform/course'
-import { BookOpen, Layers, Users } from 'lucide-react'
+import { BookOpen, FileText, Layers } from 'lucide-react'
 import { OfficialMark } from '../components/OfficialMark'
 import { Section } from '../ui/page'
-import { countOf, formatCount, makerLearners, subjectsOf, type CommunityCourse } from './community'
+import { countOf, subjectsOf, type CommunityCourse } from './community'
 import { BundleCards, CourseRows, Face, SideCard } from './CommunityCards'
 import { useCommunity } from './communityHost'
 import { CommunityMissing } from './CommunityStates'
@@ -25,7 +25,10 @@ export function MakerProfile({ id }: { id: string }) {
 
   const subjects = subjectsOf(maker)
   const lessons = maker.courses.reduce((sum, item) => sum + item.course.totalLessons, 0)
-  const learners = makerLearners(maker)
+  const pages = maker.courses.reduce(
+    (sum, item) => sum + item.site.lessons.reduce((inner, step) => inner + (step.pages?.length ?? 0), 0),
+    0,
+  )
   const isAdded = (item: CommunityCourse) => Number(inLibrary.has(item.course.id))
   const visibleCourses = (subjectFilter
     ? maker.courses.filter(item => shelfOf(item.course.subject) === subjectFilter)
@@ -53,15 +56,17 @@ export function MakerProfile({ id }: { id: string }) {
               <span>{maker.courses.length === 1 ? 'course' : 'courses'}</span>
             </span>
             <span className="cp-stat">
-              <Users size={14} strokeWidth={2} aria-hidden="true" />
-              <strong>{formatCount(learners)}</strong>
-              <span>learners</span>
-            </span>
-            <span className="cp-stat">
               <BookOpen size={14} strokeWidth={2} aria-hidden="true" />
               <strong>{lessons}</strong>
               <span>lessons</span>
             </span>
+            {pages > 0 && (
+              <span className="cp-stat">
+                <FileText size={14} strokeWidth={2} aria-hidden="true" />
+                <strong>{pages}</strong>
+                <span>pages</span>
+              </span>
+            )}
           </div>
         </div>
       </header>
@@ -108,8 +113,8 @@ export function MakerProfile({ id }: { id: string }) {
           <SideCard title="Overview">
             <dl className="sx-community-details">
               <div><dt>Courses</dt><dd>{maker.courses.length}</dd></div>
-              <div><dt>Total Learners</dt><dd>{learners.toLocaleString()}</dd></div>
-              <div><dt>Total Lessons</dt><dd>{lessons}</dd></div>
+              <div><dt>Lessons</dt><dd>{lessons}</dd></div>
+              {pages > 0 && <div><dt>Pages</dt><dd>{pages}</dd></div>}
               <div><dt>Subjects</dt><dd>{countOf(subjects.length, 'Subject')}</dd></div>
             </dl>
           </SideCard>

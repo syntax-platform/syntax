@@ -1,17 +1,16 @@
 import { useState } from 'react'
 import { shelfOf } from '@syntax-platform/course'
-import { Check, Users } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { getNextLessonForCourse, isOfficial } from '../courses'
 import { kindName, previewLine } from '../create/pagePreview'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { getCourseState } from '../library/libraryModel'
 import { LessonPicture } from '../pixelCards/LessonTile'
-import { Island } from '../ui/island'
 import { Key } from '../ui/key'
 import { pressLink, Row, RowList, Section } from '../ui/page'
 import { CapsuleControl } from '../ui/tabs'
 import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
-import { ARRIVED_ON, bundleMaker, countOf, dayOf, formatCount, learnersOf, type CommunityCourse } from './community'
+import { ARRIVED_ON, bundleMaker, countOf, dayOf, type CommunityCourse } from './community'
 import { OfficialMark } from '../components/OfficialMark'
 import { BundleCards, BundlePics, CourseRows, Face, SideCard } from './CommunityCards'
 import { useCommunity } from './communityHost'
@@ -53,7 +52,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
     })),
   )
   const pages = allPages.length
-  const learners = learnersOf(id)
+  const subject = shelfOf(site.subject)
   const does = [...new Set(allPages.map(entry => entry.page.kind))].flatMap(kind => DOES[kind] ?? [])
   const bundles = COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.includes(id))
   const arrived = ARRIVED_ON.get(id)
@@ -70,7 +69,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
       badge={official && <OfficialMark />}
       maker={maker}
       about={site.quietLine}
-      facts={[`${formatCount(learners)} Learners`, countOf(site.lessons.length, 'Lesson'), site.subject].filter((fact): fact is string => Boolean(fact))}
+      facts={[subject, countOf(site.lessons.length, 'Lesson'), pages > 0 ? countOf(pages, 'Page') : null].filter((fact): fact is string => Boolean(fact))}
       action={
         added && start ? (
           <Key size="small" width="words" data-testid="community-start" onClick={() => start(added, getNextLessonForCourse(added).lessonId)}>
@@ -103,11 +102,10 @@ export function CommunityCoursePage({ id }: { id: string }) {
               </a>
             </SideCard>
           )}
-          <SideCard title="About This Course">
+          <SideCard title="Details">
             <Facts
               rows={[
-                ['Learners', `${learners.toLocaleString()} playing`],
-                ['Subject', site.subject],
+                ['Subject', subject],
                 ['Lessons', String(site.lessons.length)],
                 ['Pages', pages > 0 ? String(pages) : null],
                 ['New On', arrived ? dayOf(arrived) : null],
@@ -143,7 +141,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
       <div className="cp-course-subtabs">
         <CapsuleControl
           choices={[
-            { value: 'overview', label: 'Description' },
+            { value: 'overview', label: 'Overview' },
             { value: 'pictures', label: 'Pictures', count: pages > 0 ? pages : undefined },
             { value: 'lessons', label: 'Lessons', count: site.lessons.length },
           ]}
@@ -156,15 +154,6 @@ export function CommunityCoursePage({ id }: { id: string }) {
 
       {tab === 'overview' && (
         <div className="cp-course-overview">
-          <Island as="section" className="cp-overview-card">
-            <h2 className="cp-overview-heading">About {site.name}</h2>
-            <p className="cp-overview-body">{site.quietLine}</p>
-            <p className="cp-overview-meta">
-              <Users size={15} strokeWidth={2} aria-hidden="true" />
-              <span>{learners.toLocaleString()} learners have opened this course across {countOf(site.lessons.length, 'lesson')}.</span>
-            </p>
-          </Island>
-
           {allPages.length > 0 && (
             <Section
               title="Pictures"

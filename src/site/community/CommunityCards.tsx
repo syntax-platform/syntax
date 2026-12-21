@@ -1,6 +1,6 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { shelfOf } from '@syntax-platform/course'
-import { BookOpen, Check, Star, Users } from 'lucide-react'
+import { BookOpen, Check, FileText, Layers, Star } from 'lucide-react'
 import { isOfficial } from '../courses'
 import { OfficialMark } from '../components/OfficialMark'
 import { LessonPicture } from '../pixelCards/LessonTile'
@@ -9,7 +9,7 @@ import { Key } from '../ui/key'
 import { pressLink } from '../ui/page'
 import { StateBlock } from '../ui/state'
 import { missingFrom, type Bundle } from './bundles'
-import { countOf, formatCount, learnersOf, makerHue, makerLearners, subjectsOf, type CommunityCourse, type CommunityMaker } from './community'
+import { countOf, makerHue, subjectsOf, type CommunityCourse, type CommunityMaker } from './community'
 import { useCommunity } from './communityHost'
 import { FEATURED_IDS } from './communityShelves'
 import { rememberCarry } from './carry'
@@ -84,15 +84,15 @@ export function Added() {
   )
 }
 
-/** Modrinth-inspired horizontal course card in Syntax's own style: cover, title + maker, description, tags, and stats column. */
+/** Modrinth-inspired horizontal course card in Syntax's own style: cover, title + maker, description, tags, and real course stats. */
 function CourseRow({ item, byline }: { item: CommunityCourse; about: boolean; byline: boolean }) {
   const { paths, inLibrary } = useCommunity()
   const { course, site } = item
   const path = paths.course(course.id)
   const link = useLink()
   const added = inLibrary.has(course.id)
-  const learners = learnersOf(course.id)
   const subject = shelfOf(course.subject)
+  const pages = site.lessons.reduce((sum, step) => sum + (step.pages?.length ?? 0), 0)
   return (
     <li
       className={`cp-mrow sx-lib-hue-${course.hue}`}
@@ -110,21 +110,22 @@ function CourseRow({ item, byline }: { item: CommunityCourse; about: boolean; by
         {site.quietLine && <p className="cp-mrow-desc">{site.quietLine}</p>}
         <div className="cp-mrow-tags">
           <span className="cp-tag">{subject}</span>
-          <span className="cp-tag">{countOf(course.totalLessons, 'Lesson')}</span>
           {added && <Added />}
         </div>
       </div>
-      <div className="cp-mrow-stats" aria-label="Course stats">
-        <span className="cp-stat" title={`${learners.toLocaleString()} learners`}>
-          <Users size={14} strokeWidth={2} aria-hidden="true" />
-          <strong>{formatCount(learners)}</strong>
-          <span>learners</span>
-        </span>
+      <div className="cp-mrow-stats" aria-label="Course size">
         <span className="cp-stat">
           <BookOpen size={14} strokeWidth={2} aria-hidden="true" />
           <strong>{course.totalLessons}</strong>
           <span>{course.totalLessons === 1 ? 'lesson' : 'lessons'}</span>
         </span>
+        {pages > 0 && (
+          <span className="cp-stat">
+            <FileText size={14} strokeWidth={2} aria-hidden="true" />
+            <strong>{pages}</strong>
+            <span>{pages === 1 ? 'page' : 'pages'}</span>
+          </span>
+        )}
       </div>
     </li>
   )
@@ -206,7 +207,7 @@ export function People({ makers }: { makers: readonly CommunityMaker[] }) {
     <ul className="cp-mpeople">
       {makers.map(maker => {
         const subjects = subjectsOf(maker)
-        const learners = makerLearners(maker)
+        const lessons = maker.courses.reduce((sum, item) => sum + item.course.totalLessons, 0)
         return (
           <li key={maker.name}>
             <a className="cp-mperson" {...makerLink(maker.name)} data-testid={`community-maker-${maker.name}`}>
@@ -225,12 +226,14 @@ export function People({ makers }: { makers: readonly CommunityMaker[] }) {
               </span>
               <span className="cp-mperson-stats">
                 <span className="cp-stat">
-                  <Users size={13} strokeWidth={2} aria-hidden="true" />
-                  <strong>{formatCount(learners)}</strong>
+                  <Layers size={13} strokeWidth={2} aria-hidden="true" />
+                  <strong>{maker.courses.length}</strong>
+                  <span>{maker.courses.length === 1 ? 'course' : 'courses'}</span>
                 </span>
                 <span className="cp-stat">
                   <BookOpen size={13} strokeWidth={2} aria-hidden="true" />
-                  <strong>{maker.courses.length}</strong>
+                  <strong>{lessons}</strong>
+                  <span>{lessons === 1 ? 'lesson' : 'lessons'}</span>
                 </span>
               </span>
             </a>
