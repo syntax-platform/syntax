@@ -7,7 +7,7 @@ import { DOES } from './directions.js'
 import { listOps, type OpCall } from './ops.js'
 
 export const ERROR_CODES = [
-  'not_signed_in', 'not_allowed', 'not_found', 'bad_input', 'conflict', 'stale_version', 'id_taken', 'refused', 'too_many', 'server_error',
+  'not_signed_in', 'not_allowed', 'lesson_locked', 'not_found', 'bad_input', 'conflict', 'stale_version', 'id_taken', 'refused', 'too_many', 'server_error',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
@@ -157,6 +157,8 @@ interface Action {
   gate: Gate
   /** Only the course card calls it, never the model: the MCP marks it for the app alone. */
   appOnly?: true
+  /** Web app HTTP only: never listed or callable over MCP, and requires a Clerk browser session. */
+  httpOnly?: true
   input: z.ZodObject
   answer: z.ZodObject
 }
@@ -351,13 +353,13 @@ export const ACTIONS = {
   },
   read_progress: {
     does: DOES.read_progress,
-    method: 'GET', path: '/api/progress', gate: 'signed-in', appOnly: true,
+    method: 'GET', path: '/api/progress', gate: 'signed-in', httpOnly: true,
     input: z.object({}),
     answer: LearnerProgressSnapshot,
   },
   sync_progress: {
     does: DOES.sync_progress,
-    method: 'POST', path: '/api/progress', gate: 'signed-in', appOnly: true,
+    method: 'POST', path: '/api/progress', gate: 'signed-in', httpOnly: true,
     input: z.object({
       progress: z.record(z.string().min(1).max(64), ProgressEntryShape).optional(),
       activity: z.array(ActivityEntryShape).optional(),
@@ -369,9 +371,15 @@ export const ACTIONS = {
   },
   clear_progress: {
     does: DOES.clear_progress,
-    method: 'DELETE', path: '/api/progress', gate: 'signed-in', appOnly: true,
+    method: 'DELETE', path: '/api/progress', gate: 'signed-in', httpOnly: true,
     input: z.object({}),
     answer: z.object({ ok: z.literal(true) }),
+  },
+  delete_account: {
+    does: DOES.delete_account,
+    method: 'DELETE', path: '/api/account', gate: 'signed-in', httpOnly: true,
+    input: z.object({}),
+    answer: z.object({ deleted: z.boolean() }),
   },
 } as const satisfies Record<string, Action>
 
@@ -428,7 +436,15 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
       },
     }
   }
-  if (name === 'create_course') properties.course = shown(Course)
+  if (name === 'create_course') {
+    const courseSchema = shown(Course)
+    if (courseSchema.properties && 'freeOrder' in courseSchema.properties) {
+      const { freeOrder: _free, ...courseProps } = courseSchema.properties
+      properties.course = { ...courseSchema, properties: courseProps }
+    } else {
+      properties.course = courseSchema
+    }
+  }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
   // `ops` and `course` are optional to the door only so the course core can say what is missing.
   const required = [...(schema.required ?? []), ...['ops', 'course'].filter(key => key in properties)]

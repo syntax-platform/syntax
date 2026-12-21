@@ -55,9 +55,10 @@ export const DOES = {
   "publish_course": "Publish, once the person allowed it in the card. Send shownName.",
   "take_back": "The card only: the person unpublishes the course.",
   "read_session": "What happened on a course, newest first.",
-  "read_progress": "App only: read the signed-in learner's saved progress, activity and library.",
-  "sync_progress": "App only: merge the signed-in learner's progress, activity and library on the server.",
-  "clear_progress": "App only: delete the signed-in learner's saved progress, activity and preferences from the server."
+  "read_progress": "Web app only: read the signed-in learner's saved progress, activity and library.",
+  "sync_progress": "Web app only: merge the signed-in learner's progress, activity and library on the server.",
+  "clear_progress": "Web app only: delete the signed-in learner's saved progress, activity and preferences from the server.",
+  "delete_account": "Web app only: permanently delete the signed-in account and its server data."
 } as const
 
 /** The skills, from skills/<name>/SKILL.md: `text` is the file, `body` the words after its front matter. */

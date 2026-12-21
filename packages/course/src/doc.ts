@@ -87,6 +87,8 @@ export const Course = z
     picture: Id.optional(),
     /** How many lessons make a level on the course path. The original's path uses four. */
     levelSize: z.number().int().min(1).max(12).default(4),
+    /** When true, learners can open lessons in any order without waiting for earlier lessons. */
+    freeOrder: z.boolean().optional(),
     lessons: z.array(Lesson),
   })
   .strict()
