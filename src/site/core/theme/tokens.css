@@ -72,6 +72,10 @@
 
   /* Light theme palette (default) */
   --sx-bg: #ffffff;
+  /* What the frame paints around a page: the bars, their fades and the page itself. A page whose cards should stand up
+     off it sets it to --sx-ground on .sx-site-root (Home does). */
+  --sx-page: var(--sx-bg);
+  --sx-ground: #f4f5f7;
   --sx-tint-1: #f4f5f7;
   /* A soft tint for round buttons. The capsule arrows keep their stronger glass over text. */
   --sx-acrylic: rgb(206 216 231 / 22%);
@@ -203,6 +207,8 @@
 
 :root[data-theme='dark'] {
   --sx-bg: #111215;
+  --sx-page: var(--sx-bg);
+  --sx-ground: #0a0b0d;
   --sx-tint-1: #1a1c21;
   --sx-acrylic: rgb(118 133 159 / 14%);
   --sx-room-light: rgb(255 255 255 / 6%);

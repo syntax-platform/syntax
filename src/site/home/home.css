@@ -9,6 +9,11 @@
   user-select: none;
 }
 
+/* Home's cards stand up off a soft ground, so a card is never white on white (the owner: "keep the boxes"). */
+.sx-site-root[data-page='home'] {
+  --sx-page: var(--sx-ground);
+}
+
 .sx-site-main.sx-site-main-home {
   --home-top: var(--sx-space-6);
   --home-bottom: var(--sx-space-6);

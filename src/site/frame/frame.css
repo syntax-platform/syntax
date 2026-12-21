@@ -7,7 +7,7 @@
 
 .sx-site-root {
   min-height: 100dvh;
-  background-color: var(--sx-bg);
+  background-color: var(--sx-page);
   color: var(--sx-ink);
   font-family: var(--sx-font-sans);
   display: flex;
@@ -75,7 +75,7 @@ html[data-fits] {
   position: sticky;
   top: 0;
   z-index: var(--sx-z-bar);
-  background-color: var(--sx-bg);
+  background-color: var(--sx-page);
   height: var(--sx-bar-height);
   display: flex;
   align-items: center;
@@ -558,7 +558,7 @@ html[data-fits] {
     position: sticky;
     top: 0;
     z-index: var(--sx-z-bar);
-    background-color: var(--sx-bg);
+    background-color: var(--sx-page);
   }
 
   .sx-phone-top-bar {
@@ -667,8 +667,8 @@ html[data-fits] {
     height: calc(108px + env(safe-area-inset-bottom, 0px));
     background: linear-gradient(
       to top,
-      var(--sx-bg) 0%,
-      color-mix(in srgb, var(--sx-bg) 88%, transparent) 52%,
+      var(--sx-page) 0%,
+      color-mix(in srgb, var(--sx-page) 88%, transparent) 52%,
       transparent 100%
     );
     pointer-events: none;

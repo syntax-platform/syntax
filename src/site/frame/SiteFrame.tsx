@@ -328,6 +328,7 @@ export function SiteFrame({
     <div
       className="sx-site-root"
       data-testid="site-frame"
+      data-page={route.cleanPath === '/' ? 'home' : undefined}
     >
       <a
         href="#site-main-content"
