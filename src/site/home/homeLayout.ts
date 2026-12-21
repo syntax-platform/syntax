@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { logInfo, logWarn } from '../core/log'
 
-/** The cards on the Board. Every one has a place; Welcome and Your Progress may be put away. */
+/** The cards on the Board. Every one has a place, and any of them may be put away. */
 export type HomeCard = 'welcome' | 'progress' | 'lead' | 'lessons'
 
-export const HIDEABLE: ReadonlySet<HomeCard> = new Set(['welcome', 'progress'])
+/** The two small cards, which stand in the column. */
+const SMALL: ReadonlySet<HomeCard> = new Set(['welcome', 'progress'])
 
 export const CARD_NAMES: Record<HomeCard, string> = {
   welcome: 'Welcome',
@@ -45,7 +46,7 @@ export const DEFAULT_LAYOUT: HomeLayout = { order: ['welcome', 'progress', 'lead
 
 const onPhone = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 639px)').matches
 
-const isSmall = (card: HomeCard) => HIDEABLE.has(card)
+const isSmall = (card: HomeCard) => SMALL.has(card)
 
 const LINES = Object.keys(LINE_LIMITS) as HomeLine[]
 
@@ -63,7 +64,7 @@ export function readLayout(storage: Pick<Storage, 'getItem'> = localStorage): Ho
     const order = saved?.order
     const whole = Array.isArray(order) && order.length === 4 && DEFAULT_LAYOUT.order.every(card => order.includes(card))
     if (!whole) return DEFAULT_LAYOUT
-    const hidden = (Array.isArray(saved?.hidden) ? saved.hidden : []).filter(card => HIDEABLE.has(card))
+    const hidden = (Array.isArray(saved?.hidden) ? saved.hidden : []).filter(card => DEFAULT_LAYOUT.order.includes(card))
     return {
       // A layout kept before small and wide cards had places of their own keeps what still holds of it.
       order: [...order.filter(isSmall), ...order.filter(card => !isSmall(card))],
@@ -86,23 +87,45 @@ export function sequenceOf({ order, column, row }: HomeLayout): HomeCard[] {
 
 const share = (size: number) => `${(size * 100).toFixed(2)}%`
 
-/** The grid for a layout. A card put away leaves its room to the one it shared the column with, then to the wide one. */
-export function gridOf({ order, column, row, hidden, sizes }: HomeLayout): { areas: string; columns: string; rows: string } {
+/** The cards shown, by where they stand: the small ones, the wide one beside them, and the wide one across. */
+function shownOf({ order, hidden }: HomeLayout) {
   const [top, under, beside, across] = order as [HomeCard, HomeCard, HomeCard, HomeCard]
-  const shown = [top, under].filter(card => !hidden.includes(card))
-  const line = (card: HomeCard) => (column === 'left' ? `'${card} ${beside}'` : `'${beside} ${card}'`)
-  const pair = `${line(shown[0] ?? beside)} ${line(shown[1] ?? shown[0] ?? beside)}`
-  // Until the learner pulls the line, Welcome is as tall as its words and Your Progress has the rest of the column.
-  const pairRows = sizes.split !== undefined
-    ? `minmax(var(--home-${top}-least), ${(sizes.split * 100).toFixed(2)}fr) minmax(var(--home-${under}-least), ${((1 - sizes.split) * 100).toFixed(2)}fr)`
-    : shown[0] === 'progress' ? 'minmax(0, 1fr) auto' : 'auto minmax(0, 1fr)'
-  // It gives way in a low window, where the small cards need the least they can stand in.
-  const acrossRow = sizes.row === undefined ? 'var(--home-row)' : `minmax(0, ${share(sizes.row)})`
-  const columnWidth = sizes.column === undefined ? 'var(--home-column)' : `max(var(--home-column-least), ${share(sizes.column)})`
+  const shows = (card: HomeCard) => !hidden.includes(card)
   return {
-    areas: row === 'top' ? `'${across} ${across}' ${pair}` : `${pair} '${across} ${across}'`,
+    small: [top, under].filter(shows),
+    beside: shows(beside) ? beside : null,
+    across: shows(across) ? across : null,
+  }
+}
+
+/**
+ * The grid for a layout. A card put away leaves its room to the others, so the Board is always full: a small card
+ * to the one it shared the column with, then to the wide one beside them; the wide one beside to the small cards,
+ * which then run across; the wide one across to the rest, which then take the whole height.
+ */
+export function gridOf(layout: HomeLayout): { areas: string; columns: string; rows: string } {
+  const { order, column, row, sizes } = layout
+  const [top, under] = order as [HomeCard, HomeCard]
+  const { small, beside, across } = shownOf(layout)
+  const line = (card: HomeCard) => (!beside ? `'${card} ${card}'` : column === 'left' ? `'${card} ${beside}'` : `'${beside} ${card}'`)
+  const first = small[0] ?? beside
+  const pair = first ? `${line(first)} ${line(small[1] ?? first)}` : null
+  // Until the learner pulls the line, Welcome is as tall as its words and Your Progress has the rest of the column.
+  const pairRows = sizes.split !== undefined && small.length === 2
+    ? `minmax(var(--home-${top}-least), ${(sizes.split * 100).toFixed(2)}fr) minmax(var(--home-${under}-least), ${((1 - sizes.split) * 100).toFixed(2)}fr)`
+    : small[0] === 'progress' ? 'minmax(0, 1fr) auto' : 'auto minmax(0, 1fr)'
+  // It gives way in a low window, where the small cards need the least they can stand in.
+  const acrossRow = !pair ? 'minmax(0, 1fr)' : sizes.row === undefined ? 'var(--home-row)' : `minmax(0, ${share(sizes.row)})`
+  const columnWidth = sizes.column === undefined ? 'var(--home-column)' : `max(var(--home-column-least), ${share(sizes.column)})`
+  const parts = [
+    ...(across ? [{ areas: `'${across} ${across}'`, rows: acrossRow }] : []),
+    ...(pair ? [{ areas: pair, rows: pairRows }] : []),
+  ]
+  if (row === 'bottom') parts.reverse()
+  return {
+    areas: parts.map(part => part.areas).join(' ') || "'. .'",
     columns: column === 'left' ? `${columnWidth} minmax(0, 1fr)` : `minmax(0, 1fr) ${columnWidth}`,
-    rows: row === 'top' ? `${acrossRow} ${pairRows}` : `${pairRows} ${acrossRow}`,
+    rows: parts.map(part => part.rows).join(' ') || 'minmax(0, 1fr)',
   }
 }
 
@@ -121,34 +144,35 @@ export interface LinePlace {
   side: 'left' | 'right' | 'top' | 'bottom'
 }
 
-/** The lines that can be pulled in a layout, each in its gap. One whose card is put away is not there. */
-export function linesOf({ order, column, row, hidden }: HomeLayout): LinePlace[] {
-  const [top, under, beside, across] = order as [HomeCard, HomeCard, HomeCard, HomeCard]
-  const small = [top, under].filter(card => !hidden.includes(card))
-  const pairStart = row === 'top' ? 2 : 1
+/** The lines that can be pulled in a layout, each in its gap. A line beside a card put away is not there. */
+export function linesOf(layout: HomeLayout): LinePlace[] {
+  const { column, row } = layout
+  const { small, beside, across } = shownOf(layout)
   const name = (card: HomeCard) => CARD_NAMES[card]
-  const cell = column === 'left' ? '1 / 2' : '2 / 3'
-  const lines: LinePlace[] = [
-    {
+  const pairStart = row === 'top' && across ? 2 : 1
+  const cell = !beside ? ['1', '3'] : column === 'left' ? ['1', '2'] : ['2', '3']
+  const lines: LinePlace[] = []
+  if (across && (small.length > 0 || beside)) {
+    lines.push({
       line: 'row',
       between: `${name(across)} and the cards ${row === 'top' ? 'under' : 'over'} it`,
       area: row === 'top' ? '1 / 1 / 2 / 3' : '3 / 1 / 4 / 3',
       side: row === 'top' ? 'bottom' : 'top',
-    },
-  ]
-  if (small.length > 0) {
+    })
+  }
+  if (small.length > 0 && beside) {
     lines.push({
       line: 'column',
       between: `${small.map(name).join(', ')} and ${name(beside)}`,
-      area: `${pairStart} / ${cell.split(' / ')[0]} / ${pairStart + 2} / ${cell.split(' / ')[1]}`,
+      area: `${pairStart} / ${cell[0]} / ${pairStart + 2} / ${cell[1]}`,
       side: column === 'left' ? 'right' : 'left',
     })
   }
   if (small.length === 2) {
     lines.push({
       line: 'split',
-      between: `${name(top)} and ${name(under)}`,
-      area: `${pairStart + 1} / ${cell.split(' / ')[0]} / ${pairStart + 2} / ${cell.split(' / ')[1]}`,
+      between: `${name(small[0]!)} and ${name(small[1]!)}`,
+      area: `${pairStart + 1} / ${cell[0]} / ${pairStart + 2} / ${cell[1]}`,
       side: 'top',
     })
   }

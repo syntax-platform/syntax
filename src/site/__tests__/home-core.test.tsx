@@ -62,7 +62,8 @@ describe('Home, the core app (School put away)', () => {
     expect(screen.getByTestId('home-edit-bar')).toBeTruthy()
     // The insides of a card rest while editing, so a press moves the card and never opens a lesson.
     expect(document.querySelector('.sx-home-place[data-card="lead"] .sx-home-place-inside')!.hasAttribute('inert')).toBe(true)
-    expect(screen.queryByTestId('home-hide-lead')).toBeNull()
+    // The bar says nothing: what to do is shown by the outlines and the minus on every card.
+    expect(screen.getByTestId('home-edit-bar').querySelector('p')).toBeNull()
     fireEvent.click(screen.getByTestId('home-hide-progress'))
     expect(document.querySelector('.sx-home-place[data-card="progress"]')).toBeNull()
     expect(JSON.parse(localStorage.getItem('syntax.home.layout.v1')!).hidden).toEqual(['progress'])
@@ -73,6 +74,19 @@ describe('Home, the core app (School put away)', () => {
     expect(document.querySelectorAll('.sx-home-place')).toHaveLength(4)
     fireEvent.click(screen.getByTestId('home-edit-done'))
     expect(screen.queryByTestId('home-edit-bar')).toBeNull()
+  })
+
+  it('puts every card away, Your Lessons too, and Edit Home is still there to bring them back', () => {
+    saveOwnCourse('a', 'Alpha', { finished: 2, openedAt: 1000 })
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} />)
+    fireEvent.click(screen.getByTestId('home-edit'))
+    for (const card of ['welcome', 'progress', 'lead', 'lessons']) fireEvent.click(screen.getByTestId(`home-hide-${card}`))
+    expect(document.querySelectorAll('.sx-home-place')).toHaveLength(0)
+    expect(screen.getByTestId('home-empty').textContent).toBe('Nothing on Home.')
+    fireEvent.click(screen.getByTestId('home-edit-done'))
+    fireEvent.click(screen.getByTestId('home-edit'))
+    fireEvent.click(screen.getByTestId('home-show-lessons'))
+    expect(document.querySelector('.sx-home-place[data-card="lessons"]')).toBeTruthy()
   })
 
   it('is sized to the window in its stylesheet, on a desk and on a phone', () => {

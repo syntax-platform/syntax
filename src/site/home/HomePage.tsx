@@ -9,6 +9,7 @@ import { HomeLead } from './HomeLead'
 import { HomeWelcome } from './HomeWelcome'
 import { usePhone } from '../ui/useMedia'
 import { HomeBoard } from './HomeBoard'
+import { HomeEditButton } from './HomeEditButton'
 import { setHomeEditing, useHomeEditing } from './homeEditing'
 import { HomeMore } from './HomeMore'
 import { useHomeLayout, welcomeFills, type HomeCard } from './homeLayout'
@@ -100,7 +101,7 @@ export function HomePage({
   const cards: Record<HomeCard, ReactNode> = {
     welcome: (
       <Part id="home.welcome@1" model={model}>
-        <HomeWelcome greeting={greeting} line={quietLine} showSema={showSema} waiting={status !== 'ready'} fills={board && !isPhone && welcomeFills(layout.layout)} onEdit={board ? () => setHomeEditing(true, 'greeting') : undefined} />
+        <HomeWelcome greeting={greeting} line={quietLine} showSema={showSema} waiting={status !== 'ready'} fills={board && !isPhone && welcomeFills(layout.layout)} />
       </Part>
     ),
     progress: <HomeProgress onOpenProfile={() => onNavigate('/profile')} />,
@@ -123,7 +124,10 @@ export function HomePage({
     <div data-testid="page-home" data-state={home.waiting ? 'waiting' : status}>
       {/* The Board (owner, 2026-12-13, brought back 2026-12-19): one screen that never scrolls (DECISIONS N87). */}
       {board ? (
-        <HomeBoard cards={cards} home={layout} editing={editing} onDone={stopEditing} />
+        <>
+          <HomeBoard cards={cards} home={layout} editing={editing} onDone={stopEditing} />
+          <HomeEditButton hidden={editing} />
+        </>
       ) : (
         <div className="sx-home-board is-alone">
           {cards.welcome}
