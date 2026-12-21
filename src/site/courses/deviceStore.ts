@@ -6,8 +6,19 @@ import { makerName, type Maker } from './maker'
 import { siteCourseKinds } from '../course/kinds'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
-import { recordFirstLessonDay, recordLessonFinish } from './activityStore'
+import {
+  clearUnifiedCourseState,
+  deleteCourseProgressFromState,
+  deriveCourseOrigin,
+  mergeRemoteProgressIntoState,
+  readAllUnifiedProgress,
+  readUnifiedCourseProgress,
+  recordCourseViewed,
+  recordLessonFinishedInState,
+  recordLessonPlayed,
+} from './courseStateStore'
 import type {
+  CourseOrigin,
   SiteCourseCover,
   SiteCourseLesson,
   SiteCourseProgress,
@@ -151,6 +162,8 @@ export interface InstallSiteExtensionInput {
   lessons?: readonly SiteCourseLesson[]
   source?: SiteExtensionRecord['source']
   isSample?: boolean
+  createdAt?: number
+  origin?: CourseOrigin
   brokenReason?: string | null
   /** A course's document. Given, the name, words, picture and lessons all come from it. */
   doc?: CourseDoc
@@ -194,6 +207,16 @@ export function installSiteExtension(
       (input.kind === 'course' ? 'Interactive lessons.' : 'Workspace tool.'),
     enabled: input.serverId ? prev?.enabled ?? true : true,
     installedAt: prev?.installedAt ?? now,
+    createdAt: input.createdAt ?? prev?.createdAt ?? now,
+    origin:
+      input.origin ??
+      prev?.origin ??
+      deriveCourseOrigin({
+        id,
+        isSample: Boolean(input.isSample),
+        source: input.source ?? 'device',
+        serverId: input.serverId ?? prev?.serverId,
+      }),
     source: input.source ?? 'device',
     isSample: Boolean(input.isSample),
     brokenReason: input.brokenReason ?? null,
@@ -382,96 +405,31 @@ export function reorderInstalledCourseTo(
 export function resetSiteExtensionsForTest(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
-    localStorage.removeItem(SITE_PROGRESS_STORAGE_KEY)
     localStorage.removeItem(LESSON_DRAFTS)
     localStorage.removeItem(SITE_LIBRARY_LEFT_KEY)
     localStorage.removeItem(SITE_INSTALLED_ORDER_KEY)
-    emitSiteCoursesChanged()
+    clearUnifiedCourseState()
   } catch {
     // Ignore storage errors.
   }
 }
 
 export function readAllCourseProgress(): Record<string, SiteCourseProgress> {
-  return progressSnapshot() ?? Object.create(null)
-}
-
-function progressSnapshot(): Record<string, SiteCourseProgress> | null {
-  const out: Record<string, SiteCourseProgress> = Object.create(null)
-  try {
-    const raw = localStorage.getItem(SITE_PROGRESS_STORAGE_KEY)
-    if (raw === null) return out
-    const parsed = JSON.parse(raw) as unknown
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw Error('Unreadable progress')
-    for (const [courseId, val] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!val || typeof val !== 'object' || Array.isArray(val)) continue
-      const rec = val as Record<string, unknown>
-      const completedLessonIds = Array.isArray(rec.completedLessonIds)
-        ? rec.completedLessonIds.filter((x): x is string => typeof x === 'string' && x.length > 0)
-        : []
-      out[courseId] = {
-        completedLessonIds: Array.from(new Set(completedLessonIds)),
-        lastOpenedLessonId:
-          typeof rec.lastOpenedLessonId === 'string' ? rec.lastOpenedLessonId : null,
-        lastOpenedAt:
-          typeof rec.lastOpenedAt === 'number' && Number.isFinite(rec.lastOpenedAt)
-            ? rec.lastOpenedAt
-            : null,
-        finishedAt:
-          typeof rec.finishedAt === 'number' && Number.isFinite(rec.finishedAt)
-            ? rec.finishedAt
-            : null,
-      }
-    }
-    return out
-  } catch {
-    if (setAside(SITE_PROGRESS_STORAGE_KEY)) return Object.create(null)
-    logWarn('courses', 'courses.progress_unreadable', 'Your progress could not be read. Reopen Syntax and try again.')
-    return null
-  }
-}
-
-function writeAllCourseProgress(map: Record<string, SiteCourseProgress>): boolean {
-  try {
-    localStorage.setItem(SITE_PROGRESS_STORAGE_KEY, JSON.stringify(map))
-    emitSiteCoursesChanged()
-    return true
-  } catch {
-    logWarn('courses', 'courses.progress_write_failed', 'Could not save course progress. Check the space on this device and try again.')
-    return false
-  }
+  return readAllUnifiedProgress()
 }
 
 export function readCourseProgress(courseId: string): SiteCourseProgress {
-  const map = readAllCourseProgress()
-  return (
-    map[courseId] ?? {
-      completedLessonIds: [],
-      lastOpenedLessonId: null,
-      lastOpenedAt: null,
-      finishedAt: null,
-    }
-  )
+  return readUnifiedCourseProgress(courseId)
 }
 
 export function recordCourseProgressOpened(courseId: string, lessonId?: string): void {
   const trimmed = courseId.trim()
   if (!trimmed) return
-  const map = progressSnapshot()
-  if (!map) return
-  const prev = map[trimmed] ?? {
-    completedLessonIds: [],
-    lastOpenedLessonId: null,
-    lastOpenedAt: null,
-    finishedAt: null,
+  if (lessonId && lessonId.trim()) {
+    recordLessonPlayed(trimmed, lessonId.trim())
+    return
   }
-  map[trimmed] = {
-    ...prev,
-    lastOpenedLessonId: lessonId ?? prev.lastOpenedLessonId,
-    lastOpenedAt: Date.now(),
-  }
-  writeAllCourseProgress(map)
-  recordFirstLessonDay()
+  recordCourseViewed(trimmed)
 }
 
 export function markCourseLessonFinished(
@@ -480,46 +438,21 @@ export function markCourseLessonFinished(
   totalLessons: number,
   localDay?: string,
 ): boolean {
-  const trimmedCourse = courseId.trim()
-  const trimmedLesson = lessonId.trim()
-  if (!trimmedCourse || !trimmedLesson) return false
-  const map = progressSnapshot()
-  if (!map) return false
-  const prev = map[trimmedCourse] ?? {
-    completedLessonIds: [],
-    lastOpenedLessonId: null,
-    lastOpenedAt: null,
-    finishedAt: null,
-  }
-  const completed = Array.from(new Set([...prev.completedLessonIds, trimmedLesson]))
-  const now = Date.now()
-  const isFinished = totalLessons > 0 && completed.length >= totalLessons
-  map[trimmedCourse] = {
-    completedLessonIds: completed,
-    lastOpenedLessonId: trimmedLesson,
-    lastOpenedAt: now,
-    finishedAt: isFinished ? (prev.finishedAt ?? now) : prev.finishedAt,
-  }
-  if (!writeAllCourseProgress(map)) return false
-  recordLessonFinish({ courseId: trimmedCourse, lessonId: trimmedLesson, localDay })
-  return true
+  return recordLessonFinishedInState(courseId, lessonId, totalLessons, localDay)
 }
 
 export function deleteCourseProgress(courseId: string): boolean {
-  const map = progressSnapshot()
-  if (!map) return false
-  delete map[courseId]
   try {
     const raw = localStorage.getItem(LESSON_DRAFTS)
-    if (raw === null) return writeAllCourseProgress(map)
+    if (raw === null) return deleteCourseProgressFromState(courseId)
     const drafts = JSON.parse(raw)
     if (!drafts || typeof drafts !== 'object' || Array.isArray(drafts)) return false
     const keys = Object.keys(drafts).filter(key => key.startsWith(courseId + '/'))
-    if (!keys.length) return writeAllCourseProgress(map)
+    if (!keys.length) return deleteCourseProgressFromState(courseId)
     for (const key of keys) delete drafts[key]
     // Publish the course change only once both records agree.
     localStorage.setItem(LESSON_DRAFTS, JSON.stringify(drafts))
-    if (writeAllCourseProgress(map)) return true
+    if (deleteCourseProgressFromState(courseId)) return true
     localStorage.setItem(LESSON_DRAFTS, raw)
     return false
   } catch {
@@ -534,59 +467,19 @@ export function mergeRemoteCourseProgress(
       completedLessonIds: string[]
       lastOpenedLessonId?: string | null
       lastOpenedAt?: number | null
+      lastPlayedAt?: number | null
       finishedAt?: number | null
     }
   >,
 ): void {
-  const local = progressSnapshot()
-  if (!local) return
-  let changed = false
-
-  for (const [courseId, remote] of Object.entries(remoteMap)) {
-    const prev = local[courseId]
-    const prevIds = prev?.completedLessonIds ?? []
-    const combinedIds = Array.from(new Set([...prevIds, ...remote.completedLessonIds]))
-    const remoteOpenedAt = remote.lastOpenedAt ?? null
-    const localOpenedAt = prev?.lastOpenedAt ?? null
-    const useRemoteOpened =
-      remoteOpenedAt !== null && (localOpenedAt === null || remoteOpenedAt > localOpenedAt)
-    const nextOpenedAt = useRemoteOpened ? remoteOpenedAt : localOpenedAt
-    const nextOpenedLessonId = (useRemoteOpened ? remote : prev)?.lastOpenedLessonId ?? null
-    const nextFinishedAt =
-      prev?.finishedAt !== undefined && prev?.finishedAt !== null
-        ? prev.finishedAt
-        : (remote.finishedAt ?? null)
-
-    const nextEntry: SiteCourseProgress = {
-      completedLessonIds: combinedIds,
-      lastOpenedLessonId: nextOpenedLessonId,
-      lastOpenedAt: nextOpenedAt,
-      finishedAt: nextFinishedAt,
-    }
-
-    if (
-      !prev ||
-      prev.completedLessonIds.length !== nextEntry.completedLessonIds.length ||
-      prev.lastOpenedAt !== nextEntry.lastOpenedAt ||
-      prev.lastOpenedLessonId !== nextEntry.lastOpenedLessonId ||
-      prev.finishedAt !== nextEntry.finishedAt
-    ) {
-      local[courseId] = nextEntry
-      changed = true
-    }
-  }
-
-  if (changed) {
-    writeAllCourseProgress(local)
-  }
+  mergeRemoteProgressIntoState(remoteMap)
 }
 
 export function clearAllDeviceCoursesAndProgress(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
-    localStorage.removeItem(SITE_PROGRESS_STORAGE_KEY)
     localStorage.removeItem(LESSON_DRAFTS)
-    emitSiteCoursesChanged()
+    clearUnifiedCourseState({ keepActivityAndRecency: true })
   } catch {
     // Ignore storage errors.
   }

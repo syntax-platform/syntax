@@ -6,7 +6,7 @@ import { upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 import { makerName, type Maker } from './maker'
-import type { SiteCourse, SiteCourseCover, SiteCourseLesson, SiteCourseProgress } from './types'
+import type { CourseOrigin, SiteCourse, SiteCourseCover, SiteCourseLesson, SiteCourseProgress } from './types'
 
 const ARTS = new Set<CourseArtKind>([
   'slope', 'path', 'wave', 'dice', 'dots', 'gate', 'bars', 'tree', 'orbit', 'angle', 'arc', 'sort', 'pen', 'formula', 'letter',
@@ -16,6 +16,7 @@ export const EMPTY_PROGRESS: SiteCourseProgress = {
   completedLessonIds: [],
   lastOpenedLessonId: null,
   lastOpenedAt: null,
+  lastPlayedAt: null,
   finishedAt: null,
 }
 
@@ -36,6 +37,8 @@ export function lessonsOfDoc(doc: Pick<CourseDoc, 'lessons'>): SiteCourseLesson[
 export interface SiteCourseMeta {
   progress?: SiteCourseProgress
   addedAt?: number
+  createdAt?: number
+  origin?: CourseOrigin
   enabled?: boolean
   isSample?: boolean
   /** The account that made it, when a server or the website itself says so. */
@@ -48,6 +51,7 @@ export interface SiteCourseMeta {
 
 /** The site's course for one course document. */
 export function siteCourseFromDoc(doc: CourseDoc, meta: SiteCourseMeta = {}): SiteCourse {
+  const addedAt = meta.addedAt ?? 0
   return {
     id: doc.id,
     name: doc.name,
@@ -58,7 +62,9 @@ export function siteCourseFromDoc(doc: CourseDoc, meta: SiteCourseMeta = {}): Si
     cover: coverOfDoc(doc),
     lessons: lessonsOfDoc(doc),
     progress: meta.progress ?? EMPTY_PROGRESS,
-    addedAt: meta.addedAt ?? 0,
+    addedAt,
+    createdAt: meta.createdAt ?? addedAt,
+    origin: meta.origin ?? (meta.isSample ? 'builtin' : 'imported'),
     enabled: meta.enabled ?? true,
     isSample: meta.isSample ?? false,
     doc,

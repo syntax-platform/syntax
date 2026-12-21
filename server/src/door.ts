@@ -8,6 +8,7 @@ import type { Caller } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { log } from './log.ts'
 import { noteAsked, readSession } from './notes.ts'
+import { readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, unpublishCourse } from './releases.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 
@@ -94,6 +95,14 @@ const WORK: Record<ActionName, Work> = {
   read_session: async (db, _actor, { courseId, before }) => {
     const session = await readSession(db, courseId, before)
     return session ? answer(session) : removed()
+  },
+  read_progress: async (db, actor) => {
+    if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person signed in on Syntax can read their learning progress.' }
+    return answer(await readLearnerProgress(db, actor.id))
+  },
+  sync_progress: async (db, actor, { progress, activity, library, firstLessonDay }) => {
+    if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person signed in on Syntax can sync their learning progress.' }
+    return answer(await syncLearnerProgress(db, actor.id, { progress, activity, library, firstLessonDay }))
   },
 }
 

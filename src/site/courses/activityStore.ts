@@ -1,73 +1,40 @@
-export interface LessonFinishRecord {
-  courseId: string
-  lessonId: string
-  /** Device local calendar date in YYYY-MM-DD format at the time of finish. */
-  localDay: string
-}
+import {
+  HOME_RECENCY_CHANGED_EVENT,
+  LEGACY_ACTIVITY_STORAGE_KEY,
+  LEGACY_RECENCY_STORAGE_KEY,
+  LESSON_ACTIVITY_CHANGED_EVENT,
+  clearUnifiedCourseState,
+  consumeRecentFinishTransitionInState,
+  deleteCourseActivityFromState,
+  formatUtcDayKey,
+  lessonActivityRecordKey,
+  mergeRemoteActivityIntoState,
+  parseLocalDayKey,
+  readUnifiedCourseState,
+  readUnifiedHomeRecency,
+  recordActivityFinishOnly,
+  recordFirstLessonDayInState,
+  recordRecentFinishTransitionInState,
+  toLocalDayKey,
+  type HomeRecencyState,
+  type LessonFinishRecord,
+  type RecentFinishTransition,
+} from './courseStateStore'
 
-export interface RecentFinishTransition {
-  courseId: string
-  lessonId: string
-  prevLessonTitle: string
-  prevCompletedCount: number
-  at: number
-}
-
-/** When a course was last opened is kept with its progress (deviceStore.ts), not here. */
-export interface HomeRecencyState {
-  firstLessonDay: string | null
-  lastFinished: RecentFinishTransition | null
-}
+export type { HomeRecencyState, LessonFinishRecord, RecentFinishTransition }
+export { formatUtcDayKey, lessonActivityRecordKey, parseLocalDayKey, toLocalDayKey }
 
 export interface LessonActivityReadResult {
   records: LessonFinishRecord[]
   staleFallback?: boolean
 }
 
-export const LESSON_ACTIVITY_STORAGE_KEY = 'syntax.lesson-activity.v1'
-export const HOME_RECENCY_STORAGE_KEY = 'syntax.home.recency.v1'
-export const LESSON_ACTIVITY_EVENT = 'syntax:lesson-activity-changed'
-export const HOME_RECENCY_EVENT = 'syntax:home-recency-changed'
+export const LESSON_ACTIVITY_STORAGE_KEY = LEGACY_ACTIVITY_STORAGE_KEY
+export const HOME_RECENCY_STORAGE_KEY = LEGACY_RECENCY_STORAGE_KEY
+export const LESSON_ACTIVITY_EVENT = LESSON_ACTIVITY_CHANGED_EVENT
+export const HOME_RECENCY_EVENT = HOME_RECENCY_CHANGED_EVENT
 
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
-
-export function toLocalDayKey(date: Date = new Date()): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-export function parseLocalDayKey(
-  dayKey: string,
-): { year: number; month: number; day: number; utcMs: number } | null {
-  if (!DAY_KEY_RE.test(dayKey)) return null
-  const year = Number.parseInt(dayKey.slice(0, 4), 10)
-  const month = Number.parseInt(dayKey.slice(5, 7), 10)
-  const day = Number.parseInt(dayKey.slice(8, 10), 10)
-  const utcMs = Date.UTC(year, month - 1, day)
-  const check = new Date(utcMs)
-  if (
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return null
-  }
-  return { year, month, day, utcMs }
-}
-
-export function formatUtcDayKey(utcMs: number): string {
-  const d = new Date(utcMs)
-  const year = d.getUTCFullYear()
-  const month = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(d.getUTCDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-export function lessonActivityRecordKey(record: LessonFinishRecord): string {
-  return `${record.courseId}::${record.lessonId}::${record.localDay}`
-}
 
 function isValidRecord(value: unknown): value is LessonFinishRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
@@ -82,7 +49,7 @@ function isValidRecord(value: unknown): value is LessonFinishRecord {
   )
 }
 
-function deduplicateRecords(records: LessonFinishRecord[]): LessonFinishRecord[] {
+function deduplicateRecords(records: readonly LessonFinishRecord[]): LessonFinishRecord[] {
   const map = new Map<string, LessonFinishRecord>()
   for (const rec of records) {
     if (!isValidRecord(rec)) continue
@@ -99,38 +66,20 @@ export function filterActivityRecordsUpToToday(
   records: readonly LessonFinishRecord[],
   todayKey: string = toLocalDayKey(),
 ): LessonFinishRecord[] {
-  const unique = deduplicateRecords([...records])
+  const unique = deduplicateRecords(records)
   return unique.filter(rec => rec.localDay <= todayKey)
 }
 
-/** The saved diary, `{ version: 1, records }`, the only shape any build wrote. Throws when it is not JSON. */
-function parseActivity(): LessonFinishRecord[] {
+/** Throws when stored activity JSON is unreadable, for callers with throwOnStorageError. */
+function parseRawActivityOrThrow(): LessonFinishRecord[] {
   const raw = localStorage.getItem(LESSON_ACTIVITY_STORAGE_KEY)
-  if (!raw) return []
+  if (!raw) return readUnifiedCourseState().activity
   const records = (JSON.parse(raw) as { records?: unknown } | null)?.records
   return Array.isArray(records) ? deduplicateRecords(records.filter(isValidRecord)) : []
 }
 
 export function readLocalLessonActivityRecords(): LessonFinishRecord[] {
-  try {
-    return parseActivity()
-  } catch {
-    // Corrupted or unavailable storage falls back cleanly to empty.
-    return []
-  }
-}
-
-function writeLocalLessonActivityRecords(records: LessonFinishRecord[]): boolean {
-  try {
-    const payload = { version: 1, records: deduplicateRecords(records) }
-    localStorage.setItem(LESSON_ACTIVITY_STORAGE_KEY, JSON.stringify(payload))
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(LESSON_ACTIVITY_EVENT))
-    }
-    return true
-  } catch {
-    return false
-  }
+  return readUnifiedCourseState().activity
 }
 
 /**
@@ -142,19 +91,7 @@ export function recordLessonFinish(input: {
   lessonId: string
   localDay?: string
 }): boolean {
-  const courseId = input.courseId.trim()
-  const lessonId = input.lessonId.trim()
-  if (!courseId || !lessonId) return false
-  const localDay =
-    input.localDay && DAY_KEY_RE.test(input.localDay) ? input.localDay : toLocalDayKey()
-  const nextRecord: LessonFinishRecord = { courseId, lessonId, localDay }
-  const nextKey = lessonActivityRecordKey(nextRecord)
-
-  const existing = readLocalLessonActivityRecords()
-  if (existing.some(rec => lessonActivityRecordKey(rec) === nextKey)) {
-    return false
-  }
-  return writeLocalLessonActivityRecords([...existing, nextRecord])
+  return recordActivityFinishOnly(input)
 }
 
 /**
@@ -162,36 +99,15 @@ export function recordLessonFinish(input: {
  * that course's saved learning data.
  */
 export function deleteCourseLessonActivity(courseId: string): void {
-  const existing = readLocalLessonActivityRecords()
-  const filtered = existing.filter(rec => rec.courseId !== courseId)
-  if (filtered.length !== existing.length) {
-    writeLocalLessonActivityRecords(filtered)
-  }
+  deleteCourseActivityFromState(courseId)
 }
 
 export function mergeRemoteLessonActivityRecords(remoteRecords: readonly LessonFinishRecord[]): void {
-  if (remoteRecords.length === 0) return
-  const existing = readLocalLessonActivityRecords()
-  const existingKeys = new Set(existing.map(lessonActivityRecordKey))
-  const additions = remoteRecords.filter(
-    rec => isValidRecord(rec) && !existingKeys.has(lessonActivityRecordKey(rec)),
-  )
-  if (additions.length > 0) {
-    writeLocalLessonActivityRecords([...existing, ...additions])
-  }
+  mergeRemoteActivityIntoState(remoteRecords)
 }
 
 export function clearAllLocalActivityAndRecency(): void {
-  try {
-    localStorage.removeItem(LESSON_ACTIVITY_STORAGE_KEY)
-    localStorage.removeItem(HOME_RECENCY_STORAGE_KEY)
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(LESSON_ACTIVITY_EVENT))
-      window.dispatchEvent(new CustomEvent(HOME_RECENCY_EVENT))
-    }
-  } catch {
-    // Ignore storage errors.
-  }
+  clearUnifiedCourseState({ keepProgress: true })
 }
 
 export interface ReadLessonActivityOptions {
@@ -207,13 +123,17 @@ export async function readLessonActivity(
     throw new DOMException('Aborted', 'AbortError')
   }
 
-  return { records: options?.throwOnStorageError ? parseActivity() : readLocalLessonActivityRecords() }
+  return {
+    records: options?.throwOnStorageError
+      ? parseRawActivityOrThrow()
+      : readLocalLessonActivityRecords(),
+  }
 }
 
 export function countRecordsByLocalDay(
   records: readonly LessonFinishRecord[],
 ): Record<string, number> {
-  const unique = deduplicateRecords([...records])
+  const unique = deduplicateRecords(records)
   const counts: Record<string, number> = {}
   for (const rec of unique) {
     counts[rec.localDay] = (counts[rec.localDay] ?? 0) + 1
@@ -222,65 +142,18 @@ export function countRecordsByLocalDay(
 }
 
 export function readHomeRecency(): HomeRecencyState {
-  const fallback: HomeRecencyState = { firstLessonDay: null, lastFinished: null }
-  try {
-    const raw = localStorage.getItem(HOME_RECENCY_STORAGE_KEY)
-    if (!raw) return fallback
-    const parsed = JSON.parse(raw) as Partial<HomeRecencyState> | null
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return fallback
-    const firstLessonDay =
-      typeof parsed.firstLessonDay === 'string' && DAY_KEY_RE.test(parsed.firstLessonDay)
-        ? parsed.firstLessonDay
-        : null
-    const lf = parsed.lastFinished
-    const lastFinished =
-      lf &&
-      typeof lf === 'object' &&
-      typeof lf.courseId === 'string' &&
-      typeof lf.lessonId === 'string' &&
-      typeof lf.prevLessonTitle === 'string' &&
-      typeof lf.prevCompletedCount === 'number' &&
-      typeof lf.at === 'number'
-        ? lf
-        : null
-    return { firstLessonDay, lastFinished }
-  } catch {
-    return fallback
-  }
-}
-
-function writeHomeRecency(next: HomeRecencyState): void {
-  try {
-    localStorage.setItem(HOME_RECENCY_STORAGE_KEY, JSON.stringify(next))
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(HOME_RECENCY_EVENT))
-    }
-  } catch {
-    // Ignore storage quota errors.
-  }
+  return readUnifiedHomeRecency()
 }
 
 /** Keeps the day a course was first opened on this device. */
 export function recordFirstLessonDay(): void {
-  const prev = readHomeRecency()
-  if (prev.firstLessonDay) return
-  writeHomeRecency({ ...prev, firstLessonDay: toLocalDayKey() })
+  recordFirstLessonDayInState()
 }
 
 export function recordRecentFinishTransition(info: RecentFinishTransition): void {
-  const prev = readHomeRecency()
-  const today = toLocalDayKey()
-  writeHomeRecency({ firstLessonDay: prev.firstLessonDay ?? today, lastFinished: info })
+  recordRecentFinishTransitionInState(info)
 }
 
 export function consumeRecentFinishTransition(courseId: string): RecentFinishTransition | null {
-  const prev = readHomeRecency()
-  if (!prev.lastFinished || prev.lastFinished.courseId !== courseId) return null
-  const isFresh = Date.now() - prev.lastFinished.at < 10 * 60 * 1000
-  const matched = prev.lastFinished
-  writeHomeRecency({
-    ...prev,
-    lastFinished: null,
-  })
-  return isFresh ? matched : null
+  return consumeRecentFinishTransitionInState(courseId)
 }

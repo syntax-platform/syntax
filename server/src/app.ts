@@ -14,6 +14,7 @@ import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
 import { mcpRoutes, type McpOptions } from './mcp.ts'
+import { clearLearnerProgress } from './progress.ts'
 import { reportRoutes } from './reports.ts'
 import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 
@@ -144,6 +145,15 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
       return refuse(c, 403, 'Only an admin of Syntax can make an account official.')
     }
     return reply(c, await courses.setOfficial(db, adminId, c.req.param('userId'), (await json(c)).official))
+  })
+
+  app.get('/api/progress', act('read_progress'))
+  app.post('/api/progress', act('sync_progress'))
+  app.delete('/api/progress', async c => {
+    const refused = personOnly(c, 'Only the person signed in on Syntax can clear their learning progress.')
+    if (refused) return refused
+    await clearLearnerProgress(db, c.get('caller').userId)
+    return c.json({ ok: true })
   })
 
   app.get('/api/courses', act('list_courses'))

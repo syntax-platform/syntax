@@ -1,11 +1,11 @@
 // Goes to the lesson an AI changed, with the AI's newest version brought onto this device first.
 import { logInfo, logWarn } from '../core/log'
-import { readInstalledExtensions } from '../courses/deviceStore'
+import { findInstalledCourseByServerId } from '../courses/courseSelectors'
 import { syncCoursesWithServer } from '../courses/serverCourses'
 import { notify } from '../notice/notify'
 import type { Place } from './types'
 
-const copyOf = (serverId: string) => readInstalledExtensions().find(record => record.serverId === serverId)
+const copyOf = (serverId: string) => findInstalledCourseByServerId(serverId)
 
 export async function openPlace(place: Place, onNavigate: (path: string) => void): Promise<void> {
   // The newest version first, so the page shows what the AI just did.
