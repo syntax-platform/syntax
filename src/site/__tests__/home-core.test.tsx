@@ -40,12 +40,14 @@ describe('Home, the core app (School put away)', () => {
     expect(screen.queryByText('Due Soon')).toBeNull()
   })
 
-  it('a new account sees the same Board, empty: Start Here, Your Progress waiting, and Add a Lesson', () => {
+  it('a new account sees the same Board, empty: Start Here, Your Progress waiting, and Add a Course', () => {
     const onNavigate = vi.fn()
     render(<HomePage firstName="Ada" signedIn={true} onNavigate={onNavigate} showSema={false} />)
     expect(screen.queryByTestId('home-first-step-join')).toBeNull()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start Here')
     expect(screen.getByTestId('home-progress').textContent).toContain('Finish a lesson to see your progress here')
+    expect(screen.getByTestId('home-more').textContent).toContain('Your Courses')
+    expect(screen.getByTestId('home-add-course').textContent).toContain('Add a Course')
     expect(screen.getByTestId('home-more-empty')).toBeTruthy()
     // No lessons to try on Home (owner, 2026-12-19): only the way to add one.
     expect(screen.getByTestId('home-more').querySelectorAll('.sx-card')).toHaveLength(0)
@@ -62,7 +64,8 @@ describe('Home, the core app (School put away)', () => {
     expect(screen.getByTestId('home-edit-bar')).toBeTruthy()
     // The insides of a card rest while editing, so a press moves the card and never opens a lesson.
     expect(document.querySelector('.sx-home-place[data-card="lead"] .sx-home-place-inside')!.hasAttribute('inert')).toBe(true)
-    expect(screen.queryByTestId('home-hide-lead')).toBeNull()
+    // The bar says nothing: what to do is shown by the outlines and the minus on every card.
+    expect(screen.getByTestId('home-edit-bar').querySelector('p')).toBeNull()
     fireEvent.click(screen.getByTestId('home-hide-progress'))
     expect(document.querySelector('.sx-home-place[data-card="progress"]')).toBeNull()
     expect(JSON.parse(localStorage.getItem('syntax.home.layout.v1')!).hidden).toEqual(['progress'])
@@ -73,6 +76,28 @@ describe('Home, the core app (School put away)', () => {
     expect(document.querySelectorAll('.sx-home-place')).toHaveLength(4)
     fireEvent.click(screen.getByTestId('home-edit-done'))
     expect(screen.queryByTestId('home-edit-bar')).toBeNull()
+  })
+
+  it('puts every card away, Your Courses too, and Edit Home is still there to bring them back', () => {
+    saveOwnCourse('a', 'Alpha', { finished: 2, openedAt: 1000 })
+    render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} />)
+    fireEvent.click(screen.getByTestId('home-edit'))
+    for (const card of ['welcome', 'progress', 'lead', 'lessons']) fireEvent.click(screen.getByTestId(`home-hide-${card}`))
+    expect(document.querySelectorAll('.sx-home-place')).toHaveLength(0)
+    expect(screen.getByTestId('home-empty').textContent).toBe('Nothing on Home.')
+    expect(screen.getByTestId('home-show-lessons').textContent).toContain('Your Courses')
+    fireEvent.click(screen.getByTestId('home-edit-done'))
+    fireEvent.click(screen.getByTestId('home-edit'))
+    fireEvent.click(screen.getByTestId('home-show-lessons'))
+    expect(document.querySelector('.sx-home-place[data-card="lessons"]')).toBeTruthy()
+  })
+
+  it('keeps card backgrounds and borders on Home islands on desktop and phone', () => {
+    const css = readFileSync(resolve(__dirname, '../home/home.css'), 'utf8')
+    expect(css).not.toMatch(/\.sx-home-welcome\.sx-island\s*\{[^}]*background:\s*none/)
+    expect(css).not.toMatch(/\.sx-home-more\.sx-island\s*\{[^}]*background:\s*none/)
+    expect(css).not.toMatch(/\.sx-home-welcome\.sx-island\s*\{[^}]*border:\s*0/)
+    expect(css).not.toMatch(/\.sx-home-more\.sx-island\s*\{[^}]*border:\s*0/)
   })
 
   it('is sized to the window in its stylesheet, on a desk and on a phone', () => {

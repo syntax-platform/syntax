@@ -27,8 +27,8 @@ export function HomeMore({ courses, onOpen, onNavigate }: {
     <Island className="sx-home-more" aria-labelledby="home-more-title" data-testid="home-more">
       <div className="sx-home-more-head">
         <div>
-          <h2 id="home-more-title" className="sx-home-more-title">Your Lessons</h2>
-          {shown.length === 0 && <p className="sx-home-more-about" data-testid="home-more-empty">Lessons you add wait here, with your place in each.</p>}
+          <h2 id="home-more-title" className="sx-home-more-title">Your Courses</h2>
+          {shown.length === 0 && <p className="sx-home-more-about" data-testid="home-more-empty">Courses you add wait here, with your place in each.</p>}
         </div>
         {courses.length > 0 && (
           <button type="button" className="sx-home-more-all" data-testid="home-more-all" onClick={() => onNavigate('/library')}>
@@ -60,7 +60,7 @@ export function HomeMore({ courses, onOpen, onNavigate }: {
               <span className="sx-home-more-add-mark" aria-hidden="true">
                 <Plus size={24} strokeWidth={2.25} />
               </span>
-              <span className="sx-home-more-add-name">Add a Lesson</span>
+              <span className="sx-home-more-add-name">Add a Course</span>
             </button>
           </li>
         )}

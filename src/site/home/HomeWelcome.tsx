@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pencil } from 'lucide-react'
-import { IconButton } from '../ui/action'
 import { Island } from '../ui/island'
 import { HomeSema } from './HomeSema'
 
@@ -12,15 +10,13 @@ const SEMA_STEP = 8
  * The greeting. It is as tall as its words until the learner gives it more room (homeLayout, welcomeFills); then Sema
  * and the words grow to fill the card, side by side in a wide one and one over the other in a tall one.
  */
-export function HomeWelcome({ greeting, line, showSema, waiting, fills, onEdit }: {
+export function HomeWelcome({ greeting, line, showSema, waiting, fills }: {
   greeting: string
   line: string
   showSema: boolean
   /** Nothing to continue yet, so Sema looks at what there is to press. */
   waiting: boolean
   fills: boolean
-  /** Opens Edit Home. Left out while there is no Board to edit. */
-  onEdit?: () => void
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [sema, setSema] = useState(SEMA)
@@ -55,11 +51,6 @@ export function HomeWelcome({ greeting, line, showSema, waiting, fills, onEdit }
           <p className="sx-home-welcome-sub" data-testid="home-quiet-line">{line}</p>
         </div>
       </div>
-      {onEdit && (
-        <IconButton className="sx-home-edit-open" aria-label="Edit Home" title="Edit Home" data-testid="home-edit" onClick={onEdit}>
-          <Pencil size={16} strokeWidth={2} aria-hidden="true" />
-        </IconButton>
-      )}
     </Island>
   )
 }
