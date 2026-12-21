@@ -38,8 +38,8 @@ export async function preparePublish(db: Db, courseId: string, userId: string, s
   if (!row || row.removedAt !== null) return fail(404, 'This course is unavailable. Check your courses in Removed.')
   const maker = await makerForOwner(db, userId)
   const checked = checkCourse(row.document, kinds)
-  const problems: Problem[] = checked.ok ? [...publicCheck(checked.course, site)] : [...checked.problems]
-  if (maker) problems.push(...publicCheck({ displayName: maker.name }, site))
+  const problems: Problem[] = checked.ok ? [...publicCheck(checked.course)] : [...checked.problems]
+  if (maker) problems.push(...publicCheck({ displayName: maker.name }))
   else problems.push({ code: 'missing-maker', at: 'maker', message: 'Choose a maker name before publishing.', fix: 'The person will choose a maker name in the Publish window.' })
   return {
     ok: true,
@@ -93,7 +93,7 @@ export async function closePublish(db: Db, courseId: string, userId: string): Pr
 type Publication = { number: number; publishedVersion: number }
 
 /** The queue keeps edits ordered. Row locks also serialize submissions from other servers. */
-export function publishCourse(db: Db, courseId: string, userId: string, note?: unknown, site?: string): Promise<Done<Publication>> {
+export function publishCourse(db: Db, courseId: string, userId: string, note?: unknown): Promise<Done<Publication>> {
   return serialize(courseId, async () => {
     if (note !== undefined && typeof note !== 'string') return fail(400, 'Write an update note or leave it out.')
     const result = await db.transaction(async (tx): Promise<Done<Publication>> => {
@@ -116,7 +116,7 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
       }
       const checked = checkCourse(row.document, kinds)
       if (!checked.ok) return publicRefusal(checked.problems)
-      const problems = [...publicCheck(checked.course, site), ...publicCheck({ displayName: maker.displayName, note }, site)]
+      const problems = [...publicCheck(checked.course), ...publicCheck({ displayName: maker.displayName, note })]
       if (problems.length) return publicRefusal(problems)
 
       const [last] = await tx.select({ number: releases.number }).from(releases)

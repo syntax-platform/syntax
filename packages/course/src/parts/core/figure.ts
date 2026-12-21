@@ -18,7 +18,8 @@ const Bars = z.strictObject({
 
 const Code = z.strictObject({
   type: z.literal('code'),
-  code: z.string().min(1).max(600).describe('The program text, with its line breaks. 600 characters at most.'),
+  // 1200 holds a whole small program (a Java class with its main and a loop, about 30 lines); longer is reading, not doing.
+  code: z.string().min(1).max(1200).describe('The program text, with its line breaks. 1200 characters at most.'),
 }).describe('A block of program code to read.')
 
 export const Figure = z.discriminatedUnion('type', [Bars, Code])

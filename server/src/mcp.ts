@@ -36,7 +36,7 @@ import { events, makerForOwner, outlineOf, readCourse, readRun, setRun, type Act
 import type { Db } from './db/index.ts'
 import { runAction } from './door.ts'
 import { log } from './log.ts'
-import { sessionClosed, sessionOpened } from './presence.ts'
+import { sessionClosed, sessionOpened, toolCalled } from './presence.ts'
 import type { OAuthUrls } from './oauth.ts'
 
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
@@ -445,6 +445,8 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
 
     server.setRequestHandler(CallToolRequestSchema, async request => {
       const name = request.params.name as ActionName
+      // person_edit is the person in the card, not the AI.
+      if (session.connectionId && name !== 'person_edit') toolCalled(session.connectionId, session.userId)
       if (!(name in ACTIONS)) {
         const publishHint = /publish/i.test(request.params.name)
           ? ' Only the person can publish a course. Call "ask_to_publish" and Syntax shows them its Publish window.'

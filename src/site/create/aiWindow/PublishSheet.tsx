@@ -76,8 +76,10 @@ export function PublishSheet({
             <>
               <AlertCircle size={15} aria-hidden="true" />
               <div className="sx-aiw-publish-check-copy">
-                <strong>{snapshot.problems?.length ?? 1} check issue before publishing</strong>
-                <span>{firstProblem.message}</span>
+                <strong>
+                  {(snapshot.problems?.length ?? 1) === 1 ? 'One thing to fix' : `${snapshot.problems!.length} things to fix`} before publishing
+                </strong>
+                <span>{[firstProblem.message, firstProblem.fix].filter(Boolean).join(' ')}</span>
               </div>
             </>
           ) : (

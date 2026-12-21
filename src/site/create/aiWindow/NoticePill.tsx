@@ -59,7 +59,7 @@ export function NoticePill({
                   : alertKind === 'stopped'
                     ? `${aiName} paused`
                     : alertKind === 'problem'
-                      ? 'Check found an issue'
+                      ? 'Fix This Before Publishing'
                       : alertKind === 'disconnected'
                         ? `${aiName} disconnected`
                         : 'You are offline'}
