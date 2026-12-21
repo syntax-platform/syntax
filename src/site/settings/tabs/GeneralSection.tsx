@@ -120,14 +120,14 @@ export function GeneralSection({
           <Row
             title="Your Account"
             meta="Name, picture, sign-in and backup"
-            href="#/profile/account"
+            href="/profile/account"
             onPress={() => onNavigate('/profile/account')}
             end={openMark}
             testId="settings-account"
           />
           <Row
             title="Show the Welcome Again"
-            href="#/welcome"
+            href="/welcome"
             onPress={() => onNavigate('/welcome')}
             end={openMark}
             testId="settings-show-welcome"

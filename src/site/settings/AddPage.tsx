@@ -328,7 +328,7 @@ export function AddPage({
       <p className="sx-add-community-line" data-testid="add-community-line">
         Looking for lessons?{' '}
         <a
-          href="#/settings/community"
+          href="/settings/community"
           data-testid="add-browse-community"
           onClick={event => {
             event.preventDefault()
@@ -453,7 +453,7 @@ export function AddPage({
             }
             const kindWord = entry.kind === 'course' ? 'course' : 'tool'
             const href =
-              entry.kind === 'course' ? `#/course/${encodeURIComponent(entry.id)}` : undefined
+              entry.kind === 'course' ? `/course/${encodeURIComponent(entry.id)}` : undefined
 
             return (
               <li

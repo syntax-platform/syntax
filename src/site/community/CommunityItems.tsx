@@ -90,7 +90,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
                   const path = paths.bundle(bundle.id)
                   return (
                     <li key={bundle.id}>
-                      <a href={`#${path}`} onClick={event => pressLink(event, () => go(path))}>
+                      <a href={path} onClick={event => pressLink(event, () => go(path))}>
                         <span>{bundle.name}</span>
                         <small>{countOf(bundle.courseIds.length, 'Course')} by {bundleMaker(bundle)}</small>
                       </a>

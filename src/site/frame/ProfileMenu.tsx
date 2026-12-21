@@ -109,7 +109,7 @@ export function ProfileMenu({
     <div ref={wrapRef} className="sx-profile-menu" data-testid="profile-menu" data-open={open || undefined}>
       <a
         ref={buttonRef}
-        href="#/profile"
+        href="/profile"
         className="sx-profile-btn"
         aria-label={ariaLabel}
         aria-haspopup="menu"

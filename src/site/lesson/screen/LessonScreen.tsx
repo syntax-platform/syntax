@@ -235,7 +235,7 @@ export function LessonScreen({
     >
       <LessonBar
         reading={reading}
-        closeHref={`#${closePath ?? coursePath}`}
+        closeHref={closePath ?? coursePath}
         onClose={onClose}
         hint={canHint ? { open: hintOpen, onToggle: () => setHintOpen(open => !open) } : null}
         menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} fresh={fresh} onStartOver={startOver} />}

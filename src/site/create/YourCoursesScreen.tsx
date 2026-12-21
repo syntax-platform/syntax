@@ -48,7 +48,7 @@ export function YourCoursesScreen({
         {drafts.map(draft => {
           const title = draftTitle(draft)
           const cover = resolveSharedCourseCoverStyle(draft.course?.id ?? draft.id)
-          const href = `#/create/course/${encodeURIComponent(draft.id)}`
+          const href = `/create/course/${encodeURIComponent(draft.id)}`
           const path = href.slice(1)
           return (
             <li key={draft.id}>

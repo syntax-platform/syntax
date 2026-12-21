@@ -34,7 +34,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
       footer={
         <>
           {CHANGES.length > 1 && (
-            <Key size="small" width="words" tone="quiet" href="#/whats-new" data-testid="whats-new-all" onClick={closeWhatsNew}>
+            <Key size="small" width="words" tone="quiet" href="/whats-new" data-testid="whats-new-all" onClick={closeWhatsNew}>
               See All Updates
             </Key>
           )}

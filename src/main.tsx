@@ -6,12 +6,16 @@ import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
 import './site/core/theme/tokens.css'
 import { SiteApp, startPageFile } from './site/SiteApp'
+import { migrateLegacyHashUrl } from './site/frame/legacyHash'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 import { handleChannelStartupRedirect } from './site/core/channel'
 import { logWarn } from './site/core/log'
 import { settle } from './site/core/arrival'
+
+// Migrate legacy #/... URLs to clean History API paths before channel redirect and routing start.
+migrateLegacyHashUrl()
 
 // If the learner opted into Beta on app.syntax1.one, redirect before mounting the app.
 // If ?channel=stable is present, clear the Beta preference and strip the query param.
@@ -79,7 +83,7 @@ const START_PAGE_WAIT_MS = 2500
 const root = createRoot(document.getElementById('root')!)
 if (startupRedirect.action === 'redirect') {
   // Navigation to Beta is in flight; avoid mounting the Stable tree.
-} else if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.hash === '#/dev/reports') {
+} else if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (location.pathname === '/dev/reports' || location.hash === '#/dev/reports')) {
   void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
     root.render(<Reports />)
     settle()
@@ -97,7 +101,7 @@ if (startupRedirect.action === 'redirect') {
   // A visit that starts on a page with a file of its own (Profile, Settings, a lesson) fetches that file now. When the
   // start-up screen already stands for the page, it waits for the file, at most START_PAGE_WAIT_MS, so the page takes
   // its place in one step (plan/blueprints/performance.md).
-  const startPage = startPageFile(location.hash)
+  const startPage = startPageFile(location.pathname || location.hash)
   if (startPage?.hold) {
     void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)
   } else {

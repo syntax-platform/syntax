@@ -48,7 +48,7 @@ export function DesktopMainNav({
             <Tab
               key={tab.key}
               value={tab.key}
-              href={`#${tab.path}`}
+              href={tab.path}
               data-nav-tab={tab.key}
               data-parent={(inLesson && lesson.parent === tab.key) || undefined}
               className="sx-capsule-item"
@@ -67,7 +67,7 @@ export function DesktopMainNav({
                 <Tab
                   key={tab.id}
                   value={tab.path}
-                  href={`#${tab.path}`}
+                  href={tab.path}
                   title={tab.name}
                   data-nav-tab={leaving ? undefined : 'course'}
                   data-leaving={leaving || undefined}
