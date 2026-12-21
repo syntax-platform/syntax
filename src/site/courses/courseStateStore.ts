@@ -328,10 +328,7 @@ function mergeProgressEntries(
     (base.lastOpenedAt === null || incoming.lastOpenedAt > base.lastOpenedAt)
   const lastOpenedAt = useIncomingOpened ? incoming.lastOpenedAt : base.lastOpenedAt
   const lastOpenedLessonId =
-    (useIncomingOpened ? incoming.lastOpenedLessonId : base.lastOpenedLessonId) ??
-    incoming.lastOpenedLessonId ??
-    base.lastOpenedLessonId ??
-    null
+    (useIncomingOpened ? incoming.lastOpenedLessonId : base.lastOpenedLessonId) ?? null
   const basePlayed = base.lastPlayedAt ?? null
   const incomingPlayed = incoming.lastPlayedAt ?? null
   const lastPlayedAt =
@@ -450,6 +447,21 @@ function writeStateInternal(
   state: UnifiedCourseState,
   events: { courses?: boolean; activity?: boolean; recency?: boolean },
 ): boolean {
+  const prevUnified = safeGetItem(COURSE_STATE_STORAGE_KEY)
+  const prevProgress = safeGetItem(LEGACY_PROGRESS_STORAGE_KEY)
+  const prevActivity = safeGetItem(LEGACY_ACTIVITY_STORAGE_KEY)
+  const prevRecency = safeGetItem(LEGACY_RECENCY_STORAGE_KEY)
+
+  const restore = (key: string, prev: { ok: true; value: string | null } | { ok: false }) => {
+    if (!prev.ok) return
+    try {
+      if (prev.value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, prev.value)
+    } catch {
+      // Best-effort rollback on storage quota failure.
+    }
+  }
+
   try {
     const unifiedRaw = JSON.stringify(state)
     const progressRaw = JSON.stringify(state.progress)
@@ -459,10 +471,10 @@ function writeStateInternal(
       lastFinished: state.lastFinished,
     })
 
-    localStorage.setItem(COURSE_STATE_STORAGE_KEY, unifiedRaw)
     localStorage.setItem(LEGACY_PROGRESS_STORAGE_KEY, progressRaw)
     localStorage.setItem(LEGACY_ACTIVITY_STORAGE_KEY, activityRaw)
     localStorage.setItem(LEGACY_RECENCY_STORAGE_KEY, recencyRaw)
+    localStorage.setItem(COURSE_STATE_STORAGE_KEY, unifiedRaw)
     lastMirroredRaw = {
       progress: progressRaw,
       activity: activityRaw,
@@ -471,6 +483,10 @@ function writeStateInternal(
     emitEvents(events)
     return true
   } catch {
+    restore(COURSE_STATE_STORAGE_KEY, prevUnified)
+    restore(LEGACY_PROGRESS_STORAGE_KEY, prevProgress)
+    restore(LEGACY_ACTIVITY_STORAGE_KEY, prevActivity)
+    restore(LEGACY_RECENCY_STORAGE_KEY, prevRecency)
     logWarn(
       'courses',
       'courses.progress_write_failed',
