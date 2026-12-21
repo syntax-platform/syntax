@@ -35,6 +35,7 @@ function nextLine({ site, course }: YourLesson): string | undefined {
 export function LibraryItem({
   lesson,
   large = false,
+  statusBadge,
   isOffline,
   justAdded,
   actions,
@@ -42,6 +43,8 @@ export function LibraryItem({
   lesson: YourLesson
   /** The Continue row: the same key, larger. */
   large?: boolean
+  /** Quiet status pill on the cover's top left (Last Played, New, Added). */
+  statusBadge?: string
   isOffline: boolean
   justAdded: boolean
   actions: LibraryItemActions
@@ -71,6 +74,7 @@ export function LibraryItem({
         justAdded={justAdded}
         progress
         official={origin === 'syntax'}
+        badge={statusBadge ? <span className="sx-library-status-pill" data-last={statusBadge === 'Last Played' || undefined}>{statusBadge}</span> : undefined}
         testId="library-course-card"
         onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

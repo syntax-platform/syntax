@@ -1,8 +1,13 @@
-import type { CSSProperties } from 'react'
+import { useState } from 'react'
+import { LessonPicture } from '../pixelCards/LessonTile'
+import { Key } from '../ui/key'
 import { CoverGrid, Section } from '../ui/page'
-import { useMedia } from '../ui/useMedia'
+import { CapsuleControl } from '../ui/tabs'
+import { getCourseState } from './libraryModel'
 import { LibraryItem, type LibraryItemActions } from './LibraryItem'
 import type { arrangeYours, YourLesson } from './yours'
+
+type QuickFilter = 'all' | 'in-progress' | 'finished'
 
 export function YoursView({
   arranged,
@@ -15,23 +20,8 @@ export function YoursView({
   isOffline: boolean
   actions: LibraryItemActions
 }) {
-  const { shown, recent, bundle, groups } = arranged
-  const columns = useCoverColumns()
-  // Continue's covers are large for one row; more of them than that join it at the usual size. A phone swipes along
-  // one row of them, all large.
-  const largeRow = columns === 2 ? Infinity : columns / 2
-  const items = (lessons: readonly YourLesson[], large = false) =>
-    lessons.map((lesson, index) => (
-      <LibraryItem
-        key={lesson.course.id}
-        lesson={lesson}
-        large={large && index < largeRow}
-        isOffline={isOffline}
-        justAdded={lesson.course.id === justAddedId}
-        actions={actions}
-      />
-    ))
-  const covers = (lessons: readonly YourLesson[], testId: string) => <CoverGrid className="sx-library-grid" data-testid={testId}>{items(lessons)}</CoverGrid>
+  const { shown, bundle } = arranged
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>('all')
 
   if (bundle) {
     return (
@@ -40,55 +30,105 @@ export function YoursView({
         control={<span className="sx-library-maker">By {bundle.maker}</span>}
         testId="library-bundle"
       >
-        {covers(shown, 'library-installed-list')}
+        <CoverGrid className="sx-library-grid" data-testid="library-installed-list">
+          {shown.map(lesson => (
+            <LibraryItem
+              key={lesson.course.id}
+              lesson={lesson}
+              isOffline={isOffline}
+              justAdded={lesson.course.id === justAddedId}
+              actions={actions}
+            />
+          ))}
+        </CoverGrid>
       </Section>
     )
   }
-  // Few enough to fit on one row of covers: every section on that one row, each with its quiet name, all the covers
-  // one size. More than that, and each section has rows of its own, Continue first and large.
-  if (groups.length > 0 && shown.length <= columns) {
-    return (
-      <div
-        className="sx-library-together"
-        // The row is filled edge to edge, but one, two or three covers are never stretched past a third of a row.
-        style={{ '--library-columns': Math.max(shown.length, Math.ceil((columns * 2) / 3)), '--library-sets': groups.length } as CSSProperties}
-        data-testid="library-installed-list"
-      >
-        {groups.map(group => (
-          <Section className="sx-library-panel" key={group.state} title={group.title} testId={`library-group-${group.state}`}>
-            <div className="sx-library-set">{items(group.lessons)}</div>
-          </Section>
-        ))}
-      </div>
-    )
-  }
-  if (groups.length > 0) {
-    return (
-      <div className="sx-library-groups" data-testid="library-installed-list">
-        {groups.map(group => (
-          <Section className="sx-library-panel" key={group.state} title={group.title} testId={`library-group-${group.state}`}>
-            {group.state === 'in-progress' ? (
-              <CoverGrid className="sx-library-grid sx-library-continue">{items(group.lessons, true)}</CoverGrid>
-            ) : (
-              <CoverGrid className="sx-library-grid">{items(group.lessons)}</CoverGrid>
-            )}
-          </Section>
-        ))}
-      </div>
-    )
-  }
-  if (recent.length === 0) return covers(shown, 'library-installed-list')
-  return (
-    <>
-      <Section className="sx-library-panel" title="Recently Added" testId="library-recent">{covers(recent, 'library-recent-list')}</Section>
-      <Section className="sx-library-panel" title="All Courses">{covers(shown, 'library-installed-list')}</Section>
-    </>
-  )
-}
 
-/** How many covers a row of the Library holds at this width: the columns of library.css. */
-function useCoverColumns(): number {
-  const phone = useMedia('(max-width: 639px)')
-  const wide = useMedia('(min-width: 1100px)')
-  return phone ? 2 : wide ? 6 : 4
+  // "Just Made" is always first: the newest course you made (unstarted or recently created).
+  const justMade = shown.find(lesson => lesson.origin === 'you' && getCourseState(lesson.course) !== 'finished') ?? null
+  const rest = justMade ? shown.filter(lesson => lesson.course.id !== justMade.course.id) : shown
+
+  // Most recently opened in-progress course gets the "Last Played" pill.
+  const lastPlayedId =
+    rest
+      .filter(lesson => getCourseState(lesson.course) === 'in-progress')
+      .sort((a, b) => (b.course.lastOpenedAt ?? 0) - (a.course.lastOpenedAt ?? 0))[0]?.course.id ?? null
+
+  const inProgressCount = rest.filter(l => getCourseState(l.course) === 'in-progress').length
+  const finishedCount = rest.filter(l => getCourseState(l.course) === 'finished').length
+
+  const visible = rest.filter(lesson => {
+    if (quickFilter === 'in-progress') return getCourseState(lesson.course) === 'in-progress'
+    if (quickFilter === 'finished') return getCourseState(lesson.course) === 'finished'
+    return true
+  })
+
+  function badgeFor(lesson: YourLesson): string | undefined {
+    const state = getCourseState(lesson.course)
+    if (lesson.course.id === lastPlayedId) return 'Last Played'
+    if (state === 'not-started') {
+      const ageDays = (Date.now() - lesson.course.addedAt) / 86_400_000
+      return ageDays <= 2 ? 'New' : 'Added'
+    }
+    return undefined
+  }
+
+  const filterOptions = [
+    { value: 'all' as const, label: 'All', count: rest.length },
+    ...(inProgressCount > 0 ? [{ value: 'in-progress' as const, label: 'In Progress', count: inProgressCount }] : []),
+    ...(finishedCount > 0 ? [{ value: 'finished' as const, label: 'Finished', count: finishedCount }] : []),
+  ]
+
+  return (
+    <div className="sx-library-v2" data-testid="library-installed-list">
+      {justMade && (
+        <Section className="sx-library-panel" title="Just Made" testId="library-just-made">
+          <div className="sx-library-jm-card">
+            <div className="sx-library-jm-cover">
+              <LessonPicture lesson={justMade.course} size="large" className="sx-library-jm-picture" />
+            </div>
+            <div className="sx-library-jm-body">
+              <h3 className="sx-library-jm-title">{justMade.course.name}</h3>
+              <p className="sx-library-jm-meta">
+                {justMade.course.totalLessons} {justMade.course.totalLessons === 1 ? 'lesson' : 'lessons'}
+              </p>
+              <div className="sx-library-jm-actions">
+                <Key size="small" width="words" onClick={() => actions.onOpen(justMade)}>
+                  Play
+                </Key>
+                <Key size="small" tone="quiet" width="words" onClick={() => actions.onChange(justMade)}>
+                  Edit
+                </Key>
+              </div>
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {filterOptions.length > 1 && (
+        <div className="sx-library-filter-strip">
+          <CapsuleControl
+            choices={filterOptions}
+            value={quickFilter}
+            onChange={setQuickFilter}
+            ariaLabel="Filter Library"
+          />
+        </div>
+      )}
+
+      <CoverGrid className="sx-library-grid sx-library-grid-4">
+        {visible.map(lesson => (
+          <LibraryItem
+            key={lesson.course.id}
+            lesson={lesson}
+            statusBadge={badgeFor(lesson)}
+            isOffline={isOffline}
+            justAdded={lesson.course.id === justAddedId}
+            actions={actions}
+          />
+        ))}
+      </CoverGrid>
+    </div>
+  )
 }

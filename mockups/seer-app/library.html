@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Syntax Library</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <style>
+    /* ========================================================================
+       LIBRARY — Calm, zero-subtext, Profile-grade.
+       "Just Made" is always first. Filter pills make Last Played, New, and
+       Added unmistakable at a glance. Crisp rectangular actions, no slop.
+       ======================================================================== */
+    .lib-wrap {
+      width: 100%;
+      max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
+      margin-inline: auto;
+      padding: 20px var(--sx-gutter) 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .lib-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .lib-title {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 740;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .lib-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--sx-border-strong);
+      background: var(--sx-bg);
+      color: var(--sx-ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .lib-btn:hover {
+      background: var(--sx-tint-1);
+    }
+    .lib-btn.is-primary {
+      background: var(--sx-ink);
+      border-color: var(--sx-ink);
+      color: var(--sx-bg);
+    }
+    .lib-btn.is-primary:hover {
+      opacity: 0.9;
+    }
+
+    /* ---- Just Made (ALWAYS FIRST) ---- */
+    .lib-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lib-section-label {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--sx-ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .lib-just-made {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 16px 20px 16px 16px;
+      border-radius: 18px;
+      background: var(--sx-tint-1);
+      border: 1px solid var(--sx-border);
+    }
+
+    .lib-jm-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .lib-jm-art {
+      width: 84px;
+      height: 64px;
+      border-radius: 12px;
+      background: var(--sx-cov-indigo-bg);
+      color: var(--sx-cov-indigo-ln);
+      border: 1px solid var(--sx-cov-indigo-md);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .lib-jm-words {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .lib-jm-name {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--sx-ink);
+    }
+
+    .lib-jm-meta {
+      margin: 0;
+      font-size: 13px;
+      color: var(--sx-ink-muted);
+    }
+
+    .lib-jm-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+
+    /* ---- Filter Pills Row (Syntax Capsule) ---- */
+    .lib-filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .lib-capsule-scroll {
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    /* ---- Course Grid ---- */
+    .lib-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px 20px;
+    }
+
+    .lib-card {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+    }
+    .lib-card.is-hidden {
+      display: none;
+    }
+
+    .lib-cover {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--sx-border);
+      transition: transform 120ms ease, border-color 150ms ease;
+    }
+    .lib-card:hover .lib-cover {
+      border-color: var(--sx-border-strong);
+    }
+    .lib-card:active .lib-cover {
+      transform: scale(0.985);
+    }
+
+    /* Quiet, crisp status pill on top-left of cover */
+    .lib-status {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: var(--sx-radius-pill);
+      font-size: 11.5px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      background: var(--sx-bg);
+      color: var(--sx-ink);
+      border: 1px solid var(--sx-border);
+    }
+    .lib-status.is-accent {
+      background: var(--sx-ink);
+      color: var(--sx-bg);
+      border-color: var(--sx-ink);
+    }
+
+    /* Thin progress bar at foot of cover */
+    .lib-prog {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(17, 19, 24, 0.14);
+      overflow: hidden;
+    }
+    :root[data-theme='dark'] .lib-prog {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .lib-prog-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--sx-ink);
+    }
+
+    .lib-card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 640;
+      line-height: 1.3;
+      color: var(--sx-ink);
+    }
+    .lib-card:hover .lib-card-title {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .lib-card-meta {
+      margin: -5px 0 0;
+      font-size: 13px;
+      color: var(--sx-ink-muted);
+    }
+
+    /* ---- Phone (390px) ---- */
+    @media (max-width: 959px) {
+      .lib-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 639px) {
+      .lib-wrap {
+        padding: 12px 16px 96px;
+        gap: 22px;
+      }
+      .lib-title {
+        font-size: 26px;
+      }
+      .lib-just-made {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        padding: 14px;
+      }
+      .lib-jm-art {
+        width: 68px;
+        height: 54px;
+      }
+      .lib-jm-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .lib-capsule-scroll {
+        margin-inline: 0;
+        padding-inline: 0;
+      }
+      .lib-filter-row .sx-capsule {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .lib-filter-row .sx-capsule-item {
+        padding: 0 9px;
+        font-size: 12.5px;
+      }
+      .lib-grid {
+        gap: 18px 12px;
+      }
+      .lib-card-title {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Approved Syntax Top Bar -->
+  <header class="sx-desk-bar">
+    <div class="sx-desk-bar-inner">
+      <div class="sx-desk-bar-left">
+        <a class="sx-mark" href="#">Syntax</a>
+        <nav class="sx-capsule" aria-label="Main navigation">
+          <button class="sx-capsule-item" type="button">Home</button>
+          <button class="sx-capsule-item is-active" aria-current="page" type="button">Library</button>
+          <button class="sx-capsule-item" type="button">Create</button>
+          <button class="sx-capsule-item" type="button">Community</button>
+        </nav>
+      </div>
+      <div class="sx-desk-bar-right">
+        <button class="sx-round-btn" aria-label="Search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <div class="sx-avatar" aria-label="Profile">TJ</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="lib-wrap">
+    <div class="lib-top">
+      <h1 class="lib-title">Library</h1>
+    </div>
+
+    <!-- 1. JUST MADE — Always the very first thing you see -->
+    <section class="lib-section" aria-label="Just Made">
+      <h2 class="lib-section-label">Just Made</h2>
+      <article class="lib-just-made">
+        <div class="lib-jm-left">
+          <div class="lib-jm-art" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+              <path d="M12 46 L52 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="36" cy="29" r="5.5" fill="var(--sx-bg)" stroke="currentColor" stroke-width="3.5"/>
+            </svg>
+          </div>
+          <div class="lib-jm-words">
+            <h3 class="lib-jm-name">Linear Functions</h3>
+            <p class="lib-jm-meta">3 lessons</p>
+          </div>
+        </div>
+        <div class="lib-jm-actions">
+          <button class="lib-btn" type="button">Edit</button>
+          <button class="lib-btn is-primary" type="button">Play</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 2. FILTER PILLS (Last Played, New, Added, Made by You, Finished) -->
+    <div class="lib-filter-row">
+      <div class="lib-capsule-scroll">
+        <div class="sx-capsule" role="tablist" aria-label="Filter library">
+          <button class="sx-capsule-item is-active" data-pill="all" role="tab" aria-selected="true">All</button>
+          <button class="sx-capsule-item" data-pill="last-played" role="tab" aria-selected="false">Last Played</button>
+          <button class="sx-capsule-item" data-pill="new" role="tab" aria-selected="false">New</button>
+          <button class="sx-capsule-item" data-pill="added" role="tab" aria-selected="false">Added</button>
+          <button class="sx-capsule-item" data-pill="finished" role="tab" aria-selected="false">Finished</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. YOUR COURSES GRID -->
+    <section class="lib-grid" id="lib-grid" aria-label="Your Courses">
+      <article class="lib-card" data-groups="all last-played">
+        <div class="lib-cover" style="background: var(--sx-cov-blue-bg); color: var(--sx-cov-blue-ln);">
+          <span class="lib-status is-accent">Last Played</span>
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <path d="M10 46 Q32 8 54 46" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="32" cy="27" r="5.5" fill="currentColor"/>
+          </svg>
+          <div class="lib-prog"><div class="lib-prog-fill" style="width: 60%;"></div></div>
+        </div>
+        <h3 class="lib-card-title">Quadratic Curves</h3>
+        <p class="lib-card-meta">3 of 5 lessons</p>
+      </article>
+
+      <article class="lib-card" data-groups="all new added">
+        <div class="lib-cover" style="background: var(--sx-cov-teal-bg); color: var(--sx-cov-teal-ln);">
+          <span class="lib-status">New</span>
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="18" stroke="currentColor" stroke-width="4"/>
+            <circle cx="32" cy="32" r="5.5" fill="currentColor"/>
+            <circle cx="46" cy="20" r="3.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <h3 class="lib-card-title">Atomic Orbitals</h3>
+        <p class="lib-card-meta">6 lessons</p>
+      </article>
+
+      <article class="lib-card" data-groups="all last-played">
+        <div class="lib-cover" style="background: var(--sx-cov-amber-bg); color: var(--sx-cov-amber-ln);">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <rect x="14" y="18" width="15" height="28" rx="4" stroke="currentColor" stroke-width="4"/>
+            <rect x="35" y="28" width="15" height="18" rx="4" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="4"/>
+          </svg>
+          <div class="lib-prog"><div class="lib-prog-fill" style="width: 35%;"></div></div>
+        </div>
+        <h3 class="lib-card-title">Logic &amp; Gates</h3>
+        <p class="lib-card-meta">2 of 6 lessons</p>
+      </article>
+
+      <article class="lib-card" data-groups="all added">
+        <div class="lib-cover" style="background: var(--sx-cov-violet-bg); color: var(--sx-cov-violet-ln);">
+          <span class="lib-status">Added</span>
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <path d="M12 36 C20 14, 30 50, 40 24 C46 14, 52 28, 54 32" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="lib-card-title">Sound Waves</h3>
+        <p class="lib-card-meta">4 lessons</p>
+      </article>
+
+      <article class="lib-card" data-groups="all finished">
+        <div class="lib-cover" style="background: var(--sx-cov-emerald-bg); color: var(--sx-cov-emerald-ln);">
+          <span class="lib-status">Finished</span>
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <polygon points="32,12 52,48 12,48" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill="currentColor" fill-opacity="0.16"/>
+          </svg>
+        </div>
+        <h3 class="lib-card-title">Right Triangles</h3>
+        <p class="lib-card-meta">4 of 4 lessons</p>
+      </article>
+
+      <article class="lib-card" data-groups="all finished">
+        <div class="lib-cover" style="background: var(--sx-cov-coral-bg); color: var(--sx-cov-coral-ln);">
+          <span class="lib-status">Finished</span>
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <circle cx="24" cy="34" r="12" stroke="currentColor" stroke-width="4"/>
+            <circle cx="40" cy="30" r="12" stroke="currentColor" stroke-width="4" fill="currentColor" fill-opacity="0.16"/>
+          </svg>
+        </div>
+        <h3 class="lib-card-title">Probability Basics</h3>
+        <p class="lib-card-meta">5 of 5 lessons</p>
+      </article>
+    </section>
+  </main>
+
+  <!-- Approved Phone Bottom Floating Nav -->
+  <div class="sx-phone-nav-wrap">
+    <nav class="sx-phone-nav" aria-label="Phone navigation">
+      <a class="sx-phone-nav-item" href="#">Home</a>
+      <a class="sx-phone-nav-item is-active" href="#">Library</a>
+      <a class="sx-phone-nav-item" href="#">Create</a>
+      <a class="sx-phone-nav-item" href="#">Community</a>
+    </nav>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+
+    document.querySelectorAll('[data-pill]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.pill;
+        document.querySelectorAll('[data-pill]').forEach(b => {
+          const active = b.dataset.pill === key;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        document.querySelectorAll('.lib-card').forEach(card => {
+          card.classList.toggle('is-hidden', !card.dataset.groups.split(' ').includes(key));
+        });
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Syntax Home</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <style>
+    /* ========================================================================
+       HOME — Calm, never assaulting.
+       Centered comfortable width (880px). One clear thing to continue,
+       one quiet row below. Zero widgets, zero streaks, zero subtext.
+       ======================================================================== */
+    .hm-wrap {
+      width: 100%;
+      max-width: 880px;
+      margin-inline: auto;
+      padding: 40px var(--sx-gutter) 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .hm-greeting {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 720;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      color: var(--sx-ink);
+    }
+
+    /* ---- One Primary Focus Card (Continue Learning) ---- */
+    .hm-lead-card {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 28px;
+      align-items: center;
+      padding: 24px;
+      border-radius: 20px;
+      background: var(--sx-tint-1);
+      border: 1px solid var(--sx-border);
+      transition: border-color 180ms ease, transform 200ms var(--sx-ease-out);
+    }
+    .hm-lead-card:hover {
+      border-color: var(--sx-border-strong);
+    }
+
+    .hm-lead-art {
+      width: 200px;
+      height: 164px;
+      border-radius: 14px;
+      background: var(--sx-cov-blue-bg);
+      color: var(--sx-cov-blue-ln);
+      border: 1px solid var(--sx-cov-blue-md);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .hm-lead-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hm-lead-eyebrow {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sx-ink-muted);
+    }
+
+    .hm-lead-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 740;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      color: var(--sx-ink);
+    }
+
+    .hm-lead-lesson {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--sx-ink-muted);
+    }
+
+    /* Quiet lesson step bar (5 steps) */
+    .hm-steps {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      max-width: 280px;
+    }
+    .hm-step {
+      flex: 1;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--sx-tint-3);
+    }
+    .hm-step.is-done {
+      background: var(--sx-ink);
+    }
+    .hm-step.is-now {
+      background: var(--sx-cov-blue-ln);
+    }
+
+    .hm-lead-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .hm-btn {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 10px;
+      border: 1px solid var(--sx-border-strong);
+      background: var(--sx-bg);
+      color: var(--sx-ink);
+      font-size: 14px;
+      font-weight: 620;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hm-btn.is-primary {
+      background: var(--sx-ink);
+      border-color: var(--sx-ink);
+      color: var(--sx-bg);
+    }
+    .hm-btn.is-primary:hover {
+      opacity: 0.9;
+    }
+
+    /* ---- Quiet Secondary Row (Up Next) ---- */
+    .hm-more {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hm-more-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .hm-more-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--sx-ink-muted);
+    }
+
+    .hm-more-link {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--sx-ink-muted);
+      text-decoration: none;
+    }
+    .hm-more-link:hover {
+      color: var(--sx-ink);
+    }
+
+    .hm-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .hm-mini-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--sx-border);
+      background: var(--sx-bg);
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .hm-mini-card:hover {
+      border-color: var(--sx-border-strong);
+      background: var(--sx-tint-1);
+    }
+
+    .hm-mini-art {
+      width: 52px;
+      height: 52px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .hm-mini-words {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hm-mini-name {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 640;
+      color: var(--sx-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hm-mini-meta {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--sx-ink-muted);
+    }
+
+    /* ---- Phone (390px) ---- */
+    @media (max-width: 720px) {
+      .hm-wrap {
+        padding: 18px 16px 96px;
+        gap: 26px;
+      }
+      .hm-greeting {
+        font-size: 25px;
+      }
+      .hm-lead-card {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding: 16px;
+      }
+      .hm-lead-art {
+        width: 100%;
+        height: 148px;
+      }
+      .hm-lead-title {
+        font-size: 21px;
+      }
+      .hm-lead-actions .hm-btn {
+        width: 100%;
+      }
+      .hm-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Approved Syntax Top Bar -->
+  <header class="sx-desk-bar">
+    <div class="sx-desk-bar-inner">
+      <div class="sx-desk-bar-left">
+        <a class="sx-mark" href="#">Syntax</a>
+        <nav class="sx-capsule" aria-label="Main navigation">
+          <button class="sx-capsule-item is-active" aria-current="page" type="button">Home</button>
+          <button class="sx-capsule-item" type="button">Library</button>
+          <button class="sx-capsule-item" type="button">Create</button>
+          <button class="sx-capsule-item" type="button">Community</button>
+        </nav>
+      </div>
+      <div class="sx-desk-bar-right">
+        <button class="sx-round-btn" aria-label="Search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <div class="sx-avatar" aria-label="Profile">TJ</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="hm-wrap">
+    <h1 class="hm-greeting">Good evening, TJ</h1>
+
+    <!-- One calm primary focus: Continue -->
+    <section class="hm-lead-card" aria-label="Continue Learning">
+      <div class="hm-lead-art" aria-hidden="true">
+        <svg width="78" height="78" viewBox="0 0 64 64" fill="none">
+          <path d="M10 46 Q32 8 54 46" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="32" cy="27" r="6" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="hm-lead-body">
+        <span class="hm-lead-eyebrow">Continue</span>
+        <h2 class="hm-lead-title">Quadratic Curves</h2>
+        <p class="hm-lead-lesson">Lesson 4 · Moving the Vertex</p>
+        <div class="hm-steps" aria-label="3 of 5 lessons completed">
+          <span class="hm-step is-done"></span>
+          <span class="hm-step is-done"></span>
+          <span class="hm-step is-done"></span>
+          <span class="hm-step is-now"></span>
+          <span class="hm-step"></span>
+        </div>
+        <div class="hm-lead-actions">
+          <button class="hm-btn is-primary" type="button">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- One quiet secondary row -->
+    <section class="hm-more" aria-label="More Courses">
+      <div class="hm-more-head">
+        <h2 class="hm-more-title">In Your Library</h2>
+        <a class="hm-more-link" href="#">All Courses →</a>
+      </div>
+
+      <div class="hm-row">
+        <article class="hm-mini-card">
+          <div class="hm-mini-art" style="background: var(--sx-cov-indigo-bg); color: var(--sx-cov-indigo-ln);">
+            <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+              <path d="M12 46 L52 18" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="36" cy="29" r="6" fill="var(--sx-bg)" stroke="currentColor" stroke-width="4"/>
+            </svg>
+          </div>
+          <div class="hm-mini-words">
+            <h3 class="hm-mini-name">Linear Functions</h3>
+            <p class="hm-mini-meta">Just Made</p>
+          </div>
+        </article>
+
+        <article class="hm-mini-card">
+          <div class="hm-mini-art" style="background: var(--sx-cov-amber-bg); color: var(--sx-cov-amber-ln);">
+            <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+              <rect x="14" y="18" width="15" height="28" rx="4" stroke="currentColor" stroke-width="4.5"/>
+              <rect x="35" y="28" width="15" height="18" rx="4" stroke="currentColor" stroke-width="4.5"/>
+            </svg>
+          </div>
+          <div class="hm-mini-words">
+            <h3 class="hm-mini-name">Logic &amp; Gates</h3>
+            <p class="hm-mini-meta">2 of 6</p>
+          </div>
+        </article>
+
+        <article class="hm-mini-card">
+          <div class="hm-mini-art" style="background: var(--sx-cov-teal-bg); color: var(--sx-cov-teal-ln);">
+            <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="18" stroke="currentColor" stroke-width="4.5"/>
+              <circle cx="32" cy="32" r="6" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="hm-mini-words">
+            <h3 class="hm-mini-name">Atomic Orbitals</h3>
+            <p class="hm-mini-meta">New</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Approved Phone Bottom Floating Nav -->
+  <div class="sx-phone-nav-wrap">
+    <nav class="sx-phone-nav" aria-label="Phone navigation">
+      <a class="sx-phone-nav-item is-active" href="#">Home</a>
+      <a class="sx-phone-nav-item" href="#">Library</a>
+      <a class="sx-phone-nav-item" href="#">Create</a>
+      <a class="sx-phone-nav-item" href="#">Community</a>
+    </nav>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  </script>
+</body>
+</html>

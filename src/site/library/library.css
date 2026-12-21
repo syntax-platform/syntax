@@ -303,6 +303,136 @@
   }
 }
 
+/* ---- SEER-APP Library v2: Just Made first with large real cover + calm 4-col grid + status pills ---- */
+.sx-library-v2 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+}
+
+.sx-library-jm-card {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: var(--sx-space-6);
+  align-items: center;
+  padding: 16px;
+  border-radius: var(--sx-radius-lg);
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+}
+
+.sx-library-jm-cover {
+  width: 248px;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.sx-library-jm-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sx-library-jm-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sx-library-jm-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--sx-ink);
+}
+
+.sx-library-jm-meta {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-library-jm-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.sx-library-filter-strip {
+  display: flex;
+  align-items: center;
+}
+
+.sx-library-grid.sx-library-grid-4 {
+  --library-columns: 4;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 18px;
+}
+
+/* Status badge on top-left of real LessonTile cover */
+.sx-library-status-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--sx-radius-pill);
+  background: rgb(255 255 255 / 0.92);
+  color: #111318;
+  font-size: 12px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  box-shadow: 0 2px 6px rgb(8 12 24 / 0.22);
+}
+
+.sx-library-status-pill[data-last] {
+  background: #111318;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .sx-library-status-pill {
+  background: rgb(17 18 21 / 0.88);
+  color: #f4f5f7;
+}
+
+:root[data-theme='dark'] .sx-library-status-pill[data-last] {
+  background: #f4f5f7;
+  color: #111318;
+}
+
+@media (max-width: 959px) {
+  .sx-library-grid.sx-library-grid-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-library-jm-card {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .sx-library-jm-cover {
+    width: 100%;
+  }
+
+  .sx-library-jm-actions {
+    width: 100%;
+  }
+
+  .sx-library-grid.sx-library-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+  }
+}
+
 /* A lesson and its menu, at the end of its quiet line on the floor. */
 .sx-library-item {
   position: relative;
