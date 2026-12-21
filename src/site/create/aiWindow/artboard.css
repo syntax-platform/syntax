@@ -17,12 +17,8 @@
   will-change: transform;
 }
 
-.sx-paper-slot.is-neighbour {
-  opacity: 0.42;
-}
-
-.sx-paper-slot.is-neighbour:hover {
-  opacity: 0.72;
+.sx-paper-slot.is-hidden-neighbour {
+  pointer-events: none;
 }
 
 .sx-paper-board-wrap {
