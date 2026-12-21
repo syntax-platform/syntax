@@ -219,3 +219,75 @@ describe('Moving around Community', () => {
     Object.assign(window, { scrollY: 0 })
   })
 })
+
+describe('Postgres published courses in Community', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('loads published courses from GET /api/community and merges them without duplicating official courses', async () => {
+    read.mode = 'real'
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://api.syntax1.one')
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        courses: [
+          {
+            id: 'pub-harmonic-waves',
+            name: 'Harmonic Waves',
+            subject: 'Science',
+            description: 'Build standing waves interactively.',
+            colour: 'teal',
+            picture: 'wave',
+            lessons: 3,
+            pages: 12,
+            releaseNumber: 1,
+            version: 4,
+            publishedAt: Date.UTC(2026, 11, 20),
+            maker: { id: 'user_ada', name: 'Ada Rivera', official: false },
+          },
+          {
+            id: 'sample-boolean-circuits',
+            name: 'Duplicate Built-in',
+            subject: 'Computer Science',
+            description: 'Should not duplicate built-in course.',
+            colour: 'blue',
+            picture: 'gate',
+            lessons: 2,
+            pages: 4,
+            releaseNumber: 1,
+            version: 1,
+            publishedAt: Date.UTC(2026, 11, 19),
+            maker: { id: 'syntax', name: 'Syntax', official: true },
+          },
+        ],
+        subjects: ['Science', 'Computer Science'],
+        total: 2,
+      }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    community(vi.fn(), '/settings/community/courses')
+    expect(await screen.findByTestId('community-course-pub-harmonic-waves')).toBeTruthy()
+    expect(screen.getByText('Harmonic Waves')).toBeTruthy()
+    expect(screen.getAllByTestId('community-course-sample-boolean-circuits')).toHaveLength(1)
+    expect(fetchMock).toHaveBeenCalledWith('https://api.syntax1.one/api/community', expect.objectContaining({ signal: expect.any(AbortSignal) }))
+  })
+
+  it('falls back to built-in official courses and logs a warning when the server is unreachable', async () => {
+    read.mode = 'real'
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://api.syntax1.one')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
+
+    community(vi.fn(), '/settings/community/courses')
+    expect(screen.getByTestId('community-course-sample-boolean-circuits')).toBeTruthy()
+    await vi.waitFor(() => {
+      const messages = warn.mock.calls.map(call => String(call[0]))
+      expect(messages.some(line => line.includes('community.fetch_failed'))).toBe(true)
+    })
+    expect(screen.queryByTestId('community-failed')).toBeNull()
+  })
+})
