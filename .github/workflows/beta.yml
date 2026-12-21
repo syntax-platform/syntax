@@ -82,4 +82,5 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist/app --project-name=syntax-beta --branch=main
-      - run: echo "Beta now shows ${GITHUB_SHA:0:8}: ${BETA_ORIGIN}/" >> "$GITHUB_STEP_SUMMARY"
+      - run: |
+          echo "Beta now shows ${GITHUB_SHA:0:8} at ${BETA_ORIGIN}/" >> "$GITHUB_STEP_SUMMARY"
