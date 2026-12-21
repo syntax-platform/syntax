@@ -1,4 +1,4 @@
-// Interactive Paper-style camera stage: damped camera loop, pinch/wheel zoom, drag pan,
+// Interactive camera stage: damped camera loop, pinch and wheel zoom, drag pan,
 // and responsive slot positioning for inline chat (vertical) and side-panel/full-screen (horizontal spread).
 import {
   forwardRef,
@@ -6,6 +6,7 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { m } from 'framer-motion'
@@ -79,7 +80,6 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   const camCurrent = useRef({ x: 0, y: 0, scale: 0.88 })
   const camTarget = useRef({ x: 0, y: 0, scale: 0.88 })
   const rafRef = useRef<number>(0)
-  const dragRef = useRef({ active: false, startX: 0, startY: 0, camX: 0, camY: 0 })
 
   const paintCamera = useCallback(() => {
     const world = worldRef.current
@@ -261,36 +261,72 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     return () => vp.removeEventListener('wheel', handleWheel)
   }, [displayMode, isPhone, onUnfollow, startCameraLoop, zoomAt])
 
+  // Each finger or mouse on the stage, where it is now. One pans; two pinch about their midpoint.
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const gesture = useRef({ x: 0, y: 0, distance: 0, moved: false, downX: 0, downY: 0 })
+  const swallowClick = useRef(false)
+
+  // Re-base the gesture on the pointers held now, so adding or lifting a finger never jumps.
+  const rebase = () => {
+    const held = [...pointers.current.values()]
+    const [a, b] = held
+    if (!a) return
+    gesture.current.x = b ? (a.x + b.x) / 2 : a.x
+    gesture.current.y = b ? (a.y + b.y) / 2 : a.y
+    gesture.current.distance = b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+  }
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (displayMode !== 'fullscreen' || e.button !== 0) return
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      camX: camCurrent.current.x,
-      camY: camCurrent.current.y,
-    }
+    if (pointers.current.size === 0) Object.assign(gesture.current, { moved: false, downX: e.clientX, downY: e.clientY })
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    camTarget.current = { ...camCurrent.current }
+    rebase()
     e.currentTarget.setPointerCapture(e.pointerId)
     onUnfollow()
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current.active) return
-    const dx = e.clientX - dragRef.current.startX
-    const dy = e.clientY - dragRef.current.startY
-    camCurrent.current.x = dragRef.current.camX + dx
-    camCurrent.current.y = dragRef.current.camY + dy
-    camTarget.current.x = camCurrent.current.x
-    camTarget.current.y = camCurrent.current.y
+    const held = pointers.current.get(e.pointerId)
+    if (!held) return
+    held.x = e.clientX
+    held.y = e.clientY
+    const before = { ...gesture.current }
+    rebase()
+    const g = gesture.current
+    const cam = camCurrent.current
+    cam.x += g.x - before.x
+    cam.y += g.y - before.y
+    if (pointers.current.size > 1 && before.distance > 0 && g.distance > 0) {
+      const rect = e.currentTarget.getBoundingClientRect()
+      const nextScale = Math.min(1.6, Math.max(0.25, cam.scale * (g.distance / before.distance)))
+      const anchorX = g.x - rect.left
+      const anchorY = g.y - rect.top
+      cam.x = anchorX - ((anchorX - cam.x) / cam.scale) * nextScale
+      cam.y = anchorY - ((anchorY - cam.y) / cam.scale) * nextScale
+      cam.scale = nextScale
+      onZoomChange(Math.round(nextScale * 100))
+    }
+    camTarget.current = { ...cam }
+    if (pointers.current.size > 1 || Math.hypot(e.clientX - g.downX, e.clientY - g.downY) > 4) g.moved = true
     paintCamera()
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current.active) return
-    dragRef.current.active = false
+    if (!pointers.current.delete(e.pointerId)) return
+    rebase()
+    if (pointers.current.size === 0 && gesture.current.moved) swallowClick.current = true
     try {
       e.currentTarget.releasePointerCapture(e.pointerId)
     } catch {}
+  }
+
+  // A drag that ends on a page is a pan, not a press: the click that follows it never reaches the page.
+  const onClickCapture = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!swallowClick.current) return
+    swallowClick.current = false
+    e.stopPropagation()
+    e.preventDefault()
   }
 
   return (
@@ -301,6 +337,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onClickCapture={onClickCapture}
       data-testid={displayMode === 'fullscreen' ? 'ai-window-fullscreen-grid' : 'ai-window-stage'}
     >
       <div ref={worldRef} className="sx-paper-world">
