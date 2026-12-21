@@ -4,7 +4,7 @@
 // - Narrow Full Screen (<480px side panel or phone full screen): full-size 1:1 readable single-page reader,
 //   zero controls in bottom 96px (clears phone chat Reply bar), swipe + arrow navigation.
 // - Canvas Full Screen (480px-720px+ side panel): Paper pan/zoom canvas with clean centering and no duplicate title chip under 720px.
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
 import { m, useReducedMotion } from 'framer-motion'
 import {
   Check,
@@ -68,8 +68,15 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
   const courseIdRef = useRef<string | null>(null)
   const cardInstanceId = useRef(`card_${Math.random().toString(36).slice(2, 10)}`)
   const swipeStartX = useRef<number | null>(null)
+  const inlineHeadRef = useRef<HTMLElement>(null)
+  const inlineFootRef = useRef<HTMLElement>(null)
+  const flowStageRef = useRef<HTMLDivElement>(null)
+  const measureRackRef = useRef<HTMLDivElement>(null)
 
   const [roomWidth, setRoomWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 680))
+  const [inlineHeight, setInlineHeight] = useState<number | null>(null)
+  const [measuredKey, setMeasuredKey] = useState<string>('')
+  const [hasMoreBelow, setHasMoreBelow] = useState(false)
   const [snapshot, setSnapshot] = useState<CourseJobSnapshot>(INITIAL_SNAPSHOT)
   const [supersededByVersion, setSupersededByVersion] = useState<number | null>(null)
   const [loadingLatest, setLoadingLatest] = useState(false)
@@ -291,6 +298,56 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
   const isNarrowReader = isFullscreen && roomWidth < 480
   const isCanvasFullscreen = isFullscreen && roomWidth >= 480
   const showFullTitleChip = isCanvasFullscreen && !sidebarOpen && roomWidth > 720
+
+  // Measure every page once offscreen when loaded (and only again when a new page is added or width changes)
+  // so inline height fits the tallest page cleanly (capped at 640 desk / 600 phone) and NEVER changes when moving between pages.
+  const pageSetKey = pages.map(p => p.page.id).join('|')
+  const widthBucket = Math.round(roomWidth / 16)
+  const targetMeasureKey = !isFullscreen && pages.length > 0 ? `${courseId}:${pageSetKey}:${widthBucket}` : ''
+  const needsMeasure = Boolean(targetMeasureKey && measuredKey !== targetMeasureKey)
+
+  useLayoutEffect(() => {
+    if (!needsMeasure) return
+    const rack = measureRackRef.current
+    if (!rack) return
+    let tallest = 0
+    for (const child of Array.from(rack.children)) {
+      const h = (child as HTMLElement).offsetHeight
+      if (h > tallest) tallest = h
+    }
+    setMeasuredKey(targetMeasureKey)
+    if (tallest <= 0) return
+    const isPhoneWidth = roomWidth <= 540
+    const cap = isPhoneWidth ? 600 : 640
+    const headH = inlineHeadRef.current?.offsetHeight ?? (isPhoneWidth ? 62 : 68)
+    const footH = inlineFootRef.current?.offsetHeight ?? (isPhoneWidth ? 48 : 52)
+    const stagePad = isPhoneWidth ? 24 : 32
+    const borderH = 4
+    const next = Math.min(cap, Math.max(360, Math.ceil(headH + footH + tallest + stagePad + borderH)))
+    setInlineHeight(next)
+  }, [needsMeasure, roomWidth, targetMeasureKey])
+
+  const updateScrollFade = useCallback(() => {
+    const el = flowStageRef.current
+    if (!el) {
+      setHasMoreBelow(false)
+      return
+    }
+    const overflow = el.scrollHeight > el.clientHeight + 2
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
+    setHasMoreBelow(overflow && !atBottom)
+  }, [])
+
+  useEffect(() => {
+    if (isFullscreen) {
+      setHasMoreBelow(false)
+      return
+    }
+    const el = flowStageRef.current
+    if (el) el.scrollTop = 0
+    const frame = requestAnimationFrame(updateScrollFade)
+    return () => cancelAnimationFrame(frame)
+  }, [focusedIndex, inlineHeight, isFullscreen, updateScrollFade])
 
   const selectPage = useCallback(
     (idx: number) => {
@@ -611,8 +668,13 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     </div>
   )
 
-  const renderSinglePageFlow = (testId: string) => (
-    <div className="sx-paper-flow-stage" data-testid={testId}>
+  const renderSinglePageFlow = (testId: string, trackScroll = false) => (
+    <div
+      ref={trackScroll ? flowStageRef : undefined}
+      onScroll={trackScroll ? updateScrollFade : undefined}
+      className={`sx-paper-flow-stage${trackScroll && hasMoreBelow ? ' has-more' : ''}`}
+      data-testid={testId}
+    >
       {pages.length === 0 || !currentPage ? (
         <div className="sx-paper-board-wrap">
           <div className="sx-paper-board-meta">
@@ -682,6 +744,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
     <>
       <section
         className={`sx-paper-canvas${isFullscreen ? ' is-fullscreen' : ' is-inline'}${isNarrowReader ? ' is-reader' : ''}`}
+        style={!isFullscreen && inlineHeight !== null ? { height: inlineHeight } : undefined}
         aria-label={`Syntax, ${effectiveCourseName}`}
         data-state={snapshot.state}
         data-testid="ai-window"
@@ -725,7 +788,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
           {!isFullscreen ? (
             /* Inline mode (desk ~680px, phone 390px): hugs the page height with zero empty grey area. */
             <>
-              <header className="sx-paper-inline-bar">
+              <header ref={inlineHeadRef} className="sx-paper-inline-bar">
                 <button
                   type="button"
                   className="sx-paper-inline-identity"
@@ -763,9 +826,36 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                 </div>
               </header>
 
-              {renderSinglePageFlow('ai-window-stage')}
+              <div className="sx-paper-flow-wrap">
+                {renderSinglePageFlow('ai-window-stage', true)}
+                {hasMoreBelow && <div className="sx-paper-flow-fade" aria-hidden="true" />}
+              </div>
 
-              <footer className="sx-paper-inline-foot">
+              {needsMeasure && (
+                <div ref={measureRackRef} className="sx-paper-measure-rack" aria-hidden="true">
+                  {pages.map((item, idx) => (
+                    <div key={item.page.id} className="sx-paper-measure-item">
+                      <CourseArtboard
+                        item={item}
+                        pageNumber={idx + 1}
+                        isBuilding={false}
+                        isSelected={false}
+                        isProblem={false}
+                        isSolved={false}
+                        aiLabel={snapshot.aiName}
+                        editMode={false}
+                        panMode={false}
+                        override={overrides[item.page.id]}
+                        onSaveOverride={() => {}}
+                        onSolved={() => {}}
+                        onFocusBoard={() => {}}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <footer ref={inlineFootRef} className="sx-paper-inline-foot">
                 {renderStepper()}
                 {making && !following && (
                   <button
