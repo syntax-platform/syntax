@@ -36,7 +36,9 @@ import type { OAuthUrls } from './oauth.ts'
 
 const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[]
 const WRITE_ACTIONS = new Set<ActionName>(['create_course', 'edit_course', 'undo', 'redo'])
-const UI_ACTIONS = new Set<ActionName>([
+/** Only these 3 tools open a card in Claude/ChatGPT (Point 9); read_course still returns _meta.syntax for Open Latest / Full Screen. */
+const CARD_TOOLS = new Set<ActionName>(['create_course', 'edit_course', 'prepare_publish'])
+const SNAPSHOT_TOOLS = new Set<ActionName>([
   'create_course', 'edit_course', 'check_course', 'read_course', 'read_lesson', 'undo', 'redo', 'undo_run', 'prepare_publish',
 ])
 /** Small courses ship every page in `_meta.syntax`; larger courses send touched pages + full outline. */
@@ -47,7 +49,7 @@ const TOOLS = ACTION_NAMES.map(name => ({
   name,
   description: ACTIONS[name].does,
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
-  ...(UI_ACTIONS.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI } } } : {}),
+  ...(CARD_TOOLS.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI } } } : {}),
 }))
 
 const MCP_INSTRUCTIONS = [
@@ -435,7 +437,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
           const pageId = match && doc ? doc.lessons[Number(match[1])]?.pages[Number(match[2])]?.id : undefined
           return { ...(pageId ? { pageId } : {}), message: p.message, ...(p.fix ? { fix: p.fix } : {}) }
         })
-        const snapshot = UI_ACTIONS.has(name)
+        const snapshot = SNAPSHOT_TOOLS.has(name)
           ? await buildSnapshot(session, name, args, null, problems?.length ? problems : [{ message: done.error }])
           : undefined
         return {
