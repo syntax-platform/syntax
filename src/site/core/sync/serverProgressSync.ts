@@ -3,6 +3,7 @@
 // through `sync_progress` in `server/src/door.ts`, replacing Clerk's 8 KB metadata ceiling.
 import {
   mergeRemoteCourseProgress,
+  mergeRemoteFirstLessonDayInState,
   mergeRemoteLessonActivityRecords,
   readAllCourseProgress,
   readHomeRecency,
@@ -18,9 +19,10 @@ import {
   type SitePrefs,
 } from '../../settings/settingsModel'
 import { logInfo, logWarn } from '../log'
-import { callAction, callServer, serverUrl } from '../server'
+import { callAction, serverUrl } from '../server'
 import { readColorModePreference, writeColorModePreference } from '../theme/colorMode'
 import { CLOUD_SYNC_APPLIED_EVENT } from './clerkSync'
+import { readPreferencesUpdatedAt, setPreferencesUpdatedAt } from './cloudSchema'
 
 export interface ServerProgressSyncResult {
   synced: boolean
@@ -42,7 +44,7 @@ function collectLocalPreferences() {
       semaTail: prefs.semaTail,
       semaExpression: prefs.semaExpression,
     },
-    updatedAt: Date.now(),
+    updatedAt: readPreferencesUpdatedAt(),
   }
 }
 
@@ -71,6 +73,7 @@ function applyRemotePreferences(
           semaTail?: string
           semaExpression?: string
         }
+        updatedAt?: number | null
       }
     | undefined,
 ): void {
@@ -104,6 +107,9 @@ function applyRemotePreferences(
   if (remote.homeLayout) {
     const valid = parseLayout(remote.homeLayout)
     if (valid) writeLayout(valid)
+  }
+  if (typeof remote.updatedAt === 'number' && remote.updatedAt > 0) {
+    setPreferencesUpdatedAt(remote.updatedAt)
   }
 }
 
@@ -149,6 +155,9 @@ export async function syncProgressWithServer(): Promise<ServerProgressSyncResult
   if (merged.library.length > 0) {
     matchAccountLibrary(merged.library)
   }
+  if (merged.firstLessonDay) {
+    mergeRemoteFirstLessonDayInState(merged.firstLessonDay)
+  }
   applyRemotePreferences(merged.preferences)
 
   if (typeof window !== 'undefined') {
@@ -164,7 +173,7 @@ export async function syncProgressWithServer(): Promise<ServerProgressSyncResult
 /** Deletes all server-stored learner progress and preferences for the signed-in account. */
 export async function clearProgressOnServer(): Promise<boolean> {
   if (!serverUrl()) return false
-  const reply = await callServer<{ ok: boolean }>('DELETE', '/api/progress')
+  const reply = await callAction('clear_progress', {})
   if (!reply.ok) {
     logWarn('sync', 'sync.server_progress_clear_failed', 'Could not clear server-stored progress.', {
       why: reply.why,

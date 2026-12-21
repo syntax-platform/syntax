@@ -16,7 +16,6 @@ import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
 import { mcpRoutes, type McpOptions } from './mcp.ts'
-import { clearLearnerProgress } from './progress.ts'
 import { rateLimit, securityHeaders, type RateLimitOptions } from './rateLimit.ts'
 import { reportRoutes } from './reports.ts'
 import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
@@ -187,12 +186,7 @@ export function createApp(
 
   app.get('/api/progress', act('read_progress'))
   app.post('/api/progress', act('sync_progress'))
-  app.delete('/api/progress', async c => {
-    const refused = personOnly(c, 'Only the person signed in on Syntax can clear their learning progress.')
-    if (refused) return refused
-    await clearLearnerProgress(db, c.get('caller').userId)
-    return c.json({ ok: true })
-  })
+  app.delete('/api/progress', act('clear_progress'))
 
   app.get('/api/courses', act('list_courses'))
   app.get('/api/removed', async c => c.json({ courses: await courses.listCourses(db, c.get('caller').userId, true) }))
