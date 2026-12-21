@@ -1,11 +1,10 @@
 // Converted from vendor/osu/osu/osu.Game/Screens/Select/Panel.cs (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE).
 // Mirrored for Syntax, whose list sits on the left: TopLevelContent moves left by its X offset instead of right, and
-// the selection and keyboard layers face the other way. Everything inside it is moved back by the same offset, so
-// the words stay one straight column while the panel's right edge makes osu!'s curve and steps. The edge effect is
-// drawn inside the panel, as a shadow outside it would also ring the empty space at the screen's edge. The selection
-// layer does not pulse, as there is no beat to follow, and there are no hover sounds.
+// everything inside it is moved back by the same offset, so the words stay one straight column while the panel's right
+// edge makes osu!'s curve and steps. Activation flash runs imperatively via the registered ref so clicking never
+// re-renders unrelated panels.
 
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { DEPTH_LAYER, PANEL_X_OFFSET, type CarouselKind } from './BeatmapCarousel'
 import { fadeTo } from './Easing'
 
@@ -22,13 +21,17 @@ export function panelXOffset(kind: CarouselKind, expanded: boolean, selected: bo
 }
 
 /** Where the words of each kind of panel start, from the screen's left edge, in osu!'s units. */
-const CONTENT_LEFT: Record<CarouselKind, number> = { group: -CORNER_RADIUS, course: 12, lesson: 12 + PANEL_X_OFFSET.lesson - PANEL_X_OFFSET.course }
+const CONTENT_LEFT: Record<CarouselKind, number> = { group: 4, course: 12, lesson: 12 + PANEL_X_OFFSET.lesson - PANEL_X_OFFSET.course }
 
 export interface PanelElements {
   /** Moved by the carousel every frame: its curve and the panel's Y. */
   root: HTMLDivElement
   /** Moved back by the curve, so the content stays put. */
   counter: HTMLDivElement
+  /** Imperative activation pulse (Panel.Activated), avoiding React re-renders. */
+  flash: (reduced: boolean) => void
+  /** Last applied visibility so the tick loop skips redundant style writes. */
+  visible: boolean | null
 }
 
 export interface PanelProps {
@@ -39,23 +42,18 @@ export interface PanelProps {
   expanded: boolean
   selected: boolean
   keyboardSelected: boolean
-  /** Panel.AccentColour */
-  accentColour?: string
-  /** Panel.Background: drawn behind the icon and the content. */
-  background?: ReactNode
   /** Panel.Icon, and how wide it is now, in osu!'s units. */
   icon?: ReactNode
   iconWidth?: number
-  /** Counts up on every activation, to flash the panel. */
-  activations: number
-  reduced: boolean
+  /** Panel.Background: drawn behind the icon and the content. */
+  background?: ReactNode
   register: (elements: PanelElements | null) => void
   onClick?: () => void
   label?: string
   children: ReactNode
 }
 
-export function Panel({
+export const Panel = memo(function Panel({
   kind,
   id,
   testId,
@@ -63,12 +61,9 @@ export function Panel({
   expanded,
   selected,
   keyboardSelected,
-  accentColour,
   background,
   icon,
   iconWidth = 0,
-  activations,
-  reduced,
   register,
   onClick,
   label,
@@ -76,37 +71,21 @@ export function Panel({
 }: PanelProps) {
   const root = useRef<HTMLDivElement>(null)
   const counter = useRef<HTMLDivElement>(null)
-  const keyboardSelectionLayer = useRef<HTMLDivElement>(null)
   const activationFlash = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
-    register(root.current && counter.current ? { root: root.current, counter: counter.current } : null)
-    return () => register(null)
-  }, [register])
-
-  // KeyboardSelected.BindValueChanged
-  const firstKeyboard = useRef(true)
-  useEffect(() => {
-    const layer = keyboardSelectionLayer.current
-    if (firstKeyboard.current) {
-      firstKeyboard.current = false
-      if (layer) layer.style.opacity = keyboardSelected ? '0.5' : '0'
+    if (!root.current || !counter.current) {
+      register(null)
       return
     }
-    if (keyboardSelected)
-      fadeTo(layer, [
-        [1, 80, 'Out'],
-        [0.5, 2000, 'OutQuint'],
-      ], { reduced })
-    else fadeTo(layer, [[0, 1000, 'OutQuint']], { reduced })
-  }, [keyboardSelected, reduced])
-
-  // Panel.Activated
-  const firstActivation = useRef(activations)
-  useEffect(() => {
-    if (activations === firstActivation.current) return
-    fadeTo(activationFlash.current, [[0, 1000, 'OutQuint']], { reduced, from: 1 })
-  }, [activations, reduced])
+    register({
+      root: root.current,
+      counter: counter.current,
+      flash: reduced => fadeTo(activationFlash.current, [[0, 600, 'OutQuint']], { reduced, from: 0.25 }),
+      visible: null,
+    })
+    return () => register(null)
+  }, [register])
 
   const x = panelXOffset(kind, expanded, selected, keyboardSelected)
   const selectedOrExpanded = expanded || selected
@@ -117,6 +96,7 @@ export function Panel({
       className="osu-panel"
       data-kind={kind}
       data-selected={selectedOrExpanded || undefined}
+      data-focused={keyboardSelected || undefined}
       role={kind === 'group' ? 'presentation' : 'option'}
       aria-selected={kind === 'group' ? undefined : keyboardSelected}
       aria-label={label}
@@ -128,7 +108,6 @@ export function Panel({
           '--x': x,
           '--content-left': CONTENT_LEFT[kind],
           '--icon-width': iconWidth,
-          '--accent': accentColour ?? '#4ebfff',
         } as CSSProperties
       }
       onClick={onClick}
@@ -137,22 +116,17 @@ export function Panel({
         <div ref={counter} className="osu-panel-counter">
           <div className="osu-panel-unshift">
             <div className="osu-panel-frame">
-              <div className="osu-panel-background">{background}</div>
-              <div className="osu-panel-icon">{icon}</div>
+              {background && <div className="osu-panel-background">{background}</div>}
+              {icon && <div className="osu-panel-icon">{icon}</div>}
               <div className="osu-panel-content-padding">
                 <div className="osu-panel-content">{children}</div>
               </div>
               <div className="osu-panel-hover" aria-hidden="true" />
-              <div className="osu-panel-selection" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
-              <div ref={keyboardSelectionLayer} className="osu-panel-keyboard" aria-hidden="true" />
               <div ref={activationFlash} className="osu-panel-flash" aria-hidden="true" />
-              <div className="osu-panel-edge" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
             </div>
           </div>
         </div>
-        {/* The edge effect's right end, which moves with the panel's edge. */}
-        <div className="osu-panel-edge osu-panel-edge-end" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
       </div>
     </div>
   )
-}
+})

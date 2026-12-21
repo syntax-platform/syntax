@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useLab } from '../core/labs'
 import type { SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
 import '../course/coursePage.css'
@@ -56,6 +57,7 @@ export function CourseRemakePage({
   soundOn = true,
   onSoundChange,
 }: CourseRemakePageProps) {
+  const newLibrary = useLab('newLibrary')
   const matchedLesson = lessonId
     ? course?.lessons.find(item => item.id === lessonId) ?? null
     : null
@@ -64,6 +66,14 @@ export function CourseRemakePage({
   const finishFirst = course && matchedLesson ? lessonToFinishFirst(course, matchedLesson.id) : null
   const lockedBy = finishFirst?.number ?? null
   const coursePath = `/course/${encodeURIComponent(courseId)}`
+  const libraryCoursePath = `/library?course=${encodeURIComponent(courseId)}${lessonId ? `&lesson=${encodeURIComponent(lessonId)}` : ''}`
+
+  // When New Library lab is enabled, bypass CoursePage for courses in the Library and open New Library with it selected.
+  const bypassCoursePage = Boolean(newLibrary && course && !isLessonView && inLibrary)
+  useEffect(() => {
+    if (!bypassCoursePage) return
+    onNavigate(`/library?course=${encodeURIComponent(courseId)}`)
+  }, [bypassCoursePage, courseId, onNavigate])
   useEffect(() => {
     if (!isUnknownLesson || !course || !lessonId) return
     logWarn(
@@ -157,10 +167,22 @@ export function CourseRemakePage({
     )
   }
 
+  if (bypassCoursePage) return null
+
   const courseName = course.name
   const lessonName = matchedLesson?.name ?? null
 
   const handleCloseLesson = () => {
+    if (newLibrary) {
+      logInfo('navigation', 'navigation.lesson_closed', `Closed lesson "${lessonName ?? lessonId}".`, {
+        courseId,
+        ...(lessonId ? { lessonId } : {}),
+        targetPath: libraryCoursePath,
+        usedHistory: false,
+      })
+      onNavigate(libraryCoursePath)
+      return
+    }
     const target = openedLessonFromCourse ? coursePath : origin.path
     logInfo('navigation', 'navigation.lesson_closed', `Closed lesson "${lessonName ?? lessonId}".`, {
       courseId,
@@ -191,7 +213,7 @@ export function CourseRemakePage({
         onSoundChange={onSoundChange}
         onNavigate={onNavigate}
         onClose={handleCloseLesson}
-        closePath={openedLessonFromCourse ? coursePath : origin.path}
+        closePath={newLibrary ? libraryCoursePath : openedLessonFromCourse ? coursePath : origin.path}
         onNotice={message => onNotice?.(message)}
       />
     )

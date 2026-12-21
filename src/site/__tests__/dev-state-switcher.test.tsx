@@ -222,6 +222,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'library:empty': () => findId('library-empty'),
   'library:few': async () => expect(await screen.findByTestId('library-group-just-made', {}, { timeout: 10_000 })).toBeTruthy(),
   'library:full': async () => expect((await screen.findAllByTestId('library-course-card', {}, { timeout: 10_000 })).length).toBeGreaterThan(3),
+  'library:long': async () => expect((await screen.findAllByTestId('library-course-card', {}, { timeout: 10_000 })).length).toBeGreaterThan(20),
   'course:not-added': () => attr('page-course', 'data-standing', 'not-added'),
   'course:not-started': () => attr('page-course', 'data-standing', 'not-started'),
   'course:part-way': () => attr('page-course', 'data-standing', 'part-way'),

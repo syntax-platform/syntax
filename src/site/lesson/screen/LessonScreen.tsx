@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
+import { useLab } from '../../core/labs'
+import { MedalOverlay } from '../../library/carousel/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
 import { canDrawPage, pageContext, renderPage, taskLine } from '../../course/pages'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
@@ -38,10 +40,13 @@ const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal
 export function LessonScreen({
   course, lessonId, lessonName, soundOn = true, onSoundChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
+  const newLibrary = useLab('newLibrary')
+  const [showMedal, setShowMedal] = useState(false)
   const lesson = course.lessons.find(item => item.id === lessonId)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
   const coursePath = `/course/${encodeURIComponent(course.id)}`
+  const exitPath = newLibrary ? `/library?course=${encodeURIComponent(course.id)}&lesson=${encodeURIComponent(lessonId)}` : coursePath
 
   const [player] = useState(() => {
     const pages = lesson?.pages?.length ? lesson.pages :
@@ -138,7 +143,7 @@ export function LessonScreen({
   }, [verdict, reading.misses])
 
   const goNext = () => {
-    if (!nextLesson) return onNavigate(coursePath)
+    if (!nextLesson) return onNavigate(exitPath)
     recordCourseProgressOpened(course.id, nextLesson.id)
     onNavigate(`${coursePath}/lesson/${encodeURIComponent(nextLesson.id)}`)
   }
@@ -168,7 +173,8 @@ export function LessonScreen({
     }
     playLessonSound('press', soundOn)
     if (now.button === 'Next Lesson') goNext()
-    else onNavigate(coursePath)
+    else if (newLibrary && allFinished) setShowMedal(true)
+    else onNavigate(exitPath)
   }
 
   const onKey = (event: KeyboardEvent) => {
@@ -216,8 +222,9 @@ export function LessonScreen({
     course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),
   ).length : 0
   const allFinished = finished >= course.lessons.length
+  const backLabel = newLibrary ? 'Back to Library' : 'Back to Course'
   const label = retryFinish ? 'Try Saving Again'
-    : empty || (button === 'Finish Course' && !allFinished) ? 'Back to Course' : button
+    : empty || (button === 'Finish Course' && !allFinished) ? backLabel : button
   const waiting = button === 'Check' && !reading.canCheck
   const canHint = !!reading.hint && (phase === 'ask' || phase === 'hint')
 
@@ -266,10 +273,10 @@ export function LessonScreen({
         <div className="sx-lesson-shelf" data-tone={words?.tone}>
           {/* A new element for each thing said, so the rise plays again. */}
           {words ? <div className="sx-lesson-band" key={saying} /> : null}
-          {ended && label !== 'Back to Course' ? (
+          {ended && label !== backLabel ? (
             <div className="sx-lesson-note">
-              <button type="button" className="sx-lesson-quiet" data-testid="lesson-back-course" onClick={() => onNavigate(coursePath)}>
-                Back to Course
+              <button type="button" className="sx-lesson-quiet" data-testid="lesson-back-course" onClick={() => onNavigate(exitPath)}>
+                {backLabel}
               </button>
             </div>
           ) : (
@@ -290,6 +297,19 @@ export function LessonScreen({
           </Key>
         </div>
       </div>
+      {newLibrary && (
+        <MedalOverlay
+          course={course}
+          open={showMedal}
+          soundOn={soundOn}
+          celebrating
+          actionLabel="Back to Library"
+          onClose={() => {
+            setShowMedal(false)
+            onNavigate(`/library?course=${encodeURIComponent(course.id)}`)
+          }}
+        />
+      )}
     </section>
   )
 }

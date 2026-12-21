@@ -1,7 +1,7 @@
 import { LibraryBig } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
+import { clearLeftLibrary, getNextLessonForCourse, markLeftLibrary, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
@@ -22,6 +22,8 @@ import { openCreate } from '../create/createSheetState'
 import { BrowseAllButton } from './BrowseAllButton'
 import { YoursView } from './YoursView'
 import { SongSelect } from './carousel/SongSelect'
+import { PlayerLoader } from './carousel/PlayerLoader'
+import { MedalOverlay } from './carousel/MedalOverlay'
 import { useLab } from '../core/labs'
 import './library.css'
 
@@ -61,6 +63,13 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
   const [details, setDetails] = useState<{ course: SiteCourse; open: boolean; madeWithAi: boolean } | null>(null)
   const [card, setCard] = useState<{ courseId: string; open: boolean } | null>(null)
+  const [medalCourse, setMedalCourse] = useState<SiteCourse | null>(null)
+  const [launching, setLaunching] = useState<{ course: SiteCourse; lessonId: string; lessonName: string } | null>(null)
+
+  const initialSelection = useMemo(() => {
+    const params = new URLSearchParams(window.location.search)
+    return { courseId: params.get('course'), lessonId: params.get('lesson') }
+  }, [])
 
   const lessons = useMemo(() => readYourLessons(courses, extensions), [courses, extensions])
   const siteById = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
@@ -87,6 +96,14 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const openLesson = (course: SiteCourse, stepId?: string) => {
     logInfo('course', 'course.opened', `Opened "${course.name}" from the Library.`, { courseId: course.id, courseName: course.name, source: 'library' })
     const path = `/course/${encodeURIComponent(course.id)}`
+    if (carousel) {
+      const targetId = stepId ?? getNextLessonForCourse(course).lessonId ?? course.lessons[0]?.id
+      if (targetId) {
+        const targetLesson = course.lessons.find(item => item.id === targetId)
+        setLaunching({ course, lessonId: targetId, lessonName: targetLesson?.name ?? course.name })
+        return
+      }
+    }
     onNavigate(stepId ? `${path}/lesson/${encodeURIComponent(stepId)}` : path)
   }
 
@@ -172,14 +189,40 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
           <SongSelect
             groups={nothingFound ? [] : groups}
             lastPlayedId={yours.lastPlayedId}
+            initialCourseId={initialSelection.courseId}
+            initialLessonId={initialSelection.lessonId}
             query={query}
             onQuery={changeQuery}
             onOpen={(lesson, lessonId) => (lessonId ? openLesson(lesson.site, lessonId) : actions.onOpen(lesson))}
             onDetails={actions.onDetails}
+            onSeeCard={lesson => setMedalCourse(lesson.site)}
             onBrowseAll={browseAll}
             noResults={nothingFoundHere}
           />
         </Part>
+        {launching && (
+          <PlayerLoader
+            course={launching.course}
+            lessonId={launching.lessonId}
+            lessonName={launching.lessonName}
+            onReady={() => {
+              const { course: target, lessonId: targetLessonId } = launching
+              setLaunching(null)
+              recordCourseProgressOpened(target.id, targetLessonId)
+              onNavigate(`/course/${encodeURIComponent(target.id)}/lesson/${encodeURIComponent(targetLessonId)}`)
+            }}
+            onCancel={() => setLaunching(null)}
+          />
+        )}
+        {medalCourse && (
+          <MedalOverlay
+            course={medalCourse}
+            open
+            celebrating={false}
+            actionLabel="Done"
+            onClose={() => setMedalCourse(null)}
+          />
+        )}
         {sheets}
       </div>
     )

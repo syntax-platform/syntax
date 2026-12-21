@@ -78,6 +78,8 @@ The Labs view "New Library" (DECISIONS N174, N175) is converted from those files
 |---|---|
 | `osu-framework/.../Utils/Interpolation.cs`, `.../Graphics/Containers/ScrollContainer.cs` | `physics.ts` |
 | `osu-framework/.../Graphics/Transforms/DefaultEasingFunction.cs` | `Easing.ts` |
+| `osu/.../Screens/Play/PlayerLoader.cs` | `PlayerLoader.tsx` |
+| `osu/.../Overlays/MedalOverlay.cs`, `.../Overlays/MedalAnimation.cs`, `.../Overlays/MedalSplash/DrawableMedal.cs` | `MedalOverlay.tsx` |
 | `osu/osu.Game/Graphics/OsuColour.cs`, `osu.Game/Overlays/OverlayColourProvider.cs` | `OsuColour.ts` |
 | `osu.Game/Graphics/Carousel/Carousel.cs`, `Carousel.ScrollContainer.cs`, `CarouselItem.cs` | `Carousel.tsx`, `BeatmapCarousel.ts` |
 | `osu.Game/Screens/Select/BeatmapCarousel.cs`, `BeatmapCarouselFilterGrouping.cs` | `BeatmapCarousel.ts` |
