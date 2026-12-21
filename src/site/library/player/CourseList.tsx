@@ -58,12 +58,6 @@ interface ExitingEntry {
   wasSelected: boolean
 }
 
-/** On a whole pixel of the screen: between two, a row's edge is blurred and shows as a line across an open course. */
-function toPixel(y: number): number {
-  const scale = window.devicePixelRatio || 1
-  return Math.round(y * scale) / scale
-}
-
 function computeWindow(
   items: readonly ListItem[],
   scrollY: number,
@@ -182,7 +176,7 @@ export function CourseList({
       const panel = f.panels.get(item.key)
       if (!panel) continue
       // Carousel.ScrollContainer.ApplyCurrentToContent: d.Y = DrawYPosition - Current.
-      const top = toPixel(drawY - f.scroll.current)
+      const top = drawY - f.scroll.current
       const height = item.height * f.unit
       const shown = top < f.size.height + DISTANCE_OFFSCREEN_TO_PRELOAD && top + height > -DISTANCE_OFFSCREEN_TO_PRELOAD
       if (panel.visible !== shown) {
@@ -194,14 +188,14 @@ export function CourseList({
         (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05)
       ) {
         panel.lastY = top
-        panel.root.style.transform = `translate3d(${(item.kind === 'group' ? 0 : curveOf(top + height / 2)).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
+        panel.root.style.transform = `translate3d(${curveOf(top + height / 2).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
       }
     }
     // Keep departing (expiring) panels tracking scroll smoothly as they fade and slide away (Carousel.cs:1132).
     for (const entry of f.exiting) {
       const panel = f.panels.get(entry.key)
       if (!panel) continue
-      const top = toPixel(entry.drawY - f.scroll.current)
+      const top = entry.drawY - f.scroll.current
       if (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05) {
         panel.lastY = top
         panel.root.style.transform = `translate3d(${curveOf(top + (entry.item.height * f.unit) / 2).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
@@ -215,6 +209,7 @@ export function CourseList({
     return moving
   }, [])
 
+  const listRef = useRef<HTMLDivElement>(null)
   const tick = useCallback(
     (now: number) => {
       const f = frame.current
@@ -223,6 +218,8 @@ export function CourseList({
       const moving = applyFrame(elapsed)
       f.raf = moving ? requestAnimationFrame(tick) : 0
       if (!moving) f.last = 0
+      // While the list moves, the panels passing under a still pointer do not answer it (coursePlayer.css).
+      listRef.current?.toggleAttribute('data-moving', moving)
     },
     [applyFrame],
   )
@@ -374,7 +371,6 @@ export function CourseList({
   }, [exitingEntries, applyFrame, wake])
 
   // Smoothly re-anchor scroll ratio & panel layout on scale/viewport resize (zero jarring teleports).
-  const listRef = useRef<HTMLDivElement>(null)
   const reanchorForResize = useCallback(
     (switchedMode: boolean) => {
       const f = frame.current

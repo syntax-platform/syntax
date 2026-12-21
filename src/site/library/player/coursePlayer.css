@@ -220,7 +220,7 @@
 }
 
 @media (hover: hover) {
-  .sx-cl-row:not([data-chosen], [data-kind='group']):hover .sx-cl-row-face {
+  .sx-cl:not([data-moving]) .sx-cl-row:not([data-chosen]):hover .sx-cl-row-face {
     --by: 8;
   }
 }
@@ -228,9 +228,8 @@
 .sx-cl-row[data-kind='course'] .sx-cl-row-face {
   padding-left: calc(24 * var(--u));
   background:
-    linear-gradient(to top, var(--ground-floor) 0 27%, transparent 27.6%),
-    radial-gradient(56% 130% at 72% 34%, var(--ground-lit), var(--ground));
-  box-shadow: 0 calc(6 * var(--u)) 0 color-mix(in oklab, var(--course-l) 34%, #000);
+    linear-gradient(90deg, var(--ground-floor) 18%, var(--ground) 56%, var(--ground-lit));
+  box-shadow: 0 calc(4 * var(--u)) 0 color-mix(in oklab, var(--course-l) 34%, #000);
 }
 
 .sx-player[data-side='right']:not([data-phone]) .sx-cl-row[data-kind='course'] .sx-cl-row-face {
@@ -272,7 +271,12 @@
 
 .sx-cl-row[data-kind='group'] .sx-cl-row-face {
   gap: calc(8 * var(--u));
-  background: none;
+  padding-left: calc(18 * var(--u));
+  background: color-mix(in oklab, var(--ground-floor) 70%, #000);
+}
+
+.sx-player[data-side='right']:not([data-phone]) .sx-cl-row[data-kind='group'] .sx-cl-row-face {
+  padding-left: calc(100 * var(--u));
 }
 
 .sx-cl-row[data-kind='group']:focus-visible .sx-cl-row-section {
@@ -293,7 +297,7 @@
 }
 
 .sx-cl-row-section {
-  font-size: calc(20 * var(--u));
+  font-size: calc(17 * var(--u));
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -306,10 +310,10 @@
 
 .sx-cl-row-object.sx-pixels {
   position: absolute;
-  bottom: 7%;
+  bottom: -4%;
   right: calc(28 * var(--u));
   width: auto;
-  height: 96%;
+  height: 108%;
   aspect-ratio: 4 / 3;
   object-fit: contain;
   transition: transform 420ms var(--sx-ease-out-quint);
@@ -809,45 +813,4 @@
 /* With the list on the right its panels run off the screen there, so their pictures stand further in. */
 .sx-player[data-side='left']:not([data-phone]) .sx-cl-row-object.sx-pixels {
   right: calc(104 * var(--u));
-}
-
-/* A folded section: one raised panel with its courses' pictures standing in a row. */
-.sx-cl-row[data-kind='group']:not([data-expanded]) .sx-cl-row-face {
-  gap: calc(10 * var(--u));
-  padding-left: calc(20 * var(--u));
-  background: color-mix(in oklab, var(--ground-floor) 84%, #000);
-  box-shadow: 0 calc(5 * var(--u)) 0 rgb(0 0 0 / 0.42);
-}
-
-.sx-player[data-side='right']:not([data-phone]) .sx-cl-row[data-kind='group']:not([data-expanded]) .sx-cl-row-face {
-  padding-left: calc(84 * var(--u));
-}
-
-.sx-cl-row-peek {
-  display: flex;
-  gap: calc(6 * var(--u));
-  margin: 0 calc(14 * var(--u)) 0 auto;
-}
-
-.sx-player:is([data-phone], [data-side='left']) .sx-cl-row-peek {
-  margin-right: calc(44 * var(--u));
-}
-
-.sx-cl-row-peek > span {
-  width: calc(50 * var(--u));
-  height: calc(50 * var(--u));
-  overflow: hidden;
-  border-radius: calc(13 * var(--u));
-  background: color-mix(in oklab, var(--course-l) 78%, #000);
-}
-
-.sx-cl-row-peek .sx-pixels {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.sx-player[data-phone] .sx-cl-row-peek > span:nth-child(n + 3) {
-  display: none;
 }

@@ -9,10 +9,7 @@ export type CourseStatus = 'just-made' | 'last-played' | 'not-started' | 'in-pro
 export type RowKind = 'group' | 'course' | 'lesson'
 
 /** How tall each kind of row is. The list multiplies every size by its scale. */
-export const HEIGHTS: Record<RowKind, number> = { group: 40, course: 104, lesson: 58 }
-
-/** A folded section is a panel of its own, with its courses' pictures. */
-export const FOLDED_HEIGHT = 74
+export const HEIGHTS: Record<RowKind, number> = { group: 50, course: 88, lesson: 52 }
 
 export interface CourseGroup {
   state: string
@@ -21,7 +18,7 @@ export interface CourseGroup {
 }
 
 export type ListItem =
-  | { kind: 'group'; key: string; state: string; title: string; count: number; lessons: readonly YourLesson[]; expanded: boolean; y: number; height: number }
+  | { kind: 'group'; key: string; state: string; title: string; count: number; expanded: boolean; y: number; height: number }
   | { kind: 'course'; key: string; lesson: YourLesson; group: string; expanded: boolean; selected?: boolean; y: number; height: number }
   | { kind: 'lesson'; key: string; lesson: YourLesson; lessonId: string; lessonIndex: number; y: number; height: number }
 
@@ -29,12 +26,12 @@ type Unplaced = ListItem extends infer I ? (I extends ListItem ? Omit<I, 'y' | '
 
 /** The room between two rows. */
 function gapBetween(above: Unplaced, below: Unplaced): number {
-  if (below.kind === 'group') return 20
-  if (above.kind === 'group') return 6
-  if (below.kind === 'lesson') return above.kind === 'course' ? 12 : 5
+  if (below.kind === 'group') return above.kind === 'group' ? 7 : 16
+  if (above.kind === 'group') return 7
+  if (below.kind === 'lesson') return above.kind === 'course' ? 7 : 4
   // The open course and its lessons stand a little apart from the courses around them.
-  if (above.kind === 'lesson' || below.expanded) return 18
-  return 13
+  if (above.kind === 'lesson' || below.expanded) return 12
+  return 7
 }
 
 /** Every row in order with its Y: each section, its courses unless it is folded, and under the open course its lessons. */
@@ -53,7 +50,6 @@ export function layOut(
       state: group.state,
       title: group.title,
       count: group.lessons.length,
-      lessons: group.lessons,
       expanded: groupExpanded,
     })
     if (!groupExpanded) continue
@@ -70,7 +66,7 @@ export function layOut(
   let yPos = 0
   const items = unplaced.map((item, index) => {
     if (index > 0) yPos += gapBetween(unplaced[index - 1]!, item)
-    const placed = { ...item, y: yPos, height: item.kind === 'group' && !item.expanded ? FOLDED_HEIGHT : HEIGHTS[item.kind] } as ListItem
+    const placed = { ...item, y: yPos, height: HEIGHTS[item.kind] } as ListItem
     yPos += placed.height
     return placed
   })
