@@ -13,7 +13,7 @@ COPY packages/course ./packages/course
 RUN cd packages/course && npm run build
 
 # Build the single-file MCP App UI bundle (dist/mcp-app/course-window-1.html) served at ui://syntax/course-window-1.html.
-COPY package.json package-lock.json vite.mcp-app.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
+COPY package.json package-lock.json vite.mcp-app.config.ts tsconfig.json address.ts ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY src ./src
 RUN npm run build:mcp-app
