@@ -17,6 +17,7 @@ it('reads empty progress, merges multi-device syncs past 8 KB, and clears cleanl
     progress: {},
     activity: [],
     library: [],
+    preferences: {},
     firstLessonDay: null,
     updatedAt: null,
   })
@@ -39,6 +40,12 @@ it('reads empty progress, merges multi-device syncs past 8 KB, and clears cleanl
     },
     activity: largeActivity,
     library: ['sample-orbits-and-gravity'],
+    preferences: {
+      theme: 'dark',
+      soundOn: false,
+      homeLayout: { order: ['welcome', 'progress', 'lead', 'lessons'], column: 'right', row: 'bottom', hidden: ['progress'], sizes: {} },
+      updatedAt: 1000,
+    },
     firstLessonDay: '2026-11-10',
   }
   assert.ok(JSON.stringify(deviceABody).length > 10_000, 'payload exceeds Clerk 8 KB ceiling')
@@ -47,8 +54,11 @@ it('reads empty progress, merges multi-device syncs past 8 KB, and clears cleanl
   assert.equal(firstSync.status, 200)
   assert.equal(firstSync.body.activity.length, 180)
   assert.equal(firstSync.body.firstLessonDay, '2026-11-10')
+  assert.equal(firstSync.body.preferences.theme, 'dark')
+  assert.deepEqual(firstSync.body.preferences.homeLayout.hidden, ['progress'])
 
   // Device B merges a newer lesson finish and an earlier firstLessonDay without losing Device A's work.
+  // Its older preferences timestamp (500 < 1000) does NOT overwrite Device A's newer preferences.
   const secondSync = await t.call('POST', '/api/progress', ada, {
     progress: {
       'course-0': {
@@ -61,6 +71,7 @@ it('reads empty progress, merges multi-device syncs past 8 KB, and clears cleanl
     },
     activity: [{ courseId: 'course-0', lessonId: 'l2', localDay: '2026-12-20' }],
     library: ['sample-orbits-and-gravity', 'sample-boolean-circuits'],
+    preferences: { theme: 'light', soundOn: true, updatedAt: 500 },
     firstLessonDay: '2026-10-01',
   })
   assert.equal(secondSync.status, 200)
@@ -70,6 +81,7 @@ it('reads empty progress, merges multi-device syncs past 8 KB, and clears cleanl
   assert.equal(secondSync.body.activity.length, 181)
   assert.equal(secondSync.body.firstLessonDay, '2026-10-01')
   assert.deepEqual(secondSync.body.library, ['sample-orbits-and-gravity', 'sample-boolean-circuits'])
+  assert.equal(secondSync.body.preferences.theme, 'dark')
 
   // Delete clears all stored learner progress for this account.
   const cleared = await t.call('DELETE', '/api/progress', ada)

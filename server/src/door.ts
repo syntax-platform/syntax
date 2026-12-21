@@ -100,9 +100,9 @@ const WORK: Record<ActionName, Work> = {
     if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person signed in on Syntax can read their learning progress.' }
     return answer(await readLearnerProgress(db, actor.id))
   },
-  sync_progress: async (db, actor, { progress, activity, library, firstLessonDay }) => {
+  sync_progress: async (db, actor, { progress, activity, library, preferences, firstLessonDay }) => {
     if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person signed in on Syntax can sync their learning progress.' }
-    return answer(await syncLearnerProgress(db, actor.id, { progress, activity, library, firstLessonDay }))
+    return answer(await syncLearnerProgress(db, actor.id, { progress, activity, library, preferences, firstLessonDay }))
   },
 }
 

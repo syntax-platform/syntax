@@ -85,6 +85,13 @@
       "when": 1797875200000,
       "tag": "0011_learner_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797885200000,
+      "tag": "0012_learner_preferences",
+      "breakpoints": true
     }
   ]
 }

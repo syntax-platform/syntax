@@ -174,8 +174,22 @@ export interface StoredActivityEntry {
   localDay: string
 }
 
+export interface StoredLearnerPreferences {
+  theme?: 'system' | 'light' | 'dark'
+  soundOn?: boolean
+  homeLayout?: Record<string, unknown> | null
+  prefs?: {
+    logoClickTarget?: 'home' | 'library'
+    showSema?: boolean
+    semaShape?: string
+    semaTail?: string
+    semaExpression?: string
+  }
+  updatedAt?: number | null
+}
+
 /**
- * Authoritative learner progress, finish diary, and official Library list per account.
+ * Authoritative learner progress, finish diary, official Library list, and preferences per account.
  * Replaces Clerk's 8 KB unsafeMetadata ceiling.
  */
 export const learnerProgress = pgTable('learner_progress', {
@@ -183,6 +197,7 @@ export const learnerProgress = pgTable('learner_progress', {
   progress: jsonb('progress').$type<Record<string, StoredCourseProgress>>().notNull().default({}),
   activity: jsonb('activity').$type<StoredActivityEntry[]>().notNull().default([]),
   library: jsonb('library').$type<string[]>().notNull().default([]),
+  preferences: jsonb('preferences').$type<StoredLearnerPreferences>().notNull().default({}),
   firstLessonDay: text('first_lesson_day'),
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
 })

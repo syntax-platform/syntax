@@ -13,14 +13,17 @@ Blueprint for Slice 4 of `arch/data-layer-v2`.
 
 1. `server/drizzle/0010_ai_calls.sql` (brought forward from carried MCP work)
    - `ALTER TABLE "ai_connections" ADD COLUMN "last_ai_call_at" bigint;`
-2. `server/drizzle/0011_learner_progress.sql` (new)
+2. `server/drizzle/0011_learner_progress.sql` and `0012_learner_preferences.sql`
    - Creates `learner_progress`:
      - `user_id text PRIMARY KEY`
      - `progress jsonb NOT NULL DEFAULT '{}'::jsonb`
      - `activity jsonb NOT NULL DEFAULT '[]'::jsonb`
      - `library jsonb NOT NULL DEFAULT '[]'::jsonb`
+     - `preferences jsonb NOT NULL DEFAULT '{}'::jsonb` (theme, soundOn, Home board layout, site prefs, updatedAt)
      - `first_lesson_day text`
      - `updated_at bigint NOT NULL`
+   - `syncLearnerProgress` runs inside a Postgres transaction guarded by `pg_advisory_xact_lock` per user so simultaneous syncs across devices never lose finishes or overwrite newer preferences.
+   - `ClerkAccountBridge` (`src/site/core/auth/clerkAuth.tsx`) syncs directly to Postgres via `syncProgressWithServer()` whenever `serverUrl()` is configured (migrating any legacy Clerk `syntaxCloudV1` once losslessly on first sign-in), keeping Clerk metadata only as an offline fallback when no server exists.
 3. `server/src/db/schema.ts`
    - Add `lastAiCallAt` column to `aiConnections`.
    - Add `learnerProgress` table definition.
