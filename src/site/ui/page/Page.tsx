@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode, type CSSProperties } from 'react'
+import { useLab } from '../../core/labs'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { PixelStage } from '../../pixelCards/stage'
 import { HEAD_VERSIONS, headColours, headPx, ICON_SIZE, renderHeadIcon, renderHeadScene, type HeadScene, type HeadVersion } from './headScenes'
@@ -165,26 +166,29 @@ function HeadIcon({ scene, version }: { scene: HeadScene; version: HeadVersion }
 }
 
 /**
- * A page's name. With a scene: its pixel picture across the top, the page's icon as a small picture on a raised tile
- * standing over the picture's foot, the name beside it and the actions at the end of that row. Without one: the name on
- * a soft plate in one of the covers' colours, the icon on a raised tile.
+ * A page's name. When the `pixelBanners` Labs feature is enabled and a scene is given: its pixel picture across the
+ * top, the page's icon as a small picture on a raised tile standing over the picture's foot, the name beside it and
+ * the actions at the end of that row. By default (with pixel banners off): a compact, crisp header that saves vertical
+ * room for content.
  */
 export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene, centred = false }: PageTitleProps) {
   const dark = useShownTheme() === 'dark'
-  const version = useVisitVersion(scene)
+  const showPixelBanners = useLab('pixelBanners')
+  const activeScene = showPixelBanners ? scene : undefined
+  const version = useVisitVersion(activeScene)
   const colours = headColours(hue, dark)
   return (
     <header
       className={`sx-page-head sx-lib-hue-${hue}${className ? ` ${className}` : ''}`}
-      data-scene={scene}
+      data-scene={activeScene}
       data-centred={centred || undefined}
-      style={scene ? ({ '--ph-deep': colours.deep } as CSSProperties) : undefined}
+      style={activeScene ? ({ '--ph-deep': colours.deep } as CSSProperties) : undefined}
     >
-      {scene && <PageArt scene={scene} version={version} />}
+      {activeScene && <PageArt scene={activeScene} version={version} />}
       <div className="sx-page-head-words">
         {Icon && (
-          <span className="sx-page-icon" aria-hidden="true" data-pixel={scene ? '' : undefined}>
-            {scene ? <HeadIcon scene={scene} version={version} /> : <Icon size={24} strokeWidth={2} />}
+          <span className="sx-page-icon" aria-hidden="true" data-pixel={activeScene ? '' : undefined}>
+            {activeScene ? <HeadIcon scene={activeScene} version={version} /> : <Icon size={24} strokeWidth={2} />}
           </span>
         )}
         <div className="sx-page-head-text">

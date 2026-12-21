@@ -20,3 +20,4 @@ website/.astro/
 
 # What Dev's own course server keeps, per checkout (scripts/dev-home.mjs)
 .syntax-dev/
+.wrangler/
