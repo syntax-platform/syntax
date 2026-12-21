@@ -49,9 +49,12 @@
 
 .osu-background-layer {
   position: absolute;
-  inset: calc(-40 * var(--u));
-  filter: blur(calc(20 * var(--u)));
+  inset: calc(-28 * var(--u));
+  filter: blur(calc(10 * var(--u)));
+  transform: scale(1.06);
   opacity: 0;
+  will-change: opacity;
+  contain: strict;
   animation: osu-background-out 250ms linear forwards;
 }
 
@@ -64,6 +67,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  image-rendering: auto;
 }
 
 .osu-background-dim {
@@ -117,10 +121,12 @@
 
 .osu-carousel {
   position: absolute;
-  inset: 0;
+  inset: calc(64 * var(--u)) 0 0 0;
   overflow: hidden;
   outline: none;
   touch-action: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 calc(14 * var(--u)), #000 calc(100% - 16 * var(--u)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 calc(14 * var(--u)), #000 calc(100% - 16 * var(--u)), transparent);
 }
 
 .osu-carousel:focus-visible {
@@ -135,8 +141,7 @@
   width: 100%;
   cursor: pointer;
   will-change: transform;
-  /* Panel.PrepareForUse: FadeIn(DURATION, OutQuint). */
-  animation: osu-panel-in 400ms var(--osu-out-quint) backwards;
+  contain: layout style paint;
 }
 
 .osu-panel[data-kind='group'] {
@@ -218,7 +223,6 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  mix-blend-mode: var(--additive);
   pointer-events: none;
 }
 
@@ -235,12 +239,36 @@
   }
 }
 
-/* selectionLayer: 0.8 wide from the screen's side, accent 0.5 to 0, in 100 ms, out 200, OutQuint. */
+.osu-panel[data-exiting] {
+  animation: osu-panel-expire-fade 150ms var(--osu-out-quint) forwards;
+  pointer-events: none;
+}
+
+.osu-panel[data-exiting] .osu-panel-top {
+  transition: transform 200ms ease-out;
+  transform: translateX(calc((var(--x) + 100) * var(--u) * -1 * var(--x-scale, 1)));
+}
+
+@keyframes osu-panel-expire-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* selectionLayer (Panel.cs:316): transparent on the left behind text, accent 0.45 on the outer right edge. */
 .osu-panel-selection {
-  right: auto;
+  left: auto;
+  right: 0;
   width: 80%;
-  background: linear-gradient(to right, color-mix(in srgb, var(--accent) 50%, transparent), transparent);
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--accent) 45%, transparent));
   transition: opacity 200ms var(--osu-out-quint);
+}
+
+.osu-panel[data-kind='group'] .osu-panel-selection {
+  opacity: 0;
 }
 
 .osu-panel-selection[data-on] {
@@ -248,9 +276,9 @@
   transition-duration: 100ms;
 }
 
-/* keyboardSelectionLayer: Highlight1 0.4 to 0.1; its fades are run by Panel.tsx. */
+/* keyboardSelectionLayer (Panel.cs:152): subtle 0.08 behind text on left, 0.36 toward outer right edge. */
 .osu-panel-keyboard {
-  background: linear-gradient(to right, color-mix(in srgb, var(--osu-Highlight1) 40%, transparent), color-mix(in srgb, var(--osu-Highlight1) 10%, transparent));
+  background: linear-gradient(to right, color-mix(in srgb, var(--osu-Highlight1) 8%, transparent), color-mix(in srgb, var(--osu-Highlight1) 36%, transparent));
 }
 
 /* activationFlash: white 0.4. */
@@ -368,20 +396,20 @@
 }
 
 .osu-set-background-shade > span:nth-child(1) {
-  width: 40%;
-  background: rgb(0 0 0 / 0.5);
+  width: 46%;
+  background: rgb(0 0 0 / 0.72);
   /* Shear moves the bottom left; keep the left edge covered. */
-  box-shadow: calc(-80 * var(--u)) 0 0 rgb(0 0 0 / 0.5);
+  box-shadow: calc(-80 * var(--u)) 0 0 rgb(0 0 0 / 0.72);
 }
 
 .osu-set-background-shade > span:nth-child(2) {
   width: 20%;
-  background: linear-gradient(to right, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.3));
+  background: linear-gradient(to right, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.32));
 }
 
 .osu-set-background-shade > span:nth-child(3) {
   width: 45%;
-  background: linear-gradient(to right, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.2));
+  background: linear-gradient(to right, rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.16));
 }
 
 .osu-set-text {
@@ -608,14 +636,14 @@
 
 .osu-group-glow {
   position: absolute;
-  inset: 0 50% 0 0;
-  background: linear-gradient(to right, var(--osu-Highlight1), transparent);
+  inset: 0 0 0 38%;
+  background: linear-gradient(to left, color-mix(in srgb, var(--osu-Highlight1) 42%, transparent), transparent);
   opacity: 0;
   transition: opacity 500ms var(--osu-out-quint);
 }
 
 .osu-group-glow[data-on] {
-  opacity: 0.4;
+  opacity: 0.65;
 }
 
 .osu-group-title {
@@ -1137,26 +1165,106 @@
   white-space: normal;
 }
 
-/* The lessons graph, in the fail and retry graph's place. */
-.osu-lesson-graph {
+/* Interactive Lessons list inside the second osu! slanted wedge. */
+.osu-lessons-head {
   display: flex;
-  align-items: flex-end;
-  gap: calc(2 * var(--u));
-  height: calc(40 * var(--u));
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(8 * var(--u));
+  margin-bottom: calc(6 * var(--u));
 }
 
-.osu-lesson-graph-bar {
+.osu-lessons-summary {
+  color: var(--osu-Content2);
+  font-size: var(--font-caption2);
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.osu-lessons-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--u));
+  max-height: calc(188 * var(--u));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.osu-lessons-row {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  width: 100%;
+  padding: calc(6 * var(--u)) calc(10 * var(--u));
+  border: 0;
+  border-radius: calc(6 * var(--u));
+  background: rgb(255 255 255 / 0.04);
+  color: var(--osu-Content1);
+  font: inherit;
+  font-size: var(--font-caption1);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.osu-lessons-row:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.osu-lessons-row[data-active] {
+  background: color-mix(in srgb, var(--osu-Highlight1) 22%, rgb(0 0 0 / 0.35));
+  box-shadow: inset calc(3 * var(--u)) 0 0 var(--osu-Highlight1);
+}
+
+.osu-lessons-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  color: var(--osu-Content2);
+}
+
+.osu-lessons-row[data-done] .osu-lessons-row-icon {
+  background: rgb(179 255 102 / 0.2);
+  color: #b3ff66;
+}
+
+.osu-lessons-row[data-active] .osu-lessons-row-icon {
+  background: color-mix(in srgb, var(--osu-Highlight1) 28%, transparent);
+  color: var(--osu-Highlight1);
+}
+
+.osu-lessons-row-icon svg {
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+}
+
+.osu-lessons-row-num {
+  flex: none;
+  color: var(--osu-Content2);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+}
+
+.osu-lessons-row-name {
   flex: 1;
-  height: 100%;
-  border-radius: calc(2 * var(--u));
-  background: var(--colour);
-  opacity: 0.3;
-  transform: scaleY(max(0.15, var(--height)));
-  transform-origin: 50% 100%;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.osu-lesson-graph-bar[data-done] {
-  opacity: 1;
+.osu-lessons-row-pages {
+  flex: none;
+  color: var(--osu-Content2);
+  font-size: var(--font-caption2);
+  opacity: 0.78;
 }
 
 /* ---------- The footer: starting the chosen course ---------- */
@@ -1222,7 +1330,26 @@
 
 .osu-song-select[data-phone] .osu-carousel {
   top: calc(56 * var(--u));
-  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(164px + env(safe-area-inset-bottom, 0px));
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+}
+
+.osu-footer-icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+
+.osu-footer-icon-btn:active {
+  transform: scale(0.95);
 }
 
 .osu-song-select[data-phone] .osu-filter-control {

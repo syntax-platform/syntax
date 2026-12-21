@@ -20,7 +20,7 @@ export function panelXOffset(kind: CarouselKind, expanded: boolean, selected: bo
 }
 
 /** Where the words of each kind of panel start, from the screen's left edge, in osu!'s units. */
-const CONTENT_LEFT: Record<CarouselKind, number> = { group: 4, course: 12, lesson: 12 + PANEL_X_OFFSET.lesson - PANEL_X_OFFSET.course }
+const CONTENT_LEFT: Record<CarouselKind, number> = { group: 6, course: 12, lesson: 12 + PANEL_X_OFFSET.lesson - PANEL_X_OFFSET.course }
 
 export interface PanelElements {
   /** Moved by the carousel every frame: its curve and the panel's Y. */
@@ -29,8 +29,10 @@ export interface PanelElements {
   counter: HTMLDivElement
   /** Imperative activation flash (Panel.Activated), avoiding unnecessary React re-renders. */
   flash: (reduced: boolean) => void
-  /** Last applied visibility so the rAF loop avoids redundant style writes. */
+  /** Last applied visibility and coordinates so the rAF loop skips no-op style writes. */
   visible: boolean | null
+  lastX: number
+  lastY: number
 }
 
 export interface PanelProps {
@@ -49,6 +51,7 @@ export interface PanelProps {
   icon?: ReactNode
   iconWidth?: number
   reduced?: boolean
+  exiting?: boolean
   register: (elements: PanelElements | null) => void
   onClick?: () => void
   label?: string
@@ -68,6 +71,7 @@ export const Panel = memo(function Panel({
   icon,
   iconWidth = 0,
   reduced = false,
+  exiting = false,
   register,
   onClick,
   label,
@@ -88,6 +92,8 @@ export const Panel = memo(function Panel({
       counter: counter.current,
       flash: isReduced => fadeTo(activationFlash.current, [[0, 1000, 'OutQuint']], { reduced: isReduced, from: 1 }),
       visible: null,
+      lastX: Number.NaN,
+      lastY: Number.NaN,
     })
     return () => register(null)
   }, [register])
@@ -122,21 +128,22 @@ export const Panel = memo(function Panel({
       className="osu-panel"
       data-kind={kind}
       data-selected={selectedOrExpanded || undefined}
+      data-exiting={exiting || undefined}
       role={kind === 'group' ? 'presentation' : 'option'}
       aria-selected={kind === 'group' ? undefined : keyboardSelected}
       aria-label={label}
-      data-testid={testId}
+      data-testid={exiting ? undefined : testId}
       style={
         {
           height: `calc(${height} * var(--u))`,
-          zIndex: 10 - DEPTH_LAYER[kind],
+          zIndex: exiting ? 1 : 10 - DEPTH_LAYER[kind],
           '--x': x,
           '--content-left': CONTENT_LEFT[kind],
           '--icon-width': iconWidth,
           '--accent': accentColour ?? '#4ebfff',
         } as CSSProperties
       }
-      onClick={onClick}
+      onClick={exiting ? undefined : onClick}
     >
       <div className="osu-panel-top">
         <div ref={counter} className="osu-panel-counter">

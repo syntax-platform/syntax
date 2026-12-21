@@ -7,7 +7,7 @@
 // box and Browse All take the filter control's place. The footer holds one button, to start the chosen course.
 // osu! scales its whole interface to fit 1024 by 768; --u is that scale in pixels, set from the screen's size.
 
-import { Compass, Play, Search, X } from 'lucide-react'
+import { Award, Compass, Info, Play, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { getNextLessonForCourse } from '../../courses'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
@@ -47,11 +47,20 @@ export interface SongSelectProps {
   noResults?: ReactNode
 }
 
+function recommendedKeyForCourse(lesson: YourLesson): string {
+  const next = getNextLessonForCourse(lesson.site)
+  const targetLessonId =
+    getCourseState(lesson.course) !== 'finished'
+      ? next?.lessonId ?? lesson.site.lessons[0]?.id
+      : lesson.site.lessons[0]?.id
+  return targetLessonId ? `lesson:${lesson.course.id}:${targetLessonId}` : `course:${lesson.course.id}`
+}
+
 function firstChoice(groups: readonly CarouselGroup[], lastPlayedId: string | null): string | null {
   const all = groups.flatMap(group => group.lessons)
   // Just Made comes first and is chosen first; otherwise what was played last.
   const pick = groups[0]?.state === 'just-made' ? all[0] : all.find(lesson => lesson.course.id === lastPlayedId) ?? all[0]
-  return pick ? `course:${pick.course.id}` : null
+  return pick ? recommendedKeyForCourse(pick) : null
 }
 
 function courseIdOf(key: string | null): string | null {
@@ -131,10 +140,18 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
     [onOpen],
   )
 
-  // Carousel.Activate: first click selects (or confirms an auto-selected course); second click on the picked item starts it.
+  // BeatmapCarousel.HandleItemActivated (BeatmapCarousel.cs:385-410):
+  // Clicking a course (beatmap set) expands it and selects its recommended lesson (never accidentally starting it).
+  // Clicking a lesson selects it on first click, and starts it on a second click when already selected.
   const activate = useCallback(
     (item: Selectable) => {
       flash(item.key)
+      if (item.kind === 'course') {
+        const nextKey = recommendedKeyForCourse(item.lesson)
+        userPickedKeyRef.current = nextKey
+        setChosenKey(nextKey)
+        return
+      }
       if (item.key === key && userPickedKeyRef.current === item.key) {
         start(item)
       } else {
@@ -145,7 +162,14 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
     [flash, key, start],
   )
 
-  // Carousel.OnPressed, and the search box taking any letter typed, as osu!'s filter control does.
+  const selectLessonFromDetails = useCallback(
+    (lessonId: string) => {
+      if (!chosenCourse) return
+      const target = choices.find(item => item.key === `lesson:${chosenCourse.course.id}:${lessonId}`)
+      if (target) activate(target)
+    },
+    [activate, choices, chosenCourse],
+  )
   const latest = useRef({ choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height })
   latest.current = { choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height }
   useEffect(() => {
@@ -304,7 +328,11 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
               onDetails={() => onDetails(chosenCourse)}
               onSeeCard={getCourseState(chosenCourse.course) === 'finished' && onSeeCard ? () => onSeeCard(chosenCourse) : undefined}
             >
-              <BeatmapMetadataWedge lesson={chosenCourse} />
+              <BeatmapMetadataWedge
+                lesson={chosenCourse}
+                selectedLessonId={chosen?.kind === 'lesson' ? chosen.lessonId : null}
+                onSelectLesson={selectLessonFromDetails}
+              />
             </BeatmapDetailsArea>
           </div>
         </div>
@@ -313,9 +341,31 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
       {chosen && chosenCourse && (
         <div className="osu-footer">
           {grid.phone && (
-            <span className="osu-footer-course">
-              <span className="osu-footer-course-name">{chosen.kind === 'lesson' ? chosenCourse.site.lessons[chosen.lessonIndex]?.name : chosenCourse.course.name}</span>
-            </span>
+            <>
+              <span className="osu-footer-course">
+                <span className="osu-footer-course-name">{chosen.kind === 'lesson' ? chosenCourse.site.lessons[chosen.lessonIndex]?.name : chosenCourse.course.name}</span>
+              </span>
+              {getCourseState(chosenCourse.course) === 'finished' && onSeeCard && (
+                <button
+                  type="button"
+                  className="osu-footer-icon-btn"
+                  onClick={() => onSeeCard(chosenCourse)}
+                  aria-label="View Card"
+                  data-testid="carousel-view-card-phone"
+                >
+                  <Award size={18} aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                className="osu-footer-icon-btn"
+                onClick={() => onDetails(chosenCourse)}
+                aria-label="Course Details"
+                data-testid="carousel-details-phone"
+              >
+                <Info size={18} aria-hidden="true" />
+              </button>
+            </>
           )}
           <button
             type="button"

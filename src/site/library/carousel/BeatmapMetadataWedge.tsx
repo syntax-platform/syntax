@@ -1,23 +1,27 @@
 // Converted from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
 //   vendor/osu/osu/osu.Game/Screens/Select/BeatmapMetadataWedge.cs
 //   vendor/osu/osu/osu.Game/Screens/Select/BeatmapMetadataWedge.MetadataDisplay.cs
-// Mirrored onto the right of the screen. Creator, genre, source, language, submitted and ranked become who made the
-// course, its subject, where it came from, how many lessons, when it was added and when it was finished. The user tags
-// hold the course's description. The ratings wedge is left out; the fail and retry graph becomes one bar per lesson,
-// as tall as the lesson is long, lit once it is finished.
+// Mirrored onto the right of the screen. Keeps osu!'s slanted wedges while replacing the empty fail/retry
+// colour bars with an interactive Lessons list so learners can see and pick every lesson directly.
 
-import type { CSSProperties } from 'react'
+import { Check, Play } from 'lucide-react'
 import type { YourLesson } from '../yours'
 import { formatWhen } from './BeatmapCarousel'
-import { forStarDifficulty, starsForLesson } from './OsuColour'
 import { WedgeBackground } from './WedgeBackground'
 
 const ORIGIN: Record<string, string> = { madeWithAi: 'Made With AI', community: 'Community', builtin: 'Syntax', imported: 'Imported' }
 
-export function BeatmapMetadataWedge({ lesson }: { lesson: YourLesson }) {
+export function BeatmapMetadataWedge({
+  lesson,
+  selectedLessonId,
+  onSelectLesson,
+}: {
+  lesson: YourLesson
+  selectedLessonId?: string | null
+  onSelectLesson?: (lessonId: string) => void
+}) {
   const { course, site } = lesson
   const done = new Set(site.progress.completedLessonIds)
-  const longest = Math.max(1, ...site.lessons.map(step => step.pages?.length ?? 1))
   return (
     <div className="osu-metadata-wedge">
       <div className="osu-metadata-wedge-box">
@@ -46,27 +50,45 @@ export function BeatmapMetadataWedge({ lesson }: { lesson: YourLesson }) {
           <MetadataDisplay label="About" value={site.quietLine} wrap />
         </div>
       </div>
-      {site.lessons.length > 1 && (
+      {site.lessons.length > 0 && (
         <div className="osu-metadata-wedge-box" data-second>
           <WedgeBackground />
           <div className="osu-metadata-wedge-content osu-unshear" data-graph>
-            <span className="osu-metadata-label">Lessons</span>
-            <div className="osu-lesson-graph" aria-label={`${done.size} of ${site.lessons.length} lessons finished`}>
-              {site.lessons.map((step, index) => (
-                <span
-                  key={step.id}
-                  className="osu-lesson-graph-bar"
-                  data-done={done.has(step.id) || undefined}
-                  title={step.name}
-                  style={
-                    {
-                      '--height': (step.pages?.length ?? 1) / longest,
-                      '--colour': forStarDifficulty(starsForLesson(index, site.lessons.length)),
-                    } as CSSProperties
-                  }
-                />
-              ))}
+            <div className="osu-lessons-head">
+              <span className="osu-metadata-label">Lessons</span>
+              <span className="osu-lessons-summary">
+                {done.size} of {site.lessons.length} finished
+              </span>
             </div>
+            <ol className="osu-lessons-list" aria-label={`${done.size} of ${site.lessons.length} lessons finished`}>
+              {site.lessons.map((step, index) => {
+                const finished = done.has(step.id)
+                const active = selectedLessonId === step.id
+                const pages = step.pages?.length ?? 0
+                return (
+                  <li key={step.id}>
+                    <button
+                      type="button"
+                      className="osu-lessons-row"
+                      data-done={finished || undefined}
+                      data-active={active || undefined}
+                      onClick={() => onSelectLesson?.(step.id)}
+                    >
+                      <span className="osu-lessons-row-icon" aria-hidden="true">
+                        {finished ? <Check strokeWidth={3} /> : <Play fill="currentColor" strokeWidth={0} />}
+                      </span>
+                      <span className="osu-lessons-row-num">{index + 1}.</span>
+                      <span className="osu-lessons-row-name">{step.name}</span>
+                      {pages > 0 && (
+                        <span className="osu-lessons-row-pages">
+                          {pages === 1 ? '1 Page' : `${pages} Pages`}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
           </div>
         </div>
       )}

@@ -12,7 +12,7 @@ export function BeatmapSetOnlineStatusPill({ status, textSize, padding }: { stat
       style={
         {
           '--pill-colour': forCourseStatus(status),
-          '--pill-text': graveyard ? colourProvider.Background1 : colourProvider.Background3,
+          '--pill-text': graveyard ? '#d2dae3' : '#11161d',
           '--pill-size': textSize,
           '--pill-h': padding.horizontal,
           '--pill-v': padding.vertical,

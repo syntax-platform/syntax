@@ -1,6 +1,6 @@
 // Converted line-by-line from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
 //   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.cs (refreshAfterSelection, Update, UpdateAfterChildren,
-//   GetPanelXOffset, offsetX, visibleHalfHeight top/bottom padding, newly added panel spawn position)
+//   GetPanelXOffset, offsetX, visibleHalfHeight top/bottom padding, newly added panel spawn position, expirePanel)
 //   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.ScrollContainer.cs (OffsetScrollPosition, ApplyCurrentToContent)
 //   vendor/osu/osu-framework/osu.Framework/Graphics/Containers/ScrollContainer.cs (through ./physics.ts)
 // Mirrored for Syntax: the list runs along the screen's left edge, so the curve pushes panels left, not right.
@@ -19,10 +19,12 @@ const PANEL_HALF_TIME = 50
 const CLICK_DRAG_DISTANCE = 10
 /** BeatmapCarousel.DistanceOffscreenToPreload, in pixels. */
 const DISTANCE_OFFSCREEN_TO_PRELOAD = 160
-/** Extra vertical margin (px) for DOM windowing on long libraries. */
-const WINDOW_BUFFER_PX = 480
-/** Below this item count, render all panels directly so short libraries never churn DOM nodes. */
-const WINDOW_THRESHOLD = 28
+/** Carousel.expirePanel: departing panels fade out (150 ms) and slide out (200 ms) behind live panels. */
+const EXPIRE_DURATION_MS = 210
+/** Extra vertical margin (px) for DOM windowing on very large libraries. */
+const WINDOW_BUFFER_PX = 640
+/** Keep normal/long libraries (up to 120 items) fully mounted so scrolling never triggers React mount/unmount churn. */
+const WINDOW_THRESHOLD = 120
 
 export type Selectable = Exclude<CarouselItem, { kind: 'group' }>
 
@@ -55,6 +57,12 @@ interface WindowRange {
   end: number
 }
 
+interface ExitingEntry {
+  item: CarouselItem
+  key: string
+  drawY: number
+}
+
 function computeWindow(
   items: readonly CarouselItem[],
   scrollY: number,
@@ -79,10 +87,11 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     scroll: { current: 0, target: 0, decay: DECAY_JUMP, dragging: false } as ScrollState,
     /** DrawYPosition in osu! scroll-space coordinates (matching Carousel.cs: y starts at visibleHalfHeight). */
     drawY: new Map<string, number>(),
-    /** Previous layout Y in scroll-space coordinates, used for Carousel.refreshAfterSelection's OffsetScrollPosition. */
+    /** Previous layout Y in scroll-space coordinates, used ONLY when the same selection shifts (Carousel.cs:903). */
     prevLayoutY: new Map<string, number>(),
     panels: new Map<string, PanelElements>(),
     items: [] as readonly CarouselItem[],
+    exiting: [] as ExitingEntry[],
     size: { width: 0, height: 0 } as Geometry,
     unit,
     phone,
@@ -102,6 +111,9 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
   f0.reduced = reduced
 
   const [windowRange, setWindowRange] = useState<WindowRange>(() => ({ start: 0, end: Math.min(items.length, WINDOW_THRESHOLD) }))
+  const [exitingEntries, setExitingEntries] = useState<ExitingEntry[]>([])
+  const exitTimersRef = useRef<Set<number>>(new Set())
+  const exitSeqRef = useRef(0)
 
   useImperativeHandle(
     ref,
@@ -113,15 +125,14 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     [],
   )
 
-  // Carousel.cs: visibleHalfHeight = (DrawHeight + BleedBottom + BleedTop) / 2.
-  // BleedTop accounts for the floating search bar over the top of the carousel.
-  const bleedTopOf = (f: typeof f0) => (f.phone ? 52 : 60) * f.unit
-  const halfHeightOf = (f: typeof f0) => (f.size.height + bleedTopOf(f)) / 2
-  // Scroll.SetLayoutHeight(yPos + visibleHalfHeight) -> AvailableContent = 2 * visibleHalfHeight + layoutHeight * unit.
-  // ScrollableExtent = AvailableContent - DisplayableContent = layoutHeight * unit + bleedTop.
-  const extentOf = (f: typeof f0) => Math.max(0, f.layoutHeight * f.unit + bleedTopOf(f))
-  // Every item's layout Y in scroll space starts at visibleHalfHeight, exactly as in Carousel.cs:856.
-  const layoutYOf = (item: CarouselItem, f: typeof f0) => halfHeightOf(f) + item.y * f.unit
+  // Top padding starts the first group cleanly inside the carousel (below the search bar).
+  // ScrollableExtent is 0 whenever all courses already fit on screen; for longer lists it stops cleanly at the last item.
+  const topPadOf = (f: typeof f0) => (f.phone ? 12 : 12) * f.unit
+  const bottomPadOf = (f: typeof f0) => (f.phone ? 20 : 28) * f.unit
+  const centreOf = (f: typeof f0) => (f.size.height + topPadOf(f)) / 2
+  const halfHeightOf = (f: typeof f0) => Math.max(1, (f.size.height + topPadOf(f)) / 2)
+  const extentOf = (f: typeof f0) => Math.max(0, f.layoutHeight * f.unit + topPadOf(f) + bottomPadOf(f) - f.size.height)
+  const layoutYOf = (item: CarouselItem, f: typeof f0) => topPadOf(f) + item.y * f.unit
 
   /**
    * Applies one frame of transforms to every mounted panel (Carousel.Update + Carousel.ScrollContainer.ApplyCurrentToContent).
@@ -161,15 +172,44 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
       // Carousel.ScrollContainer.ApplyCurrentToContent: d.Y = DrawYPosition - Current.
       const top = drawY - f.scroll.current
       const height = item.height * f.unit
-      // Carousel.GetPanelXOffset: dist = |centreY - visibleHalfHeight| / visibleHalfHeight.
-      const dist = Math.abs(top + height / 2 - half) / half
+      const centre = centreOf(f)
+      // Carousel.GetPanelXOffset: dist = |centreY - centre| / halfHeight.
+      const dist = Math.abs(top + height / 2 - centre) / half
       const x = offsetX(dist, half) * xScale
-      panel.root.style.transform = `translate3d(${(-x).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
-      panel.counter.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
       const shown = top < f.size.height + DISTANCE_OFFSCREEN_TO_PRELOAD && top + height > -DISTANCE_OFFSCREEN_TO_PRELOAD
       if (panel.visible !== shown) {
         panel.visible = shown
         panel.root.style.visibility = shown ? 'visible' : 'hidden'
+      }
+      if (
+        shown &&
+        (!Number.isFinite(panel.lastX) ||
+          Math.abs(x - panel.lastX) >= 0.05 ||
+          Math.abs(top - panel.lastY) >= 0.05)
+      ) {
+        panel.lastX = x
+        panel.lastY = top
+        panel.root.style.transform = `translate3d(${(-x).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
+        panel.counter.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
+      }
+    }
+    // Keep departing (expiring) panels tracking scroll smoothly as they fade and slide away (Carousel.cs:1132).
+    for (const entry of f.exiting) {
+      const panel = f.panels.get(entry.key)
+      if (!panel) continue
+      const top = entry.drawY - f.scroll.current
+      const height = entry.item.height * f.unit
+      const dist = Math.abs(top + height / 2 - centreOf(f)) / half
+      const x = offsetX(dist, half) * xScale
+      if (
+        !Number.isFinite(panel.lastX) ||
+        Math.abs(x - panel.lastX) >= 0.05 ||
+        Math.abs(top - panel.lastY) >= 0.05
+      ) {
+        panel.lastX = x
+        panel.lastY = top
+        panel.root.style.transform = `translate3d(${(-x).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
+        panel.counter.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
       }
     }
     const nextWin = computeWindow(f.items, f.scroll.current, half, f.size.height, f.unit)
@@ -199,16 +239,18 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
 
   useEffect(() => {
     const f = frame.current
+    const timers = exitTimersRef.current
     return () => {
       cancelAnimationFrame(f.raf)
       f.raf = 0
       f.last = 0
+      for (const id of timers) window.clearTimeout(id)
+      timers.clear()
     }
   }, [])
 
-  // Carousel.UpdateAfterChildren: Scroll.ScrollTo(scrollTarget - visibleHalfHeight).
-  // Because items start at visibleHalfHeight and total height ends with +visibleHalfHeight,
-  // goal = (item.y + item.height / 2) * unit is ALWAYS strictly inside [0, extent] -> zero overscroll bounce.
+  // Carousel.UpdateAfterChildren: scroll to centre the selected item, strictly clamped inside [0, extent]
+  // (extension = 0) so selection never overshoots into negative scroll or bounces back.
   const scrollToKey = useCallback(
     (target: string | null, immediate = false) => {
       const f = frame.current
@@ -219,7 +261,7 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
         return
       }
       const extent = extentOf(f)
-      const goal = (item.y + item.height / 2) * f.unit
+      const goal = layoutYOf(item, f) + (item.height * f.unit) / 2 - centreOf(f)
       scrollTo(f.scroll, goal, extent, DECAY_JUMP, 0)
       if (immediate || f.reduced) f.scroll.current = f.scroll.target
       if (applyFrame(0)) wake()
@@ -227,38 +269,58 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     [applyFrame, wake],
   )
 
-  // Carousel.refreshAfterSelection + Carousel.ScrollContainer.OffsetScrollPosition:
-  // When courses above expand or collapse, shift Scroll.Current, Scroll.Target, and every existing panel's
-  // DrawYPosition by the anchor's exact delta so zero panels teleport on frame 0; then smoothly ease the
-  // newly selected item to centre in one monotonic curve.
+  // Exact port of Carousel.refreshAfterSelection (Carousel.cs:856-904) + updateDisplayedRange / expirePanel (Carousel.cs:1110-1145):
+  // - OffsetScrollPosition runs ONLY when the SAME item stays selected while layout above it changes (Carousel.cs:903).
+  //   When switching to a new course/lesson, Scroll.Current stays untouched while panels damp smoothly to their new Y
+  //   and ScrollToSelection glides to the newly selected item in one calm monotonic curve.
+  // - Collapsing lesson panels expire smoothly (fade out 150ms, slide left 100u behind live panels) instead of popping away.
   useLayoutEffect(() => {
     const f = frame.current
     const known = f.drawY
     const prevLayout = f.prevLayoutY
     const hasSize = f.size.height > 0
+    const selectionChanged = selectedKey !== f.prevSelectedKey
 
-    if (hasSize && selectedKey && !f.pendingImmediate) {
-      // Anchor on the clicked item itself, or on its parent course if a freshly expanded lesson was selected.
+    // Carousel.cs:903: only offset scroll when the same selection shifted Y (not when switching to a different selection).
+    if (hasSize && selectedKey && !selectionChanged && !f.pendingImmediate) {
       const selectedItem = items.find(item => item.key === selectedKey)
-      let anchorKey: string | null = null
-      if (selectedItem && prevLayout.has(selectedItem.key)) {
-        anchorKey = selectedItem.key
-      } else if (selectedItem && selectedItem.kind === 'lesson') {
-        const parentKey = `course:${selectedItem.lesson.course.id}`
-        if (prevLayout.has(parentKey)) anchorKey = parentKey
-      }
-      if (anchorKey) {
-        const anchorItem = items.find(item => item.key === anchorKey)
-        const oldY = prevLayout.get(anchorKey)
-        if (anchorItem && oldY !== undefined) {
-          const delta = layoutYOf(anchorItem, f) - oldY
-          if (Math.abs(delta) > 0.01) {
-            // Carousel.ScrollContainer.OffsetScrollPosition(delta)
-            f.scroll.current += delta
-            f.scroll.target += delta
-            for (const [k, y] of known) known.set(k, y + delta)
-          }
+      const oldY = prevLayout.get(selectedKey)
+      if (selectedItem && oldY !== undefined) {
+        const delta = layoutYOf(selectedItem, f) - oldY
+        if (Math.abs(delta) > 0.01) {
+          f.scroll.current += delta
+          f.scroll.target += delta
+          for (const [k, y] of known) known.set(k, y + delta)
+          for (const entry of f.exiting) entry.drawY += delta
         }
+      }
+    }
+
+    const nextKeys = new Set(items.map(item => item.key))
+
+    // Carousel.expirePanel: keep departing lesson panels alive briefly so they fade & slide out cleanly behind live panels.
+    if (hasSize && !f.reduced && !f.pendingImmediate && f.items.length > 0) {
+      const departing: ExitingEntry[] = []
+      for (const prevItem of f.items) {
+        if (prevItem.kind !== 'lesson' || nextKeys.has(prevItem.key)) continue
+        const lastY = known.get(prevItem.key)
+        if (lastY === undefined) continue
+        departing.push({
+          item: prevItem,
+          key: `exit:${++exitSeqRef.current}:${prevItem.key}`,
+          drawY: lastY,
+        })
+      }
+      if (departing.length > 0) {
+        f.exiting = [...f.exiting, ...departing]
+        setExitingEntries(current => [...current, ...departing])
+        const departingKeys = new Set(departing.map(entry => entry.key))
+        const timerId = window.setTimeout(() => {
+          exitTimersRef.current.delete(timerId)
+          frame.current.exiting = frame.current.exiting.filter(entry => !departingKeys.has(entry.key))
+          setExitingEntries(current => current.filter(entry => !departingKeys.has(entry.key)))
+        }, EXPIRE_DURATION_MS)
+        exitTimersRef.current.add(timerId)
       }
     }
 
@@ -276,7 +338,6 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
       }
       previous = known.get(item.key)!
     }
-    const nextKeys = new Set(items.map(item => item.key))
     for (const stale of [...known.keys()]) if (!nextKeys.has(stale)) known.delete(stale)
 
     prevLayout.clear()
@@ -285,7 +346,6 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     }
 
     f.items = items
-    const selectionChanged = selectedKey !== f.prevSelectedKey
     f.prevSelectedKey = selectedKey
     if (selectionChanged || f.pendingImmediate) {
       scrollToKey(selectedKey, f.pendingImmediate)
@@ -293,6 +353,11 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     }
     if (applyFrame(0)) wake()
   }, [items, selectedKey, scrollToKey, applyFrame, wake])
+
+  // Position newly mounted departing panels before paint.
+  useLayoutEffect(() => {
+    if (exitingEntries.length > 0 && applyFrame(0)) wake()
+  }, [exitingEntries, applyFrame, wake])
 
   // On scale or viewport resize, snap every panel to its exact new layout position (Carousel.OnInvalidate).
   const listRef = useRef<HTMLDivElement>(null)
@@ -444,6 +509,24 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
       onPointerCancel={onPointerUp}
       data-testid="library-carousel"
     >
+      {exitingEntries.map(entry => {
+        if (entry.item.kind !== 'lesson') return null
+        return (
+          <PanelBeatmap
+            key={entry.key}
+            id={`carousel-${entry.key}`}
+            testId=""
+            register={registerFor(entry.key)}
+            keyboardSelected={false}
+            reduced={reduced}
+            exiting
+            lesson={entry.item.lesson}
+            lessonIndex={entry.item.lessonIndex}
+            expanded={false}
+            selected={false}
+          />
+        )
+      })}
       {visibleItems.map(item => {
         const shared = {
           id: `carousel-${item.key}`,

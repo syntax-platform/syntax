@@ -89,7 +89,7 @@ function DifficultyDisplay({ lesson, difficulty }: { lesson: YourLesson; difficu
         <div className="osu-difficulty-statistics osu-unshear">
           <div className="osu-difficulty-statistics-flow">
             <StatisticDifficulty label={difficulty.chosen ? 'This Lesson' : 'Next Lesson'} value={index => `${index} of ${count}`} amount={difficulty.index + 1} maximum={count} />
-            <StatisticDifficulty label="Pages" value={() => String(pages || 'None')} amount={pages} maximum={longest} />
+            {pages > 0 && <StatisticDifficulty label="Pages" value={() => String(pages)} amount={pages} maximum={longest} />}
           </div>
           <div className="osu-difficulty-statistics-flow">
             <StatisticDifficulty label="Progress" value={() => `${Math.round((course.completedLessons / Math.max(1, count)) * 100)}%`} amount={course.completedLessons} maximum={count} />

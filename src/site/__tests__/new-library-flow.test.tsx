@@ -64,12 +64,13 @@ describe('New Library flows', () => {
     )
 
     const courseRow = screen.getByTestId('carousel-course-just-made-tides')
-    // First click on the auto-selected Just Made course confirms selection without launching.
+    // Clicking the course header (BeatmapCarousel.cs:385) selects its recommended lesson without launching.
     fireEvent.click(courseRow)
     expect(onOpen).not.toHaveBeenCalled()
 
-    // Second explicit click launches it.
-    fireEvent.click(courseRow)
+    // Clicking the already-selected lesson row launches it.
+    const firstLessonRow = screen.getByTestId('carousel-lesson-just-made-tides-1')
+    fireEvent.click(firstLessonRow)
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
