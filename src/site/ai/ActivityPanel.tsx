@@ -42,7 +42,7 @@ export function ActivityPanel({ state, onNavigate, onClose }: ActivityPanelProps
             <JobView
               key={job.id}
               job={job}
-              startsOpen={index === 0 || job.state === 'working'}
+              startsOpen={index === 0}
               onOpenPlace={place => {
                 onClose()
                 void openPlace(place, onNavigate)

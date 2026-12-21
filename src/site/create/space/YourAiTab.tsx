@@ -119,14 +119,13 @@ export function YourAiTab({
         ) : (
           <RowList data-testid="space-ai-list">
             {connections.map(connection => {
-              const working = jobs.some(job => job.state === 'working' && job.aiName === connection.name)
               return (
                 <Row
                   key={connection.id}
                   testId={`space-ai-${connection.id}`}
-                  icon={<AiMark name={connection.name} size={38} live={working} />}
+                  icon={<AiMark name={connection.name} size={38} />}
                   title={connection.name}
-                  meta={`Connected ${formatSince(connection.allowedAt)}${connection.lastUsedAt ? ` · Used ${whenInWords(connection.lastUsedAt)}` : ' · Not used yet'}`}
+                  meta={`${connection.connected ? 'Connected now' : `Added ${formatSince(connection.allowedAt)}`}${connection.lastUsedAt ? ` · Used ${whenInWords(connection.lastUsedAt)}` : ' · Not used yet'}`}
                   end={
                     <span className="sx-space-device-actions">
                       <Key
