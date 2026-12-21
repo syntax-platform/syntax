@@ -55,11 +55,19 @@ async function resolveConflict(record: SiteExtensionRecord): Promise<string | nu
   })
   const installedCopy = upsertInstalledCourse({ id: copyId, name: copyName, doc: copyDoc, source: 'device' })
   if (installedCopy.ok) {
-    const created = await callAction('create_course', { course: copyDoc })
+    const created = await callAction('create_course', { course: copyDoc, requestId: creationId(installedCopy.record) })
     if (created.ok) acknowledgeSave(installedCopy.record, created.value.id, created.value.version)
   }
   logWarn('courses', 'courses.server_conflict_copied', 'This course was changed somewhere else. Your version is kept as a copy.', { id: record.id, copyId })
   return serverId
+}
+
+/** The same course sent again, by a second tab or after an answer that never came, is made once. */
+function creationId(record: SiteExtensionRecord): string {
+  const text = JSON.stringify(record.doc)
+  let hash = 2166136261
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
+  return `site-${record.installedAt.toString(36)}-${(hash >>> 0).toString(36)}`.replace(/[^\w-]/g, '-').slice(0, 64)
 }
 
 async function save(record: SiteExtensionRecord): Promise<string | null> {
@@ -72,7 +80,7 @@ async function save(record: SiteExtensionRecord): Promise<string | null> {
         ops: [{ op: 'course.replace', args: { course: doc } }],
         summary: 'Made again in Syntax Create',
       })
-    : await callAction('create_course', { course: doc })
+    : await callAction('create_course', { course: doc, requestId: creationId(record) })
   if (quiet(result)) return null
   const id = serverId ?? (result.ok && 'id' in result.value ? result.value.id : undefined)
   if (result.ok && typeof id === 'string' && id && Number.isSafeInteger(result.value.version) &&

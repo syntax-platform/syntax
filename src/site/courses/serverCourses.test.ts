@@ -77,6 +77,22 @@ describe('made courses on the course server', () => {
     expect(server.calls).toEqual(['POST /api/courses', 'POST /api/courses/srv-1/ops'])
   })
 
+  it('a save whose answer never came is sent again as the same one, so the account has the course once', async () => {
+    const sent: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)).requestId)
+      if (sent.length === 1) throw new Error('lost')
+      return new Response(JSON.stringify({ id: 'srv-1', version: 1 }), { status: 201 })
+    }))
+    setSessionTokenGetter(async () => 'token')
+    const made = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    if (!made.ok) throw new Error(made.error)
+    expect(await saveCourseOnServer(made.record)).toBeNull()
+    expect(await saveCourseOnServer(made.record)).toBe('srv-1')
+    expect(sent[0]).toMatch(/^[A-Za-z0-9_-]{1,64}$/)
+    expect(sent[1]).toBe(sent[0])
+  })
+
   it('at sign-in, saves what the account lacks and brings what this device lacks', async () => {
     const server = fakeServer()
     server.stored.set('srv-9', doc('from-phone', 'Made on My Phone'))
