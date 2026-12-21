@@ -89,7 +89,8 @@ Rules:
 - **Maker integrity (N122):** `maker` (`{ id, name, official }`) always comes from the signed-in account on the server, never from course JSON.
 - **One session = one run, bounded and self-cleaning:**
   - Each initialized MCP session gets a `runId` (`mcp_<32 hex chars>`). Concurrent open sessions per account are capped (`maxSessionsPerUser`, default 16; over-limit initialize requests receive `429 too_many`).
-  - Each session holds one unref'd idle timer (`idleMs`, default 15 minutes), reset on each request with no polling loop. Abandoned sessions close cleanly.
+  - Each session holds one unref'd idle timer (`idleMs`, default 15 minutes), reset on each request with no polling loop. Abandoned sessions close cleanly. While the host holds its GET stream open the session never idles out; the timer starts again when the stream ends.
+  - **Connected** (2026-12-21, owner: no timing guesses): an AI connection is `connected` while any MCP session of it is open, from initialize until DELETE, the idle close or the person disconnecting it (`server/src/presence.ts`). `GET /api/connections` gives `connected` and `connectedSince`; the account live room gets `{ type: 'connection', connectionId, connected, connectedSince }` on each change. From the public log of 2026-12-20: claude.ai never holds the GET stream and never sends DELETE, opens a fresh session for most turns and leaves the old one, and re-initializes within a second after a 404 from a restart; an SDK host holds the GET stream. So claude.ai reads connected until 15 minutes after its last call. Create and the card never show a run's state; runs stay for Undo and the session record.
   - A run is `working` only while one of its writes is being made, and `finished` when the call settles (2026-12-20: Create showed Working for minutes after Claude's last call, because a host keeps its session open). A run still `working` when its session closes (a call cut off) is marked `stopped`, and a restart marks any left `working` as `stopped`.
   - Disconnecting an AI (`DELETE /api/connections/:id`) fires `events.on('connection_revoked')`, closing every active MCP session for that connection immediately.
   - After a server restart, `recoverRuns(db)` marks interrupted runs `stopped`, and stale `mcp-session-id` requests receive `404 not_found` telling the client to re-initialize.
@@ -101,7 +102,7 @@ Rules:
 | Bad input or checker failure (`400` / `422`) | MCP `isError: true` with `error`, deduplicated problem lines (`at`, `message`, `fix`), and `_meta.syntax.problems` with `pageId`. | Top-center alert naming the page and fix with Go to Page; `Publish` stays flat. |
 | Stale version (`409 stale_version`) | MCP `isError: true` telling the AI to call `read_outline` and quoting the current `baseVersion`. | Card stays calm on the latest valid snapshot. |
 | Unauthorized or revoked token (`401`) | HTTP `401` with OAuth discovery header; no tool runs. | Disconnected notice; draft remains safe. |
-| AI stops or idles out | Partial course remains saved; run marked `stopped`. | "Stopped partway" notice; kept pages stay playable. |
+| AI stops or idles out | Partial course remains saved; the connection reads not connected once its last session closes. | Create drops the Connected line; kept pages stay playable. |
 | Network offline | Transport error. | Offline notice; local edits preserved. |
 
 ## 8. Proof
