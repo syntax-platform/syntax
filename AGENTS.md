@@ -74,7 +74,7 @@ The most common defect in this repo is a change that works on the one path you t
 Syntax uses three channels modeled on T3 Code:
 
 - **Dev (`dev` / `local`):** Local testing only (`npm run dev`, per-worktree `.syntax-dev/`). Includes Dev's local account and States menu; `scripts/check-build.mjs` proves these never leak into Beta or Stable.
-- **Beta (`beta`):** Hosted on Cloudflare Pages (`https://beta.syntax1.one/`, project `syntax-beta`) backed by Railway `beta` (`https://api-beta.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/beta.yml`. **Routine deploys always target Beta only.**
+- **Beta (`beta`):** Hosted on Cloudflare Pages (`https://beta.syntax1.one/`, project `syntax-beta`). Shares the unified account and MCP server (`https://api.syntax1.one`) with Stable so learners keep the same AI connections, courses, and progress when switching channels. Railway's `beta` environment (`https://api-beta.syntax1.one`) serves as a staging sandbox for testing server and database migrations before production promotion. Built by `.github/workflows/beta.yml`. **Routine frontend deploys always target Beta only.**
 - **Stable (`stable`):** Production on Cloudflare Pages (`https://syntax1.one/` landing + docs via `syntax-web`, `https://app.syntax1.one/` app via `syntax-app`) backed by Railway `production` (`https://api.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/release.yml` on `v*.*.*` tags or manual dispatch. **Owner-gated promotion only.**
 
 Always read [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md) before deploying or promoting a build.

@@ -109,6 +109,9 @@ export function resetSigningOutForTest(): void {
 const DevAccount = import.meta.env.VITE_SYNTAX_DEV_HOME === '1' ? lazy(() => import('./devAccount')) : null
 
 const BASE_ALLOWED_REDIRECT_ORIGINS = [
+  'https://syntax1.one',
+  'https://app.syntax1.one',
+  'https://beta.syntax1.one',
   'https://syntax-platform.github.io',
   'https://i-am-drunk.github.io',
   'http://localhost:5189',
@@ -266,7 +269,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     }
     // Before any course on this device is read or sent: another account's are never this one's.
     claimDevice(user.id)
-    setSessionTokenGetter(() => getToken())
+    setSessionTokenGetter(options => getToken(options?.skipCache ? { skipCache: true } : undefined))
     const sync = () => { void syncCoursesWithServer() }
     sync()
     window.addEventListener('online', sync)

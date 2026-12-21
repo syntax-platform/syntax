@@ -10,7 +10,7 @@ Syntax uses a strict three-channel release discipline modeled on T3 Code:
 | Channel | Frontend | API + Postgres (Railway) | Who deploys & when |
 | :--- | :--- | :--- | :--- |
 | **Dev** | Local (`npm run dev`) | Local embedded Postgres (`.syntax-dev/`) | Automatic locally per worktree. Never hosted publicly. |
-| **Beta** | `https://beta.syntax1.one/` (Cloudflare Pages `syntax-beta`) | `https://api-beta.syntax1.one` (Railway `beta`) | Daily iteration, new features, and fixes. Safe to deploy after tests pass. |
+| **Beta** | `https://beta.syntax1.one/` (Cloudflare Pages `syntax-beta`) | `https://api.syntax1.one` (shared account + MCP server; Railway `beta` at `api-beta.syntax1.one` is for staging server/DB migrations) | Daily iteration, new features, and fixes. Safe to deploy after tests pass. |
 | **Stable** | `https://app.syntax1.one/` (`syntax-app`) + `https://syntax1.one/` (`syntax-web`) | `https://api.syntax1.one` (Railway `production`) | **Owner-gated promotion only.** Never deploy casually alongside Beta. |
 
 ## Non-negotiable rules
@@ -39,7 +39,9 @@ npm test
 cd server && npm run typecheck && npm test && cd ..
 ```
 
-### 2. Deploy backend to Railway `beta` (only if `server/` or `packages/course/` changed)
+### 2. Deploy backend changes (only if `server/` or `packages/course/` changed)
+
+Stage and verify server/DB changes on Railway `beta` first:
 
 ```bash
 railway up --detach -e beta -s syntax-server
@@ -51,6 +53,8 @@ Wait for `railway deployment list -e beta -s syntax-server --limit 2` to report 
 curl -fsS https://api-beta.syntax1.one/health
 ```
 
+Promoting server code to `production` (`https://api.syntax1.one`) requires explicit owner approval because both Stable and Beta learners share it.
+
 ### 3. Build and deploy frontend to Cloudflare Pages `syntax-beta`
 
 ```bash
@@ -59,8 +63,8 @@ SYNTAX_ADDRESS="https://syntax1.one/" \
 VITE_SYNTAX_CHANNEL="beta" \
 VITE_SYNTAX_COMMIT="$COMMIT" \
 VITE_CLERK_PUBLISHABLE_KEY="<publishable-key>" \
-VITE_SYNTAX_SERVER_URL="https://api-beta.syntax1.one" \
-VITE_SYNTAX_CONNECT_URL="https://api-beta.syntax1.one/mcp" \
+VITE_SYNTAX_SERVER_URL="https://api.syntax1.one" \
+VITE_SYNTAX_CONNECT_URL="https://api.syntax1.one/mcp" \
 npm run build
 
 wrangler pages deploy dist/app --project-name=syntax-beta --branch=main

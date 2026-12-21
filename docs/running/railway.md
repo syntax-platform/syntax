@@ -9,12 +9,12 @@ Syntax's backend (`server/`) runs as one always-on Node container beside Railway
 
 Railway hosts the two shared environments in project `syntax` (`ebb160a6-8f56-4c58-b3a7-076bac7f2e05`). Local **Dev** (`npm run dev`) runs its own isolated course server inside each worktree's `.syntax-dev/` directory and never uses Railway.
 
-| Environment | Channel | Railway domain | Custom domain | Git branch |
+| Environment | Purpose | Railway domain | Custom domain | Git branch |
 |---|---|---|---|---|
-| `beta` | Beta (nightly-equivalent) | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | `beta` |
-| `production` | Stable | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `main` |
+| `beta` | Server & DB staging sandbox | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | `beta` |
+| `production` | Unified account, courses & MCP API (shared by Stable & Beta web apps) | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `main` |
 
-Each environment has its own isolated **Postgres** service and its own **syntax-server** service. Beta data never mixes with Production data.
+Both **Stable** (`https://app.syntax1.one`) and **Beta** (`https://beta.syntax1.one`) web apps connect to `production` (`https://api.syntax1.one`), so learners keep the exact same account, AI connections, courses, and progress when switching between Stable and Beta. The `beta` Railway environment (`api-beta.syntax1.one`) has its own isolated Postgres database for staging server and migration changes before promoting them to `production`.
 
 ## 1. Create or duplicate an environment
 

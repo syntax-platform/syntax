@@ -45,7 +45,7 @@ function channelPresentation(channel: SyntaxChannel): {
       badge: 'Beta',
       tagline: 'Early builds with the newest changes. Visiting Syntax always brings you here while Beta is selected.',
       channelMeta: 'You are on Beta. Opening Syntax always redirects here. Switch back to Stable anytime.',
-      environmentName: 'beta.syntax1.one · Beta server',
+      environmentName: 'beta.syntax1.one · Shared Syntax account',
     }
   }
   if (channel === 'dev' || channel === 'local') {
