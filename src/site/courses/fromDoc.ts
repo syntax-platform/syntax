@@ -2,7 +2,7 @@
 // Syntax Create or Syntax Canvas, is a course document from the course core. The site's course is
 // worked out from that document here and nowhere else, so a course an AI writes plays with no
 // translation step, and an edit to the document is what every screen sees.
-import { upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
+import { isPlanned, upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 import { makerName, type Maker } from './maker'
@@ -27,10 +27,12 @@ export function coverOfDoc(doc: Pick<CourseDoc, 'id' | 'name' | 'colour' | 'pict
   return { hue, art, description: `Picture for ${doc.name}` }
 }
 
-/** The lessons as the site plays them: each with its pages, straight from the document. */
+/**
+ * The lessons as the site plays them: each with its pages, straight from the document. A planned lesson (an
+ * idea, no pages yet) is the maker's plan, not something to play, so it is left out here and kept in the document.
+ */
 export function lessonsOfDoc(doc: Pick<CourseDoc, 'lessons'>): SiteCourseLesson[] {
-  return (upgradeCourse(doc).input as CourseDoc).lessons
-
+  return (upgradeCourse(doc).input as CourseDoc).lessons.filter(lesson => !isPlanned(lesson))
 }
 
 export interface SiteCourseMeta {

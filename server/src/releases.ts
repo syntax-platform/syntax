@@ -1,6 +1,6 @@
 // Numbered course releases, publish checks, publishing (by the person, or by an AI they allowed) and unpublishing.
 import { and, desc, eq, gte, isNull } from 'drizzle-orm'
-import { checkCourse, publicCheck, type Problem } from '@syntax-platform/course'
+import { checkCourse, isPlanned, publicCheck, type CourseDoc, type Problem } from '@syntax-platform/course'
 import type { Maker } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import type { Db } from './db/index.ts'
@@ -13,6 +13,13 @@ import { addNote } from './notes.ts'
 
 const kinds = courseKinds()
 const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(releases.docId, id))
+
+/** Learners only get written lessons, so a course with a planned one is not published yet. */
+function plannedProblems(course: CourseDoc): Problem[] {
+  return course.lessons.flatMap((lesson, li) => isPlanned(lesson)
+    ? [{ at: `lessons[${li}].pages`, code: 'planned-lesson', message: `Lesson ${li + 1} "${lesson.name}" is planned but not written yet.`, fix: 'Write it with lesson.write, or remove it with lesson.remove.' }]
+    : [])
+}
 
 export async function readRelease(db: Db, id: string, number?: number) {
   const [release] = await db.select({
@@ -97,6 +104,8 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
       }
       const checked = checkCourse(row.document, kinds)
       if (!checked.ok) return publicRefusal(checked.problems)
+      const planned = plannedProblems(checked.course)
+      if (planned.length) return publicRefusal(planned)
       const problems = [...publicCheck(checked.course), ...publicCheck({ displayName: maker.displayName, note })]
       if (problems.length) return publicRefusal(problems)
 

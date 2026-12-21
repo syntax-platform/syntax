@@ -62,10 +62,14 @@ export const Page = z
   })
   .strict()
 
+/** What a lesson will teach, in one sentence. A lesson with an idea and no pages is planned: it is written later. */
+export const Idea = z.string().trim().min(1, 'An idea cannot be empty.').max(200, 'An idea is one sentence of at most 200 characters.')
+
 export const Lesson = z
   .object({
     id: Id,
     name: Name,
+    idea: Idea.optional(),
     pages: z.array(Page).default([]),
   })
   .strict()
@@ -105,6 +109,11 @@ export function levelsOf(course: Pick<CourseDoc, 'lessons' | 'levelSize'>): { nu
     levels[number - 1]!.lessons.push(lesson)
   })
   return levels
+}
+
+/** A lesson with no pages yet, only its idea. Learners never see one: publishing refuses it. */
+export function isPlanned(lesson: Pick<LessonDoc, 'pages' | 'idea'>): boolean {
+  return lesson.pages.length === 0 && !!lesson.idea
 }
 
 /** A new, empty course. */

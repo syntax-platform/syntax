@@ -3,7 +3,7 @@
 // that undoes it. An edit that would leave the course with a problem it did not already have is
 // refused with what to do instead, so a small model cannot write a broken course one step at a time.
 import { z } from 'zod'
-import { Course, Fact, Id, Page, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
+import { Course, Fact, Id, Idea, Page, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { checkCourse, type Problem } from './check.js'
 import type { KindRegistry } from './kinds.js'
 
@@ -45,6 +45,40 @@ function noPage(lesson: LessonDoc, pageId: string): OpResult {
 }
 
 const Position = z.number().int().min(0).optional()
+
+/** A new page may leave its id out: the course core makes one, so a model never has to invent ids. */
+const NewPage = Page.extend({ id: Id.optional() })
+type NewPageDoc = z.infer<typeof NewPage>
+
+/** Plain words of a name as an id: "While Loops!" is "while-loops". */
+function slug(text: string): string {
+  return text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, '') || 'lesson'
+}
+
+/** The first of base, base-2, base-3 ... that is not taken. */
+function freeId(base: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(base)) return base
+  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`
+}
+
+/** Gives every page without an id one made from its kind, unique in the lesson: "choose-one", "choose-one-2". */
+function withIds(pages: readonly NewPageDoc[], kept: readonly PageDoc[] = []): PageDoc[] {
+  const taken = new Set(kept.map(page => page.id))
+  for (const page of pages) if (page.id) taken.add(page.id)
+  return pages.map(page => {
+    if (page.id) return page as PageDoc
+    const id = freeId(slug(page.kind) || 'page', taken)
+    taken.add(id)
+    return { ...page, id } as PageDoc
+  })
+}
+
+/** Page ids used twice in one list, as one sentence, or null. */
+function twice(pages: readonly PageDoc[]): string | null {
+  const seen = new Set<string>()
+  const again = pages.filter(page => (seen.has(page.id) ? true : (seen.add(page.id), false))).map(page => page.id)
+  return again.length ? `Page ids are used twice: ${[...new Set(again)].join(', ')}. Leave ids out and they are made for you.` : null
+}
 
 function define<Args>(definition: OpDefinition<Args>): OpDefinition<Args> {
   return definition
@@ -121,21 +155,65 @@ const OPS = [
   }),
   define({
     op: 'lesson.add',
-    purpose: 'Add a lesson with its first page. Without "at" it goes last.',
+    purpose: 'Add a lesson: written, with its pages, or planned, with only its idea. Without "at" it goes last. Leave "id" out to have one made from the name.',
     args: z
       .object({
-        id: Id,
+        id: Id.optional(),
         name: z.string().trim().min(1).max(80),
+        idea: Idea.optional(),
         at: Position,
-        firstPage: Page,
+        pages: z.array(NewPage).optional(),
+        /** Older changes saved before planned lessons wrote their one page here. */
+        firstPage: Page.optional(),
       })
-      .strict(),
-    apply(course, { id, name, at, firstPage }) {
-      if (lessonIndex(course, id) >= 0) return refuse(`A lesson "${id}" already exists. Choose another id.`)
+      .strict()
+      .refine(value => value.idea || value.pages?.length || value.firstPage, 'Give the lesson its pages, or its idea to write it later.'),
+    apply(course, { id, name, idea, at, pages, firstPage }) {
+      const lessonId = id ?? freeId(slug(name), new Set(course.lessons.map(lesson => lesson.id)))
+      if (lessonIndex(course, lessonId) >= 0) return refuse(`A lesson "${lessonId}" already exists. Choose another id, or leave it out.`)
+      const written = withIds(pages ?? (firstPage ? [firstPage] : []))
+      const repeated = twice(written)
+      if (repeated) return refuse(repeated)
       const lessons = [...course.lessons]
       const index = Math.min(at ?? lessons.length, lessons.length)
-      lessons.splice(index, 0, { id, name, pages: [firstPage as PageDoc] })
-      return { ok: true, course: withLessons(course, lessons), undo: { op: 'lesson.remove', args: { lessonId: id } } }
+      lessons.splice(index, 0, { id: lessonId, name, ...(idea ? { idea } : {}), pages: written })
+      return { ok: true, course: withLessons(course, lessons), undo: { op: 'lesson.remove', args: { lessonId } } }
+    },
+  }),
+  define({
+    op: 'lesson.write',
+    purpose: "Write a lesson's pages whole: fills a planned lesson, or replaces every page of a written one.",
+    args: z.object({ lessonId: z.string(), pages: z.array(NewPage).min(1, 'Give the lesson at least one page.') }).strict(),
+    apply(course, { lessonId, pages }) {
+      const index = lessonIndex(course, lessonId)
+      if (index < 0) return noLesson(course, lessonId)
+      const lesson = course.lessons[index]!
+      const written = withIds(pages)
+      const repeated = twice(written)
+      if (repeated) return refuse(repeated)
+      return {
+        ok: true,
+        course: replaceLesson(course, index, { ...lesson, pages: written }),
+        undo: lesson.pages.length
+          ? { op: 'lesson.write', args: { lessonId, pages: lesson.pages } }
+          : { op: 'lesson.unwrite', args: { lessonId } },
+      }
+    },
+  }),
+  define({
+    op: 'lesson.unwrite',
+    purpose: 'Take every page out of a lesson, leaving it planned. Used by undo.',
+    args: z.object({ lessonId: z.string() }).strict(),
+    apply(course, { lessonId }) {
+      const index = lessonIndex(course, lessonId)
+      if (index < 0) return noLesson(course, lessonId)
+      const lesson = course.lessons[index]!
+      if (!lesson.idea) return refuse(`"${lesson.name}" has no idea, so it cannot be left without pages.`)
+      return {
+        ok: true,
+        course: replaceLesson(course, index, { ...lesson, pages: [] }),
+        undo: { op: 'lesson.write', args: { lessonId, pages: lesson.pages } },
+      }
     },
   }),
   define({
@@ -160,7 +238,7 @@ const OPS = [
   define({
     op: 'lesson.restore',
     purpose: 'Put back a removed lesson exactly as it was. Used by undo.',
-    args: z.object({ lesson: z.object({ id: Id, name: z.string(), pages: z.array(z.any()) }).strict(), at: z.number().int().min(0) }).strict(),
+    args: z.object({ lesson: z.object({ id: Id, name: z.string(), idea: z.string().optional(), pages: z.array(z.any()) }).strict(), at: z.number().int().min(0) }).strict(),
     apply(course, { lesson, at }) {
       if (lessonIndex(course, lesson.id) >= 0) return refuse(`A lesson "${lesson.id}" already exists.`)
       const lessons = [...course.lessons]
@@ -199,13 +277,14 @@ const OPS = [
   }),
   define({
     op: 'page.add',
-    purpose: 'Add a page to a lesson. Without "at" it goes last.',
-    args: z.object({ lessonId: z.string(), page: Page, at: Position }).strict(),
-    apply(course, { lessonId, page, at }) {
+    purpose: 'Add a page to a lesson. Without "at" it goes last. Leave "id" out to have one made.',
+    args: z.object({ lessonId: z.string(), page: NewPage, at: Position }).strict(),
+    apply(course, { lessonId, page: given, at }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
       const lesson = course.lessons[index]!
-      if (lesson.pages.some(item => item.id === page.id)) return refuse(`"${lesson.name}" already has a page "${page.id}". Choose another id.`)
+      if (lesson.pages.some(item => item.id === given.id)) return refuse(`"${lesson.name}" already has a page "${given.id}". Choose another id, or leave it out.`)
+      const page = withIds([given], lesson.pages)[0]!
       const pages = [...lesson.pages]
       pages.splice(Math.min(at ?? pages.length, pages.length), 0, page as PageDoc)
       return {
@@ -217,7 +296,7 @@ const OPS = [
   }),
   define({
     op: 'page.remove',
-    purpose: 'Remove a page from a lesson. A lesson keeps at least one page.',
+    purpose: 'Remove a page from a lesson. A written lesson keeps at least one page.',
     args: z.object({ lessonId: z.string(), pageId: z.string() }).strict(),
     apply(course, { lessonId, pageId }) {
       const index = lessonIndex(course, lessonId)
@@ -353,7 +432,7 @@ function problemKey(problem: Problem, course: CourseDoc): string {
 }
 
 const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'author', 'colour', 'picture', 'levelSize', 'lessons']
-const LESSON_KEYS = ['id', 'name', 'pages']
+const LESSON_KEYS = ['id', 'name', 'idea', 'pages']
 const PAGE_KEYS = ['id', 'before', 'kind', 'task', 'input']
 
 function inOrder<T extends object>(value: T, keys: readonly string[]): T {

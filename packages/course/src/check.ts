@@ -10,7 +10,7 @@ export type Warning = Problem
 
 export const courseFixes = {
   'duplicate-lesson-id': 'Give each lesson a unique id.',
-  'empty-lesson': 'Add at least one page.',
+  'empty-lesson': 'Add at least one page, or give the lesson an idea to write it later.',
   'duplicate-page-id': 'Give each page in this lesson a unique id.',
   'unknown-kind': 'Choose an installed kind from the list.',
   'missing-why': 'Add a sentence explaining the answer in why.',
@@ -55,7 +55,7 @@ export function checkCourse(input: unknown, kinds: KindRegistry): CheckResult {
       problems.push({ ...advice(courseFixes, 'duplicate-lesson-id'), at: `lessons[${li}].id`, message: `The id "${lesson.id}" is already used by lessons[${seen}]. Give each lesson its own id.` })
     } else lessonIds.set(lesson.id, li)
 
-    if (lesson.pages.length === 0) {
+    if (lesson.pages.length === 0 && !lesson.idea) {
       problems.push({ ...advice(courseFixes, 'empty-lesson'), at: `lessons[${li}].pages`, message: `"${lesson.name}" has no pages. Add at least one page.` })
     }
     const pageIds = new Map<string, number>()
