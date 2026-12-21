@@ -29,11 +29,11 @@ export const MOST_STRETCH = 210
 /** How far past an end `target` may sit while driving an elastic stretch. */
 export const CLAMP_EXTENSION = 260
 /** How quickly an out-of-bounds target relaxes back to the edge once you let go, per ms. */
-const DECAY_CLAMPING = 0.011
-/** How decisively `current` follows `target` back to the edge once returning, per ms. */
-const DECAY_RETURN = 0.018
-/** Wait this many ms after the last active outward wheel push before snapping back, so it never fights your fingers. */
-const OUTWARD_HOLD_MS = 65
+const DECAY_CLAMPING = 0.006
+/** How calmly `current` glides back to the edge once returning, per ms (never inherits fast trackpad `DECAY_PRECISE`). */
+const DECAY_RETURN = 0.01
+/** Wait this many ms after the last active outward wheel push before releasing back, so it never fights your fingers. */
+const OUTWARD_HOLD_MS = 80
 
 export interface ScrollState {
   current: number
@@ -94,9 +94,10 @@ export function stepScroll(state: ScrollState, extent: number, elapsed: number, 
       const returning =
         (state.current < 0 && state.target >= state.current) ||
         (state.current > extent && state.target <= state.current)
-      // Keep the calm reveal speed for accordion section glides; use crisp return speed for user overscroll.
+      // Keep the calm reveal speed for section glides; otherwise use the calm rubber-band return speed
+      // instead of inheriting fast trackpad `DECAY_PRECISE`.
       if (returning && decay !== DECAY_REVEAL) {
-        decay = Math.max(decay, DECAY_RETURN)
+        decay = DECAY_RETURN
       }
     }
   }
