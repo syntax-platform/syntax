@@ -115,6 +115,7 @@ export const runs = pgTable(
   table => [
     index('runs_connection_status').on(table.connectionId, table.status),
     index('runs_user_started').on(table.userId, table.startedAt),
+    index('runs_course_started').on(table.courseId, table.startedAt),
   ],
 )
 
@@ -197,6 +198,11 @@ export interface StoredLearnerPreferences {
   updatedAt?: number | null
 }
 
+/** Every learner row as it was before migration 0013, kept until Stable has run on v2 for a while. Nothing reads it. */
+export const learnerProgressV1 = pgTable('learner_progress_v1', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+})
+
 /** Per-user UI preferences, Home board layout, first lesson day, and sync timestamps. */
 export const userPreferences = pgTable('user_preferences', {
   userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
@@ -226,10 +232,7 @@ export const userLibrary = pgTable(
     removedAt: timestamp('removed_at', { withTimezone: true, mode: 'date' }),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [
-    primaryKey({ columns: [table.userId, table.courseId] }),
-    index('user_library_user_active').on(table.userId, table.removedAt, table.position),
-  ],
+  table => [primaryKey({ columns: [table.userId, table.courseId] })],
 )
 
 /** Per-user course-level recency and finish timestamps (kept even before opening a lesson). */
@@ -244,10 +247,7 @@ export const courseProgress = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [
-    primaryKey({ columns: [table.userId, table.courseId] }),
-    index('course_progress_user_played').on(table.userId, table.lastPlayedAt),
-  ],
+  table => [primaryKey({ columns: [table.userId, table.courseId] })],
 )
 
 /** Per-user, per-lesson completion and in-progress state, ready for row-level sync. */
@@ -264,10 +264,7 @@ export const lessonProgress = pgTable(
     draft: jsonb('draft'),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [
-    primaryKey({ columns: [table.userId, table.courseId, table.lessonId] }),
-    index('lesson_progress_user_course').on(table.userId, table.courseId),
-  ],
+  table => [primaryKey({ columns: [table.userId, table.courseId, table.lessonId] })],
 )
 
 /** Per-user daily lesson finish diary for streaks and activity history. */
@@ -280,10 +277,7 @@ export const lessonActivity = pgTable(
     localDay: date('local_day', { mode: 'string' }).notNull(),
     finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [
-    primaryKey({ columns: [table.userId, table.courseId, table.lessonId, table.localDay] }),
-    index('lesson_activity_user_day').on(table.userId, table.localDay),
-  ],
+  table => [primaryKey({ columns: [table.userId, table.courseId, table.lessonId, table.localDay] })],
 )
 
 export const problemReports = pgTable('problem_reports', {

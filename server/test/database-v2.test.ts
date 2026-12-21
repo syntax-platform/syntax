@@ -292,7 +292,7 @@ it('migrates 0012 production-like data to Database v2 with zero data loss, real 
     assert.equal(changesAfterBob[1]!.actor.id, 'deleted')
 
     // 7. Deleting Ann cascades cleanly across courses, course_changes, course_notes, runs, ai_connections, and oauth_tokens,
-    // while keeping releases with published_by = NULL.
+    // and the releases of the deleted courses.
     const annDeleted = await deleteAccount(db, ann)
     assert.deepEqual(annDeleted, { deleted: true })
     assert.equal((await db.select().from(schema.courses).where(eq(schema.courses.ownerId, ann))).length, 0)
@@ -302,8 +302,127 @@ it('migrates 0012 production-like data to Database v2 with zero data loss, real 
     assert.equal((await db.select().from(schema.aiConnections).where(eq(schema.aiConnections.userId, ann))).length, 0)
     assert.equal((await db.select().from(schema.oauthTokens).where(eq(schema.oauthTokens.connectionId, 'conn-ann-1'))).length, 0)
     const remainingReleases = await db.select().from(schema.releases).where(eq(schema.releases.docId, 'course-ann-1'))
-    assert.equal(remainingReleases.length, 1)
-    assert.equal(remainingReleases[0]!.publishedBy, null)
+    assert.equal(remainingReleases.length, 0)
+  } finally {
+    await client.close()
+  }
+})
+
+const old = (user: string, row: { progress?: unknown; activity?: unknown; library?: unknown; preferences?: unknown; day?: string | null; at?: number }) =>
+  [user, ...[row.progress ?? {}, row.activity ?? [], row.library ?? [], row.preferences ?? {}].map(value => JSON.stringify(value)), row.day ?? null, row.at ?? 1766000000123]
+
+async function atV1() {
+  const client = new PGlite()
+  for (const tag of PRE_V2_MIGRATIONS) await execMigration(client, tag)
+  await client.exec('CREATE SCHEMA drizzle; CREATE TABLE drizzle.__drizzle_migrations (id serial PRIMARY KEY, hash text NOT NULL, created_at bigint)')
+  return client
+}
+const save = (client: PGlite, row: unknown[]) =>
+  client.query('INSERT INTO learner_progress (user_id, progress, activity, library, preferences, first_lesson_day, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7)', row)
+const back = async (client: PGlite) => client.exec(await readFile(new URL('../drizzle/down/0013_database_v2.sql', import.meta.url), 'utf8'))
+/** Every table with every column, type and index, then every row. */
+async function everything(client: PGlite) {
+  const columns = await client.query(`SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'public' ORDER BY 1, 2`)
+  const indexes = await client.query(`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1`)
+  const rows: Record<string, unknown> = {}
+  for (const table of new Set((columns.rows as { table_name: string }[]).map(row => row.table_name)))
+    rows[table] = (await client.query(`SELECT to_jsonb(t) AS row FROM "${table}" t ORDER BY to_jsonb(t)::text`)).rows
+  return { columns: columns.rows, indexes: indexes.rows, rows }
+}
+
+it('odd old values never stop the migration: the good parts move and the row stays as it was', async () => {
+  const client = await atV1()
+  try {
+    const odd = old('odd', {
+      progress: {
+        fraction: { completedLessonIds: ['a'], lastOpenedAt: 1766000000123.9 },
+        huge: { completedLessonIds: ['a', 'a', 7, null, ''], lastPlayedAt: 1e25, finishedAt: 'yesterday' },
+        text: 'not a course', list: [1], bare: {},
+      },
+      activity: [{ courseId: 'c', lessonId: 'l', localDay: '2026-02-31' }, { courseId: 'c', lessonId: 'l', localDay: '2026-02-28' }, null, 'x', { courseId: 'c' }],
+      library: ['b', { id: 'x' }, 'a', null, 'b', 5],
+      preferences: { theme: 'neon', soundOn: 'yes', prefs: [], homeLayout: 'wide', updatedAt: 'now' },
+      day: '2026-13-45',
+    })
+    await save(client, odd)
+    await save(client, old('swapped', { progress: [], activity: {}, library: 'a', preferences: [] }))
+    // Ids no table ever checked: an owner who never saved anything else, an author of a change who is gone, and nobody.
+    await client.exec(`
+      INSERT INTO courses (id, owner_id, document, version, created_at, updated_at) VALUES ('c1', 'only-owner', '{}', 1, 1, 1), ('c2', '', '{}', 1, 0, 0);
+      INSERT INTO releases (doc_type, doc_id, number, version, document, published_at, published_by) VALUES ('course', 'gone', 1, 1, '{}', 1, '');
+      INSERT INTO course_changes (course_id, version, kind, actor_kind, actor_id, ops, inverse_ops, created_at) VALUES ('c1', 1, 'create', 'person', 'gone-editor', '[]', '[]', 1);
+    `)
+    await execMigration(client, '0013_database_v2')
+    const db = drizzle(client, { schema }) as unknown as Db
+    const read = await readLearnerProgress(db, 'odd')
+    assert.deepEqual(read.library, ['b', 'a'])
+    assert.deepEqual(read.activity, [{ courseId: 'c', lessonId: 'l', localDay: '2026-02-28' }])
+    assert.deepEqual(Object.keys(read.progress).sort(), ['bare', 'fraction', 'huge'])
+    assert.equal(read.progress.fraction!.lastOpenedAt, 1766000000123)
+    assert.deepEqual(read.progress.huge, { completedLessonIds: ['a'], lastOpenedLessonId: null, lastOpenedAt: null, lastPlayedAt: null, finishedAt: null })
+    assert.deepEqual(read.preferences, {})
+    assert.equal(read.firstLessonDay, null)
+    assert.equal(read.updatedAt, 1766000000123)
+    const kept = await client.query<{ progress: unknown }>(`SELECT progress FROM learner_progress_v1 WHERE user_id = 'odd'`)
+    assert.deepEqual(kept.rows[0]!.progress, JSON.parse(odd[1] as string))
+    assert.deepEqual((await client.query('SELECT id FROM users ORDER BY id')).rows.map((row: any) => row.id), ['', 'gone-editor', 'odd', 'only-owner', 'swapped'])
+    await clearLearnerProgress(db, 'odd')
+    assert.equal((await client.query(`SELECT 1 FROM learner_progress_v1 WHERE user_id = 'odd'`)).rows.length, 0)
+  } finally {
+    await client.close()
+  }
+})
+
+it('goes to v2, back to v1 and to v2 again with every row and column the same', async () => {
+  const client = await atV1()
+  try {
+    // Plain rows as the old server wrote them, from a fixed seed so a failure repeats.
+    let seed = 7
+    const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+    for (let u = 0; u < 60; u++) {
+      const progress = Object.fromEntries(Array.from({ length: pick(12) }, (_, c) => {
+        const at = 1700000000000 + pick(90_000_000) * 997
+        return [`course-${c}`, {
+          completedLessonIds: Array.from({ length: pick(25) }, (_, l) => `l${String(l).padStart(2, '0')}`),
+          lastOpenedLessonId: pick(3) ? `l${pick(40)}` : null, lastOpenedAt: pick(4) ? at : null, lastPlayedAt: pick(4) ? at + 7 : null, finishedAt: pick(2) ? at + 9 : null,
+        }]
+      }))
+      await save(client, old(`user-${u}`, {
+        progress,
+        activity: Array.from({ length: pick(40) }, (_, i) => ({ courseId: `course-${i % 5}`, lessonId: `l${i}`, localDay: `2026-0${1 + (i % 9)}-1${i % 10}` })).sort((a, b) =>
+          a.localDay.localeCompare(b.localDay) || a.courseId.localeCompare(b.courseId) || (a.lessonId < b.lessonId ? -1 : 1)),
+        library: Array.from({ length: pick(9) }, (_, i) => `course-${8 - i}`),
+        preferences: pick(5) ? { theme: ['system', 'light', 'dark'][pick(3)], soundOn: pick(2) === 1, homeLayout: { order: ['a'], none: null }, prefs: { showSema: true, semaShape: 'x'.repeat(pick(30) + 1) }, updatedAt: 1766000000000 + pick(999) } : {},
+        day: pick(3) ? '2026-01-31' : null, at: 1766000000000 + u,
+      }))
+    }
+    await client.exec(`
+      INSERT INTO makers (user_id, display_name, official, public_id) VALUES ('ann', 'Ann', true, 'pub'), ('bo', 'Bo', false, NULL);
+      INSERT INTO courses (id, owner_id, document, version, created_at, updated_at, removed_at) VALUES ('c1', 'ann', '{"name":"C"}', 1, 1766000000001, 1766000000999, NULL), ('c2', 'bo', '{}', 1, 1, 2, 3);
+      INSERT INTO releases (doc_type, doc_id, number, version, document, published_at, published_by) VALUES ('course', 'c1', 1, 1, '{}', 1766000000456, 'ann'), ('course', 'gone', 1, 1, '{}', 5, '');
+      INSERT INTO course_changes (course_id, version, kind, actor_kind, actor_id, ops, inverse_ops, created_at) VALUES ('c1', 1, 'create', 'person', 'ann', '[]', '[]', 1766000000001);
+      INSERT INTO course_members (course_id, user_id, role, added_at) VALUES ('c1', 'cy', 'viewer', 1766000000777);
+      INSERT INTO course_notes (id, course_id, kind, actor_kind, actor_id, version, created_at) VALUES ('n', 'c1', 'asked', 'ai', 'ann', 1, 1766000000333);
+      INSERT INTO runs (id, user_id, status, started_at, updated_at) VALUES ('r', 'ann', 'finished', 1766000000111, NULL);
+      INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES ('app', 'AI', '[]', 1766000000222);
+      INSERT INTO ai_connections (id, user_id, client_id, created_at, last_used_at) VALUES ('conn', 'ann', 'app', 1766000000223, 1766000000224);
+      INSERT INTO oauth_tokens (hash, connection_id, kind, expires_at) VALUES ('h', 'conn', 'access', 1766000000225);
+      INSERT INTO problem_reports (id, received, kind, body) VALUES ('p', 1766000000226, 'manual', '{}');
+    `)
+    // One very large account.
+    await save(client, old('user-large', {
+      progress: Object.fromEntries(Array.from({ length: 500 }, (_, c) => [`c${c}`, { completedLessonIds: Array.from({ length: 40 }, (_, l) => `l${10 + l}`), lastOpenedLessonId: 'l10', lastOpenedAt: 1, lastPlayedAt: 2, finishedAt: 3 }])),
+      preferences: { homeLayout: { note: 'x'.repeat(1_000_000) } },
+    }))
+    const before = await everything(client)
+    await execMigration(client, '0013_database_v2')
+    const v2 = await everything(client)
+    await back(client)
+    assert.deepEqual(await everything(client), before)
+    await execMigration(client, '0013_database_v2')
+    const again = await everything(client)
+    for (const at of ['created_at', 'updated_at']) for (const side of [v2, again]) for (const { row } of side.rows.users as { row: Record<string, unknown> }[]) delete row[at]
+    assert.deepEqual(again, v2)
   } finally {
     await client.close()
   }

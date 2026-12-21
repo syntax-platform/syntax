@@ -1,6 +1,26 @@
 -- Database v2: parent users table, normalized per-user learner tables, foreign keys, and timestamptz columns.
--- Losslessly migrates makers and learner_progress and converts all bigint epoch-ms columns to timestamptz.
+-- One odd stored value must never stop the server from starting, so a value that is not a real time,
+-- day or text becomes empty, and the rows as they were stay in learner_progress_v1.
+-- The way back is server/drizzle/down/0013_database_v2.sql.
 
+-- The old server still runs while this does. Without the lock, a save it commits halfway through is lost.
+LOCK TABLE "makers", "learner_progress", "courses", "releases", "course_changes", "course_notes", "course_members", "runs", "oauth_clients", "ai_connections", "oauth_tokens", "problem_reports" IN ACCESS EXCLUSIVE MODE;
+--> statement-breakpoint
+-- A stored JSON time as timestamptz, exact to the millisecond. Times outside what a browser can hold are dropped.
+CREATE FUNCTION pg_temp.at(v jsonb) RETURNS timestamp with time zone LANGUAGE sql IMMUTABLE AS $$
+	SELECT CASE WHEN jsonb_typeof(v) = 'number' AND abs((v #>> '{}')::numeric) <= 253402300799999 THEN
+		to_timestamp((trunc((v #>> '{}')::numeric)::bigint / 1000)::double precision) + (trunc((v #>> '{}')::numeric)::bigint % 1000) * interval '1 millisecond'
+	END
+$$;
+--> statement-breakpoint
+CREATE FUNCTION pg_temp.day(v text) RETURNS date LANGUAGE sql STABLE AS $$
+	SELECT CASE WHEN v ~ '^\d{4}-\d{2}-\d{2}$' AND pg_input_is_valid(v, 'date') THEN v::date END
+$$;
+--> statement-breakpoint
+CREATE FUNCTION pg_temp.words(v jsonb) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+	SELECT CASE WHEN jsonb_typeof(v) = 'string' THEN nullif(v #>> '{}', '') END
+$$;
+--> statement-breakpoint
 CREATE TABLE "users" (
 	"id" text PRIMARY KEY NOT NULL,
 	"display_name" text,
@@ -24,7 +44,7 @@ INSERT INTO "users" ("id")
 SELECT DISTINCT user_id FROM (
 	SELECT "owner_id" AS user_id FROM "courses"
 	UNION
-	SELECT "published_by" AS user_id FROM "releases"
+	SELECT nullif("published_by", '') AS user_id FROM "releases"
 	UNION
 	SELECT "user_id" AS user_id FROM "runs"
 	UNION
@@ -34,11 +54,11 @@ SELECT DISTINCT user_id FROM (
 	UNION
 	SELECT "user_id" AS user_id FROM "learner_progress"
 	UNION
-	SELECT "actor_id" AS user_id FROM "course_changes"
+	SELECT nullif("actor_id", '') AS user_id FROM "course_changes"
 	UNION
-	SELECT "actor_id" AS user_id FROM "course_notes"
+	SELECT nullif("actor_id", '') AS user_id FROM "course_notes"
 ) all_users
-WHERE user_id IS NOT NULL AND user_id <> ''
+WHERE user_id IS NOT NULL
 ON CONFLICT ("id") DO NOTHING;
 --> statement-breakpoint
 -- 3. Create normalized per-user learner tables.
@@ -107,26 +127,10 @@ ALTER TABLE "user_library" ADD CONSTRAINT "user_library_user_id_users_id_fk" FOR
 ALTER TABLE "course_progress" ADD CONSTRAINT "course_progress_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "lesson_progress" ADD CONSTRAINT "lesson_progress_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "lesson_activity" ADD CONSTRAINT "lesson_activity_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "user_library_user_active" ON "user_library" USING btree ("user_id","removed_at","position");--> statement-breakpoint
-CREATE INDEX "course_progress_user_played" ON "course_progress" USING btree ("user_id","last_played_at");--> statement-breakpoint
-CREATE INDEX "lesson_progress_user_course" ON "lesson_progress" USING btree ("user_id","course_id");--> statement-breakpoint
-CREATE INDEX "lesson_activity_user_day" ON "lesson_activity" USING btree ("user_id","local_day");
---> statement-breakpoint
--- 4. Losslessly decompose learner_progress into the normalized per-user tables.
+-- 4. Decompose learner_progress into the normalized per-user tables.
 INSERT INTO "user_preferences" (
-	"user_id",
-	"theme",
-	"sound_on",
-	"home_layout",
-	"logo_click_target",
-	"show_sema",
-	"sema_shape",
-	"sema_tail",
-	"sema_expression",
-	"first_lesson_day",
-	"prefs_updated_at",
-	"progress_updated_at",
-	"updated_at"
+	"user_id", "theme", "sound_on", "home_layout", "logo_click_target", "show_sema", "sema_shape", "sema_tail", "sema_expression",
+	"first_lesson_day", "prefs_updated_at", "progress_updated_at", "updated_at"
 )
 SELECT
 	lp."user_id",
@@ -135,126 +139,84 @@ SELECT
 	CASE WHEN jsonb_typeof(lp."preferences"->'homeLayout') = 'object' THEN lp."preferences"->'homeLayout' END,
 	CASE WHEN lp."preferences"->'prefs'->>'logoClickTarget' IN ('home', 'library') THEN lp."preferences"->'prefs'->>'logoClickTarget' END,
 	CASE WHEN jsonb_typeof(lp."preferences"->'prefs'->'showSema') = 'boolean' THEN (lp."preferences"->'prefs'->>'showSema')::boolean END,
-	CASE WHEN jsonb_typeof(lp."preferences"->'prefs'->'semaShape') = 'string' THEN lp."preferences"->'prefs'->>'semaShape' END,
-	CASE WHEN jsonb_typeof(lp."preferences"->'prefs'->'semaTail') = 'string' THEN lp."preferences"->'prefs'->>'semaTail' END,
-	CASE WHEN jsonb_typeof(lp."preferences"->'prefs'->'semaExpression') = 'string' THEN lp."preferences"->'prefs'->>'semaExpression' END,
-	CASE WHEN lp."first_lesson_day" ~ '^\d{4}-\d{2}-\d{2}$' THEN lp."first_lesson_day"::date END,
-	CASE WHEN jsonb_typeof(lp."preferences"->'updatedAt') = 'number'
-		THEN to_timestamp((((lp."preferences"->>'updatedAt')::bigint) / 1000)::double precision) + ((((lp."preferences"->>'updatedAt')::bigint) % 1000) * interval '1 millisecond')
-	END,
-	to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond'),
-	to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond')
-FROM "learner_progress" lp
-ON CONFLICT ("user_id") DO NOTHING;
+	pg_temp.words(lp."preferences"->'prefs'->'semaShape'),
+	pg_temp.words(lp."preferences"->'prefs'->'semaTail'),
+	pg_temp.words(lp."preferences"->'prefs'->'semaExpression'),
+	pg_temp.day(lp."first_lesson_day"),
+	pg_temp.at(lp."preferences"->'updatedAt'),
+	pg_temp.at(to_jsonb(lp."updated_at")),
+	coalesce(pg_temp.at(to_jsonb(lp."updated_at")), now())
+FROM "learner_progress" lp;
 --> statement-breakpoint
-INSERT INTO "user_library" ("user_id", "course_id", "source", "position", "added_at", "removed_at", "updated_at")
+INSERT INTO "user_library" ("user_id", "course_id", "position", "added_at", "updated_at")
 SELECT
 	lp."user_id",
-	lib.course_id,
-	'official',
+	pg_temp.words(lib.item),
 	(lib.ord - 1)::integer,
-	to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond'),
-	NULL,
-	to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond')
+	coalesce(pg_temp.at(to_jsonb(lp."updated_at")), now()),
+	coalesce(pg_temp.at(to_jsonb(lp."updated_at")), now())
 FROM "learner_progress" lp
-CROSS JOIN LATERAL jsonb_array_elements_text(
+CROSS JOIN LATERAL jsonb_array_elements(
 	CASE WHEN jsonb_typeof(lp."library") = 'array' THEN lp."library" ELSE '[]'::jsonb END
-) WITH ORDINALITY AS lib(course_id, ord)
-WHERE lib.course_id IS NOT NULL AND lib.course_id <> ''
+) WITH ORDINALITY AS lib(item, ord)
+WHERE pg_temp.words(lib.item) IS NOT NULL
+ORDER BY lib.ord
 ON CONFLICT ("user_id", "course_id") DO NOTHING;
 --> statement-breakpoint
 INSERT INTO "course_progress" ("user_id", "course_id", "last_opened_lesson_id", "last_opened_at", "last_played_at", "finished_at", "updated_at")
 SELECT
 	lp."user_id",
 	entry.key,
-	CASE WHEN jsonb_typeof(entry.value->'lastOpenedLessonId') = 'string' AND entry.value->>'lastOpenedLessonId' <> '' THEN entry.value->>'lastOpenedLessonId' END,
-	CASE WHEN jsonb_typeof(entry.value->'lastOpenedAt') = 'number'
-		THEN to_timestamp((((entry.value->>'lastOpenedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'lastOpenedAt')::bigint) % 1000) * interval '1 millisecond')
-	END,
-	CASE WHEN jsonb_typeof(entry.value->'lastPlayedAt') = 'number'
-		THEN to_timestamp((((entry.value->>'lastPlayedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'lastPlayedAt')::bigint) % 1000) * interval '1 millisecond')
-	END,
-	CASE WHEN jsonb_typeof(entry.value->'finishedAt') = 'number'
-		THEN to_timestamp((((entry.value->>'finishedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'finishedAt')::bigint) % 1000) * interval '1 millisecond')
-	END,
-	to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond')
+	pg_temp.words(entry.value->'lastOpenedLessonId'),
+	pg_temp.at(entry.value->'lastOpenedAt'),
+	pg_temp.at(entry.value->'lastPlayedAt'),
+	pg_temp.at(entry.value->'finishedAt'),
+	coalesce(pg_temp.at(to_jsonb(lp."updated_at")), now())
 FROM "learner_progress" lp
 CROSS JOIN LATERAL jsonb_each(
 	CASE WHEN jsonb_typeof(lp."progress") = 'object' THEN lp."progress" ELSE '{}'::jsonb END
 ) AS entry(key, value)
-WHERE entry.key <> '' AND jsonb_typeof(entry.value) = 'object'
-ON CONFLICT ("user_id", "course_id") DO NOTHING;
+WHERE jsonb_typeof(entry.value) = 'object';
 --> statement-breakpoint
 INSERT INTO "lesson_progress" ("user_id", "course_id", "lesson_id", "status", "completed_at", "last_opened_at", "last_played_at", "updated_at")
 SELECT
-	lp."user_id",
-	entry.key,
-	lesson.lesson_id,
+	cp."user_id",
+	cp."course_id",
+	pg_temp.words(lesson.id),
 	'completed',
-	COALESCE(
-		CASE WHEN jsonb_typeof(entry.value->'finishedAt') = 'number'
-			THEN to_timestamp((((entry.value->>'finishedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'finishedAt')::bigint) % 1000) * interval '1 millisecond')
-		END,
-		CASE WHEN jsonb_typeof(entry.value->'lastPlayedAt') = 'number'
-			THEN to_timestamp((((entry.value->>'lastPlayedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'lastPlayedAt')::bigint) % 1000) * interval '1 millisecond')
-		END,
-		to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond')
-	),
-	CASE WHEN entry.value->>'lastOpenedLessonId' = lesson.lesson_id AND jsonb_typeof(entry.value->'lastOpenedAt') = 'number'
-		THEN to_timestamp((((entry.value->>'lastOpenedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'lastOpenedAt')::bigint) % 1000) * interval '1 millisecond')
-	END,
-	CASE WHEN entry.value->>'lastOpenedLessonId' = lesson.lesson_id AND jsonb_typeof(entry.value->'lastPlayedAt') = 'number'
-		THEN to_timestamp((((entry.value->>'lastPlayedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'lastPlayedAt')::bigint) % 1000) * interval '1 millisecond')
-	END,
-	to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond')
-FROM "learner_progress" lp
-CROSS JOIN LATERAL jsonb_each(
-	CASE WHEN jsonb_typeof(lp."progress") = 'object' THEN lp."progress" ELSE '{}'::jsonb END
-) AS entry(key, value)
-CROSS JOIN LATERAL jsonb_array_elements_text(
-	CASE WHEN jsonb_typeof(entry.value->'completedLessonIds') = 'array' THEN entry.value->'completedLessonIds' ELSE '[]'::jsonb END
-) AS lesson(lesson_id)
-WHERE entry.key <> '' AND lesson.lesson_id IS NOT NULL AND lesson.lesson_id <> ''
+	coalesce(cp."finished_at", cp."last_played_at", cp."updated_at"),
+	CASE WHEN cp."last_opened_lesson_id" = pg_temp.words(lesson.id) THEN cp."last_opened_at" END,
+	CASE WHEN cp."last_opened_lesson_id" = pg_temp.words(lesson.id) THEN cp."last_played_at" END,
+	cp."updated_at"
+FROM "course_progress" cp
+JOIN "learner_progress" lp ON lp."user_id" = cp."user_id"
+CROSS JOIN LATERAL jsonb_array_elements(
+	CASE WHEN jsonb_typeof(lp."progress"->cp."course_id"->'completedLessonIds') = 'array'
+		THEN lp."progress"->cp."course_id"->'completedLessonIds' ELSE '[]'::jsonb END
+) AS lesson(id)
+WHERE pg_temp.words(lesson.id) IS NOT NULL
 ON CONFLICT ("user_id", "course_id", "lesson_id") DO NOTHING;
 --> statement-breakpoint
 INSERT INTO "lesson_progress" ("user_id", "course_id", "lesson_id", "status", "last_opened_at", "last_played_at", "updated_at")
-SELECT
-	lp."user_id",
-	entry.key,
-	entry.value->>'lastOpenedLessonId',
-	'in_progress',
-	CASE WHEN jsonb_typeof(entry.value->'lastOpenedAt') = 'number'
-		THEN to_timestamp((((entry.value->>'lastOpenedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'lastOpenedAt')::bigint) % 1000) * interval '1 millisecond')
-	END,
-	CASE WHEN jsonb_typeof(entry.value->'lastPlayedAt') = 'number'
-		THEN to_timestamp((((entry.value->>'lastPlayedAt')::bigint) / 1000)::double precision) + ((((entry.value->>'lastPlayedAt')::bigint) % 1000) * interval '1 millisecond')
-	END,
-	to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond')
-FROM "learner_progress" lp
-CROSS JOIN LATERAL jsonb_each(
-	CASE WHEN jsonb_typeof(lp."progress") = 'object' THEN lp."progress" ELSE '{}'::jsonb END
-) AS entry(key, value)
-WHERE entry.key <> ''
-	AND jsonb_typeof(entry.value) = 'object'
-	AND jsonb_typeof(entry.value->'lastOpenedLessonId') = 'string'
-	AND entry.value->>'lastOpenedLessonId' <> ''
+SELECT "user_id", "course_id", "last_opened_lesson_id", 'in_progress', "last_opened_at", "last_played_at", "updated_at"
+FROM "course_progress"
+WHERE "last_opened_lesson_id" IS NOT NULL
 ON CONFLICT ("user_id", "course_id", "lesson_id") DO NOTHING;
 --> statement-breakpoint
 INSERT INTO "lesson_activity" ("user_id", "course_id", "lesson_id", "local_day", "finished_at")
 SELECT
 	lp."user_id",
-	act->>'courseId',
-	act->>'lessonId',
-	(act->>'localDay')::date,
-	to_timestamp((lp."updated_at" / 1000)::double precision) + ((lp."updated_at" % 1000) * interval '1 millisecond')
+	pg_temp.words(act->'courseId'),
+	pg_temp.words(act->'lessonId'),
+	pg_temp.day(act->>'localDay'),
+	coalesce(pg_temp.at(to_jsonb(lp."updated_at")), now())
 FROM "learner_progress" lp
 CROSS JOIN LATERAL jsonb_array_elements(
 	CASE WHEN jsonb_typeof(lp."activity") = 'array' THEN lp."activity" ELSE '[]'::jsonb END
 ) AS act
-WHERE jsonb_typeof(act) = 'object'
-	AND jsonb_typeof(act->'courseId') = 'string' AND act->>'courseId' <> ''
-	AND jsonb_typeof(act->'lessonId') = 'string' AND act->>'lessonId' <> ''
-	AND jsonb_typeof(act->'localDay') = 'string' AND (act->>'localDay') ~ '^\d{4}-\d{2}-\d{2}$'
+WHERE pg_temp.words(act->'courseId') IS NOT NULL
+	AND pg_temp.words(act->'lessonId') IS NOT NULL
+	AND pg_temp.day(act->>'localDay') IS NOT NULL
 ON CONFLICT ("user_id", "course_id", "lesson_id", "local_day") DO NOTHING;
 --> statement-breakpoint
 -- 5. Allow NULL on ON DELETE SET NULL actor/publisher references and normalize empty strings.
@@ -312,6 +274,11 @@ ALTER TABLE "course_members" ADD CONSTRAINT "course_members_user_id_users_id_fk"
 ALTER TABLE "ai_connections" ADD CONSTRAINT "ai_connections_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "course_notes" ADD CONSTRAINT "course_notes_actor_id_users_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 --> statement-breakpoint
--- 8. Drop replaced tables.
+-- 8. Newest run per course, read for every list of courses.
+CREATE INDEX "runs_course_started" ON "runs" USING btree ("course_id","started_at");
+--> statement-breakpoint
+-- 9. Makers live on in users. The old progress rows stay as they were until a later migration drops them.
 DROP TABLE "makers";--> statement-breakpoint
-DROP TABLE "learner_progress";
+ALTER TABLE "learner_progress" RENAME TO "learner_progress_v1";--> statement-breakpoint
+ALTER TABLE "learner_progress_v1" ADD CONSTRAINT "learner_progress_v1_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+DROP FUNCTION pg_temp.at(jsonb), pg_temp.day(text), pg_temp.words(jsonb);
