@@ -1,20 +1,19 @@
 name: Beta
 
-# Syntax Beta: the build the owner tries before Stable, at vars.SYNTAX_BETA_ORIGIN
-# (https://syntax-platform.github.io/syntax-beta/), served by GitHub Pages from the
-# gh-pages branch of syntax-platform/syntax-beta. Dev is every night's build and
-# Stable is a numbered release (release.yml); Beta is one chosen commit, put there
-# by pushing it to the branch `beta`:
+# Syntax Beta: Syntax's nightly-equivalent pre-release channel, hosted at
+# vars.SYNTAX_BETA_ORIGIN (https://syntax-platform.github.io/syntax-beta/)
+# and backed by Railway's `beta` environment (https://syntax-server-beta.up.railway.app).
 #
-#   git push origin <commit>:refs/heads/beta
-#
-# A push builds that commit and replaces what Beta shows. Nothing else starts it:
-# a manual run needs this file on the default branch, which is release.yml's.
-# See plan/blueprints/beta.md.
+# Dev is local testing only (`npm run dev`). Stable is a numbered release in
+# release.yml. Beta runs on push to `beta`, on a 6-hour schedule, or by manual
+# dispatch. See plan/blueprints/release-channels.md.
 
 on:
   push:
     branches: [beta]
+  schedule:
+    # Avoid minute zero, when GitHub scheduled runners are busiest.
+    - cron: "8 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,19 +25,21 @@ concurrency:
 
 env:
   BETA_ORIGIN: ${{ vars.SYNTAX_BETA_ORIGIN || 'https://syntax-platform.github.io/syntax-beta' }}
+  BETA_SERVER_URL: ${{ vars.SYNTAX_BETA_SERVER_URL || 'https://syntax-server-beta.up.railway.app' }}
 
 jobs:
   build:
-    if: github.repository == 'syntax-platform/syntax'
+    if: github.repository == 'syntax-platform/syntax' && (github.event_name != 'schedule' || vars.PAUSE_BETA != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event_name == 'schedule' && 'beta' || github.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 22
       # Installing also puts Syntax's courses in courses/ (scripts/courses.mjs).
       - run: npm ci
       - run: npm test
@@ -48,8 +49,7 @@ jobs:
           VITE_SYNTAX_CHANNEL: beta
           VITE_SYNTAX_COMMIT: ${{ github.sha }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
-          # Left unset, Beta has no course server and says so where one is needed.
-          VITE_SYNTAX_SERVER_URL: ${{ vars.SYNTAX_BETA_SERVER_URL }}
+          VITE_SYNTAX_SERVER_URL: ${{ env.BETA_SERVER_URL }}
       - run: |
           touch dist/.nojekyll
           printf '%s\n' "$GITHUB_SHA" > dist/beta-commit.txt
