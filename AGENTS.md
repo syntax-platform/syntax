@@ -45,12 +45,13 @@ Think of this document less as rigid bureaucracy and more as strong defaults. Th
 - **component** = an interactive piece on a lesson page in `packages/course/`; **control** = a shared UI button, menu, or dialog on Syntax's own screens in `src/site/ui/`.
 - **channel** = **dev** (local only), **beta** (`beta.syntax1.one`, sharing Stable's account server `api.syntax1.one`), or **stable** (`app.syntax1.one`, `syntax1.one` + Railway `production`).
 
-## The four ways to hurt yourself
+## The five ways to hurt yourself
 
 1. **Killing by pattern.** Never run `pkill -f`, `pgrep | kill`, or kill a PID matched by a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs several dev servers at once. Stop only PIDs you captured at spawn.
 2. **Deploying to Stable or triggering a release unasked.** Routine deploys go to **Beta only**: the `beta.syntax1.one` site, and server changes to Railway `beta` (`api-beta.syntax1.one`) for testing. Beta's site talks to Stable's account server (`api.syntax1.one`), so a server change only reaches it through an owner-approved production deploy. Never deploy to Stable (`app.syntax1.one`, `syntax1.one`, Railway `production`), never push a `v*.*.*` tag, never run `.github/workflows/release.yml` by hand, and never move or delete `baseline-original` without explicit owner approval. See [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md).
 3. **Baking origins into dev.** Never hardcode `http://localhost:...` or bake a remote server URL into local dev. Local dev is single-origin: Vite proxies `/api` and WebSockets to the local course server (`scripts/dev-server.mjs`), so LAN and Tailscale browsers keep working.
-4. **Losing saved progress or leaking Dev.** Saved browser readers must keep reading every older shape. Register every browser storage key in [src/site/core/storage/saved.ts](src/site/core/storage/saved.ts) first (tests fail otherwise), and never remove a learning key. `scripts/check-build.mjs` proves Dev's local account and test markers never enter Beta or Stable bundles.
+4. **Bringing back removed history.** On 2026-12-21 `main` was rewritten to drop the imported Doop project's own history (its credit stays in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). Any branch made before that still carries it: move its work onto `main` with `git rebase --onto origin/main <old base>` or cherry-picks, never a merge, and check `git merge-base --is-ancestor 1c126d75e8 <branch>` fails before pushing.
+5. **Losing saved progress or leaking Dev.** Saved browser readers must keep reading every older shape. Register every browser storage key in [src/site/core/storage/saved.ts](src/site/core/storage/saved.ts) first (tests fail otherwise), and never remove a learning key. `scripts/check-build.mjs` proves Dev's local account and test markers never enter Beta or Stable bundles.
 
 ## Hit every surface
 
