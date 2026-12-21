@@ -40,11 +40,11 @@ import { CourseLoading } from './pages/CourseLoading'
 import { DevSemaSizes, SEMA_ON } from './semaSwitch'
 import { NotHerePage } from './pages/Placeholders'
 import {
-  downloadSyntaxBackup,
   recordRecentSearch,
   useSearchIndex,
 } from './search/searchData'
-import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
+import { useSearchSettingAction } from './search/useSearchSettingAction'
+import type { SearchCatalogStatus } from './search/searchModel'
 import { notify } from './notice/notify'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
@@ -256,21 +256,7 @@ function SiteAppInner({
   }, [matchedRouteCourse, parsedRoute.lessonId])
 
   const route = useMemo(() => {
-    if (!libraryWaiting && parsedRoute.area === 'course' && !matchedRouteCourse) {
-      return {
-        ...parsedRoute,
-        area: 'main' as const,
-        pageKey: 'not-here',
-        screenTitle: 'Not Here',
-        phoneTab: 'home' as const,
-        courseId: null,
-        courseName: null,
-        lessonId: null,
-        isNotHere: true,
-        showSearchInPhoneTop: false,
-      }
-    }
-    if (!libraryWaiting && parsedRoute.area === 'lesson' && !matchedRouteCourse) {
+    if (!libraryWaiting && (parsedRoute.area === 'course' || parsedRoute.area === 'lesson') && !matchedRouteCourse) {
       return {
         ...parsedRoute,
         area: 'main' as const,
@@ -291,7 +277,7 @@ function SiteAppInner({
       }
     }
     return parsedRoute
-  }, [parsedRoute, matchedRouteCourse, matchedRouteLesson, libraryWaiting])
+  }, [parsedRoute, matchedRouteCourse, libraryWaiting])
 
   // Installed and Others were places of their own once. Their old links open the Library.
   useEffect(() => {
@@ -460,73 +446,15 @@ function SiteAppInner({
     navigate(courseOrigin.path)
   }, [courseOrigin.path, navigate])
 
-  const handleSearchSettingAction = useCallback(
-    (action: SearchSettingAction) => {
-      if (action === 'toggle-sound') {
-        const prev = soundOn
-        const next = !prev
-        updateSound(next)
-        logInfo('settings', 'settings.sound_changed', `Sounds turned ${next ? 'on' : 'off'}.`, {
-          soundOn: next,
-          source: 'search',
-        })
-        pushNotice(next ? 'Sounds are on' : 'Sounds are off', () => updateSound(prev))
-        return
-      }
-      if (action === 'set-dark') {
-        const prev = colorMode
-        setColorMode('dark')
-        logInfo('settings', 'settings.color_mode_changed', 'Color mode changed to dark.', {
-          colorMode: 'dark',
-          source: 'search',
-        })
-        pushNotice('Dark mode is on', () => setColorMode(prev))
-        return
-      }
-      if (action === 'set-light') {
-        const prev = colorMode
-        setColorMode('light')
-        logInfo('settings', 'settings.color_mode_changed', 'Color mode changed to light.', {
-          colorMode: 'light',
-          source: 'search',
-        })
-        pushNotice('Light mode is on', () => setColorMode(prev))
-        return
-      }
-      if (action === 'set-system') {
-        const prev = colorMode
-        setColorMode('system')
-        logInfo('settings', 'settings.color_mode_changed', 'Color mode changed to system.', {
-          colorMode: 'system',
-          source: 'search',
-        })
-        pushNotice("Matching the device's color mode", () => setColorMode(prev))
-        return
-      }
-      if (action === 'open-settings') {
-        navigate('/settings')
-        return
-      }
-      if (action === 'open-extensions') {
-        navigate('/settings/courses')
-        return
-      }
-      if (action === 'open-add') {
-        navigate('/add')
-        return
-      }
-      if (action === 'sign-out') {
-        handleSignOut()
-        return
-      }
-      if (action === 'download-backup') {
-        if (downloadSyntaxBackup()) {
-          notify('Backup downloaded', { tone: 'success' })
-        }
-      }
-    },
-    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleSignOut],
-  )
+  const handleSearchSettingAction = useSearchSettingAction({
+    soundOn,
+    colorMode,
+    updateSound,
+    setColorMode,
+    pushNotice,
+    navigate,
+    handleSignOut,
+  })
 
   const searchContext = useMemo<SiteSearchContext>(
     () => ({
