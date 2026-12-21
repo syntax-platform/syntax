@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
+import { getChannel, type SyntaxChannel } from '../../core/channel'
 import { logInfo, logWarn } from '../../core/log'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS } from '../../course/courseLayout'
@@ -8,6 +9,7 @@ import { Slot } from '../../slots/Part'
 import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
+import { AboutSection } from './AboutSection'
 import { Card as Section } from './Card'
 import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
 import { ChoiceMenu } from './RowControls'
@@ -29,6 +31,7 @@ const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
 
 /** How you learn, how Syntax looks and sounds, Sema, and what is left over. Every change saves at once. */
 export function GeneralSection({
+  channel,
   colorMode,
   onChangeColorMode,
   soundOn,
@@ -41,6 +44,7 @@ export function GeneralSection({
 }: SettingsPageProps) {
   const [askReset, setAskReset] = useState(false)
   const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs })
+  const activeChannel: SyntaxChannel = channel ?? getChannel()
 
   /** The control shows that a change was saved, so only a failure needs words. */
   const saved = (ok: boolean | void, what: string): boolean => {
@@ -153,6 +157,8 @@ export function GeneralSection({
           />
         </RowList>
       </Section>
+
+      <AboutSection channel={activeChannel} onNavigate={onNavigate} onNotice={onNotice} />
 
       <ConfirmDialog
         open={askReset}

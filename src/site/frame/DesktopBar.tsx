@@ -11,7 +11,6 @@ import type { LessonTab } from './lessonTab'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateOpenButton } from '../create/CreateOpenButton'
 import { SUB_SITE_NAMES, SubSiteDeskNav, subSiteOf } from './SubSiteBar'
-import { AiActivityButton } from '../ai/AiActivityButton'
 import { useShownPicture } from '../profile/profilePicture'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { InitialPicture } from '../profile/InitialPicture'
@@ -187,7 +186,6 @@ export const DesktopBar = memo(function DesktopBar({
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
 
           {subSite !== 'create' && <CreateOpenButton />}
-          <AiActivityButton onNavigate={onNavigate} />
 
           {menu && (
             <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />

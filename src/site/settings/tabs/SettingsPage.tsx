@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { Settings as SettingsIcon } from 'lucide-react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
 import { PageTitle } from '../../ui/page'
+import type { SyntaxChannel } from '../../core/channel'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import type { SitePrefs } from '../settingsModel'
 import { CommunitySection } from './CommunitySection'
@@ -14,6 +15,7 @@ export type SettingsSection = 'general' | 'courses' | 'community' | 'ai'
 
 export interface SettingsPageProps {
   section: SettingsSection
+  channel?: SyntaxChannel
   colorMode: ColorModePreference
   onChangeColorMode: (next: ColorModePreference) => boolean | void
   soundOn: boolean

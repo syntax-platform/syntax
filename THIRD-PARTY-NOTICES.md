@@ -104,6 +104,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Official Agent Skills (Clerk, Railway, Cloudflare)
+
+Project agent skills installed in `.claude/skills/` (mirrored at `.agents/skills/`) so coding agents operate Syntax's live auth, backend, and hosting stack cleanly:
+
+- **Clerk Skills** (`clerk`, `clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`) - Source: https://github.com/clerk/skills, commit `2daa3320d35ce7093159b0abbd7bef37fd2da871`. Licensed under the MIT License.
+- **Railway Skills** (`use-railway`) - Source: https://github.com/railwayapp/railway-skills, commit `a4064f24f16d856f74d4183abacb76533776c82`. Licensed under the MIT License.
+- **Cloudflare Skills** (`wrangler`, `frameworks-on-cloudflare`) - Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70e83375135ba1ad`. Licensed under the Apache License 2.0.
+
 ## Tools the website is built with
 
 Astro (MIT) builds the website and blume (MIT, copyright Hayden Bleasel) builds the docs. They are used as installed packages and are not copied into this repository.

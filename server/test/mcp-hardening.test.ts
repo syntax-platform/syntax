@@ -101,13 +101,35 @@ it('2. closes an abandoned session by itself (a host that never holds a stream o
   }
 })
 
-it('3. caps open MCP sessions per account with 429 too_many and frees slots on close', async () => {
+it('3. evicts oldest idle MCP session for stateless hosts and caps active streaming sessions with 429 too_many', async () => {
   const ann = 'user_hostile_flood'
   const ai = await t.connect(ann, 'Claude')
   const openIds: string[] = []
+  const streamControllers: AbortController[] = []
   try {
     for (let i = 0; i < 4; i++) {
       openIds.push(await initRawSession(t.base, ai.tokens.access_token))
+    }
+    // Idle sessions (no open GET stream, like ChatGPT / Claude) evict oldest-first instead of blocking the user.
+    const evictedId = openIds.shift()!
+    openIds.push(await initRawSession(t.base, ai.tokens.access_token))
+    const evictedCheck = await fetch(`${t.base}/mcp`, {
+      method: 'POST',
+      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': evictedId }),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+    })
+    assert.equal(evictedCheck.status, 404)
+
+    // Hold an active GET stream open on every slot so none are idle; the 5th session must return 429 too_many.
+    for (const id of openIds) {
+      const ac = new AbortController()
+      streamControllers.push(ac)
+      const streamRes = await fetch(`${t.base}/mcp`, {
+        method: 'GET',
+        headers: { authorization: `Bearer ${ai.tokens.access_token}`, accept: 'text/event-stream', 'mcp-session-id': id },
+        signal: ac.signal,
+      })
+      assert.equal(streamRes.status, 200)
     }
     const fifth = await fetch(`${t.base}/mcp`, {
       method: 'POST',
@@ -117,7 +139,8 @@ it('3. caps open MCP sessions per account with 429 too_many and frees slots on c
     assert.equal(fifth.status, 429)
     assert.equal(((await fifth.json()) as any).code, 'too_many')
 
-    // Closing one frees a slot.
+    // Closing one active stream and deleting its session frees a slot.
+    streamControllers.pop()!.abort()
     const del = await fetch(`${t.base}/mcp`, {
       method: 'DELETE',
       headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': openIds.pop()! }),
@@ -125,6 +148,7 @@ it('3. caps open MCP sessions per account with 429 too_many and frees slots on c
     assert.ok(del.status < 300)
     openIds.push(await initRawSession(t.base, ai.tokens.access_token))
   } finally {
+    for (const ac of streamControllers) ac.abort()
     for (const id of openIds) {
       await fetch(`${t.base}/mcp`, { method: 'DELETE', headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': id }) })
     }

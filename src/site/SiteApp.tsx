@@ -670,6 +670,7 @@ function SiteAppInner({
               <Route path={/^\/(settings(\/(courses|ai|extensions|community(\/.*)?))?|add)$/}>
                 <SettingsPage
                   section={route.settingsTab === 'courses' || route.settingsTab === 'community' || route.settingsTab === 'ai' ? route.settingsTab : 'general'}
+                  channel={channel}
                   colorMode={colorMode}
                   onChangeColorMode={setColorMode}
                   soundOn={soundOn}

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
-import { getChannel, type SyntaxChannel } from '../core/channel'
+import { AlertTriangle, ArrowLeft, Check, Copy, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
+import { getChannel, getChannelLabel, type SyntaxChannel } from '../core/channel'
+import { switchChannel } from '../core/channelPreference'
 import { copyText } from '../core/copyText'
 import { Button } from '../ui/action'
+import { Key } from '../ui/key'
 import {
   formatLogEntriesForReport,
   getLogSessionId,
@@ -23,6 +25,8 @@ export interface ErrorScreenProps {
   onSecondary?: () => void
   testId?: string
   fullPage?: boolean
+  /** Override channel switch navigation in tests. */
+  onSwitchToStable?: (url: string) => void
 }
 
 export function shouldShowErrorDiagnostics(channel: SyntaxChannel): boolean {
@@ -80,12 +84,15 @@ export function ErrorScreen({
   onSecondary,
   testId = 'page-error-state',
   fullPage = false,
+  onSwitchToStable,
 }: ErrorScreenProps) {
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const resetTimer = useRef<number | null>(null)
   const traceRef = useRef<HTMLPreElement | null>(null)
   const resolvedChannel = channel ?? getChannel()
   const showTrace = shouldShowErrorDiagnostics(resolvedChannel)
+  const channelBadge = getChannelLabel(resolvedChannel)
+  const isBeta = resolvedChannel === 'beta'
 
   useEffect(
     () => () => {
@@ -124,6 +131,14 @@ export function ErrorScreen({
     )
   }
 
+  function handleSwitchToStable() {
+    switchChannel('stable', {
+      keepHash: !fullPage,
+      source: 'error',
+      navigate: onSwitchToStable,
+    })
+  }
+
   const copyLabel =
     copyState === 'copied' ? 'Copied' : copyState === 'failed' ? `Press ${copyShortcut()}` : 'Copy Error'
   const copyAnnouncement =
@@ -140,17 +155,59 @@ export function ErrorScreen({
       data-testid={testId}
       data-channel={resolvedChannel}
     >
-      <h1 className="sx-state-heading">{heading}</h1>
-      {copy && <p className="sx-state-copy">{copy}</p>}
+      <div className="sx-error-card">
+        <div className="sx-error-hero">
+          <span className="sx-error-badge-tile" aria-hidden="true">
+            <AlertTriangle size={24} strokeWidth={2.1} />
+          </span>
 
-      <div className="sx-state-actions sx-error-actions">
-        <Button variant="primary" onClick={onPrimary}>
-          {primaryLabel}
-        </Button>
-        {secondaryLabel && onSecondary && (
-          <Button variant="outline" onClick={onSecondary}>
-            {secondaryLabel}
-          </Button>
+          {channelBadge && (
+            <span className="sx-error-channel-pill" data-channel={resolvedChannel}>
+              {isBeta ? (
+                <FlaskConical size={13} strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <Wrench size={13} strokeWidth={2.2} aria-hidden="true" />
+              )}
+              <span>Syntax {channelBadge}</span>
+            </span>
+          )}
+
+          <h1 className="sx-state-heading sx-error-heading">{heading}</h1>
+          {copy && <p className="sx-state-copy sx-error-copy-text">{copy}</p>}
+        </div>
+
+        <div className="sx-state-actions sx-error-actions">
+          <Key tone="ink" size="small" width="words" onClick={onPrimary}>
+            {primaryLabel}
+          </Key>
+          {secondaryLabel && onSecondary && (
+            <Key tone="quiet" size="small" width="words" onClick={onSecondary}>
+              {secondaryLabel}
+            </Key>
+          )}
+        </div>
+
+        {isBeta && (
+          <div className="sx-error-beta-escape" data-testid="beta-escape-panel">
+            <div className="sx-error-beta-copy">
+              <span className="sx-error-beta-title">
+                <ShieldCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span>Hit a rough edge on Beta?</span>
+              </span>
+              <p className="sx-error-beta-note">
+                Switch back to Syntax Stable anytime. Your synced courses and progress stay safe, and Syntax will stop redirecting to Beta.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              className="sx-error-stable-btn"
+              data-testid="switch-to-stable-button"
+              onClick={handleSwitchToStable}
+            >
+              <ArrowLeft size={16} strokeWidth={2.2} aria-hidden="true" />
+              <span>Switch to Stable</span>
+            </Button>
+          </div>
         )}
       </div>
 
