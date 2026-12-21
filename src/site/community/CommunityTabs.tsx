@@ -110,7 +110,31 @@ function Courses({ query, onQuery, choice, onChoice }: TabProps) {
 
   return (
     <div className="cp-browse" data-testid="community-all">
-      {/* Left filter rail (desktop sticky; compact horizontal on phone) */}
+      {/* Phone compact single-row horizontal subject chips + Find All Makers */}
+      <div className="cp-phone-strip" role="group" aria-label="Filter by Subject">
+        {arranged.groups[0]!.items.map(item => {
+          const all = item.key === 'all'
+          const on = all ? choice.subject === null : choice.subject === item.key
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className="sx-community-chip cp-phone-chip"
+              aria-pressed={on}
+              onClick={() => choose({ subject: all || on ? null : item.key })}
+            >
+              {all ? 'All Subjects' : item.label}
+              {!all && <span className="sx-community-chip-count">{item.count}</span>}
+            </button>
+          )
+        })}
+        <a className="sx-community-chip cp-phone-chip cp-phone-makers-link" {...link(paths.place('makers'))}>
+          Find All Makers
+          <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
+        </a>
+      </div>
+
+      {/* Desktop left filter rail (hidden on phone so 2+ courses appear above the fold) */}
       <aside className="cp-browse-rail" aria-label="Filter courses">
         <section className="cp-rail-card">
           <h2 className="cp-rail-title">Subjects</h2>

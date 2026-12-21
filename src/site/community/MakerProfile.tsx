@@ -109,15 +109,7 @@ export function MakerProfile({ id }: { id: string }) {
           )}
         </div>
 
-        <aside className="cp-mprofile-side" aria-label="Maker Details">
-          <SideCard title="Overview">
-            <dl className="sx-community-details">
-              <div><dt>Courses</dt><dd>{maker.courses.length}</dd></div>
-              <div><dt>Lessons</dt><dd>{lessons}</dd></div>
-              {pages > 0 && <div><dt>Pages</dt><dd>{pages}</dd></div>}
-              <div><dt>Subjects</dt><dd>{countOf(subjects.length, 'Subject')}</dd></div>
-            </dl>
-          </SideCard>
+        <aside className="cp-mprofile-side" aria-label="Subjects">
           <SideCard title="Subjects">
             <ul className="sx-community-tags">
               {subjects.map(sub => <li key={sub}>{sub}</li>)}

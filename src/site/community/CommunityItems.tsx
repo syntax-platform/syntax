@@ -1,11 +1,16 @@
-import { useState } from 'react'
-import { shelfOf } from '@syntax-platform/course'
+import { useMemo, useState } from 'react'
+import { shelfOf, type PageDoc } from '@syntax-platform/course'
 import { Check } from 'lucide-react'
 import { getNextLessonForCourse, isOfficial } from '../courses'
-import { kindName, previewLine } from '../create/pagePreview'
+import { siteCourseKinds } from '../course/kinds'
+import { CourseArtboard } from '../create/aiWindow/CourseArtboard'
+import type { CardPage } from '../create/aiWindow/mcpBridge'
+import '../create/aiWindow/artboard.css'
+import { kindName } from '../create/pagePreview'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { getCourseState } from '../library/libraryModel'
 import { LessonPicture } from '../pixelCards/LessonTile'
+import { Dialog } from '../ui/dialog'
 import { Key } from '../ui/key'
 import { pressLink, Row, RowList, Section } from '../ui/page'
 import { CapsuleControl } from '../ui/tabs'
@@ -32,9 +37,55 @@ const DOES: Record<string, string> = {
 
 type CourseTab = 'overview' | 'pictures' | 'lessons'
 
+interface VisualPageEntry {
+  lessonId: string
+  lessonName: string
+  lessonNum: number
+  pageNum: number
+  cardPage: CardPage
+}
+
+/** Rank page kinds by visual richness so Pictures shows the most visual interactive pages first (3 to 6). */
+const VISUAL_RANK: Record<string, number> = {
+  plot: 8,
+  'build-from-tiles': 7,
+  'match-pairs': 6,
+  'put-in-order': 5,
+  keypad: 4,
+  'choose-many': 3,
+  'choose-one': 2,
+  text: 1,
+}
+
+function pickVisualPages(entries: readonly VisualPageEntry[], limit = 6): VisualPageEntry[] {
+  if (entries.length <= limit) return [...entries]
+  const scored = entries.map((entry, idx) => ({
+    entry,
+    idx,
+    rank: VISUAL_RANK[entry.cardPage.page.kind] ?? 1,
+  }))
+  // Prefer high visual rank while spreading across lessons so the gallery shows the whole course.
+  const picked: VisualPageEntry[] = []
+  const usedLessons = new Set<string>()
+  const byRank = [...scored].sort((a, b) => b.rank - a.rank || a.idx - b.idx)
+  for (const item of byRank) {
+    if (picked.length >= limit) break
+    if (!usedLessons.has(item.entry.lessonId)) {
+      picked.push(item.entry)
+      usedLessons.add(item.entry.lessonId)
+    }
+  }
+  for (const item of byRank) {
+    if (picked.length >= limit) break
+    if (!picked.includes(item.entry)) picked.push(item.entry)
+  }
+  return picked.sort((a, b) => a.lessonNum - b.lessonNum || a.pageNum - b.pageNum)
+}
+
 export function CommunityCoursePage({ id }: { id: string }) {
   const { courses, mine, paths, go, addCourse, start } = useCommunity()
   const [tab, setTab] = useState<CourseTab>('overview')
+  const [lightbox, setLightbox] = useState<VisualPageEntry | null>(null)
   const item = courses.find(other => other.course.id === id)
   if (!item) return <CommunityMissing what="Course" />
 
@@ -42,18 +93,27 @@ export function CommunityCoursePage({ id }: { id: string }) {
   const added = mine.get(id)
   const course = added ? siteCourseToLibraryCourse(added) : item.course
   const finished = new Set(added?.progress.completedLessonIds)
-  const allPages = site.lessons.flatMap((step, lessonIdx) =>
-    (step.pages ?? []).map((page, pageIdx) => ({
-      lessonId: step.id,
-      lessonName: step.name,
-      lessonNum: lessonIdx + 1,
-      pageNum: pageIdx + 1,
-      page,
-    })),
+  const allPages: VisualPageEntry[] = useMemo(
+    () =>
+      site.lessons.flatMap((step, lessonIdx) =>
+        (step.pages ?? []).map((page, pageIdx) => {
+          const parsed = siteCourseKinds.get(page.kind)?.input?.safeParse(page.input)
+          const normalizedPage = (parsed?.success ? { ...page, input: parsed.data } : page) as PageDoc
+          return {
+            lessonId: step.id,
+            lessonName: step.name,
+            lessonNum: lessonIdx + 1,
+            pageNum: pageIdx + 1,
+            cardPage: { lessonId: step.id, lessonName: step.name, page: normalizedPage },
+          }
+        }),
+      ),
+    [site.lessons],
   )
+  const visualPages = useMemo(() => pickVisualPages(allPages, 6), [allPages])
   const pages = allPages.length
   const subject = shelfOf(site.subject)
-  const does = [...new Set(allPages.map(entry => entry.page.kind))].flatMap(kind => DOES[kind] ?? [])
+  const does = [...new Set(allPages.map(entry => entry.cardPage.page.kind))].flatMap(kind => DOES[kind] ?? [])
   const bundles = COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.includes(id))
   const arrived = ARRIVED_ON.get(id)
   const more = alike(item, courses)
@@ -142,7 +202,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
         <CapsuleControl
           choices={[
             { value: 'overview', label: 'Overview' },
-            { value: 'pictures', label: 'Pictures', count: pages > 0 ? pages : undefined },
+            { value: 'pictures', label: 'Pictures', count: visualPages.length > 0 ? visualPages.length : undefined },
             { value: 'lessons', label: 'Lessons', count: site.lessons.length },
           ]}
           value={tab}
@@ -154,21 +214,19 @@ export function CommunityCoursePage({ id }: { id: string }) {
 
       {tab === 'overview' && (
         <div className="cp-course-overview">
-          {allPages.length > 0 && (
+          {visualPages.length > 0 && (
             <Section
               title="Pictures"
               href={undefined}
               onOpen={() => setTab('pictures')}
             >
-              <div className="cp-gallery-grid">
-                {allPages.slice(0, 4).map(entry => (
-                  <div key={`${entry.lessonId}-${entry.page.id}`} className="cp-gallery-shot">
-                    <div className="cp-gallery-shot-top">
-                      <span>Lesson {entry.lessonNum} · Page {entry.pageNum}</span>
-                      <span className="cp-tag">{kindName(entry.page.kind)}</span>
-                    </div>
-                    <PageShotPreview page={entry.page} />
-                  </div>
+              <div className="cp-pic-grid">
+                {visualPages.slice(0, 3).map(entry => (
+                  <DrawnPageThumb
+                    key={`${entry.lessonId}-${entry.cardPage.page.id}`}
+                    entry={entry}
+                    onOpen={() => setLightbox(entry)}
+                  />
                 ))}
               </div>
             </Section>
@@ -197,15 +255,13 @@ export function CommunityCoursePage({ id }: { id: string }) {
       )}
 
       {tab === 'pictures' && (
-        <div className="cp-gallery-grid is-full" data-testid="community-course-pictures">
-          {allPages.map(entry => (
-            <div key={`${entry.lessonId}-${entry.page.id}`} className="cp-gallery-shot">
-              <div className="cp-gallery-shot-top">
-                <span>Lesson {entry.lessonNum}: {entry.lessonName}</span>
-                <span className="cp-tag">{kindName(entry.page.kind)}</span>
-              </div>
-              <PageShotPreview page={entry.page} />
-            </div>
+        <div className="cp-pic-grid" data-testid="community-course-pictures">
+          {visualPages.map(entry => (
+            <DrawnPageThumb
+              key={`${entry.lessonId}-${entry.cardPage.page.id}`}
+              entry={entry}
+              onOpen={() => setLightbox(entry)}
+            />
           ))}
         </div>
       )}
@@ -225,6 +281,32 @@ export function CommunityCoursePage({ id }: { id: string }) {
           </RowList>
         </Section>
       )}
+
+      <Dialog
+        open={lightbox !== null}
+        title={lightbox ? `Lesson ${lightbox.lessonNum}: ${lightbox.lessonName}` : ''}
+        onClose={() => setLightbox(null)}
+        testId="community-picture-dialog"
+      >
+        {lightbox && (
+          <div className="cp-pic-dialog-body">
+            <CourseArtboard
+              item={lightbox.cardPage}
+              pageNumber={lightbox.pageNum}
+              isBuilding={false}
+              isSelected={false}
+              isProblem={false}
+              isSolved={false}
+              aiLabel=""
+              editMode={false}
+              panMode={false}
+              onSaveOverride={() => {}}
+              onSolved={() => {}}
+              onFocusBoard={() => {}}
+            />
+          </div>
+        )}
+      </Dialog>
     </ItemPage>
   )
 }
@@ -293,31 +375,38 @@ export function CommunityBundlePage({ id }: { id: string }) {
   )
 }
 
-function PageShotPreview({ page }: { page: { kind: string; task?: string; input?: unknown } }) {
-  const input = (page.input && typeof page.input === 'object' ? page.input : {}) as Record<string, unknown>
-  const line = previewLine(input, page.task)
-  const choices = Array.isArray(input.choices)
-    ? (input.choices as Array<{ label?: unknown; text?: unknown }>).slice(0, 2)
-    : []
+function DrawnPageThumb({ entry, onOpen }: { entry: VisualPageEntry; onOpen: () => void }) {
   return (
-    <div className="cp-shot-preview">
-      <p className="cp-shot-line">{line}</p>
-      {choices.length > 0 && (
-        <div className="cp-shot-choices">
-          {choices.map((c, idx) => (
-            <span key={idx} className="cp-shot-chip">
-              {String(c.label ?? c.text ?? '')}
-            </span>
-          ))}
-        </div>
-      )}
-      {page.kind === 'plot' && (
-        <svg viewBox="0 0 120 34" className="cp-shot-plot" aria-hidden="true">
-          <path d="M6 28H114M6 4V28" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.4" fill="none" />
-          <path d="M10 26C32 24 48 16 64 9C82 2 98 6 112 4" stroke="var(--sx-accent)" strokeWidth="2" fill="none" />
-        </svg>
-      )}
-    </div>
+    <button
+      type="button"
+      className="cp-pic-thumb"
+      onClick={onOpen}
+      aria-label={`Open picture of Lesson ${entry.lessonNum}, Page ${entry.pageNum} (${kindName(entry.cardPage.page.kind)})`}
+      data-testid={`community-pic-${entry.lessonId}-${entry.cardPage.page.id}`}
+    >
+      <span className="cp-pic-stage" aria-hidden="true">
+        <span className="cp-pic-scale">
+          <CourseArtboard
+            item={entry.cardPage}
+            pageNumber={entry.pageNum}
+            isBuilding={false}
+            isSelected={false}
+            isProblem={false}
+            isSolved={false}
+            aiLabel=""
+            editMode={false}
+            panMode={false}
+            onSaveOverride={() => {}}
+            onSolved={() => {}}
+            onFocusBoard={() => {}}
+          />
+        </span>
+      </span>
+      <span className="cp-pic-foot">
+        <span className="cp-pic-where">Lesson {entry.lessonNum} · Page {entry.pageNum}</span>
+        <span className="cp-tag">{kindName(entry.cardPage.page.kind)}</span>
+      </span>
+    </button>
   )
 }
 
