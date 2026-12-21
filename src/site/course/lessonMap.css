@@ -124,11 +124,6 @@
   left: calc(50% + var(--disc) / 2 - 30px);
   top: -4px;
 }
-@media (hover: hover) {
-  .sx-cp-stop.is-locked:hover .sx-cp-disc {
-    border-color: var(--cp-tile-hover);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .sx-cp-map[data-play-visible] .is-current .sx-cp-disc::before {
     animation: sx-map-breathe 4s ease-in-out infinite;
