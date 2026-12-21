@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import { ExternalLink, Globe, Lock, Search } from 'lucide-react'
 import { AiMark } from '../../ai/AiMark'
+import { isIdle, useIdleClock } from '../../ai/presence'
 import type { AiConnection } from '../../ai/types'
 import { CourseCover } from '../../components/CourseCover'
 import { Button, TextInput } from '../../ui/action'
@@ -210,6 +211,8 @@ function StatusLine({
   connected: AiConnection[]
   isOffline: boolean
 }) {
+  const here = connected.filter(item => item.connected)
+  const now = useIdleClock(here)
   if (isOffline) {
     return (
       <div className="sx-space-status" data-tone="muted" data-testid="space-status-line" role="status">
@@ -217,14 +220,20 @@ function StatusLine({
       </div>
     )
   }
-  const here = connected.filter(item => item.connected)
   if (here.length === 0) return null
+  const idle = here.every(item => isIdle(item, now))
   return (
-    <div className="sx-space-status" data-testid="space-status-line" role="status">
+    <div className="sx-space-status" data-idle={idle || undefined} data-testid="space-status-line" role="status">
       <AiMark name={here[0]!.name} size={24} />
       <span className="sx-space-status-label">{here.map(item => item.name).join(' and ')}</span>
       <span className="sx-space-status-sep" aria-hidden="true">·</span>
       <span className="sx-space-status-text">Connected</span>
+      {idle && (
+        <>
+          <span className="sx-space-status-sep" aria-hidden="true">·</span>
+          <span className="sx-space-status-text">Idle</span>
+        </>
+      )}
     </div>
   )
 }

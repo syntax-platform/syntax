@@ -13,6 +13,8 @@ export interface AiConnection {
   /** The AI has a session open with Syntax right now (the server knows). Missing from older servers: not shown. */
   connected?: boolean
   connectedSince?: number | null
+  /** When the AI last called Syntax. After IDLE_AFTER_MS with no call, a connected AI reads as Idle. */
+  lastCallAt?: number | null
 }
 
 /** Where in a course something happened. The course id is the server's. */

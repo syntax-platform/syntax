@@ -176,6 +176,12 @@ export function CreateSpaceBody({
   )
   const selectedCourse = selectedFromList ?? (directCourse && directCourse.id === selectedId ? directCourse : null)
   const selectedCourseRef = useRef<MadeCourse | null>(null)
+  const showBar = !embedded && !phone
+  const leaveCourse = () => {
+    setEditingStart(null)
+    setSelectedId(null)
+    setDirectCourse(null)
+  }
   selectedCourseRef.current = selectedCourse
   const loadedDocKeyRef = useRef<string | null>(null)
 
@@ -328,15 +334,15 @@ export function CreateSpaceBody({
                         : 'connected-empty'
       }
     >
-      {!embedded && !phone && (
+      {showBar && (
         <header className="sx-space-bar">
           <div className="sx-space-bar-left">
             <Button
               ref={backRef}
               variant="quiet"
-              aria-label="Back to Syntax"
+              aria-label={selectedCourse ? 'Back to Your Courses' : 'Back to Syntax'}
               data-testid="create-space-back"
-              onClick={onClose}
+              onClick={selectedCourse ? leaveCourse : onClose}
             >
               <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
               Back
@@ -428,10 +434,7 @@ export function CreateSpaceBody({
                 course={selectedCourse}
                 doc={selectedDoc}
                 startPublishOpen={Boolean(autoOpenPublish && selectedCourse.id === initialCourseId)}
-                onBack={() => {
-                  setSelectedId(null)
-                  setDirectCourse(null)
-                }}
+                onBack={showBar ? undefined : leaveCourse}
                 onOpen={() => void handleOpenInSyntax(selectedCourse)}
                 onEditWords={start => setEditingStart(start)}
                 onUpdated={next => {
