@@ -122,6 +122,7 @@ export function startPageFile(hash: string): { load: Promise<void>; hold: boolea
   const path = hash.replace(/^#/, '').split('?')[0] || '/'
   if (path === '/profile') return { load: ProfilePage.preload(), hold: true }
   if (path === '/add' || path === '/settings' || path.startsWith('/settings/')) return { load: SettingsPage.preload(), hold: true }
+  if (path === '/connect') return { load: ConnectPage.preload(), hold: true }
   if (path.startsWith('/course/')) return { load: CourseRemakePage.preload(), hold: false }
   return null
 }
@@ -849,6 +850,19 @@ function SiteAppInner({
     )
   }
 
+  if (route.cleanPath === '/connect') {
+    // Connecting an AI app is its own distraction-free full-screen experience: no site bar, no tabs.
+    return (
+      <>
+        <Suspense fallback={null}>
+          <ConnectPage />
+        </Suspense>
+        <States />
+        <LogViewer channel={channel} />
+      </>
+    )
+  }
+
   if (isDevBuild && (route.cleanPath === '/dev/ai-window' || route.pageKey === 'dev-ai-window')) {
     return (
       <AiWindowDevPage
@@ -1072,9 +1086,6 @@ function SiteAppInner({
               <Route path="/create/course/:id">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
               </Route>
-              <Route path="/connect">
-                <ConnectPage />
-              </Route>
               <Route path="/maker/:id">
                 {params => <MakerProfilePage makerId={decodeURIComponent(params.id)} onNavigate={navigate} />}
               </Route>
@@ -1120,9 +1131,7 @@ export function SiteApp({
       {(welcomeHeld || !accountState.account) && refusedConnect() ? (
         // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
         <Suspense fallback={null}>
-          <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center" }}>
-            <ConnectPage />
-          </main>
+          <ConnectPage />
         </Suspense>
       ) : welcomeHeld || !accountState.account ? (
         <SignedOutGateWithDevTools

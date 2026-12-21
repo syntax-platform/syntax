@@ -1,0 +1,383 @@
+/* ==========================================================================
+   Connect screen (src/site/connect/): distraction-free OAuth approval card.
+   Animates only transform and opacity (DECISIONS N41) and honors reduced motion.
+   ========================================================================== */
+
+.sx-connect-canvas {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+:root[data-theme='dark'] .sx-connect-canvas {
+  background-color: var(--sx-bg);
+}
+
+.sx-connect-canvas :focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-connect-card {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 44px 48px 40px;
+  border-radius: 24px;
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+  box-shadow:
+    0 12px 32px rgba(17, 19, 24, 0.06),
+    0 2px 6px rgba(17, 19, 24, 0.04);
+  text-align: center;
+  animation: sx-connect-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root[data-theme='dark'] .sx-connect-card {
+  background-color: var(--sx-tint-1);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+.sx-connect-card[data-leaving='true'] {
+  animation: sx-connect-leave 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes sx-connect-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sx-connect-leave {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+}
+
+@keyframes sx-connect-enter-reduced {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sx-connect-leave-reduced {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---- Hero brand badge ---- */
+.sx-connect-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+  box-shadow:
+    0 6px 18px rgba(17, 19, 24, 0.14),
+    0 1px 3px rgba(17, 19, 24, 0.08);
+  flex: none;
+}
+
+:root[data-theme='dark'] .sx-connect-badge {
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.45),
+    0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.sx-connect-badge svg {
+  width: 42px;
+  height: 42px;
+  display: block;
+}
+
+.sx-connect-badge[data-tone='failed'] {
+  background-color: var(--sx-danger-tint);
+  color: var(--sx-danger-ink);
+  border: 1px solid color-mix(in srgb, var(--sx-danger-line) 28%, transparent);
+  box-shadow: none;
+}
+
+.sx-connect-badge[data-tone='failed'] svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* ---- Title and scope ---- */
+.sx-connect-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.sx-connect-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--sx-ink);
+  text-wrap: balance;
+}
+
+.sx-connect-scope {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sx-ink-muted);
+  text-wrap: pretty;
+}
+
+/* ---- Account identity row ---- */
+.sx-connect-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.sx-connect-account {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+:root[data-theme='dark'] .sx-connect-account {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-connect-account[data-confirmed='true'] {
+  background-color: var(--sx-right-tint);
+  border-color: color-mix(in srgb, var(--sx-right-line) 45%, transparent);
+}
+
+.sx-connect-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-connect-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sx-connect-person {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sx-connect-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sx-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-connect-email {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-connect-switch {
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+@media (hover: hover) {
+  .sx-connect-switch:not(:disabled):hover {
+    background-color: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+
+  :root[data-theme='dark'] .sx-connect-switch:not(:disabled):hover {
+    background-color: var(--sx-tint-3);
+  }
+}
+
+.sx-connect-switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sx-connect-confirmed-mark {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: var(--sx-right-face);
+  color: var(--sx-right-ink);
+}
+
+.sx-connect-caption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-connect-inline-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--sx-danger-ink);
+}
+
+/* ---- Stacked actions and footnote ---- */
+.sx-connect-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.sx-connect-footnote {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--sx-ink-subtle);
+  word-break: break-word;
+}
+
+/* ---- Inline spinner (transform-only) ---- */
+.sx-connect-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  display: inline-block;
+  flex: none;
+  animation: sx-connect-spin 700ms linear infinite;
+}
+
+@keyframes sx-connect-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Waiting state inside the card shell ---- */
+.sx-connect-waiting-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.sx-connect-waiting-bar {
+  height: 12px;
+  border-radius: 9999px;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-connect-waiting-bar.is-wide {
+  width: 68%;
+}
+
+.sx-connect-waiting-bar.is-narrow {
+  width: 44%;
+}
+
+@media (max-width: 639px) {
+  .sx-connect-card {
+    padding: 32px 24px 28px;
+  }
+
+  .sx-connect-title {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-connect-card {
+    animation: sx-connect-enter-reduced 120ms ease-out both;
+  }
+
+  .sx-connect-card[data-leaving='true'] {
+    animation: sx-connect-leave-reduced 120ms ease-in forwards;
+  }
+
+  .sx-connect-spinner {
+    animation: none;
+  }
+
+  .sx-connect-account,
+  .sx-connect-switch {
+    transition: none;
+  }
+}
