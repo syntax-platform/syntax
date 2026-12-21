@@ -55,6 +55,13 @@ function courseIdOf(key: string | null): string | null {
   return key?.split(':')[1] ?? null
 }
 
+/** Not Started and Finished begin folded, except the one holding the course that is chosen, or a list with nothing else. */
+function foldedAtFirst(groups: readonly CourseGroup[], chosenId: string | null): ReadonlySet<string> {
+  const quiet = groups.filter(group => group.state === 'not-started' || group.state === 'finished')
+  if (quiet.length === groups.length) return new Set(quiet.slice(1).map(group => group.state))
+  return new Set(quiet.filter(group => !group.lessons.some(lesson => lesson.course.id === chosenId)).map(group => group.state))
+}
+
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 }
@@ -98,7 +105,7 @@ export function CoursePlayer({
   const unit = phone ? 1 : Math.max(0.92, Math.min(1.25, (size.height || 800) / 860))
 
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() =>
-    groups.some(group => group.state !== 'finished') ? new Set(['finished']) : new Set(),
+    foldedAtFirst(groups, initialCourseId ?? courseIdOf(rememberedKey) ?? courseIdOf(firstChoice(groups, lastPlayedId))),
   )
   const allLessons = useMemo(() => groups.flatMap(group => group.lessons), [groups])
   const allIds = useMemo(() => new Set(allLessons.map(lesson => lesson.course.id)), [allLessons])

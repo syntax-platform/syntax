@@ -3,7 +3,7 @@ import { Check, ChevronDown, Lock } from 'lucide-react'
 import { lessonToFinishFirst } from '../../course/courseReading'
 import { courseColorVars } from '../../home/HomeDecor'
 import { LessonObject } from '../../pixelCards/LessonTile'
-import { courseStatus, HEIGHTS, type ListItem, type RowKind } from './listLayout'
+import { courseStatus, FOLDED_HEIGHT, HEIGHTS, type ListItem, type RowKind } from './listLayout'
 
 /** What the list moves by hand on every frame. */
 export interface RowElements {
@@ -62,7 +62,7 @@ function Row({
       aria-hidden={exiting || undefined}
       aria-label={label}
       data-testid={exiting ? undefined : testId}
-      style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${HEIGHTS[kind]} * var(--u))`, zIndex } as CSSProperties}
+      style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${folds && !open ? FOLDED_HEIGHT : HEIGHTS[kind]} * var(--u))`, zIndex } as CSSProperties}
       onClick={onClick}
       onKeyDown={
         folds && onClick
@@ -92,6 +92,15 @@ export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { it
       <ChevronDown className="sx-cl-row-fold" strokeWidth={2.5} aria-hidden="true" />
       <span className="sx-cl-row-section">{item.title}</span>
       <span className="sx-cl-row-count">{item.count}</span>
+      {!item.expanded && (
+        <span className="sx-cl-row-peek" aria-hidden="true">
+          {item.lessons.slice(0, 4).map(({ course }) => (
+            <span key={course.id} style={courseColorVars(course.hue)}>
+              <LessonObject lesson={course} />
+            </span>
+          ))}
+        </span>
+      )}
     </Row>
   )
 })

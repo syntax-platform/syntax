@@ -1,7 +1,7 @@
 /* The course's colour over the whole screen as a lesson opens or closes (LessonCover.tsx). */
 .sx-lesson-cover {
   /* The same height as the player's own floor (coursePlayer.css), so the line holds still as the room grows. */
-  --floor: 37%;
+  --floor: 27%;
   --ground: color-mix(in oklab, var(--course-l) 92%, #000);
   --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
   --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
@@ -51,7 +51,7 @@
 
 .sx-lesson-cover-words {
   position: absolute;
-  top: calc(100% - var(--floor) + 9%);
+  top: calc(100% - var(--floor) + 6%);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -72,9 +72,9 @@
   font-weight: 500;
 }
 
-/* On a phone the player is the top 47% of the screen and its floor 53% of that. */
+/* On a phone the player is the top 47% of the screen and its floor 44% of that. */
 @media (max-width: 719px) {
   .sx-lesson-cover {
-    --floor: 25%;
+    --floor: 21%;
   }
 }

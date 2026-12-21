@@ -427,7 +427,7 @@
 
 /* ---- The room ---- */
 .sx-room {
-  --floor: 37%;
+  --floor: 27%;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -462,9 +462,9 @@
   position: absolute;
   right: 4%;
   bottom: calc(var(--floor) - 5%);
-  width: min(36vw, 74vh);
+  width: min(42vw, 88vh);
   aspect-ratio: 4 / 3;
-  max-height: 54%;
+  max-height: 64%;
 }
 
 .sx-player[data-side='left'] .sx-room-object {
@@ -543,7 +543,7 @@
   align-items: center;
   gap: 26px 20px;
   height: calc(var(--floor) - 1%);
-  min-height: 210px;
+  min-height: 150px;
   padding: 0 clamp(28px, 4vw, 56px) 12px;
 }
 
@@ -570,68 +570,7 @@
   -webkit-line-clamp: 2;
 }
 
-/* The course from end to end: each lesson an equal part of the floor. */
-.sx-room-track {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 6px;
-}
-
-.sx-room-step {
-  display: grid;
-  place-items: center;
-  flex: 1 1 0;
-  min-width: 0;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: 15px;
-  background: rgb(255 255 255 / 0.2);
-  color: #fff;
-  font: inherit;
-  font-size: var(--sx-text-body);
-  font-weight: 650;
-  cursor: pointer;
-  transition: transform 200ms cubic-bezier(0.2, 1.4, 0.36, 1), background-color 140ms ease-out;
-}
-
-.sx-room-step svg {
-  width: 17px;
-  height: 17px;
-}
-
-.sx-room-step.is-arrow {
-  flex: 0 0 34px;
-  background: none;
-}
-
-.sx-room-step.is-arrow:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.sx-room-step[data-finished] {
-  background: rgb(255 255 255 / 0.4);
-}
-
-.sx-room-step[data-locked] {
-  background: rgb(0 0 0 / 0.2);
-}
-
-.sx-room-step[aria-current] {
-  background: #fff;
-  box-shadow: 0 4px 0 #b9bec9;
-  color: #0b0c10;
-  transform: translateY(-4px);
-}
-
-@media (hover: hover) {
-  .sx-room-step:not([aria-current], :disabled):hover {
-    background: rgb(255 255 255 / 0.5);
-  }
-}
-
-.sx-room :is(.sx-room-step, .sx-room-start, .sx-room-side):focus-visible {
+.sx-room :is(.sx-room-start, .sx-room-side):focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
@@ -793,7 +732,7 @@
 }
 
 .sx-player[data-phone] .sx-room {
-  --floor: 53%;
+  --floor: 44%;
 }
 
 .sx-player[data-phone] .sx-room-top {
@@ -812,7 +751,7 @@
 .sx-player[data-phone] .sx-room-scene .sx-room-object {
   right: 2%;
   width: 46%;
-  max-height: 34%;
+  max-height: 42%;
 }
 
 .sx-player[data-phone] .sx-room-floor {
@@ -825,22 +764,6 @@
 .sx-player[data-phone] .sx-room-lesson {
   -webkit-line-clamp: 1;
   font-size: 1.1875rem;
-}
-
-.sx-player[data-phone] .sx-room-track {
-  order: 1;
-}
-
-.sx-player[data-phone] .sx-room-actions {
-  order: 2;
-}
-
-.sx-player[data-phone] .sx-room-step {
-  height: 40px;
-}
-
-.sx-player[data-phone] .sx-room-step.is-arrow {
-  display: none;
 }
 
 .sx-player[data-phone] .sx-room-start {
@@ -878,7 +801,6 @@
   .sx-cl-row-fold,
   .sx-cl-row-face,
   .sx-cl-row-object.sx-pixels,
-  .sx-room-step,
   .sx-room-start-face {
     transition: none;
   }
@@ -887,4 +809,45 @@
 /* With the list on the right its panels run off the screen there, so their pictures stand further in. */
 .sx-player[data-side='left']:not([data-phone]) .sx-cl-row-object.sx-pixels {
   right: calc(104 * var(--u));
+}
+
+/* A folded section: one raised panel with its courses' pictures standing in a row. */
+.sx-cl-row[data-kind='group']:not([data-expanded]) .sx-cl-row-face {
+  gap: calc(10 * var(--u));
+  padding-left: calc(20 * var(--u));
+  background: color-mix(in oklab, var(--ground-floor) 84%, #000);
+  box-shadow: 0 calc(5 * var(--u)) 0 rgb(0 0 0 / 0.42);
+}
+
+.sx-player[data-side='right']:not([data-phone]) .sx-cl-row[data-kind='group']:not([data-expanded]) .sx-cl-row-face {
+  padding-left: calc(84 * var(--u));
+}
+
+.sx-cl-row-peek {
+  display: flex;
+  gap: calc(6 * var(--u));
+  margin: 0 calc(14 * var(--u)) 0 auto;
+}
+
+.sx-player:is([data-phone], [data-side='left']) .sx-cl-row-peek {
+  margin-right: calc(44 * var(--u));
+}
+
+.sx-cl-row-peek > span {
+  width: calc(50 * var(--u));
+  height: calc(50 * var(--u));
+  overflow: hidden;
+  border-radius: calc(13 * var(--u));
+  background: color-mix(in oklab, var(--course-l) 78%, #000);
+}
+
+.sx-cl-row-peek .sx-pixels {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sx-player[data-phone] .sx-cl-row-peek > span:nth-child(n + 3) {
+  display: none;
 }

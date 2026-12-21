@@ -11,6 +11,9 @@ export type RowKind = 'group' | 'course' | 'lesson'
 /** How tall each kind of row is. The list multiplies every size by its scale. */
 export const HEIGHTS: Record<RowKind, number> = { group: 40, course: 104, lesson: 58 }
 
+/** A folded section is a panel of its own, with its courses' pictures. */
+export const FOLDED_HEIGHT = 74
+
 export interface CourseGroup {
   state: string
   title: string
@@ -18,7 +21,7 @@ export interface CourseGroup {
 }
 
 export type ListItem =
-  | { kind: 'group'; key: string; state: string; title: string; count: number; expanded: boolean; y: number; height: number }
+  | { kind: 'group'; key: string; state: string; title: string; count: number; lessons: readonly YourLesson[]; expanded: boolean; y: number; height: number }
   | { kind: 'course'; key: string; lesson: YourLesson; group: string; expanded: boolean; selected?: boolean; y: number; height: number }
   | { kind: 'lesson'; key: string; lesson: YourLesson; lessonId: string; lessonIndex: number; y: number; height: number }
 
@@ -50,6 +53,7 @@ export function layOut(
       state: group.state,
       title: group.title,
       count: group.lessons.length,
+      lessons: group.lessons,
       expanded: groupExpanded,
     })
     if (!groupExpanded) continue
@@ -66,7 +70,7 @@ export function layOut(
   let yPos = 0
   const items = unplaced.map((item, index) => {
     if (index > 0) yPos += gapBetween(unplaced[index - 1]!, item)
-    const placed = { ...item, y: yPos, height: HEIGHTS[item.kind] } as ListItem
+    const placed = { ...item, y: yPos, height: item.kind === 'group' && !item.expanded ? FOLDED_HEIGHT : HEIGHTS[item.kind] } as ListItem
     yPos += placed.height
     return placed
   })

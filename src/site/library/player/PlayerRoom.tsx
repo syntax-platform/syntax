@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { Award, Check, ChevronLeft, ChevronRight, Info, Lock, Play } from 'lucide-react'
+import { Award, Info, Lock, Play } from 'lucide-react'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { lessonToFinishFirst } from '../../course/courseReading'
 import { usePageVisible } from '../../frame/pageVisibility'
@@ -21,12 +21,9 @@ export interface PlayerRoomProps {
   onSeeCard?: () => void
 }
 
-/** How many lessons the row under the picture shows at once. More than this and it moves along with the chosen one. */
-const TRACK_LENGTH = 9
-
 /**
- * The course player: the chosen course as a room in its own colour, its pixel picture standing on the floor, one large key to
- * start under it, and the course's lessons as a track across the floor. The room is what grows over the screen when a lesson opens (LessonCover).
+ * The course player: the chosen course as a room in its own colour, its pixel picture standing on the floor, and one large
+ * key to start the chosen lesson. The lessons themselves are in the list, and only there. The room is what grows over the screen when a lesson opens (LessonCover).
  */
 export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLesson, onDetails, onSeeCard }: PlayerRoomProps) {
   const { course, site } = lesson
@@ -34,10 +31,7 @@ export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLes
   const count = site.lessons.length
   const lockedBy = step ? lessonToFinishFirst(site, step.id) : null
   const pages = step?.pages?.length ?? 0
-  const done = new Set(site.progress.completedLessonIds)
   const facts = hasOwnScene(course.id) ? SCENE_SKILLS[sceneForLesson(course.id, course.art)]?.map(skill => skill.name) : site.doc.facts
-  const first = Math.max(0, Math.min(lessonIndex - Math.floor(TRACK_LENGTH / 2), count - TRACK_LENGTH))
-  const track = site.lessons.slice(first, first + TRACK_LENGTH)
 
   // A swipe across the room goes to the lesson beside this one.
   const swipe = useRef<{ x: number; y: number } | null>(null)
@@ -107,39 +101,6 @@ export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLes
             <Info strokeWidth={2} aria-hidden="true" />
             <span>Details</span>
           </button>
-        </div>
-
-        <div className="sx-room-track" role="group" aria-label="Lessons">
-          {count > TRACK_LENGTH && (
-            <button type="button" className="sx-room-step is-arrow" aria-label="Previous Lesson" disabled={lessonIndex <= 0} onClick={() => onPickLesson(lessonIndex - 1)}>
-              <ChevronLeft strokeWidth={2.5} aria-hidden="true" />
-            </button>
-          )}
-          {track.map((item, at) => {
-            const index = first + at
-            const finished = done.has(item.id)
-            const locked = Boolean(lessonToFinishFirst(site, item.id))
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className="sx-room-step"
-                data-finished={finished || undefined}
-                data-locked={locked || undefined}
-                aria-current={index === lessonIndex ? 'step' : undefined}
-                aria-label={`Lesson ${index + 1}, ${item.name}${finished ? ', finished' : locked ? ', locked' : ''}`}
-                title={item.name}
-                onClick={() => onPickLesson(index)}
-              >
-                {finished ? <Check strokeWidth={3} aria-hidden="true" /> : locked ? <Lock strokeWidth={2.4} aria-hidden="true" /> : index + 1}
-              </button>
-            )
-          })}
-          {count > TRACK_LENGTH && (
-            <button type="button" className="sx-room-step is-arrow" aria-label="Next Lesson" disabled={lessonIndex >= count - 1} onClick={() => onPickLesson(lessonIndex + 1)}>
-              <ChevronRight strokeWidth={2.5} aria-hidden="true" />
-            </button>
-          )}
         </div>
       </div>
     </section>

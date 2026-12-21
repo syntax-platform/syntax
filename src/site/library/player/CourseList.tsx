@@ -165,7 +165,7 @@ export function CourseList({
     // Carousel.offsetX: the panels in the middle stand out and the ones above and below fall back, as on a wheel.
     const middle = f.size.height / 2
     const bend = (f.mirrored ? -1 : 1) * (f.phone ? 0.6 : 1)
-    const curveOf = (centre: number) => (middle > 0 ? bend * offsetX(Math.min(1.25, Math.abs(centre - middle) / middle), middle) : 0)
+    const curveOf = (centre: number) => (middle > 0 ? bend * offsetX(Math.min(0.92, Math.abs(centre - middle) / middle), middle) : 0)
     for (const item of f.items) {
       const goal = layoutYOf(item, f)
       let drawY = f.drawY.get(item.key) ?? goal
