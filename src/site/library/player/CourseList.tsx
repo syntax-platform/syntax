@@ -105,6 +105,7 @@ export function CourseList({
     reduced,
     mirrored,
     selectedKey,
+    selectedY: 0,
     pendingKey: null as string | null,
     pendingImmediate: true,
     prevSelectedKey: null as string | null,
@@ -163,8 +164,7 @@ export function CourseList({
     const bend = (f.mirrored ? -1 : 1) * (f.phone ? 0.35 : 0.6)
     const curveOf = (centre: number) => (middle > 0 ? bend * offsetX(Math.min(0.92, Math.abs(centre - middle) / middle), middle) : 0)
     // Carousel.cs:992-993 ChangeChildDepth: groups above courses above lessons, closer to the selected Y in front.
-    const selectedItem = f.items.find(entry => entry.key === f.selectedKey && entry.kind !== 'group')
-    const selectedY = selectedItem?.y ?? 0
+    const selectedY = f.selectedY
     for (const item of f.items) {
       const goal = layoutYOf(item, f)
       let drawY = f.drawY.get(item.key) ?? goal
@@ -371,6 +371,8 @@ export function CourseList({
     }
 
     f.items = items
+    const sel = items.find(entry => entry.key === selectedKey && entry.kind !== 'group')
+    f.selectedY = sel?.y ?? 0
     f.prevSelectedKey = selectedKey
     f.prevExtent = newExtent
     if (selectionChanged || f.pendingImmediate) {
