@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import { Award, Ellipsis, Info, PenLine, Trash2 } from 'lucide-react'
 import { byLine, getNextLessonForCourse } from '../courses'
 import { LessonTile } from '../pixelCards/LessonTile'
@@ -32,7 +32,7 @@ function nextLine({ site, course }: YourLesson): string | undefined {
 }
 
 /** A card in the Library. Pressing it opens the lesson; everything else is in its one menu. */
-export function LibraryItem({
+export const LibraryItem = memo(function LibraryItem({
   lesson,
   lastPlayed = false,
   isOffline,
@@ -130,4 +130,4 @@ export function LibraryItem({
       </div>
     </div>
   )
-}
+})
