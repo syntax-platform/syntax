@@ -25,6 +25,7 @@ import {
 import { CourseCover } from '../components/CourseCover'
 import { logError, logInfo, logWarn } from '../log'
 import { Slot } from '../slots/Slot'
+import type { HomeIslandModel } from '../slots/targets'
 import { ActivityTimeline, type ActivityViewState } from '../ui/activity/ActivityTimeline'
 import {
   buildHomeViewModel,
@@ -32,6 +33,7 @@ import {
   readInstalledHomeCourses,
   type HomeCourseItem,
 } from './homeData'
+import { ensureCoreHomeIslands, HomeCoreIslandsContext } from './homeIslands'
 import { HomeSema } from './HomeSema'
 import './home.css'
 
@@ -427,302 +429,258 @@ export function HomePage({
     )
   }
 
-  return (
-    <div
-      className="sx-home"
-      data-testid="page-home"
-      data-activity-state={isFixtureLoading ? 'loading' : activityState}
-    >
-      {/* Welcome back tab (matched to origin/main .sx-profile-hero) */}
-      <section className="sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
-        <div className="sx-home-welcome-identity">
-          <div className="sx-home-welcome-sema-wrap">
-            <HomeSema lookingAtStateButton={lookingAtStateButton} size={52} />
-          </div>
-          <div className="sx-home-welcome-titles">
-            <h1 className="sx-home-welcome-title" title={greetingText}>
-              {greetingText}
-            </h1>
-            <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
-              {welcomeSummaryLine}
-            </p>
+  ensureCoreHomeIslands()
+
+  const homeIslandModel = useMemo<HomeIslandModel>(
+    () => ({
+      courseCount: liveCourses.length,
+      inProgressCount,
+      signedIn: resolvedSignedIn,
+      firstName: resolvedFirstName,
+      offline,
+      isLoading: isFixtureLoading,
+      onNavigate,
+    }),
+    [
+      liveCourses.length,
+      inProgressCount,
+      resolvedSignedIn,
+      resolvedFirstName,
+      offline,
+      isFixtureLoading,
+      onNavigate,
+    ],
+  )
+
+  const renderWelcome = () => (
+    <section className="sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
+      <div className="sx-home-welcome-identity">
+        <div className="sx-home-welcome-sema-wrap">
+          <HomeSema lookingAtStateButton={lookingAtStateButton} size={52} />
+        </div>
+        <div className="sx-home-welcome-titles">
+          <h1 className="sx-home-welcome-title" title={greetingText}>
+            {greetingText}
+          </h1>
+          <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
+            {welcomeSummaryLine}
+          </p>
+        </div>
+      </div>
+
+      <div className="sx-home-welcome-actions">
+        <button
+          type="button"
+          className="sx-home-hero-secondary"
+          onClick={handleOpenQuickSearch}
+        >
+          <Search size={14} strokeWidth={2} aria-hidden="true" />
+          <span>Quick Search</span>
+          <kbd className="sx-home-hero-kbd">{shortcutLabel}</kbd>
+        </button>
+        <button
+          type="button"
+          className="sx-home-hero-primary"
+          onClick={() => onNavigate('/library')}
+        >
+          <BookOpen size={15} strokeWidth={1.85} aria-hidden="true" />
+          <span>Open Library</span>
+        </button>
+      </div>
+    </section>
+  )
+
+  const renderLead = () =>
+    isFixtureLoading ? (
+      <div className="sx-home-loading" data-testid="home-loading">
+        <span className="sx-sr-only" role="status" aria-live="polite">
+          Loading your next lesson
+        </span>
+        <div className="sx-home-skeleton-lead" aria-hidden="true">
+          <div className="sx-home-skeleton-cover" />
+          <div className="sx-home-skeleton-lead-body">
+            <div className="sx-home-skeleton-bar sx-home-skeleton-title" />
+            <div className="sx-home-skeleton-bar sx-home-skeleton-meta" />
+            <div className="sx-home-skeleton-pill" />
           </div>
         </div>
 
-        <div className="sx-home-welcome-actions">
-          <button
-            type="button"
-            className="sx-home-hero-secondary"
-            onClick={handleOpenQuickSearch}
-          >
-            <Search size={14} strokeWidth={2} aria-hidden="true" />
-            <span>Quick Search</span>
-            <kbd className="sx-home-hero-kbd">{shortcutLabel}</kbd>
-          </button>
-          <button
-            type="button"
-            className="sx-home-hero-primary"
-            onClick={() => onNavigate('/library')}
-          >
-            <BookOpen size={15} strokeWidth={1.85} aria-hidden="true" />
-            <span>Open Library</span>
-          </button>
-        </div>
-      </section>
+        <section className="sx-home-row-section" aria-hidden="true" style={{ marginTop: '32px' }}>
+          <div className="sx-home-skeleton-heading" />
+          <ul className="sx-home-card-list" role="list">
+            {[0, 1, 2, 3, 4].map(idx => (
+              <li key={idx} className="sx-home-card-item">
+                <div className="sx-home-skeleton-card-cover" />
+                <div className="sx-home-skeleton-card-line" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    ) : (
+      <div className="sx-home-loading-reveal">
+        {viewModel.lead.kind === 'lesson' ? (() => {
+          const { course, verb, unavailableOffline, loadError } = viewModel.lead
+          const lessonPath = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(course.nextLessonId)}`
+          const showProgressLine = !loadError && verb === 'Continue'
+          const animateFromPercent =
+            finishTransition &&
+            finishTransition.courseId === course.id &&
+            course.totalLessons > 0
+              ? Math.round((finishTransition.prevCompletedCount / course.totalLessons) * 100)
+              : null
 
-      {/* Lead or Loading Skeleton or Section 7 State Block */}
-      {isFixtureLoading ? (
-        <div className="sx-home-loading" data-testid="home-loading">
-          <span className="sx-sr-only" role="status" aria-live="polite">
-            Loading your next lesson
-          </span>
-          <div className="sx-home-skeleton-lead" aria-hidden="true">
-            <div className="sx-home-skeleton-cover" />
-            <div className="sx-home-skeleton-lead-body">
-              <div className="sx-home-skeleton-bar sx-home-skeleton-title" />
-              <div className="sx-home-skeleton-bar sx-home-skeleton-meta" />
-              <div className="sx-home-skeleton-pill" />
-            </div>
-          </div>
+          const leadAriaLabel = loadError
+            ? `Try again. This course didn't load. Your progress in it is safe.`
+            : unavailableOffline
+              ? `${course.nextLessonTitle}. ${course.name}. Needs a connection.`
+              : `${verb} ${course.nextLessonTitle}. ${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}.`
 
-          <section className="sx-home-row-section" aria-hidden="true" style={{ marginTop: '32px' }}>
-            <div className="sx-home-skeleton-heading" />
-            <ul className="sx-home-card-list" role="list">
-              {[0, 1, 2, 3, 4].map(idx => (
-                <li key={idx} className="sx-home-card-item">
-                  <div className="sx-home-skeleton-card-cover" />
-                  <div className="sx-home-skeleton-card-line" />
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      ) : (
-        <div className="sx-home-loading-reveal">
-          {viewModel.lead.kind === 'lesson' ? (() => {
-            const { course, verb, unavailableOffline, loadError } = viewModel.lead
-            const lessonPath = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(course.nextLessonId)}`
-            const showProgressLine = !loadError && verb === 'Continue'
-            const animateFromPercent =
-              finishTransition &&
-              finishTransition.courseId === course.id &&
-              course.totalLessons > 0
-                ? Math.round((finishTransition.prevCompletedCount / course.totalLessons) * 100)
-                : null
-
-            const leadAriaLabel = loadError
-              ? `Try again. This course didn't load. Your progress in it is safe.`
-              : unavailableOffline
-                ? `${course.nextLessonTitle}. ${course.name}. Needs a connection.`
-                : `${verb} ${course.nextLessonTitle}. ${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}.`
-
-            const activateLead = () => {
-              if (unavailableOffline) return
-              if (loadError) {
-                setLeadRetried(true)
-                setRetryNonce(n => n + 1)
-                return
-              }
-              void openLesson(course)
+          const activateLead = () => {
+            if (unavailableOffline) return
+            if (loadError) {
+              setLeadRetried(true)
+              setRetryNonce(n => n + 1)
+              return
             }
+            void openLesson(course)
+          }
 
-            return (
-              <div className="sx-home-lead-wrap">
-                <a
-                  href={unavailableOffline || loadError ? undefined : `#${lessonPath}`}
-                  className="sx-home-lead"
-                  aria-label={leadAriaLabel}
-                  aria-disabled={unavailableOffline || undefined}
-                  data-skip-target="true"
-                  data-testid="home-lead"
-                  data-verb={loadError ? 'Try again' : verb}
-                  onClick={event => {
-                    if (unavailableOffline) {
-                      event.preventDefault()
-                      return
-                    }
-                    if (loadError) {
-                      event.preventDefault()
-                      activateLead()
-                      return
-                    }
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          return (
+            <div className="sx-home-lead-wrap">
+              <a
+                href={unavailableOffline || loadError ? undefined : `#${lessonPath}`}
+                className="sx-home-lead"
+                aria-label={leadAriaLabel}
+                aria-disabled={unavailableOffline || undefined}
+                data-skip-target="true"
+                data-testid="home-lead"
+                data-verb={loadError ? 'Try again' : verb}
+                onClick={event => {
+                  if (unavailableOffline) {
+                    event.preventDefault()
+                    return
+                  }
+                  if (loadError) {
                     event.preventDefault()
                     activateLead()
-                  }}
-                  onKeyDown={event => handleSpaceActivate(event, unavailableOffline, activateLead)}
-                >
-                  <div className="sx-home-lead-cover-col">
-                    <CourseCover
-                      course={loadError ? { ...course, loadFailed: true } : course}
-                      isOffline={unavailableOffline}
-                      size="lead"
-                      showBadgeSlot={false}
-                      showProgressLine={showProgressLine}
-                      animateFromPercent={animateFromPercent}
-                    />
-                  </div>
+                    return
+                  }
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  activateLead()
+                }}
+                onKeyDown={event => handleSpaceActivate(event, unavailableOffline, activateLead)}
+              >
+                <div className="sx-home-lead-cover-col">
+                  <CourseCover
+                    course={loadError ? { ...course, loadFailed: true } : course}
+                    isOffline={unavailableOffline}
+                    size="lead"
+                    showBadgeSlot={false}
+                    showProgressLine={showProgressLine}
+                    animateFromPercent={animateFromPercent}
+                  />
+                </div>
 
-                  <div className="sx-home-lead-body">
-                    <div className="sx-lead-title-stage">
-                      {finishTransition && finishTransition.courseId === course.id && !loadError && (
-                        <span
-                          className="sx-lead-lesson-title sx-lead-lesson-title-prev"
-                          aria-hidden="true"
-                        >
-                          {finishTransition.prevLessonTitle}
-                        </span>
-                      )}
+                <div className="sx-home-lead-body">
+                  <div className="sx-lead-title-stage">
+                    {finishTransition && finishTransition.courseId === course.id && !loadError && (
                       <span
-                        className={`sx-lead-lesson-title${finishTransition && finishTransition.courseId === course.id && !loadError ? ' is-rolling-in' : ''}`}
-                        title={loadError ? "This course didn't load" : course.nextLessonTitle}
-                        data-testid="home-lead-title"
+                        className="sx-lead-lesson-title sx-lead-lesson-title-prev"
+                        aria-hidden="true"
                       >
-                        {loadError ? "This course didn't load" : course.nextLessonTitle}
-                      </span>
-                    </div>
-
-                    {loadError ? (
-                      <span className="sx-lead-meta" data-testid="home-lead-meta">
-                        Your progress in it is safe.
-                      </span>
-                    ) : unavailableOffline ? (
-                      <span className="sx-lead-meta" data-testid="home-lead-meta">
-                        Needs a connection
-                      </span>
-                    ) : (
-                      <span
-                        className="sx-lead-meta"
-                        title={`${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}`}
-                        data-testid="home-lead-meta"
-                      >
-                        <span className="sx-lead-meta-course">{course.name}</span>
-                        <span className="sx-lead-meta-pos">
-                          , lesson {course.nextLessonNumber} of {course.totalLessons}
-                        </span>
+                        {finishTransition.prevLessonTitle}
                       </span>
                     )}
-
                     <span
-                      className="sx-lead-filled-word"
-                      aria-hidden="true"
-                      data-unavailable={unavailableOffline || undefined}
-                      data-testid="home-lead-verb"
+                      className={`sx-lead-lesson-title${finishTransition && finishTransition.courseId === course.id && !loadError ? ' is-rolling-in' : ''}`}
+                      title={loadError ? "This course didn't load" : course.nextLessonTitle}
+                      data-testid="home-lead-title"
                     >
-                      {openingLead ? (
-                        <span className="sx-lead-spinner" data-testid="home-lead-spinner" />
-                      ) : loadError ? (
-                        'Try again'
-                      ) : (
-                        verb
-                      )}
+                      {loadError ? "This course didn't load" : course.nextLessonTitle}
                     </span>
                   </div>
-                </a>
-              </div>
-            )
-          })() : (() => {
-            const { variant } = viewModel.lead
-            if (variant === 'all-finished-with-try-next') {
-              return (
-                <section className="sx-home-state-block" data-testid="home-state-all-finished">
-                  <p className="sx-home-state-heading">
-                    You&apos;ve finished every course in your Library
-                  </p>
-                  <p className="sx-home-state-copy">Pick another below, or add one.</p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/add')
-                      }}
+
+                  {loadError ? (
+                    <span className="sx-lead-meta" data-testid="home-lead-meta">
+                      Your progress in it is safe.
+                    </span>
+                  ) : unavailableOffline ? (
+                    <span className="sx-lead-meta" data-testid="home-lead-meta">
+                      Needs a connection
+                    </span>
+                  ) : (
+                    <span
+                      className="sx-lead-meta"
+                      title={`${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}`}
+                      data-testid="home-lead-meta"
                     >
-                      Add a course
-                    </a>
-                  </div>
-                </section>
-              )
-            }
-            if (variant === 'all-finished-none') {
-              return (
-                <section className="sx-home-state-block" data-testid="home-state-all-finished-none">
-                  <p className="sx-home-state-heading">
-                    You&apos;ve finished every course in your Library
-                  </p>
-                  <p className="sx-home-state-copy">
-                    Any of them can be done again from your Library.
-                  </p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/library"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/library')
-                      }}
-                    >
-                      Open your Library
-                    </a>
-                  </div>
-                </section>
-              )
-            }
-            if (variant === 'empty-library') {
-              return (
-                <section className="sx-home-state-block" data-testid="home-state-empty-library">
-                  <p className="sx-home-state-heading">No courses yet</p>
-                  <p className="sx-home-state-copy">
-                    Add one to start. It is kept in your Library.
-                  </p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/add')
-                      }}
-                    >
-                      Add a course
-                    </a>
-                  </div>
-                </section>
-              )
-            }
+                      <span className="sx-lead-meta-course">{course.name}</span>
+                      <span className="sx-lead-meta-pos">
+                        , lesson {course.nextLessonNumber} of {course.totalLessons}
+                      </span>
+                    </span>
+                  )}
+
+                  <span
+                    className="sx-lead-filled-word"
+                    aria-hidden="true"
+                    data-unavailable={unavailableOffline || undefined}
+                    data-testid="home-lead-verb"
+                  >
+                    {openingLead ? (
+                      <span className="sx-lead-spinner" data-testid="home-lead-spinner" />
+                    ) : loadError ? (
+                      'Try again'
+                    ) : (
+                      verb
+                    )}
+                  </span>
+                </div>
+              </a>
+            </div>
+          )
+        })() : (() => {
+          const { variant } = viewModel.lead
+          if (variant === 'all-finished-with-try-next') {
             return (
-              <section
-                className="sx-home-state-block"
-                role="alert"
-                data-testid="home-state-load-error"
-              >
-                <p className="sx-home-state-heading">Your courses didn&apos;t load</p>
-                <p className="sx-home-state-copy">
-                  Nothing is lost. They are still saved on this device.
+              <section className="sx-home-state-block" data-testid="home-state-all-finished">
+                <p className="sx-home-state-heading">
+                  You&apos;ve finished every course in your Library
                 </p>
+                <p className="sx-home-state-copy">Pick another below, or add one.</p>
                 <div className="sx-home-state-actions">
-                  <button
-                    type="button"
+                  <a
+                    href="#/add"
                     className="sx-site-btn-primary sx-pressable"
                     data-skip-target="true"
-                    onClick={() => {
-                      setLoadingTimedOut(false)
-                      setRetryNonce(n => n + 1)
-                      setProgressRev(n => n + 1)
+                    onClick={event => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                      event.preventDefault()
+                      onNavigate('/add')
                     }}
                   >
-                    Try again
-                  </button>
+                    Add a course
+                  </a>
+                </div>
+              </section>
+            )
+          }
+          if (variant === 'all-finished-none') {
+            return (
+              <section className="sx-home-state-block" data-testid="home-state-all-finished-none">
+                <p className="sx-home-state-heading">
+                  You&apos;ve finished every course in your Library
+                </p>
+                <p className="sx-home-state-copy">
+                  Any of them can be done again from your Library.
+                </p>
+                <div className="sx-home-state-actions">
                   <a
                     href="#/library"
-                    className="sx-home-quiet-btn sx-pressable"
+                    className="sx-site-btn-primary sx-pressable"
+                    data-skip-target="true"
                     onClick={event => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                       event.preventDefault()
@@ -734,38 +692,101 @@ export function HomePage({
                 </div>
               </section>
             )
-          })()}
+          }
+          if (variant === 'empty-library') {
+            return (
+              <section className="sx-home-state-block" data-testid="home-state-empty-library">
+                <p className="sx-home-state-heading">No courses yet</p>
+                <p className="sx-home-state-copy">
+                  Add one to start. It is kept in your Library.
+                </p>
+                <div className="sx-home-state-actions">
+                  <a
+                    href="#/add"
+                    className="sx-site-btn-primary sx-pressable"
+                    data-skip-target="true"
+                    onClick={event => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                      event.preventDefault()
+                      onNavigate('/add')
+                    }}
+                  >
+                    Add a course
+                  </a>
+                </div>
+              </section>
+            )
+          }
+          return (
+            <section
+              className="sx-home-state-block"
+              role="alert"
+              data-testid="home-state-load-error"
+            >
+              <p className="sx-home-state-heading">Your courses didn&apos;t load</p>
+              <p className="sx-home-state-copy">
+                Nothing is lost. They are still saved on this device.
+              </p>
+              <div className="sx-home-state-actions">
+                <button
+                  type="button"
+                  className="sx-site-btn-primary sx-pressable"
+                  data-skip-target="true"
+                  onClick={() => {
+                    setLoadingTimedOut(false)
+                    setRetryNonce(n => n + 1)
+                    setProgressRev(n => n + 1)
+                  }}
+                >
+                  Try again
+                </button>
+                <a
+                  href="#/library"
+                  className="sx-home-quiet-btn sx-pressable"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    onNavigate('/library')
+                  }}
+                >
+                  Open your Library
+                </a>
+              </div>
+            </section>
+          )
+        })()}
 
-          {/* Extension slot 1: after lead */}
-          <Slot name="home.after-lead" className="sx-home-slot" />
+        {/* Extension slot 1: after lead */}
+        <Slot id="home.after-lead@1" model={{}} className="sx-home-slot" />
+      </div>
+    )
 
-          {/* Row 1: Also in progress */}
-          {renderCourseRow({
-            testId: 'home-also-in-progress',
-            headingId: 'sx-home-also-heading',
-            heading: 'Also in progress',
-            courses: viewModel.alsoInProgress,
-            kind: 'in-progress',
-            showSeeAll: viewModel.hasMoreInProgress,
-            seeAllPath: '/library?show=in-progress',
-            seeAllAriaLabel: 'See all courses in progress',
-          })}
-
-          {/* Row 2: Not started OR Try next (never both) */}
-          {viewModel.lastRowKind === 'not-started' &&
-            renderCourseRow({
-              testId: 'home-not-started',
-              headingId: 'sx-home-not-started-heading',
-              heading: 'Not started',
-              courses: viewModel.lastRowCourses,
-              kind: 'not-started',
-              showSeeAll: viewModel.lastRowShowSeeAll,
-              seeAllPath: '/library?show=not-started',
-              seeAllAriaLabel: 'See all courses not started',
-            })}
-
-          {viewModel.lastRowKind === 'try-next' &&
-            renderCourseRow({
+  const renderCourseRows = () => {
+    if (isFixtureLoading) return null
+    const alsoRow = renderCourseRow({
+      testId: 'home-also-in-progress',
+      headingId: 'sx-home-also-heading',
+      heading: 'Also in progress',
+      courses: viewModel.alsoInProgress,
+      kind: 'in-progress',
+      showSeeAll: viewModel.hasMoreInProgress,
+      seeAllPath: '/library?show=in-progress',
+      seeAllAriaLabel: 'See all courses in progress',
+    })
+    const secondRow =
+      viewModel.lastRowKind === 'not-started'
+        ? renderCourseRow({
+            testId: 'home-not-started',
+            headingId: 'sx-home-not-started-heading',
+            heading: 'Not started',
+            courses: viewModel.lastRowCourses,
+            kind: 'not-started',
+            showSeeAll: viewModel.lastRowShowSeeAll,
+            seeAllPath: '/library?show=not-started',
+            seeAllAriaLabel: 'See all courses not started',
+          })
+        : viewModel.lastRowKind === 'try-next'
+          ? renderCourseRow({
               testId: 'home-try-next',
               headingId: 'sx-home-try-next-heading',
               heading: 'Try next',
@@ -774,27 +795,48 @@ export function HomePage({
               showSeeAll: viewModel.lastRowShowSeeAll,
               seeAllPath: '/add',
               seeAllAriaLabel: 'See all courses you can add',
-            })}
-        </div>
-      )}
+            })
+          : null
 
-      {/* Learning activity timeline */}
-      <ActivityTimeline
-        courses={liveCourses}
-        todayKey={fixture?.todayKey}
-        fixtureRecords={
-          fixture?.activityRecords ??
-          (!fixture && samplesEnabled && readLocalLessonActivityRecords().length === 0
-            ? getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
-            : undefined)
-        }
-        fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
-        loadActivity={fixture?.loadActivity}
-        onStateChange={setActivityState}
-      />
+    if (!alsoRow && !secondRow) return null
+    return (
+      <div className="sx-home-loading-reveal">
+        {alsoRow}
+        {secondRow}
+      </div>
+    )
+  }
+
+  const renderActivity = () => (
+    <ActivityTimeline
+      courses={liveCourses}
+      todayKey={fixture?.todayKey}
+      fixtureRecords={
+        fixture?.activityRecords ??
+        (!fixture && samplesEnabled && readLocalLessonActivityRecords().length === 0
+          ? getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
+          : undefined)
+      }
+      fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
+      loadActivity={fixture?.loadActivity}
+      onStateChange={setActivityState}
+    />
+  )
+
+  return (
+    <div
+      className="sx-home"
+      data-testid="page-home"
+      data-activity-state={isFixtureLoading ? 'loading' : activityState}
+    >
+      <HomeCoreIslandsContext.Provider
+        value={{ renderWelcome, renderLead, renderCourseRows, renderActivity }}
+      >
+        <Slot id="home.islands@1" model={homeIslandModel} className="sx-home-islands" />
+      </HomeCoreIslandsContext.Provider>
 
       {/* Extension slot 2: end of Home */}
-      <Slot name="home.end" className="sx-home-slot" />
+      <Slot id="home.end@1" model={{}} className="sx-home-slot" />
 
       {/* Notice when opening a lesson fails */}
       {leadNotice && (
