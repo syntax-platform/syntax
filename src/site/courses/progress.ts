@@ -2,8 +2,11 @@ import { z } from 'zod'
 import { LessonEngine, type LessonSave, type PageDoc, type ProgressStore } from '@syntax-platform/course'
 import { siteCourseKinds } from '../course/kinds'
 import { logWarn } from '../core/log'
-import { setAside } from '../core/storage/setAside'
-import { markCourseLessonFinished, readCourseProgress, LESSON_DRAFTS } from './deviceStore'
+import {
+  readCourseLessonDraftsFromState,
+  writeLessonDraftInState,
+} from './courseStateStore'
+import { markCourseLessonFinished, readCourseProgress } from './deviceStore'
 
 const legacy = z.object({
   state: z.object({
@@ -62,11 +65,6 @@ function upgradePlace(raw: unknown, pages: readonly PageDoc[]): LessonSave | und
 // Only summaries go to account sync. Drafts contain the learner's work and stay on this device.
 export function deviceProgress(course: string, lesson: string, pages: readonly PageDoc[], total: number,
   notice?: (message: string) => void) {
-  const drafts = () => {
-    const map = JSON.parse(localStorage.getItem(LESSON_DRAFTS) ?? '{}')
-    if (!map || typeof map !== 'object' || Array.isArray(map)) throw Error('Unreadable draft list')
-    return map as Record<string, unknown>
-  }
   // A full disk fails on every key press. Say so once for this opening.
   const said = new Set<string>()
   const warn = (message: string) => {
@@ -79,18 +77,14 @@ export function deviceProgress(course: string, lesson: string, pages: readonly P
     get(courseId) {
       const result: ReturnType<ProgressStore['get']> = {}
       for (const id of readCourseProgress(courseId).completedLessonIds) result[id] = { finished: true }
-      try {
-        const prefix = courseId + '/'
-        for (const [key, raw] of Object.entries(drafts())) {
-          if (!key.startsWith(prefix)) continue
-          const id = key.slice(prefix.length)
-          const save = id === lesson ? upgradePlace(raw, pages) ?? raw : raw
-          result[id] = { finished: result[id]?.finished ?? false, save: save as LessonSave }
-        }
-      } catch {
-        // Put the damaged list aside, or it would stop every later save.
-        setAside(LESSON_DRAFTS)
+      const { drafts, corrupted } = readCourseLessonDraftsFromState(courseId)
+      if (corrupted) {
         warn('Your place could not be read. Start again from the first page.')
+        return result
+      }
+      for (const [id, raw] of Object.entries(drafts)) {
+        const save = id === lesson ? upgradePlace(raw, pages) ?? raw : raw
+        result[id] = { finished: result[id]?.finished ?? false, save: save as LessonSave }
       }
       return result
     },
@@ -101,11 +95,7 @@ export function deviceProgress(course: string, lesson: string, pages: readonly P
         notice?.(message)
         return false
       }
-      try {
-        const map = drafts()
-        map[courseId + '/' + lessonId] = progress.save
-        localStorage.setItem(LESSON_DRAFTS, JSON.stringify(map))
-      } catch {
+      if (!writeLessonDraftInState(courseId, lessonId, progress.save)) {
         warn('This device could not save your place. Check your storage and try again.')
       }
       return true

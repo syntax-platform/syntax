@@ -1,7 +1,8 @@
-// One authoritative client store for course progress, lesson-play recency, and finish activity.
+// One authoritative client store for course progress, lesson-play recency, lesson drafts,
+// finish activity, and finished-lesson reconciliation.
 // Migrates losslessly from syntax.site.progress.v1, syntax.home.recency.v1 (including legacy
-// lastOpenedByCourse), and syntax.lesson-activity.v1, and mirrors writes back so older readers
-// and existing tests continue to work without losing progress.
+// lastOpenedByCourse), syntax.lesson-activity.v1, and syntax.lesson.loop.v1, and mirrors writes
+// back so older readers and existing tests continue to work without losing progress.
 import { logWarn } from '../core/log'
 import { setAside } from '../core/storage/setAside'
 import { syntaxCourse } from './realCourses'
@@ -11,6 +12,7 @@ export const COURSE_STATE_STORAGE_KEY = 'syntax.course.state.v1'
 export const LEGACY_PROGRESS_STORAGE_KEY = 'syntax.site.progress.v1'
 export const LEGACY_ACTIVITY_STORAGE_KEY = 'syntax.lesson-activity.v1'
 export const LEGACY_RECENCY_STORAGE_KEY = 'syntax.home.recency.v1'
+export const LEGACY_LESSON_DRAFTS_KEY = 'syntax.lesson.loop.v1'
 
 export const SITE_COURSES_CHANGED_EVENT = 'syntax:site-courses-changed'
 export const LESSON_ACTIVITY_CHANGED_EVENT = 'syntax:lesson-activity-changed'
@@ -40,6 +42,7 @@ export interface UnifiedCourseState {
   version: 1
   progress: Record<string, SiteCourseProgress>
   activity: LessonFinishRecord[]
+  lessonDrafts: Record<string, unknown>
   firstLessonDay: string | null
   lastFinished: RecentFinishTransition | null
 }
@@ -51,6 +54,7 @@ let lastMirroredRaw: {
   progress: string | null
   activity: string | null
   recency: string | null
+  drafts: string | null
 } | null = null
 
 export function toLocalDayKey(date: Date = new Date()): string {
@@ -106,8 +110,26 @@ function emptyState(): UnifiedCourseState {
     version: 1,
     progress: Object.create(null),
     activity: [],
+    lessonDrafts: Object.create(null),
     firstLessonDay: null,
     lastFinished: null,
+  }
+}
+
+function parseLessonDraftsMap(raw: string | null): { map: Record<string, unknown>; corrupted: boolean } {
+  const out: Record<string, unknown> = Object.create(null)
+  if (raw === null) return { map: out, corrupted: false }
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { map: out, corrupted: true }
+    }
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (key) out[key] = value
+    }
+    return { map: out, corrupted: false }
+  } catch {
+    return { map: out, corrupted: true }
   }
 }
 
@@ -306,8 +328,18 @@ function parseUnifiedRaw(raw: string | null): { state: UnifiedCourseState | null
             at: lf.at,
           }
         : null
+    const lessonDrafts: Record<string, unknown> = Object.create(null)
+    if (
+      parsed.lessonDrafts &&
+      typeof parsed.lessonDrafts === 'object' &&
+      !Array.isArray(parsed.lessonDrafts)
+    ) {
+      for (const [key, val] of Object.entries(parsed.lessonDrafts as Record<string, unknown>)) {
+        if (key) lessonDrafts[key] = val
+      }
+    }
     return {
-      state: { version: 1, progress, activity, firstLessonDay, lastFinished },
+      state: { version: 1, progress, activity, lessonDrafts, firstLessonDay, lastFinished },
       corrupted: false,
     }
   } catch {
@@ -357,13 +389,16 @@ function safeGetItem(key: string): { ok: true; value: string | null } | { ok: fa
   }
 }
 
-function readStateInternal(): UnifiedCourseState | null {
+function readStateInternal(options?: {
+  onCorruptedDrafts?: 'ignore' | 'set-aside' | 'fail'
+}): { state: UnifiedCourseState; draftsCorrupted: boolean } | null {
   const unifiedRead = safeGetItem(COURSE_STATE_STORAGE_KEY)
   const progressRead = safeGetItem(LEGACY_PROGRESS_STORAGE_KEY)
   const activityRead = safeGetItem(LEGACY_ACTIVITY_STORAGE_KEY)
   const recencyRead = safeGetItem(LEGACY_RECENCY_STORAGE_KEY)
+  const draftsRead = safeGetItem(LEGACY_LESSON_DRAFTS_KEY)
 
-  if (!unifiedRead.ok || !progressRead.ok || !activityRead.ok || !recencyRead.ok) {
+  if (!unifiedRead.ok || !progressRead.ok || !activityRead.ok || !recencyRead.ok || !draftsRead.ok) {
     logWarn('courses', 'courses.progress_unreadable', 'Your progress could not be read. Reopen Syntax and try again.')
     return null
   }
@@ -381,10 +416,11 @@ function readStateInternal(): UnifiedCourseState | null {
     !lastMirroredRaw ||
     progressRead.value !== lastMirroredRaw.progress ||
     activityRead.value !== lastMirroredRaw.activity ||
-    recencyRead.value !== lastMirroredRaw.recency
+    recencyRead.value !== lastMirroredRaw.recency ||
+    draftsRead.value !== lastMirroredRaw.drafts
 
   if (parsedUnified.state && !legacyChanged) {
-    return parsedUnified.state
+    return { state: parsedUnified.state, draftsCorrupted: false }
   }
 
   const state: UnifiedCourseState = parsedUnified.state
@@ -392,6 +428,7 @@ function readStateInternal(): UnifiedCourseState | null {
         version: 1,
         progress: Object.assign(Object.create(null), parsedUnified.state.progress),
         activity: [...parsedUnified.state.activity],
+        lessonDrafts: Object.assign(Object.create(null), parsedUnified.state.lessonDrafts),
         firstLessonDay: parsedUnified.state.firstLessonDay,
         lastFinished: parsedUnified.state.lastFinished,
       }
@@ -406,6 +443,20 @@ function readStateInternal(): UnifiedCourseState | null {
   } else {
     for (const [courseId, entry] of Object.entries(parsedProgress.map)) {
       state.progress[courseId] = mergeProgressEntries(state.progress[courseId], entry)
+    }
+  }
+
+  let draftsCorrupted = false
+  const parsedDrafts = parseLessonDraftsMap(draftsRead.value)
+  if (parsedDrafts.corrupted) {
+    draftsCorrupted = true
+    if (options?.onCorruptedDrafts === 'fail') return null
+    if (options?.onCorruptedDrafts === 'set-aside') {
+      setAside(LEGACY_LESSON_DRAFTS_KEY)
+    }
+  } else if (draftsRead.value !== null) {
+    for (const [key, val] of Object.entries(parsedDrafts.map)) {
+      state.lessonDrafts[key] = val
     }
   }
 
@@ -433,7 +484,7 @@ function readStateInternal(): UnifiedCourseState | null {
     state.activity = deduplicateActivity([...state.activity, ...legacyActivity])
   }
 
-  return state
+  return { state, draftsCorrupted }
 }
 
 function emitEvents(events: { courses?: boolean; activity?: boolean; recency?: boolean }): void {
@@ -451,6 +502,7 @@ function writeStateInternal(
   const prevProgress = safeGetItem(LEGACY_PROGRESS_STORAGE_KEY)
   const prevActivity = safeGetItem(LEGACY_ACTIVITY_STORAGE_KEY)
   const prevRecency = safeGetItem(LEGACY_RECENCY_STORAGE_KEY)
+  const prevDrafts = safeGetItem(LEGACY_LESSON_DRAFTS_KEY)
 
   const restore = (key: string, prev: { ok: true; value: string | null } | { ok: false }) => {
     if (!prev.ok) return
@@ -470,7 +522,13 @@ function writeStateInternal(
       firstLessonDay: state.firstLessonDay,
       lastFinished: state.lastFinished,
     })
+    const shouldWriteDrafts =
+      Object.keys(state.lessonDrafts).length > 0 || (prevDrafts.ok && prevDrafts.value !== null)
+    const draftsRaw = shouldWriteDrafts ? JSON.stringify(state.lessonDrafts) : null
 
+    if (draftsRaw !== null) {
+      localStorage.setItem(LEGACY_LESSON_DRAFTS_KEY, draftsRaw)
+    }
     localStorage.setItem(LEGACY_PROGRESS_STORAGE_KEY, progressRaw)
     localStorage.setItem(LEGACY_ACTIVITY_STORAGE_KEY, activityRaw)
     localStorage.setItem(LEGACY_RECENCY_STORAGE_KEY, recencyRaw)
@@ -479,6 +537,7 @@ function writeStateInternal(
       progress: progressRaw,
       activity: activityRaw,
       recency: recencyRaw,
+      drafts: draftsRaw,
     }
     emitEvents(events)
     return true
@@ -487,6 +546,7 @@ function writeStateInternal(
     restore(LEGACY_PROGRESS_STORAGE_KEY, prevProgress)
     restore(LEGACY_ACTIVITY_STORAGE_KEY, prevActivity)
     restore(LEGACY_RECENCY_STORAGE_KEY, prevRecency)
+    restore(LEGACY_LESSON_DRAFTS_KEY, prevDrafts)
     logWarn(
       'courses',
       'courses.progress_write_failed',
@@ -500,19 +560,21 @@ function writeStateInternal(
  * Reads the authoritative unified course state, losslessly merging any unmigrated legacy keys.
  */
 export function readUnifiedCourseState(): UnifiedCourseState {
-  return readStateInternal() ?? emptyState()
+  return readStateInternal()?.state ?? emptyState()
 }
 
 /**
- * Explicitly migrates all legacy progress, recency, and activity keys into `syntax.course.state.v1`
- * without dropping any finished lesson, timestamp, or diary day.
+ * Explicitly migrates all legacy progress, recency, activity, and lesson draft keys into
+ * `syntax.course.state.v1` without dropping any finished lesson, draft, timestamp, or diary day.
  */
 export function migrateLegacyCourseState(): UnifiedCourseState {
-  const state = readStateInternal()
-  if (!state) return emptyState()
+  const result = readStateInternal()
+  if (!result) return emptyState()
+  const { state } = result
   const hasData =
     Object.keys(state.progress).length > 0 ||
     state.activity.length > 0 ||
+    Object.keys(state.lessonDrafts).length > 0 ||
     state.firstLessonDay !== null ||
     state.lastFinished !== null
   if (hasData) {
@@ -537,8 +599,9 @@ export function recordLessonPlayed(courseId: string, lessonId: string, at: numbe
   const trimmedCourse = courseId.trim()
   const trimmedLesson = lessonId.trim()
   if (!trimmedCourse || !trimmedLesson) return false
-  const state = readStateInternal()
-  if (!state) return false
+  const result = readStateInternal()
+  if (!result) return false
+  const { state } = result
   const prev = state.progress[trimmedCourse] ?? emptyProgress()
   state.progress[trimmedCourse] = {
     ...prev,
@@ -560,8 +623,9 @@ export function recordLessonPlayed(courseId: string, lessonId: string, at: numbe
 export function recordCourseViewed(courseId: string, at: number = Date.now()): boolean {
   const trimmedCourse = courseId.trim()
   if (!trimmedCourse) return false
-  const state = readStateInternal()
-  if (!state) return false
+  const result = readStateInternal()
+  if (!result) return false
+  const { state } = result
   const prev = state.progress[trimmedCourse] ?? emptyProgress()
   state.progress[trimmedCourse] = {
     ...prev,
@@ -587,8 +651,9 @@ export function recordLessonFinishedInState(
   const trimmedCourse = courseId.trim()
   const trimmedLesson = lessonId.trim()
   if (!trimmedCourse || !trimmedLesson) return false
-  const state = readStateInternal()
-  if (!state) return false
+  const result = readStateInternal()
+  if (!result) return false
+  const { state } = result
   const prev = state.progress[trimmedCourse] ?? emptyProgress()
   const completed = Array.from(new Set([...prev.completedLessonIds, trimmedLesson]))
   const isFinished = totalLessons > 0 && completed.length >= totalLessons
@@ -622,8 +687,9 @@ export function recordActivityFinishOnly(input: {
   const courseId = input.courseId.trim()
   const lessonId = input.lessonId.trim()
   if (!courseId || !lessonId) return false
-  const state = readStateInternal()
-  if (!state) return false
+  const result = readStateInternal()
+  if (!result) return false
+  const { state } = result
   const localDay =
     input.localDay && DAY_KEY_RE.test(input.localDay) ? input.localDay : toLocalDayKey()
   const nextRecord: LessonFinishRecord = { courseId, lessonId, localDay }
@@ -635,16 +701,62 @@ export function recordActivityFinishOnly(input: {
   return writeStateInternal(state, { activity: true })
 }
 
+/**
+ * Reads all in-progress lesson drafts for a course from the unified store.
+ * If the legacy drafts key is corrupted, moves it aside and reports `corrupted: true`.
+ */
+export function readCourseLessonDraftsFromState(courseId: string): {
+  drafts: Record<string, unknown>
+  corrupted: boolean
+} {
+  const result = readStateInternal({ onCorruptedDrafts: 'set-aside' })
+  if (!result) return { drafts: Object.create(null), corrupted: true }
+  const drafts: Record<string, unknown> = Object.create(null)
+  const prefix = courseId + '/'
+  for (const [key, val] of Object.entries(result.state.lessonDrafts)) {
+    if (key.startsWith(prefix)) {
+      drafts[key.slice(prefix.length)] = val
+    }
+  }
+  return { drafts, corrupted: result.draftsCorrupted }
+}
+
+/** Reads one lesson's saved draft from the unified store, or undefined if none exists. */
+export function readLessonDraftFromState(courseId: string, lessonId: string): unknown {
+  const result = readStateInternal()
+  if (!result) return undefined
+  return result.state.lessonDrafts[`${courseId}/${lessonId}`]
+}
+
+/** Saves one lesson's in-progress draft into the unified store and mirrors `syntax.lesson.loop.v1`. */
+export function writeLessonDraftInState(
+  courseId: string,
+  lessonId: string,
+  save: unknown,
+): boolean {
+  const result = readStateInternal({ onCorruptedDrafts: 'fail' })
+  if (!result) return false
+  const { state } = result
+  state.lessonDrafts[`${courseId}/${lessonId}`] = save
+  return writeStateInternal(state, {})
+}
+
 export function deleteCourseProgressFromState(courseId: string): boolean {
-  const state = readStateInternal()
-  if (!state) return false
+  const result = readStateInternal({ onCorruptedDrafts: 'fail' })
+  if (!result) return false
+  const { state } = result
   delete state.progress[courseId]
+  const prefix = courseId + '/'
+  for (const key of Object.keys(state.lessonDrafts)) {
+    if (key.startsWith(prefix)) delete state.lessonDrafts[key]
+  }
   return writeStateInternal(state, { courses: true })
 }
 
 export function deleteCourseActivityFromState(courseId: string): boolean {
-  const state = readStateInternal()
-  if (!state) return false
+  const result = readStateInternal()
+  if (!result) return false
+  const { state } = result
   const filtered = state.activity.filter(rec => rec.courseId !== courseId)
   if (filtered.length === state.activity.length) return false
   state.activity = filtered
@@ -663,8 +775,9 @@ export function mergeRemoteProgressIntoState(
     }
   >,
 ): boolean {
-  const state = readStateInternal()
-  if (!state) return false
+  const result = readStateInternal()
+  if (!result) return false
+  const { state } = result
   let changed = false
 
   for (const [courseId, remote] of Object.entries(remoteMap)) {
@@ -693,8 +806,9 @@ export function mergeRemoteProgressIntoState(
 
 export function mergeRemoteActivityIntoState(remoteRecords: readonly LessonFinishRecord[]): boolean {
   if (remoteRecords.length === 0) return false
-  const state = readStateInternal()
-  if (!state) return false
+  const result = readStateInternal()
+  if (!result) return false
+  const { state } = result
   const existingKeys = new Set(state.activity.map(lessonActivityRecordKey))
   const additions = remoteRecords.filter(
     rec => isValidActivityRecord(rec) && !existingKeys.has(lessonActivityRecordKey(rec)),
@@ -713,15 +827,16 @@ export function readUnifiedHomeRecency(): HomeRecencyState {
 }
 
 export function recordFirstLessonDayInState(): void {
-  const state = readStateInternal()
-  if (!state || state.firstLessonDay) return
-  state.firstLessonDay = toLocalDayKey()
-  writeStateInternal(state, { recency: true })
+  const result = readStateInternal()
+  if (!result || result.state.firstLessonDay) return
+  result.state.firstLessonDay = toLocalDayKey()
+  writeStateInternal(result.state, { recency: true })
 }
 
 export function recordRecentFinishTransitionInState(info: RecentFinishTransition): void {
-  const state = readStateInternal()
-  if (!state) return
+  const result = readStateInternal()
+  if (!result) return
+  const { state } = result
   const today = toLocalDayKey()
   state.firstLessonDay = state.firstLessonDay ?? today
   state.lastFinished = info
@@ -729,10 +844,11 @@ export function recordRecentFinishTransitionInState(info: RecentFinishTransition
 }
 
 export function consumeRecentFinishTransitionInState(courseId: string): RecentFinishTransition | null {
-  const state = readStateInternal()
-  if (!state || !state.lastFinished || state.lastFinished.courseId !== courseId) return null
-  const isFresh = Date.now() - state.lastFinished.at < 10 * 60 * 1000
-  const matched = state.lastFinished
+  const result = readStateInternal()
+  const matched = result?.state.lastFinished
+  if (!result || !matched || matched.courseId !== courseId) return null
+  const { state } = result
+  const isFresh = Date.now() - matched.at < 10 * 60 * 1000
   state.lastFinished = null
   writeStateInternal(state, { recency: true })
   return isFresh ? matched : null
@@ -748,13 +864,16 @@ export function clearUnifiedCourseState(options?: {
       localStorage.removeItem(LEGACY_PROGRESS_STORAGE_KEY)
       localStorage.removeItem(LEGACY_ACTIVITY_STORAGE_KEY)
       localStorage.removeItem(LEGACY_RECENCY_STORAGE_KEY)
+      localStorage.removeItem(LEGACY_LESSON_DRAFTS_KEY)
       lastMirroredRaw = null
       emitEvents({ courses: true, activity: true, recency: true })
       return
     }
-    const state = readStateInternal() ?? emptyState()
+    const state = readStateInternal()?.state ?? emptyState()
     if (!options.keepProgress) {
       state.progress = Object.create(null)
+      state.lessonDrafts = Object.create(null)
+      localStorage.removeItem(LEGACY_LESSON_DRAFTS_KEY)
     }
     if (!options.keepActivityAndRecency) {
       state.activity = []
@@ -769,6 +888,79 @@ export function clearUnifiedCourseState(options?: {
   } catch {
     // Ignore storage errors.
   }
+}
+
+/**
+ * Canonical source of truth for finished lessons across Home, Profile, and Library.
+ * Reconciles each enabled course's `completedLessonIds` with its earliest recorded finish day.
+ */
+export function finishedLessonRecords(input: {
+  courses: readonly SiteCourse[]
+  records: readonly LessonFinishRecord[]
+  todayKey?: string
+}): LessonFinishRecord[] {
+  const todayKey = input.todayKey ?? toLocalDayKey()
+  const finishedByCourse = new Map<string, Set<string>>()
+  for (const course of input.courses) {
+    if (course.enabled === false) continue
+    const lessonIds = new Set(course.lessons.map(lesson => lesson.id))
+    const finished = new Set<string>()
+    for (const id of course.progress.completedLessonIds) {
+      if (lessonIds.has(id)) finished.add(id)
+    }
+    finishedByCourse.set(course.id, finished)
+  }
+
+  const firstDay = new Map<string, LessonFinishRecord>()
+  for (const record of input.records) {
+    if (!parseLocalDayKey(record.localDay) || record.localDay > todayKey) continue
+    if (!finishedByCourse.get(record.courseId)?.has(record.lessonId)) continue
+    const key = `${record.courseId}::${record.lessonId}`
+    const seen = firstDay.get(key)
+    if (!seen || record.localDay < seen.localDay) {
+      firstDay.set(key, {
+        courseId: record.courseId,
+        lessonId: record.lessonId,
+        localDay: record.localDay,
+      })
+    }
+  }
+
+  const out: LessonFinishRecord[] = []
+  for (const course of input.courses) {
+    const finished = finishedByCourse.get(course.id)
+    if (!finished) continue
+    const fallbackDay = courseFallbackDay(course, todayKey)
+    for (const lesson of course.lessons) {
+      if (!finished.has(lesson.id)) continue
+      out.push(
+        firstDay.get(`${course.id}::${lesson.id}`) ?? {
+          courseId: course.id,
+          lessonId: lesson.id,
+          localDay: fallbackDay,
+        },
+      )
+    }
+  }
+  return out.sort((a, b) => a.localDay.localeCompare(b.localDay))
+}
+
+function courseFallbackDay(course: SiteCourse, todayKey: string): string {
+  const at =
+    course.progress.finishedAt ??
+    course.progress.lastPlayedAt ??
+    course.progress.lastOpenedAt
+  if (at === null || at === undefined || !Number.isFinite(at) || at <= 0) return todayKey
+  const day = toLocalDayKey(new Date(at))
+  return day > todayKey ? todayKey : day
+}
+
+/** Finished lessons of one course: only ids that are lessons of the course, each once. */
+export function finishedLessonCount(course: Pick<SiteCourse, 'lessons' | 'progress'>): number {
+  const done = new Set(course.progress.completedLessonIds)
+  let count = 0
+  for (const lesson of course.lessons) if (done.has(lesson.id)) count += 1
+  return count
 }
 
 /** Derives a course's origin from its extension record so Library and Home can prioritize cleanly. */
