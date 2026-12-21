@@ -2,6 +2,7 @@ import { useEffect, useRef, type AnimationEvent } from 'react'
 import {
   ArrowLeft,
   Download,
+  Lock,
   LogIn,
   LogOut,
   Plus,
@@ -112,6 +113,14 @@ function LessonStatusMark({ status }: { status: SearchLessonStatus }) {
         <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
           <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="2.4" />
         </svg>
+      </span>
+    )
+  }
+
+  if (status === 'locked') {
+    return (
+      <span className="sx-search-lesson-mark is-locked" aria-hidden="true">
+        <Lock size={14} strokeWidth={2.2} />
       </span>
     )
   }
@@ -426,7 +435,10 @@ export function SearchPanel({
                     const idx = runningIndex
                     runningIndex += 1
                     const isActive = idx === activeIndex
-                    const meta = lessonMarkLine(lesson.status)
+                    const meta =
+                      lesson.status === 'locked' && lesson.lockedBy
+                        ? `Locked, finish Lesson ${lesson.lockedBy.number} first`
+                        : lessonMarkLine(lesson.status)
                     return (
                       <button
                         key={lesson.path}
