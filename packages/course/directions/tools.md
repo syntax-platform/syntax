@@ -7,7 +7,7 @@ together, with their inputs, must stay under 6.6 KB.
 
 ## list_courses
 
-Your courses and ones shared with you, newest first.
+Your courses and ones shared with you.
 
 ## read_course
 
@@ -15,11 +15,11 @@ Read a whole course. For long ones, read_outline and read_lesson.
 
 ## read_outline
 
-A course's outline: fields, lessons, pages (id, kind, task), warnings.
+A course outline: lessons, pages (id, kind, task), warnings.
 
 ## read_lesson
 
-Read one lesson of a course whole, with every page.
+One lesson whole, with every page.
 
 ## list_kinds
 
@@ -61,9 +61,17 @@ Redo your latest undo on a course, if you made no change since.
 
 Take back every change of this run, newest first.
 
-## ask_to_publish
+## allow_publish
 
-Ask the person to publish; Syntax shows them its Publish window.
+The card only: the person lets the AI publish this course, once, within 30 minutes.
+
+## publish_course
+
+Publish, once the person allowed it in the card. Send shownName.
+
+## take_back
+
+The card only: the person unpublishes the course.
 
 ## read_session
 

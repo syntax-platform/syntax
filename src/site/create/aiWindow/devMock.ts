@@ -179,8 +179,8 @@ export function createMockCourseApp(options?: {
     },
 
     async callServerTool({ name }) {
-      if (name === 'publish_course') {
-        return { content: [{ type: 'text', text: 'Only a person can publish in Syntax.' }], isError: true }
+      if (name === 'allow_publish') {
+        return { content: [{ type: 'text', text: 'The person allowed you to publish this course, once, within 30 minutes.' }], isError: false }
       }
       if (name === 'read_course') {
         const latestSnap =
@@ -198,6 +198,7 @@ export function createMockCourseApp(options?: {
           _meta: { syntax: latestSnap },
         }
       }
+      if (name === 'take_back') return { content: [{ type: 'text', text: 'Taken back.' }], isError: false }
       return { content: [], isError: false }
     },
 
@@ -221,6 +222,8 @@ export function createMockCourseApp(options?: {
     async sendMessage({ content }) {
       const text = content.map(c => c.text).join('\n')
       options?.onSendMessage?.(text)
+      // The pretend AI does what a real one does once allowed: it publishes.
+      if (text.startsWith('You may publish')) schedule(900, publishNow)
       return {}
     },
 
@@ -323,7 +326,6 @@ export function createMockCourseApp(options?: {
           endedAt: Date.now(),
           line: 'Ready to publish',
           pages: allPages,
-          promptPublish: true,
         }),
       )
       return

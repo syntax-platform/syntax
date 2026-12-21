@@ -101,14 +101,6 @@ it('keeps write-tool model text to 1-2 lines and all 40-page results far below C
     assert.ok(outlineM.claudeText < 6_000, `read_outline text too long: ${outlineM.claudeText}`)
     assert.ok(outlineM.totalWithMeta < 15_000, `read_outline total too large: ${outlineM.totalWithMeta}`)
 
-    // 4. ask_to_publish (40 pages): a few lines (the ask, what to fix, where to read the answer).
-    const prepRes = await mcp.callTool({ name: 'ask_to_publish', arguments: { courseId } })
-    assert.notEqual(prepRes.isError, true)
-    const prepM = measure('ask_to_publish', prepRes)
-    assert.ok(prepM.claudeText < 600, `ask_to_publish text is ${prepM.claudeText}`)
-    assert.ok(prepM.chatgptModel < 1000)
-    assert.ok(prepM.totalWithMeta < 15_000)
-
     // 5. undo (40 pages): 1-2 lines model text.
     const undoRes = await mcp.callTool({ name: 'undo', arguments: { courseId } })
     assert.notEqual(undoRes.isError, true)

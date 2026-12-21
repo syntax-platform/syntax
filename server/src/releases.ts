@@ -1,4 +1,4 @@
-// Numbered course releases, publish checks, publishing and unpublishing (person-only).
+// Numbered course releases, publish checks, publishing (by the person, or by an AI they allowed) and unpublishing.
 import { and, desc, eq, gte, isNull } from 'drizzle-orm'
 import { checkCourse, publicCheck, type Problem } from '@syntax-platform/course'
 import type { Maker } from '@syntax-platform/course/actions'
@@ -7,8 +7,9 @@ import type { Db } from './db/index.ts'
 import { courses, makers, releases } from './db/schema.ts'
 import { events, fail, serialize, type Actor, type Done } from './events.ts'
 import { log } from './log.ts'
-import { makerForOwner, makerOf, publicRefusal } from './makers.ts'
-import { addNote, lastNote, publishWaiting } from './notes.ts'
+import { PUBLISHING } from '@syntax-platform/course/directions'
+import { makerForOwner, makerOf, publicRefusal, setMakerName } from './makers.ts'
+import { addNote } from './notes.ts'
 
 const kinds = courseKinds()
 const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(releases.docId, id))
@@ -25,69 +26,49 @@ export async function readRelease(db: Db, id: string, number?: number) {
   return release && { ...release, maker: release.maker && makerOf(release.maker) }
 }
 
-/** Checks a saved course for publishing without writing anything, so an AI can open the human-only Publish window. */
-export async function preparePublish(db: Db, courseId: string, userId: string, site = ''): Promise<Done<{
-  ready: boolean
-  courseId: string
-  version: number
-  maker: Maker | null
-  problems: Problem[]
-  publishUrl: string
-}>> {
-  const [row] = await db.select().from(courses).where(eq(courses.id, courseId))
-  if (!row || row.removedAt !== null) return fail(404, 'This course is unavailable. Check your courses in Removed.')
-  const maker = await makerForOwner(db, userId)
-  const checked = checkCourse(row.document, kinds)
-  const problems: Problem[] = checked.ok ? [...publicCheck(checked.course)] : [...checked.problems]
-  if (maker) problems.push(...publicCheck({ displayName: maker.name }))
-  else problems.push({ code: 'missing-maker', at: 'maker', message: 'Choose a maker name before publishing.', fix: 'The person will choose a maker name in the Publish window.' })
-  return {
-    ok: true,
-    ready: Boolean(maker && problems.length === 0),
-    courseId,
-    version: row.version,
-    maker,
-    problems,
-    publishUrl: `${site}/#/create?publish=${encodeURIComponent(courseId)}`,
-  }
+// The person's permission for an AI to publish one course: given in the card (allow_publish), for that
+// AI connection, once, for 30 minutes. Kept in memory: a restart ends it, and the person presses again.
+const ALLOW_MS = 30 * 60_000
+const allowed = new Map<string, { connectionId: string; ownerId: string; until: number }>()
+
+/** Whether this course may be published by this connection now. */
+export function mayPublish(courseId: string, connectionId?: string | null): boolean {
+  const grant = allowed.get(courseId)
+  return Boolean(grant && grant.until > Date.now() && (connectionId === undefined || grant.connectionId === connectionId))
 }
 
-/**
- * An AI asks the person to publish. It never fails: when no ask can be made the answer says why and
- * what to do. A repeat for the same version while the ask still waits is one note. An open Create
- * hears `publish_asked` and opens its Publish window on the course.
- */
-export async function askToPublish(db: Db, courseId: string, actor: Actor, site = '') {
-  const none = (message: string) => {
-    log('warn', 'course.publish_ask_refused', { courseId, message })
-    return { asked: false, courseId, version: null, ready: false, problems: [], publishUrl: null, message }
-  }
-  const [row] = await db.select().from(courses).where(eq(courses.id, courseId))
-  if (!row || row.removedAt !== null) return none('There is no such course. Check the courseId with list_courses.')
-  if (row.ownerId !== actor.id) return none('Only the course owner can publish it. Tell the person to ask the owner.')
-  const checked = await preparePublish(db, courseId, actor.id, site)
-  if (!checked.ok) return none(checked.error)
-  const last = await lastNote(db, courseId, ['publish_asked'])
-  if (!(last && last.version === row.version && await publishWaiting(db, courseId))) {
-    await addNote(db, courseId, 'publish_asked', actor, row.version)
-  }
-  events.emit('publish_asked', { userId: row.ownerId, courseId, version: row.version, aiName: actor.aiName ?? null })
-  const problems = checked.problems
-  const fixes = problems.slice(0, 5).map(p => `- ${p.message}${p.fix && p.fix !== p.message ? ` ${p.fix}` : ''}`)
-  const message = [
-    `Asked the person to publish version ${row.version}. Syntax shows them its Publish window; only they can publish.`,
-    ...(problems.length ? [`They cannot publish until these are fixed:`, ...fixes] : []),
-    'Call read_session later to see what they chose.',
-  ].join('\n')
-  return { asked: true, courseId, version: row.version, ready: checked.ready, problems, publishUrl: checked.publishUrl, message }
-}
-
-/** The person closed the Publish window without publishing: the AI reads it in read_session. */
-export async function closePublish(db: Db, courseId: string, userId: string): Promise<Done<object>> {
-  const [row] = await db.select().from(courses).where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
+/** The person, in the card, lets the AI of this connection publish the course. */
+export async function allowPublish(db: Db, courseId: string, actor: Actor): Promise<Done<{ courseId: string; until: number; guide: string }>> {
+  if (actor.kind !== 'person' || !actor.connectionId) return fail(403, 'Only the person can allow publishing, from the card in their AI app.')
+  const [row] = await db.select().from(courses).where(and(eq(courses.id, courseId), eq(courses.ownerId, actor.id), isNull(courses.removedAt)))
   if (!row) return fail(404, 'This course is unavailable. Check your courses in Removed.')
-  if (await publishWaiting(db, courseId)) await addNote(db, courseId, 'publish_closed', { kind: 'person', id: userId }, row.version)
-  return { ok: true }
+  const until = Date.now() + ALLOW_MS
+  allowed.set(courseId, { connectionId: actor.connectionId, ownerId: actor.id, until })
+  await addNote(db, courseId, 'publish_allowed', actor, row.version)
+  log('info', 'course.publish_allowed', { courseId, connectionId: actor.connectionId })
+  return { ok: true, courseId, until, guide: PUBLISHING }
+}
+
+/** The AI publishes, on the person's permission. The person's own public name is kept when they have one. */
+export async function publishAllowed(db: Db, courseId: string, actor: Actor, shownName: string | undefined, site: string): Promise<Done<{
+  courseId: string; number: number; publishedVersion: number; shownName: string; url: string
+}>> {
+  const grant = allowed.get(courseId)
+  if (actor.kind !== 'ai' || !grant || grant.until <= Date.now() || grant.connectionId !== actor.connectionId) {
+    log('warn', 'course.publish_not_allowed', { courseId, connectionId: actor.connectionId })
+    return { ...fail(403, 'The person has not allowed you to publish this course.'), next: 'Tell them to press Publish in the card under your answer, then Allow.' }
+  }
+  let maker = await makerForOwner(db, grant.ownerId)
+  if (!maker) {
+    if (!shownName) return { ...fail(400, 'The person has no shown name yet.'), next: 'Ask them what name to show, then call publish_course again with shownName.' }
+    const named = await setMakerName(db, grant.ownerId, shownName)
+    if (!named.ok) return named
+    maker = await makerForOwner(db, grant.ownerId)
+  }
+  const done = await publishCourse(db, courseId, grant.ownerId)
+  if (!done.ok) return done
+  allowed.delete(courseId)
+  return { ok: true, courseId, number: done.number, publishedVersion: done.publishedVersion, shownName: maker!.name, url: `${site}/#/maker/${encodeURIComponent(grant.ownerId)}` }
 }
 
 type Publication = { number: number; publishedVersion: number }

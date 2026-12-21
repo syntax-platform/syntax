@@ -18,7 +18,7 @@ async function connectMcp(accessToken: string) {
 const text = (r: any) => String(r.content?.[0]?.text ?? '')
 const json = (r: any) => JSON.parse(text(r))
 
-it('keeps the session record: what was asked, changes, the ask to publish and the person answer, newest first', async () => {
+it('keeps the session record: what was asked, changes, publishing and unpublishing, newest first', async () => {
   const ann = 'user_session_ann'
   const bob = 'user_session_bob'
   await t.call('PUT', '/api/maker', ann, { displayName: 'Ann' })
@@ -36,38 +36,17 @@ it('keeps the session record: what was asked, changes, the ask to publish and th
     await ai.client.callTool({ name: 'edit_course', arguments: { courseId, ops: [setText('steeper', 'compare', 'Two')], asked: 'A short course on slopes.' } })
     await ai.client.callTool({ name: 'edit_course', arguments: { courseId, ops: [setText('steeper', 'compare', 'Three')], summary: 'Plainer words', asked: 'Make the words plainer.' } })
 
-    // Asking twice for the same version is one note, and an open Create hears it.
-    const ask = await ai.client.callTool({ name: 'ask_to_publish', arguments: { courseId } })
-    assert.notEqual(ask.isError, true)
-    assert.match(text(ask), /Asked the person to publish version 3/)
-    await ai.client.callTool({ name: 'ask_to_publish', arguments: { courseId } })
-    for (let i = 0; i < 50 && !heard.some(m => m.type === 'publish_asked'); i++) await new Promise(r => setTimeout(r, 20))
-    const event = heard.find(m => m.type === 'publish_asked')
-    assert.deepEqual(event, { type: 'publish_asked', courseId, version: 3, aiName: 'Claude' })
-
-    // Never fails: someone else's course, or no such course, is said in words.
-    const other = await bobAi.client.callTool({ name: 'ask_to_publish', arguments: { courseId } })
-    assert.notEqual(other.isError, true)
-    assert.match(text(other), /Only the course owner/)
-    const missing = await ai.client.callTool({ name: 'ask_to_publish', arguments: { courseId: 'no-such-course' } })
-    assert.notEqual(missing.isError, true)
-    assert.equal((missing.structuredContent as any).asked, false)
+    // Never someone else's course: Bob's AI reads nothing of it.
+    const other = await bobAi.client.callTool({ name: 'read_session', arguments: { courseId } })
+    assert.equal(other.isError, true)
 
     let session = json(await ai.client.callTool({ name: 'read_session', arguments: { courseId } }))
-    assert.equal(session.course.waitingForPublish, true)
-    assert.deepEqual(session.entries.map((e: any) => e.kind), ['publish_asked', 'edit', 'asked', 'edit', 'create', 'asked', 'run_started'])
-    assert.match(session.entries[1].text, /^Plainer words \(page.set steeper\/compare\)/)
-    assert.match(session.entries[2].text, /Claude says the person asked: Make the words plainer\./)
-    assert.equal(session.entries[0].position, 7)
+    assert.equal(session.course.mayPublish, false)
+    assert.deepEqual(session.entries.map((e: any) => e.kind), ['edit', 'asked', 'edit', 'create', 'asked', 'run_started'])
+    assert.match(session.entries[0].text, /^Plainer words \(page.set steeper\/compare\)/)
+    assert.match(session.entries[1].text, /Claude says the person asked: Make the words plainer\./)
+    assert.equal(session.entries[0].position, 6)
     assert.equal(session.hasMore, false)
-
-    // The person closes the window: the AI reads it, and the ask no longer waits.
-    assert.equal((await t.call('POST', `/api/courses/${courseId}/publish-closed`, ann)).status, 200)
-    const aiToken = (await t.connect(ann, 'Claude')).tokens.access_token
-    assert.equal((await t.call('POST', `/api/courses/${courseId}/publish-closed`, aiToken)).status, 403)
-    session = json(await ai.client.callTool({ name: 'read_session', arguments: { courseId } }))
-    assert.equal(session.entries[0].kind, 'publish_closed')
-    assert.equal(session.course.waitingForPublish, false)
 
     // Then they publish and unpublish.
     assert.equal((await t.call('POST', `/api/courses/${courseId}/publish`, ann, {})).status, 200)
@@ -87,7 +66,7 @@ it('keeps the session record: what was asked, changes, the ask to publish and th
 
     // Only the three tools that show the card name it.
     const tools = (await ai.client.listTools()).tools
-    assert.deepEqual(tools.filter(x => (x._meta as any)?.ui?.resourceUri).map(x => x.name).sort(), ['ask_to_publish', 'create_course', 'edit_course'])
+    assert.deepEqual(tools.filter(x => (x._meta as any)?.ui?.resourceUri).map(x => x.name).sort(), ['create_course', 'edit_course', 'publish_course'])
   } finally {
     ws.close()
     await ai.close()

@@ -63,7 +63,7 @@ it('answers every action in the shape the list says', async () => {
   answers('read_outline', (await t.call('GET', url + '/outline', ann)).body)
   answers('read_lesson', (await t.call('GET', url + '/lessons/steeper', ann)).body)
   answers('edit_course', (await t.call('POST', url + '/ops', ann, { ops: [setText('steeper', 'compare', 'Now')] })).body)
-  answers('ask_to_publish', (await t.call('POST', url + '/ask-to-publish', ann)).body)
+  answers('take_back', (await t.call('POST', url + '/take-back', ann)).body)
   answers('read_session', (await t.call('GET', url + '/session', ann)).body)
   answers('undo', (await t.call('POST', url + '/undo', ann)).body)
   answers('redo', (await t.call('POST', url + '/redo', ann)).body)

@@ -4,7 +4,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, type CourseJobSnapshot } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
-import { setupHttp } from './helpers.ts'
+import { sampleCourse, setupHttp } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
@@ -49,14 +49,15 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
-    assert.match(mcpAnn.client.getInstructions() ?? '', /list_kinds.*read_kind.*asked.*ask_to_publish/s)
+    assert.match(mcpAnn.client.getInstructions() ?? '', /list_kinds.*read_kind.*asked.*press Publish in the card.*publish_course/s)
     // 1. Tool list: unique names matching ACTIONS, under 6.8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
     assert.equal(new Set(names).size, names.length, 'tool names must be unique')
     // A host that does not draw cards is never shown the card's own tool.
     assert.deepEqual([...names].sort(), Object.keys(ACTIONS).filter(name => !('appOnly' in ACTIONS[name as keyof typeof ACTIONS])).sort())
-    assert.equal(names.some(n => /^(publish|remove|restore|member|link)/.test(n)), false)
+    // publish_course works only on the person's permission from the card; the rest stay theirs alone.
+    assert.equal(names.some(n => /^(remove|restore|member|link|unpublish)/.test(n)), false)
     const modelSize = JSON.stringify(listed.tools.map(({ _meta: _, ...rest }) => rest)).length
     assert.ok(modelSize < 6600, `MCP model-visible tool list is ${modelSize} bytes (must be under 6600)`)
     const totalSize = JSON.stringify(listed.tools).length
@@ -65,7 +66,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
       .filter(tool => (tool._meta as any)?.ui?.resourceUri === MCP_APP_RESOURCE_URI)
       .map(tool => tool.name)
       .sort()
-    assert.deepEqual(cardTools, ['ask_to_publish', 'create_course', 'edit_course'])
+    assert.deepEqual(cardTools, ['create_course', 'edit_course', 'publish_course'])
 
     // Resources: ui://syntax/course-window-1.html is listed and readable with MCP App MIME type.
     const resources = await mcpAnn.client.listResources()
@@ -161,19 +162,6 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     assert.equal(lesson.lesson.name, 'Every Single Kind')
     assert.equal(lesson.lesson.pages.length, allKindNames.length + 1)
 
-    // 3b. ask_to_publish asks the person without publishing and sets promptPublish: true for the card.
-    const prepRes = await mcpAnn.client.callTool({ name: 'ask_to_publish', arguments: { courseId } })
-    assert.notEqual(prepRes.isError, true)
-    assert.match((prepRes.content as any)[0].text, /Asked the person to publish.*only they can publish.*maker name.*read_session/is)
-    const prep = prepRes.structuredContent as { courseId: string; ready: boolean; publishUrl: string; asked: boolean }
-    assert.equal(prep.asked, true)
-    assert.equal(prep.courseId, courseId)
-    assert.equal(prep.ready, false) // Ann has no maker name yet
-    assert.match(prep.publishUrl, new RegExp(`#/create\\?publish=${courseId}$`))
-    const prepMeta = (prepRes._meta as any)?.syntax as CourseJobSnapshot
-    assert.equal(prepMeta.promptPublish, true)
-    assert.equal(prepMeta.courseStatus, 'draft') // still a draft, never published by AI!
-
     // 4. Useful refusals: stale baseVersion and unknown lesson.
     const staleRes = await mcpAnn.client.callTool({
       name: 'edit_course',
@@ -228,10 +216,11 @@ it('gives a small AI actionable refusals on the first try across two independent
     const ai = await t.connect(user, 'Claude')
     const mcp = await connectMcp(ai.tokens.access_token)
     try {
-      // Trying to publish explains clearly that only the person can publish.
-      const pubTry = await mcp.client.callTool({ name: 'publish_course', arguments: { courseId: 'x' } })
+      // Trying to publish unasked explains what the person does first.
+      const made = await mcp.client.callTool({ name: 'create_course', arguments: { course: sampleCourse(`small-pub-${pass}`) } })
+      const pubTry = await mcp.client.callTool({ name: 'publish_course', arguments: { courseId: (made.structuredContent as any).courseId } })
       assert.equal(pubTry.isError, true)
-      assert.match((pubTry.content as any)[0].text, /only the person can publish/i)
+      assert.match((pubTry.content as any)[0].text, /not allowed you to publish.*press Publish in the card/is)
 
       // Bad course id: refusal does not repeat the same sentence twice on one bullet.
       const badCreate = await mcp.client.callTool({
@@ -269,7 +258,8 @@ it('gives a small AI actionable refusals on the first try across two independent
       // Acting on that refusal succeeds on the first retry.
       const undoneRes = await mcp.client.callTool({ name: 'undo_run', arguments: { runId: match[1] } })
       assert.notEqual(undoneRes.isError, true)
-      assert.equal((undoneRes.structuredContent as { undone: unknown[] }).undone.length, 1)
+      // The course made to try publishing, and the one made after it.
+      assert.equal((undoneRes.structuredContent as { undone: unknown[] }).undone.length, 2)
     } finally {
       await mcp.close()
     }

@@ -1,4 +1,4 @@
-// The session record of a course: notes (what was asked, asks to publish, the person's answer,
+// The session record of a course: notes (what was asked, the person allowing their AI to publish,
 // unpublishing) and read_session, which reads notes, changes, releases and runs as one story.
 // Nothing here is a second home for a change: changes stay in course_changes (blueprint mcp.md 1a).
 import { randomUUID } from 'node:crypto'
@@ -8,8 +8,10 @@ import type { Db } from './db/index.ts'
 import { courseChanges, courseNotes, courses, releases, runs } from './db/schema.ts'
 import type { Actor } from './events.ts'
 import { log } from './log.ts'
+import { mayPublish } from './releases.ts'
 
-export type NoteKind = 'asked' | 'publish_asked' | 'publish_closed' | 'unpublished'
+/** publish_asked and publish_closed are no longer written (2026-12-21), but older courses hold them. */
+export type NoteKind = 'asked' | 'publish_allowed' | 'unpublished' | 'publish_asked' | 'publish_closed'
 
 const TEXT_MAX = 500
 const ENTRY_MAX = 300
@@ -42,17 +44,6 @@ export async function noteAsked(db: Db, courseId: string, actor: Actor, version:
   await addNote(db, courseId, 'asked', actor, version, text)
 }
 
-/** Whether an ask to publish is waiting: asked, and not published or closed since. */
-export async function publishWaiting(db: Db, courseId: string): Promise<boolean> {
-  const asked = await lastNote(db, courseId, ['publish_asked'])
-  if (!asked) return false
-  const closed = await lastNote(db, courseId, ['publish_closed'])
-  if (closed && closed.createdAt >= asked.createdAt) return false
-  const [published] = await db.select({ at: releases.publishedAt }).from(releases)
-    .where(and(eq(releases.docType, 'course'), eq(releases.docId, courseId))).orderBy(desc(releases.publishedAt)).limit(1)
-  return !(published && published.at >= asked.createdAt)
-}
-
 export interface SessionEntry {
   position: number
   at: number
@@ -75,8 +66,8 @@ function editLine(call: OpCall): string {
 
 /**
  * Everything that happened on a course in time order, numbered from 1, newest first: what was
- * asked, each change (its summary and a line per edit), runs starting and ending, asks to publish,
- * the person's answer, publishing and unpublishing. `before` is a position to read further back from.
+ * asked, each change (its summary and a line per edit), runs starting and ending, permission to publish,
+ * publishing and unpublishing. `before` is a position to read further back from.
  */
 export async function readSession(db: Db, courseId: string, before?: number, limit?: number) {
   const [row] = await db.select().from(courses).where(eq(courses.id, courseId))
@@ -106,6 +97,7 @@ export async function readSession(db: Db, courseId: string, before?: number, lim
     const text = note.kind === 'asked' ? `${by} says the person asked: ${note.text ?? ''}`
       : note.kind === 'publish_asked' ? `${by} asked the person to publish version ${note.version}.`
       : note.kind === 'publish_closed' ? `The person closed the Publish window without publishing.`
+      : note.kind === 'publish_allowed' ? 'The person allowed their AI to publish it, from the card.'
       : 'The person unpublished the course.'
     const sortAt = note.kind === 'asked' ? (changedAt.get(note.version) ?? note.createdAt) - 0.5 : note.createdAt
     all.push({ at: note.createdAt, sortAt, who: by, kind: note.kind, text, version: note.version, run: note.runId })
@@ -119,7 +111,7 @@ export async function readSession(db: Db, courseId: string, before?: number, lim
     all.push({ at: change.createdAt, sortAt: change.createdAt, who: who(change.actorKind, aiName), kind: change.kind, text, version: change.version, run: change.runId })
   }
   for (const release of published) {
-    all.push({ at: release.publishedAt, sortAt: release.publishedAt, who: 'the person', kind: 'published', text: `The person published version ${release.version} (release ${release.number}).`, version: release.version, run: null })
+    all.push({ at: release.publishedAt, sortAt: release.publishedAt, who: 'the person', kind: 'published', text: `Published version ${release.version} (release ${release.number}).`, version: release.version, run: null })
   }
   for (const run of courseRuns) {
     const by = aiOf(run.aiName)
@@ -138,7 +130,7 @@ export async function readSession(db: Db, courseId: string, before?: number, lim
   return {
     course: {
       name: row.document.name, status: (row.listed ? 'published' : 'draft') as 'draft' | 'published',
-      version: row.version, publishedVersion: row.publishedVersion, waitingForPublish: await publishWaiting(db, courseId),
+      version: row.version, publishedVersion: row.publishedVersion, mayPublish: mayPublish(courseId),
     },
     entries,
     earlierPosition: hasMore ? start + 1 : null,

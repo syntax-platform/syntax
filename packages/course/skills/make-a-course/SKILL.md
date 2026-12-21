@@ -30,7 +30,7 @@ A Syntax course holds lessons, and each lesson holds pages. A page is something 
 3. To change it: read_outline, then read_lesson for the lesson you change, then edit_course with `baseVersion` and a one-line `summary`. Send `asked` with the first change of each new request.
 4. The person may change words while you work. If an edit is refused with stale_version, read again and resend your change on top of theirs; never write theirs over.
 5. undo takes back your last change; undo_run takes back everything you did in this chat.
-6. Only the person publishes. When the course is ready, call ask_to_publish: Syntax shows them its Publish window. Later, read_session shows what they chose and anything else that happened.
+6. Only the person decides to publish. When the course is ready, tell them to press Publish in the card under your answer (or in Syntax Create when there is no card). When they allow it, you are handed the steps: describe the course, pick its subject and cover, then publish_course. read_session shows what happened since.
 
 ## With the syntax-course command (no connection)
 
