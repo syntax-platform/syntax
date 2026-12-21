@@ -1,6 +1,8 @@
 # Syntax Beta
 
-The owner wants a Beta channel they can open, "the way T3 Code has nightly and stable". T3 Code builds a nightly from every new commit and promotes a stable only from a build nightly users already ran. Syntax already has Dev (nightly, `release.yml`, at `/syntax-dev/`) and Stable (numbered tags, `/syntax/`). Beta sits between: one chosen commit, at `https://syntax-platform.github.io/syntax-beta/`. A leaf part.
+> Superseded by [release-channels.md](release-channels.md) (DECISIONS N170): Dev is now local-only (no hosted `syntax-dev` repo), and Beta is Syntax's nightly-equivalent channel with its own Railway `beta` environment (`https://syntax-server-beta.up.railway.app`).
+
+The owner wants a Beta channel they can open, "the way T3 Code has nightly and stable". T3 Code builds a nightly from every new commit and promotes a stable only from a build nightly users already ran. Syntax originally had Dev (nightly, `release.yml`, at `/syntax-dev/`) and Stable (numbered tags, `/syntax/`). Beta now serves as that nightly-equivalent pre-release channel at `https://syntax-platform.github.io/syntax-beta/`. A leaf part.
 
 ## How it works
 
