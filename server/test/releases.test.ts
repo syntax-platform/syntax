@@ -113,10 +113,10 @@ it('points to the private detail without echoing it or changing the release', as
   assert.equal(problem.code, 'public-email')
   assert.match(problem.fix, /remove/i)
   assert.doesNotMatch(JSON.stringify(blocked.body), /teacher@example/)
-  await course.edit('Ask your teacher for help.')
-  assert.equal((await course.publish('See https://example.org')).status, 422)
   assert.deepEqual((await t.call('GET', course.latest)).body, first)
-  assert.equal((await course.publish()).body.number, 2)
+  await course.edit('Ask your teacher for help.')
+  // An address is only words to a learner: a note may name a site.
+  assert.equal((await course.publish('See https://example.org')).body.number, 2)
 })
 
 it('shares the last of 20 daily publishes across simultaneous courses for one maker', async () => {

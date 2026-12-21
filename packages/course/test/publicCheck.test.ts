@@ -54,7 +54,7 @@ it('names the lesson, the page and the words of each refusal', () => {
   const doc = { lessons: [{ name: 'Loops', pages: [{ text: 'Done? Write to me.' }, { text: 'Stuck? Ring 555-123-4567 any time after school.' }] }] }
   const [problem] = publicCheck(doc)
   expect(problem?.at).toBe('lessons[0].pages[1].text')
-  expect(problem?.message).toBe('Lesson 1 "Loops", page 2: "Stuck? Ring 555-123-4567 any time after..." looks like a phone number.')
+  expect(problem?.message).toBe('Lesson 1 "Loops", page 2: "Stuck? Ring ••• any time after..." looks like a phone number.')
   expect(problem?.fix).toBe('Remove the phone number before publishing.')
 })
 
