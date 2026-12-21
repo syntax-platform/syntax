@@ -6,7 +6,8 @@
 // course server are listed by the server, and serverCourses.ts matches those.
 import { logInfo } from '../core/log'
 import { syntaxCourse } from './realCourses'
-import { forgetCourseCopy, readInstalledExtensions, readLeftLibrary } from './deviceStore'
+import { forgetCourseCopy } from './deviceStore'
+import { readOfficialInstalledCourseRecords } from './courseSelectors'
 import { installOfficialCourseById } from './installCourse'
 
 /** Ids on the account that this copy of Syntax does not know yet: kept, so an older device never drops them. */
@@ -18,8 +19,7 @@ export function officialLibraryIds(): string[] {
 }
 
 function officialHere() {
-  const left = readLeftLibrary()
-  return readInstalledExtensions().filter(record => record.kind === 'course' && record.isSample && !record.serverId && !left.has(record.id))
+  return readOfficialInstalledCourseRecords(true)
 }
 
 /**

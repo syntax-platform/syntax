@@ -1,6 +1,6 @@
 import type { CourseDoc } from '@syntax-platform/course'
 import { starterCourses, syntaxCourse } from './realCourses'
-import { installSiteExtension, officialCourses, readInstalledExtensions, siteCourseFromDoc, SYNTAX_MAKER, type SiteCourse } from '.'
+import { officialCourses, readInstalledCourseIds, siteCourseFromDoc, SYNTAX_MAKER, upsertInstalledCourse, type SiteCourse } from '.'
 import { logInfo } from '../core/log'
 import { markHasHadCourse } from '../welcome/hadCourse'
 
@@ -28,7 +28,7 @@ export function getUnitCircleStarterCourse(): SiteCourse {
 export function installOfficialCourseById(courseId: string): boolean {
   const doc = syntaxCourse(courseId)
   if (!doc) return false
-  const result = installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc, source: 'sample', isSample: true })
+  const result = upsertInstalledCourse({ id: doc.id, name: doc.name, doc, source: 'sample', isSample: true, origin: 'builtin' })
   if (result.ok) markHasHadCourse()
   return result.ok
 }
@@ -38,9 +38,8 @@ export function installOfficialCourseById(courseId: string): boolean {
  * way a course page or a lesson's "isn't in your Library" state adds what it shows.
  */
 export function addCourseToLibrary(course: SiteCourse): { ok: true } | { ok: false; error: string } {
-  const result = installSiteExtension({
+  const result = upsertInstalledCourse({
     id: course.id,
-    kind: 'course',
     name: course.name,
     subject: course.subject,
     author: course.author,
@@ -50,6 +49,8 @@ export function addCourseToLibrary(course: SiteCourse): { ok: true } | { ok: fal
     doc: course.doc,
     source: course.isSample ? 'sample' : 'device',
     isSample: course.isSample,
+    origin: course.origin,
+    createdAt: course.createdAt,
   })
   if (!result.ok) return { ok: false, error: String(result.error) }
   markHasHadCourse()
@@ -86,7 +87,7 @@ export function getOnboardingStarterCourses(): SiteCourse[] {
 
 /** Installs every starter course not already here. Returns how many were added. */
 export function installStarterCourses(): number {
-  const here = new Set(readInstalledExtensions().map(record => record.id))
+  const here = readInstalledCourseIds()
   let added = 0
   for (const id of STARTER_COURSE_IDS) {
     if (!here.has(id) && installOfficialCourseById(id)) added += 1
@@ -97,7 +98,7 @@ export function installStarterCourses(): number {
 
 /** Installs chosen onboarding starter lessons by id. Returns how many were added. */
 export function installOnboardingStarters(courseIds: readonly string[]): number {
-  const here = new Set(readInstalledExtensions().map(record => record.id))
+  const here = readInstalledCourseIds()
   let added = 0
   for (const id of courseIds) {
     if (!here.has(id) && installOfficialCourseById(id)) added += 1

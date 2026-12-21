@@ -8,10 +8,13 @@ import {
   readLeftLibrary,
 } from './deviceStore'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
-import { deriveCourseOrigin } from './courseStateStore'
-import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
+import {
+  readInstalledCourseRecords,
+  recordToSiteCourse,
+} from './courseSelectors'
+import { siteCourseFromDoc } from './fromDoc'
 import { SYNTAX_MAKER } from './maker'
-import { realCourses, syntaxCourse } from './realCourses'
+import { realCourses } from './realCourses'
 import { libraryWaiting } from './libraryGate'
 import { subscribeAccount } from '../account'
 
@@ -32,6 +35,7 @@ export {
   selectLibraryCoursesByPriority,
   type UnifiedCourseState,
 } from './courseStateStore'
+export * from './courseSelectors'
 export * from './deviceStore'
 export * from './stats'
 export * from './finishedLessons'
@@ -46,31 +50,6 @@ function currentProgress(
   const completedLessonIds = ids.filter(id => current.has(id))
   const complete = current.size > 0 && completedLessonIds.length === current.size
   return { completedLessonIds, finishedAt: complete ? finished ?? opened : null }
-}
-
-function extensionToSiteCourse(record: SiteExtensionRecord, progressMap: ReturnType<typeof readAllCourseProgress>): SiteCourse {
-  // Syntax's own courses always read the current file, however they were added, so a fix reaches
-  // people who added it earlier. Courses saved before documents were stored get one made from their names and lessons.
-  const file = syntaxCourse(record.id)
-  const doc = file ?? record.doc ?? docFromLegacy(record)
-  const saved = progressMap[record.id]
-  const lastOpenedAt = saved?.lastOpenedAt ?? null
-  const lastPlayedAt = saved?.lastPlayedAt ?? null
-  return siteCourseFromDoc(doc, {
-    maker: file ? SYNTAX_MAKER : record.maker,
-    ...(file ? {} : { author: record.author, quietLine: record.quietLine }),
-    progress: {
-      ...currentProgress(doc.lessons, saved?.completedLessonIds ?? [], saved?.finishedAt, lastOpenedAt),
-      lastOpenedLessonId: saved?.lastOpenedLessonId ?? null,
-      lastOpenedAt,
-      lastPlayedAt,
-    },
-    addedAt: record.installedAt,
-    createdAt: record.createdAt ?? record.installedAt,
-    origin: file ? 'builtin' : deriveCourseOrigin(record),
-    enabled: record.enabled,
-    isSample: record.isSample || Boolean(file),
-  })
 }
 
 function withSavedProgress(sample: SiteCourse, progressMap: ReturnType<typeof readAllCourseProgress>): SiteCourse {
@@ -112,9 +91,8 @@ export function getSiteCourses(): SiteCourseSourceSnapshot {
   const progressMap = readAllCourseProgress()
 
   const leftLibrary = readLeftLibrary()
-  const installedCourses: SiteCourse[] = extensions
-    .filter(record => record.kind === 'course')
-    .map(record => extensionToSiteCourse(record, progressMap))
+  const installedCourses: SiteCourse[] = readInstalledCourseRecords()
+    .map(record => recordToSiteCourse(record, progressMap))
 
   const coursesById = new Map<string, SiteCourse>()
   for (const course of installedCourses) {
