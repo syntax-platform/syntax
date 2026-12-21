@@ -81,6 +81,9 @@ export function SyntaxCourseAppCore({ app, onResume, onDisconnect, primaryAction
   const [pages, setPages] = useState<CardPage[]>([])
   const [localPhase, setLocalPhase] = useState<CardLocalPhase>(null)
   const [displayMode, setDisplayMode] = useState<DisplayMode>('inline')
+  const [hostDisplayModes, setHostDisplayModes] = useState<readonly DisplayMode[] | undefined>(
+    () => app.getHostContext()?.availableDisplayModes,
+  )
   const [following, setFollowing] = useState(true)
   const [focusedIndex, setFocusedIndex] = useState(0)
   const [overrides, setOverrides] = useState<Record<string, PageDraftOverride>>({})
@@ -122,6 +125,7 @@ export function SyntaxCourseAppCore({ app, onResume, onDisconnect, primaryAction
   useEffect(() => {
     const initCtx = app.getHostContext()
     if (initCtx?.displayMode) setDisplayMode(initCtx.displayMode)
+    if (initCtx?.availableDisplayModes) setHostDisplayModes(initCtx.availableDisplayModes)
     if (initCtx?.containerDimensions?.width) setRoomWidth(initCtx.containerDimensions.width)
 
     const applyIncoming = (payload: unknown) => {
@@ -172,7 +176,11 @@ export function SyntaxCourseAppCore({ app, onResume, onDisconnect, primaryAction
     app.ontoolresult = result => applyIncoming(result)
     app.onhostcontextchanged = ctx => {
       if (ctx.displayMode) setDisplayMode(ctx.displayMode)
-      if (ctx.theme) document.documentElement.dataset.theme = ctx.theme
+      if (ctx.availableDisplayModes) setHostDisplayModes(ctx.availableDisplayModes)
+      if (ctx.theme) {
+        document.documentElement.dataset.theme = ctx.theme
+        document.documentElement.style.colorScheme = ctx.theme
+      }
       const w = ctx.containerDimensions?.width ?? window.innerWidth
       setRoomWidth(w)
       if (w < 860) setSidebarOpen(false)
@@ -513,7 +521,7 @@ export function SyntaxCourseAppCore({ app, onResume, onDisconnect, primaryAction
 
   const connected = snapshot.connected && localPhase !== 'offline'
   const statusLine = derivedStatusText(snapshot, localPhase, pages.length)
-  const hostModes = app.getHostContext()?.availableDisplayModes
+  const hostModes = hostDisplayModes ?? app.getHostContext()?.availableDisplayModes
   const supportsSidePanel = !hostModes || hostModes.includes('fullscreen')
   const currentPage = pages[focusedIndex] ?? pages[0]
 
@@ -633,37 +641,7 @@ export function SyntaxCourseAppCore({ app, onResume, onDisconnect, primaryAction
           const on = i === focusedIndex
           const isAiHere = making && i === activeIndex
           const solved = Boolean(solvedIds[p.page.id])
-          // Point 9: an older superseded card collapses inline into one quiet line with "Open Latest" (never looks alive).
-  if (isSuperseded && !isFullscreen) {
-    const quietLine = snapshot.line ?? `Updated ${effectiveCourseName} (v${snapshot.version})`
-    return (
-      <section
-        className="sx-paper-collapsed-card"
-        aria-label={`${effectiveCourseName}, older update`}
-        data-testid="ai-window-collapsed"
-      >
-        <span className="sx-paper-brand" aria-hidden="true">
-          {renderBrandIcon(14)}
-        </span>
-        <div className="sx-paper-collapsed-copy">
-          <strong className="sx-paper-course-name">{effectiveCourseName}</strong>
-          <span className="sx-paper-collapsed-line">{quietLine}</span>
-        </div>
-        <Key
-          tone="quiet"
-          size="small"
-          width="words"
-          disabled={loadingLatest}
-          onClick={() => void openLatestInSidePanel()}
-          data-testid="ai-window-open-latest"
-        >
-          {loadingLatest ? 'Opening...' : 'Open Latest'}
-        </Key>
-      </section>
-    )
-  }
-
-  return (
+          return (
             <button
               key={p.page.id}
               type="button"

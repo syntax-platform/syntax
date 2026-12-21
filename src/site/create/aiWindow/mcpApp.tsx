@@ -24,7 +24,12 @@ function LiveMcpApp() {
       .connect()
       .then(() => {
         const ctx = mcpApp.getHostContext()
-        if (ctx?.theme) document.documentElement.dataset.theme = ctx.theme
+        if (!ctx) return
+        if (ctx.theme) {
+          document.documentElement.dataset.theme = ctx.theme
+          document.documentElement.style.colorScheme = ctx.theme
+        }
+        mcpApp.onhostcontextchanged?.(ctx as Parameters<NonNullable<typeof mcpApp.onhostcontextchanged>>[0])
       })
       .catch(err => {
         setConnectError(err instanceof Error ? err.message : 'Could not connect to the host.')
