@@ -956,6 +956,10 @@
     display: none;
   }
 
+  .sx-home-empty {
+    margin-block: auto;
+  }
+
   /* Your Progress is never on a phone's Home, and the lines are not pulled there. */
   .sx-home-edit-show[data-card='progress'],
   .sx-home-line {
