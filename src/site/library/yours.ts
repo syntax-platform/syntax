@@ -50,7 +50,7 @@ export function readYourLessons(
     site,
     course: siteCourseToLibraryCourse(site),
     origin: originOf(site, recordById.get(site.id)),
-    madeWithAi: isMadeWithAi(site.author),
+    madeWithAi: site.origin === 'madeWithAi' || isMadeWithAi(site.author),
   }))
 }
 
@@ -165,8 +165,16 @@ export function arrangeYours(input: {
       ]
     : []
 
-  const continueGroup = groups.find(group => group.state === 'in-progress')
-  const lastPlayedId = continueGroup?.lessons[0]?.course.id ?? null
+  const activeLessons = grouped
+    ? shown.filter(lesson => getCourseState(lesson.course) === 'in-progress')
+    : []
+  const lastPlayed = activeLessons.reduce<YourLesson | null>((best, current) => {
+    if (!best) return current
+    const currentAt = current.course.lastOpenedAt ?? 0
+    const bestAt = best.course.lastOpenedAt ?? 0
+    return currentAt > bestAt ? current : best
+  }, null)
+  const lastPlayedId = lastPlayed?.course.id ?? null
 
   const showShelf = !grouped && lessons.length >= WORTH_A_SHELF && filterCount === 0 && !query.trim() && order !== 'added'
   const recent = showShelf
