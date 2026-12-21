@@ -91,7 +91,7 @@ export interface McpOptions {
   appHtmlPath?: string
 }
 
-const DEFAULT_IDLE_MS = 5 * 60_000
+const DEFAULT_IDLE_MS = 30 * 60_000
 const DEFAULT_MAX_SESSIONS_PER_USER = 16
 
 interface Session {
@@ -439,7 +439,8 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
       let html: string
       try {
         html = await readFile(appHtmlPath, 'utf8')
-      } catch {
+      } catch (err) {
+        log('error', 'mcp.app_bundle_missing', { appHtmlPath, error: err instanceof Error ? err.message : String(err) })
         html = '<!doctype html><html><body><p>Syntax Course Window bundle is not built yet.</p></body></html>'
       }
       return {

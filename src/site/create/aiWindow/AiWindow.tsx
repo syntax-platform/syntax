@@ -633,37 +633,7 @@ export function SyntaxCourseAppCore({ app, onResume, onDisconnect, primaryAction
           const on = i === focusedIndex
           const isAiHere = making && i === activeIndex
           const solved = Boolean(solvedIds[p.page.id])
-          // Point 9: an older superseded card collapses inline into one quiet line with "Open Latest" (never looks alive).
-  if (isSuperseded && !isFullscreen) {
-    const quietLine = snapshot.line ?? `Updated ${effectiveCourseName} (v${snapshot.version})`
-    return (
-      <section
-        className="sx-paper-collapsed-card"
-        aria-label={`${effectiveCourseName}, older update`}
-        data-testid="ai-window-collapsed"
-      >
-        <span className="sx-paper-brand" aria-hidden="true">
-          {renderBrandIcon(14)}
-        </span>
-        <div className="sx-paper-collapsed-copy">
-          <strong className="sx-paper-course-name">{effectiveCourseName}</strong>
-          <span className="sx-paper-collapsed-line">{quietLine}</span>
-        </div>
-        <Key
-          tone="quiet"
-          size="small"
-          width="words"
-          disabled={loadingLatest}
-          onClick={() => void openLatestInSidePanel()}
-          data-testid="ai-window-open-latest"
-        >
-          {loadingLatest ? 'Opening...' : 'Open Latest'}
-        </Key>
-      </section>
-    )
-  }
-
-  return (
+          return (
             <button
               key={p.page.id}
               type="button"
