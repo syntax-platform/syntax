@@ -18,11 +18,12 @@ import {
   type DragOverEvent,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
-import { Eye, Minus } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
+import { usePhone } from '../ui/useMedia'
 import { HomeLineHandle } from './HomeLineHandle'
-import { CARD_NAMES, HIDEABLE, gridOf, linesOf, sequenceOf, swapHere, type HomeCard, type HomeLayout, type HomeLine, type useHomeLayout } from './homeLayout'
+import { CARD_NAMES, gridOf, linesOf, sequenceOf, swapHere, type HomeCard, type HomeLayout, type HomeLine, type useHomeLayout } from './homeLayout'
 
 const nameOf = (id: string | number) => CARD_NAMES[id as HomeCard] ?? String(id)
 
@@ -93,24 +94,20 @@ function Place({ card, index, editing, held, onHide, children }: {
           {children}
         </div>
         {editing && (
-          <>
-            {HIDEABLE.has(card) && (
-              <button
-                type="button"
-                className="sx-home-place-hide"
-                aria-label={`Put Away ${CARD_NAMES[card]}`}
-                data-testid={`home-hide-${card}`}
-                // A press here is the button's, never the start of a drag.
-                onPointerDown={event => event.stopPropagation()}
-                onKeyDown={event => event.stopPropagation()}
-                onClick={onHide}
-              >
-                <span>
-                  <Minus size={16} strokeWidth={2.6} aria-hidden="true" />
-                </span>
-              </button>
-            )}
-          </>
+          <button
+            type="button"
+            className="sx-home-place-hide"
+            aria-label={`Put Away ${CARD_NAMES[card]}`}
+            data-testid={`home-hide-${card}`}
+            // A press here is the button's, never the start of a drag.
+            onPointerDown={event => event.stopPropagation()}
+            onKeyDown={event => event.stopPropagation()}
+            onClick={onHide}
+          >
+            <span>
+              <Minus size={16} strokeWidth={2.6} aria-hidden="true" />
+            </span>
+          </button>
         )}
       </div>
     </m.div>
@@ -119,8 +116,8 @@ function Place({ card, index, editing, held, onHide, children }: {
 
 /**
  * The Board, with an Edit mode (owner, 2026-12-19). Pick a card up and the others make room as it passes over them;
- * pull a line between two cards and both change size, so the Board is always full. Welcome and Your Progress can be put
- * away, and Reset puts everything back. dnd-kit does the moving, by mouse, touch and keyboard, and tells a screen
+ * pull a line between two cards and both change size, so the Board is always full. Any card can be put away, and
+ * Reset puts everything back (plan/blueprints/home-board.md). dnd-kit does the moving, by mouse, touch and keyboard, and tells a screen
  * reader what moved. The layout is kept on this device (homeLayout.ts).
  */
 export function HomeBoard({ cards, home, editing, onDone }: {
@@ -165,6 +162,9 @@ export function HomeBoard({ cards, home, editing, onDone }: {
   }
 
   const grid = gridOf(layout)
+  // A phone never shows Your Progress (it is on Profile), so there it does not count as something on Home.
+  const phone = usePhone()
+  const empty = layout.order.every(card => layout.hidden.includes(card) || (phone && card === 'progress'))
 
   return (
     <>
@@ -197,6 +197,7 @@ export function HomeBoard({ cards, home, editing, onDone }: {
               </Place>
             ),
           )}
+          {empty && <p className="sx-home-empty" data-testid="home-empty">Nothing on Home.</p>}
           {editing && linesOf(layout).map(place => (
             <HomeLineHandle
               key={place.line}
@@ -225,16 +226,14 @@ export function HomeBoard({ cards, home, editing, onDone }: {
 
       {editing && (
         <div className="sx-home-edit-bar" role="toolbar" aria-label="Edit Home" data-testid="home-edit-bar">
-          <p className="sx-home-edit-hint">
-            <span className="sx-home-edit-desk">Drag a card to move it. Pull the line between two cards to resize them.</span>
-            <span className="sx-home-edit-phone">Drag to move</span>
-          </p>
-          {layout.hidden.map(card => (
-            <Button key={card} variant="outline" className="sx-home-edit-show" data-card={card} data-testid={`home-show-${card}`} onClick={() => setHidden(card, false)}>
-              <Eye size={16} strokeWidth={2.2} aria-hidden="true" />
-              Show {CARD_NAMES[card]}
-            </Button>
-          ))}
+          <div className="sx-home-edit-hidden">
+            {layout.hidden.map(card => (
+              <Button key={card} variant="outline" size="compact" className="sx-home-edit-show" data-card={card} data-testid={`home-show-${card}`} aria-label={`Show ${CARD_NAMES[card]}`} onClick={() => setHidden(card, false)}>
+                <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+                {CARD_NAMES[card]}
+              </Button>
+            ))}
+          </div>
           <Button variant="quiet" data-testid="home-edit-reset" onClick={reset}>
             Reset
           </Button>

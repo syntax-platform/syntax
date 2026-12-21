@@ -133,7 +133,7 @@ describe('What Home says in each state', () => {
     openHome()
     expect(screen.getByText("You've Finished Every Lesson You Have")).toBeTruthy()
     expect(screen.getByText('Revisit any finished lesson anytime, or add a new one.')).toBeTruthy()
-    expect(screen.getByTestId('home-all-finished-add').textContent).toBe('Add a Lesson')
+    expect(screen.getByTestId('home-all-finished-add').textContent).toBe('Add a Course')
     expect(screen.queryByTestId('home-lead')).toBeNull()
   })
 
