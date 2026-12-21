@@ -9,10 +9,10 @@ Syntax's backend (`server/`) runs as one always-on Node container beside Railway
 
 Railway hosts the two shared environments in project `syntax` (`ebb160a6-8f56-4c58-b3a7-076bac7f2e05`). Local **Dev** (`npm run dev`) runs its own isolated course server inside each worktree's `.syntax-dev/` directory and never uses Railway.
 
-| Environment | Channel | Railway domain | Planned custom domain | Git branch |
+| Environment | Channel | Railway domain | Custom domain | Git branch |
 |---|---|---|---|---|
-| `beta` | Beta (nightly-equivalent) | `https://syntax-server-beta.up.railway.app` | `api-beta.syntx.top` | `beta` |
-| `production` | Stable | `https://syntax-server-production.up.railway.app` | `api.syntx.top` | `main` |
+| `beta` | Beta (nightly-equivalent) | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | `beta` |
+| `production` | Stable | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `main` |
 
 Each environment has its own isolated **Postgres** service and its own **syntax-server** service. Beta data never mixes with Production data.
 
@@ -52,11 +52,11 @@ Connect `production` to `main` only after the rebuild ships on `main` (while `ma
 
 ## 4. Bind custom domains
 
-To bind `api-beta.syntx.top` (Beta) and `api.syntx.top` (Production):
+Custom domains are bound to Railway (`api-beta.syntax1.one` for Beta, `api.syntax1.one` for Production) with Cloudflare DNS (`CNAME` + `_railway-verify` `TXT`, DNS-only) and Cloudflare Pages hosting `syntax1.one` (`syntax-web`), `app.syntax1.one` (`syntax-app`), and `beta.syntax1.one` (`syntax-beta`):
 
 ```bash
-railway domain api-beta.syntx.top --service syntax-server --environment beta --port 8787
-railway domain api.syntx.top --service syntax-server --environment production --port 8787
+railway domain api-beta.syntax1.one --service syntax-server --environment beta --port 8787
+railway domain api.syntax1.one --service syntax-server --environment production --port 8787
 ```
 
 Add the CNAME record Railway prints at your DNS provider. After TLS becomes active, update `SYNTAX_SERVER_URL` in each Railway environment and update the matching GitHub Actions repository variables (`SYNTAX_BETA_SERVER_URL` and `SYNTAX_PROD_SERVER_URL`).
