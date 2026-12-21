@@ -1,46 +1,42 @@
 ---
 name: make-a-course
-description: Make, check, fix and change a Syntax course, a set of short interactive lessons (choices, keypads, sliders, tiles to put in order), with Syntax's tools or the syntax-course command. Use when asked to make a course or lesson for Syntax, to change one, or to fix a .syntax file.
+description: The steps for making a Syntax course, growing it lesson by lesson, reviewing each lesson, improving it from how learners did, and publishing with the person's permission. Use whenever the person asks to make a course or lesson, add lessons, or make a course better, with Syntax's tools or the syntax-course command.
 ---
 
-# Make a Syntax course
+# Make a course
 
-A Syntax course holds lessons, and each lesson holds pages. A page is something the learner does: picks an answer, types one on a keypad, moves a slider, puts tiles in order. Every wrong answer can say exactly why it is wrong. The learner learns by doing, so a course is mostly pages to do, not pages to read.
+Work as a great teacher who designs courses. A lesson is something the learner does: they meet one idea, use it straight away, get a real mistake caught with the exact reason, and leave able to do something new.
 
-## Plan it first
+## Steps
 
-1. Ask yourself what the learner can do at the end that they could not do before. That is the course.
-2. Split it into lessons of one idea each, in the order they build on each other. Three to eight lessons is usual; a lesson is about five to twelve pages.
-3. In each lesson: at most one short page to read, then pages that make the learner use the idea, from easy to harder. End with one that combines it with what came before.
-4. Pick the page kind that makes the learner do the thinking: a slider or graph for how things change, tiles for an order or a build, a keypad for a number they must work out, choices when the wrong options are the mistakes people really make.
+Do them in order. Each step names the one file to read, with `read_skill`, the first time you reach it in a conversation. Read a file whole; a rule's exception is often a few lines after the rule.
 
-## Write it well
+1. **Scope.** Read `scope`. Write who it is for and what they can do at the end. From a source, take the ideas only.
+2. **Plan.** Read `plan`. Plan every lesson as a name and one sentence: what the learner does in it. Show the person the plan, one line per lesson, before saving anything.
+3. **Write one lesson.** Read `write-pages`, then its file for each page kind you use. Save the plan and the first lesson with `create_course`: every lesson in `lessons`, `pages` only on the first. Later lessons go one per call: `edit_course` with `lesson.write`.
+4. **Review it.** Read `review`. Judge the lesson you just wrote on its six points, write one line of verdict for yourself, and fix what fails in one `edit_course`. Never remove a lesson to start again.
+5. **Show and ask.** After three lessons, stop. Tell the person what is there in a few lines and ask what comes next. Write more only when they ask.
+6. **Improve.** When the person asks how the course is doing or how to make it better, read `improve`.
+7. **Publish.** When the person wants it live, read `publish`.
 
-- Name the mistakes a learner is likely to make and say what to tell them for each, not just "try again". The fields differ by kind (a choice's `hint`, a keypad's `mistakes`); read_kind shows them.
-- Say why the right answer is right, in one or two sentences. The check warns when a question gives no reason.
-- Short words and short sentences. One question per page. Maths goes in `$...$`.
-- Code goes in a code figure above the question, not in the question's words.
-- No email addresses or phone numbers: a course with them cannot be published. Addresses of sites are fine as plain words; a learner cannot press them.
-- Read every kind you use; do not guess fields. Copy the shape of its example.
+Without Syntax's tools, when you can run commands, read `command` instead of steps 3 and 7.
 
-## With Syntax's tools (an AI app connected to Syntax)
+## While you work
 
-1. list_kinds, then read_kind for each kind you will use.
-2. check_course with the whole course until it has no problems, then create_course. Send `asked`: what the person asked for, in one sentence.
-3. To change it: read_outline, then read_lesson for the lesson you change, then edit_course with `baseVersion` and a one-line `summary`. Send `asked` with the first change of each new request.
-4. The person may change words while you work. If an edit is refused with stale_version, read again and resend your change on top of theirs; never write theirs over.
-5. undo takes back your last change; undo_run takes back everything you did in this chat.
-6. Only the person decides to publish. When the course is ready, tell them to press Publish in the card under your answer (or in Syntax Create when there is no card). When they allow it, you are handed the steps: describe the course, pick its subject and cover, then publish_course. read_session shows what happened since.
+- **Say what you are writing.** Send `working` with the planned lesson you write next; the person sees "writing" on it.
+- **One lesson per call.** A call has one lesson's pages at most. A lesson too big for one call: `lesson.write` with its first pages, then `page.add`.
+- **Answers teach the next step.** Every answer ends with `Next:`. Do it, unless the person asked for something else.
+- **Teaching notes** in an answer are things to fix once. Fix them in your next call, then go on; notes you already tried to fix are not asked again.
+- **Read little.** `read_course` gives the outline; add `lessonId` only for the lesson you change.
+- **A refused change** names every problem with where and what to write. Fix them all and send once. When someone else changed the course since your version, the answer says what they changed: read that lesson, keep their words, send again with the version it gives.
+- **Undo** with `undo_change`. It only takes back your own changes.
 
-## With the syntax-course command (no connection)
+## Ground rules
 
-The course is one JSON file named `<id>.syntax`. Run the command with `npx -y @syntax-platform/course <command>`, or as `syntax-course <command>` if it is installed. It never asks a question, so it is safe to run without a person.
-
-1. `syntax-course kinds` lists the page kinds; `syntax-course kinds <kind>` shows one whole.
-2. `syntax-course new <id> "<Name>"` makes `<id>.syntax` with one lesson. Write the lessons into it; each page is `{ "id", "kind", "input" }`.
-3. `syntax-course work <file>` if the course has keypad or build-from-tiles pages. It works out their answers into the file.
-4. `syntax-course check <file>` lists every problem with where it is and what to write instead. Fix them all and check again until it says "no problems".
-5. `syntax-course play <file> <lesson-id> <save-file>` plays a lesson as a learner. Send it lines on stdin, then read what it says. A choice is answered with its id as JSON (`"five"`), then `check`, then `continue`. A keypad, plot or tiles page lists the actions that answer it as ready JSON lines, such as `{"action":"write","text":"9"}`. Answer wrong on purpose once per question to read the feedback the learner gets, then right. Every reply ends with `Next:`.
-6. For a small change, write a list of edits to a file and run `syntax-course apply <file> <edits.json>`; `syntax-course ops` gives their arguments. All are made or none, and the answer prints how to undo them.
-
-Exit 0 is done, 1 means the course has problems or the work failed, 2 means the command was written wrong and the message says how to write it. Add `--json` to any command for JSON. When the check passes, tell the person where the file is: they try it in Syntax with Add from a file.
+1. **Do, then read.** A lesson alternates: teach one idea, then make the learner use it. Never two teach pages in a row.
+2. **Every wrong answer teaches.** Name the real mistake behind it; every question says why its answer is right.
+3. **Code and pictures go above the question** (`before`), never in its words.
+4. **Your own words and examples.** Never a source's sentences, questions, names or numbers.
+5. **Check every answer by hand** before you send it: every sum, every trace of code.
+6. **Plain lesson names, no numbers.** "Counting with Loops", not "Lesson 3: Loops".
+7. **Never invent a field.** The kind's file shows its fields; copy the shape of its example.

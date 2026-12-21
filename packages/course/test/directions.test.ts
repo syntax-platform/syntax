@@ -19,7 +19,7 @@ it('ships the make-a-course skill in the Agent Skills format', () => {
   const skill = SKILLS.find(s => s.name === 'make-a-course')!
   expect(skill.description.length).toBeLessThan(1024)
   expect(skill.text.startsWith('---\nname: make-a-course\n')).toBe(true)
-  expect(skill.body).toMatch(/publish_course/)
-  expect(skill.body).toMatch(/syntax-course check/)
+  expect(skill.body).toMatch(/create_course/)
+  expect(skill.body).toMatch(/read_skill/)
   expect(skill.body).not.toMatch(/\u2014/)
 })
