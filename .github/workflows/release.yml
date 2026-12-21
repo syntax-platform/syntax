@@ -35,8 +35,8 @@ permissions:
   id-token: none
 
 env:
-  PROD_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL || 'https://syntax-server-production.up.railway.app' }}
-  BETA_SERVER_URL: ${{ vars.SYNTAX_BETA_SERVER_URL || 'https://syntax-server-beta.up.railway.app' }}
+  PROD_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL || 'https://api.syntax1.one' }}
+  BETA_SERVER_URL: ${{ vars.SYNTAX_BETA_SERVER_URL || 'https://api-beta.syntax1.one' }}
 
 jobs:
   resolve:
@@ -184,22 +184,27 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Sync published GitHub Releases into What's New
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sync-whats-new.mjs || true
+
       - name: Run tests
         run: npm test
 
       - name: Build production bundle
         env:
-          VITE_BASE: ${{ needs.resolve.outputs.vite_base }}
+          SYNTAX_ADDRESS: https://syntax1.one/
           # Read by the app and check-build.mjs: Stable and Beta builds never hold Dev's account or home (N155, N170).
           VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.vite_channel }}
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
           VITE_SYNTAX_SERVER_URL: ${{ needs.resolve.outputs.vite_server_url }}
+          VITE_SYNTAX_CONNECT_URL: ${{ needs.resolve.outputs.vite_server_url }}/mcp
         run: npm run build
 
       - name: Prepare static site archive
         run: |
-          touch dist/.nojekyll
           tar -czf "site-${{ needs.resolve.outputs.channel }}.tar.gz" -C dist .
 
       - name: Upload release bundle artifact
@@ -210,11 +215,14 @@ jobs:
             site-${{ needs.resolve.outputs.channel }}.tar.gz
           retention-days: 7
 
-      - name: Upload GitHub Pages artifact (Stable)
+      - name: Upload Cloudflare Pages artifacts (Stable)
         if: needs.resolve.outputs.channel == 'stable'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          path: ./dist
+          name: stable-dist
+          path: dist
+          include-hidden-files: true
+          retention-days: 7
 
   release:
     name: Publish GitHub Release
@@ -316,17 +324,32 @@ jobs:
           fi
 
   deploy_stable:
-    name: Deploy Syntax Stable (syntax-platform.github.io/syntax)
+    name: Deploy Syntax Stable (syntax1.one + app.syntax1.one)
     needs: [resolve, build, release]
     if: needs.release.result == 'success' && needs.resolve.outputs.channel == 'stable'
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: production
+      url: https://app.syntax1.one/
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: stable-dist
+          path: dist
+      - name: Stage landing site (syntax1.one)
+        run: |
+          mkdir -p web-stage
+          cp -R dist/. web-stage/
+          rm -rf web-stage/app web-stage/mcp-app
+      - name: Deploy landing site to Cloudflare Pages (syntax1.one)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web-stage --project-name=syntax-web --branch=main
+      - name: Deploy Stable app to Cloudflare Pages (app.syntax1.one)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist/app --project-name=syntax-app --branch=main
