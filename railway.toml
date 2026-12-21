@@ -4,6 +4,7 @@ dockerfilePath = "Dockerfile"
 watchPatterns = ["server/**", "packages/course/**", "Dockerfile", "railway.toml"]
 
 [deploy]
+numReplicas = 1
 healthcheckPath = "/health"
 healthcheckTimeout = 30
 overlapSeconds = 30
