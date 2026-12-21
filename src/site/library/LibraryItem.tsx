@@ -34,15 +34,12 @@ function nextLine({ site, course }: YourLesson): string | undefined {
 /** A card in the Library. Pressing it opens the lesson; everything else is in its one menu. */
 export function LibraryItem({
   lesson,
-  large = false,
   lastPlayed = false,
   isOffline,
   justAdded,
   actions,
 }: {
   lesson: YourLesson
-  /** The primary row (Just Made or Continue): the same key, larger. */
-  large?: boolean
   /** The single most recently played course in Continue. */
   lastPlayed?: boolean
   isOffline: boolean
@@ -73,7 +70,6 @@ export function LibraryItem({
         href={`/course/${encodeURIComponent(course.id)}`}
         line={quietLine(lesson, isOffline)}
         next={nextLine(lesson)}
-        large={large}
         ariaLabel={formatCardAriaLabel(course, isOffline)}
         muted={course.disabled}
         justAdded={justAdded}

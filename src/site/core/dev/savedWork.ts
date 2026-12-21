@@ -100,3 +100,22 @@ export function saveOwnCourse(id: string, name: string, at: { finished?: number;
   progress[id] = { completedLessonIds: lessons.slice(0, at.finished ?? 0).map(lesson => lesson.id), lastOpenedLessonId: null, lastOpenedAt: at.openedAt ?? null, finishedAt: null }
   localStorage.setItem(SITE_PROGRESS_STORAGE_KEY, JSON.stringify(progress))
 }
+
+/** A course an AI made a moment ago and nobody has opened yet: what the Library shows first, in Just Made. */
+export function saveJustMadeCourse(): void {
+  installSiteExtension({
+    id: 'just-made-tides',
+    kind: 'course',
+    name: 'Why the Tides Turn',
+    subject: 'Science',
+    author: 'Made with AI',
+    origin: 'madeWithAi',
+    lessons: [
+      { id: 'just-made-tides-1', name: 'What Pulls the Sea?' },
+      { id: 'just-made-tides-2', name: 'Two Bulges, Not One' },
+      { id: 'just-made-tides-3', name: 'Spring and Neap' },
+    ],
+    cover: { hue: 'teal', art: 'orbit', description: 'Why the Tides Turn' },
+    source: 'device',
+  })
+}

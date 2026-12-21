@@ -1,7 +1,8 @@
+import type { CSSProperties } from 'react'
 import { CoverGrid, Section } from '../ui/page'
 import { useMedia } from '../ui/useMedia'
 import { LibraryItem, type LibraryItemActions } from './LibraryItem'
-import type { arrangeYours, YourLesson } from './yours'
+import { packShelves, type arrangeYours, type YourLesson } from './yours'
 
 export function YoursView({
   arranged,
@@ -16,15 +17,11 @@ export function YoursView({
 }) {
   const { shown, recent, bundle, groups, lastPlayedId } = arranged
   const columns = useCoverColumns()
-  // Primary sections (Just Made and Continue) draw covers large for one row; more than that join below at the usual
-  // size. A phone swipes along one row of large covers.
-  const largeRow = columns === 2 ? Infinity : columns / 2
-  const items = (lessons: readonly YourLesson[], large = false) =>
-    lessons.map((lesson, index) => (
+  const items = (lessons: readonly YourLesson[]) =>
+    lessons.map(lesson => (
       <LibraryItem
         key={lesson.course.id}
         lesson={lesson}
-        large={large && index < largeRow}
         lastPlayed={lesson.course.id === lastPlayedId}
         isOffline={isOffline}
         justAdded={lesson.course.id === justAddedId}
@@ -45,20 +42,26 @@ export function YoursView({
     )
   }
   if (groups.length > 0) {
+    // Every count library.css needs to size the covers so the whole Library fits the window; it does the sums.
+    const { shelves, coverRows, widest } = packShelves(groups, columns)
+    const fit = { '--library-columns': columns, '--library-shelves': shelves.length, '--library-rows': coverRows, '--library-widest': widest } as CSSProperties
     return (
-      <div className="sx-library-groups" data-testid="library-installed-list">
-        {groups.map(group => {
-          const hero = group.state === 'just-made' || group.state === 'in-progress'
-          return (
-            <Section className="sx-library-panel" key={group.state} title={group.title} testId={`library-group-${group.state}`}>
-              {hero ? (
-                <CoverGrid className="sx-library-grid sx-library-continue">{items(group.lessons, true)}</CoverGrid>
-              ) : (
+      <div className="sx-library-groups" style={fit} data-testid="library-installed-list">
+        {shelves.map(shelf => (
+          <div className="sx-library-shelf" key={shelf[0]!.state}>
+            {shelf.map(group => (
+              <Section
+                className="sx-library-panel"
+                key={group.state}
+                title={group.title}
+                testId={`library-group-${group.state}`}
+                style={{ '--library-covers': Math.min(group.lessons.length, columns) } as CSSProperties}
+              >
                 <CoverGrid className="sx-library-grid">{items(group.lessons)}</CoverGrid>
-              )}
-            </Section>
-          )
-        })}
+              </Section>
+            ))}
+          </div>
+        ))}
       </div>
     )
   }
@@ -71,7 +74,7 @@ export function YoursView({
   )
 }
 
-/** How many covers a row of the Library holds at this width: the columns of library.css. */
+/** How many covers a row of the Library holds at this width at most: the columns of library.css. */
 function useCoverColumns(): number {
   const phone = useMedia('(max-width: 639px)')
   const wide = useMedia('(min-width: 1100px)')

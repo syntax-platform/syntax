@@ -12,7 +12,7 @@ import { markWelcomeDone } from '../../welcome/welcomeDone'
 import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 import { setDevStateOpened } from './devStatesMenu'
 import { keepDevPresses, type DevPress } from './devPresses'
-import { saveCourses, type Place } from './savedWork'
+import { saveCourses, saveJustMadeCourse, THREE_COURSES, type Place } from './savedWork'
 
 /**
  * Every state a builder needs to see, each one real: it signs out, or empties this device and saves Syntax's own
@@ -125,6 +125,7 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Home', id: 'home-finished', label: 'Every Course Finished', shows: 'home:finished', open: () => (withCourses(at('all')), '/') },
 
   { group: 'Library', id: 'library-empty', label: 'Empty', shows: 'library:empty', open: () => (fresh(), '/library') },
+  { group: 'Library', id: 'library-few', label: 'A Few, One Just Made', shows: 'library:few', open: () => (withCourses(THREE_COURSES), saveJustMadeCourse(), '/library') },
   { group: 'Library', id: 'library-full', label: 'Full', shows: 'library:full', open: () => (withCourses(), '/library') },
 
   { group: 'Course', id: 'course-not-added', label: 'Not Added', shows: 'course:not-added', open: () => (fresh(), `/course/${STATE_COURSE}`) },

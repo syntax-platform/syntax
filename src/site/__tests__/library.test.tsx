@@ -4,7 +4,7 @@ import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { saveCourses, SiteWithCourses } from './testCourses'
 import { add, defineMod, getModSystemSnapshot, registerMod, resetPartsRegistry } from '../slots/registry'
-import { markCourseLessonFinished, readCourseProgress, resetSiteExtensionsForTest } from '../courses'
+import { markCourseLessonFinished, readCourseProgress, recordCourseProgressOpened, resetSiteExtensionsForTest } from '../courses'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { CommunitySection } from '../settings/tabs/CommunitySection'
 import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
@@ -229,7 +229,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     expect(pills[0]!.closest('.sx-library-item')!.textContent).toContain('Recent Course')
   })
 
-  it('marks Last Played on a newly AI-made course in Just Made when it is the most recently played course', () => {
+  it('moves an AI-made course out of Just Made once it has been played, keeping Last Played on it in Continue', () => {
     const now = Date.now()
     const courses = [
       {
@@ -260,9 +260,41 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
     )
 
     renderLibrary({}, '/library', false)
+    expect(screen.queryByTestId('library-group-just-made')).toBeNull()
     const pills = screen.getAllByTestId('library-last-played')
     expect(pills).toHaveLength(1)
     expect(pills[0]!.closest('.sx-library-item')!.textContent).toContain('Fresh AI Course')
+    expect(within(screen.getByTestId('library-group-in-progress')).getByText('Fresh AI Course')).toBeTruthy()
+  })
+
+  it('takes a course out of Just Made the moment it is first opened, with no reload', () => {
+    const now = Date.now()
+    localStorage.setItem(
+      'syntax.site.extensions.v1',
+      JSON.stringify([
+        { id: 'ai-new', kind: 'course', name: 'Brand New AI Course', origin: 'madeWithAi', enabled: true, installedAt: now - 1000, lessons: [{ id: 'l1', name: 'One', pages: [] }] },
+        { id: 'other', kind: 'course', name: 'Other Course', enabled: true, installedAt: now - 9000, lessons: [{ id: 'l1', name: 'One', pages: [] }] },
+      ]),
+    )
+    renderLibrary({}, '/library', false)
+    expect(within(screen.getByTestId('library-group-just-made')).getByText('Brand New AI Course')).toBeTruthy()
+
+    act(() => recordCourseProgressOpened('ai-new'))
+    expect(screen.queryByTestId('library-group-just-made')).toBeNull()
+    expect(screen.getAllByText('Brand New AI Course')).toHaveLength(1)
+  })
+
+  it('lets an AI-made course never opened in a week rest in Not Started, so Just Made stays short', () => {
+    const now = Date.now()
+    localStorage.setItem(
+      'syntax.site.extensions.v1',
+      JSON.stringify([
+        { id: 'ai-old', kind: 'course', name: 'Old AI Course', origin: 'madeWithAi', enabled: true, installedAt: now - 8 * 86_400_000, lessons: [{ id: 'l1', name: 'One', pages: [] }] },
+      ]),
+    )
+    renderLibrary({}, '/library', false)
+    expect(screen.queryByTestId('library-group-just-made')).toBeNull()
+    expect(within(screen.getByTestId('library-group-not-started')).getByText('Old AI Course')).toBeTruthy()
   })
 
   it('an old Community link on the Library opens Community in Settings', () => {
