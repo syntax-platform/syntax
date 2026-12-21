@@ -169,6 +169,7 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Create', id: 'create-disconnected', label: 'AI Disconnected', shows: 'create:disconnected', open: () => createSpacePreset('disconnected') },
   { group: 'Create', id: 'create-signed-out', label: 'Create Signed Out', shows: 'create:signed-out', open: () => createSpacePreset('signed-out') },
   { group: 'Create', id: 'create-two-ais', label: 'Two AIs Connected', shows: 'create:two-ais', open: () => createSpacePreset('two-ais') },
+  { group: 'Create', id: 'create-idle', label: 'AI Idle (After 10 Seconds)', shows: 'create:idle', open: () => createSpacePreset('idle') },
   { group: 'Create', id: 'create-many-courses', label: '40 Courses', shows: 'create:many-courses', open: () => createSpacePreset('many-courses') },
   { group: 'Create', id: 'create-courses', label: 'Saved Drafts', shows: 'create:courses', open: () => (draft(true), setDevCreatePreset('none'), '/create/courses') },
   { group: 'Create', id: 'create-made', label: 'Course Made', shows: 'create:course', open: () => (setDevCreatePreset('none'), `/create/course/${draft(true)}`) },
