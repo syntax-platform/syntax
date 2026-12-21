@@ -37,7 +37,8 @@ export function CourseDetailView({
   course: MadeCourse
   doc: CourseDoc | null
   startPublishOpen?: boolean
-  onBack: () => void
+  /** Left out when the top bar's Back already leads to Your Courses. */
+  onBack?: () => void
   onOpen: () => void
   onEditWords: (startKey: string) => void
   onUpdated: (next: MadeCourse) => void
@@ -117,12 +118,14 @@ export function CourseDetailView({
 
   return (
     <div className="sx-space-course-detail" data-testid="space-course-detail">
-      <div className="sx-space-detail-nav">
-        <Button variant="quiet" className="sx-space-back-btn" onClick={onBack} data-testid="space-course-back">
-          <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-          Your Courses
-        </Button>
-      </div>
+      {onBack && (
+        <div className="sx-space-detail-nav">
+          <Button variant="quiet" className="sx-space-back-btn" onClick={onBack} data-testid="space-course-back">
+            <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
+            Your Courses
+          </Button>
+        </div>
+      )}
 
       <Island as="section" className="sx-space-course-hero">
         <div className="sx-space-course-top">
