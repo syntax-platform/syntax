@@ -23,6 +23,22 @@ export function formatSince(at: number): string {
   return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 }
 
+import type { MadeCourse } from './createClient'
+
 export function formatChanged(at: number): string {
   return `Changed ${whenInWords(at)}`
+}
+
+export type CourseStatusKind = 'private' | 'changed' | 'published'
+
+export function courseStatusOf(course: MadeCourse): { kind: CourseStatusKind; label: string } {
+  if (!course.listed) return { kind: 'private', label: 'Only You' }
+  if (course.publishedVersion !== null && course.version > course.publishedVersion) {
+    return { kind: 'changed', label: 'Changes Not Published' }
+  }
+  return { kind: 'published', label: 'Published' }
+}
+
+export function pageCountOf(course: MadeCourse): number {
+  return course.doc?.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0) ?? 0
 }

@@ -1,7 +1,7 @@
 // Course management screen inside Syntax Create: Hero Island, MenuPanel overflow, Lessons & Pages Island,
 // and Publish / Unpublish / Rename / Remove dialogs.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ExternalLink, Globe, Lock, MoreHorizontal, Pencil, Play, Trash2 } from 'lucide-react'
+import { ArrowLeft, Clock, ExternalLink, Globe, Lock, MoreHorizontal, Pencil, Play, Trash2 } from 'lucide-react'
 import type { CourseDoc } from '@syntax-platform/course'
 import { useAccount } from '../../account'
 import { CourseCover } from '../../components/CourseCover'
@@ -21,7 +21,7 @@ import {
   type PublishOutcome,
 } from './createClient'
 import { CourseCanvas } from './CourseCanvas'
-import { formatChanged } from './spaceHelpers'
+import { courseStatusOf, formatChanged } from './spaceHelpers'
 
 export function CourseDetailView({
   course,
@@ -40,13 +40,14 @@ export function CourseDetailView({
   /** Left out when the top bar's Back already leads to Your Courses. */
   onBack?: () => void
   onOpen: () => void
-  onEditWords: (startKey: string) => void
+  onEditWords: () => void
   onUpdated: (next: MadeCourse) => void
   onRemove: () => void
   onViewProfile: (path: string) => void
 }) {
   const account = useAccount()
   const cover = coverOfMade(course)
+  const status = courseStatusOf(course)
   const profileName = account?.displayName || 'Your Profile'
 
   const [publishOpen, setPublishOpen] = useState(startPublishOpen)
@@ -147,9 +148,20 @@ export function CourseDetailView({
 
           <div className="sx-space-course-words">
             <div className="sx-space-course-eyebrow">
-              <span className="sx-space-who sx-space-who-pill" data-published={course.listed || undefined} data-testid="space-course-state">
-                {course.listed ? <Globe size={14} strokeWidth={2} aria-hidden="true" /> : <Lock size={14} strokeWidth={2} aria-hidden="true" />}
-                {course.listed ? 'Published' : 'Only You'}
+              <span
+                className="sx-space-who sx-space-who-pill"
+                data-status={status.kind}
+                data-published={status.kind === 'published' || undefined}
+                data-testid="space-course-state"
+              >
+                {status.kind === 'published' ? (
+                  <Globe size={14} strokeWidth={2} aria-hidden="true" />
+                ) : status.kind === 'changed' ? (
+                  <Clock size={14} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Lock size={14} strokeWidth={2} aria-hidden="true" />
+                )}
+                {status.label}
               </span>
               <div className="sx-space-more-wrap">
                 <IconButton
@@ -228,7 +240,7 @@ export function CourseDetailView({
                 <Play size={15} strokeWidth={2.2} aria-hidden="true" />
                 Open
               </Key>
-              {!course.listed ? (
+              {!course.listed || status.kind === 'changed' ? (
                 <Key
                   tone="quiet"
                   size="small"
@@ -240,7 +252,7 @@ export function CourseDetailView({
                   data-testid="space-course-publish"
                 >
                   <Globe size={15} strokeWidth={2} aria-hidden="true" />
-                  Publish
+                  {status.kind === 'changed' ? 'Publish Changes' : 'Publish'}
                 </Key>
               ) : (
                 <Key
@@ -255,9 +267,9 @@ export function CourseDetailView({
                 </Key>
               )}
               {doc && (
-                <Button variant="outline" onClick={() => onEditWords('')} data-testid="space-course-edit">
+                <Button variant="outline" onClick={onEditWords} data-testid="space-course-edit">
                   <Pencil size={15} strokeWidth={2} aria-hidden="true" />
-                  Edit Words
+                  Edit
                 </Button>
               )}
             </div>

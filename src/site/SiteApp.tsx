@@ -97,6 +97,8 @@ const CourseRemakePage = lazyPage(
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
+// Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
+const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace))
 const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
@@ -1071,6 +1073,9 @@ function SiteAppInner({
               </Route>
               <Route path="/create/course/:id">
                 <CreateApp onNavigate={navigate} showSema={showSema} />
+              </Route>
+              <Route path="/create/edit/:id">
+                {params => <CreateWorkspace key={params.id} courseId={decodeURIComponent(params.id)} onNavigate={navigate} />}
               </Route>
               <Route path="/connect">
                 <ConnectPage />
