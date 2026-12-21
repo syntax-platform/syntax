@@ -28,7 +28,6 @@ export interface CourseListProps {
   /** How tall the whole list is, before its scale. */
   layoutHeight: number
   selectedKey: string | null
-  lastPlayedId: string | null
   /** The list's scale, and whether the screen is a phone's. */
   unit: number
   phone: boolean
@@ -81,7 +80,6 @@ export function CourseList({
   items,
   layoutHeight,
   selectedKey,
-  lastPlayedId,
   unit,
   phone,
   reduced,
@@ -128,12 +126,13 @@ export function CourseList({
   const exitTimersRef = useRef<Set<number>>(new Set())
   const exitSeqRef = useRef(0)
 
-  // Top padding starts the first group cleanly inside the carousel (below the search bar).
-  // ScrollableExtent is 0 whenever all courses already fit on screen; for longer lists it stops cleanly at the last item.
-  const topPadOf = (f: typeof f0) => 8 * f.unit
-  const bottomPadOf = (f: typeof f0) => (f.phone ? 96 : 28) * f.unit
-  const centreOf = (f: typeof f0) => (f.size.height + topPadOf(f)) / 2
-  const halfHeightOf = (f: typeof f0) => Math.max(1, (f.size.height + topPadOf(f)) / 2)
+  // A list that fits stands in the middle, and gives a little when it is pulled. A longer one ends with its first or
+  // last panel just inside the screen, so there is never an empty stretch to scroll into.
+  const restOf = (f: typeof f0) => (f.size.height - f.layoutHeight * f.unit) / 2
+  const topPadOf = (f: typeof f0) => (f.phone ? 8 * f.unit : Math.max(12 * f.unit, restOf(f)))
+  const bottomPadOf = (f: typeof f0) => (f.phone ? 40 * f.unit : Math.max(28 * f.unit, restOf(f)))
+  const centreOf = (f: typeof f0) => f.size.height / 2
+  const halfHeightOf = (f: typeof f0) => Math.max(1, f.size.height / 2)
   const extentOf = (f: typeof f0) => Math.max(0, f.layoutHeight * f.unit + topPadOf(f) + bottomPadOf(f) - f.size.height)
   const layoutYOf = (item: ListItem, f: typeof f0) => topPadOf(f) + item.y * f.unit
 
@@ -158,7 +157,7 @@ export function CourseList({
     }
     // Carousel.offsetX: the panels in the middle stand out and the ones above and below fall back, as on a wheel.
     const middle = f.size.height / 2
-    const bend = (f.mirrored ? -1 : 1) * (f.phone ? 0.6 : 1)
+    const bend = (f.mirrored ? -1 : 1) * (f.phone ? 0.35 : 0.6)
     const curveOf = (centre: number) => (middle > 0 ? bend * offsetX(Math.min(0.92, Math.abs(centre - middle) / middle), middle) : 0)
     for (const item of f.items) {
       const goal = layoutYOf(item, f)
@@ -446,7 +445,7 @@ export function CourseList({
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
       event.preventDefault()
       const f = frame.current
-      wheelTo(f.scroll, event, extentOf(f))
+      wheelTo(f.scroll, event, extentOf(f), f.reduced ? 0 : undefined)
       wake()
     }
     list.addEventListener('wheel', onWheel, { passive: false })
@@ -560,7 +559,7 @@ export function CourseList({
         if (entry.item.kind === 'group') return null
         const shared = { id: `list-${entry.key}`, register: registerFor(entry.key), chosen: entry.wasSelected, zIndex: 1, exiting: true }
         return entry.item.kind === 'course' ? (
-          <CourseRow key={entry.key} {...shared} item={entry.item} lastPlayedId={lastPlayedId} />
+          <CourseRow key={entry.key} {...shared} item={entry.item} />
         ) : (
           <LessonRow key={entry.key} {...shared} item={entry.item} />
         )
@@ -568,7 +567,7 @@ export function CourseList({
       {visibleItems.map(item => {
         const shared = { id: `list-${item.key}`, register: registerFor(item.key), chosen: item.key === selectedKey, zIndex: depthZIndex(item), onClick: clickFor(item.key) }
         if (item.kind === 'group') return <GroupRow key={item.key} {...shared} item={item} />
-        if (item.kind === 'course') return <CourseRow key={item.key} {...shared} item={item} lastPlayedId={lastPlayedId} />
+        if (item.kind === 'course') return <CourseRow key={item.key} {...shared} item={item} />
         return <LessonRow key={item.key} {...shared} item={item} />
       })}
     </div>

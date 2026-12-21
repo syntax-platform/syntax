@@ -9,7 +9,9 @@ export type CourseStatus = 'just-made' | 'last-played' | 'not-started' | 'in-pro
 export type RowKind = 'group' | 'course' | 'lesson'
 
 /** How tall each kind of row is. The list multiplies every size by its scale. */
-export const HEIGHTS: Record<RowKind, number> = { group: 50, course: 88, lesson: 52 }
+export const HEIGHTS: Record<RowKind, number> = { group: 46, course: 104, lesson: 60 }
+/** The open course is the largest thing in the list. */
+export const OPEN_COURSE_HEIGHT = 156
 
 export interface CourseGroup {
   state: string
@@ -26,12 +28,12 @@ type Unplaced = ListItem extends infer I ? (I extends ListItem ? Omit<I, 'y' | '
 
 /** The room between two rows. */
 function gapBetween(above: Unplaced, below: Unplaced): number {
-  if (below.kind === 'group') return above.kind === 'group' ? 7 : 16
-  if (above.kind === 'group') return 7
-  if (below.kind === 'lesson') return above.kind === 'course' ? 7 : 4
+  if (below.kind === 'group') return above.kind === 'group' ? 6 : 22
+  if (above.kind === 'group') return 6
+  if (below.kind === 'lesson') return above.kind === 'course' ? 6 : 5
   // The open course and its lessons stand a little apart from the courses around them.
-  if (above.kind === 'lesson' || below.expanded) return 12
-  return 7
+  if (above.kind === 'lesson' || below.expanded) return 16
+  return 8
 }
 
 /** Every row in order with its Y: each section, its courses unless it is folded, and under the open course its lessons. */
@@ -66,7 +68,7 @@ export function layOut(
   let yPos = 0
   const items = unplaced.map((item, index) => {
     if (index > 0) yPos += gapBetween(unplaced[index - 1]!, item)
-    const placed = { ...item, y: yPos, height: HEIGHTS[item.kind] } as ListItem
+    const placed = { ...item, y: yPos, height: item.kind === 'course' && item.expanded ? OPEN_COURSE_HEIGHT : HEIGHTS[item.kind] } as ListItem
     yPos += placed.height
     return placed
   })

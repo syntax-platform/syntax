@@ -44,11 +44,18 @@ function recommendedKeyForCourse(lesson: YourLesson): string {
   return targetLessonId ? `lesson:${lesson.course.id}:${targetLessonId}` : `course:${lesson.course.id}`
 }
 
-function firstChoice(groups: readonly CourseGroup[], lastPlayedId: string | null): string | null {
-  const all = groups.flatMap(group => group.lessons)
-  // Just Made comes first and is chosen first; otherwise what was played last.
-  const pick = groups[0]?.state === 'just-made' ? all[0] : all.find(lesson => lesson.course.id === lastPlayedId) ?? all[0]
-  return pick ? recommendedKeyForCourse(pick) : null
+/** What to go on with comes first: the courses you are in the middle of, the last one played at their head. */
+function inOrder(groups: readonly CourseGroup[], lastPlayedId: string | null): readonly CourseGroup[] {
+  const continuing = groups.find(group => group.state === 'in-progress')
+  if (!continuing) return groups
+  const isLast = (lesson: YourLesson) => lesson.course.id === lastPlayedId
+  const lessons = [...continuing.lessons.filter(isLast), ...continuing.lessons.filter(lesson => !isLast(lesson))]
+  return [{ ...continuing, lessons }, ...groups.filter(group => group !== continuing)]
+}
+
+function firstChoice(groups: readonly CourseGroup[]): string | null {
+  const first = groups.find(group => group.lessons.length > 0)?.lessons[0]
+  return first ? recommendedKeyForCourse(first) : null
 }
 
 function courseIdOf(key: string | null): string | null {
@@ -72,7 +79,7 @@ function isTyping(target: EventTarget | null): boolean {
  * and Right through the lessons of the course, Page Up and Page Down from course to course, and typing searches.
  */
 export function CoursePlayer({
-  groups,
+  groups: given,
   lastPlayedId,
   initialCourseId,
   initialLessonId,
@@ -85,6 +92,7 @@ export function CoursePlayer({
   onBrowseAll,
   noResults,
 }: CoursePlayerProps) {
+  const groups = useMemo(() => inOrder(given, lastPlayedId), [given, lastPlayedId])
   const reduced = usePrefersReducedMotion()
   const stageRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -102,10 +110,10 @@ export function CoursePlayer({
     return () => observer.disconnect()
   }, [])
   const phone = (size.width || 1280) < PHONE_WIDTH
-  const unit = phone ? 1 : Math.max(0.92, Math.min(1.25, (size.height || 800) / 860))
+  const unit = phone ? 1 : Math.max(1, Math.min(1.5, (size.height || 800) / 760))
 
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() =>
-    foldedAtFirst(groups, initialCourseId ?? courseIdOf(rememberedKey) ?? courseIdOf(firstChoice(groups, lastPlayedId))),
+    foldedAtFirst(groups, initialCourseId ?? courseIdOf(rememberedKey) ?? courseIdOf(firstChoice(groups))),
   )
   const allLessons = useMemo(() => groups.flatMap(group => group.lessons), [groups])
   const allIds = useMemo(() => new Set(allLessons.map(lesson => lesson.course.id)), [allLessons])
@@ -117,7 +125,7 @@ export function CoursePlayer({
         : `course:${initialCourseId}`
       : null
   const [chosenKey, setChosenKey] = useState<string | null>(() =>
-    requestedKey ?? (rememberedKey && allIds.has(courseIdOf(rememberedKey) ?? '') ? rememberedKey : firstChoice(groups, lastPlayedId)),
+    requestedKey ?? (rememberedKey && allIds.has(courseIdOf(rememberedKey) ?? '') ? rememberedKey : firstChoice(groups)),
   )
   useEffect(() => {
     if (requestedKey) setChosenKey(requestedKey)
@@ -125,7 +133,7 @@ export function CoursePlayer({
   // Track explicit user selection so clicking an auto-selected Just Made course confirms selection instead of immediately opening it.
   const userPickedKeyRef = useRef<string | null>(null)
   // A course that left the list (removed, or filtered out) gives way to the first one there is.
-  const key = chosenKey && allIds.has(courseIdOf(chosenKey) ?? '') ? chosenKey : firstChoice(groups, lastPlayedId)
+  const key = chosenKey && allIds.has(courseIdOf(chosenKey) ?? '') ? chosenKey : firstChoice(groups)
   const selectedCourseId = courseIdOf(key)
   // Track which course is expanded independently of selection so clicking an open course compacts it cleanly.
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>(() => selectedCourseId)
@@ -368,7 +376,6 @@ export function CoursePlayer({
             items={items}
             layoutHeight={layoutHeight}
             selectedKey={key}
-            lastPlayedId={lastPlayedId}
             unit={unit}
             phone={phone}
             reduced={reduced}

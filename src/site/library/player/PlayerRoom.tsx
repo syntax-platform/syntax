@@ -4,9 +4,8 @@ import { useShownTheme } from '../../core/theme/colorMode'
 import { lessonToFinishFirst } from '../../course/courseReading'
 import { usePageVisible } from '../../frame/pageVisibility'
 import { CourseGround, courseColorVars } from '../../home/HomeDecor'
-import { hasOwnScene, sceneForLesson } from '../../pixelCards/courseSceneMap'
+import { sceneForLesson } from '../../pixelCards/courseSceneMap'
 import { PixelSceneCanvas } from '../../pixelCards/PixelSceneCanvas'
-import { SCENE_SKILLS } from '../../pixelCards/scenes'
 import { getCourseState } from '../libraryModel'
 import type { YourLesson } from '../yours'
 
@@ -21,6 +20,8 @@ export interface PlayerRoomProps {
   onSeeCard?: () => void
 }
 
+const STANDING = { 'not-started': 'Not Started', 'in-progress': 'Continue', finished: 'Finished' } as const
+
 /**
  * The course player: the chosen course as a room in its own colour, its pixel picture standing on the floor, and one large
  * key to start the chosen lesson. The lessons themselves are in the list, and only there. The room is what grows over the screen when a lesson opens (LessonCover).
@@ -31,7 +32,6 @@ export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLes
   const count = site.lessons.length
   const lockedBy = step ? lessonToFinishFirst(site, step.id) : null
   const pages = step?.pages?.length ?? 0
-  const facts = hasOwnScene(course.id) ? SCENE_SKILLS[sceneForLesson(course.id, course.art)]?.map(skill => skill.name) : site.doc.facts
 
   // A swipe across the room goes to the lesson beside this one.
   const swipe = useRef<{ x: number; y: number } | null>(null)
@@ -63,16 +63,9 @@ export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLes
       <RoomScenes lesson={lesson} />
 
       <div className="sx-room-top" key={course.id}>
-        <span className="sx-room-kicker">{lesson.madeWithAi ? 'Made With AI' : course.subject ?? site.author}</span>
+        <span className="sx-room-kicker">{STANDING[getCourseState(course)]} · {lesson.madeWithAi ? 'Made With AI' : course.subject ?? site.author}</span>
         <h2 className="sx-room-title">{course.name}</h2>
         {site.quietLine && <p className="sx-room-about">{site.quietLine}</p>}
-        {facts && facts.length > 0 && (
-          <ul className="sx-room-facts" aria-label="What You'll Learn">
-            {facts.slice(0, 3).map(fact => (
-              <li key={fact}>{fact}</li>
-            ))}
-          </ul>
-        )}
       </div>
 
       <div className="sx-room-floor">

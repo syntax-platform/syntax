@@ -19,11 +19,13 @@ export const SCROLL_DISTANCE = 80
 /** How quickly the list catches up with where it was sent, per ms (ScrollContainer's DistanceDecay*). */
 export const DECAY_DRAG = 0.0035
 export const DECAY_SCROLL = 0.01
-export const DECAY_PRECISE = 0.05
+/** osu! has 0.05, for a trackpad read on every frame. A browser's wheel events come unevenly, and at that rate the list
+ *  stops between two of them; this is slow enough to flow from one into the next. */
+export const DECAY_PRECISE = 0.018
 export const DECAY_JUMP = 0.01
 const DECAY_CLAMPING = 0.012
-/** How far past either end the list may be pulled before it springs back (ScrollContainer.ClampExtension). */
-export const CLAMP_EXTENSION = 500
+/** How far past either end the list may be pulled before it springs back (ScrollContainer.ClampExtension, 500 there). */
+export const CLAMP_EXTENSION = 72
 
 export interface ScrollState {
   current: number
@@ -66,11 +68,11 @@ export function stepScroll(state: ScrollState, extent: number, elapsed: number):
  * A wheel turn (ScrollContainer.OnScroll). A mouse wheel moves in notches and eases slowly; a trackpad sends many small
  * precise moves, which follow the fingers closely.
  */
-export function wheelTo(state: ScrollState, event: Pick<WheelEvent, 'deltaY' | 'deltaMode'>, extent: number): void {
+export function wheelTo(state: ScrollState, event: Pick<WheelEvent, 'deltaY' | 'deltaMode'>, extent: number, extension = CLAMP_EXTENSION): void {
   const notches = event.deltaMode === 1 ? event.deltaY / 3 : event.deltaMode === 2 ? event.deltaY * 8 : event.deltaY / 100
   const precise = event.deltaMode === 0 && Math.abs(event.deltaY) < 50
   const by = precise ? event.deltaY : SCROLL_DISTANCE * notches
-  scrollTo(state, state.target + by, extent, precise ? DECAY_PRECISE : DECAY_SCROLL)
+  scrollTo(state, state.target + by, extent, precise ? DECAY_PRECISE : DECAY_SCROLL, extension)
 }
 
 /** Follows a finger or a held mouse (ScrollContainer.OnDrag, OnDragEnd), and flings on release. */

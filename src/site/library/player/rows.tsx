@@ -1,9 +1,12 @@
 import { memo, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronDown, Lock } from 'lucide-react'
 import { lessonToFinishFirst } from '../../course/courseReading'
-import { courseColorVars } from '../../home/HomeDecor'
+import { getNextLessonForCourse } from '../../courses'
+import { CourseGround, courseColorVars } from '../../home/HomeDecor'
 import { LessonObject } from '../../pixelCards/LessonTile'
-import { courseStatus, HEIGHTS, type ListItem, type RowKind } from './listLayout'
+import { getCourseState } from '../libraryModel'
+import type { YourLesson } from '../yours'
+import { HEIGHTS, OPEN_COURSE_HEIGHT, type ListItem, type RowKind } from './listLayout'
 
 /** What the list moves by hand on every frame. */
 export interface RowElements {
@@ -62,7 +65,7 @@ function Row({
       aria-hidden={exiting || undefined}
       aria-label={label}
       data-testid={exiting ? undefined : testId}
-      style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${HEIGHTS[kind]} * var(--u))`, zIndex } as CSSProperties}
+      style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${kind === 'course' && open ? OPEN_COURSE_HEIGHT : HEIGHTS[kind]} * var(--u))`, zIndex } as CSSProperties}
       onClick={onClick}
       onKeyDown={
         folds && onClick
@@ -97,31 +100,32 @@ export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { it
 })
 
 /** A longer course says how far you are in numbers instead of one mark a lesson. */
-const MOST_STEPS = 6
+const MOST_STEPS = 8
 
-const STANDS = { 'just-made': 'Just Made', 'last-played': 'Last Played' } as const
+/** The one thing worth knowing about a course before it is opened: what comes next in it, or how much there is. */
+function courseLine({ course, site, madeWithAi }: YourLesson, open: boolean): string {
+  const count = course.totalLessons === 1 ? '1 Lesson' : `${course.totalLessons} Lessons`
+  const state = getCourseState(course)
+  if (state === 'finished') return `All ${count} Done`
+  if (state === 'in-progress' && !open) return `Next: ${getNextLessonForCourse(site).lessonTitle}`
+  return `${madeWithAi ? 'Made With AI' : course.subject ?? site.author} · ${count}`
+}
 
 export const CourseRow = memo(function CourseRow({
   item,
-  lastPlayedId,
   ...row
-}: RowProps & { item: Extract<ListItem, { kind: 'course' }>; lastPlayedId: string | null }) {
-  const { course, site, madeWithAi } = item.lesson
-  const status = courseStatus(item.lesson, lastPlayedId)
+}: RowProps & { item: Extract<ListItem, { kind: 'course' }> }) {
+  const { course } = item.lesson
   const done = Math.min(course.completedLessons, course.totalLessons)
-  const finished = status === 'finished' || (course.totalLessons > 0 && done === course.totalLessons)
-  const said = status === 'just-made' || status === 'last-played' ? STANDS[status] : madeWithAi ? 'Made With AI' : course.subject ?? site.author
+  const state = getCourseState(course)
   return (
     <Row {...row} kind="course" open={item.expanded} hue={course.hue} label={course.name} testId={`carousel-course-${course.id}`}>
+      <CourseGround courseId={course.id} />
       <LessonObject lesson={course} className="sx-cl-row-object" />
       <span className="sx-cl-row-words">
         <span className="sx-cl-row-name">{course.name}</span>
-        <span className="sx-cl-row-line">{said}</span>
-        {finished ? (
-          <span className="sx-cl-row-done">
-            <Check strokeWidth={3} aria-label="Finished" />
-          </span>
-        ) : course.totalLessons <= MOST_STEPS ? (
+        <span className="sx-cl-row-line">{courseLine(item.lesson, item.expanded)}</span>
+        {state !== 'in-progress' ? null : course.totalLessons <= MOST_STEPS ? (
           <span className="sx-cl-row-steps" role="img" aria-label={`${done} of ${course.totalLessons} lessons finished`}>
             {Array.from({ length: course.totalLessons }, (_, index) => (
               <i key={index} data-done={index < done || undefined} />
@@ -143,14 +147,14 @@ export const LessonRow = memo(function LessonRow({ item, ...row }: RowProps & { 
   if (!step) return null
   const finished = site.progress.completedLessonIds.includes(step.id)
   const locked = Boolean(lessonToFinishFirst(site, step.id))
-  const pages = step.pages?.length ?? 0
+  const next = !finished && !locked && getNextLessonForCourse(site).lessonId === step.id
   return (
     <Row {...row} kind="lesson" muted={locked} hue={course.hue} label={step.name} testId={`carousel-lesson-${step.id}`}>
       <span className="sx-cl-row-mark" data-finished={finished || undefined}>
         {finished ? <Check strokeWidth={3} aria-label="Finished" /> : locked ? <Lock strokeWidth={2.4} aria-label="Locked" /> : item.lessonIndex + 1}
       </span>
       <span className="sx-cl-row-lesson">{step.name}</span>
-      {pages > 0 && <span className="sx-cl-row-pages">{pages === 1 ? '1 Page' : `${pages} Pages`}</span>}
+      {next && <span className="sx-cl-row-next">Up Next</span>}
     </Row>
   )
 })
