@@ -52,9 +52,11 @@ export interface SyntaxCourseAppCoreProps {
   onConfirmPublish?: () => void
   onResume?: () => void
   onDisconnect?: () => void
+  /** False where the page around the card has its own Open and Publish, as Create's course page does. */
+  primaryAction?: boolean
 }
 
-export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconnect }: SyntaxCourseAppCoreProps) {
+export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconnect, primaryAction = true }: SyntaxCourseAppCoreProps) {
   const still = useReducedMotion() ?? false
   const isPhone = usePhone()
   const stageRef = useRef<CanvasStageHandle>(null)
@@ -455,7 +457,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                 </span>
               </button>
               <div className="sx-paper-inline-actions">
-                {renderPrimaryAction()}
+                {primaryAction && renderPrimaryAction()}
                 {supportsSidePanel && (
                   <button
                     type="button"
@@ -543,7 +545,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
                   {(making || checking || localPhase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
                   <span>{statusLine}</span>
                 </span>
-                {renderPrimaryAction()}
+                {primaryAction && renderPrimaryAction()}
                 <button
                   type="button"
                   className="sx-paper-glass-btn"
