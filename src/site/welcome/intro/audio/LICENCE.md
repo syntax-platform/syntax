@@ -1,6 +1,6 @@
 # Intro Sound
 
-`welcome.m4a`, `triangles.m4a`, and the levels in `pianoLevels.ts` are adapted from osu!resources
+`welcome.m4a` and `triangles.m4a` are adapted from osu!resources
 (https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2f466bc9728a2df`),
 copyright (c) ppy Pty Ltd, licensed under Creative Commons Attribution-NonCommercial 4.0 International
 (https://creativecommons.org/licenses/by-nc/4.0/legalcode). The music is "welcome to osu!" by nekodex and
@@ -23,7 +23,5 @@ The osu! and ppy names are trademarks of ppy Pty Ltd and are not covered by this
   at 2.142 seconds faded out on osu!'s `Easing.Out` curve, encoded as AAC at 96 kbit/s.
 - `triangles.m4a`: the first 10.5 seconds of `triangles.osz/audio.mp3`, with the spoken "osu!" (0.875 to 1.065
   seconds into the track) silenced with 15 ms fades; the music under those words goes with it. No fade-out is
-  baked in so `IntroScreen.ts` can crossfade into it on first open, carry it into Syntax for 1 second, and fade
+  baked in so `introSound.ts` can crossfade into it on first open, carry it into Syntax for 1 second, and fade
   the tail out smoothly over 4.5 seconds.
-- `pianoLevels.ts` holds the piano's frequency levels, measured every 50 ms over its 2.142 seconds, so the
-  intro's bars can move without reading live sound.

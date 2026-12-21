@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetLabsCacheForTest, setLabEnabled } from '../core/labs'
 import { groupOf } from '../core/storage/saved'
-import { Easing, Transformable } from './intro/Transforms'
 import {
   hasSeenWelcomeIntro,
   INTRO_ON_OPEN_KEY,
@@ -46,7 +45,7 @@ describe('the intro on this device', () => {
     expect(localStorage.getItem(INTRO_ON_OPEN_KEY)).toBeNull()
   })
 
-  it('remembers when the first-open Welcome intro has been seen', () => {
+  it('remembers when the first-open welcome has been seen', () => {
     expect(hasSeenWelcomeIntro()).toBe(false)
     markWelcomeIntroSeen()
     expect(hasSeenWelcomeIntro()).toBe(true)
@@ -72,7 +71,7 @@ describe('the intro on this device', () => {
     maybePlayIntro()
     expect(hasSeenWelcomeIntro()).toBe(true)
     expect(document.getElementById('root')?.hasAttribute('inert')).toBe(true)
-    // This test browser cannot render or decode the intro's canvas/audio, so the intro gives up and Syntax shows.
+    // This test browser cannot run the intro's animations, so the intro gives up and Syntax shows.
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Welcome to Syntax"]')).toBeNull(), { timeout: 4000 })
     expect(document.getElementById('root')?.hasAttribute('inert')).toBe(false)
   })
@@ -84,20 +83,13 @@ describe('the intro on this device', () => {
     expect(document.querySelector('[aria-label="Welcome to Syntax"]')).toBeNull()
     expect(sessionStorage.getItem(INTRO_SKIP_ONCE_KEY)).toBeNull()
   })
-})
 
-describe("the intro's transforms, as osu-framework runs them", () => {
-  it('starts a later transform from wherever the earlier one had got to', () => {
-    // IntroTriangles: rulesetsScale.ScaleTo(0.8f, 1000) at 1450, then ScaleTo(1.3f, 1000) at 1850.
-    const scale = new Transformable(1).to(1450, 0.8, 1000).to(1850, 1.3, 1000)
-    expect(scale.at(1000)).toBe(1)
-    expect(scale.at(1850)).toBeCloseTo(0.92)
-    expect(scale.at(2350)).toBeCloseTo(1.11)
-    expect(scale.at(5000)).toBe(1.3)
-  })
-
-  it('eases as osu-framework does', () => {
-    const quint = new Transformable(1.2).to(2724, 0.4, 276, Easing.InQuint)
-    expect(quint.at(2724 + 138)).toBeCloseTo(1.2 - 0.8 * 0.5 ** 5)
+  it('shows nothing at all when the device asks for less motion', () => {
+    setLabEnabled('welcomeIntro', true)
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    maybePlayIntro()
+    vi.unstubAllGlobals()
+    expect(document.querySelector('[aria-label="Welcome to Syntax"]')).toBeNull()
+    expect(hasSeenWelcomeIntro()).toBe(false)
   })
 })
