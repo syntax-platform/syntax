@@ -1,17 +1,12 @@
-// Converted line-by-line from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
-//   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.cs (refreshAfterSelection, Update, UpdateAfterChildren,
-//   GetPanelXOffset, offsetX, visibleHalfHeight top/bottom padding, newly added panel spawn position, expirePanel)
-//   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.ScrollContainer.cs (OffsetScrollPosition, ApplyCurrentToContent)
-//   vendor/osu/osu-framework/osu.Framework/Graphics/Containers/ScrollContainer.cs (through ./physics.ts)
-// Mirrored for Syntax: the list runs along the screen's left edge, so the curve pushes panels left, not right.
+// The Library's list. How it moves is converted from osu!'s carousel (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
+//   osu.Game/Graphics/Carousel/Carousel.cs and osu.Framework ScrollContainer.cs (through ./physics.ts): rows that catch up
+//   with their place, a scroll that glides to the chosen row, and rows that leave behind the ones that stay.
+// How it looks is Syntax's own.
 
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type Ref } from 'react'
-import { courseStatus, type CarouselItem } from './BeatmapCarousel'
-import type { PanelElements } from './Panel'
-import { PanelBeatmap } from './PanelBeatmap'
-import { PanelBeatmapSet } from './PanelBeatmapSet'
-import { PanelGroup } from './PanelGroup'
-import { clampScroll, dampContinuously, DECAY_JUMP, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import type { ListItem } from './listLayout'
+import { CourseRow, GroupRow, LessonRow, type RowElements } from './rows'
+import { clampScroll, dampContinuously, DECAY_JUMP, DragTracker, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
 
 /** Carousel.Update: panels catch up with their Y at this half time (ms). */
 const PANEL_HALF_TIME = 50
@@ -26,25 +21,18 @@ const WINDOW_BUFFER_PX = 640
 /** Keep normal/long libraries (up to 120 items) fully mounted so scrolling never triggers React mount/unmount churn. */
 const WINDOW_THRESHOLD = 120
 
-export type Selectable = Exclude<CarouselItem, { kind: 'group' }>
+export type Selectable = Exclude<ListItem, { kind: 'group' }>
 
-export interface CarouselHandle {
-  flash: (key: string) => void
-}
-
-export interface CarouselProps {
-  ref?: Ref<CarouselHandle>
-  items: readonly CarouselItem[]
-  /** Everything above the first item and below the last, in osu!'s units. */
+export interface CourseListProps {
+  items: readonly ListItem[]
+  /** How tall the whole list is, before its scale. */
   layoutHeight: number
   selectedKey: string | null
   lastPlayedId: string | null
-  /** osu!'s unit in pixels, and whether the screen is a phone's. */
+  /** The list's scale, and whether the screen is a phone's. */
   unit: number
   phone: boolean
   reduced: boolean
-  /** BeatmapCarousel.VisuallyFocusSelected: sweeps non-selected panels off-screen on lesson launch. */
-  visuallyFocusSelected?: boolean
   /** Carousel.Activate: a press, or Enter. */
   onActivate: (item: Selectable) => void
   /** BeatmapCarousel.HandleItemActivated for GroupDefinition: toggle a group folder. */
@@ -62,16 +50,20 @@ interface WindowRange {
 }
 
 interface ExitingEntry {
-  item: CarouselItem
+  item: ListItem
   key: string
   drawY: number
-  wasExpanded: boolean
   wasSelected: boolean
-  wasKeyboardSelected: boolean
+}
+
+/** On a whole pixel of the screen: between two, a row's edge is blurred and shows as a line across an open course. */
+function toPixel(y: number): number {
+  const scale = window.devicePixelRatio || 1
+  return Math.round(y * scale) / scale
 }
 
 function computeWindow(
-  items: readonly CarouselItem[],
+  items: readonly ListItem[],
   scrollY: number,
   halfHeight: number,
   viewHeight: number,
@@ -89,8 +81,7 @@ function computeWindow(
   return { start, end }
 }
 
-export function Carousel({
-  ref,
+export function CourseList({
   items,
   layoutHeight,
   selectedKey,
@@ -98,18 +89,17 @@ export function Carousel({
   unit,
   phone,
   reduced,
-  visuallyFocusSelected = false,
   onActivate,
   onToggleGroup,
-}: CarouselProps) {
+}: CourseListProps) {
   const frame = useRef({
     scroll: { current: 0, target: 0, decay: DECAY_JUMP, dragging: false } as ScrollState,
     /** DrawYPosition in osu! scroll-space coordinates (matching Carousel.cs: y starts at visibleHalfHeight). */
     drawY: new Map<string, number>(),
     /** Previous layout Y in scroll-space coordinates, used ONLY when the same selection shifts (Carousel.cs:903). */
     prevLayoutY: new Map<string, number>(),
-    panels: new Map<string, PanelElements>(),
-    items: [] as readonly CarouselItem[],
+    panels: new Map<string, RowElements>(),
+    items: [] as readonly ListItem[],
     exiting: [] as ExitingEntry[],
     size: { width: 0, height: 0 } as Geometry,
     unit,
@@ -118,8 +108,6 @@ export function Carousel({
     raf: 0,
     last: 0,
     reduced,
-    visuallyFocusSelected,
-    selectionFocusOffset: 0,
     selectedKey,
     pendingKey: null as string | null,
     pendingImmediate: true,
@@ -134,7 +122,6 @@ export function Carousel({
   f0.phone = phone
   f0.layoutHeight = layoutHeight
   f0.reduced = reduced
-  f0.visuallyFocusSelected = visuallyFocusSelected
   f0.selectedKey = selectedKey
 
   const [windowRange, setWindowRange] = useState<WindowRange>(() => ({ start: 0, end: Math.min(items.length, WINDOW_THRESHOLD) }))
@@ -142,24 +129,14 @@ export function Carousel({
   const exitTimersRef = useRef<Set<number>>(new Set())
   const exitSeqRef = useRef(0)
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      flash: (key: string) => {
-        frame.current.panels.get(key)?.flash(frame.current.reduced)
-      },
-    }),
-    [],
-  )
-
   // Top padding starts the first group cleanly inside the carousel (below the search bar).
   // ScrollableExtent is 0 whenever all courses already fit on screen; for longer lists it stops cleanly at the last item.
-  const topPadOf = (f: typeof f0) => (f.phone ? 12 : 12) * f.unit
-  const bottomPadOf = (f: typeof f0) => (f.phone ? 20 : 28) * f.unit
+  const topPadOf = (f: typeof f0) => 8 * f.unit
+  const bottomPadOf = (f: typeof f0) => (f.phone ? 96 : 28) * f.unit
   const centreOf = (f: typeof f0) => (f.size.height + topPadOf(f)) / 2
   const halfHeightOf = (f: typeof f0) => Math.max(1, (f.size.height + topPadOf(f)) / 2)
   const extentOf = (f: typeof f0) => Math.max(0, f.layoutHeight * f.unit + topPadOf(f) + bottomPadOf(f) - f.size.height)
-  const layoutYOf = (item: CarouselItem, f: typeof f0) => topPadOf(f) + item.y * f.unit
+  const layoutYOf = (item: ListItem, f: typeof f0) => topPadOf(f) + item.y * f.unit
 
   /**
    * Applies one frame of transforms to every mounted panel (Carousel.Update + Carousel.ScrollContainer.ApplyCurrentToContent).
@@ -180,18 +157,6 @@ export function Carousel({
         (Math.abs(f.scroll.current - f.scroll.target) >= 0.01 ||
           f.scroll.current !== clampScroll(f.scroll.current, extent))
     }
-    const xScale = f.phone ? 0.32 : 1
-    // BeatmapCarousel.cs:674-689: VisuallyFocusSelected sweeps non-selected panels off-screen (damping to 300u, half-time 100ms).
-    const focusGoal = f.visuallyFocusSelected ? 300 * f.unit : 0
-    if (f.selectionFocusOffset !== focusGoal) {
-      if (elapsed > 0) {
-        f.selectionFocusOffset = f.reduced ? focusGoal : dampContinuously(f.selectionFocusOffset, focusGoal, 100, elapsed)
-        if (Math.abs(f.selectionFocusOffset - focusGoal) < 0.25) f.selectionFocusOffset = focusGoal
-        else moving = true
-      } else {
-        moving = true
-      }
-    }
     for (const item of f.items) {
       const goal = layoutYOf(item, f)
       let drawY = f.drawY.get(item.key) ?? goal
@@ -208,13 +173,8 @@ export function Carousel({
       const panel = f.panels.get(item.key)
       if (!panel) continue
       // Carousel.ScrollContainer.ApplyCurrentToContent: d.Y = DrawYPosition - Current.
-      const top = drawY - f.scroll.current
+      const top = toPixel(drawY - f.scroll.current)
       const height = item.height * f.unit
-      const centre = centreOf(f)
-      // Carousel.GetPanelXOffset: dist = |centreY - centre| / halfHeight + selectionFocusOffset for non-selected panels.
-      const dist = Math.abs(top + height / 2 - centre) / half
-      const focusPush = item.key === f.selectedKey ? 0 : f.selectionFocusOffset
-      const x = offsetX(dist, half) * xScale + focusPush
       const shown = top < f.size.height + DISTANCE_OFFSCREEN_TO_PRELOAD && top + height > -DISTANCE_OFFSCREEN_TO_PRELOAD
       if (panel.visible !== shown) {
         panel.visible = shown
@@ -222,34 +182,20 @@ export function Carousel({
       }
       if (
         shown &&
-        (!Number.isFinite(panel.lastX) ||
-          Math.abs(x - panel.lastX) >= 0.05 ||
-          Math.abs(top - panel.lastY) >= 0.05)
+        (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05)
       ) {
-        panel.lastX = x
         panel.lastY = top
-        // Authentic osu! right-side wheel curve: positive +x pushes panels rightward away from center
-        // so the leading left edge (chevron + title) visibly traces the sweeping circular arc.
-        panel.root.style.transform = `translate3d(${x.toFixed(2)}px, ${top.toFixed(2)}px, 0)`
-        panel.root.style.setProperty('--curve-x', `${x.toFixed(2)}px`)
+        panel.root.style.transform = `translate3d(0, ${top.toFixed(2)}px, 0)`
       }
     }
     // Keep departing (expiring) panels tracking scroll smoothly as they fade and slide away (Carousel.cs:1132).
     for (const entry of f.exiting) {
       const panel = f.panels.get(entry.key)
       if (!panel) continue
-      const top = entry.drawY - f.scroll.current
-      const height = entry.item.height * f.unit
-      const dist = Math.abs(top + height / 2 - centreOf(f)) / half
-      const x = offsetX(dist, half) * xScale
-      if (
-        !Number.isFinite(panel.lastX) ||
-        Math.abs(x - panel.lastX) >= 0.05 ||
-        Math.abs(top - panel.lastY) >= 0.05
-      ) {
-        panel.lastX = x
+      const top = toPixel(entry.drawY - f.scroll.current)
+      if (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05) {
         panel.lastY = top
-        panel.root.style.transform = `translate3d(${x.toFixed(2)}px, ${top.toFixed(2)}px, 0)`
+        panel.root.style.transform = `translate3d(0, ${top.toFixed(2)}px, 0)`
       }
     }
     const nextWin = computeWindow(f.items, f.scroll.current, half, f.size.height, f.unit)
@@ -309,11 +255,6 @@ export function Carousel({
     [applyFrame, wake],
   )
 
-  // Wake rAF whenever visuallyFocusSelected toggles (launching or cancelling PlayerLoader).
-  useLayoutEffect(() => {
-    if (applyFrame(0)) wake()
-  }, [visuallyFocusSelected, applyFrame, wake])
-
   // Exact port of Carousel.refreshAfterSelection (Carousel.cs:856-904) + updateDisplayedRange / expirePanel (Carousel.cs:1110-1145):
   // - OffsetScrollPosition runs ONLY when the SAME item stays selected while layout above it changes (Carousel.cs:903).
   //   When switching to a new course/lesson, Scroll.Current stays untouched while panels damp smoothly to their new Y
@@ -356,14 +297,11 @@ export function Carousel({
         const lastY = known.get(prevItem.key)
         if (lastY === undefined) continue
         const wasSelected = prevItem.key === f.prevSelectedKey
-        const wasExpanded = prevItem.kind === 'course' && prevItem.expanded
         departing.push({
           item: prevItem,
           key: `exit:${++exitSeqRef.current}:${prevItem.key}`,
           drawY: lastY,
-          wasExpanded,
           wasSelected,
-          wasKeyboardSelected: wasSelected,
         })
       }
       if (departing.length > 0) {
@@ -538,7 +476,7 @@ export function Carousel({
     wake()
   }
 
-  const registrars = useMemo(() => new Map<string, (elements: PanelElements | null) => void>(), [])
+  const registrars = useMemo(() => new Map<string, (elements: RowElements | null) => void>(), [])
   const registerFor = useCallback(
     (key: string) => {
       let registrar = registrars.get(key)
@@ -587,7 +525,7 @@ export function Carousel({
 
   // Carousel.cs:992-993 ChangeChildDepth: groups above courses above lessons, and within each layer
   // panels closer to the selected Y sit in front so compacted sets fan cleanly behind the selection.
-  const depthZIndex = (item: CarouselItem): number => {
+  const depthZIndex = (item: ListItem): number => {
     const layerBase = item.kind === 'group' ? 800 : item.kind === 'course' ? 500 : 200
     const dist = Math.min(250, Math.round(Math.abs(selectedY - item.y) / 10))
     return layerBase - dist
@@ -596,11 +534,11 @@ export function Carousel({
   return (
     <div
       ref={listRef}
-      className="osu-carousel"
+      className="sx-cl"
       role="listbox"
       tabIndex={0}
       aria-label="Your Courses"
-      aria-activedescendant={selectedKey ? `carousel-${selectedKey}` : undefined}
+      aria-activedescendant={selectedKey ? `list-${selectedKey}` : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -608,91 +546,19 @@ export function Carousel({
       data-testid="library-carousel"
     >
       {exitingEntries.map(entry => {
-        if (entry.item.kind === 'course') {
-          return (
-            <PanelBeatmapSet
-              key={entry.key}
-              id={`carousel-${entry.key}`}
-              testId=""
-              register={registerFor(entry.key)}
-              keyboardSelected={entry.wasKeyboardSelected}
-              reduced={reduced}
-              exiting
-              lesson={entry.item.lesson}
-              status={courseStatus(entry.item.lesson, lastPlayedId)}
-              expanded={entry.wasExpanded}
-              selected={entry.wasSelected}
-            />
-          )
-        }
-        if (entry.item.kind !== 'lesson') return null
-        return (
-          <PanelBeatmap
-            key={entry.key}
-            id={`carousel-${entry.key}`}
-            testId=""
-            register={registerFor(entry.key)}
-            keyboardSelected={entry.wasKeyboardSelected}
-            reduced={reduced}
-            exiting
-            lesson={entry.item.lesson}
-            lessonIndex={entry.item.lessonIndex}
-            expanded={false}
-            selected={entry.wasSelected}
-          />
+        if (entry.item.kind === 'group') return null
+        const shared = { id: `list-${entry.key}`, register: registerFor(entry.key), chosen: entry.wasSelected, zIndex: 1, exiting: true }
+        return entry.item.kind === 'course' ? (
+          <CourseRow key={entry.key} {...shared} item={entry.item} lastPlayedId={lastPlayedId} />
+        ) : (
+          <LessonRow key={entry.key} {...shared} item={entry.item} />
         )
       })}
       {visibleItems.map(item => {
-        const shared = {
-          id: `carousel-${item.key}`,
-          register: registerFor(item.key),
-          keyboardSelected: item.key === selectedKey,
-          reduced,
-          zIndex: depthZIndex(item),
-        }
-        if (item.kind === 'group') {
-          return (
-            <PanelGroup
-              key={item.key}
-              {...shared}
-              testId={`carousel-group-${item.state}`}
-              title={item.title}
-              count={item.count}
-              expanded={item.expanded}
-              selected={false}
-              keyboardSelected={false}
-              onClick={clickFor(item.key)}
-            />
-          )
-        }
-        if (item.kind === 'course') {
-          return (
-            <PanelBeatmapSet
-              key={item.key}
-              {...shared}
-              testId={`carousel-course-${item.lesson.course.id}`}
-              label={item.lesson.course.name}
-              lesson={item.lesson}
-              status={courseStatus(item.lesson, lastPlayedId)}
-              expanded={item.expanded}
-              selected={item.key === selectedKey}
-              onClick={clickFor(item.key)}
-            />
-          )
-        }
-        return (
-          <PanelBeatmap
-            key={item.key}
-            {...shared}
-            testId={`carousel-lesson-${item.lessonId}`}
-            label={item.lesson.site.lessons[item.lessonIndex]?.name}
-            lesson={item.lesson}
-            lessonIndex={item.lessonIndex}
-            expanded={false}
-            selected={item.key === selectedKey}
-            onClick={clickFor(item.key)}
-          />
-        )
+        const shared = { id: `list-${item.key}`, register: registerFor(item.key), chosen: item.key === selectedKey, zIndex: depthZIndex(item), onClick: clickFor(item.key) }
+        if (item.kind === 'group') return <GroupRow key={item.key} {...shared} item={item} />
+        if (item.kind === 'course') return <CourseRow key={item.key} {...shared} item={item} lastPlayedId={lastPlayedId} />
+        return <LessonRow key={item.key} {...shared} item={item} />
       })}
     </div>
   )

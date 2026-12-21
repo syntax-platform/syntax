@@ -14,7 +14,7 @@ import { HoloCard } from '../../pixelCards/HoloCard'
 import { sceneForLesson } from '../../pixelCards/courseSceneMap'
 import { Sheet } from '../../ui/sheet'
 import { usePhone, usePrefersReducedMotion } from '../../ui/useMedia'
-import './medal-overlay.css'
+import './medalOverlay.css'
 
 export interface MedalOverlayProps {
   course: SiteCourse
@@ -77,17 +77,17 @@ export function MedalOverlay({
 
   const cardContent = (
     <>
-      <header className="osu-medal-header">
-        <span className="osu-medal-kicker">
+      <header className="sx-medal-header">
+        <span className="sx-medal-kicker">
           {celebrating ? (foil ? 'Foil Card Unlocked' : 'Course Complete') : foil ? 'Foil Card' : 'Earned Card'}
         </span>
-        <h2 className="osu-medal-title">{course.name}</h2>
-        <p className="osu-medal-subtitle">
+        <h2 className="sx-medal-title">{course.name}</h2>
+        <p className="sx-medal-subtitle">
           {celebrating ? 'You finished every lesson. Tap the card to turn it over.' : 'Tap the card to inspect both sides.'}
         </p>
       </header>
 
-      <div className="osu-medal-card-wrap">
+      <div className="sx-medal-card-wrap">
         <HoloCard
           scene={sceneForLesson(course.id, course.cover.art)}
           title={course.name}
@@ -104,10 +104,10 @@ export function MedalOverlay({
         />
       </div>
 
-      <div className="osu-medal-actions">
+      <div className="sx-medal-actions">
         <button
           type="button"
-          className="osu-medal-flip sx-pressable"
+          className="sx-medal-flip sx-pressable"
           onClick={() => setFlipped(prev => !prev)}
           data-testid="medal-flip"
         >
@@ -116,7 +116,7 @@ export function MedalOverlay({
         </button>
         <button
           type="button"
-          className="osu-medal-done sx-pressable"
+          className="sx-medal-done sx-pressable"
           onClick={onClose}
           data-testid="medal-dismiss"
         >
@@ -129,14 +129,14 @@ export function MedalOverlay({
   if (phone) {
     return (
       <Sheet open={open} onClose={onClose} title={course.name} testId="medal-overlay">
-        <div className="osu-medal-phone-sheet">{cardContent}</div>
+        <div className="sx-medal-phone-sheet">{cardContent}</div>
       </Sheet>
     )
   }
 
   return (
     <div
-      className="osu-medal-overlay"
+      className="sx-medal-overlay"
       data-celebrating={celebrating || undefined}
       data-reduced={reduced || undefined}
       role="dialog"
@@ -147,20 +147,10 @@ export function MedalOverlay({
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div className="osu-medal-backdrop" aria-hidden="true" onClick={onClose} />
-      {celebrating && <div className="osu-medal-flash" aria-hidden="true" />}
-
-      {/* MedalAnimation: rotating radial glow disc and expanding horizontal accent strips */}
-      <div className="osu-medal-stage" aria-hidden="true">
-        <div className="osu-medal-outer-spin" />
-        <div className="osu-medal-strips">
-          <span className="osu-medal-strip osu-medal-strip-left" />
-          <span className="osu-medal-strip osu-medal-strip-right" />
-        </div>
-      </div>
-
-      <div className="osu-medal-content">
-        <button type="button" className="osu-medal-close" onClick={onClose} aria-label="Close">
+      <div className="sx-medal-backdrop" aria-hidden="true" onClick={onClose} />
+      {celebrating && <div className="sx-medal-flash" aria-hidden="true" />}
+      <div className="sx-medal-content">
+        <button type="button" className="sx-medal-close" onClick={onClose} aria-label="Close">
           <X size={18} strokeWidth={2.25} aria-hidden="true" />
         </button>
         {cardContent}

@@ -43,6 +43,8 @@ export function ProfileMenu({
   picture,
 }: ProfileMenuProps) {
   const [open, setOpen] = useState(false)
+  const openRef = useRef(open)
+  openRef.current = open
   const [focusOnOpen, setFocusOnOpen] = useState<FocusOnOpen>('panel')
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLAnchorElement>(null)
@@ -50,13 +52,8 @@ export function ProfileMenu({
 
   const close = useCallback(
     (reason: CloseReason, returnFocus: boolean) => {
-      setOpen(prev => {
-        if (prev)
-          logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', {
-            reason,
-          })
-        return false
-      })
+      if (openRef.current) logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', { reason })
+      setOpen(false)
       if (!returnFocus) return
       requestAnimationFrame(() => {
         const active = document.activeElement

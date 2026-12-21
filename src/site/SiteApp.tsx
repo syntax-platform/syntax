@@ -10,6 +10,7 @@ import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { SyntaxQueryProvider } from './core/query/queryClient'
+import type { PlayerSide } from './settings/settingsModel'
 import { useSitePreferences } from './core/useSitePreferences'
 import type { SiteSearchContext } from './components/SearchField'
 import { finishedLessonCount, useSiteCourses } from './courses'
@@ -28,7 +29,8 @@ import { useTabScrollMemory } from './frame/useTabScrollMemory'
 import { SiteFrame } from './frame/SiteFrame'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { useLab } from './core/labs'
-import { OsuShell } from './osuShell/OsuShell'
+import { Shell } from './shell/Shell'
+import { useLessonDoor } from './shell/lessonDoor'
 import { HomePage } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
@@ -176,7 +178,7 @@ function SiteAppInner({
   isOfflineOverride,
   preloadLibraryOnIdle = import.meta.env.MODE !== 'test',
 }: Omit<SiteAppProps, 'routerHook'>) {
-  const osuShellOn = useLab('newLibrary')
+  const shellOn = useLab('newLibrary')
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
   const { account } = useAccountState()
@@ -352,6 +354,9 @@ function SiteAppInner({
     [setLocation],
   )
 
+  // In the full-screen Syntax a lesson is opened and left behind its course's colour.
+  const go = useLessonDoor(shellOn, navigate, route.cleanPath, allKnownCourses)
+
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
   }, [])
@@ -420,6 +425,8 @@ function SiteAppInner({
       onSound: updateSound,
       showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
+      playerSide: shellOn ? prefs.playerSide : undefined,
+      onPlayerSide: (side: PlayerSide) => patchPrefs({ playerSide: side }),
       showLogs: shouldShowLogViewer(channel),
       showStates: hasDevHome(),
       person: account ? {
@@ -429,7 +436,7 @@ function SiteAppInner({
       } : null,
       onSignOut: account ? handleSignOut : undefined,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, channel, account, photoUrl, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, shellOn, prefs.playerSide, channel, account, photoUrl, learned.lessons, handleSignOut],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {
@@ -512,7 +519,7 @@ function SiteAppInner({
   const routedContent = (
     <>
       {showErrorPreview && <ErrorPreviewThrower />}
-      {!osuShellOn && mountedTabs.home && (
+      {!shellOn && mountedTabs.home && (
         <KeepAlivePane
           tab="home"
           active={activeKeepAliveTab === 'home'}
@@ -536,7 +543,8 @@ function SiteAppInner({
           <MemoLibraryPage
             searchValue={searchValue}
             onSearchChange={setSearchValue}
-            onNavigate={navigate}
+            onNavigate={go}
+            playerSide={prefs.playerSide}
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
             onNotice={pushNotice}
@@ -628,7 +636,7 @@ function SiteAppInner({
                       origin={courseOrigin}
                       openedLessonFromCourse={openedLessonFromCourse}
                       onGoBack={handleCourseBack}
-                      onNavigate={navigate}
+                      onNavigate={go}
                       onNotice={pushActionNotice}
                       inLibrary={libraryCourseIds.has(route.courseId)}
                       showSema={showSema}
@@ -731,27 +739,27 @@ function SiteAppInner({
     </>
   )
 
-  if (osuShellOn) {
-    const featuredCourse =
-      siteCourses.find(item => item.progress.lastOpenedAt !== null) ?? siteCourses[0] ?? allKnownCourses[0] ?? null
+  if (shellOn) {
     return (
-      <>
-        <OsuShell
-          path={route.cleanPath}
-          featuredCourse={featuredCourse}
-          userName={firstName || 'Learner'}
-          colorMode={colorMode}
-          soundOn={soundOn}
-          onChangeColorMode={setColorMode}
-          onChangeSound={updateSound}
-          onNavigate={navigate}
-        >
-          {routedContent}
-        </OsuShell>
+      <Shell
+        route={route}
+        account={account}
+        channel={channel}
+        menu={siteMenu}
+        profileMenu={profileMenu}
+        searchValue={searchValue}
+        onSearchChange={setSearchValue}
+        searchSignal={globalSearchSignal}
+        searchContext={searchContext}
+        startedWithoutExtensions={startedWithoutExtensions}
+        onNavigate={go}
+        onRetryError={handleRetryError}
+      >
+        {routedContent}
         <CreateSheetHost />
         <States />
         <LogViewer channel={channel} />
-      </>
+      </Shell>
     )
   }
 

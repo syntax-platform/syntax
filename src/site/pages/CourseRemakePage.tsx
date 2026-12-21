@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLab } from '../core/labs'
-import type { SiteCourse } from '../courses'
+import { recordCourseProgressOpened, type SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
 import '../course/coursePage.css'
 import { CoursePage } from '../course/CoursePage'
@@ -9,6 +9,7 @@ import { LessonScreen } from '../lesson/screen/LessonScreen'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
+import { lessonArrived } from '../shell/lessonDoor'
 import { NotHerePage } from './Placeholders'
 import { DEFAULT_COURSE_LAYOUT, shownCourseLayout, type CourseLayout } from '../course/courseLayout'
 
@@ -75,6 +76,14 @@ export function CourseRemakePage({
     if (!bypassCoursePage) return
     onNavigate(`/library?course=${encodeURIComponent(courseId)}`)
   }, [bypassCoursePage, courseId, onNavigate])
+  useEffect(() => {
+    if (lessonId) lessonArrived()
+  }, [courseId, lessonId])
+  // The full-screen Syntax marks a lesson opened once it is on the page, so the Library's list never moves under the press.
+  const plays = Boolean(newLibrary && matchedLesson && inLibrary && course?.enabled && !finishFirst)
+  useEffect(() => {
+    if (plays && lessonId) recordCourseProgressOpened(courseId, lessonId)
+  }, [plays, courseId, lessonId])
   useEffect(() => {
     if (!isUnknownLesson || !course || !lessonId) return
     logWarn(

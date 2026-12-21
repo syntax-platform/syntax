@@ -1,0 +1,97 @@
+/* The full-screen Syntax (Shell.tsx): one quiet bar over every page, and nothing at all over a lesson. */
+.sx-shell-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--sx-z-bar);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: none;
+  height: var(--sx-bar-height);
+  padding-inline: 20px;
+  background: var(--sx-bg);
+}
+
+.sx-shell-mark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  border-radius: 12px;
+  color: var(--sx-ink);
+  text-decoration: none;
+  --logo-size: 38px;
+}
+
+.sx-shell-place {
+  overflow: hidden;
+  font-size: 1.1875rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-shell-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* Over Home's pictures and the course player the bar has no ground of its own: only its two ends can be pressed. */
+.sx-shell:is([data-place='home'], [data-place='stage']) .sx-shell-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  background: none;
+  pointer-events: none;
+}
+
+.sx-shell:is([data-place='home'], [data-place='stage']) .sx-shell-bar > * {
+  pointer-events: auto;
+}
+
+.sx-shell:is([data-place='home'], [data-place='stage']) .sx-shell-tools {
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sx-bg);
+  box-shadow: 0 0 0 1px var(--sx-float-border);
+}
+
+/* On its own ground the pill is the outline, so the buttons in it need none. */
+.sx-shell:is([data-place='home'], [data-place='stage']) .sx-shell-tools .sx-icon-btn {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.sx-shell .sx-shell-tools .sx-search-outline {
+  background: var(--sx-bg);
+}
+
+.sx-shell .sx-site-main-stage {
+  height: 100dvh;
+}
+
+@media (max-width: 639px) {
+  .sx-shell .sx-shell-tools .sx-search-field-shell.is-desk {
+    --open: min(260px, 100vw - 124px);
+  }
+
+  .sx-shell-bar {
+    height: var(--sx-phone-bar-height);
+    padding-inline: 14px;
+  }
+
+  .sx-shell-mark {
+    --logo-size: 34px;
+  }
+
+  .sx-shell .sx-site-main {
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sx-shell .sx-site-main-stage {
+    padding: 0;
+  }
+}
