@@ -56,3 +56,23 @@ it('disconnecting the AI ends its presence', async () => {
   assert.equal((await t.call('GET', '/api/connections', 'user_presence_c')).body.connections.length, 0)
   assert.equal((await import('../src/presence.ts')).connectedSince(id), null)
 })
+
+it('gives the time of the AI\'s last tool call, and pushes the first call after a quiet spell', async () => {
+  const ai = await t.connect('user_presence_d')
+  const pushed: { lastCallAt: number | null }[] = []
+  const listen = (update: { userId: string; lastCallAt: number | null }) => update.userId === 'user_presence_d' && pushed.push(update)
+  events.on('presence', listen)
+  const transport = new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${ai.tokens.access_token}` } } })
+  const client = new Client({ name: 'sdk-host', version: '1' })
+  await client.connect(transport)
+  assert.equal((await connection('user_presence_d')).lastCallAt, null)
+  await client.callTool({ name: 'list_courses', arguments: {} })
+  await client.callTool({ name: 'list_courses', arguments: {} })
+  const { lastCallAt } = await connection('user_presence_d')
+  assert.equal(typeof lastCallAt, 'number')
+  // Opened, then the first call; the second call came straight after, so it is not pushed.
+  assert.deepEqual(pushed.map(p => p.lastCallAt === null), [true, false])
+  events.off('presence', listen)
+  await transport.terminateSession()
+  await client.close()
+})
