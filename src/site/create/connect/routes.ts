@@ -33,7 +33,7 @@ export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
     signIn: 'Use your Syntax account when Gemini asks.',
     ask: 'In a chat, type @ and choose Syntax. Then say what you want to learn.',
     rules:
-      'Set it up on a computer with a US personal Google account and History on. Gemini does not show interactive course cards in chat, so open your courses in Syntax Create.',
+      "Set it up on a computer with a US personal Google account and History on. Gemini doesn't show course cards in chat yet, so open your courses in Syntax Create.",
   },
   claude: {
     openHref: 'https://claude.ai/customize/connectors',

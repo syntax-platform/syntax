@@ -73,8 +73,10 @@ export function CourseArtboard({
 
   const pageId = item.page.id
   useEffect(() => {
-    const q = siteCourseKinds.get(item.page.kind)?.question
-    setAnswer(q ? { value: q.begin(item.page.input), evaluation: 'unsubmitted' } : EMPTY_ANSWER)
+    // Always fill schema defaults (e.g. a saved plot page with no `points`) before calling question.begin.
+    const parsed = siteCourseKinds.get(item.page.kind)?.input.safeParse(item.page.input)
+    const q = parsed?.success ? siteCourseKinds.get(item.page.kind)?.question : undefined
+    setAnswer(q && parsed?.success ? { value: q.begin(parsed.data), evaluation: 'unsubmitted' } : EMPTY_ANSWER)
     setTried([])
     setFeedback(null)
     setEditing(false)
