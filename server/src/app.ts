@@ -28,7 +28,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
 
   /** A route for one of the course actions: its input is the JSON body (or a GET's query) and the path's words. */
   const act = (name: ActionName, status: 200 | 201 = 200) => async (c: Context<Env>) => {
-    const body = ACTIONS[name].method === 'POST' ? await json(c) : c.req.query()
+    const body = ACTIONS[name].method === 'GET' ? c.req.query() : await json(c)
     const { id, ...words } = c.req.param() as Record<string, string>
     // The routes say :id; the action names it (courseId, runId).
     const idName = /:(\w+)/.exec(ACTIONS[name].path)?.[1]
@@ -77,7 +77,6 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   app.route('/', oauthRoutes(db, urls))
   app.route('/mcp', mcpRoutes(db, auth, urls, mcpOptions))
   app.get('/api/reference', act('list_kinds'))
-  app.get('/api/guide', act('guide'))
   app.get('/api/reference/:kind', act('read_kind'))
   app.post('/api/check-course', act('check_course'))
   app.get('/api/published/course/:id/:number?', async c => {
@@ -178,12 +177,10 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls, admins: rea
   })
 
   app.post('/api/courses/:id/ops', act('edit_course'))
-  app.get('/api/courses/:id/session', act('read_session'))
-  app.post('/api/courses/:id/allow-publish', act('allow_publish'))
   app.post('/api/courses/:id/publish-allowed', act('publish_course'))
-  app.post('/api/courses/:id/take-back', act('take_back'))
-  app.post('/api/courses/:id/undo', act('undo'))
-  app.post('/api/courses/:id/redo', act('redo'))
+  app.post('/api/courses/:id/undo', act('undo_change'))
+  app.get('/api/account', act('read_account'))
+  app.put('/api/account/shown-name', act('set_shown_name'))
 
   app.post('/api/courses/:id/publish', async c => {
     const refused = await gate(c, 'owner')

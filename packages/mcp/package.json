@@ -1,0 +1,32 @@
+{
+  "name": "@syntax-platform/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Syntax's MCP: the tools, skills and answers an AI uses to make courses, mounted by the course server at /mcp.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "tsc -p tsconfig.json",
+    "directions": "node scripts/directions.mjs",
+    "test": "tsc -p tsconfig.json && vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "@syntax-platform/course": "file:../course",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}

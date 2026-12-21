@@ -1,9 +1,8 @@
 // What the course server can be asked to do, written once. The server runs every action through one
-// door (server/src/door.ts), the website calls them by name, and the MCP lists them as its tools.
+// door (server/src/door.ts), the website calls them by name, and the MCP's tools (packages/mcp) call them.
 // Inputs check the shape only: the course core checks courses and edits and says where and what to write.
 import { z } from 'zod'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
-import { DOES } from './directions.js'
 import { listOps, type OpCall } from './ops.js'
 
 export const ERROR_CODES = [
@@ -88,13 +87,15 @@ const RequestId = z
   .optional()
   .describe('Your own id: resent, the change is made once.')
 const Version = z.int().min(1)
+const Working = z.string().max(64).nullable().optional()
+  .describe('The planned lesson you write next, so the person sees it being written; null when you stop.')
 const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
 /** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
 const MakerShape = z.object({ id: z.string(), name: z.string(), official: z.boolean() })
 export type Maker = z.infer<typeof MakerShape>
 const Actor = z.object({
-  kind: z.enum(['person', 'ai', 'cli']),
+  kind: z.enum(['person', 'ai', 'cli', 'card']),
   id: z.string(),
   connectionId: z.string().optional(),
   aiName: z.string().optional(),
@@ -117,19 +118,19 @@ export type Gate = 'anyone' | 'signed-in' | Role
 
 interface Action {
   does: string
-  method: 'GET' | 'POST'
+  method: 'GET' | 'POST' | 'PUT'
   /** Words after a colon are input fields. */
   path: string
   gate: Gate
-  /** Only the course card calls it, never the model: the MCP marks it for the app alone. */
-  appOnly?: true
+  /** Only the course card calls it, as the person's hand (actor kind "card"), never the model. */
+  card?: true
   input: z.ZodObject
   answer: z.ZodObject
 }
 
 export const ACTIONS = {
   list_courses: {
-    does: DOES.list_courses,
+    does: 'Your courses and ones shared with you.',
     method: 'GET', path: '/api/courses', gate: 'signed-in',
     input: z.object({}),
     answer: z.object({
@@ -147,7 +148,7 @@ export const ACTIONS = {
     }),
   },
   read_course: {
-    does: DOES.read_course,
+    does: 'A whole course with its access and status.',
     method: 'GET', path: '/api/courses/:courseId', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: z.object({
@@ -160,7 +161,7 @@ export const ACTIONS = {
     }),
   },
   read_outline: {
-    does: DOES.read_outline,
+    does: 'A course outline: lessons, pages (id, kind, task), warnings.',
     method: 'GET', path: '/api/courses/:courseId/outline', gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: Course.omit({ lessons: true }).extend({
@@ -173,13 +174,13 @@ export const ACTIONS = {
     }),
   },
   read_lesson: {
-    does: DOES.read_lesson,
+    does: 'One lesson whole, with every page.',
     method: 'GET', path: '/api/courses/:courseId/lessons/:lessonId', gate: 'viewer',
     input: z.object({ courseId: CourseId, lessonId: z.string().min(1) }),
     answer: z.object({ version: Version, lesson: z.custom<LessonDoc>() }),
   },
   list_kinds: {
-    does: DOES.list_kinds,
+    does: 'Page kinds and edits, a line each.',
     method: 'GET', path: '/api/reference', gate: 'anyone',
     input: z.object({}),
     answer: z.object({
@@ -188,17 +189,8 @@ export const ACTIONS = {
       ops: z.array(z.object({ op: z.string(), purpose: z.string() })),
     }),
   },
-  guide: {
-    does: DOES.guide,
-    method: 'GET', path: '/api/guide', gate: 'anyone',
-    input: z.object({ topic: z.string().optional() }),
-    answer: z.object({
-      topics: z.array(z.object({ topic: z.string(), title: z.string() })),
-      text: z.string().optional().describe("The topic's words."),
-    }),
-  },
   read_kind: {
-    does: DOES.read_kind,
+    does: 'One page kind whole: fields, example, advice.',
     method: 'GET', path: '/api/reference/:kind', gate: 'anyone',
     input: z.object({ kind: z.string().min(1).describe('A kind from list_kinds, like "choose-one".') }),
     answer: z.object({
@@ -207,61 +199,46 @@ export const ACTIONS = {
     }),
   },
   check_course: {
-    does: DOES.check_course,
+    does: 'Checks a whole course without saving it.',
     method: 'POST', path: '/api/check-course', gate: 'anyone',
     input: z.object({ course: z.unknown().optional() }),
     answer: Checked,
   },
   create_course: {
-    does: DOES.create_course,
+    does: 'Makes a course from a whole course document.',
     method: 'POST', path: '/api/courses', gate: 'signed-in',
     input: z.object({
       course: z.unknown().optional(),
-      asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
+      working: Working,
       requestId: RequestId,
     }),
     answer: z.object({ id: z.string(), version: Version }),
   },
   edit_course: {
-    does: DOES.edit_course,
+    does: 'Checked edits, all or none.',
     method: 'POST', path: '/api/courses/:courseId/ops', gate: 'editor',
     input: z.object({
       courseId: CourseId,
       ops: z.unknown().optional().describe('Edits in order, all or none.'),
       baseVersion: Version.optional().describe('Version you read; refused if stale.'),
       summary: z.string().optional().describe('One-line summary kept in history.'),
-      asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
+      working: Working,
       requestId: RequestId,
     }),
     answer: Changed,
   },
-  person_edit: {
-    does: DOES.person_edit,
-    // Over HTTP a signed-in person's edit_course is already theirs, so this is the same route.
-    method: 'POST', path: '/api/courses/:courseId/ops', gate: 'editor', appOnly: true,
+  undo_change: {
+    does: 'Takes back your own latest change, or all your changes since a version. Never anyone else\'s.',
+    method: 'POST', path: '/api/courses/:courseId/undo', gate: 'editor',
     input: z.object({
       courseId: CourseId,
-      ops: z.unknown().optional().describe('page.set, lesson.rename or course.rename edits.'),
-      baseVersion: Version.optional(),
-      summary: z.string().optional(),
+      toVersion: Version.optional().describe('Go back to this version, taking back every change of yours after it.'),
       requestId: RequestId,
     }),
-    answer: Changed,
-  },
-  undo: {
-    does: DOES.undo,
-    method: 'POST', path: '/api/courses/:courseId/undo', gate: 'editor',
-    input: z.object({ courseId: CourseId, version: Version.optional(), requestId: RequestId }),
-    answer: Changed,
-  },
-  redo: {
-    does: DOES.redo,
-    method: 'POST', path: '/api/courses/:courseId/redo', gate: 'editor',
-    input: z.object({ courseId: CourseId, requestId: RequestId }),
     answer: Changed,
   },
   undo_run: {
-    does: DOES.undo_run,
+    does: 'Takes back everything one AI run changed.',
     method: 'POST', path: '/api/runs/:runId/undo', gate: 'signed-in',
     input: z.object({ runId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'A runId is 1 to 64 letters, digits, underscores or hyphens.') }),
     answer: z.object({
@@ -269,14 +246,8 @@ export const ACTIONS = {
       kept: z.array(z.object({ id: z.string(), name: z.string(), reason: z.string() })),
     }),
   },
-  allow_publish: {
-    does: DOES.allow_publish,
-    method: 'POST', path: '/api/courses/:courseId/allow-publish', gate: 'owner', appOnly: true,
-    input: z.object({ courseId: CourseId }),
-    answer: z.object({ courseId: z.string(), until: z.number().describe('When the permission ends.'), guide: z.string() }),
-  },
   publish_course: {
-    does: DOES.publish_course,
+    does: 'Publishes a course the person allowed this AI to publish.',
     method: 'POST', path: '/api/courses/:courseId/publish-allowed', gate: 'editor',
     input: z.object({
       courseId: CourseId,
@@ -288,32 +259,45 @@ export const ACTIONS = {
       url: z.string(),
     }),
   },
-  take_back: {
-    does: DOES.take_back,
-    method: 'POST', path: '/api/courses/:courseId/take-back', gate: 'owner', appOnly: true,
+  card_save_words: {
+    does: 'The person changed words by pressing them on a page in the card.',
+    method: 'POST', path: '/api/courses/:courseId/card/words', gate: 'editor', card: true,
+    input: z.object({
+      courseId: CourseId,
+      ops: z.unknown().optional().describe('page.set (without kind), lesson.rename or course.rename edits.'),
+      baseVersion: Version.optional(),
+      summary: z.string().optional(),
+      requestId: RequestId,
+    }),
+    answer: Changed,
+  },
+  card_allow_publish: {
+    does: 'The person pressed Publish, then Allow, in the card: this AI may publish this course once in the next 30 minutes.',
+    method: 'POST', path: '/api/courses/:courseId/card/allow-publish', gate: 'owner', card: true,
+    input: z.object({ courseId: CourseId }),
+    answer: z.object({ courseId: z.string(), until: z.number().describe('When the permission ends.') }),
+  },
+  card_take_back: {
+    does: 'The person pressed Take Back in the card: unpublishes what this chat published.',
+    method: 'POST', path: '/api/courses/:courseId/card/take-back', gate: 'owner', card: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({ courseId: z.string() }),
   },
-  read_session: {
-    does: DOES.read_session,
-    method: 'GET', path: '/api/courses/:courseId/session', gate: 'editor',
-    input: z.object({
-      courseId: CourseId,
-      before: z.coerce.number().int().min(1).optional().describe('An earlierPosition.'),
-    }),
+  read_account: {
+    does: 'Who is signed in: the name shown on published courses, how many courses, the AIs connected.',
+    method: 'GET', path: '/api/account', gate: 'signed-in',
+    input: z.object({}),
     answer: z.object({
-      course: z.object({
-        name: z.string(), status: z.enum(COURSE_STATUSES), version: Version, publishedVersion: Version.nullable(),
-        mayPublish: z.boolean().describe('The person allowed you to publish it, and the permission still holds.'),
-      }),
-      entries: z.array(z.object({
-        position: z.int(), at: z.number(), who: z.string(), kind: z.string(), text: z.string(),
-        version: Version.nullable(), run: z.string().nullable(),
-      })),
-      earlierPosition: z.int().nullable(),
-      hasMore: z.boolean(),
-      note: z.string(),
+      shownName: z.string().nullable().describe('The name shown on published courses, or null before one is chosen.'),
+      courses: z.object({ drafts: z.int(), published: z.int() }),
+      ais: z.array(z.object({ name: z.string(), active: z.boolean().describe('It made a call in the last 3 minutes.') })),
     }),
+  },
+  set_shown_name: {
+    does: 'Sets the name shown on the person\'s published courses.',
+    method: 'PUT', path: '/api/account/shown-name', gate: 'signed-in',
+    input: z.object({ shownName: z.string().trim().min(1).max(80) }),
+    answer: z.object({ shownName: z.string() }),
   },
 } as const satisfies Record<string, Action>
 

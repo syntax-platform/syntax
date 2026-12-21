@@ -71,6 +71,13 @@
       "when": 1797807209593,
       "tag": "0009_course_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797820902896,
+      "tag": "0010_ai_calls",
+      "breakpoints": true
     }
   ]
 }

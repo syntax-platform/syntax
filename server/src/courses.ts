@@ -366,8 +366,8 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
       return fail(422, 'Each operation needs "op", its name, and "args".')
     }
     if (baseVersion !== undefined && baseVersion !== current.version) {
-      log('warn', 'course.stale_base', { courseId, baseVersion, version: current.version })
-      return fail(409, `The course changed since you read it: it is at version ${current.version}, not ${baseVersion}. Read it again with read_outline, then send your edits with baseVersion ${current.version}.`, 'stale_version')
+      const stale = await staleSince(db, courseId, actor, baseVersion, current.version)
+      if (stale) return stale
     }
     // Work only new edits. The inverse and replay operations in the log already have answers.
     const prepared = workEdits(current.course, ops)
@@ -394,9 +394,51 @@ function undoneVersions(rows: Row[]): { undone: Map<number, Row>; redone: Set<nu
   return { undone, redone }
 }
 
-// Older connection edits have no stored connection id. They are never personal edits.
+// Older connection edits have no stored connection id. They are never personal edits. The card shares its
+// AI's connection but is the person's hand, so the AI's undo never takes back the person's words.
 const mine = (r: Row, actor: Actor) => r.actorId === actor.id &&
-  (actor.connectionId ? r.connectionId === actor.connectionId : r.connectionId === null && r.actorKind === 'person')
+  (actor.connectionId ? r.connectionId === actor.connectionId && r.actorKind === actor.kind : r.connectionId === null && r.actorKind === 'person')
+
+/** Who made a change, in the words a model passes on to the person. */
+function whoMade(r: Row, aiName: string | null, actor: Actor): string {
+  if (r.actorKind === 'card') return 'the person, in the card'
+  if (r.actorKind === 'person') return 'the person, in Syntax'
+  if (r.actorKind === 'cli') return 'the syntax-course command'
+  return r.connectionId && r.connectionId === actor.connectionId ? 'you' : (aiName ?? 'another AI')
+}
+
+/**
+ * The stale rule (mcp-extension.md section 9): an edit sent from an older version is refused when anyone
+ * else changed the course since, with what they changed and the version to resend from. The caller's own
+ * later changes are no reason to refuse: edits name lessons and pages by id, not by position.
+ */
+async function staleSince(db: Db, courseId: string, actor: Actor, baseVersion: number, version: number): Promise<Fail | null> {
+  if (baseVersion > version) return fail(409, `There is no version ${baseVersion} yet: the course is at version ${version}. Send baseVersion ${version}.`, 'stale_version')
+  const rows = await db.select({ row: courseChanges, aiName: oauthClients.name }).from(courseChanges)
+    .leftJoin(aiConnections, eq(aiConnections.id, courseChanges.connectionId))
+    .leftJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
+    .where(and(eq(courseChanges.courseId, courseId), gt(courseChanges.version, baseVersion)))
+    .orderBy(asc(courseChanges.version))
+  const others = rows.filter(({ row }) => !mine(row, actor))
+  if (!others.length) return null
+  log('warn', 'course.stale_base', { courseId, baseVersion, version, others: others.length })
+  const lines = others.slice(-5).map(({ row, aiName }) =>
+    `- Version ${row.version}, ${whoMade(row, aiName, actor)}: ${row.summary ?? describeOps(row.ops)}`)
+  return fail(409, [
+    `Someone else changed the course since version ${baseVersion}; it is at version ${version} now.`,
+    ...lines,
+    `Read what you change again with read_course, keep their words, and resend with baseVersion ${version}.`,
+  ].join('\n'), 'stale_version')
+}
+
+/** A change with no summary, said by its edits: "page.set on lesson while-loops". */
+function describeOps(ops: OpCall[]): string {
+  const named = ops.slice(0, 3).map(call => {
+    const args = (call.args ?? {}) as { lessonId?: unknown }
+    return typeof args.lessonId === 'string' ? `${call.op} on lesson ${args.lessonId}` : call.op
+  })
+  return named.join(', ') + (ops.length > 3 ? ` and ${ops.length - 3} more` : '')
+}
 
 /** Undo a change by applying its stored inverse as a new change. Without `version`, the caller's
  *  latest change that is not undone. Undoing an undo is a redo. Refused with a plain reason when
@@ -435,24 +477,27 @@ export function undoChange(db: Db, courseId: string, actor: Actor, version?: num
   })
 }
 
-/** Redo the caller's latest undo that is not redone, if they made no edit since. */
-export function redoChange(db: Db, courseId: string, actor: Actor, requestId?: unknown) {
-  return commit(db, courseId, actor, requestId, async () => {
+/**
+ * Takes back every change of the caller's own since `toVersion` that is not undone yet, newest first, as one
+ * new version. Refused, with the reason, when someone else changed the same part since.
+ */
+export function undoSince(db: Db, courseId: string, actor: Actor, toVersion: number, requestId?: unknown) {
+  return commit(db, courseId, actor, requestId, async current => {
+    if (toVersion >= current.version) return fail(409, `The course is at version ${current.version}; choose an earlier version to go back to.`)
     const rows = await allChanges(db, courseId)
-    const { redone } = undoneVersions(rows)
-    let target: Row | undefined
-    for (const r of rows.filter(r => mine(r, actor)).reverse()) {
-      if (r.kind === 'edit' || r.kind === 'create') break
-      if (r.kind === 'undo' && !redone.has(r.version)) {
-        target = r
-        break
-      }
+    const { undone } = undoneVersions(rows)
+    const edits = rows.filter(r => r.version > toVersion && mine(r, actor) && r.kind === 'edit' && !undone.has(r.version)).reverse()
+    if (!edits.length) return fail(409, `You made no change since version ${toVersion} that is not undone already.`)
+    return {
+      kind: 'undo', undoneVersions: edits.map(r => r.version), reversing: edits,
+      ops: edits.flatMap(r => r.inverseOps),
+      summary: `Undid ${edits.length} change${edits.length === 1 ? '' : 's'} back to version ${toVersion}`,
+      refusal: 'These changes can no longer be undone, because someone else changed the same part since:',
     }
-    if (!target) return fail(409, 'You have nothing to redo on this course.')
-    return redoOf(target)
   })
 }
 
+/** Undoing an undo puts its changes back: a redo. */
 const redoOf = (undo: Row): Plan => ({
   ops: undo.inverseOps,
   reversing: [undo],

@@ -137,6 +137,8 @@ export const aiConnections = pgTable(
     clientId: text('client_id').notNull().references(() => oauthClients.id, { onDelete: 'cascade' }),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
     lastUsedAt: bigint('last_used_at', { mode: 'number' }),
+    /** The last call the AI itself made (never the card's, never a list or a read of a resource): Active for 3 minutes after. */
+    lastAiCallAt: bigint('last_ai_call_at', { mode: 'number' }),
     revokedAt: bigint('revoked_at', { mode: 'number' }),
   },
   table => [index('ai_connections_user').on(table.userId)],

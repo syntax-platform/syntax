@@ -4,7 +4,8 @@ import type { OpCall, Problem } from '@syntax-platform/course'
 import type { CourseStatus, ErrorCode, JobState } from '@syntax-platform/course/actions'
 
 export interface Actor {
-  kind: 'person' | 'ai' | 'cli'
+  /** card: the person, pressing in the card inside their AI app, through that AI's connection. */
+  kind: 'person' | 'ai' | 'cli' | 'card'
   id: string
   connectionId?: string
   aiName?: string
@@ -41,7 +42,7 @@ export type RunStatus = JobState
 export interface RunSummary {
   id: string
   actorId: string
-  actorKind: 'person' | 'ai' | 'cli'
+  actorKind: 'person' | 'ai' | 'cli' | 'card'
   connectionId: string | null
   aiName: string | null
   job: string | null

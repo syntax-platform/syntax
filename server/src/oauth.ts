@@ -13,7 +13,7 @@ import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
 import { events, stopRunsForConnection } from './courses.ts'
 import { log } from './log.ts'
-import { connectedSince, lastCallAt } from './presence.ts'
+import { forgetConnection, lastCallAt } from './presence.ts'
 
 export const ACCESS_PREFIX = 'sat_'
 const REFRESH_PREFIX = 'srt_'
@@ -163,12 +163,13 @@ export async function checkAccessToken(db: Db, token: string): Promise<AuthResul
 /** The AI apps a person allowed, for Profile. */
 export async function listConnections(db: Db, userId: string) {
   const rows = await db
-    .select({ id: aiConnections.id, name: oauthClients.name, allowedAt: aiConnections.createdAt, lastUsedAt: aiConnections.lastUsedAt })
+    .select({ id: aiConnections.id, name: oauthClients.name, allowedAt: aiConnections.createdAt, lastUsedAt: aiConnections.lastUsedAt, lastAiCallAt: aiConnections.lastAiCallAt })
     .from(aiConnections)
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
     .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .orderBy(desc(aiConnections.createdAt))
-  return rows.map(row => ({ ...row, connected: connectedSince(row.id) !== null, connectedSince: connectedSince(row.id), lastCallAt: lastCallAt(row.id) }))
+  // Connected is the person's allowance, not an open session (the MCP has none): every row here is connected.
+  return rows.map(({ lastAiCallAt, ...row }) => ({ ...row, connected: true, connectedSince: row.allowedAt, lastCallAt: lastCallAt(row.id, lastAiCallAt) }))
 }
 
 export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {
@@ -180,6 +181,7 @@ export async function revokeConnection(db: Db, userId: string, id: string): Prom
   if (done.length !== 1) return false
   await db.delete(oauthTokens).where(eq(oauthTokens.connectionId, id))
   await stopRunsForConnection(db, id)
+  forgetConnection(id)
   events.emit('connection_revoked', id, userId)
   log('info', 'connection.revoked', { userId, connectionId: id })
   return true

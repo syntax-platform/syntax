@@ -42,9 +42,9 @@
       "types": "./dist/parts/*.d.ts",
       "import": "./dist/parts/*.js"
     },
-    "./directions": {
-      "types": "./dist/directions.d.ts",
-      "import": "./dist/directions.js"
+    "./skills": {
+      "types": "./dist/skills.d.ts",
+      "import": "./dist/skills.js"
     }
   },
   "bin": {
@@ -52,7 +52,6 @@
   },
   "files": [
     "dist",
-    "directions",
     "skills",
     "README.md",
     "NOTICE"
@@ -62,7 +61,7 @@
     "test": "tsc -p tsconfig.json && vitest run",
     "check": "npm test",
     "prepare": "tsc -p tsconfig.json",
-    "directions": "node scripts/directions.mjs"
+    "skills": "node scripts/skills.mjs"
   },
   "dependencies": {
     "@cortex-js/compute-engine": "0.212.0",
