@@ -1,19 +1,24 @@
 /* The sign-in screen: one column, the same place for everything in every state (WelcomeLayout.tsx).
    Nothing here starts hidden and waits for a script to show it. */
 
+/* In a short window the space round the form gives way, never its words (plan/blueprints/page-fit.md): in proportion
+   to the window's height, so Create Account fits a 390x844 phone and a 1280x800 desk. 60 above keeps Back to Landing
+   clear of the name under it. */
 .sx-wel {
+  --wel-top: clamp(60px, 7dvh, 72px);
+  --wel-bottom: clamp(16px, 3dvh, 32px);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
-  padding: 72px var(--sx-gutter) var(--sx-space-8);
+  padding: var(--wel-top) var(--sx-gutter) var(--wel-bottom);
   background: var(--sx-bg);
 }
 
 .sx-wel-column {
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-6);
+  gap: clamp(12px, 2.3dvh, 24px);
   width: 100%;
   max-width: 400px;
   margin-inline: auto;
@@ -285,7 +290,7 @@
 
   .sx-wel-column {
     justify-content: safe center;
-    padding: 72px var(--sx-gutter) var(--sx-space-8);
+    padding: var(--wel-top) var(--sx-gutter) var(--wel-bottom);
   }
 
   .sx-wel-back {

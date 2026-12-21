@@ -423,7 +423,9 @@ export function SiteFrame({
               ? 'sx-site-main sx-site-main-course'
               : route.cleanPath === '/'
                 ? 'sx-site-main sx-site-main-home'
-                : 'sx-site-main'
+                : route.cleanPath === '/library'
+                  ? 'sx-site-main sx-site-main-fit'
+                  : 'sx-site-main'
         }
       >
         <ModStatusBar hideSafeModeNotice={startedWithoutExtensions} />
