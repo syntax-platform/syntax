@@ -4,6 +4,35 @@
 @import './chrome.css';
 @import './aiWindowDevPage.css';
 
+/* Point 9: collapsed older card shows one quiet line + Open Latest (never looks alive). */
+.sx-paper-collapsed-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--sx-tab-line, var(--sx-border));
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  box-sizing: border-box;
+}
+
+.sx-paper-collapsed-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.sx-paper-collapsed-line {
+  font-size: 12.5px;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sx-paper-canvas {
   --pc-line: var(--sx-tab-line, var(--sx-border));
   --pc-surface: var(--sx-bg);
@@ -11,13 +40,118 @@
   position: relative;
   display: flex;
   width: 100%;
-  height: 660px;
   border-radius: 22px;
   border: 2px solid var(--pc-line);
   background: var(--pc-ground);
   color: var(--sx-ink);
   overflow: hidden;
   user-select: none;
+}
+
+/* Steady inline card: height is measured once from the tallest page (capped at 640 desk / 600 phone)
+   and never changes while moving between pages. Only a page taller than the cap scrolls inside with a soft bottom fade. */
+.sx-paper-canvas.is-inline {
+  height: 520px;
+}
+
+.sx-paper-canvas.is-inline .sx-paper-main {
+  height: 100%;
+}
+
+.sx-paper-flow-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-paper-flow-stage {
+  padding: 14px 16px 16px;
+  min-width: 0;
+}
+
+.sx-paper-canvas.is-inline .sx-paper-flow-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sx-paper-flow-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--pc-ground) 92%);
+  z-index: 4;
+}
+
+/* Hidden offscreen rack used for one frame on load / page-add to measure every page at real width. */
+.sx-paper-measure-rack {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.sx-paper-measure-item {
+  width: 100%;
+}
+
+/* Narrow full screen (<480px side panel & 390px phone): full-size 1:1 readable single-page reader. */
+.sx-paper-reader-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--pc-surface);
+  border-bottom: 1px solid var(--pc-line);
+  z-index: 20;
+}
+
+.sx-paper-reader-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-paper-reader-nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--pc-surface);
+  border-bottom: 1px solid var(--pc-line);
+  z-index: 19;
+}
+
+.sx-paper-reader-nav .sx-paper-dots {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.sx-paper-reader-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  /* Keep all content and controls clear of the phone chat's bottom ~88px Reply bar (fix b). */
+  padding-bottom: 104px;
+}
+
+.sx-paper-reader-scroll .sx-paper-flow-stage {
+  padding: 12px 12px 16px;
 }
 
 .sx-paper-canvas.is-fullscreen {
@@ -209,9 +343,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 18px;
+  line-height: 18px;
   font-size: 12.5px;
   color: var(--sx-ink-muted);
   white-space: nowrap;
+  overflow: hidden;
 }
 
 .sx-paper-dot {
@@ -408,8 +545,24 @@
 }
 
 @media (max-width: 540px) {
-  .sx-paper-canvas {
-    height: 540px;
+  .sx-paper-canvas.is-inline {
+    height: 496px;
+  }
+  .sx-paper-measure-rack {
+    left: 12px;
+    right: 12px;
+  }
+  .sx-paper-canvas.is-inline .sx-paper-inline-bar {
+    padding: 9px 12px;
+  }
+  .sx-paper-canvas.is-inline .sx-paper-flow-stage {
+    padding: 10px 12px;
+  }
+  .sx-paper-canvas.is-inline .sx-paper-inline-foot {
+    padding: 8px 12px;
+  }
+  .sx-paper-canvas.is-inline .sx-paper-board {
+    padding: 12px 14px 14px;
   }
 }
 

@@ -1,11 +1,13 @@
-// Interactive camera stage: damped camera loop, pinch and wheel zoom, drag pan,
-// and responsive slot positioning for inline chat (vertical) and side-panel/full-screen (horizontal spread).
+// Interactive Paper-style camera stage for side-panel (480px+) and full-screen canvas:
+// damped camera loop, two-finger pinch & pan, drag on page words pans, steady camera (never jumps on re-render),
+// and clean neighbour hiding in narrow panels so nothing clips behind the left tool rail.
 import {
   forwardRef,
   useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
+  useState,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
@@ -13,25 +15,21 @@ import { m } from 'framer-motion'
 import {
   ARTBOARD_GAP,
   ARTBOARD_STEP_X,
-  ARTBOARD_STEP_Y,
   ARTBOARD_W,
   type CanvasTool,
   type PageDraftOverride,
 } from './cardHelpers'
 import { CourseArtboard } from './CourseArtboard'
-import type { CardPage, DisplayMode } from './mcpBridge'
+import type { CardPage } from './mcpBridge'
 
 export interface CanvasStageHandle {
-  focusBoardAt: (index: number, mode?: DisplayMode) => void
+  focusBoardAt: (index: number) => void
   fitAllBoards: () => void
   nudgeZoom: (multiplier: number) => void
 }
 
 export interface CanvasStageProps {
   pages: readonly CardPage[]
-  displayMode: DisplayMode
-  isFullDesktop: boolean
-  isPhone: boolean
   still: boolean
   sidebarOpen: boolean
   tool: CanvasTool
@@ -53,9 +51,6 @@ export interface CanvasStageProps {
 export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(function CanvasStage(
   {
     pages,
-    displayMode,
-    isFullDesktop,
-    isPhone,
     still,
     sidebarOpen,
     tool,
@@ -80,6 +75,9 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   const camCurrent = useRef({ x: 0, y: 0, scale: 0.88 })
   const camTarget = useRef({ x: 0, y: 0, scale: 0.88 })
   const rafRef = useRef<number>(0)
+  const lastVpSize = useRef({ w: 0, h: 0 })
+  const lastAutoIndex = useRef(-1)
+  const [revealNeighbours, setRevealNeighbours] = useState(false)
 
   const paintCamera = useCallback(() => {
     const world = worldRef.current
@@ -130,6 +128,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
         x: anchorX - worldX * nextScale,
         y: anchorY - worldY * nextScale,
       }
+      if (nextScale < 0.72) setRevealNeighbours(true)
       onZoomChange(Math.round(nextScale * 100))
       startCameraLoop()
     },
@@ -142,37 +141,30 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   }, [])
 
   const focusBoardAt = useCallback(
-    (index: number, mode: DisplayMode = displayMode) => {
+    (index: number) => {
       const vp = viewportRef.current
       if (!vp) return
       const vw = vp.clientWidth || 680
-      const vh = vp.clientHeight || 540
-      if (mode === 'fullscreen') {
-        // In Claude's 320-720px side panel, reserve zero sidebar gutter so the artboard fills the panel.
-        const isWide = vw >= 860
-        const leftInset = isWide ? (sidebarOpen ? 290 : 70) : 56
-        const rightInset = isWide ? 40 : 16
-        const availW = Math.max(240, vw - leftInset - rightInset)
-        const fitScale = Math.min(0.94, Math.max(0.56, Math.min((vh - 140) / 560, availW / (ARTBOARD_W + 24))))
-        const boardCenterX = index * ARTBOARD_STEP_X + ARTBOARD_W / 2
-        const centerX = leftInset + availW / 2
-        camTarget.current = {
-          x: centerX - boardCenterX * fitScale,
-          y: Math.max(76, (vh - 500 * fitScale) / 2),
-          scale: fitScale,
-        }
-        onZoomChange(Math.round(fitScale * 100))
-      } else {
-        const inlineW = Math.min(640, vw - 28)
-        const fitScale = Math.min(1, Math.max(0.62, inlineW / ARTBOARD_W))
-        const targetX = (vw - ARTBOARD_W * fitScale) / 2
-        const targetY = 16 - index * ARTBOARD_STEP_Y * fitScale
-        camTarget.current = { x: targetX, y: targetY, scale: fitScale }
-        onZoomChange(Math.round(fitScale * 100))
+      const vh = vp.clientHeight || 640
+      const isWide = vw >= 860
+      // Reserve clean gutter for the left tool rail (64px) or open desktop sidebar (290px).
+      const leftInset = isWide ? (sidebarOpen ? 290 : 68) : 64
+      const rightInset = isWide ? 36 : 20
+      const availW = Math.max(300, vw - leftInset - rightInset)
+      const fitScale = Math.min(0.94, Math.max(0.76, Math.min((vh - 148) / 520, availW / (ARTBOARD_W + 16))))
+      const boardCenterX = index * ARTBOARD_STEP_X + ARTBOARD_W / 2
+      const centerX = leftInset + availW / 2
+      camTarget.current = {
+        x: centerX - boardCenterX * fitScale,
+        y: Math.max(76, (vh - 460 * fitScale) / 2),
+        scale: fitScale,
       }
+      // In side panels (<= 760px), keep neighbours hidden while focused on one page so none clip under the tool rail.
+      setRevealNeighbours(vw > 760)
+      onZoomChange(Math.round(fitScale * 100))
       startCameraLoop()
     },
-    [displayMode, sidebarOpen, onZoomChange, startCameraLoop],
+    [sidebarOpen, onZoomChange, startCameraLoop],
   )
 
   const fitAllBoards = useCallback(() => {
@@ -181,7 +173,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     const vw = vp.clientWidth || 680
     const vh = vp.clientHeight || 760
     const isWide = vw >= 860
-    const leftInset = isWide ? (sidebarOpen ? 290 : 70) : 56
+    const leftInset = isWide ? (sidebarOpen ? 290 : 68) : 64
     const availW = Math.max(240, vw - leftInset - 24)
     const availH = Math.max(300, vh - 160)
     const count = Math.max(1, pages.length)
@@ -193,6 +185,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       x: centerX - (totalW * fitScale) / 2,
       y: Math.max(84, (vh - 500 * fitScale) / 2),
     }
+    setRevealNeighbours(true)
     onUnfollow()
     onZoomChange(Math.round(fitScale * 100))
     startCameraLoop()
@@ -203,7 +196,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       const vp = viewportRef.current
       if (!vp) return
       onUnfollow()
-      const leftInset = vp.clientWidth >= 860 ? (sidebarOpen ? 290 : 70) : 56
+      const leftInset = vp.clientWidth >= 860 ? (sidebarOpen ? 290 : 68) : 64
       const anchorX = leftInset + Math.max(180, vp.clientWidth - leftInset - 24) / 2
       const anchorY = vp.clientHeight / 2
       zoomAt(camTarget.current.scale * multiplier, anchorX, anchorY)
@@ -219,26 +212,32 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
 
   useEffect(() => {
     if (!following) return
-    focusBoardAt(activeIndex, displayMode)
-  }, [activeIndex, following, displayMode, focusBoardAt, sidebarOpen])
+    if (lastAutoIndex.current === activeIndex) return
+    lastAutoIndex.current = activeIndex
+    focusBoardAt(activeIndex)
+  }, [activeIndex, following, focusBoardAt])
 
   useEffect(() => {
     const vp = viewportRef.current
     if (!vp) return
     const ro = new ResizeObserver(() => {
-      focusBoardAt(following ? activeIndex : focusedIndex, displayMode)
+      const w = vp.clientWidth
+      const h = vp.clientHeight
+      if (Math.abs(w - lastVpSize.current.w) < 4 && Math.abs(h - lastVpSize.current.h) < 4) return
+      lastVpSize.current = { w, h }
+      if (following) focusBoardAt(activeIndex)
     })
     ro.observe(vp)
     return () => ro.disconnect()
-  }, [activeIndex, focusedIndex, displayMode, focusBoardAt, following])
+  }, [activeIndex, focusBoardAt, following])
 
-  // Native non-passive wheel listener ONLY in side-panel / fullscreen (inline never captures scroll/wheel).
   useEffect(() => {
     const vp = viewportRef.current
-    if (!vp || displayMode !== 'fullscreen' || isPhone) return
+    if (!vp) return
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault()
       onUnfollow()
+      setRevealNeighbours(true)
       const rect = vp.getBoundingClientRect()
       const anchorX = e.clientX - rect.left
       const anchorY = e.clientY - rect.top
@@ -259,7 +258,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     }
     vp.addEventListener('wheel', handleWheel, { passive: false })
     return () => vp.removeEventListener('wheel', handleWheel)
-  }, [displayMode, isPhone, onUnfollow, startCameraLoop, zoomAt])
+  }, [onUnfollow, startCameraLoop, zoomAt])
 
   // Each finger or mouse on the stage, where it is now. One pans; two pinch about their midpoint.
   const pointers = useRef(new Map<number, { x: number; y: number }>())
@@ -278,7 +277,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (displayMode !== 'fullscreen' || e.button !== 0) return
+    if (e.button !== 0) return
     if (pointers.current.size === 0) {
       Object.assign(gesture.current, { moved: false, downX: e.clientX, downY: e.clientY })
       stageRect.current = e.currentTarget.getBoundingClientRect()
@@ -287,6 +286,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     camTarget.current = { ...camCurrent.current }
     rebase()
     onUnfollow()
+    setRevealNeighbours(true)
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -345,13 +345,13 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   return (
     <div
       ref={viewportRef}
-      className={`sx-paper-viewport${isFullDesktop && tool === 'pan' ? ' is-pan-tool' : ''}`}
+      className={`sx-paper-viewport${tool === 'pan' ? ' is-pan-tool' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onClickCapture={onClickCapture}
-      data-testid={displayMode === 'fullscreen' ? 'ai-window-fullscreen-grid' : 'ai-window-stage'}
+      data-testid="ai-window-fullscreen-grid"
     >
       <div ref={worldRef} className="sx-paper-world">
         {pages.length === 0 ? (
@@ -370,33 +370,32 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
           </div>
         ) : (
           pages.map((item, idx) => {
-            const isHintedNeighbour = displayMode === 'inline' && idx !== focusedIndex
-            const slotX = isFullDesktop ? idx * ARTBOARD_STEP_X : 0
-            const slotY = isFullDesktop ? 0 : idx * ARTBOARD_STEP_Y
+            const isHiddenNeighbour = !revealNeighbours && idx !== focusedIndex
+            const slotX = idx * ARTBOARD_STEP_X
             return (
               <div
                 key={item.page.id}
-                className={`sx-paper-slot${isHintedNeighbour ? ' is-neighbour' : ''}`}
+                className={`sx-paper-slot${isHiddenNeighbour ? ' is-hidden-neighbour' : ''}`}
                 style={{
                   width: ARTBOARD_W,
-                  transform: `translate3d(${slotX}px, ${slotY}px, 0)`,
+                  transform: `translate3d(${slotX}px, 0px, 0)`,
                 }}
               >
                 <m.div
                   initial={{ opacity: 0, scale: still ? 1 : 0.96 }}
-                  animate={{ opacity: isHintedNeighbour ? 0.42 : 1, scale: 1 }}
-                  transition={{ duration: still ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  animate={{ opacity: isHiddenNeighbour ? 0 : 1, scale: 1 }}
+                  transition={{ duration: still ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <CourseArtboard
                     item={item}
                     pageNumber={idx + 1}
                     isBuilding={making && idx === activeIndex}
-                    isSelected={isFullDesktop && idx === focusedIndex}
+                    isSelected={idx === focusedIndex}
                     isProblem={Boolean(problemPageId && item.page.id === problemPageId)}
                     isSolved={Boolean(solvedIds[item.page.id])}
                     aiLabel={aiName}
-                    editMode={isFullDesktop && tool === 'edit'}
-                    panMode={isFullDesktop && tool === 'pan'}
+                    editMode={tool === 'edit'}
+                    panMode={tool === 'pan'}
                     override={overrides[item.page.id]}
                     onSaveOverride={patch => onSaveOverride(item, idx + 1, patch)}
                     onSolved={() => onSolved(item.page.id)}
