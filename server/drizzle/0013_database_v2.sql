@@ -180,22 +180,26 @@ WHERE jsonb_typeof(entry.value) = 'object';
 --> statement-breakpoint
 INSERT INTO "lesson_progress" ("user_id", "course_id", "lesson_id", "status", "completed_at", "last_opened_at", "last_played_at", "updated_at")
 SELECT
-	cp."user_id",
-	cp."course_id",
-	pg_temp.words(lesson.id),
+	done."user_id",
+	done.course_id,
+	done.lesson_id,
 	'completed',
 	coalesce(cp."finished_at", cp."last_played_at", cp."updated_at"),
-	CASE WHEN cp."last_opened_lesson_id" = pg_temp.words(lesson.id) THEN cp."last_opened_at" END,
-	CASE WHEN cp."last_opened_lesson_id" = pg_temp.words(lesson.id) THEN cp."last_played_at" END,
+	CASE WHEN cp."last_opened_lesson_id" = done.lesson_id THEN cp."last_opened_at" END,
+	CASE WHEN cp."last_opened_lesson_id" = done.lesson_id THEN cp."last_played_at" END,
 	cp."updated_at"
-FROM "course_progress" cp
-JOIN "learner_progress" lp ON lp."user_id" = cp."user_id"
-CROSS JOIN LATERAL jsonb_array_elements(
-	CASE WHEN jsonb_typeof(lp."progress"->cp."course_id"->'completedLessonIds') = 'array'
-		THEN lp."progress"->cp."course_id"->'completedLessonIds' ELSE '[]'::jsonb END
-) AS lesson(id)
-WHERE pg_temp.words(lesson.id) IS NOT NULL
-ON CONFLICT ("user_id", "course_id", "lesson_id") DO NOTHING;
+FROM (
+	SELECT DISTINCT lp."user_id", entry.key AS course_id, lesson.id #>> '{}' AS lesson_id
+	FROM "learner_progress" lp
+	CROSS JOIN LATERAL jsonb_each(
+		CASE WHEN jsonb_typeof(lp."progress") = 'object' THEN lp."progress" ELSE '{}'::jsonb END
+	) AS entry(key, value)
+	CROSS JOIN LATERAL jsonb_array_elements(
+		CASE WHEN jsonb_typeof(entry.value->'completedLessonIds') = 'array' THEN entry.value->'completedLessonIds' ELSE '[]'::jsonb END
+	) AS lesson(id)
+	WHERE jsonb_typeof(lesson.id) = 'string' AND lesson.id <> '""'::jsonb
+) done
+JOIN "course_progress" cp ON cp."user_id" = done."user_id" AND cp."course_id" = done.course_id;
 --> statement-breakpoint
 INSERT INTO "lesson_progress" ("user_id", "course_id", "lesson_id", "status", "last_opened_at", "last_played_at", "updated_at")
 SELECT "user_id", "course_id", "last_opened_lesson_id", 'in_progress', "last_opened_at", "last_played_at", "updated_at"

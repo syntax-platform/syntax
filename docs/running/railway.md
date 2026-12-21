@@ -20,7 +20,7 @@ Both **Stable** (`https://app.syntax1.one`) and **Beta** (`https://beta.syntax1.
 
 1. In the Railway project, create or duplicate an environment (for example `railway environment new beta --duplicate production`).
 2. Confirm the environment has both a **Postgres** database service and a **syntax-server** service.
-3. Turn on Railway's automatic Postgres backups in the database service settings.
+3. Decide how it is backed up (section 6). Railway's automatic backups need the Pro plan.
 
 ## 2. Set environment variables on `syntax-server`
 
@@ -60,72 +60,53 @@ Add the CNAME record Railway prints at your DNS provider. After TLS becomes acti
 2. Open `https://<domain>/api/community` and confirm HTTP `200` with `{"courses":[...],"subjects":[...],"total":...}`.
 3. Confirm the matching frontend workflow builds with `VITE_SYNTAX_SERVER_URL` pointing to `https://<domain>`.
 
-## 6. Postgres backups and restore runbook
+## 6. Back up and restore Postgres
 
-Syntax's production Postgres database holds every authored course, release history, AI connection, and normalized learner progress row. Keep automated backups enabled and test restores regularly in the `beta` environment before you ever need them in an incident.
+Railway's own backups need its Pro plan. Until the workspace is on Pro there are **none**: no daily copy, no snapshot before a migration. `scripts/backup.mjs` in `server/` makes a copy from anywhere that can reach the database.
 
-### Automated backups on Railway
+### Take a copy
 
-1. Open the Railway dashboard for project `syntax`, select the `production` environment, and open the **Postgres** service.
-2. Open the **Backups** tab and enable scheduled backups:
-   - **Daily backups**: keep at least 7 daily snapshots for quick rollback after a bad migration or accidental data corruption.
-   - **Weekly backups**: keep at least 4 weekly snapshots for longer recovery windows.
-   - **Monthly backups** (recommended when available on your plan): keep 3 monthly snapshots for archival safety.
-3. Repeat with a shorter schedule (daily, 3 snapshots) on the `beta` Postgres service so staging data can be reset cleanly.
-4. Always trigger a **manual on-demand backup** right before promoting any destructive or schema-changing Drizzle migration to `production`.
-
-### Verifying a backup (restore drill in `beta`)
-
-A backup you have never restored is not a backup. Run this check in `beta` (never `production`) after major schema changes and at least once a quarter:
-
-1. In the Railway dashboard, select a recent backup from `production` (or export a logical dump via `pg_dump` below) and restore it into a scratch Postgres service or the `beta` environment's Postgres service.
-2. Connect with `psql` using that staging database's connection string and verify table counts and integrity:
-   ```bash
-   psql "$STAGING_DATABASE_URL" -c "
-     SELECT
-       (SELECT count(*) FROM users) AS users,
-       (SELECT count(*) FROM courses) AS courses,
-       (SELECT count(*) FROM releases) AS releases,
-       (SELECT count(*) FROM course_progress) AS course_progress,
-       (SELECT count(*) FROM lesson_progress) AS lesson_progress,
-       (SELECT count(*) FROM lesson_activity) AS lesson_activity,
-       (SELECT count(*) FROM user_library) AS user_library,
-       (SELECT count(*) FROM user_preferences) AS user_preferences;
-   "
-   ```
-3. Point `beta` `syntax-server` at the restored staging database, check `/health` returns `{"ok":true,"db":"ok"}`, and verify `/api/community` and a signed-in `/api/progress` read return expected records.
-
-### Restoring `production` during an incident
-
-1. Pause incoming writes or scale `syntax-server` down during restore if a runaway job is mutating data.
-2. Take a snapshot of the current broken state first so you can inspect or recover records written after the last scheduled backup.
-3. In Railway **Postgres -> Backups**, restore the chosen backup (or restore from an off-site dump with `pg_restore`).
-4. Redeploy or restart `syntax-server`, confirm `/health` reports `{"ok":true,"db":"ok"}`, and verify recent courses and learner progress loaded cleanly.
-
-### Optional off-site logical backups
-
-To keep an independent copy outside Railway (for example in Cloudflare R2, S3, or an encrypted local archive), run a scheduled `pg_dump` job against the read-only or public Railway Postgres URL using PostgreSQL's custom compressed format:
+Railway keeps Postgres off the internet. To reach it from a computer, open a TCP proxy on the Postgres service (**Settings, Networking, TCP Proxy**, port `5432`), and remove it as soon as you finish. Adding or removing it restarts that Postgres for a few seconds.
 
 ```bash
-# Create a compressed, self-contained logical backup:
-pg_dump "$PROD_DATABASE_URL" \
-  --format=custom \
-  --no-owner \
-  --no-privileges \
-  --file="syntax-prod-$(date -u +%Y%m%dT%H%M%SZ).dump"
-
-# Verify the archive header without touching any database:
-pg_restore --list syntax-prod-*.dump | head -n 30
-
-# Restore into a fresh empty staging database:
-pg_restore \
-  --dbname="$STAGING_DATABASE_URL" \
-  --clean \
-  --if-exists \
-  --no-owner \
-  --no-privileges \
-  --single-transaction \
-  syntax-prod-*.dump
+cd server
+DATABASE_URL="postgresql://postgres:<password>@<proxy host>:<proxy port>/railway" node scripts/backup.mjs save ~/syntax-backup.json.gz
 ```
 
-Store off-site dumps in an encrypted bucket with lifecycle expiration (for example 30 days daily, 12 months monthly) and never commit `.dump` or `.sql` backup files to git.
+The file holds every row of every table, read at one moment, with the list of migrations that database had run. It contains private data: keep it off git and out of shared folders.
+
+### Put a copy back
+
+`load` fills an **empty** database and refuses any other, so it can never overwrite one in use:
+
+```bash
+DATABASE_URL="<an empty database>" node scripts/backup.mjs load ~/syntax-backup.json.gz
+```
+
+It first brings the empty database to the migrations the copy was made at, loads the rows, and compares the count of every table. Point `syntax-server` at it, and the server runs any newer migrations when it starts.
+
+Test this in `beta` after a schema change. A copy nobody has restored is not a backup.
+
+### If the workspace moves to Pro
+
+Turn on daily and weekly backups on both Postgres services (**Backups** tab), and still take a manual one before a release with a migration.
+
+## 7. Release a database migration, and go back
+
+Migrations run when the new server starts, in one transaction: all of it or none. If one fails, the new server does not start and the old one keeps serving.
+
+- **Copy first.** Take a copy of `production` before a Stable release that has a migration.
+- **The old server fails for up to 30 seconds.** Railway keeps it running beside the new one (`overlapSeconds`), and it cannot use the new tables. Browsers keep progress on the device and send it again.
+- **An older server cannot run on a newer database.** Rolling back the code alone breaks it. Go back in this order.
+- **Numbers.** Each entry in `drizzle/meta/_journal.json` needs a `when` above every older one. Drizzle skips one that is not, without a word. The server refuses to start if that happened.
+
+To undo `0013_database_v2`:
+
+1. Take a copy.
+2. Stop `syntax-server`.
+3. Run `server/drizzle/down/0013_database_v2.sql` whole. It returns to the old tables, brings along progress saved since, and forgets that 0013 ran. Undo any later migration first.
+4. Deploy the commit from before Database v2.
+
+`server/test/database-v2.test.ts` proves the way there and back keeps every row, on every test run.
+
+The migration also leaves the old progress rows, untouched, in `learner_progress_v1`. Drop that table in a later migration, once Stable has run on v2 for a few weeks.
