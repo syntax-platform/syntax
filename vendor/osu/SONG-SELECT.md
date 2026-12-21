@@ -11,7 +11,8 @@ built, tested or shipped: the app build, `tsc`, tests and lint all leave `vendor
 
 Each file keeps its path inside its repository. The main ones:
 
-- `osu/osu.Game/Screens/Select/SongSelect.cs`: the screen, its two halves and how they enter.
+- `osu/osu.Game/Screens/Select/SongSelect.cs`, `FilterControl.cs`, `Screens/Footer/ScreenFooter.cs`: the screen, its two halves, search/filter bar, footer, and how they enter.
+- `osu/osu.Game/Screens/Play/PlayerLoader.cs`, `BeatmapMetadataDisplay.cs`, `PlayerLoaderDisclaimer.cs`, `PlayerSettings/VisualSettings.cs`, `Graphics/UserInterface/LoadingSpinner.cs`: the lesson opening transition and centered metadata/cover card.
 - `osu/osu.Game/Screens/Select/BeatmapCarousel.cs` with `osu/osu.Game/Graphics/Carousel/`: the list, its spacing, scrolling and keyboard.
 - `osu/osu.Game/Screens/Select/Panel*.cs`: each row of the list and how a chosen one looks.
 - `osu/osu.Game/Screens/Select/BeatmapTitleWedge*.cs`, `BeatmapMetadataWedge*.cs`, `WedgeBackground.cs`: the detail panels.

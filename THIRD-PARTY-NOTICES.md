@@ -78,7 +78,7 @@ The Labs view "New Library" (DECISIONS N174, N175) is converted from those files
 |---|---|
 | `osu-framework/.../Utils/Interpolation.cs`, `.../Graphics/Containers/ScrollContainer.cs` | `physics.ts` |
 | `osu-framework/.../Graphics/Transforms/DefaultEasingFunction.cs` | `Easing.ts` |
-| `osu/.../Screens/Play/PlayerLoader.cs` | `PlayerLoader.tsx` |
+| `osu/.../Screens/Play/PlayerLoader.cs`, `BeatmapMetadataDisplay.cs`, `PlayerLoaderDisclaimer.cs`, `PlayerSettings/VisualSettings.cs`, `Graphics/UserInterface/LoadingSpinner.cs` | `PlayerLoader.tsx` |
 | `osu/.../Overlays/MedalOverlay.cs`, `.../Overlays/MedalAnimation.cs`, `.../Overlays/MedalSplash/DrawableMedal.cs` | `MedalOverlay.tsx` |
 | `osu/osu.Game/Graphics/OsuColour.cs`, `osu.Game/Overlays/OverlayColourProvider.cs` | `OsuColour.ts` |
 | `osu.Game/Graphics/Carousel/Carousel.cs`, `Carousel.ScrollContainer.cs`, `CarouselItem.cs` | `Carousel.tsx`, `BeatmapCarousel.ts` |
@@ -88,7 +88,7 @@ The Labs view "New Library" (DECISIONS N174, N175) is converted from those files
 | `osu.Game/Screens/Select/BeatmapTitleWedge*.cs`, `WedgeBackground.cs` | `BeatmapTitleWedge.tsx`, `WedgeBackground.tsx` |
 | `osu.Game/Screens/Select/BeatmapDetailsArea*.cs`, `BeatmapMetadataWedge*.cs` | `BeatmapDetailsArea.tsx`, `BeatmapMetadataWedge.tsx` |
 | `osu.Game/Screens/Backgrounds/BackgroundScreenBeatmap.cs`, `osu.Game/Graphics/Containers/UserDimContainer.cs` | `BackgroundScreenBeatmap.tsx` |
-| `osu.Game/Screens/Select/SongSelect.cs`, `osu.Game/OsuGame.cs` | `SongSelect.tsx`, `song-select.css` |
+| `osu.Game/Screens/Select/SongSelect.cs`, `FilterControl.cs`, `SongSelectTouchInputDetector.cs`, `Screens/Footer/ScreenFooter.cs`, `osu.Game/OsuGame.cs` | `SongSelect.tsx`, `song-select.css` |
 
 Nothing else was taken: no osu! textures, sounds, fonts, words, names or logos. osu-resources (CC BY-NC 4.0) is not used, and its Torus and Venera fonts need a commercial licence, so they are not used either; if any osu-resources file ever is, it is listed in its own section here as non-commercial, with attribution and a note of what was changed.
 
