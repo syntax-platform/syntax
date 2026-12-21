@@ -55,11 +55,11 @@ describe('Home, the core app (School put away)', () => {
     expect(readInstalledExtensions().map(record => record.id)).toContain(decodeURIComponent(path.split('/')[2]!))
   })
 
-  it('Edit Home puts a card away and back, Reset restores the Board, and the layout is kept on the device', () => {
+  it('Edit Home puts a card away and back, Reset restores the Board, and the layout is kept on the device', async () => {
     saveOwnCourse('a', 'Alpha', { finished: 2, openedAt: 1000 })
     render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} />)
     fireEvent.click(screen.getByTestId('home-edit'))
-    expect(screen.getByTestId('home-edit-bar')).toBeTruthy()
+    expect(await screen.findByTestId('home-edit-bar')).toBeTruthy()
     // The insides of a card rest while editing, so a press moves the card and never opens a lesson.
     expect(document.querySelector('.sx-home-place[data-card="lead"] .sx-home-place-inside')!.hasAttribute('inert')).toBe(true)
     // The bar says nothing: what to do is shown by the outlines and the minus on every card.
@@ -76,10 +76,11 @@ describe('Home, the core app (School put away)', () => {
     expect(screen.queryByTestId('home-edit-bar')).toBeNull()
   })
 
-  it('puts every card away, Your Courses too, and Edit Home is still there to bring them back', () => {
+  it('puts every card away, Your Courses too, and Edit Home is still there to bring them back', async () => {
     saveOwnCourse('a', 'Alpha', { finished: 2, openedAt: 1000 })
     render(<HomePage firstName="Ada" signedIn={true} onNavigate={vi.fn()} showSema={false} />)
     fireEvent.click(screen.getByTestId('home-edit'))
+    await screen.findByTestId('home-edit-bar')
     for (const card of ['welcome', 'progress', 'lead', 'lessons']) fireEvent.click(screen.getByTestId(`home-hide-${card}`))
     expect(document.querySelectorAll('.sx-home-place')).toHaveLength(0)
     expect(screen.getByTestId('home-empty').textContent).toBe('Nothing on Home.')
