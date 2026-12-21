@@ -3,8 +3,11 @@ import { resetLabsCacheForTest, setLabEnabled } from '../core/labs'
 import { groupOf } from '../core/storage/saved'
 import { Easing, Transformable } from './intro/Transforms'
 import {
+  hasSeenWelcomeIntro,
   INTRO_ON_OPEN_KEY,
   INTRO_SKIP_ONCE_KEY,
+  INTRO_WELCOME_SEEN_KEY,
+  markWelcomeIntroSeen,
   maybePlayIntro,
   readIntroOnOpen,
   shouldPlayIntro,
@@ -40,16 +43,25 @@ describe('the intro on this device', () => {
     expect(localStorage.getItem(INTRO_ON_OPEN_KEY)).toBeNull()
   })
 
-  it('names its keys in the saved list, the setting as a setting', () => {
+  it('remembers when the first-open Welcome intro has been seen', () => {
+    expect(hasSeenWelcomeIntro()).toBe(false)
+    markWelcomeIntroSeen()
+    expect(hasSeenWelcomeIntro()).toBe(true)
+  })
+
+  it('names its keys in the saved list', () => {
     expect(groupOf(INTRO_ON_OPEN_KEY)).toBe('settings')
+    expect(groupOf(INTRO_WELCOME_SEEN_KEY)).toBe('device')
     expect(groupOf(INTRO_SKIP_ONCE_KEY)).toBe('device')
   })
 
-  it('covers the page, and uncovers Syntax when it cannot play', async () => {
+  it('covers the page, marks Welcome seen on first open, and uncovers Syntax when it cannot play', async () => {
     setLabEnabled('welcomeIntro', true)
+    expect(hasSeenWelcomeIntro()).toBe(false)
     maybePlayIntro()
+    expect(hasSeenWelcomeIntro()).toBe(true)
     expect(document.getElementById('root')?.hasAttribute('inert')).toBe(true)
-    // This test browser cannot load the intro's pictures, so the intro gives up and Syntax shows.
+    // This test browser cannot render or decode the intro's canvas/audio, so the intro gives up and Syntax shows.
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Welcome to Syntax"]')).toBeNull(), { timeout: 4000 })
     expect(document.getElementById('root')?.hasAttribute('inert')).toBe(false)
   })

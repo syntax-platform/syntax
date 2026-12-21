@@ -3,18 +3,16 @@
 //   vendor/osu/osu-framework/osu.Framework/Utils/RNG.cs: NextBool and NextSingle
 //   vendor/osu/osu/osu.Game/Graphics/OsuColour.cs: OsuColour.Gray
 // Changes: drawn on a 2D canvas, with the logo in LogoAnimation.ts's WebGL canvas. "welcome to osu!" says "welcome to
-// Syntax" and the LazerLogo is Syntax's S mark. osu!'s font, Torus, needs a commercial licence, so the words use Plus
-// Jakarta Sans, the font Syntax already ships, weighted, sized and placed to look as Torus does at 42. The
-// ruleset icons are osu!resources' own pictures. The track that carries the voice is in audio/intro.m4a, played by
-// IntroScreen.ts, which also shows the GameWideFlash and Syntax arriving at logo_2.
+// Syntax", osu!'s four game-mode icons are replaced with Syntax's monochrome "SEE IT ; LEARN IT" banner pieces on the
+// same beats, and the LazerLogo is Syntax's S mark. osu!'s font, Torus, needs a commercial licence, so the words use
+// Plus Jakarta Sans, the font Syntax already ships, weighted, sized and placed to look as Torus does at 42. The track
+// that carries the voice is in audio/triangles.m4a, played by IntroScreen.ts, which also shows the GameWideFlash and
+// Syntax arriving at logo_2.
 
 import { LogoAnimationRenderer } from './LogoAnimation'
+import { drawSyntaxBannerBeat } from './SyntaxBanner'
 import { Easing, Transformable } from './Transforms'
 import type { IntroFrame, IntroSequence } from './IntroScreen'
-import rulesetOsuUrl from './textures/RulesetOsu.png'
-import rulesetTaikoUrl from './textures/RulesetTaiko.png'
-import rulesetCatchUrl from './textures/RulesetCatch.png'
-import rulesetManiaUrl from './textures/RulesetMania.png'
 
 const text_1 = 200
 const text_2 = 400
@@ -38,17 +36,8 @@ export const WELCOME_FONT = `200 32px "Plus Jakarta Sans Variable", system-ui, s
 /** Where osu!'s words sit: Padding = new MarginPadding { Bottom = 10 } puts Torus's baseline 11 below the centre. */
 const WELCOME_BASELINE = 11
 
-/** RulesetStore.AvailableRulesets, in their order: osu!, osu!taiko, osu!catch, osu!mania. */
-export async function loadTrianglesTextures(): Promise<HTMLImageElement[]> {
+export async function loadTrianglesFonts(): Promise<void> {
   await document.fonts?.load(WELCOME_FONT).catch(() => [])
-  return Promise.all(
-    [rulesetOsuUrl, rulesetTaikoUrl, rulesetCatchUrl, rulesetManiaUrl].map(async url => {
-      const image = new Image()
-      image.src = url
-      await image.decode()
-      return image
-    }),
-  )
 }
 
 /** RNG.NextSingle() and RNG.NextBool() */
@@ -130,10 +119,7 @@ export class TrianglesIntroSequence implements IntroSequence {
   private readonly lazerLogoScale = new Transformable(1)
   private readonly lazerLogoProgress = new Transformable(0)
 
-  constructor(
-    private readonly rulesetIcons: HTMLImageElement[],
-    private readonly logo: LogoAnimationRenderer,
-  ) {
+  constructor(private readonly logo: LogoAnimationRenderer) {
     const scale_start = 1.2
     const scale_adjust = 0.8
 
@@ -230,18 +216,12 @@ export class TrianglesIntroSequence implements IntroSequence {
       ctx.restore()
     }
 
-    // rulesetsScale > rulesets: a row of ConstrainedIconContainers, Size = new Vector2(30)
+    // rulesetsScale > rulesets: Syntax's monochrome "SEE IT ; LEARN IT" banner pieces on osu!'s beats.
     const rulesetsAlpha = this.rulesetsAlpha.at(time)
     if (rulesetsAlpha > 0) {
       const scale = this.rulesetsScaleScale.at(time) * this.rulesetsScale.at(time)
       const spacing = this.rulesetsSpacing.at(time)
-      const icons = this.rulesetIcons
-      const flowWidth = icons.length * 30 + (icons.length - 1) * spacing
-      ctx.save()
-      ctx.globalAlpha = rulesetsAlpha
-      ctx.scale(scale, scale)
-      icons.forEach((icon, i) => ctx.drawImage(icon, -flowWidth / 2 + i * (30 + spacing), -15, 30, 30))
-      ctx.restore()
+      drawSyntaxBannerBeat(ctx, scale, spacing, rulesetsAlpha, drawWidth * 0.92)
     }
     ctx.restore()
 

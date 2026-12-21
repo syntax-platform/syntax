@@ -5,15 +5,19 @@
 //     1000 ms as the menu loads
 //   vendor/osu/osu/osu.Game/Screens/Menu/MainMenu.cs: OnEntering's Buttons.FadeInFromZero(500)
 //   vendor/osu/osu/osu.Game/Graphics/Containers/ScalingContainer.cs: the 1024x768 layout scaled to fit the screen
-// Changes: Syntax plays the welcome intro and then the triangles intro, back to back, and its own interface stands in
-// for osu!'s main menu. Syntax's own behaviour is added: a quiet start when the browser holds sound back, skipping with
-// a click, a tap or Escape at any moment, a short calm fade for reduced motion, and silence when sound is off. On a
-// portrait phone the layout is enlarged so the circle is not tiny.
+//   osu.Game/Overlays/MusicController.cs (changeTrack): 150 ms Easing.Out fade-out and 220 ms Easing.Out fade-in
+//     after 30 ms delay between tracks
+// Changes: on a person's first open Syntax plays Welcome then Triangles back to back with a smooth crossfade; on every
+// later open it plays Triangles only. Syntax's own interface stands in for osu!'s main menu, with the music tail
+// fading out smoothly over 2.4 seconds once Syntax appears. If the browser holds sound back, a quiet prompt shows for
+// about a second and fades out so the intro never blocks; a click, tap or key unlocks and syncs the sound mid-intro.
 
-import audioUrl from './audio/intro.m4a?url'
-import { delay_step_two, loadWelcomeTextures, WelcomeIntroSequence } from './IntroWelcome'
-import { loadTrianglesTextures, TrianglesIntroSequence } from './IntroTriangles'
+import welcomeAudioUrl from './audio/welcome.m4a?url'
+import trianglesAudioUrl from './audio/triangles.m4a?url'
+import { delay_step_two, renderWelcomeText, WelcomeIntroSequence } from './IntroWelcome'
+import { loadTrianglesFonts, TrianglesIntroSequence } from './IntroTriangles'
 import { LogoAnimationRenderer } from './LogoAnimation'
+import { applyEasing, Easing } from './Transforms'
 import './welcomeIntro.css'
 
 export interface IntroFrame {
@@ -32,6 +36,9 @@ export interface IntroSequence {
   draw(time: number, frame: IntroFrame): void
 }
 
+/** 'full' plays Welcome then Triangles (first open or Settings -> Play); 'triangles' plays Triangles only. */
+export type IntroMode = 'full' | 'triangles'
+
 /** IntroScreen.ensureEventuallyArrivingAtMenu */
 const SAFETY_NET = 8000
 /** GameWideFlash.flash_length */
@@ -39,6 +46,15 @@ const FLASH_LENGTH = 1000
 /** MainMenu.OnEntering: Buttons.FadeInFromZero(500) */
 const MENU_FADE_IN = 500
 const SKIP_FADE = 200
+/** MusicController.changeTrack: old track fades out over 150 ms, new track fades in over 220 ms after 30 ms. */
+const TRACK_FADE_OUT_SEC = 0.15
+const TRACK_FADE_IN_DELAY_SEC = 0.03
+const TRACK_FADE_IN_SEC = 0.22
+/** Smooth fade-out of the triangles music tail once Syntax appears. */
+const MUSIC_TAIL_FADE_MS = 2400
+/** How long the start prompt shows before fading out and starting the intro automatically. */
+const PROMPT_SHOW_MS = 1000
+const PROMPT_FADE_MS = 250
 /** Easing.Out as a CSS curve. */
 const EASING_OUT = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
 
@@ -54,6 +70,7 @@ export interface IntroOptions {
   reducedMotion: boolean
   /** The person already clicked or pressed a key on this page, so sound may start without asking first. */
   gesture: boolean
+  mode: IntroMode
 }
 
 /** ScalingContainer with DrawSizePreservationStrategy.Minimum. */
@@ -71,13 +88,29 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   return node
 }
 
+function makeEasingOutCurve(from: number, to: number, steps = 64): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(new ArrayBuffer(steps * 4))
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1)
+    curve[i] = from + (to - from) * applyEasing(Easing.Out, t)
+  }
+  return curve
+}
+
+const FADE_IN_CURVE = makeEasingOutCurve(0, 1)
+const FADE_OUT_CURVE = makeEasingOutCurve(1, 0)
+
 const nextFrame = () => new Promise<number>(resolve => requestAnimationFrame(resolve))
 
+function isModifierKey(key: string): boolean {
+  return key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'Meta'
+}
+
 /**
- * Plays both intros inside `overlay` and resolves once Syntax has arrived and the overlay can go.
+ * Plays the intro inside `overlay` and resolves once Syntax has arrived and the overlay can go.
  * Rejects when something cannot load, so the caller can log it and simply remove the overlay.
  */
-export async function playIntro({ overlay, sound, reducedMotion, gesture }: IntroOptions): Promise<void> {
+export async function playIntro({ overlay, sound, reducedMotion, gesture, mode }: IntroOptions): Promise<void> {
   const cleanups: (() => void)[] = []
   let finished = false
   let finish: () => void = () => {}
@@ -85,6 +118,7 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture }: Intr
     finish = resolve
   })
   const root = document.getElementById('root')
+  let audioOwnedByFade = false
 
   const fadeAway = (duration: number) => {
     if (finished) return
@@ -100,33 +134,41 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture }: Intr
     cleanups.push(() => window.removeEventListener(type, handler, true))
   }
 
+  let audio: PreparedAudio | null = null
+
   try {
     if (reducedMotion) {
-      // A short calm fade instead of motion: the welcome words appear, rest, and Syntax fades in.
-      const welcomeText = await loadWelcomeTextures()
-      const image = element('img', 'sx-intro-still', overlay)
-      image.src = welcomeText.src
-      image.alt = ''
-      image.style.width = `${(welcomeText.naturalWidth / 2) * layoutUnit()}px`
+      // A short calm fade instead of motion: "welcome to Syntax" appears, rests, and Syntax fades in.
+      const welcomeCanvas = await renderWelcomeText()
+      welcomeCanvas.className = 'sx-intro-still'
+      welcomeCanvas.style.width = `${(welcomeCanvas.width / 2) * layoutUnit()}px`
+      overlay.appendChild(welcomeCanvas)
       listen('keydown', event => event.key === 'Escape' && fadeAway(SKIP_FADE))
       listen('pointerdown', () => fadeAway(SKIP_FADE))
-      image.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-out', fill: 'both' })
+      welcomeCanvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-out', fill: 'both' })
       window.setTimeout(() => fadeAway(MENU_FADE_IN), 1400)
       await done
       return
     }
 
-    const audio = sound ? prepareAudio(cleanups) : null
-    const [welcomeText, rulesetIcons] = await Promise.all([loadWelcomeTextures(), loadTrianglesTextures()])
+    audio = sound ? prepareAudio(mode) : null
+    const [welcomeText] = await Promise.all([
+      mode === 'full' ? renderWelcomeText() : Promise.resolve(null),
+      loadTrianglesFonts(),
+    ])
 
     if (audio && audio.context.state !== 'running' && !gesture) {
-      // Browsers hold sound back until the person clicks or presses a key, so ask once, quietly.
-      const started = await askToStart(overlay, cleanups)
-      if (!started) {
+      // Show a brief quiet prompt for ~1 s, then fade it out and begin automatically so it never blocks.
+      const outcome = await showBriefPrompt(overlay, cleanups)
+      if (outcome === 'skip') {
         fadeAway(SKIP_FADE)
         await done
         return
       }
+      if (outcome === 'gesture') {
+        await audio.context.resume().catch(() => {})
+      }
+    } else if (audio && audio.context.state !== 'running' && gesture) {
       await audio.context.resume().catch(() => {})
     }
 
@@ -152,42 +194,129 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture }: Intr
     size()
     listen('resize', size)
 
-    const welcome = new WelcomeIntroSequence(welcomeText)
-    const triangles = new TrianglesIntroSequence(rulesetIcons, logo)
+    const welcome = welcomeText ? new WelcomeIntroSequence(welcomeText) : null
+    const triangles = new TrianglesIntroSequence(logo)
+    const welcomeLength = welcome ? welcome.length : 0
+    const totalLength = welcomeLength + triangles.length
 
-    // The intros follow the track, as osu!'s intro clock does: both start the moment the sound does.
-    const buffer = audio ? await audio.buffer : null
-    let gain: GainNode | null = null
+    const buffers = audio ? await audio.buffers : null
+    const activeGains: GainNode[] = []
+    let audioStarted = false
     let start = performance.now()
-    if (audio && buffer) {
-      const source = audio.context.createBufferSource()
-      source.buffer = buffer
-      gain = audio.context.createGain()
-      source.connect(gain).connect(audio.context.destination)
-      source.onended = () => void audio.context.close().catch(() => {})
-      const lead = 0.05
-      source.start(audio.context.currentTime + lead)
-      start = performance.now() + lead * 1000
+
+    const startAudioAt = (elapsedSec: number, leadSec = 0) => {
+      if (!audio || !buffers || audioStarted) return
+      if (audio.context.state !== 'running') return
+      audioStarted = true
+      const baseTime = audio.context.currentTime + leadSec
+      const handoffSec = welcomeLength / 1000
+
+      if (buffers.welcome && elapsedSec < buffers.welcome.duration) {
+        const src = audio.context.createBufferSource()
+        src.buffer = buffers.welcome
+        const gain = audio.context.createGain()
+        if (elapsedSec > 0.02) {
+          gain.gain.setValueAtTime(0, baseTime)
+          gain.gain.linearRampToValueAtTime(1, baseTime + 0.015)
+        } else {
+          gain.gain.setValueAtTime(1, baseTime)
+        }
+        // Crossfade welcome out at delay_step_two on osu!'s 150 ms Easing.Out curve.
+        const fadeStart = baseTime + Math.max(0, handoffSec - elapsedSec)
+        if (elapsedSec < handoffSec) {
+          gain.gain.setValueCurveAtTime(FADE_OUT_CURVE, fadeStart, TRACK_FADE_OUT_SEC)
+        } else {
+          const remaining = Math.max(0.02, handoffSec + TRACK_FADE_OUT_SEC - elapsedSec)
+          gain.gain.setValueCurveAtTime(FADE_OUT_CURVE, baseTime, remaining)
+        }
+        src.connect(gain).connect(audio.context.destination)
+        src.start(baseTime, elapsedSec)
+        activeGains.push(gain)
+      }
+
+      if (buffers.triangles) {
+        const triOffset = elapsedSec - handoffSec
+        if (triOffset < buffers.triangles.duration) {
+          const src = audio.context.createBufferSource()
+          src.buffer = buffers.triangles
+          const gain = audio.context.createGain()
+          if (mode === 'full' && triOffset < 0) {
+            // Start triangles on osu!'s MusicController.changeTrack curve: 30 ms delay, 220 ms Easing.Out fade-in.
+            const triStart = baseTime + -triOffset + TRACK_FADE_IN_DELAY_SEC
+            gain.gain.setValueAtTime(0, baseTime)
+            gain.gain.setValueCurveAtTime(FADE_IN_CURVE, triStart, TRACK_FADE_IN_SEC)
+            src.connect(gain).connect(audio.context.destination)
+            src.start(triStart, 0)
+          } else {
+            const offset = Math.max(0, triOffset)
+            if (offset > 0.02) {
+              gain.gain.setValueAtTime(0, baseTime)
+              gain.gain.linearRampToValueAtTime(1, baseTime + 0.015)
+            } else {
+              gain.gain.setValueAtTime(1, baseTime)
+            }
+            src.connect(gain).connect(audio.context.destination)
+            src.start(baseTime, offset)
+          }
+          activeGains.push(gain)
+        }
+      }
     }
 
-    const stopSound = (duration: number) => {
-      if (!gain || !audio) return
+    if (audio && buffers && audio.context.state === 'running') {
+      const lead = 0.05
+      start = performance.now() + lead * 1000
+      startAudioAt(0, lead)
+    }
+
+    const fadeOutSound = (durationMs: number, smoothCurve: boolean) => {
+      if (!audio || !audioStarted) return
+      audioOwnedByFade = true
       const now = audio.context.currentTime
-      gain.gain.setValueAtTime(gain.gain.value, now)
-      gain.gain.linearRampToValueAtTime(0, now + duration / 1000)
-      window.setTimeout(() => void audio.context.close().catch(() => {}), duration + 50)
+      const durationSec = durationMs / 1000
+      for (const gain of activeGains) {
+        const current = gain.gain.value
+        if (typeof gain.gain.cancelAndHoldAtTime === 'function') {
+          gain.gain.cancelAndHoldAtTime(now)
+        } else {
+          gain.gain.cancelScheduledValues(now)
+          gain.gain.setValueAtTime(current, now)
+        }
+        if (smoothCurve && current > 0.001) {
+          gain.gain.setValueCurveAtTime(makeEasingOutCurve(current, 0), now, durationSec)
+        } else {
+          gain.gain.linearRampToValueAtTime(0, now + durationSec)
+        }
+      }
+      const ctxToClose = audio.context
+      window.setTimeout(() => void ctxToClose.close().catch(() => {}), durationMs + 120)
     }
 
     const skip = () => {
       if (finished) return
-      stopSound(SKIP_FADE)
+      fadeOutSound(SKIP_FADE, false)
       fadeAway(SKIP_FADE)
     }
 
-    // LoadMenu: Syntax arrives as osu!'s main menu does, under a white flash. The music plays on and fades by itself.
+    /** If sound is waiting for a gesture, unlock and sync it without skipping; returns true if handled. */
+    const tryUnlockAudio = (): boolean => {
+      if (!audio || !buffers || audioStarted) return false
+      const ctxToResume = audio.context
+      void ctxToResume
+        .resume()
+        .then(() => {
+          if (finished || audioStarted) return
+          startAudioAt(Math.max(0, (performance.now() - start) / 1000))
+        })
+        .catch(() => {})
+      return true
+    }
+
+    // LoadMenu: Syntax arrives as osu!'s main menu does, under a white flash, while the music tail fades smoothly.
     const arrive = () => {
       if (finished) return
       finished = true
+      fadeOutSound(MUSIC_TAIL_FADE_MS, true)
       canvas.remove()
       logoCanvas.remove()
       overlay.style.background = '#fff'
@@ -202,13 +331,25 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture }: Intr
 
     // The click that started the intro is still on its way; listen from the next frame.
     await nextFrame()
-    listen('keydown', event => (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') && skip())
-    listen('pointerdown', skip)
+    listen('keydown', event => {
+      if (event.repeat || isModifierKey(event.key)) return
+      if (event.key === 'Escape') {
+        skip()
+        return
+      }
+      if (tryUnlockAudio()) return
+      if (event.key === 'Enter' || event.key === ' ') skip()
+    })
+    listen('pointerdown', () => {
+      if (tryUnlockAudio()) return
+      skip()
+    })
+
     const safety = window.setTimeout(() => {
       if (finished) return
-      stopSound(SKIP_FADE)
+      fadeOutSound(SKIP_FADE, false)
       arrive()
-    }, delay_step_two + SAFETY_NET)
+    }, welcomeLength + SAFETY_NET)
     cleanups.push(() => window.clearTimeout(safety))
 
     const draw = (now: number) => {
@@ -221,9 +362,12 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture }: Intr
       ctx.fillStyle = '#000'
       ctx.fillRect(0, 0, frame.width, frame.height)
 
-      if (time < welcome.length) welcome.draw(time, frame)
-      else if (time < welcome.length + triangles.length) triangles.draw(time - welcome.length, frame)
-      else {
+      if (welcome && time < welcome.length + welcome.handoffDuration) {
+        welcome.draw(time, frame)
+      }
+      if (time >= welcomeLength && time < totalLength) {
+        triangles.draw(time - welcomeLength, frame)
+      } else if (time >= totalLength) {
         arrive()
         return
       }
@@ -233,54 +377,92 @@ export async function playIntro({ overlay, sound, reducedMotion, gesture }: Intr
     await done
   } finally {
     finished = true
+    if (audio && !audioOwnedByFade && audio.context.state !== 'closed') {
+      void audio.context.close().catch(() => {})
+    }
     for (const cleanup of cleanups) cleanup()
   }
 }
 
 interface PreparedAudio {
   context: AudioContext
-  buffer: Promise<AudioBuffer>
+  buffers: Promise<{ welcome: AudioBuffer | null; triangles: AudioBuffer }>
 }
 
-function prepareAudio(cleanups: (() => void)[]): PreparedAudio {
+async function decodeUrl(context: AudioContext, url: string): Promise<AudioBuffer> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`The intro sound answered ${response.status}`)
+  const bytes = await response.arrayBuffer()
+  return context.decodeAudioData(bytes)
+}
+
+function prepareAudio(mode: IntroMode): PreparedAudio {
   const context = new AudioContext()
-  const buffer = fetch(audioUrl)
-    .then(response => {
-      if (!response.ok) throw new Error(`The intro sound answered ${response.status}`)
-      return response.arrayBuffer()
-    })
-    .then(bytes => context.decodeAudioData(bytes))
+  const buffers = Promise.all([
+    mode === 'full' ? decodeUrl(context, welcomeAudioUrl) : Promise.resolve(null),
+    decodeUrl(context, trianglesAudioUrl),
+  ]).then(([welcome, triangles]) => ({ welcome, triangles }))
   // Surfaced where it is awaited; this keeps an early failure from being reported as unhandled.
-  buffer.catch(() => {})
-  cleanups.push(() => {
-    if (context.state !== 'closed' && context.state !== 'running') void context.close().catch(() => {})
-  })
-  return { context, buffer }
+  buffers.catch(() => {})
+  return { context, buffers }
 }
 
-/** Resolves true on a click, tap or key press, false on Escape. */
-function askToStart(overlay: HTMLElement, cleanups: (() => void)[]): Promise<boolean> {
+type PromptOutcome = 'gesture' | 'timeout' | 'skip'
+
+/**
+ * Shows a quiet start prompt for about a second, then fades it out and resolves 'timeout' so the intro starts
+ * automatically without ever getting stuck. A click, tap or key during that second resolves 'gesture'; Escape
+ * resolves 'skip'.
+ */
+function showBriefPrompt(overlay: HTMLElement, cleanups: (() => void)[]): Promise<PromptOutcome> {
   const prompt = element('button', 'sx-intro-prompt', overlay)
   prompt.type = 'button'
   const touch = typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches
   prompt.textContent = touch ? 'Tap Anywhere' : 'Click or Press Any Key'
   if (!touch) element('span', 'sx-intro-hint', prompt).textContent = 'Esc to Skip'
   prompt.focus({ preventScroll: true })
+
   return new Promise(resolve => {
-    const answer = (start: boolean) => {
+    let settled = false
+    const finishPrompt = (outcome: PromptOutcome, fade: boolean) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
       window.removeEventListener('keydown', onKey, true)
       prompt.removeEventListener('pointerdown', onPointer)
-      prompt.remove()
-      resolve(start)
+      if (!fade) {
+        prompt.remove()
+        resolve(outcome)
+        return
+      }
+      const anim = prompt.animate([{ opacity: getComputedStyle(prompt).opacity }, { opacity: 0 }], {
+        duration: PROMPT_FADE_MS,
+        easing: 'ease-out',
+        fill: 'forwards',
+      })
+      let done = false
+      const complete = () => {
+        if (done) return
+        done = true
+        prompt.remove()
+        resolve(outcome)
+      }
+      anim.onfinish = complete
+      window.setTimeout(complete, PROMPT_FADE_MS + 100)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return
+      if (event.repeat || isModifierKey(event.key)) return
       event.preventDefault()
-      answer(event.key !== 'Escape')
+      finishPrompt(event.key === 'Escape' ? 'skip' : 'gesture', false)
     }
-    const onPointer = () => answer(true)
+    const onPointer = () => finishPrompt('gesture', false)
+    const timer = window.setTimeout(() => finishPrompt('timeout', true), PROMPT_SHOW_MS)
     window.addEventListener('keydown', onKey, true)
     prompt.addEventListener('pointerdown', onPointer)
-    cleanups.push(() => window.removeEventListener('keydown', onKey, true))
+    cleanups.push(() => {
+      window.clearTimeout(timer)
+      window.removeEventListener('keydown', onKey, true)
+      prompt.removeEventListener('pointerdown', onPointer)
+    })
   })
 }

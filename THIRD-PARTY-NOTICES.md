@@ -143,7 +143,7 @@ Syntax's opening intro (Labs, Welcome Intro) is osu!'s welcome intro followed by
 | `osu.Game/Graphics/Sprites/LogoAnimation.cs` | `src/site/welcome/intro/LogoAnimation.ts` |
 | osu-framework `Graphics/Transforms/DefaultEasingFunction.cs`, `Graphics/TransformableExtensions.cs` | `src/site/welcome/intro/Transforms.ts` |
 
-Two things are changed on screen: the word "osu!" reads "Syntax", and osu!'s logo is Syntax's S mark, drawn as outlines in the same way. osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. osu!'s font, Torus, needs a commercial licence, so the words use Plus Jakarta Sans, which Syntax already ships.
+Two things are changed on screen: the word "osu!" reads "Syntax" (with Syntax's monochrome "SEE IT ; LEARN IT" banner replacing osu!'s four game-mode icons), and osu!'s logo is Syntax's S mark, drawn as outlines in the same way. osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. osu!'s font, Torus, needs a commercial licence, so the words use Plus Jakarta Sans, which Syntax already ships.
 
 ```
 Copyright (c) 2025 ppy Pty Ltd <contact@ppy.sh>.
@@ -173,10 +173,8 @@ Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2
 
 Used in the intro:
 
-- `src/site/welcome/intro/audio/intro.m4a`, made from `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3` and `audio.mp3` inside `Tracks/triangles.osz`, with the spoken "osu!" cut from both voices. `src/site/welcome/intro/audio/pianoLevels.ts` holds levels measured from the piano. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
-- `src/site/welcome/intro/textures/welcome_text.png`, unchanged, from `Textures/Intro/Welcome/welcome_text.png`.
-- `src/site/welcome/intro/textures/RulesetOsu.png`, `RulesetTaiko.png`, `RulesetCatch.png`, `RulesetMania.png`, unchanged, from `Textures/Icons/`.
-- The logo shader in `src/site/welcome/intro/LogoAnimation.ts`, converted from `Shaders/sh_LogoAnimation.fs`. osu!'s logo textures are not used.
+- `src/site/welcome/intro/audio/welcome.m4a` and `src/site/welcome/intro/audio/triangles.m4a`, made from `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3`, `welcome.ogg` inside `Tracks/welcome.osz`, and `audio.mp3` inside `Tracks/triangles.osz`, with the spoken "osu!" cut from both voices. `src/site/welcome/intro/audio/pianoLevels.ts` holds levels measured from the piano. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
+- The logo shader in `src/site/welcome/intro/LogoAnimation.ts`, converted from `Shaders/sh_LogoAnimation.fs`. osu!'s logo textures, welcome text texture, and mode icon textures are not used.
 
 This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, these sounds and pictures must be replaced first.
 

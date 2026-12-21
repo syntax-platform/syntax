@@ -31,7 +31,7 @@
   font: 500 15px/1.3 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   letter-spacing: 0.01em;
   cursor: pointer;
-  animation: sx-intro-prompt-in 600ms ease-out 300ms both;
+  animation: sx-intro-prompt-in 320ms ease-out 60ms both;
 }
 
 .sx-intro-prompt:focus-visible {
