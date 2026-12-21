@@ -274,8 +274,15 @@
     scroll-snap-align: start;
   }
 
+  .sx-library-continue:has(> :only-child) {
+    grid-auto-columns: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: visible;
+  }
+
   .sx-library-continue > :only-child {
-    width: calc(100vw - 2 * var(--sx-gutter));
+    width: 100%;
   }
 }
 
