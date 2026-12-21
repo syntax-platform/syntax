@@ -1,0 +1,136 @@
+import { isLabEnabled } from '../core/labs'
+import { logInfo, logWarn } from '../core/log'
+import { readSoundPreference } from '../settings/settingsModel'
+import type { IntroMode } from './intro/IntroScreen'
+
+/** "Play Intro When Syntax Opens" in Settings, General: on unless this holds '0'. */
+export const INTRO_ON_OPEN_KEY = 'syntax.intro.on-open.v1'
+/** Set to '1' after the first-open Welcome intro has played, so later opens play Triangles only. */
+export const INTRO_WELCOME_SEEN_KEY = 'syntax.intro.welcome-seen.v1'
+/** Dev's States reload the page into a chosen state; that one load never plays the intro. */
+export const INTRO_SKIP_ONCE_KEY = 'syntax.dev.skip-intro-once.v1'
+
+export interface IntroChoice {
+  lab: boolean
+  onOpen: boolean
+  /** A browser driven by a test or script, or a Dev States load. */
+  automated: boolean
+}
+
+/** Whether the intro plays when Syntax opens. */
+export function shouldPlayIntro({ lab, onOpen, automated }: IntroChoice): boolean {
+  return lab && onOpen && !automated
+}
+
+export function readIntroOnOpen(): boolean {
+  try {
+    return localStorage.getItem(INTRO_ON_OPEN_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
+export function writeIntroOnOpen(next: boolean): boolean {
+  try {
+    if (next) localStorage.removeItem(INTRO_ON_OPEN_KEY)
+    else localStorage.setItem(INTRO_ON_OPEN_KEY, '0')
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function hasSeenWelcomeIntro(): boolean {
+  try {
+    return localStorage.getItem(INTRO_WELCOME_SEEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function markWelcomeIntroSeen(): void {
+  try {
+    localStorage.setItem(INTRO_WELCOME_SEEN_KEY, '1')
+  } catch {
+    // Site data is blocked: the Welcome intro may play again on next open, which is harmless.
+  }
+}
+
+function takeSkipOnce(): boolean {
+  try {
+    const skip = sessionStorage.getItem(INTRO_SKIP_ONCE_KEY) === '1'
+    if (skip) sessionStorage.removeItem(INTRO_SKIP_ONCE_KEY)
+    return skip
+  } catch {
+    return false
+  }
+}
+
+/** Dev's States call this before reloading into a state. */
+export function skipIntroOnNextLoad(): void {
+  try {
+    sessionStorage.setItem(INTRO_SKIP_ONCE_KEY, '1')
+  } catch {
+    // Site data is blocked: the intro may play, which is harmless.
+  }
+}
+
+const OVERLAY_STYLE =
+  'position:fixed;inset:0;z-index:2147483000;background:#000;color-scheme:dark;overflow:hidden;touch-action:none'
+
+let playing = false
+
+/**
+ * Covers the page in black at once and plays the intro over it, loading its code, pictures and sound only now.
+ * Anything that fails simply uncovers Syntax and leaves a log entry. `gesture` says the person just clicked.
+ */
+export function playIntroNow(gesture: boolean, mode: IntroMode = 'full'): void {
+  if (playing || typeof document === 'undefined') return
+  playing = true
+  const overlay = document.createElement('div')
+  overlay.style.cssText = OVERLAY_STYLE
+  overlay.setAttribute('role', 'dialog')
+  overlay.setAttribute('aria-label', 'Welcome to Syntax')
+  document.body.appendChild(overlay)
+  const root = document.getElementById('root')
+  root?.setAttribute('inert', '')
+  const reducedMotion =
+    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const sound = readSoundPreference()
+  // Create and unlock AudioContext synchronously inside a click gesture before the dynamic import awaits.
+  let audioContext: AudioContext | undefined
+  if (sound && gesture && !reducedMotion && typeof AudioContext !== 'undefined') {
+    try {
+      audioContext = new AudioContext()
+      if (audioContext.state === 'suspended') void audioContext.resume().catch(() => {})
+    } catch {
+      audioContext = undefined
+    }
+  }
+  logInfo('welcome', 'welcome.intro_started', 'Playing the intro.', { reducedMotion, sound, mode })
+
+  import('./intro/IntroScreen')
+    .then(({ playIntro }) => playIntro({ overlay, sound, reducedMotion, gesture, mode, audioContext }))
+    .catch((error: unknown) => {
+      logWarn('welcome', 'welcome.intro_failed', 'The intro could not play, so Syntax opened without it.', {
+        reason: error instanceof Error ? error.message : String(error),
+      })
+    })
+    .finally(() => {
+      overlay.remove()
+      root?.removeAttribute('inert')
+      playing = false
+    })
+}
+
+/**
+ * Called once as Syntax starts: plays Welcome then Triangles on the very first open, and Triangles only on every later
+ * open, unless the person turned the intro off.
+ */
+export function maybePlayIntro(): void {
+  const automated = (typeof navigator !== 'undefined' && navigator.webdriver) || takeSkipOnce()
+  if (!shouldPlayIntro({ lab: isLabEnabled('welcomeIntro'), onOpen: readIntroOnOpen(), automated })) return
+  const firstOpen = !hasSeenWelcomeIntro()
+  if (firstOpen) markWelcomeIntroSeen()
+  playIntroNow(false, firstOpen ? 'full' : 'triangles')
+}

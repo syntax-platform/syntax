@@ -24,7 +24,7 @@ Courses, tools, and extensions are real code with real power, and core Syntax ke
 
 We study great products to understand why they work, then build in our own code and style. Never bring in third-party proprietary code, fonts, artwork, sounds, stylesheets, or wording. Openly licensed material is allowed only with attribution recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-osu! code (MIT) may be ported with ppy's notice kept beside it, and osu! resources (CC BY-NC 4.0, non-commercial) only with attribution and a note of changes, both listed in THIRD-PARTY-NOTICES.md; never the osu! or ppy name or logo on screen.
+osu! code (MIT) may be ported with ppy's notice kept beside it, and osu! resources (CC BY-NC 4.0, non-commercial) only with attribution and a note of changes, both listed in THIRD-PARTY-NOTICES.md; never the osu! or ppy name or logo on screen. Unchanged copies of the osu! files Syntax converts from live in `vendor/osu/`, which is never built, tested or shipped.
 
 ## A note from the owner
 

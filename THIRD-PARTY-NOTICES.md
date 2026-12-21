@@ -154,6 +154,56 @@ Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70
 |---|---|---|
 | `skills/wrangler/SKILL.md` | `.claude/skills/cloudflare-pages/SKILL.md` | Wrangler CLI inspection and deployment guidance, adapted for Syntax's Cloudflare Pages projects (`syntax-web`, `syntax-app`, `syntax-beta`) |
 
+## osu! and osu-framework
+
+Source: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. Copyright (c) ppy Pty Ltd.
+
+Syntax's opening intro (Labs, Welcome Intro) is osu!'s welcome intro followed by its triangles intro, converted line by line from osu!'s own code. The original files are kept unchanged in `vendor/osu/` (with ppy's licences and a README naming the commits) so anyone can compare; `vendor/` is never built, tested or shipped. The converted code sits in `src/site/welcome/intro/` with ppy's licence in its `LICENCE` file, and each file's header names the files it was converted from.
+
+| osu! file | Syntax file |
+|---|---|
+| `osu.Game/Screens/Menu/IntroWelcome.cs` | `src/site/welcome/intro/IntroWelcome.ts` |
+| `osu.Game/Screens/Menu/IntroTriangles.cs`, osu-framework `Graphics/Shapes/Triangle.cs`, `Utils/RNG.cs` | `src/site/welcome/intro/IntroTriangles.ts` |
+| `osu.Game/Screens/Menu/IntroScreen.cs`, `MainMenu.cs`, `osu.Game/Graphics/Containers/ScalingContainer.cs` | `src/site/welcome/intro/IntroScreen.ts` |
+| `osu.Game/Screens/Menu/LogoVisualisation.cs` | `src/site/welcome/intro/LogoVisualisation.ts` |
+| `osu.Game/Graphics/Sprites/LogoAnimation.cs` | `src/site/welcome/intro/LogoAnimation.ts` |
+| osu-framework `Graphics/Transforms/DefaultEasingFunction.cs`, `Graphics/TransformableExtensions.cs` | `src/site/welcome/intro/Transforms.ts` |
+
+Two things are changed on screen: the word "osu!" reads "Syntax" (with Syntax's monochrome "SEE IT ; LEARN IT" banner replacing osu!'s four game-mode icons), and osu!'s logo is Syntax's S mark, drawn as outlines in the same way. osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. osu!'s font, Torus, needs a commercial licence, so the words use Plus Jakarta Sans, which Syntax already ships.
+
+```
+Copyright (c) 2025 ppy Pty Ltd <contact@ppy.sh>.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+## osu!resources
+
+Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2f466bc9728a2df`. Licensed under Creative Commons Attribution-NonCommercial 4.0 International (https://creativecommons.org/licenses/by-nc/4.0/). Copyright (c) ppy Pty Ltd. "welcome to osu!" is by nekodex; "triangles" is by cYsmix.
+
+Used in the intro:
+
+- `src/site/welcome/intro/audio/welcome.m4a` and `src/site/welcome/intro/audio/triangles.m4a`, made from `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3`, `welcome.ogg` inside `Tracks/welcome.osz`, and `audio.mp3` inside `Tracks/triangles.osz`, with the spoken "osu!" cut from both voices. `src/site/welcome/intro/audio/pianoLevels.ts` holds levels measured from the piano. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
+- The logo shader in `src/site/welcome/intro/LogoAnimation.ts`, converted from `Shaders/sh_LogoAnimation.fs`. osu!'s logo textures, welcome text texture, and mode icon textures are not used.
+
+This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, these sounds and pictures must be replaced first.
+
 ## Official vendor agent skills, unchanged
 
 Installed as published in `.claude/skills/` (mirrored at `.agents/skills/`), next to the Syntax-specific `clerk`, `railway`, and `cloudflare-pages` skills above:

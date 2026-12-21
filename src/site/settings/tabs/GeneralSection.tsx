@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
+import { useLab } from '../../core/labs'
 import { logInfo, logWarn } from '../../core/log'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS } from '../../course/courseLayout'
@@ -13,6 +14,7 @@ import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
 import { ChoiceMenu } from './RowControls'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
+import { playIntroNow, readIntroOnOpen, writeIntroOnOpen } from '../../welcome/welcomeIntro'
 
 const COLOR_MODES: readonly { value: ColorModePreference; label: string; ariaLabel?: string }[] = [
   { value: 'light', label: 'Light' },
@@ -40,7 +42,9 @@ export function GeneralSection({
   onNavigate,
 }: SettingsPageProps) {
   const [askReset, setAskReset] = useState(false)
-  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs })
+  const introLab = useLab('welcomeIntro')
+  const [introOnOpen, setIntroOnOpen] = useState(readIntroOnOpen)
+  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && introOnOpen
 
   /** The control shows that a change was saved, so only a failure needs words. */
   const saved = (ok: boolean | void, what: string): boolean => {
@@ -82,6 +86,37 @@ export function GeneralSection({
               />
             }
           />
+          {introLab && (
+            <>
+              <Row
+                title="Play Intro When Syntax Opens"
+                end={
+                  <Switch
+                    ariaLabel="Play Intro When Syntax Opens"
+                    checked={introOnOpen}
+                    data-testid="settings-intro-on-open"
+                    onCheckedChange={next => {
+                      if (saved(writeIntroOnOpen(next), 'whether the intro plays when Syntax opens')) setIntroOnOpen(next)
+                    }}
+                  />
+                }
+              />
+              <Row
+                title="Intro"
+                meta="Watch it now"
+                end={
+                  <Button
+                    variant="outline"
+                    size="compact"
+                    data-testid="settings-intro-play"
+                    onClick={() => playIntroNow(true)}
+                  >
+                    Play
+                  </Button>
+                }
+              />
+            </>
+          )}
           {COURSE_LAYOUT_CHOICE_OPEN && (
             <Row
               title="Course Layout"
@@ -165,6 +200,7 @@ export function GeneralSection({
         onCancel={() => setAskReset(false)}
         onConfirm={() => {
           setAskReset(false)
+          setIntroOnOpen(true)
           if (saved(onResetAllSettings(), 'every setting back to the start')) onNotice?.('Settings reset')
         }}
       />

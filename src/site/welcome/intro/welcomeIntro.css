@@ -1,0 +1,53 @@
+/* The intro is black in light and dark mode alike. */
+.sx-intro-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Reduced motion: osu!'s welcome picture, still, in the middle. */
+.sx-intro-still {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: 90vw;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.sx-intro-prompt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font: 500 15px/1.3 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  animation: sx-intro-prompt-in 320ms ease-out 60ms both;
+}
+
+.sx-intro-prompt:focus-visible {
+  outline: none;
+}
+
+.sx-intro-hint {
+  color: rgba(255, 255, 255, 0.38);
+  font-size: 12px;
+}
+
+@keyframes sx-intro-prompt-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

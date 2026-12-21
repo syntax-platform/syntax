@@ -47,6 +47,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.home.layout.v1', group: 'settings' },
   { key: 'syntax.prefs.updated-at.v1', group: 'settings' },
   { key: 'syntax.labs.v1', group: 'settings' },
+  { key: 'syntax.intro.on-open.v1', group: 'settings' },
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },
@@ -67,6 +68,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.school.last-class.v1', group: 'device' },
   { key: 'syntax.v3.friend-after-lesson.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
+  { key: 'syntax.intro.welcome-seen.v1', group: 'device' },
   { key: 'syntax.channel-preference.v1', group: 'device' },
   { key: 'syntax.channel-redirect-at', group: 'device' },
   { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
@@ -89,6 +91,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.dev.create.preset.v1', group: 'device' },
   { key: 'syntax.dev.create.courses.v1', group: 'device' },
   { key: 'syntax.dev.open-presses.v1', group: 'device' },
+  { key: 'syntax.dev.skip-intro-once.v1', group: 'device' },
   { key: 'syntax.search.preview-mode', group: 'device' },
   { key: 'syntax.settings.preview-mode', group: 'device' },
   { key: 'syntax.mods.inflight.v1', group: 'device' },

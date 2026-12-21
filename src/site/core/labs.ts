@@ -34,6 +34,14 @@ export const LABS = {
     defaultEnabled: false,
     stage: 'experimental',
   },
+  welcomeIntro: {
+    id: 'welcomeIntro',
+    title: 'Welcome Intro',
+    description:
+      'Each time Syntax opens, the screen goes black and a short welcome plays with music before Syntax appears. Settings, General can turn it off or play it now.',
+    defaultEnabled: false,
+    stage: 'experimental',
+  },
 } as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>
 
 export type LabId = keyof typeof LABS
