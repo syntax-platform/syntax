@@ -1,5 +1,4 @@
 import { ArrowLeft } from 'lucide-react'
-import { AiActivityButton } from '../ai/AiActivityButton'
 import { Button, IconButton } from '../ui/action'
 import { readReturn, type SubSite } from './returnPath'
 import type { RouteState } from './routeState'
@@ -46,7 +45,6 @@ export function SubSitePhoneBar({
           Syntax <span className="sx-create-trail sx-mark-rainbow">{SUB_SITE_NAMES[site]}</span>
         </span>
         {menu && <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />}
-        <AiActivityButton onNavigate={onNavigate} placement="phone" />
       </header>
     </div>
   )

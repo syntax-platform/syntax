@@ -15,7 +15,6 @@ import { PhoneSettingsButton } from './PhoneSettingsButton'
 import { useNameOnScreen } from './useNameOnScreen'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
-import { AiActivityButton } from '../ai/AiActivityButton'
 import { useTabIntent } from './tabIntent'
 import { usePressedTab } from './usePressedTab'
 import { tabOfPath, useMainTabs, type MainTabKey } from './mainTabs'
@@ -223,7 +222,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
             )}
           </>
         )}
-        <AiActivityButton onNavigate={onNavigate} placement="phone" />
       </header>
 
     </div>
