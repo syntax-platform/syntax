@@ -1,7 +1,25 @@
 // Tiny shared helpers for the Syntax Create space tabs.
+import type { CourseDoc } from '@syntax-platform/course'
 import { whenInWords } from '../../ai/names'
 import { aiChoice } from '../ai'
 import type { AiName } from '../contract'
+import type { MadeCourse } from './createClient'
+
+export type CourseStatus = 'only-you' | 'published' | 'changes'
+
+export function courseStatusOf(course: MadeCourse): { status: CourseStatus; label: string } {
+  if (!course.listed) return { status: 'only-you', label: 'Only You' }
+  if (course.publishedVersion !== null && course.version > course.publishedVersion) {
+    return { status: 'changes', label: 'Changes Not Published' }
+  }
+  return { status: 'published', label: 'Published' }
+}
+
+export function pageCountOf(course: MadeCourse, doc?: CourseDoc | null): number | null {
+  const source = doc ?? course.doc
+  if (!source) return null
+  return source.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0)
+}
 
 export function aiHrefForName(name: string): string {
   const lower = name.toLowerCase()
@@ -24,5 +42,5 @@ export function formatSince(at: number): string {
 }
 
 export function formatChanged(at: number): string {
-  return `Changed ${whenInWords(at)}`
+  return `Updated ${whenInWords(at)}`
 }

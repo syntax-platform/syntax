@@ -1,16 +1,16 @@
 // Your Courses tab inside Syntax Create: calm status line, search when > 6 courses, and the course grid.
 import { useMemo, useState } from 'react'
-import { ExternalLink, Globe, Lock, Search } from 'lucide-react'
+import { CircleDot, ExternalLink, Globe, Lock, Pencil, Play, Search } from 'lucide-react'
 import { AiMark } from '../../ai/AiMark'
 import { isIdle, useIdleClock } from '../../ai/presence'
 import type { AiConnection } from '../../ai/types'
 import { CourseCover } from '../../components/CourseCover'
-import { Button, TextInput } from '../../ui/action'
+import { TextInput } from '../../ui/action'
 import { Key } from '../../ui/key'
 import { LoadingBlock } from '../../ui/loading'
 import { StateBlock } from '../../ui/state'
 import { coverOfMade, type MadeCourse } from './createClient'
-import { aiHrefForName, formatChanged } from './spaceHelpers'
+import { aiHrefForName, courseStatusOf, formatChanged, pageCountOf } from './spaceHelpers'
 
 export function YourCoursesTab({
   courses,
@@ -21,6 +21,9 @@ export function YourCoursesTab({
   isOffline,
   isSignedOut,
   onOpenCourse,
+  onOpenInSyntax,
+  onEditInWorkspace,
+  onQuickPublish,
   onGoConnect,
   onRetry,
   onSignIn,
@@ -33,6 +36,9 @@ export function YourCoursesTab({
   isOffline: boolean
   isSignedOut: boolean
   onOpenCourse: (id: string) => void
+  onOpenInSyntax: (course: MadeCourse) => void
+  onEditInWorkspace: (id: string) => void
+  onQuickPublish: (id: string) => void
   onGoConnect: () => void
   onRetry: () => void
   onSignIn: () => void
@@ -151,46 +157,90 @@ export function YourCoursesTab({
         <ul className="sx-space-grid" data-testid="space-course-grid">
           {filtered.map(course => {
             const cover = coverOfMade(course)
+            const { status, label } = courseStatusOf(course)
+            const pages = pageCountOf(course)
             return (
               <li key={course.id}>
-                <button
-                  type="button"
-                  className="sx-space-card"
-                  data-testid={`space-course-card-${course.id}`}
-                  onClick={() => onOpenCourse(course.id)}
-                >
-                  <div className="sx-space-card-cover">
-                    <CourseCover
-                      course={{
-                        id: course.id,
-                        name: course.name,
-                        completedLessons: 0,
-                        totalLessons: Math.max(course.lessons, 1),
-                        hasOpenedLesson: false,
-                        hue: cover.hue,
-                        art: cover.art,
-                      }}
-                      showBadgeSlot={false}
-                      showProgressLine={false}
-                    />
+                <article className="sx-space-card">
+                  <button
+                    type="button"
+                    className="sx-space-card-main"
+                    data-testid={`space-course-card-${course.id}`}
+                    onClick={() => onOpenCourse(course.id)}
+                  >
+                    <div className="sx-space-card-cover">
+                      <CourseCover
+                        course={{
+                          id: course.id,
+                          name: course.name,
+                          completedLessons: 0,
+                          totalLessons: Math.max(course.lessons, 1),
+                          hasOpenedLesson: false,
+                          hue: cover.hue,
+                          art: cover.art,
+                        }}
+                        showBadgeSlot={false}
+                        showProgressLine={false}
+                      />
+                    </div>
+                    <span className="sx-space-card-words">
+                      <span
+                        className="sx-space-who sx-space-card-status"
+                        data-status={status}
+                        data-published={course.listed || undefined}
+                      >
+                        {status === 'published' ? (
+                          <Globe size={12} strokeWidth={2.2} aria-hidden="true" />
+                        ) : status === 'changes' ? (
+                          <CircleDot size={12} strokeWidth={2.2} aria-hidden="true" />
+                        ) : (
+                          <Lock size={12} strokeWidth={2.2} aria-hidden="true" />
+                        )}
+                        {label}
+                      </span>
+                      <span className="sx-space-card-name" title={course.name}>
+                        {course.name}
+                      </span>
+                      <span className="sx-space-card-meta">
+                        {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}
+                        {pages !== null && pages > 0 ? ` · ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}
+                      </span>
+                      <span className="sx-space-card-updated">{formatChanged(course.updatedAt)}</span>
+                    </span>
+                  </button>
+                  <div className="sx-space-card-actions" aria-label={`Actions for ${course.name}`}>
+                    <button
+                      type="button"
+                      className="sx-space-card-btn"
+                      onClick={() => onOpenInSyntax(course)}
+                      data-testid={`space-card-open-${course.id}`}
+                    >
+                      <Play size={13} strokeWidth={2.2} aria-hidden="true" />
+                      Open
+                    </button>
+                    <button
+                      type="button"
+                      className="sx-space-card-btn"
+                      aria-label={`Edit ${course.name} in Workspace`}
+                      onClick={() => onEditInWorkspace(course.id)}
+                      data-testid={`space-card-edit-${course.id}`}
+                    >
+                      <Pencil size={13} strokeWidth={2.1} aria-hidden="true" />
+                      Edit
+                    </button>
+                    {status !== 'published' && (
+                      <button
+                        type="button"
+                        className="sx-space-card-btn is-accent"
+                        onClick={() => onQuickPublish(course.id)}
+                        data-testid={`space-card-publish-${course.id}`}
+                      >
+                        <Globe size={13} strokeWidth={2.1} aria-hidden="true" />
+                        Publish
+                      </button>
+                    )}
                   </div>
-                  <span className="sx-space-card-words">
-                    <span className="sx-space-card-name" title={course.name}>
-                      {course.name}
-                    </span>
-                    <span className="sx-space-card-meta">
-                      {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'} · {formatChanged(course.updatedAt)}
-                    </span>
-                    <span className="sx-space-who" data-published={course.listed || undefined}>
-                      {course.listed ? (
-                        <Globe size={13} strokeWidth={2} aria-hidden="true" />
-                      ) : (
-                        <Lock size={13} strokeWidth={2} aria-hidden="true" />
-                      )}
-                      {course.listed ? 'Published' : 'Only You'}
-                    </span>
-                  </span>
-                </button>
+                </article>
               </li>
             )
           })}

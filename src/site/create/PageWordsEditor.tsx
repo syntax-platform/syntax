@@ -1,4 +1,4 @@
-// One shared words editor for any Syntax PageDoc, used by CreateEdit (full page) and AiWindow (compact artboard).
+// One shared words editor for any Syntax PageDoc, used by the chat card's artboard and Create's workspace.
 import type { PageDoc } from '@syntax-platform/course'
 import { Button, TextInput } from '../ui/action'
 import { Key } from '../ui/key'

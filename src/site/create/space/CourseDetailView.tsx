@@ -1,7 +1,7 @@
-// Course management screen inside Syntax Create: Hero Island, MenuPanel overflow, Lessons & Pages Island,
+// Course management screen inside Syntax Create: single quiet header, CourseCanvas preview,
 // and Publish / Unpublish / Rename / Remove dialogs.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ExternalLink, Globe, Lock, MoreHorizontal, Pencil, Play, Trash2 } from 'lucide-react'
+import { ArrowLeft, CircleDot, ExternalLink, Globe, Lock, MoreHorizontal, Pencil, Play, Trash2 } from 'lucide-react'
 import type { CourseDoc } from '@syntax-platform/course'
 import { useAccount } from '../../account'
 import { CourseCover } from '../../components/CourseCover'
@@ -21,7 +21,7 @@ import {
   type PublishOutcome,
 } from './createClient'
 import { CourseCanvas } from './CourseCanvas'
-import { formatChanged } from './spaceHelpers'
+import { courseStatusOf, formatChanged, pageCountOf } from './spaceHelpers'
 
 export function CourseDetailView({
   course,
@@ -40,13 +40,14 @@ export function CourseDetailView({
   /** Left out when the top bar's Back already leads to Your Courses. */
   onBack?: () => void
   onOpen: () => void
-  onEditWords: (startKey: string) => void
+  onEditWords: () => void
   onUpdated: (next: MadeCourse) => void
   onRemove: () => void
   onViewProfile: (path: string) => void
 }) {
   const account = useAccount()
   const cover = coverOfMade(course)
+  const { status, label: statusLabel } = courseStatusOf(course)
   const profileName = account?.displayName || 'Your Profile'
 
   const [publishOpen, setPublishOpen] = useState(startPublishOpen)
@@ -68,10 +69,7 @@ export function CourseDetailView({
     }
   }, [startPublishOpen, course.id])
 
-  const pageTotal = useMemo(
-    () => doc?.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0) ?? 0,
-    [doc],
-  )
+  const pageTotal = useMemo(() => pageCountOf(course, doc) ?? 0, [course, doc])
 
   async function confirmPublish() {
     setPublishing(true)
@@ -85,7 +83,7 @@ export function CourseDetailView({
     onUpdated({
       ...course,
       listed: true,
-      publishedVersion: reply.value.publishedVersion,
+      publishedVersion: course.version,
       maker: { id: account?.uid ?? 'me', name: reply.value.makerName, official: false },
     })
   }
@@ -147,9 +145,20 @@ export function CourseDetailView({
 
           <div className="sx-space-course-words">
             <div className="sx-space-course-eyebrow">
-              <span className="sx-space-who sx-space-who-pill" data-published={course.listed || undefined} data-testid="space-course-state">
-                {course.listed ? <Globe size={14} strokeWidth={2} aria-hidden="true" /> : <Lock size={14} strokeWidth={2} aria-hidden="true" />}
-                {course.listed ? 'Published' : 'Only You'}
+              <span
+                className="sx-space-who sx-space-who-pill"
+                data-status={status}
+                data-published={course.listed || undefined}
+                data-testid="space-course-state"
+              >
+                {status === 'published' ? (
+                  <Globe size={13} strokeWidth={2.2} aria-hidden="true" />
+                ) : status === 'changes' ? (
+                  <CircleDot size={13} strokeWidth={2.2} aria-hidden="true" />
+                ) : (
+                  <Lock size={13} strokeWidth={2.2} aria-hidden="true" />
+                )}
+                {statusLabel}
               </span>
               <div className="sx-space-more-wrap">
                 <IconButton
@@ -188,6 +197,17 @@ export function CourseDetailView({
                   </MenuItem>
                   {course.listed && (
                     <MenuItem
+                      icon={<ExternalLink size={16} strokeWidth={2} />}
+                      onSelect={() => {
+                        setMoreOpen(false)
+                        onViewProfile('/profile')
+                      }}
+                    >
+                      View on Profile
+                    </MenuItem>
+                  )}
+                  {course.listed && (
+                    <MenuItem
                       icon={<Lock size={16} strokeWidth={2} />}
                       onSelect={() => {
                         setMoreOpen(false)
@@ -216,19 +236,22 @@ export function CourseDetailView({
 
             <h1 className="sx-space-title">{course.name}</h1>
             {course.description && <p className="sx-space-course-desc">{course.description}</p>}
-            <p className="sx-space-lead">
+            <p className="sx-space-lead sx-space-detail-meta">
               {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}
               {pageTotal > 0 ? ` · ${pageTotal} ${pageTotal === 1 ? 'page' : 'pages'}` : ''}
-              {course.aiName ? ` · With ${course.aiName}` : ''}
               {` · ${formatChanged(course.updatedAt)}`}
             </p>
 
             <div className="sx-space-actions">
-              <Key size="small" width="words" onClick={onOpen} data-testid="space-course-open">
-                <Play size={15} strokeWidth={2.2} aria-hidden="true" />
-                Open
+              <Key size="small" width="words" onClick={onEditWords} data-testid="space-course-edit">
+                <Pencil size={15} strokeWidth={2.1} aria-hidden="true" />
+                Edit
               </Key>
-              {!course.listed ? (
+              <Key tone="quiet" size="small" width="words" onClick={onOpen} data-testid="space-course-open">
+                <Play size={15} strokeWidth={2.2} aria-hidden="true" />
+                Play
+              </Key>
+              {status !== 'published' ? (
                 <Key
                   tone="quiet"
                   size="small"
@@ -240,7 +263,7 @@ export function CourseDetailView({
                   data-testid="space-course-publish"
                 >
                   <Globe size={15} strokeWidth={2} aria-hidden="true" />
-                  Publish
+                  {status === 'changes' ? 'Publish Changes' : 'Publish'}
                 </Key>
               ) : (
                 <Key
@@ -253,12 +276,6 @@ export function CourseDetailView({
                   <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
                   View on Profile
                 </Key>
-              )}
-              {doc && (
-                <Button variant="outline" onClick={() => onEditWords('')} data-testid="space-course-edit">
-                  <Pencil size={15} strokeWidth={2} aria-hidden="true" />
-                  Edit Words
-                </Button>
               )}
             </div>
           </div>
@@ -273,7 +290,7 @@ export function CourseDetailView({
 
       <Dialog
         open={publishOpen}
-        title={publishResult ? 'Published' : `Publish "${course.name}"?`}
+        title={publishResult ? 'Published' : status === 'changes' ? `Publish changes to "${course.name}"?` : `Publish "${course.name}"?`}
         onClose={() => setPublishOpen(false)}
         testId="space-publish-dialog"
       >
