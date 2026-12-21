@@ -8,7 +8,7 @@ Syntax releases the way T3 Code does: every change becomes a numbered Beta by it
 | | Beta | Stable |
 |---|---|---|
 | Made | By itself, from every merge to `main` | When the owner starts it |
-| Number | `v0.2.1-beta.20270104.42`: the next Stable's number, the day, the run | `v0.1.1` |
+| Number | `v0.1.1-beta.20261221.42`: the next Stable's number, the day, the run | `v0.1.1` |
 | Commit | The merge | The commit the newest Beta shipped, so Stable only ships what Beta already ran |
 | Website | `beta.syntax1.one` | `app.syntax1.one` and `syntax1.one` |
 | Course server | Railway `beta` (`api-beta.syntax1.one`), which follows `main` | Railway `production` (`api.syntax1.one`), which follows the branch `stable` |

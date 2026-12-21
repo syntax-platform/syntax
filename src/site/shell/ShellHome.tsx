@@ -113,7 +113,8 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
   const root = useRef<HTMLDivElement>(null)
   const logo = useRef<HTMLButtonElement>(null)
   const drift = useRef<HTMLDivElement>(null)
-  useDrift(drift, active && !usePrefersReducedMotion())
+  const still = usePrefersReducedMotion()
+  useDrift(drift, active && !still)
 
   /** Counts presses of the S, so each one plays its spring from the start. */
   const [hits, setHits] = useState(0)

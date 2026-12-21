@@ -19,6 +19,13 @@ describe('Home in the full-screen Syntax', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(logo.getAttribute('aria-expanded')).toBe('false')
   })
+
+  it('leaves for another place and comes back without breaking', () => {
+    const { rerender } = render(<ShellHome open signedIn onNavigate={vi.fn()} />)
+    rerender(<ShellHome open={false} signedIn onNavigate={vi.fn()} />)
+    rerender(<ShellHome open signedIn onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('shell-home-logo')).toBeTruthy()
+  })
 })
 
 describe('where the keys go', () => {
