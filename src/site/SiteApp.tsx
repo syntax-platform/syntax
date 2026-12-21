@@ -5,11 +5,12 @@ import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { useShownPicture } from './profile/profilePicture'
 import { useAccountState } from './account/accountState'
-import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
-import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
+import { getChannel, getChannelLabel, type SyntaxChannel } from './core/channel'
 import { hasDevHome } from './core/dev/devHome'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
-import { logError, logInfo, logWarn, setLogChannel, setLogRoute } from './core/log'
+import { logInfo, logWarn, setLogRoute } from './core/log'
+import { useAppEnvironment } from './core/useAppEnvironment'
+import { useSitePreferences } from './core/useSitePreferences'
 import type { SiteSearchContext } from './components/SearchField'
 import { lessonToFinishFirst } from './course/courseReading'
 import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
@@ -28,7 +29,7 @@ import {
   type SettingsOrigin,
 } from './frame/routeState'
 import { KeepAlivePane } from './frame/KeepAlivePane'
-import { whenCalm } from './core/whenCalm'
+import { useTabScrollMemory } from './frame/useTabScrollMemory'
 import { SiteFrame } from './frame/SiteFrame'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { HomePage } from './home/HomePage'
@@ -44,28 +45,15 @@ import {
 } from './search/searchData'
 import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
 import { notify } from './notice/notify'
-import {
-  DEFAULT_COLOR_MODE,
-  DEFAULT_SITE_PREFS,
-  DEFAULT_SOUND_ON,
-  loadSitePrefs,
-  readSoundPreference,
-  saveSitePrefs,
-  writeSoundPreference,
-  type SitePrefs,
-} from './settings/settingsModel'
-import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
 import { OnboardingFlow } from './onboarding/OnboardingFlow'
 import { stepOf } from './onboarding/flow'
-import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberReturn } from './frame/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { CreateSheetHost } from './create/CreateSheetHost'
 import { useCreateSheet } from './create/createSheetState'
-import { registerOfflineShell } from './core/offline/registerSw'
 import { PageSkeleton } from './ui/loading'
 
 // Pages off the first screen load in their own chunks, so the first paint
@@ -173,16 +161,6 @@ function SiteAppInner({
   const searchString = useSearch()
   const { account } = useAccountState()
   const auth = useAuthActions()
-  const { preference: colorMode, resolved: resolvedTheme, setPreference: setColorModeRaw } =
-    useColorMode()
-  const setColorMode = useCallback(
-    (next: Parameters<typeof setColorModeRaw>[0]) => {
-      const saved = setColorModeRaw(next)
-      markCloudSyncDirty()
-      return saved
-    },
-    [setColorModeRaw],
-  )
   const {
     courses: siteCourses,
     allKnown: allKnownCourses,
@@ -195,11 +173,18 @@ function SiteAppInner({
     [siteCourses],
   )
 
-  const [prefs, setPrefs] = useState<SitePrefs>(loadSitePrefs)
-  // Sema shows only when its switch is on and the person has not turned it off (semaSwitch.tsx).
-  const showSema = SEMA_ON && prefs.showSema
-  const prefsRef = useRef<SitePrefs>(prefs)
-  prefsRef.current = prefs
+  const {
+    colorMode,
+    resolvedTheme,
+    setColorMode,
+    prefs,
+    showSema,
+    patchPrefs,
+    soundOn,
+    updateSound,
+    hasEverHadCourse,
+    resetAllSettings,
+  } = useSitePreferences(installedCourses.length)
 
   useEffect(() => preloadWhenIdle(pagesToPreload()), [])
   // Create's file starts loading as its pop-up opens, so it is there by the time a choice is made.
@@ -207,7 +192,6 @@ function SiteAppInner({
   useEffect(() => {
     if (createRequest) void CreateApp.preload()
   }, [createRequest])
-  const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
   const [searchValue, setSearchValue] = useState('')
   const [globalSearchSignal, setGlobalSearchSignal] = useState(0)
   const [librarySearchAction, setLibrarySearchAction] = useState<{
@@ -217,79 +201,9 @@ function SiteAppInner({
   const [settingsOrigin, setSettingsOrigin] = useState<SettingsOrigin>(DEFAULT_SETTINGS_ORIGIN)
   const [courseOrigin, setCourseOrigin] = useState<CourseOrigin>(DEFAULT_COURSE_ORIGIN)
   const [openedLessonFromCourse, setOpenedLessonFromCourse] = useState(false)
-  const [hasEverHadCourse, setHasEverHadCourse] = useState<boolean>(readHasEverHadCourse)
-  const [browserOffline, setBrowserOffline] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine === false : false,
-  )
 
   const channel = channelOverride ?? getChannel()
-  const isOffline = isOfflineOverride ?? browserOffline
-
-  useEffect(() => {
-    setLogChannel(channel)
-    return () => setLogChannel(null)
-  }, [channel])
-
-  useEffect(() => {
-    logChannelStartup()
-    void registerOfflineShell()
-  }, [])
-
-  useEffect(() => {
-    const onWindowError = (event: ErrorEvent) => {
-      // The browser's own note that a size watcher skipped a frame: harmless, and not Syntax's error.
-      if (/^ResizeObserver loop/.test(event.message ?? '')) return
-      logError('app', 'app.window_error', event.message || 'Unhandled window error.', {
-        filename: event.filename,
-        lineno: event.lineno,
-        colno: event.colno,
-      })
-    }
-    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
-      const reason =
-        event.reason instanceof Error
-          ? event.reason.message
-          : typeof event.reason === 'string'
-            ? event.reason
-            : 'Unhandled promise rejection'
-      logError('app', 'app.unhandled_rejection', reason)
-    }
-    window.addEventListener('error', onWindowError)
-    window.addEventListener('unhandledrejection', onUnhandledRejection)
-    return () => {
-      window.removeEventListener('error', onWindowError)
-      window.removeEventListener('unhandledrejection', onUnhandledRejection)
-    }
-  }, [])
-
-  useEffect(() => {
-    const onOffline = () => setBrowserOffline(true)
-    const onOnline = () => setBrowserOffline(false)
-    window.addEventListener('offline', onOffline)
-    window.addEventListener('online', onOnline)
-    return () => {
-      window.removeEventListener('offline', onOffline)
-      window.removeEventListener('online', onOnline)
-    }
-  }, [])
-
-  useEffect(() => {
-    const onCloudApplied = () => {
-      setPrefs(loadSitePrefs())
-      setSoundOn(readSoundPreference())
-      setColorModeRaw(readColorModePreference())
-      setHasEverHadCourse(readHasEverHadCourse())
-    }
-    window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
-    return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
-  }, [setColorModeRaw])
-
-  useEffect(() => {
-    if (installedCourses.length > 0 && !hasEverHadCourse) {
-      markHasHadCourse()
-      setHasEverHadCourse(true)
-    }
-  }, [installedCourses.length, hasEverHadCourse])
+  const isOffline = useAppEnvironment(channel, isOfflineOverride)
 
   // Normalize hash-embedded query strings (for example #/library?show=...)
   useEffect(() => {
@@ -533,13 +447,6 @@ function SiteAppInner({
     [pushNotice],
   )
 
-  const updateSound = useCallback((next: boolean) => {
-    const saved = writeSoundPreference(next)
-    setSoundOn(next)
-    markCloudSyncDirty()
-    return saved
-  }, [])
-
   const handleSignOut = useCallback(() => {
     void auth.signOut().then(done => {
       if (!done) pushNotice('Could not sign you out. Check your connection, then try again.')
@@ -637,15 +544,6 @@ function SiteAppInner({
     setLibrarySearchAction(prev => ({ kind, seq: (prev?.seq ?? 0) + 1 }))
   }, [])
 
-  const patchPrefs = useCallback((patch: Partial<SitePrefs>) => {
-    const merged = { ...prefsRef.current, ...patch }
-    prefsRef.current = merged
-    setPrefs(merged)
-    const saved = saveSitePrefs(merged)
-    markCloudSyncDirty()
-    return saved
-  }, [])
-
   // The menus count what Profile counts: finished lessons of the courses that are on.
   const learned = useMemo(() => {
     const onCourses = siteCourses.filter(course => course.enabled !== false)
@@ -681,13 +579,6 @@ function SiteAppInner({
     }
   }, [learned, handleSignOut])
 
-  const resetAllSettings = useCallback(() => {
-    const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
-    const soundSaved = updateSound(DEFAULT_SOUND_ON)
-    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS })
-    return colorSaved && soundSaved && prefsSaved
-  }, [setColorMode, updateSound, patchPrefs])
-
   const firstName = account
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
     : null
@@ -711,111 +602,13 @@ function SiteAppInner({
           ? 'profile'
           : null
 
-  const [mountedTabs, setMountedTabs] = useState<Readonly<Record<PhoneTab, boolean>>>(() => ({
-    home: activeKeepAliveTab === 'home',
-    library: activeKeepAliveTab === 'library',
-    profile: activeKeepAliveTab === 'profile',
-  }))
-
-  // Mark a keep-alive tab as mounted once visited so it stays mounted when hidden.
-  useEffect(() => {
-    if (!activeKeepAliveTab) return
-    setMountedTabs(prev =>
-      prev[activeKeepAliveTab] ? prev : { ...prev, [activeKeepAliveTab]: true },
-    )
-  }, [activeKeepAliveTab])
-
-  // Pre-mount the other Dock tabs hidden while the page is calm, one at a
-  // time (Library, then Profile), so the first switch to each is a style change
-  // rather than a mount. The mount runs as a transition, so React builds the
-  // page in small slices between frames instead of one long blocking task.
-  const nextTabToPremount: PhoneTab | null = !mountedTabs.library
-    ? 'library'
-    : !mountedTabs.profile
-      ? 'profile'
-      : null
-  useEffect(() => {
-    if (!preloadLibraryOnIdle || activeKeepAliveTab === null || nextTabToPremount === null) return
-    const tab = nextTabToPremount
-    let cancelled = false
-    const mount = () => {
-      if (cancelled) return
-      startTransition(() => {
-        setMountedTabs(prev => (prev[tab] ? prev : { ...prev, [tab]: true }))
-      })
-    }
-    // Profile lives in its own chunk: fetch it first so the hidden mount
-    // renders the real page, not a loading frame.
-    const mountTab = () => {
-      if (tab === 'profile') void ProfilePage.preload().then(mount)
-      else mount()
-    }
-    // The mount's commit cannot be split, so it waits for a calm moment and
-    // never lands in the middle of a scroll.
-    const cancelCalm = whenCalm(mountTab)
-    return () => {
-      cancelled = true
-      cancelCalm()
-    }
-  }, [preloadLibraryOnIdle, activeKeepAliveTab, nextTabToPremount])
-
-  // Per-tab scroll memory for Home, Library and Profile.
-  // Track current scrollY in a passive listener so tab switches never force a
-  // synchronous layout read (window.scrollY) right after KeepAlivePane toggles
-  // content-visibility in useLayoutEffect (C60).
-  const scrollByTabRef = useRef<Record<PhoneTab, number>>({
-    home: 0,
-    library: 0,
-    profile: 0,
+  const preloadProfile = useCallback(() => ProfilePage.preload(), [])
+  const { mountedTabs, handleTabScrollTop } = useTabScrollMemory({
+    activeKeepAliveTab,
+    routePageKey: route.pageKey,
+    preloadLibraryOnIdle,
+    preloadProfile,
   })
-  const lastScrollYRef = useRef<number>(0)
-  const activeKeepAliveTabRef = useRef<PhoneTab | null>(activeKeepAliveTab)
-  activeKeepAliveTabRef.current = activeKeepAliveTab
-  const prevKeepAliveTabRef = useRef<PhoneTab | null>(activeKeepAliveTab)
-  const prevRoutePageKeyRef = useRef<string>(route.pageKey)
-
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY
-      lastScrollYRef.current = y
-      const currentTab = activeKeepAliveTabRef.current
-      if (currentTab) {
-        scrollByTabRef.current[currentTab] = y
-      }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  useLayoutEffect(() => {
-    const prevTab = prevKeepAliveTabRef.current
-    const prevKey = prevRoutePageKeyRef.current
-    if (prevKey === route.pageKey) return
-
-    if (prevTab && prevTab !== activeKeepAliveTab) {
-      scrollByTabRef.current[prevTab] = lastScrollYRef.current
-    }
-    prevKeepAliveTabRef.current = activeKeepAliveTab
-    prevRoutePageKeyRef.current = route.pageKey
-
-    const targetTop = activeKeepAliveTab ? (scrollByTabRef.current[activeKeepAliveTab] ?? 0) : 0
-    if (lastScrollYRef.current !== targetTop) {
-      lastScrollYRef.current = targetTop
-      window.scrollTo({ top: targetTop })
-    }
-  }, [activeKeepAliveTab, route.pageKey])
-
-  const handleTabScrollTop = useCallback(() => {
-    if (activeKeepAliveTab) {
-      scrollByTabRef.current[activeKeepAliveTab] = 0
-    }
-    lastScrollYRef.current = 0
-    if (typeof window === 'undefined') return
-    const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
-  }, [activeKeepAliveTab])
 
   const handleProfileNotice = useCallback(
     (msg: string) => {
