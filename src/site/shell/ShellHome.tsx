@@ -76,7 +76,7 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
   const root = useRef<HTMLDivElement>(null)
   const logo = useRef<HTMLButtonElement>(null)
 
-  /** Counts presses of the S, so each one plays its shockwave from the start. */
+  /** Counts presses of the S, so each one plays its spring from the start. */
   const [hits, setHits] = useState(0)
   const deal = useCallback((next: boolean) => {
     openedBefore = next
@@ -163,9 +163,7 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
     <div ref={root} className="sx-home-stage" data-dealt={dealt || undefined} data-phone={at.phone || undefined}>
       <h1 className="sx-sr-only">Home</h1>
       <div className="sx-home-art" aria-hidden="true" onClick={() => deal(!dealt)}>
-        <div className="sx-home-art-push">
-          <SignInArt dark={dark} bare />
-        </div>
+        <SignInArt dark={dark} bare />
       </div>
 
       <nav className="sx-home-keys" aria-label="Syntax" inert={!dealt || undefined}>
@@ -270,7 +268,7 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
         data-testid="shell-home-logo"
         onClick={() => deal(!dealt)}
       >
-        {hits > 0 && <span key={hits} className="sx-home-logo-wave" aria-hidden="true" />}
+        {hits > 0 && <span key={`wave-${hits}`} className="sx-home-logo-wave" aria-hidden="true" />}
         <span className="sx-home-logo-pop">
           <span key={hits} className="sx-home-logo-hit" data-hit={hits > 0 || undefined}>
             <SyntaxLogo />

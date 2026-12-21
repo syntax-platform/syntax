@@ -2,6 +2,7 @@ import { Compass, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { lessonToFinishFirst } from '../../course/courseReading'
 import { getNextLessonForCourse } from '../../courses'
+import { courseColorVars } from '../../home/HomeDecor'
 import type { PlayerSide } from '../../settings/settingsModel'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
 import { getCourseState } from '../libraryModel'
@@ -328,7 +329,7 @@ export function CoursePlayer({
       data-phone={phone || undefined}
       data-side={playerSide}
       data-ready={size.width > 0 || undefined}
-      style={{ '--u': `${unit}px` } as CSSProperties}
+      style={{ ...(chosenCourse ? courseColorVars(chosenCourse.course.hue) : undefined), '--u': `${unit}px` } as CSSProperties}
       data-testid="course-player"
     >
       <div className="sx-player-list">
@@ -364,7 +365,7 @@ export function CoursePlayer({
             unit={unit}
             phone={phone}
             reduced={reduced}
-            mirrored={playerSide === 'left' && !phone}
+            mirrored={playerSide === 'right' && !phone}
             onActivate={activate}
             onToggleGroup={toggleGroup}
           />

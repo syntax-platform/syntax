@@ -28,10 +28,10 @@ type Unplaced = ListItem extends infer I ? (I extends ListItem ? Omit<I, 'y' | '
 function gapBetween(above: Unplaced, below: Unplaced): number {
   if (below.kind === 'group') return 20
   if (above.kind === 'group') return 6
-  if (below.kind === 'lesson') return 4
+  if (below.kind === 'lesson') return above.kind === 'course' ? 12 : 5
   // The open course and its lessons stand a little apart from the courses around them.
-  if (above.kind === 'lesson' || below.expanded) return 12
-  return 5
+  if (above.kind === 'lesson' || below.expanded) return 18
+  return 13
 }
 
 /** Every row in order with its Y: each section, its courses unless it is folded, and under the open course its lessons. */

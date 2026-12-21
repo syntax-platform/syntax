@@ -33,7 +33,7 @@ export interface CourseListProps {
   unit: number
   phone: boolean
   reduced: boolean
-  /** The player is on the left: the list curves the other way. */
+  /** The panels come off the left edge of the screen: the list curves the other way. */
   mirrored: boolean
   /** Carousel.Activate: a press, or Enter. */
   onActivate: (item: Selectable) => void
