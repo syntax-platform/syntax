@@ -193,6 +193,7 @@
   left: calc(26 * var(--u));
   right: 0;
   visibility: hidden;
+  contain: layout style;
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;

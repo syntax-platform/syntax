@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Award, Info, Lock, Play } from 'lucide-react'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { lessonToFinishFirst } from '../../course/courseReading'
@@ -104,7 +104,7 @@ export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLes
  * The room's wall, floor and picture. A new course's scene fades in over the one before, which stays whole underneath
  * until it is covered: however quickly courses are passed, the room never blinks to nothing between two of them.
  */
-function RoomScenes({ lesson }: { lesson: YourLesson }) {
+const RoomScenes = memo(function RoomScenes({ lesson }: { lesson: YourLesson }) {
   const dark = useShownTheme() === 'dark'
   const visible = usePageVisible()
   const [scenes, setScenes] = useState<readonly YourLesson[]>([lesson])
@@ -134,4 +134,4 @@ function RoomScenes({ lesson }: { lesson: YourLesson }) {
       })}
     </>
   )
-}
+})

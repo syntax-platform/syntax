@@ -127,6 +127,7 @@
   font: inherit;
   text-align: left;
   text-decoration: none;
+  contain: layout style;
   cursor: pointer;
   opacity: 0;
   transform: translate(var(--back-x), var(--back-y)) scale(var(--back-scale));
