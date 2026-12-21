@@ -1259,16 +1259,6 @@
   border-radius: 22px;
 }
 
-/* The course above already has Open and Publish; one of each on one page. */
-/* The course header above names the course; the canvas keeps only its full-screen button, in its corner. */
-.sx-space-canvas .sx-paper-inline-bar {
-  position: absolute;
-  top: 0;
-  right: 0;
-  background: transparent;
-  border-bottom: 0;
-}
-
 .sx-space-canvas .sx-paper-inline-identity {
   display: none;
 }
