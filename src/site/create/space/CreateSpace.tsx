@@ -28,7 +28,6 @@ import {
 } from './createClient'
 import { ConnectTab } from './ConnectTab'
 import { CourseDetailView } from './CourseDetailView'
-import { CreateEdit } from './CreateEdit'
 import { YourAiTab } from './YourAiTab'
 import { YourCoursesTab } from './YourCoursesTab'
 import './createSpace.css'
@@ -138,11 +137,13 @@ export function CreateSpaceBody({
   const [coursesLoading, setCoursesLoading] = useState(true)
   const [coursesError, setCoursesError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(initialCourseId)
+  const [openPublishForId, setOpenPublishForId] = useState<string | null>(
+    autoOpenPublish && initialCourseId ? initialCourseId : null,
+  )
   const [directCourse, setDirectCourse] = useState<MadeCourse | null>(null)
   const [directLoading, setDirectLoading] = useState(Boolean(initialCourseId))
   const [directError, setDirectError] = useState<string | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<CourseDoc | null>(null)
-  const [editingStart, setEditingStart] = useState<string | null>(null)
   const [removedUndo, setRemovedUndo] = useState<{ name: string; undo: () => Promise<unknown> } | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
 
@@ -170,12 +171,11 @@ export function CreateSpaceBody({
     if (!initialCourseId) return
     setTab('courses')
     setSelectedId(initialCourseId)
-    setEditingStart(null)
   }, [initialCourseId])
 
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0
-  }, [tab, selectedId, editingStart])
+  }, [tab, selectedId])
 
   const selectedFromList = useMemo(
     () => (selectedId ? courses.find(item => item.id === selectedId) ?? null : null),
@@ -185,9 +185,9 @@ export function CreateSpaceBody({
   const selectedCourseRef = useRef<MadeCourse | null>(null)
   const showBar = !embedded && !phone
   const leaveCourse = () => {
-    setEditingStart(null)
     setSelectedId(null)
     setDirectCourse(null)
+    setOpenPublishForId(null)
   }
   selectedCourseRef.current = selectedCourse
   const loadedDocKeyRef = useRef<string | null>(null)
@@ -270,13 +270,12 @@ export function CreateSpaceBody({
     setFromIdx(atIdx)
     setTab(next)
     setSelectedId(null)
-    setEditingStart(null)
   }
 
-  const openCourseById = (id: string) => {
+  const openCourseById = (id: string, openPublish = false) => {
     setTab('courses')
     setSelectedId(id)
-    setEditingStart(null)
+    setOpenPublishForId(openPublish ? id : null)
   }
 
   const handleOpenInSyntax = async (course: MadeCourse) => {
@@ -296,7 +295,6 @@ export function CreateSpaceBody({
       return
     }
     setSelectedId(null)
-    setEditingStart(null)
     setRemovedUndo({ name: course.name, undo: reply.value.undo })
     void loadCourses()
   }
@@ -390,8 +388,8 @@ export function CreateSpaceBody({
 
         <AnimatePresence mode="wait" initial={false}>
           <m.div
-            key={editingStart !== null && selectedCourse ? `edit-${selectedCourse.id}` : selectedCourse ? `course-${selectedCourse.id}` : tab}
-            className={editingStart !== null ? 'sx-space-page is-wide' : 'sx-space-page'}
+            key={selectedCourse ? `course-${selectedCourse.id}` : tab}
+            className="sx-space-page"
             {...slide}
           >
             {tab === 'courses' && !selectedCourse && selectedId && directLoading && (
@@ -423,7 +421,13 @@ export function CreateSpaceBody({
                 isConnecting={isConnecting}
                 isOffline={isOffline}
                 isSignedOut={isSignedOut}
-                onOpenCourse={openCourseById}
+                onOpenCourse={id => openCourseById(id, false)}
+                onPlayCourse={course => void handleOpenInSyntax(course)}
+                onEditCourse={course => {
+                  onClose?.()
+                  navigate(`/create/edit/${encodeURIComponent(course.id)}`)
+                }}
+                onPublishCourse={course => openCourseById(course.id, true)}
                 onGoConnect={() => pickTab('connect')}
                 onRetry={() => {
                   void refreshConnections()
@@ -436,14 +440,18 @@ export function CreateSpaceBody({
               />
             )}
 
-            {tab === 'courses' && selectedCourse && editingStart === null && (
+            {tab === 'courses' && selectedCourse && (
               <CourseDetailView
                 course={selectedCourse}
                 doc={selectedDoc}
-                startPublishOpen={Boolean(autoOpenPublish && selectedCourse.id === initialCourseId)}
+                startPublishOpen={openPublishForId === selectedCourse.id}
                 onBack={showBar ? undefined : leaveCourse}
                 onOpen={() => void handleOpenInSyntax(selectedCourse)}
-                onEditWords={start => setEditingStart(start)}
+                onEditWords={() => {
+                  // The workspace is a page of its own (create/workspace, DECISIONS N169).
+                  onClose?.()
+                  navigate(`/create/edit/${encodeURIComponent(selectedCourse.id)}`)
+                }}
                 onUpdated={next => {
                   setCourses(all => all.map(item => (item.id === next.id ? next : item)))
                   if (directCourse?.id === next.id) setDirectCourse(next)
@@ -453,20 +461,6 @@ export function CreateSpaceBody({
                   onClose?.()
                   navigate(path)
                 }}
-              />
-            )}
-
-            {tab === 'courses' && selectedCourse && editingStart !== null && selectedDoc && (
-              <CreateEdit
-                course={selectedCourse}
-                doc={selectedDoc}
-                startKey={editingStart || null}
-                onSaved={next => {
-                  setCourses(all => all.map(item => (item.id === next.id ? next : item)))
-                  if (next.doc) setSelectedDoc(next.doc)
-                }}
-                onOpen={() => void handleOpenInSyntax(selectedCourse)}
-                onBack={() => setEditingStart(null)}
               />
             )}
 

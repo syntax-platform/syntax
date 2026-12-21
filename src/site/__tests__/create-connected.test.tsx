@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest } from '../account'
 import { CreateSpace, CreateSpaceBody } from '../create/space/CreateSpace'
+import { courseStatusOf } from '../create/space/spaceHelpers'
+import type { MadeCourse } from '../create/space/createClient'
 import { PageWordsEditor } from '../create/PageWordsEditor'
 import { resetDevCreateMemory, setDevCreatePreset } from '../core/dev/devCreatePresets'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
@@ -177,5 +179,23 @@ describe('Create once connected', () => {
     expect(keptCourse).toEqual({ route: '/create?course=course-99', saved: true })
     expect(readReturnRoute()).toBe('/create?course=course-99')
     clearReturnRoute()
+  })
+
+  it('derives Only You, Published, and Changes Not Published without any Draft state', () => {
+    const base: MadeCourse = {
+      id: 'c1',
+      name: 'Test',
+      description: null,
+      subject: null,
+      lessons: 2,
+      version: 2,
+      updatedAt: 1000,
+      listed: false,
+      publishedVersion: null,
+      maker: null,
+    }
+    expect(courseStatusOf(base)).toEqual({ kind: 'private', label: 'Only You' })
+    expect(courseStatusOf({ ...base, listed: true, publishedVersion: 2 })).toEqual({ kind: 'published', label: 'Published' })
+    expect(courseStatusOf({ ...base, listed: true, publishedVersion: 1 })).toEqual({ kind: 'changed', label: 'Changes Not Published' })
   })
 })

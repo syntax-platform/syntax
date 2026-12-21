@@ -255,7 +255,8 @@ export function parseSiteRoute(
   if (cleanPath === '/create' || cleanPath.startsWith('/create/')) {
     const waiting = /^\/create\/waiting\/[^/]+$/.test(cleanPath)
     const made = /^\/create\/course\/[^/]+$/.test(cleanPath)
-    const known = cleanPath === '/create' || cleanPath === '/create/courses' || waiting || made
+    const workspace = /^\/create\/edit\/[^/]+$/.test(cleanPath)
+    const known = cleanPath === '/create' || cleanPath === '/create/courses' || waiting || made || workspace
     if (!known) {
       return {
         cleanPath,
@@ -278,7 +279,9 @@ export function parseSiteRoute(
         ? 'Paste the Answer'
         : made
           ? 'Your Course'
-          : 'Create'
+          : workspace
+            ? 'Edit Course'
+            : 'Create'
     return {
       cleanPath,
       area: 'create',
