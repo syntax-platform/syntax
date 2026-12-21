@@ -16,6 +16,7 @@
   border: 1px solid var(--sx-border);
   border-radius: var(--sx-radius-pill);
   background-color: var(--sx-tint-1);
+  contain: layout style;
 }
 
 .sx-capsule:not([data-scroll='true']) {

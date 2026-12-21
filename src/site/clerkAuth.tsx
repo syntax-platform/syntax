@@ -483,6 +483,7 @@ export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxA
   return (
     <ClerkProvider
       publishableKey={publishableKey}
+      prefetchUI={false}
       signInFallbackRedirectUrl={redirectUrl}
       signUpFallbackRedirectUrl={redirectUrl}
       afterSignOutUrl={redirectUrl}

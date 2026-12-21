@@ -701,6 +701,8 @@
 .sx-home-row-section {
   display: flex;
   flex-direction: column;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 
 .sx-home-row-header {
@@ -1264,6 +1266,12 @@
 
   .sx-stats-island {
     order: 6;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 490px;
+  }
+
+  .sx-home-row-section {
+    contain-intrinsic-size: auto 280px;
   }
 
   .sx-home-islands,

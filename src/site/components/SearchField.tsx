@@ -171,19 +171,23 @@ export function SearchField({
   const panelPresence = useOverlayPresence<HTMLDivElement>(showPanel)
 
   const index = searchContext?.index ?? EMPTY_INDEX
+  const panelActive = panelPresence.mounted
 
   const { groups, totalMatches } = useMemo(
     () =>
-      buildSearchGroups({
-        query: value,
-        installedCourses: index.installedCourses,
-        lessons: index.lessons,
-        catalogCourses: index.catalogCourses,
-        settings: index.settings,
-        isOffline: index.isOffline,
-        catalogStatus: index.catalogStatus,
-      }),
+      panelActive
+        ? buildSearchGroups({
+            query: value,
+            installedCourses: index.installedCourses,
+            lessons: index.lessons,
+            catalogCourses: index.catalogCourses,
+            settings: index.settings,
+            isOffline: index.isOffline,
+            catalogStatus: index.catalogStatus,
+          })
+        : { groups: [], totalMatches: 0 },
     [
+      panelActive,
       value,
       index.installedCourses,
       index.lessons,
@@ -196,11 +200,14 @@ export function SearchField({
 
   const isLoadingCatalog = !index.isOffline && index.catalogStatus === 'loading'
 
-  const currentCourseId = useMemo(() => extractCourseIdFromPath(routePath), [routePath])
+  const currentCourseId = useMemo(
+    () => (panelActive ? extractCourseIdFromPath(routePath) : null),
+    [panelActive, routePath],
+  )
 
   const courseLessons = useMemo(
-    () => getCourseLessonsForEmptyPanel(index.lessons, currentCourseId),
-    [index.lessons, currentCourseId],
+    () => (panelActive ? getCourseLessonsForEmptyPanel(index.lessons, currentCourseId) : []),
+    [panelActive, index.lessons, currentCourseId],
   )
 
   const courseLessonsLabel = useMemo(() => {
@@ -210,13 +217,14 @@ export function SearchField({
   }, [courseLessons])
 
   const shownCourseLessonPaths = useMemo(
-    () => new Set(courseLessons.map(lesson => lesson.path)),
-    [courseLessons],
+    () => (panelActive ? new Set(courseLessons.map(lesson => lesson.path)) : new Set<string>()),
+    [panelActive, courseLessons],
   )
 
   const filteredRecent = useMemo(
-    () => filterRecentForRoute(index.recent, currentCourseId, shownCourseLessonPaths),
-    [index.recent, currentCourseId, shownCourseLessonPaths],
+    () =>
+      panelActive ? filterRecentForRoute(index.recent, currentCourseId, shownCourseLessonPaths) : [],
+    [panelActive, index.recent, currentCourseId, shownCourseLessonPaths],
   )
 
   // Before typing, the panel offers the last things opened from search (never listing the
@@ -225,24 +233,37 @@ export function SearchField({
   const hasRecent = index.recent.length > 0
   const suggestions = useMemo(
     () =>
-      hasRecent
-        ? filteredRecent.slice(0, 5)
-        : suggestCourses(index.installedCourses, 4, currentCourseId),
-    [hasRecent, filteredRecent, index.installedCourses, currentCourseId],
+      !panelActive
+        ? []
+        : hasRecent
+          ? filteredRecent.slice(0, 5)
+          : suggestCourses(index.installedCourses, 4, currentCourseId),
+    [panelActive, hasRecent, filteredRecent, index.installedCourses, currentCourseId],
   )
 
   const navigableItems = useMemo(
     () =>
-      buildNavigableItems(
-        value,
-        suggestions,
-        groups,
-        expandedGroupId,
-        totalMatches,
-        isLoadingCatalog,
-        courseLessons,
-      ),
-    [value, suggestions, groups, expandedGroupId, totalMatches, isLoadingCatalog, courseLessons],
+      panelActive
+        ? buildNavigableItems(
+            value,
+            suggestions,
+            groups,
+            expandedGroupId,
+            totalMatches,
+            isLoadingCatalog,
+            courseLessons,
+          )
+        : [],
+    [
+      panelActive,
+      value,
+      suggestions,
+      groups,
+      expandedGroupId,
+      totalMatches,
+      isLoadingCatalog,
+      courseLessons,
+    ],
   )
 
   // Reset expanded group and highlight first row whenever query changes

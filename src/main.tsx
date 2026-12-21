@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { startTransition } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
@@ -27,8 +27,11 @@ function SyntaxRoot() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <SyntaxRoot />
-  </React.StrictMode>,
-)
+const root = createRoot(document.getElementById('root')!)
+startTransition(() => {
+  root.render(
+    <React.StrictMode>
+      <SyntaxRoot />
+    </React.StrictMode>,
+  )
+})

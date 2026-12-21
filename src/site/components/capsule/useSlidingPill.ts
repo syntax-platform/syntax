@@ -28,6 +28,7 @@ export function useSlidingPill<K extends string>(
   const items = useRef(new Map<K, HTMLElement>())
   const refCallbacks = useRef(new Map<K, (el: HTMLElement | null) => void>())
   const prevActiveKeyRef = useRef<K | null>(activeKey)
+  const mountedRef = useRef(false)
   const [rect, setRect] = useState({ left: 0, width: 0 })
   const [ready, setReady] = useState(false)
 
@@ -43,7 +44,12 @@ export function useSlidingPill<K extends string>(
     setRect(prev => (prev.left === left && prev.width === width ? prev : { left, width }))
   }, [activeKey])
 
+  // On subsequent activeKey changes, measure synchronously in useLayoutEffect so
+  // the pill glides immediately. On the very first mount, defer measurement to
+  // useEffect so reading offsetLeft/offsetWidth does not force a full-page
+  // synchronous layout inside React's initial commit task.
   useLayoutEffect(() => {
+    if (!mountedRef.current) return
     const prevKey = prevActiveKeyRef.current
     const prevUnmounted =
       prevKey !== null && prevKey !== activeKey && !items.current.has(prevKey)
@@ -64,8 +70,13 @@ export function useSlidingPill<K extends string>(
   }, [measure, activeKey])
 
   useEffect(() => {
+    mountedRef.current = true
+    measure()
     const frame = requestAnimationFrame(() => setReady(true))
     return () => cancelAnimationFrame(frame)
+    // Run initial measurement once after mount; later activeKey changes are
+    // handled synchronously in useLayoutEffect above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {

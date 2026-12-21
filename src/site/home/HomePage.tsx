@@ -1,5 +1,6 @@
 import type { ActivityViewState } from '../ui/activity/ActivityTimeline'
 import {
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -82,6 +83,11 @@ function getInitialOffline(): boolean {
   return typeof navigator !== 'undefined' ? navigator.onLine === false : false
 }
 
+function isPhoneViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return window.matchMedia('(max-width: 639px)').matches
+}
+
 function handleSpaceActivate(
   event: KeyboardEvent<HTMLAnchorElement>,
   disabled: boolean,
@@ -126,6 +132,29 @@ export function HomePage({
   } | null>(null)
   const [leadRetried, setLeadRetried] = useState(false)
   const [statsRetried, setStatsRetried] = useState(false)
+  // Below-the-fold islands (the final course lane on all viewports, and the
+  // progress stats island on phone) mount in the next frame via a transition
+  // so Home's first commit stays short while everything is in place well
+  // before the person can scroll to it.
+  const [belowFoldReady, setBelowFoldReady] = useState<boolean>(
+    () => import.meta.env.MODE === 'test',
+  )
+  const [statsDeferredOnPhone] = useState<boolean>(
+    () => import.meta.env.MODE !== 'test' && isPhoneViewport(),
+  )
+  useEffect(() => {
+    if (belowFoldReady) return
+    let timer = 0
+    const raf = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => {
+        startTransition(() => setBelowFoldReady(true))
+      }, 0)
+    })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
+    }
+  }, [belowFoldReady])
   // Track online/offline live
   useEffect(() => {
     const onOff = () => setLiveOffline(true)
@@ -923,7 +952,8 @@ export function HomePage({
           })}
 
           {/* Island 4: Your progress stats island with the big circle */}
-          {(!effectiveLoadError || fixture?.statsState) && (
+          {(!effectiveLoadError || fixture?.statsState) &&
+            (belowFoldReady || !statsDeferredOnPhone) && (
             <LearningStatsIsland
               stats={learningStats}
               state={resolvedStatsState}
@@ -936,7 +966,8 @@ export function HomePage({
           )}
 
           {/* Island 5: Not started OR Try next (never both) */}
-          {viewModel.lastRowKind === 'not-started' &&
+          {belowFoldReady &&
+            viewModel.lastRowKind === 'not-started' &&
             renderCourseRow({
               testId: 'home-not-started',
               headingId: 'sx-home-not-started-heading',
@@ -949,7 +980,8 @@ export function HomePage({
               seeAllAriaLabel: 'See all courses not started',
             })}
 
-          {viewModel.lastRowKind === 'try-next' &&
+          {belowFoldReady &&
+            viewModel.lastRowKind === 'try-next' &&
             renderCourseRow({
               testId: 'home-try-next',
               headingId: 'sx-home-try-next-heading',
