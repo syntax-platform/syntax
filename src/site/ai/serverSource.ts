@@ -1,7 +1,7 @@
 // The real feed: connections and jobs from Syntax's course server, and its live rooms.
 import { getSiteAccount } from '../account'
 import { logInfo, logWarn } from '../core/log'
-import { readInstalledExtensions, removeSiteExtension } from '../courses/deviceStore'
+import { findInstalledCourseByServerId, removeInstalledCourse } from '../courses/courseSelectors'
 import { syncCoursesWithServer } from '../courses/serverCourses'
 import { buildJobs, RECENT_MS, type CourseLog } from './jobs'
 import { openAccountLiveRoom, openLiveRoom, type LiveRoom } from './liveRoom'
@@ -238,7 +238,7 @@ function takeAwayMadeCourses(job: AiJob, back: readonly string[]) {
   const made = new Set(job.steps.filter(step => step.madeCourse).map(step => step.place.courseId))
   for (const serverId of back) {
     if (!made.has(serverId)) continue
-    const copy = readInstalledExtensions().find(record => record.serverId === serverId)
-    if (copy) removeSiteExtension(copy.id)
+    const copy = findInstalledCourseByServerId(serverId)
+    if (copy) removeInstalledCourse(copy.id)
   }
 }

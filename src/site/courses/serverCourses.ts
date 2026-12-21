@@ -7,7 +7,14 @@ import { sessionGeneration } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
 import { callAction, serverUrl, type ServerReply } from '../core/server'
 import { siteCourseKinds } from '../course/kinds'
-import { acknowledgeSave, forgetCourseCopy, installSiteExtension, readInstalledExtensions, readLeftLibrary, rememberMaker } from './deviceStore'
+import {
+  findInstalledCourseById,
+  findInstalledCourseByServerId,
+  readInstalledCourseIds,
+  readInstalledCourseRecords,
+  upsertInstalledCourse,
+} from './courseSelectors'
+import { acknowledgeSave, forgetCourseCopy, readLeftLibrary, rememberMaker } from './deviceStore'
 import type { SiteExtensionRecord } from './types'
 
 /** No server in this build, or nobody signed in: there is nothing to do and nothing to say. */
@@ -36,17 +43,17 @@ async function resolveConflict(record: SiteExtensionRecord): Promise<string | nu
   const checked = checkCourse(latest.value.course, siteCourseKinds)
   if (!checked.ok) return null
 
-  const existingIds = new Set(readInstalledExtensions().map(item => item.id))
+  const existingIds = readInstalledCourseIds()
   const copyId = copyIdFor(doc.id, existingIds)
   const copyName = `${doc.name} (Your Copy)`.slice(0, 80)
   const copyDoc = { ...doc, id: copyId, name: copyName }
 
   // Replace the original with the newer server version first so pendingSave clears.
-  installSiteExtension({
-    id: record.id, kind: 'course', name: checked.course.name, doc: checked.course,
+  upsertInstalledCourse({
+    id: record.id, name: checked.course.name, doc: checked.course,
     source: 'device', serverId, serverVersion: latest.value.version, maker: latest.value.maker ?? null,
   })
-  const installedCopy = installSiteExtension({ id: copyId, kind: 'course', name: copyName, doc: copyDoc, source: 'device' })
+  const installedCopy = upsertInstalledCourse({ id: copyId, name: copyName, doc: copyDoc, source: 'device' })
   if (installedCopy.ok) {
     const created = await callAction('create_course', { course: copyDoc })
     if (created.ok) acknowledgeSave(installedCopy.record, created.value.id, created.value.version)
@@ -87,7 +94,7 @@ export function saveCourseOnServer(record: SiteExtensionRecord): Promise<string 
   const key = generation + ':' + record.id
   const next = (writing.get(key) ?? Promise.resolve()).then(() => {
     if (generation !== sessionGeneration()) return null
-    const current = readInstalledExtensions().find(item => item.id === record.id)
+    const current = findInstalledCourseById(record.id)
     return current ? save(current) : null
   }).finally(() => {
     if (writing.get(key) === next) writing.delete(key)
@@ -97,7 +104,7 @@ export function saveCourseOnServer(record: SiteExtensionRecord): Promise<string 
 }
 
 async function sync(generation: number) {
-  for (const record of readInstalledExtensions()) {
+  for (const record of readInstalledCourseRecords()) {
     if (generation !== sessionGeneration()) return
     if (needsSave(record)) await saveCourseOnServer(record)
   }
@@ -111,7 +118,7 @@ async function sync(generation: number) {
   // The account's list is the whole truth: a copy of a server course it no longer has leaves this
   // device's Library, unless it holds an unsaved change of the person's own.
   const onAccount = new Set(listed.value.courses.map(item => item?.id))
-  for (const record of readInstalledExtensions()) {
+  for (const record of readInstalledCourseRecords()) {
     if (!record.serverId || onAccount.has(record.serverId) || record.pendingSave) continue
     if (generation !== sessionGeneration()) return
     if (forgetCourseCopy(record.id)) {
@@ -122,7 +129,7 @@ async function sync(generation: number) {
     if (generation !== sessionGeneration()) return
     if (typeof item?.id !== 'string' || !item.id) continue
     rememberMaker(item.id, item.maker ?? null)
-    const known = readInstalledExtensions().find(record => record.serverId === item.id)
+    const known = findInstalledCourseByServerId(item.id)
     if (known && (known.pendingSave || !Number.isSafeInteger(item.version) || item.version <= (known.serverVersion ?? 0))) continue
     const read = await callAction('read_course', { courseId: item.id })
     if (!read.ok || generation !== sessionGeneration()) continue
@@ -132,11 +139,11 @@ async function sync(generation: number) {
       continue
     }
     const doc = checked.course
-    const existing = readInstalledExtensions().find(record => record.id === doc.id)
+    const existing = findInstalledCourseById(doc.id)
     if (readLeftLibrary().has(doc.id) || existing?.pendingSave || (existing && existing.serverId !== item.id)) continue
     const version = read.value.version
     if (existing && (!Number.isSafeInteger(version) || version <= (existing.serverVersion ?? 0))) continue
-    installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc, source: 'device', serverId: item.id, serverVersion: version, maker: item.maker ?? null })
+    upsertInstalledCourse({ id: doc.id, name: doc.name, doc, source: 'device', serverId: item.id, serverVersion: version, maker: item.maker ?? null })
   }
 }
 

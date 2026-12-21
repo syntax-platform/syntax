@@ -17,10 +17,14 @@ export interface SiteCourseCover {
   description: string
 }
 
+export type CourseOrigin = 'madeWithAi' | 'community' | 'builtin' | 'imported'
+
 export interface SiteCourseProgress {
   completedLessonIds: string[]
   lastOpenedLessonId: string | null
   lastOpenedAt: number | null
+  /** Set only when a learner opens or finishes a lesson, not when merely viewing or adding a course. */
+  lastPlayedAt?: number | null
   finishedAt: number | null
 }
 
@@ -37,6 +41,10 @@ export interface SiteCourse {
   lessons: readonly SiteCourseLesson[]
   progress: SiteCourseProgress
   addedAt: number
+  /** When the course was created, when distinct from when it was added to this Library. */
+  createdAt?: number
+  /** Where this course came from so Library and Home can prioritize cleanly. */
+  origin?: CourseOrigin
   enabled: boolean
   isSample: boolean
   /** The course document every other field is worked out from (courses/fromDoc.ts). */
@@ -56,6 +64,8 @@ export interface SiteExtensionRecord {
   lessons?: readonly SiteCourseLesson[]
   enabled: boolean
   installedAt: number
+  createdAt?: number
+  origin?: CourseOrigin
   source: 'file' | 'link' | 'sample' | 'device'
   isSample: boolean
   brokenReason?: string | null

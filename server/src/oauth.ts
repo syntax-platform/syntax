@@ -163,12 +163,23 @@ export async function checkAccessToken(db: Db, token: string): Promise<AuthResul
 /** The AI apps a person allowed, for Profile. */
 export async function listConnections(db: Db, userId: string) {
   const rows = await db
-    .select({ id: aiConnections.id, name: oauthClients.name, allowedAt: aiConnections.createdAt, lastUsedAt: aiConnections.lastUsedAt })
+    .select({
+      id: aiConnections.id,
+      name: oauthClients.name,
+      allowedAt: aiConnections.createdAt,
+      lastUsedAt: aiConnections.lastUsedAt,
+      lastAiCallAt: aiConnections.lastAiCallAt,
+    })
     .from(aiConnections)
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
     .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .orderBy(desc(aiConnections.createdAt))
-  return rows.map(row => ({ ...row, connected: connectedSince(row.id) !== null, connectedSince: connectedSince(row.id), lastCallAt: lastCallAt(row.id) }))
+  return rows.map(({ lastAiCallAt, ...row }) => ({
+    ...row,
+    connected: connectedSince(row.id) !== null,
+    connectedSince: connectedSince(row.id),
+    lastCallAt: lastCallAt(row.id, lastAiCallAt ?? null),
+  }))
 }
 
 export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {
