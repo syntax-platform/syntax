@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test Syntax Web"
+  short_description: "Test Syntax web UI in the Browser panel"
+  default_prompt: "Use $test-syntax to verify the affected web flow in the Browser panel at desk (1440x900) and phone width (390x844), light and dark."

@@ -1,41 +1,47 @@
 ---
 name: test-syntax-phone
-description: Test Syntax in a phone's own browser, on an iOS Simulator or Android emulator, through the Device panel. Use for anything a resized desktop window cannot show, such as Safari's bars, swipes, the on-screen keyboard and the home indicator.
+description: Test Syntax in a real mobile browser on an iOS Simulator or Android emulator through the Device panel and returned AgentDevice command. Use for Safari bars, swipe-down pop-ups, on-screen keyboard, home indicator, and touch ergonomics.
 ---
 
 # Test Syntax on a phone
 
 ## Open the device
 
-Call `device_list`, then `device_open` with the selected host and device IDs. T3 Code boots the device and shows
-its live stream in the Device panel. Follow its returned `quickStart`, using the exact `agentDevice.command` and
-all `targetArgs` on every operation. Use `device_screenshot` to inspect the screen.
+Call `device_list`, then `device_open` with the selected host and device IDs. The host boots the device and shows its live stream in the Device panel. Follow its returned `quickStart`, using the exact `agentDevice.command` and all `targetArgs` on every operation. Use `device_screenshot` to inspect the screen.
 
-If the device tools or the selected device are unavailable, report the blocker and stop verification. Do not
-install or switch to another automation system. A 390x844 window in
-[test-syntax](../test-syntax/SKILL.md) still checks layout; say that is all it checked.
+If device tools or the selected device are unavailable, report the blocker and stop verification. Do not install or switch to another automation system. A `390x844` window in [test-syntax](../test-syntax/SKILL.md) still checks responsive layout; say clearly that only desktop-simulated phone width was checked.
 
-## Use isolated state
+## Use an isolated dev server
 
-Reuse this task's healthy dev server. Otherwise run `npm run dev` from the repository root, retain its terminal
-session, and read the actual port from its output. Dev has an account and saved data of its own, so nothing here
-touches a real one.
+Reuse this task's healthy dev server. Otherwise run `npm run dev` from the repository root, retain its terminal session, and read the actual port from its output. Dev uses the worktree's isolated `.syntax-dev/` directory and its own local account (`dev@localhost`), so nothing touches a real account. The Browser panel is not required for this workflow.
 
-## Open Syntax
+Read [dev fixtures](../test-syntax/references/dev-fixtures.md) only when seeding custom course libraries or resetting `.syntax-dev/`. Stop the dev server before direct state edits.
 
-There is no app to install: open Syntax in the phone's browser with the returned command, `open <url>` and all
-returned target arguments. An iOS Simulator on this computer can use `http://localhost:<port>/`; an Android
-emulator reaches it at `http://10.0.2.2:<port>/`; a real phone uses the Network address Dev printed.
+## Open Syntax on the phone
 
-Reach the screen you need with States: your picture at the top right, then States at the foot of the menu.
+There is no native app to build or install: Syntax runs directly in the phone's browser. Pick the reachable origin for the device:
+- iOS Simulator on this host: `http://127.0.0.1:<port>/`
+- Android emulator on this host: `http://10.0.2.2:<port>/`
+- Physical phone on the same network or Tailscale: the Network URL printed by `npm run dev`
 
-## Verify
+Use the helper from the repository root with the returned executable and target arguments stored in `agent_device_command` and the Bash array `agent_device_target_args`:
 
-Exercise the affected flow and capture evidence. Actually inspect the screenshots (`device_screenshot`) as a
-learner using the feature: check layout, visual hierarchy, touch ergonomics, and flow, and iterate on anything
-that feels off until you are satisfied before handing back. Look at what only a phone has: every pop-up closes
-with a swipe down, nothing hides under Safari's bars or the home indicator, the keyboard does not cover the
-field being typed in, and a finger's press answers at once.
+```bash
+.claude/skills/test-syntax-phone/scripts/open-phone.sh \
+  <device-reachable-url> \
+  "$agent_device_command" "${agent_device_target_args[@]}"
+```
 
-Retain the device and server while iterating. At teardown, close the AgentDevice session, call `device_close`,
-and stop only your own dev server.
+Reach the screen you need with **States**: tap your profile picture at the top right, then tap **States** at the bottom of the menu.
+
+## Verify and retain
+
+Exercise the affected flow and capture screenshots (`device_screenshot`) as a learner using the phone: check layout, visual hierarchy, touch ergonomics, and end-to-end flow, and iterate on anything that feels off before handing back.
+
+Verify phone-only details:
+- Every pop-up (`Sheet`, `MenuPanel`, `Dialog`, `ConfirmDialog`) closes with a swipe down (DECISIONS N93).
+- Nothing hides under Safari's top/bottom bars or the home indicator.
+- The on-screen keyboard does not cover the active input or action button.
+- Touch presses respond immediately without sluggish tap delay or clipped scroll.
+
+Retain the device and dev server while iterating. At teardown, close the AgentDevice session, call `device_close`, and stop only your own dev server by its captured PID. Never kill processes by pattern.
