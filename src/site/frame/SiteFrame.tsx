@@ -19,7 +19,7 @@ import { DesktopBar } from './DesktopBar'
 import type { SiteMenuModel } from './SiteMenu'
 import type { ProfileMenuModel } from './ProfileMenu'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
-import { isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
+import { DEFAULT_COURSE_ORIGIN, isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { useTabIntent } from './tabIntent'
 import { useLessonTab } from './lessonTab'
 import { useStillPage } from './useStillPage'
@@ -184,7 +184,7 @@ export function SiteFrame({
   useCompactBar()
 
   const hideFrame = route.area === 'lesson' || isFullscreenLesson
-  const lesson = useLessonTab(route)
+  const lesson = useLessonTab(route, (courseOrigin ?? DEFAULT_COURSE_ORIGIN).path)
 
   // Online / offline status strip with structured logging
   useEffect(() => {

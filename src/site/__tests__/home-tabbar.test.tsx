@@ -104,6 +104,21 @@ describe('Home and the tab bar in the app', () => {
     expect(screen.queryByRole('button', { name: /^Close / })).toBeNull()
   })
 
+  it('a course lights the tab it was opened from, and none when it came from Community', () => {
+    const loc = memoryLocation({ path: '/', record: true })
+    render(wrap(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
+    const nav = () => within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
+    const phoneLit = () => within(screen.getByTestId('phone-bottom-bar')).getByRole('navigation', { name: 'Main' }).querySelector('[data-active]')?.getAttribute('data-nav-tab') ?? null
+    const parent = () => nav().querySelector('[data-parent]')?.getAttribute('data-nav-tab') ?? null
+
+    act(() => loc.navigate('/course/sample-modular-clocks'))
+    expect([parent(), phoneLit()]).toEqual(['home', 'home'])
+
+    act(() => loc.navigate('/settings/community'))
+    act(() => loc.navigate('/course/sample-modular-clocks'))
+    expect([parent(), phoneLit()]).toEqual([null, null])
+  })
+
   it('the phone bar holds the same tabs as the desktop bar, and no Profile', () => {
     const loc = memoryLocation({ path: '/' })
     render(wrap(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />))
