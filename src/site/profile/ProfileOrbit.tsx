@@ -15,7 +15,7 @@ import {
   subscribeCategories,
   type PlanetColorRoles,
 } from '../ui/planet'
-import { buildPlanetPalette } from '../ui/planet/palette'
+import { buildPlanetPalette, type PlanetShadePalette } from '../ui/planet/palette'
 import { drawPlanetToCanvas } from '../ui/planet/renderPlanet'
 import {
   prefersReducedMotion,
@@ -316,11 +316,21 @@ export interface RingOccluder {
   scale: number
 }
 
-function wrapAngle(a: number): number {
-  let x = a % TAU
-  if (x > Math.PI) x -= TAU
-  if (x < -Math.PI) x += TAU
-  return x
+const circles = new Map<number, Float64Array>()
+
+/** Cosine and sine of `steps` even turns round a circle, in pairs. The rings ask for the same few every frame. */
+function circle(steps: number): Float64Array {
+  let table = circles.get(steps)
+  if (!table) {
+    table = new Float64Array(steps * 2)
+    for (let i = 0; i < steps; i += 1) {
+      table[i * 2] = Math.cos((i / steps) * TAU)
+      table[i * 2 + 1] = Math.sin((i / steps) * TAU)
+    }
+    if (circles.size > 12) circles.clear()
+    circles.set(steps, table)
+  }
+  return table
 }
 
 /**
@@ -367,19 +377,19 @@ export function rasterRings(
     const spin = spins ? spins[ringIdx]! : null
     // About three samples per art pixel of the (perspective-enlarged) path.
     const steps = Math.max(120, Math.ceil(r * TAU * 1.2 * 3))
+    const turn = circle(steps)
     for (let i = 0; i < steps; i += 1) {
-      const th = (i / steps) * TAU
-      const ct = Math.cos(th)
-      const st = Math.sin(th)
+      const ct = turn[i * 2]!
+      const st = turn[i * 2 + 1]!
       const z = r * (ct * uz + st * vz)
       const s = cam / (cam - z)
       const px = cx + r * (ct * ux + st * vx) * s
       const py = cy + r * (ct * uy + st * vy) * s
       const depth = Math.max(0, Math.min(1, (z / outerArt + 1) / 2))
       if (spin !== null) {
-        const local = wrapAngle(th - spin)
-        const step = TAU / RING_GAPS
-        const off = Math.abs(wrapAngle(local - Math.round(local / step) * step))
+        // How far round from the nearest gap: the gaps stand evenly, so whole gaps drop out.
+        const gaps = (i / steps - spin / TAU) * RING_GAPS
+        const off = (Math.abs(gaps - Math.round(gaps)) * TAU) / RING_GAPS
         if (off * r * s < GAP_HALF_ART) continue
       }
       const a = Math.round((alphaFar + (alphaNear - alphaFar) * depth) / ALPHA_STEP) * ALPHA_STEP
@@ -597,6 +607,8 @@ export function ProfileOrbitStage({
   const anchorRefs = useRef<Map<string, HTMLDivElement>>(new Map())
   const canvasRefs = useRef<Map<string, HTMLCanvasElement>>(new Map())
   const paintKeys = useRef<Map<string, string>>(new Map())
+  /** Each planet's colours, read from the page's styles once for each theme. */
+  const palettes = useRef<Map<string, PlanetShadePalette>>(new Map())
   const avatarSlotRef = useRef<HTMLDivElement | null>(null)
   const avatarSizeRef = useRef(avatarSize)
   avatarSizeRef.current = avatarSize
@@ -716,7 +728,12 @@ export function ProfileOrbitStage({
         const key = `${sphereGrid}|${spinQ}|${lq}|${haze}|${ringQ}|${isHighlighted ? 1 : 0}|${ink.dark ? 1 : 0}|${ink.bg.join(',')}`
         if (paintKeys.current.get(planet.categoryId) !== key) {
           paintKeys.current.set(planet.categoryId, key)
-          const palette = buildPlanetPalette(planet.colors, planet.hue, ink.dark, isHighlighted, stageRef.current)
+          const paletteKey = `${planet.categoryId}|${isHighlighted}`
+          let palette = palettes.current.get(paletteKey)
+          if (!palette) {
+            palette = buildPlanetPalette(planet.colors, planet.hue, ink.dark, isHighlighted, stageRef.current)
+            palettes.current.set(paletteKey, palette)
+          }
           const drawnArt = renderOrbitPlanet({
             grid: sphereGrid,
             ring: planet.ringed,
@@ -794,6 +811,7 @@ export function ProfileOrbitStage({
   useEffect(() => {
     let ink: RingInk | null = null
     paintKeys.current.clear()
+    palettes.current.clear()
     const draw = () => renderFrame((ink ??= resolveRingColor(stageRef.current)))
     frameRef.current = draw
     // A page waiting hidden draws nothing; it draws as it is shown (pageVisible is a dependency).
