@@ -142,7 +142,7 @@ export const DEV_STATES: readonly DevState[] = [
   },
   { group: 'Course', id: 'lesson', label: 'In a Lesson', shows: 'course:lesson', open: () => (withCourses(at(1)), `/course/${STATE_COURSE}/lesson/${realCourses().get(STATE_COURSE)!.lessons[1]!.id}`) },
 
-  popup('make', 'Pop-Up: Make Your Own Lesson', popupHome, ['@create']),
+  popup('make', 'Pop-Up: Make Your Own Course', popupHome, ['@create']),
   popup('choose-ai', 'Pop-Up: Choose Your AI', popupHome, TO_ROUTE),
   popup('claude', 'Pop-Up: Claude Steps', popupHome, [...TO_ROUTE, 'create-ai-claude']),
   popup('chatgpt', 'Pop-Up: ChatGPT Steps', popupHome, [...TO_ROUTE, 'create-ai-chatgpt']),

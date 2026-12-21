@@ -6,8 +6,8 @@ import { CONNECT_LEAD, CONNECT_TITLE, ConnectPanel } from './connect/ConnectPane
 import type { CreatePage } from './createSheetState'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 
-export const MAKE_TITLE = 'Make Your Own Lesson'
-export const MAKE_LINE = 'Make a lesson in minutes, right here in Syntax.'
+export const MAKE_TITLE = 'Make Your Own Course'
+export const MAKE_LINE = 'Make a course in minutes, right here in Syntax.'
 
 /** The pop-up's title and screen reader line for each page. The Connect page is the approved Connect pop-up, unchanged. */
 export const CREATE_PAGES: Record<CreatePage, { title: string; line: string; order: number }> = {
@@ -17,7 +17,7 @@ export const CREATE_PAGES: Record<CreatePage, { title: string; line: string; ord
 
 /**
  * Create's pop-up, one page at a time.
- * 1. Make Your Own Lesson: a picture of a lesson being made that plays once and rests, one line and Next. Nothing to fill in (owner, 2026-12-19).
+ * 1. Make Your Own Course: a picture of a course being made that plays once and rests, one line and Next. Nothing to fill in (owner, 2026-12-19).
  * 2. How to Connect Your AI: the approved Connect panel, exactly as it was before this pop-up had pages.
  * Once an AI is connected, Create opens the Create space instead, so the pop-up has nothing more to show.
  */

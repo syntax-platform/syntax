@@ -25,7 +25,7 @@ export function CourseCanvas({ course, doc, aiName }: { course: MadeCourse; doc:
   return (
     <div className="sx-space-canvas" data-testid="space-course-canvas">
       <CanvasBoundary key={`${course.id}:${course.version}`} courseId={course.id}>
-        <SyntaxCourseAppCore app={bridge} />
+        <SyntaxCourseAppCore app={bridge} primaryAction={false} />
       </CanvasBoundary>
     </div>
   )
