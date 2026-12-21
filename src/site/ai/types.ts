@@ -10,6 +10,9 @@ export interface AiConnection {
   name: string
   allowedAt: number
   lastUsedAt: number | null
+  /** The AI has a session open with Syntax right now (the server knows). Missing from older servers: not shown. */
+  connected?: boolean
+  connectedSince?: number | null
 }
 
 /** Where in a course something happened. The course id is the server's. */

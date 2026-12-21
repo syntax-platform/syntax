@@ -67,6 +67,8 @@ export function CourseDetailView({
     }
   }, [startPublishOpen, course.id])
 
+  const fresh = useChangedPages(course.id, doc)
+
   const pageTotal = useMemo(
     () => doc?.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0) ?? 0,
     [doc],
@@ -288,6 +290,7 @@ export function CourseDetailView({
                       <button
                         type="button"
                         className="sx-space-page-preview"
+                        data-fresh={fresh.has(page.id) || undefined}
                         onClick={() => onEditWords(`${lesson.id}/${page.id}`)}
                       >
                         <span className="sx-space-page-preview-top">
@@ -402,4 +405,29 @@ export function CourseDetailView({
       />
     </div>
   )
+}
+
+/** How long a page the AI just changed keeps its soft highlight. */
+const FRESH_MS = 2600
+
+/**
+ * The pages that just changed while this course was open, so the work itself is the sign the AI is at it: no spinner,
+ * no banner. Opening a course, or another one, marks nothing.
+ */
+function useChangedPages(courseId: string, doc: CourseDoc | null): ReadonlySet<string> {
+  const seen = useRef<{ courseId: string; pages: Map<string, string> } | null>(null)
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set())
+  useEffect(() => {
+    if (!doc) return
+    const pages = new Map(doc.lessons.flatMap(lesson => lesson.pages.map(page => [page.id, JSON.stringify(page)] as const)))
+    const before = seen.current
+    seen.current = { courseId, pages }
+    if (!before || before.courseId !== courseId) return
+    const changed = [...pages].filter(([id, words]) => before.pages.get(id) !== words).map(([id]) => id)
+    if (changed.length === 0) return
+    setFresh(new Set(changed))
+    const timer = window.setTimeout(() => setFresh(new Set()), FRESH_MS)
+    return () => window.clearTimeout(timer)
+  }, [courseId, doc])
+  return fresh
 }

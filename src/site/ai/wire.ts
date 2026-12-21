@@ -41,6 +41,8 @@ export type AccountRoomMessage =
   | { type: 'run'; run: WireRun }
   | { type: 'course'; courseId: string; version: number; kind: string; status: 'draft' | 'published'; lastAi: string | null }
   | { type: 'connection_revoked'; connectionId: string }
+  /** An AI opened or closed its session with Syntax (GET /api/connections has the same `connected`). */
+  | { type: 'connection'; connectionId: string; connected: boolean; connectedSince: number | null }
   | { type: 'error' }
 
 export function liveRoomUrl(): string | null {

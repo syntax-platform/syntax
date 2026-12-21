@@ -4,6 +4,8 @@ import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest } from '../account'
 import { CreateSpace, CreateSpaceBody } from '../create/space/CreateSpace'
 import { PageWordsEditor } from '../create/PageWordsEditor'
+import { CourseDetailView } from '../create/space/CourseDetailView'
+import { listMadeCourses, readMadeCourseDoc } from '../create/space/createClient'
 import { resetDevCreateMemory, setDevCreatePreset } from '../core/dev/devCreatePresets'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
 import { clearReturnRoute, keepArrivalRoute, readReturnRoute } from '../welcome/returnPath'
@@ -52,13 +54,31 @@ afterEach(() => {
 })
 
 describe('Create once connected', () => {
-  it('opens on Your Courses with the calm status line, and hides MCP address until Show Address is pressed', async () => {
+  it('lights up a page the AI just changed, softly, and nothing when the course first opens', async () => {
+    setDevCreatePreset('connected-quiet')
+    const listed = await listMadeCourses()
+    if (!listed.ok) throw new Error(listed.say)
+    const course = listed.value[0]!
+    const read = await readMadeCourseDoc(course)
+    if (!read.ok) throw new Error(read.say)
+    const doc = read.value
+    const props = { course, startPublishOpen: false, onBack() {}, onOpen() {}, onEditWords() {}, onUpdated() {}, onRemove() {}, onViewProfile() {} }
+    const { rerender, container } = render(wrap(<CourseDetailView {...props} doc={doc} />))
+    expect(container.querySelectorAll('[data-fresh]').length).toBe(0)
+    const [lesson, ...rest] = doc.lessons
+    const [page, ...others] = lesson!.pages
+    const changed = { ...doc, lessons: [{ ...lesson!, pages: [{ ...page!, task: 'A new question' }, ...others] }, ...rest] }
+    rerender(wrap(<CourseDetailView {...props} doc={changed} />))
+    expect(container.querySelectorAll('[data-fresh]').length).toBe(1)
+  })
+
+  it('opens on Your Courses saying only that Claude is connected, and hides MCP address until Show Address is pressed', async () => {
     setDevCreatePreset('connected-quiet')
     render(wrap(<CreateSpace request={{ from: 'top-bar', start: 'make' }} />))
 
     const status = await screen.findByTestId('space-status-line')
-    expect(status.textContent).toContain('Claude Connected')
-    expect(status.getAttribute('data-working')).toBeNull()
+    // Only whether the AI is with Syntax now: never Working or Stopped (owner, 2026-12-21).
+    expect(status.textContent).toBe('Claude·Connected')
     expect((await screen.findAllByTestId(/^space-course-card-/)).length).toBeGreaterThanOrEqual(4)
 
     // Switch to Your AI tab: MCP address must NOT be visible until Show Address is pressed.
