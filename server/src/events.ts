@@ -73,7 +73,7 @@ export const events = new EventEmitter<{
   run: [run: RunSummary]
   course: [update: CourseEvent]
   connection_revoked: [connectionId: string, userId: string]
-  presence: [update: { userId: string; connectionId: string; connected: boolean; connectedSince: number | null }]
+  presence: [update: { userId: string; connectionId: string; connected: boolean; connectedSince: number | null; lastCallAt: number | null }]
   publish_asked: [ask: { userId: string; courseId: string; version: number; aiName: string | null }]
 }>()
 

@@ -82,7 +82,7 @@ export class Live {
   /** An AI asked the person to publish: an open Create opens its Publish window on the course. */
   private publishAsked = ({ userId, ...ask }: { userId: string; courseId: string; version: number; aiName: string | null }) =>
     this.broadcastAccount(userId, { type: 'publish_asked', ...ask })
-  private presence = ({ userId, ...update }: { userId: string; connectionId: string; connected: boolean; connectedSince: number | null }) =>
+  private presence = ({ userId, ...update }: { userId: string; connectionId: string; connected: boolean; connectedSince: number | null; lastCallAt: number | null }) =>
     this.broadcastAccount(userId, { type: 'connection', ...update })
   private connectionRevoked = (connectionId: string, userId: string) =>
     this.broadcastAccount(userId, { type: 'connection_revoked', connectionId })

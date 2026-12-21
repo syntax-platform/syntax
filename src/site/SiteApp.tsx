@@ -1117,7 +1117,14 @@ export function SiteApp({
   const welcomeHeld = useWelcomeHold()
   return (
     <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
-      {welcomeHeld || !accountState.account ? (
+      {(welcomeHeld || !accountState.account) && refusedConnect() ? (
+        // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
+        <Suspense fallback={null}>
+          <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center" }}>
+            <ConnectPage />
+          </main>
+        </Suspense>
+      ) : welcomeHeld || !accountState.account ? (
         <SignedOutGateWithDevTools
           channel={channel}
           signIn={accountState.signIn}
@@ -1136,6 +1143,9 @@ export function SiteApp({
     </Router>
   )
 }
+
+/** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */
+const refusedConnect = () => /^#\/connect\?(?:.*&)?problem=/.test(window.location.hash)
 
 function SignedOutGateWithDevTools({
   channel,

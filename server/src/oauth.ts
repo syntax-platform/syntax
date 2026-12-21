@@ -13,7 +13,7 @@ import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
 import { events, stopRunsForConnection } from './courses.ts'
 import { log } from './log.ts'
-import { connectedSince } from './presence.ts'
+import { connectedSince, lastCallAt } from './presence.ts'
 
 export const ACCESS_PREFIX = 'sat_'
 const REFRESH_PREFIX = 'srt_'
@@ -168,7 +168,7 @@ export async function listConnections(db: Db, userId: string) {
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
     .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .orderBy(desc(aiConnections.createdAt))
-  return rows.map(row => ({ ...row, connected: connectedSince(row.id) !== null, connectedSince: connectedSince(row.id) }))
+  return rows.map(row => ({ ...row, connected: connectedSince(row.id) !== null, connectedSince: connectedSince(row.id), lastCallAt: lastCallAt(row.id) }))
 }
 
 export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {
@@ -230,7 +230,8 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
     const checked = await checkRequest(db, query)
     if (!checked.ok) {
       log('warn', 'oauth.authorize_refused', { error: checked.error, clientId: query.client_id })
-      return c.text(`Syntax could not connect this app: ${checked.description}`, 400)
+      // A person is looking at this, not the app: Syntax's own screen says what happened and what to do.
+      return c.redirect(`${urls.site}/#/connect?${new URLSearchParams({ problem: checked.error })}`)
     }
     return c.redirect(`${urls.site}/#/connect?${new URLSearchParams(query as Record<string, string>)}`)
   })
