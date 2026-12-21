@@ -8,11 +8,10 @@ import { CourseCover } from '../../components/CourseCover'
 import { notify } from '../../notice/notify'
 import { Button, IconButton, TextInput } from '../../ui/action'
 import { ConfirmDialog, Dialog } from '../../ui/dialog'
-import { Island, IslandHeader } from '../../ui/island'
+import { Island } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { LoadingBlock } from '../../ui/loading'
 import { MenuItem, MenuPanel, MenuSeparator } from '../../ui/menu'
-import { kindName, PageMiniPreview } from '../pagePreview'
 import {
   coverOfMade,
   publishMadeCourse,
@@ -21,6 +20,7 @@ import {
   type MadeCourse,
   type PublishOutcome,
 } from './createClient'
+import { CourseCanvas } from './CourseCanvas'
 import { formatChanged } from './spaceHelpers'
 
 export function CourseDetailView({
@@ -66,8 +66,6 @@ export function CourseDetailView({
       setPublishOpen(true)
     }
   }, [startPublishOpen, course.id])
-
-  const fresh = useChangedPages(course.id, doc)
 
   const pageTotal = useMemo(
     () => doc?.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0) ?? 0,
@@ -264,49 +262,11 @@ export function CourseDetailView({
         </div>
       </Island>
 
-      <Island as="section" className="sx-space-lessons-island">
-        <IslandHeader
-          title="Lessons and Pages"
-          subtitle={doc && doc.lessons.length > 0 ? 'Select any page to edit its words directly.' : undefined}
-        />
-        {!doc ? (
-          <LoadingBlock height={120} label="Loading course pages" />
-        ) : doc.lessons.length === 0 ? (
-          <p className="sx-space-lead">No lessons yet.</p>
-        ) : (
-          <div className="sx-space-lessons-wrap">
-            {doc.lessons.map((lesson, lessonIndex) => (
-              <section key={lesson.id} className="sx-space-lesson-group">
-                <header className="sx-space-lesson-head">
-                  <span className="sx-space-lessonnum">{lessonIndex + 1}</span>
-                  <h3 className="sx-space-lesson-title">{lesson.name}</h3>
-                  <span className="sx-space-card-meta">
-                    {lesson.pages.length} {lesson.pages.length === 1 ? 'page' : 'pages'}
-                  </span>
-                </header>
-                <ol className="sx-space-pages-grid">
-                  {lesson.pages.map((page, pageIndex) => (
-                    <li key={page.id}>
-                      <button
-                        type="button"
-                        className="sx-space-page-preview"
-                        data-fresh={fresh.has(page.id) || undefined}
-                        onClick={() => onEditWords(`${lesson.id}/${page.id}`)}
-                      >
-                        <span className="sx-space-page-preview-top">
-                          <span className="sx-space-page-num">Page {pageIndex + 1}</span>
-                          <span className="sx-space-page-kind">{kindName(page.kind)}</span>
-                        </span>
-                        <PageMiniPreview page={page} />
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            ))}
-          </div>
-        )}
-      </Island>
+      {!doc ? (
+        <LoadingBlock height={420} label="Loading the course" />
+      ) : (
+        <CourseCanvas course={course} doc={doc} aiName={course.aiName ?? 'Your AI'} />
+      )}
 
       <Dialog
         open={publishOpen}
@@ -405,29 +365,4 @@ export function CourseDetailView({
       />
     </div>
   )
-}
-
-/** How long a page the AI just changed keeps its soft highlight. */
-const FRESH_MS = 2600
-
-/**
- * The pages that just changed while this course was open, so the work itself is the sign the AI is at it: no spinner,
- * no banner. Opening a course, or another one, marks nothing.
- */
-function useChangedPages(courseId: string, doc: CourseDoc | null): ReadonlySet<string> {
-  const seen = useRef<{ courseId: string; pages: Map<string, string> } | null>(null)
-  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set())
-  useEffect(() => {
-    if (!doc) return
-    const pages = new Map(doc.lessons.flatMap(lesson => lesson.pages.map(page => [page.id, JSON.stringify(page)] as const)))
-    const before = seen.current
-    seen.current = { courseId, pages }
-    if (!before || before.courseId !== courseId) return
-    const changed = [...pages].filter(([id, words]) => before.pages.get(id) !== words).map(([id]) => id)
-    if (changed.length === 0) return
-    setFresh(new Set(changed))
-    const timer = window.setTimeout(() => setFresh(new Set()), FRESH_MS)
-    return () => window.clearTimeout(timer)
-  }, [courseId, doc])
-  return fresh
 }

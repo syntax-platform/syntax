@@ -71,11 +71,6 @@ export function YourCoursesTab({
             <h1 className="sx-space-title">Your Courses</h1>
             <StatusLine connected={connected} isOffline={isOffline} />
           </div>
-          <p className="sx-space-lead">
-            {courses.length === 0
-              ? 'Courses you make with your AI appear here.'
-              : `${courses.length} ${courses.length === 1 ? 'course' : 'courses'}. Open one to check its pages, edit words, or publish.`}
-          </p>
         </div>
 
         <div className="sx-space-head-actions">
