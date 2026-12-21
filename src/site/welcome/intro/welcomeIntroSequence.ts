@@ -3,7 +3,7 @@
 //   osu.Game/Screens/Menu/LogoVisualisation.cs: the ring of bars and how they rise and decay
 //   osu.Game/Screens/Menu/IntroScreen.cs: the black background and the 8 second safety net
 //   osu.Game/Screens/Menu/MainMenu.cs: the menu arriving with FadeInFromZero(500)
-//   osu.Game/Graphics/Containers/ScalingContainer.cs: the 1024x768 layout scaled to fit the screen
+//   osu.Game/Graphics/Containers/ScalingContainer.cs: the 1024x768 layout scaled to fit the screen (larger on portrait phones)
 // Changes: drawn with a 2D canvas and one DOM text element in the browser. osu!'s name, logo and welcome text picture
 // are not used: Syntax's own words, wordmark and accent colour stand in their place. The bars read piano levels
 // measured once ahead of time (audio/pianoLevels.ts) rather than live audio, so they move the same with sound off.
@@ -26,6 +26,8 @@ const SAFETY_NET = 8000
 const TARGET_WIDTH = 1024
 const TARGET_HEIGHT = 768
 const CIRCLE_SIZE = 480
+/** Syntax's change: how much of a portrait screen's width the circle fills. */
+const PORTRAIT_CIRCLE_SHARE = 0.7
 /** OsuLogo.SCALE_ADJUST, the visualiser's size inside the circle's container. */
 const SCALE_ADJUST = 0.94
 
@@ -105,7 +107,11 @@ export async function playWelcomeIntro({ overlay, sound, reducedMotion, gesture 
   element('span', 'sx-intro-mark', text).textContent = 'Syntax'
 
   const layout = () => {
-    const unit = Math.min(window.innerWidth / TARGET_WIDTH, window.innerHeight / TARGET_HEIGHT)
+    const w = window.innerWidth
+    const h = window.innerHeight
+    const fit = Math.min(w / TARGET_WIDTH, h / TARGET_HEIGHT)
+    // A portrait phone would shrink the 1024x768 layout to a small circle; there the circle takes 70% of the width.
+    const unit = w < h ? Math.max(fit, (PORTRAIT_CIRCLE_SHARE * w) / CIRCLE_SIZE) : fit
     overlay.style.setProperty('--sx-intro-unit', `${unit}px`)
     return unit
   }
