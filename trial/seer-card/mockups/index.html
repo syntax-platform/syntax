@@ -158,14 +158,22 @@
     const Q2 = 'A drummer hits the snare harder. What changes about the sound wave?'
 
     // ------------------------------------------------------------------
-    // 01: the card in the chat. Follow off, then on.
+    // 01: the card in the chat. Compact by default; opens on press or Follow.
     // ------------------------------------------------------------------
+    const closePage = () => `<button type="button" class="mc-close-page">${I.close}<span>Close</span></button>`
     const board01 = () => boardShell(
       'The card in the chat',
-      'A small player of the course, sitting in the conversation. It never moves by itself: Follow starts off, and the page Claude is writing shows quietly in the strip. Press Follow and each new page sweeps in as it is finished.',
-      frame('<b>Follow off.</b> Claude writes page 4; you stay on page 2 and play it.', host(`
+      'Compact by default: just the title row and the page strip, around 190 px tall. It never moves by itself. Press any page to play it right in the card, or press Follow to watch new pages sweep in, then close it back down.',
+      frame('<b>Default, Follow off.</b> Just the title and the page strip. Claude writes page 4 quietly.', host(`
         <div class="msg-me">Make a short course on sound waves for my year 9 class, with a graph they can play with.</div>
-        <div class="msg-ai">Making Waves and Sound. The pages appear below as I write them, and you can play any of them straight away.</div>
+        <div class="msg-ai">Making Waves and Sound. The pages appear below as I write them. Press any page to play it.</div>
+        ${tool('Syntax · Making the course')}
+        <article class="mc">
+          ${head({ sub: writing('Writing page 4'), keys: follow(false) + preview(), phoneKeys: follow(false) })}
+          ${strip([{ ...PAGES[0], solved: true }, PAGES[1], PAGES[2], { ...PAGES[3], writingAt: 0.3 }])}
+          ${actions(false)}
+        </article>`)) +
+      frame('<b>Press a page to play.</b> Page 2 opens right below the strip, and closes back down.', host(`
         ${tool('Syntax · Making the course')}
         <article class="mc">
           ${head({ sub: writing('Writing page 4'), keys: follow(false) + preview(), phoneKeys: follow(false) })}
@@ -173,9 +181,8 @@
           <div class="mc-page"><div class="mc-page-body">
             <p class="mc-q">${Q2}</p>
             <div class="mc-choices">${tile('It gets taller', 'picked')}${tile('It gets closer together')}</div>
-            <div class="mc-page-foot"><span class="mc-hint">Press any words to change them</span>${key('Check', { size: 'small' })}</div>
+            <div class="mc-page-foot">${closePage()}<span class="mc-hint">Press any words to change them</span>${key('Check', { size: 'small' })}</div>
           </div></div>
-          ${ask()}
           ${actions(false)}
         </article>`)) +
       frame('<b>Follow on.</b> Page 4 sweeps in, left to right, as Claude finishes it.', host(`
@@ -186,11 +193,10 @@
           <div class="mc-page"><div class="mc-page-body">
             <p class="mc-q">Put these in the order the sound travels, from the drum to you.</p>
             <div class="mc-choices" style="grid-template-columns:repeat(3,minmax(0,1fr))">${tile('Your ear')}${tile('The air')}${tile('The drum')}</div>
-            <div class="mc-page-foot">${key('Check', { size: 'small' })}</div>
+            <div class="mc-page-foot">${closePage()}${key('Check', { size: 'small' })}</div>
           </div><canvas class="mc-mosaic" data-mosaic="0.52"></canvas></div>
-          ${ask({ words: 'Tell Claude what to change' })}
           ${actions(false)}
-        </article>`)),
+        </article>`), 'grid-column:1 / -1;max-width:640px'),
     )
 
     // ------------------------------------------------------------------
@@ -198,7 +204,7 @@
     // ------------------------------------------------------------------
     const board02 = () => boardShell(
       'Change it without a form',
-      'Press any words on the page and type. There is no form and no text box: the words themselves become the field, and Enter keeps the change as a new version. For anything bigger, one line at the foot of the card asks Claude.',
+      'Press any words on the page and type. There is no form and no text box: the words themselves become the field, and Enter keeps the change as a new version. For anything bigger, just reply in the chat.',
       frame('<b>Press the question.</b> It becomes editable right where it is.', `
         <article class="mc">
           ${head({ sub: `${ver(3)}<span>·</span><span>4 pages</span>`, keys: preview() + publish() })}
@@ -208,7 +214,6 @@
             <div class="mc-keyhint"><span><kbd>Enter</kbd> Keep</span><span><kbd>Esc</kbd> Put back</span></div>
             <div class="mc-choices">${tile('It gets taller')}${tile('It gets closer together')}</div>
           </div></div>
-          ${ask()}
           ${actions()}
         </article>`) +
       frame('<b>Or an answer.</b> Its face sinks to take your typing. The last change is already saved.', `
@@ -220,20 +225,8 @@
             <div class="mc-choices">${tile('It gets taller')}<button type="button" class="sx-key-tile is-editing">It gets more squashed<span class="mc-caret"></span></button></div>
             <div class="mc-keyhint"><span><kbd>Enter</kbd> Keep</span><span><kbd>Esc</kbd> Put back</span></div>
           </div></div>
-          ${ask()}
           ${actions()}
-        </article>`) +
-      frame('<b>Bigger changes go to Claude.</b> One line, sent into the chat for you.', host(`
-        <article class="mc">
-          ${head({ sub: `${ver(4)}<span>·</span><span>4 pages</span>`, keys: preview() + publish() })}
-          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
-          ${ask({ words: 'Add a hint about guitar strings', typed: true })}
-          ${actions()}
-        </article>
-        <div class="msg-me">On page 2 of Waves and Sound: add a hint about guitar strings</div>
-        <div class="msg-from">${I.spark}Sent from the card</div>
-        <div class="msg-ai">Added a hint under the answers on page 2: a plucked string moves further when you pluck it harder. That is version 5.</div>
-      `), 'grid-column:1 / -1;max-width:720px'),
+        </article>`),
     )
 
     // ------------------------------------------------------------------
@@ -446,7 +439,6 @@
           <div class="mc-notice">${I.alert}<p>Syntax has a newer version of this course.<small>Nothing was lost. Your version 4 is safe.</small></p>${key('Load Version 5', { tone: 'quiet' })}</div>
           <div style="height:16px"></div>
           ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
-          ${ask({ words: 'Tell Claude what to change' })}
           ${actions()}
         </article>`) +
       frame('<b>Disconnected.</b> The draft still plays here.', `
@@ -457,7 +449,6 @@
             <p class="mc-q">${Q2}</p>
             <div class="mc-choices">${tile('It gets taller')}${tile('It gets closer together')}</div>
           </div></div>
-          ${ask({ words: 'Reconnect to ask Claude', off: true })}
           ${actions(false)}
         </article>`),
     )
@@ -478,7 +469,6 @@
             <div id="demo-head"></div>
             <div class="mc-strip" id="demo-strip"></div>
             <div class="mc-page" id="demo-page" style="height:372px"><div class="mc-page-body" id="demo-body" data-arrive></div></div>
-            ${ask()}
           </article>
         </div>
       </main>`

@@ -516,6 +516,29 @@ svg {
   font-size: 13px;
   line-height: 18px;
 }
+.mc-close-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  border-radius: 10px;
+  color: var(--sx-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mc-close-page:hover {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+.mc-close-page svg {
+  width: 14px;
+  height: 14px;
+}
+.mc-page-foot .mc-close-page:last-of-type {
+  margin-right: auto;
+}
 
 /* Right: the page's foot turns green and says why, in words a learner would use. */
 .mc-verdict {
@@ -1463,6 +1486,15 @@ kbd {
     font-size: 15px;
     line-height: 21px;
     padding: 10px 10px;
+  }
+  .mc-page-foot {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .mc-page-foot .mc-close-page {
+    order: 2;
+    margin-right: 0 !important;
   }
   .mc-page-foot .sx-key {
     width: 100%;
