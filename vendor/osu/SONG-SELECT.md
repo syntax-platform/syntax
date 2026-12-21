@@ -13,6 +13,7 @@ Each file keeps its path inside its repository. The main ones:
 
 - `osu/osu.Game/Screens/Select/SongSelect.cs`, `FilterControl.cs`, `Screens/Footer/ScreenFooter.cs`: the screen, its two halves, search/filter bar, footer, and how they enter.
 - `osu/osu.Game/Screens/Play/PlayerLoader.cs`, `BeatmapMetadataDisplay.cs`, `PlayerLoaderDisclaimer.cs`, `PlayerSettings/VisualSettings.cs`, `Graphics/UserInterface/LoadingSpinner.cs`: the lesson opening transition and centered metadata/cover card.
+- `osu/osu.Game/Screens/Menu/MainMenu.cs`, `ButtonSystem.cs`, `ButtonArea.cs`, `FlowContainerWithOrigin.cs`, `MainMenuButton.cs`, `OsuLogo.cs`, `LogoVisualisation.cs`, `Graphics/Containers/ParallaxContainer.cs`, `Overlays/Toolbar/Toolbar*.cs`, `Overlays/SettingsPanel.cs`, `Overlays/SettingsOverlay.cs`, `Overlays/Settings/SettingsSidebar.cs`: the osu! MainMenu, top Toolbar, and left-edge SettingsOverlay.
 - `osu/osu.Game/Screens/Select/BeatmapCarousel.cs` with `osu/osu.Game/Graphics/Carousel/`: the list, its spacing, scrolling and keyboard.
 - `osu/osu.Game/Screens/Select/Panel*.cs`: each row of the list and how a chosen one looks.
 - `osu/osu.Game/Screens/Select/BeatmapTitleWedge*.cs`, `BeatmapMetadataWedge*.cs`, `WedgeBackground.cs`: the detail panels.
