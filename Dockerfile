@@ -9,10 +9,11 @@ COPY packages/course/package.json packages/course/package-lock.json ./packages/c
 RUN cd packages/course && npm ci --ignore-scripts --no-audit --no-fund
 
 COPY packages/course ./packages/course
-RUN cd packages/course && npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
+RUN cd packages/course && npm run build
 
 COPY server/package.json server/package-lock.json ./server/
-RUN cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+RUN cd server && npm ci --omit=dev --no-audit --no-fund \
+  && cd /app/packages/course && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM node:22-bookworm-slim AS runner
 
