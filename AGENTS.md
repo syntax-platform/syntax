@@ -87,8 +87,8 @@ The most common defect in this repo is a change that works on the one path you t
 Syntax has three channels modeled on T3 Code's split ([plan/blueprints/release-channels.md](plan/blueprints/release-channels.md), DECISIONS N170):
 
 - **Dev (`dev` / `local`):** Local testing only (`npm run dev`, per-worktree `.syntax-dev/`). There is no hosted `syntax-dev` repository or CI deploy for Dev. Dev builds include Dev's own local account and States menu; `scripts/check-build.mjs` proves these never leak into Beta or Stable builds.
-- **Beta (`beta`):** Syntax's nightly-equivalent pre-release channel, hosted at `https://syntax-platform.github.io/syntax-beta/` and backed by Railway's `beta` environment (`https://syntax-server-beta.up.railway.app`, isolated Postgres + `syntax-server`). Built by `.github/workflows/beta.yml` on push to `beta`, on a 6-hour schedule, or by manual dispatch.
-- **Stable (`stable`):** Production, hosted at `https://syntax-platform.github.io/syntax/` and backed by Railway's `production` environment (`https://syntax-server-production.up.railway.app`, isolated Postgres + `syntax-server`). Built by `.github/workflows/release.yml` on `v*.*.*` tags or manual dispatch.
+- **Beta (`beta`):** Syntax's nightly-equivalent pre-release channel, hosted on Cloudflare Pages (`https://beta.syntax1.one/`, project `syntax-beta`) and backed by Railway's `beta` environment (`https://api-beta.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/beta.yml` on push to `beta`, on a 6-hour schedule, or by manual dispatch.
+- **Stable (`stable`):** Production, hosted on Cloudflare Pages (`https://syntax1.one/` landing site + `https://app.syntax1.one/` app, projects `syntax-web` and `syntax-app`) and backed by Railway's `production` environment (`https://api.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/release.yml` on `v*.*.*` tags or manual dispatch.
 
 See [docs/running/railway.md](docs/running/railway.md) for Railway environments, GitHub autodeploys, and custom domains.
 
