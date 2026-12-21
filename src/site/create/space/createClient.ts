@@ -35,6 +35,8 @@ export interface MadeCourse {
   maker: MakerInfo | null
   doc?: CourseDoc
   aiName?: string
+  /** TRIAL: still being made, not ready to share. */
+  draft?: boolean
 }
 
 export interface PublishOutcome {

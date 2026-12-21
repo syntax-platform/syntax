@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { OwnerStripFor } from '../create/space/trial/MadeByYouRow'
 import type { SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
 import '../course/coursePage.css'
@@ -198,6 +199,8 @@ export function CourseRemakePage({
   }
 
   return (
+    <>
+    <OwnerStripFor courseId={course.id} />
     <CoursePage
       course={course}
       layout={shownCourseLayout(courseLayout)}
@@ -210,5 +213,6 @@ export function CourseRemakePage({
       onNavigate={onNavigate}
       onNotice={onNotice}
     />
+    </>
   )
 }

@@ -1263,7 +1263,11 @@
   display: none;
 }
 
-.sx-space-canvas [data-testid='ai-window-publish'],
-.sx-space-canvas [data-testid='ai-window-open'] {
-  display: none;
+/* The course header above names the course; the canvas keeps only its full-screen button, in its corner. */
+.sx-space-canvas .sx-paper-inline-bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: transparent;
+  border-bottom: 0;
 }

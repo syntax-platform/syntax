@@ -1,6 +1,8 @@
 // Your Courses tab inside Syntax Create: calm status line, search when > 6 courses, and the course grid.
 import { useMemo, useState } from 'react'
 import { ExternalLink, Globe, Lock, Search } from 'lucide-react'
+import { CapsuleControl } from '../../ui/tabs'
+import { StandingChip, standingOf, type Standing } from './trial/manage'
 import { AiMark } from '../../ai/AiMark'
 import { isIdle, useIdleClock } from '../../ai/presence'
 import type { AiConnection } from '../../ai/types'
@@ -38,19 +40,21 @@ export function YourCoursesTab({
   onSignIn: () => void
 }) {
   const [query, setQuery] = useState('')
+  const [standing, setStanding] = useState<'all' | Standing>('all')
   const primaryAi = connected[0] ?? null
   const primaryName = primaryAi?.name ?? 'Claude'
   const showSearch = courses.length > 6
 
   const filtered = useMemo(() => {
     const clean = query.trim().toLowerCase()
-    if (!clean) return courses
-    return courses.filter(
+    const shown = standing === 'all' ? courses : courses.filter(item => standingOf(item) === standing)
+    if (!clean) return shown
+    return shown.filter(
       item =>
         item.name.toLowerCase().includes(clean) ||
         (item.subject?.toLowerCase().includes(clean) ?? false),
     )
-  }, [courses, query])
+  }, [courses, query, standing])
 
   if (isSignedOut) {
     return (
@@ -105,6 +109,22 @@ export function YourCoursesTab({
           )}
         </div>
       </div>
+
+      {courses.length > 0 && (
+        <CapsuleControl
+          className="sx-trial-standing-filter"
+          size="small"
+          ariaLabel="Show courses"
+          value={standing}
+          onChange={setStanding}
+          choices={[
+            { value: 'all', label: 'All', count: courses.length },
+            { value: 'draft', label: 'Draft', count: courses.filter(c => standingOf(c) === 'draft').length },
+            { value: 'only-you', label: 'Only You', count: courses.filter(c => standingOf(c) === 'only-you').length },
+            { value: 'published', label: 'Published', count: courses.filter(c => standingOf(c) === 'published').length },
+          ]}
+        />
+      )}
 
       {loading ? (
         <LoadingBlock height={180} label="Loading your courses" />
@@ -181,14 +201,7 @@ export function YourCoursesTab({
                     <span className="sx-space-card-meta">
                       {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'} · {formatChanged(course.updatedAt)}
                     </span>
-                    <span className="sx-space-who" data-published={course.listed || undefined}>
-                      {course.listed ? (
-                        <Globe size={13} strokeWidth={2} aria-hidden="true" />
-                      ) : (
-                        <Lock size={13} strokeWidth={2} aria-hidden="true" />
-                      )}
-                      {course.listed ? 'Published' : 'Only You'}
-                    </span>
+<StandingChip course={course} />
                   </span>
                 </button>
               </li>

@@ -21,6 +21,9 @@ import {
   type PublishOutcome,
 } from './createClient'
 import { CourseCanvas } from './CourseCanvas'
+import { CapsuleControl } from '../../ui/tabs'
+import { ListingPanel, MANAGE_TABS, PlayersPanel, StandingChip, VersionsPanel, type ManageTab } from './trial/manage'
+import './trial/manage.css'
 import { formatChanged } from './spaceHelpers'
 
 export function CourseDetailView({
@@ -58,6 +61,7 @@ export function CourseDetailView({
   const [renaming, setRenaming] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [manageTab, setManageTab] = useState<ManageTab>('pages')
   const moreRef = useRef<HTMLButtonElement>(null)
   const moreMenuId = useId()
 
@@ -147,10 +151,7 @@ export function CourseDetailView({
 
           <div className="sx-space-course-words">
             <div className="sx-space-course-eyebrow">
-              <span className="sx-space-who sx-space-who-pill" data-published={course.listed || undefined} data-testid="space-course-state">
-                {course.listed ? <Globe size={14} strokeWidth={2} aria-hidden="true" /> : <Lock size={14} strokeWidth={2} aria-hidden="true" />}
-                {course.listed ? 'Published' : 'Only You'}
-              </span>
+<StandingChip course={course} pill />
               <div className="sx-space-more-wrap">
                 <IconButton
                   ref={moreRef}
@@ -243,15 +244,9 @@ export function CourseDetailView({
                   Publish
                 </Key>
               ) : (
-                <Key
-                  tone="quiet"
-                  size="small"
-                  width="words"
-                  onClick={() => onViewProfile('/profile')}
-                  data-testid="space-course-view-profile"
-                >
-                  <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
-                  View on Profile
+                <Key tone="quiet" size="small" width="words" onClick={() => setUnpublishOpen(true)} data-testid="space-course-take-down">
+                  <Lock size={15} strokeWidth={2} aria-hidden="true" />
+                  Take Down
                 </Key>
               )}
               {doc && (
@@ -265,7 +260,19 @@ export function CourseDetailView({
         </div>
       </Island>
 
-      {!doc ? (
+      <CapsuleControl className="sx-trial-manage-tabs" choices={MANAGE_TABS} value={manageTab} onChange={setManageTab} ariaLabel="Manage this course" size="regular" />
+
+      {manageTab === 'listing' ? (
+        <ListingPanel course={course} cover={<CourseCover
+                course={{ id: course.id, name: course.name, completedLessons: 0, totalLessons: Math.max(course.lessons, 1), hasOpenedLesson: false, hue: cover.hue, art: cover.art }}
+                showBadgeSlot={false}
+                showProgressLine={false}
+              />} />
+      ) : manageTab === 'versions' ? (
+        <VersionsPanel course={course} onPublish={() => { setPublishResult(null); setPublishOpen(true) }} />
+      ) : manageTab === 'players' ? (
+        <PlayersPanel course={course} />
+      ) : !doc ? (
         <LoadingBlock height={420} label="Loading the course" />
       ) : (
         <CourseCanvas course={course} doc={doc} aiName={course.aiName ?? 'Your AI'} />

@@ -126,6 +126,7 @@ function seedDevCourses(preset: DevCreatePreset): MadeCourse[] {
       maker,
       doc: { ...doc, id },
       aiName: preset === 'two-ais' && index % 2 === 1 ? 'ChatGPT' : 'Claude',
+      draft: index === 2,
     }
   })
 }

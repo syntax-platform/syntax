@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { CoverGrid, Section } from '../ui/page'
 import { useMedia } from '../ui/useMedia'
+import { MadeByYouRow } from '../create/space/trial/MadeByYouRow'
 import { LibraryItem, type LibraryItemActions } from './LibraryItem'
 import type { arrangeYours, YourLesson } from './yours'
 
@@ -48,6 +49,7 @@ export function YoursView({
   // one size. More than that, and each section has rows of its own, Continue first and large.
   if (groups.length > 0 && shown.length <= columns) {
     return (
+      <>
       <div
         className="sx-library-together"
         // The row is filled edge to edge, but one, two or three covers are never stretched past a third of a row.
@@ -60,6 +62,8 @@ export function YoursView({
           </Section>
         ))}
       </div>
+      <MadeByYouRow />
+      </>
     )
   }
   if (groups.length > 0) {
@@ -74,12 +78,14 @@ export function YoursView({
             )}
           </Section>
         ))}
+        <MadeByYouRow />
       </div>
     )
   }
-  if (recent.length === 0) return covers(shown, 'library-installed-list')
+  if (recent.length === 0) return <><MadeByYouRow />{covers(shown, 'library-installed-list')}</>
   return (
     <>
+      <MadeByYouRow />
       <Section className="sx-library-panel" title="Recently Added" testId="library-recent">{covers(recent, 'library-recent-list')}</Section>
       <Section className="sx-library-panel" title="All Courses">{covers(shown, 'library-installed-list')}</Section>
     </>
