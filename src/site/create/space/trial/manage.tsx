@@ -5,14 +5,13 @@ import { Island, IslandHeader } from '../../../ui/island'
 import { Button } from '../../../ui/action'
 import { Key } from '../../../ui/key'
 
-export type Standing = 'draft' | 'only-you' | 'published'
+export type Standing = 'only-you' | 'published'
 
 export function standingOf(course: MadeCourse): Standing {
-  if (course.listed) return 'published'
-  return course.draft ? 'draft' : 'only-you'
+  return course.listed ? 'published' : 'only-you'
 }
 
-export const STANDING_WORDS: Record<Standing, string> = { draft: 'Draft', 'only-you': 'Only You', published: 'Published' }
+export const STANDING_WORDS: Record<Standing, string> = { 'only-you': 'Only You', published: 'Published' }
 
 export function hasUnpublished(course: MadeCourse): boolean {
   return course.listed && course.publishedVersion != null && course.version > course.publishedVersion
@@ -20,7 +19,7 @@ export function hasUnpublished(course: MadeCourse): boolean {
 
 export function StandingChip({ course, pill = false }: { course: MadeCourse; pill?: boolean }) {
   const standing = standingOf(course)
-  const Icon = standing === 'published' ? Globe : standing === 'draft' ? PencilLine : Lock
+  const Icon = standing === 'published' ? Globe : Lock
   return (
     <span className="sx-trial-standing-row">
       <span className={`sx-trial-standing${pill ? ' is-pill' : ''}`} data-standing={standing}>
@@ -54,7 +53,7 @@ export function ListingPanel({ course, cover }: { course: MadeCourse; cover: Rea
           </span>
         </div>
         <dl className="sx-trial-facts">
-          <div><dt>Who Can Play It</dt><dd>{standing === 'published' ? 'Anyone, in Community' : standing === 'draft' ? 'Only you, while it is made' : 'Only you'}</dd></div>
+          <div><dt>Who Can Play It</dt><dd>{standing === 'published' ? 'Anyone, in Community' : 'Only you'}</dd></div>
           <div><dt>Subject</dt><dd>{course.subject ?? 'Not set'}</dd></div>
           <div><dt>Description</dt><dd>{course.description ?? 'Not written yet'}</dd></div>
           <div><dt>Link</dt><dd>syntax.example/c/{course.id.slice(-8)}</dd></div>
@@ -137,7 +136,10 @@ export function PlayersPanel({ course }: { course: MadeCourse }) {
           <span key={i} className="sx-trial-bar" style={{ transform: `scaleY(${d / most})` }} />
         ))}
       </div>
-      <span className="sx-trial-chart-foot">Each day, the last two weeks</span>
+      <span className="sx-trial-chart-foot">
+        <span>Dec 7</span>
+        <span>Dec 20</span>
+      </span>
       <IslandHeader title="Where People Get Stuck" as="h3" />
       <ul className="sx-trial-stuck">
         <li><span className="sx-trial-stuck-page">Page 12 · Where Does the Axis Start?</span><span className="sx-trial-stuck-n">41% right first try</span></li>

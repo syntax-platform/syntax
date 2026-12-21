@@ -119,7 +119,6 @@ export function YourCoursesTab({
           onChange={setStanding}
           choices={[
             { value: 'all', label: 'All', count: courses.length },
-            { value: 'draft', label: 'Draft', count: courses.filter(c => standingOf(c) === 'draft').length },
             { value: 'only-you', label: 'Only You', count: courses.filter(c => standingOf(c) === 'only-you').length },
             { value: 'published', label: 'Published', count: courses.filter(c => standingOf(c) === 'published').length },
           ]}

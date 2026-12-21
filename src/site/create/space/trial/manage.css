@@ -4,9 +4,7 @@
 .sx-trial-standing { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--sx-ink-muted); }
 .sx-trial-standing.is-pill { padding: 4px 10px; border-radius: var(--sx-radius-pill); border: 1px solid var(--sx-border); background: var(--sx-tint-1); }
 .sx-trial-standing[data-standing='published'] { color: #15803d; }
-.sx-trial-standing[data-standing='draft'] { color: #b45309; }
 :root[data-theme='dark'] .sx-trial-standing[data-standing='published'] { color: #4ade80; }
-:root[data-theme='dark'] .sx-trial-standing[data-standing='draft'] { color: #fbbf24; }
 .sx-trial-changed { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: var(--sx-radius-pill); background: color-mix(in oklab, var(--sx-accent) 12%, transparent); color: var(--sx-accent); }
 
 .sx-trial-standing-filter { justify-self: start; align-self: flex-start; margin: -4px 0 4px; }
@@ -40,9 +38,10 @@
 .sx-trial-stat { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; background: var(--sx-tint-1); }
 .sx-trial-stat-n { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sx-trial-stat-l { font-size: 13px; color: var(--sx-ink-muted); }
-.sx-trial-chart { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; align-items: end; height: 110px; }
-.sx-trial-bar { height: 100%; border-radius: 6px 6px 2px 2px; background: var(--sx-accent); opacity: 0.75; transform-origin: bottom; }
-.sx-trial-chart-foot { font-size: 12px; color: var(--sx-ink-muted); margin-top: -8px; }
+.sx-trial-chart { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 10px; align-items: end; height: 80px; padding: 0 4px; }
+.sx-trial-bar { height: 100%; width: 60%; justify-self: center; border-radius: 3px 3px 1px 1px; background: var(--sx-ink-muted); opacity: 0.32; transform-origin: bottom; }
+.sx-trial-bar:last-child { background: var(--sx-accent); opacity: 0.6; }
+.sx-trial-chart-foot { display: flex; justify-content: space-between; padding: 0 4px; font-size: 12px; color: var(--sx-ink-subtle, var(--sx-ink-muted)); margin-top: -8px; }
 .sx-trial-stuck { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .sx-trial-stuck li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--sx-border); font-size: 14px; }
 .sx-trial-stuck-n { color: var(--sx-ink-muted); white-space: nowrap; }
