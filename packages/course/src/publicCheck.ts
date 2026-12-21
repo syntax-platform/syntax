@@ -7,7 +7,7 @@ export const publicFixes = {
   'public-post': 'Shorten the post to 500 characters or fewer.',
 }
 
-const email = /[^\s@]@[^\s@.]+(?:\.[^\s@.]+)+/u
+const email = /[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+/u
 // Plain numbers, thousands groups and dates are common in lessons.
 const international = /\+[1-9](?:[ ().-]{0,3}\d){6,14}\b/
 const local = /(?:\(\d{3}\) ?|\b\d{3}[ .-])\d{3}[ .-]\d{4}\b|\b\d{3}-\d{4}\b/
@@ -22,13 +22,14 @@ function placeOf(doc: unknown, path: (string | number)[]): string {
   return `Lesson ${li + 1}${named}${pages === 'pages' && typeof pi === 'number' ? `, page ${pi + 1}` : ''}: `
 }
 
-// The words that were found, with a little around them, so the person can find them.
-function wordsAt(text: string, pattern: RegExp): string {
+// The words that were found, with a little around them, so the person can find them. A private detail
+// (an email address, a phone number) is shown as ••• so it is never copied into a message or a log.
+function wordsAt(text: string, pattern: RegExp, hide = false): string {
   const found = pattern.exec(text)
   if (!found) return ''
   const from = Math.max(0, found.index - 20)
   const to = Math.min(text.length, found.index + found[0].length + 20)
-  let words = text.slice(from, to)
+  let words = hide ? text.slice(from, found.index) + '•••' + text.slice(found.index + found[0].length, to) : text.slice(from, to)
   // Never cut a word in half: drop a partly shown word at either end.
   if (from > 0) words = words.replace(/^\S*\s/, '')
   if (to < text.length) words = words.replace(/\s\S*$/, '')
@@ -52,9 +53,9 @@ export function publicCheck(doc: unknown): Problem[] {
     const report = (code: keyof typeof publicFixes, message: string) => {
       problems.push({ at, message: place + message, ...advice(publicFixes, code) })
     }
-    if (email.test(text)) report('public-email', `${wordsAt(text, email)}contains an email address.`)
+    if (email.test(text)) report('public-email', `${wordsAt(text, email, true)}contains an email address.`)
     else if (international.test(text) || local.test(text))
-      report('public-phone', `${wordsAt(text, international.test(text) ? international : local)}looks like a phone number.`)
+      report('public-phone', `${wordsAt(text, international.test(text) ? international : local, true)}looks like a phone number.`)
     if (typeof key === 'string' && /^(?:name|displayName|author|teacher|teacherName|title)$/i.test(key) && badge.test(text))
       report('public-name', `${wordsAt(text, badge)}could be mistaken for an endorsement.`)
     if ((key === 'post' || path.at(-2) === 'post') && Array.from(value).length > 500)
