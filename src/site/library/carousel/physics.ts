@@ -1,8 +1,8 @@
-// Ported from osu!framework (MIT, Copyright (c) 2024 ppy Pty Ltd; see ./LICENCE):
-//   osu.Framework/Utils/Interpolation.cs (Lerp, Damp, DampContinuously)
-//   osu.Framework/Graphics/Containers/ScrollContainer.cs (updatePosition, OnScroll, OnDrag, OnDragEnd)
-// and osu! (MIT, Copyright (c) 2025 ppy Pty Ltd):
-//   osu.Game/Graphics/Carousel/Carousel.cs (offsetX)
+// Converted from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
+//   vendor/osu/osu-framework/osu.Framework/Utils/Interpolation.cs (Lerp, Damp, DampContinuously)
+//   vendor/osu/osu-framework/osu.Framework/Graphics/Containers/ScrollContainer.cs (updatePosition, OnScroll, OnDrag,
+//   OnDragEnd, the DistanceDecay constants and ClampExtension)
+//   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.cs (offsetX)
 // Times are in milliseconds and distances in pixels, as in the originals.
 
 export function lerp(start: number, final: number, amount: number): number {

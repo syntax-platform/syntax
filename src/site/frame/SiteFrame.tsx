@@ -24,6 +24,7 @@ import { useTabIntent } from './tabIntent'
 import { useLessonTab } from './lessonTab'
 import { useStillPage } from './useStillPage'
 import { useCompactBar } from './useCompactBar'
+import { useLab } from '../core/labs'
 import './frame.css'
 
 interface SitePageErrorBoundaryProps {
@@ -174,6 +175,7 @@ export function SiteFrame({
   const deskSearchRef = useRef<HTMLInputElement>(null)
   const phoneSearchRef = useRef<HTMLInputElement>(null)
   const { pendingPath, go: goTab } = useTabIntent(route.cleanPath, onNavigate)
+  const newLibrary = useLab('newLibrary')
 
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false,
@@ -424,7 +426,9 @@ export function SiteFrame({
               : route.cleanPath === '/'
                 ? 'sx-site-main sx-site-main-home'
                 : route.cleanPath === '/library'
-                  ? 'sx-site-main sx-site-main-fit'
+                  ? newLibrary
+                    ? 'sx-site-main sx-site-main-stage'
+                    : 'sx-site-main sx-site-main-fit'
                   : 'sx-site-main'
         }
       >

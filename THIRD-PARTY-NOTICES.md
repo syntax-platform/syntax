@@ -68,20 +68,27 @@ Nothing else was taken: none of Doop's server, database, design tools, names, pi
 
 ## osu! and osu!framework
 
-Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The full notice is in `src/site/library/carousel/LICENCE`, and each ported file names its sources in its first lines.
+Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The notices are in `vendor/osu/osu/LICENCE`, `vendor/osu/osu-framework/LICENCE` and `src/site/library/carousel/LICENCE`.
 
-The Labs view "New Library" (DECISIONS N174) ports how osu!'s song select moves and is laid out, rewritten in TypeScript, React and CSS to show courses and lessons instead of beatmap sets and difficulties.
+`vendor/osu/` holds byte-for-byte copies of the song select source files, keeping their paths, so Syntax's version can be compared with the original line by line (`vendor/osu/SONG-SELECT.md`). They are never built, tested, type-checked or linted: the app's `tsconfig` and the test runner only read `src/`, and nothing imports from `vendor/`.
 
-| osu! file | Syntax file | What was kept |
-|---|---|---|
-| osu-framework `osu.Framework/Utils/Interpolation.cs` | `src/site/library/carousel/physics.ts` | `Lerp` and `DampContinuously` |
-| osu-framework `osu.Framework/Graphics/Containers/ScrollContainer.cs` | `src/site/library/carousel/physics.ts` | The scroll position's easing and its decay rates, the spring back past either end, wheel distance, and the drag with its fling |
-| `osu.Game/Graphics/Carousel/Carousel.cs` | `src/site/library/carousel/physics.ts`, `CourseCarousel.tsx`, `layout.ts` | The curve panels follow, panels easing to their places, bringing the chosen panel to the middle, keyboard movement |
-| `osu.Game/Screens/Select/BeatmapCarousel.cs` | `src/site/library/carousel/layout.ts` | The spacing between groups, sets and their difficulties |
-| `osu.Game/Screens/Select/Panel.cs`, `PanelBeatmapSet.cs`, `PanelBeatmap.cs`, `PanelGroup.cs` | `src/site/library/carousel/CourseCarousel.tsx`, `carousel.css` | Panel heights, sideways offsets, corner radius, the 400 ms out-quint movement, the hover and chosen layers |
-| `osu.Game/Screens/Select/BeatmapTitleWedge.cs`, `SongSelect.cs` | `src/site/library/carousel/CourseWedge.tsx`, `carousel.css` | The two halves of the screen, the slanted panel and its entrance |
+The Labs view "New Library" (DECISIONS N174, N175) is converted from those files into TypeScript, React and CSS in `src/site/library/carousel/`, keeping their names, constants and order. Each file names the vendored files it came from in its first lines. What changed: courses, lessons and Library sections stand in for beatmap sets, beatmaps and groups; browser elements stand in for osu!framework drawables; the list sits on the left and the details on the right (N175); type is Plus Jakarta Sans.
 
-Nothing else was taken: no osu! textures, sounds, fonts, words, names or logos. osu-resources (CC BY-NC 4.0) is not used; if it ever is, it is listed in its own section here as non-commercial, with attribution and a note of what was changed.
+| Vendored file | Syntax file |
+|---|---|
+| `osu-framework/.../Utils/Interpolation.cs`, `.../Graphics/Containers/ScrollContainer.cs` | `physics.ts` |
+| `osu-framework/.../Graphics/Transforms/DefaultEasingFunction.cs` | `Easing.ts` |
+| `osu/osu.Game/Graphics/OsuColour.cs`, `osu.Game/Overlays/OverlayColourProvider.cs` | `OsuColour.ts` |
+| `osu.Game/Graphics/Carousel/Carousel.cs`, `Carousel.ScrollContainer.cs`, `CarouselItem.cs` | `Carousel.tsx`, `BeatmapCarousel.ts` |
+| `osu.Game/Screens/Select/BeatmapCarousel.cs`, `BeatmapCarouselFilterGrouping.cs` | `BeatmapCarousel.ts` |
+| `osu.Game/Screens/Select/Panel.cs`, `PanelBeatmapSet.cs`, `PanelBeatmapSet.SpreadDisplay.cs`, `PanelSetBackground.cs`, `PanelBeatmap.cs`, `PanelGroup.cs` | `Panel.tsx`, `PanelBeatmapSet.tsx`, `PanelSetBackground.tsx`, `PanelBeatmap.tsx`, `PanelGroup.tsx` |
+| `osu.Game/Beatmaps/Drawables/BeatmapSetOnlineStatusPill.cs`, `StarRatingDisplay.cs` | `BeatmapSetOnlineStatusPill.tsx`, `StarRatingDisplay.tsx` |
+| `osu.Game/Screens/Select/BeatmapTitleWedge*.cs`, `WedgeBackground.cs` | `BeatmapTitleWedge.tsx`, `WedgeBackground.tsx` |
+| `osu.Game/Screens/Select/BeatmapDetailsArea*.cs`, `BeatmapMetadataWedge*.cs` | `BeatmapDetailsArea.tsx`, `BeatmapMetadataWedge.tsx` |
+| `osu.Game/Screens/Backgrounds/BackgroundScreenBeatmap.cs`, `osu.Game/Graphics/Containers/UserDimContainer.cs` | `BackgroundScreenBeatmap.tsx` |
+| `osu.Game/Screens/Select/SongSelect.cs`, `osu.Game/OsuGame.cs` | `SongSelect.tsx`, `song-select.css` |
+
+Nothing else was taken: no osu! textures, sounds, fonts, words, names or logos. osu-resources (CC BY-NC 4.0) is not used, and its Torus and Venera fonts need a commercial licence, so they are not used either; if any osu-resources file ever is, it is listed in its own section here as non-commercial, with attribution and a note of what was changed.
 
 ## Excalidraw MCP
 

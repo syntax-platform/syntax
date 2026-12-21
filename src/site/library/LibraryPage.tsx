@@ -21,7 +21,7 @@ import { arrangeYours, FEW_COURSES, readYourLessons } from './yours'
 import { openCreate } from '../create/createSheetState'
 import { BrowseAllButton } from './BrowseAllButton'
 import { YoursView } from './YoursView'
-import { CourseCarousel } from './carousel/CourseCarousel'
+import { SongSelect } from './carousel/SongSelect'
 import { useLab } from '../core/labs'
 import './library.css'
 
@@ -118,6 +118,72 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   // The account has not said what is in its Library yet: show its shape, never a course it may not have.
   if (waiting) return <PageSkeleton shape="library" label="Loading your Library" />
 
+  const sheets = (
+    <>
+      {details && (
+        <LessonSheet
+          course={details.course}
+          open={details.open}
+          madeWithAi={details.madeWithAi}
+          onClose={() => setDetails({ ...details, open: false })}
+          onStart={(course, stepId) => {
+            if (details.madeWithAi) markAiLessonPreviewed(course.id)
+            setDetails({ ...details, open: false })
+            openLesson(course, stepId)
+          }}
+          onChange={() => openCreate('library')}
+          onRemove={remove}
+        />
+      )}
+      {card && (
+        <AccoladesSheet
+          open={card.open}
+          onClose={() => setCard({ ...card, open: false })}
+          onNavigate={onNavigate}
+          initialCourseId={card.courseId}
+        />
+      )}
+    </>
+  )
+
+  const groups = yours.groups.length > 0 ? yours.groups : [{ state: 'shown', title: yours.bundle?.name ?? (query.trim() ? 'Found' : 'Your Courses'), lessons: yours.shown }]
+  const nothingFoundHere = (
+    <NothingFound
+      query={query}
+      communityMatches={query.trim() ? communityCourses.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
+      onSeeCommunity={browseAll}
+      onClear={clearAll}
+    />
+  )
+
+  // Labs: the Library as song select, one dark screen with the list on the left (DECISIONS N174, N175).
+  if (carousel && lessons.length > 0)
+    return (
+      <div className="sx-library-stage" data-testid="page-library">
+        <h1 className="sx-sr-only">Library</h1>
+        <p className="sx-sr-only" role="status">
+          {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Course' : 'Courses'}` : ''}
+        </p>
+        <Part
+          id="library.grid@1"
+          className="sx-library-stage-part"
+          model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
+        >
+          <SongSelect
+            groups={nothingFound ? [] : groups}
+            lastPlayedId={yours.lastPlayedId}
+            query={query}
+            onQuery={changeQuery}
+            onOpen={(lesson, lessonId) => (lessonId ? openLesson(lesson.site, lessonId) : actions.onOpen(lesson))}
+            onDetails={actions.onDetails}
+            onBrowseAll={browseAll}
+            noResults={nothingFoundHere}
+          />
+        </Part>
+        {sheets}
+      </div>
+    )
+
   return (
     <Page
       title="Library"
@@ -164,56 +230,19 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
       {lessons.length === 0 ? (
         canReadSavedLessons() ? <EmptyLibrary onBrowse={browseAll} /> : <UnreadableLibrary onTryAgain={refresh} />
       ) : nothingFound ? (
-        <NothingFound
-          query={query}
-          communityMatches={query.trim() ? communityCourses.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
-          onSeeCommunity={browseAll}
-          onClear={clearAll}
-        />
+        nothingFoundHere
       ) : (
         <Part
           id="library.grid@1"
           model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
         >
           <div key={shownKey} className="sx-library-shown" data-filtered={filtered || undefined}>
-            {carousel ? (
-              <CourseCarousel
-                withTools={showTools}
-                groups={yours.groups.length > 0 ? yours.groups : [{ state: 'shown', title: yours.bundle?.name ?? (query.trim() ? 'Found' : 'Your Courses'), lessons: yours.shown }]}
-                lastPlayedId={yours.lastPlayedId}
-                onOpen={(lesson, lessonId) => (lessonId ? openLesson(lesson.site, lessonId) : actions.onOpen(lesson))}
-                onDetails={actions.onDetails}
-              />
-            ) : (
-              <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
-            )}
+            <YoursView arranged={yours} justAddedId={justAddedId} isOffline={isOffline} actions={actions} />
           </div>
         </Part>
       )}
 
-      {details && (
-        <LessonSheet
-          course={details.course}
-          open={details.open}
-          madeWithAi={details.madeWithAi}
-          onClose={() => setDetails({ ...details, open: false })}
-          onStart={(course, stepId) => {
-            if (details.madeWithAi) markAiLessonPreviewed(course.id)
-            setDetails({ ...details, open: false })
-            openLesson(course, stepId)
-          }}
-          onChange={() => openCreate('library')}
-          onRemove={remove}
-        />
-      )}
-      {card && (
-        <AccoladesSheet
-          open={card.open}
-          onClose={() => setCard({ ...card, open: false })}
-          onNavigate={onNavigate}
-          initialCourseId={card.courseId}
-        />
-      )}
+      {sheets}
     </Page>
   )
 }

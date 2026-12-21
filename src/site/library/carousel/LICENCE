@@ -1,6 +1,7 @@
-The files in this folder are ported from osu! (https://github.com/ppy/osu) and
+The files in this folder are converted from osu! (https://github.com/ppy/osu) and
 osu!framework (https://github.com/ppy/osu-framework), adapted to show Syntax
-courses instead of beatmaps. Each file names the source file it came from.
+courses instead of beatmaps. Each file names the source file it came from; the
+unchanged sources are in vendor/osu/.
 
 osu!:
 

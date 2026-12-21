@@ -841,6 +841,34 @@ html[data-fits] {
   }
 }
 
+/* The Library's song select (Labs: New Library) is one dark screen under the bar, edge to edge. */
+.sx-site-main-stage {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: calc(100dvh - var(--sx-bar-height));
+  padding: 0;
+  overflow: hidden;
+}
+
+.sx-site-main-stage > .sx-page-motion,
+.sx-site-main-stage .sx-keepalive-pane:not([hidden]),
+.sx-site-main-stage .sx-library-stage,
+.sx-site-main-stage .sx-library-stage-part {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* An empty Library, or one still loading, keeps the usual page inside the screen. */
+.sx-site-main-stage .sx-keepalive-pane:not([hidden]) > :not(.sx-library-stage) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sx-space-6) max(var(--sx-gutter), (100% - var(--sx-content-max)) / 2);
+}
+
 /* A lesson is one screen under the bar. The page does not add its own padding. */
 .sx-site-main-lesson {
   display: flex;
@@ -871,7 +899,8 @@ html[data-fits] {
     padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
-  .sx-site-main-lesson {
+  .sx-site-main-lesson,
+  .sx-site-main-stage {
     height: calc(100dvh - var(--sx-phone-bar-height));
     padding: 0;
   }

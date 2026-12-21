@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { packShelves, type LibraryGroup } from '../library/yours'
+import { packShelves, type LibraryGroup, type YourLesson } from '../library/yours'
+import { layOut, SPACING } from '../library/carousel/BeatmapCarousel'
+import { forStarDifficulty, starsForLesson } from '../library/carousel/OsuColour'
+import { panelXOffset } from '../library/carousel/Panel'
 import { dampContinuously, DragTracker, stepScroll, wheelTo, type ScrollState } from '../library/carousel/physics'
 
 const group = (state: string, count: number) =>
@@ -57,5 +60,34 @@ describe('carousel physics', () => {
     const released = state.target
     drag.end(state, 100, 5000)
     expect(state.target).toBeGreaterThan(released)
+  })
+})
+
+describe('song select layout (converted from osu!)', () => {
+  const course = (id: string, lessons: number) =>
+    ({
+      course: { id },
+      site: { lessons: Array.from({ length: lessons }, (_, index) => ({ id: `${id}-${index}`, name: `Lesson ${index}` })) },
+    }) as unknown as YourLesson
+
+  it('opens only the chosen course, with osu! spacing around its lessons', () => {
+    const { items } = layOut([{ state: 'in-progress', title: 'Continue', lessons: [course('a', 2), course('b', 3)] }], 'a')
+    expect(items.map(item => item.kind)).toEqual(['group', 'course', 'lesson', 'lesson', 'course'])
+    const [group, set, first, second, next] = items
+    // A group and a set never overlap; an expanded set and its beatmaps sit apart; sets overlap their neighbours.
+    expect(set!.y - (group!.y + group!.height)).toBe(SPACING * 2)
+    expect(first!.y - (set!.y + set!.height)).toBe(SPACING)
+    expect(next!.y - (second!.y + second!.height)).toBe(SPACING * 2)
+  })
+
+  it('moves panels at rest further off the edge than the chosen one (Panel.updateXOffset)', () => {
+    expect(panelXOffset('course', true, true, true)).toBe(30)
+    expect(panelXOffset('course', false, false, false)).toBe(30 + 100 + 25)
+    expect(panelXOffset('lesson', false, false, false)).toBe(70 + 50 + 25)
+  })
+
+  it('colours a course from its first lesson in blue to its last in pink', () => {
+    expect(forStarDifficulty(starsForLesson(0, 5))).toBe('rgb(79 192 255)')
+    expect(forStarDifficulty(starsForLesson(4, 5))).toBe('rgb(198 69 184)')
   })
 })
