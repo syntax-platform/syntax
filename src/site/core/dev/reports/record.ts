@@ -81,7 +81,8 @@ export function record() {
   }, true)
   function page() { log('page'); changed() }
   page()
-  addEventListener('hashchange', page)
+  // The router fires `pushState` on the window for each move (wouter); Back and Forward fire `popstate`.
+  for (const type of ['pushState', 'popstate']) addEventListener(type, page)
   let last = 0
   document.addEventListener('visibilitychange', () => { last = 0; log('tab', undefined, undefined, Number(document.hidden)) })
   function tick(now: number) {

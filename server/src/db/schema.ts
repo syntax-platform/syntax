@@ -1,7 +1,7 @@
 // A course is one checked document with a version; every change to it is a row in
 // course_changes with the ops that made it and the ops that undo it, so history, catch-up and undo
 // all read the same log.
-import { bigint, boolean, index, integer, jsonb, pgTable, primaryKey, text, uniqueIndex } from 'drizzle-orm/pg-core'
+import { bigint, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 
 export const courses = pgTable(
@@ -141,7 +141,7 @@ export const aiConnections = pgTable(
     lastAiCallAt: bigint('last_ai_call_at', { mode: 'number' }),
     revokedAt: bigint('revoked_at', { mode: 'number' }),
     /** Set when Syntax removed a connection that stopped working: the person is told until then, or until they dismiss it. */
-    removedNoteUntil: bigint('removed_note_until', { mode: 'number' }),
+    removedNoteUntil: timestamp('removed_note_until', { withTimezone: true, mode: 'date' }),
   },
   table => [index('ai_connections_user').on(table.userId)],
 )

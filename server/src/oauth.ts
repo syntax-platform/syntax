@@ -7,7 +7,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { and, desc, eq, isNotNull, isNull, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, isNotNull, isNull, lt, notExists, or } from 'drizzle-orm'
 import type { AuthResult } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
@@ -223,7 +223,7 @@ export async function listConnections(db: Db, userId: string, now = Date.now()) 
     })
     .from(aiConnections)
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
-    .where(and(eq(aiConnections.userId, userId), sql`(${aiConnections.revokedAt} is null or ${aiConnections.removedNoteUntil} > ${now})`))
+    .where(and(eq(aiConnections.userId, userId), or(isNull(aiConnections.revokedAt), gt(aiConnections.removedNoteUntil, new Date(now)))))
     .orderBy(desc(aiConnections.createdAt))
   const connections = rows
     .filter(row => row.revokedAt === null)
@@ -280,12 +280,19 @@ export async function removeDeadConnections(db: Db, now = Date.now()): Promise<n
   const quietSince = now - DEAD_CONNECTION_QUIET_MS
   const removed = await db
     .update(aiConnections)
-    .set({ revokedAt: now, removedNoteUntil: now + REMOVED_NOTE_MS })
+    .set({ revokedAt: now, removedNoteUntil: new Date(now + REMOVED_NOTE_MS) })
     .where(
       and(
         isNull(aiConnections.revokedAt),
-        sql`greatest(${aiConnections.createdAt}, coalesce(${aiConnections.lastUsedAt}, 0), coalesce(${aiConnections.lastAiCallAt}, 0)) < ${quietSince}`,
-        sql`not exists (select 1 from ${oauthTokens} where ${oauthTokens.connectionId} = ${aiConnections.id} and ${oauthTokens.expiresAt} > ${now})`,
+        lt(aiConnections.createdAt, quietSince),
+        or(isNull(aiConnections.lastUsedAt), lt(aiConnections.lastUsedAt, quietSince)),
+        or(isNull(aiConnections.lastAiCallAt), lt(aiConnections.lastAiCallAt, quietSince)),
+        notExists(
+          db
+            .select({ hash: oauthTokens.hash })
+            .from(oauthTokens)
+            .where(and(eq(oauthTokens.connectionId, aiConnections.id), gt(oauthTokens.expiresAt, now))),
+        ),
       ),
     )
     .returning({ id: aiConnections.id, userId: aiConnections.userId, lastUsedAt: aiConnections.lastUsedAt })
