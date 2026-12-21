@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { CapsuleControl } from '../../components/capsule/CapsuleControl'
+import { getChannel, switchChannel } from '../../core/channel'
 import { logInfo, logWarn } from '../../core/log'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS } from '../../course/courseLayout'
@@ -149,6 +150,43 @@ export function GeneralSection({
               >
                 Reset
               </Button>
+            }
+          />
+        </RowList>
+      </Section>
+
+      <Section title="About">
+        <RowList>
+          <Row
+            title="Release Channel"
+            meta={
+              getChannel() === 'beta'
+                ? 'Beta. Early features, updated often.'
+                : getChannel() === 'dev' || getChannel() === 'local'
+                  ? 'Dev. Switch to Beta to try upcoming features on beta.syntax1.one.'
+                  : 'Stable. Switch to Beta to try new features early.'
+            }
+            testId="settings-release-channel-row"
+            end={
+              getChannel() === 'beta' ? (
+                <Button
+                  variant="outline"
+                  size="compact"
+                  data-testid="settings-switch-channel"
+                  onClick={() => switchChannel('stable')}
+                >
+                  Switch to Stable
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="compact"
+                  data-testid="settings-switch-channel"
+                  onClick={() => switchChannel('beta')}
+                >
+                  Switch to Beta
+                </Button>
+              )
             }
           />
         </RowList>

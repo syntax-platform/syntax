@@ -1,6 +1,12 @@
 import { logInfo, logWarn } from './log'
 
 export type SyntaxChannel = 'stable' | 'beta' | 'dev' | 'local'
+export type PreferredChannel = 'stable' | 'beta'
+
+export const PREFERRED_CHANNEL_KEY = 'syntax.channel.preferred.v1'
+export const STABLE_APP_ORIGIN = 'https://app.syntax1.one'
+export const BETA_APP_ORIGIN = 'https://beta.syntax1.one'
+const STABLE_APP_HOSTNAME = 'app.syntax1.one'
 
 export interface ChannelResolution {
   channel: SyntaxChannel
@@ -134,4 +140,120 @@ export function logChannelStartup(): ChannelResolution {
 
 export function resetChannelLogForTest(): void {
   startupLogged = false
+}
+
+export function getPreferredChannel(): PreferredChannel {
+  if (typeof window === 'undefined') return 'stable'
+  try {
+    return window.localStorage.getItem(PREFERRED_CHANNEL_KEY) === 'beta' ? 'beta' : 'stable'
+  } catch {
+    return 'stable'
+  }
+}
+
+export function setPreferredChannel(channel: PreferredChannel): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    if (channel === 'beta') {
+      window.localStorage.setItem(PREFERRED_CHANNEL_KEY, 'beta')
+    } else {
+      window.localStorage.removeItem(PREFERRED_CHANNEL_KEY)
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function buildChannelUrl(
+  target: PreferredChannel,
+  current?: { pathname: string; search: string; hash: string },
+  options?: { forceStableParam?: boolean; preservePath?: boolean },
+): string {
+  const origin = target === 'beta' ? BETA_APP_ORIGIN : STABLE_APP_ORIGIN
+  const preservePath = options?.preservePath ?? true
+  const pathname = preservePath ? (current?.pathname || '/') : '/'
+  const params = new URLSearchParams(preservePath ? (current?.search || '') : '')
+  params.delete('channel')
+  if (target === 'stable' && options?.forceStableParam) {
+    params.set('channel', 'stable')
+  }
+  const search = params.toString()
+  const hash = preservePath ? (current?.hash || '') : ''
+  return `${origin}${pathname}${search ? `?${search}` : ''}${hash}`
+}
+
+export type StartupRedirectResult =
+  | { action: 'redirect'; url: string }
+  | { action: 'cleared-param' }
+  | { action: 'none' }
+
+export function handleChannelStartupRedirect(input?: {
+  location?: Pick<Location, 'hostname' | 'pathname' | 'search' | 'hash' | 'replace'>
+  history?: Pick<History, 'replaceState'>
+}): StartupRedirectResult {
+  if (typeof window === 'undefined' && !input?.location) return { action: 'none' }
+  const loc = input?.location ?? window.location
+  const hist = input?.history ?? (typeof window !== 'undefined' ? window.history : undefined)
+
+  const params = new URLSearchParams(loc.search)
+  if (params.get('channel') === 'stable') {
+    setPreferredChannel('stable')
+    params.delete('channel')
+    const nextSearch = params.toString()
+    const cleanRelative = `${loc.pathname || '/'}${nextSearch ? `?${nextSearch}` : ''}${loc.hash || ''}`
+    try {
+      hist?.replaceState(null, '', cleanRelative)
+    } catch {
+      // History replacement may be restricted in sandboxed frames.
+    }
+    logInfo('channel', 'channel.stable_param_cleared', 'Cleared Beta preference from ?channel=stable.')
+    return { action: 'cleared-param' }
+  }
+
+  if (loc.hostname.toLowerCase() === STABLE_APP_HOSTNAME && getPreferredChannel() === 'beta') {
+    const url = buildChannelUrl('beta', {
+      pathname: loc.pathname,
+      search: loc.search,
+      hash: loc.hash,
+    })
+    logInfo('channel', 'channel.auto_redirect_beta', 'Redirecting to Beta channel.', { url })
+    loc.replace(url)
+    return { action: 'redirect', url }
+  }
+
+  return { action: 'none' }
+}
+
+export function switchChannel(
+  target: PreferredChannel,
+  options?: {
+    fromError?: boolean
+    navigate?: (url: string) => void
+  },
+): string {
+  setPreferredChannel(target)
+  const current =
+    typeof window !== 'undefined'
+      ? {
+          pathname: window.location.pathname,
+          search: window.location.search,
+          hash: window.location.hash,
+        }
+      : { pathname: '/', search: '', hash: '' }
+  const url = buildChannelUrl(target, current, {
+    forceStableParam: target === 'stable',
+    preservePath: !options?.fromError,
+  })
+  logInfo('channel', 'channel.switched', `Switching to ${target} channel.`, {
+    target,
+    fromError: Boolean(options?.fromError),
+    url,
+  })
+  if (options?.navigate) {
+    options.navigate(url)
+  } else if (typeof window !== 'undefined') {
+    window.location.assign(url)
+  }
+  return url
 }
