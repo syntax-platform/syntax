@@ -7,6 +7,8 @@
 
 const PRIORITY_MS = 50
 const SCROLL_REST_MS = 140
+/** How long before the next picture is due the clock asks for a screen frame, so it wakes on that frame and not one after. */
+const WAKE_EARLY_MS = 8
 
 type Paint = (sec: number) => void
 
@@ -16,6 +18,7 @@ const turns: Paint[] = []
 const looked = new WeakSet<Paint>()
 const running = new Set<Paint>()
 let frame = 0
+let nap = 0
 let next = 0
 let lastLively = 0
 let lastScroll = -SCROLL_REST_MS
@@ -27,8 +30,22 @@ const onScroll = () => {
   lastScroll = performance.now()
 }
 
-function tick(now: number) {
+function wake() {
+  nap = 0
   frame = requestAnimationFrame(tick)
+}
+
+/** Sleeps until a picture is due. Asking for every screen frame makes the browser go over the whole page each time. */
+function sleep(now: number) {
+  const looking = lively.size > 0 ? PRIORITY_MS - (now - lastLively) : Infinity
+  const turn = turns.length > 0 ? ((1 - turnCredit) * PRIORITY_MS) / turns.length : Infinity
+  const rest = Math.min(looking, turn) - WAKE_EARLY_MS
+  if (rest > WAKE_EARLY_MS) nap = window.setTimeout(wake, rest)
+  else wake()
+}
+
+function tick(now: number) {
+  frame = 0
   const elapsed = lastTick ? now - lastTick : 0
   lastTick = now
   if (now - lastLively >= PRIORITY_MS) {
@@ -41,6 +58,7 @@ function tick(now: number) {
     next = (next + 1) % turns.length
     turns[next]!(now / 1000)
   }
+  if (lively.size + turns.length > 0) sleep(now)
 }
 
 /** Puts a running picture with the one being looked at, or back among those taking turns. */
@@ -58,10 +76,10 @@ function place(paint: Paint) {
 function start(paint: Paint) {
   running.add(paint)
   place(paint)
-  if (frame) return
+  if (frame || nap) return
   lastTick = 0
   turnCredit = 1
-  frame = requestAnimationFrame(tick)
+  wake()
   window.addEventListener('scroll', onScroll, { capture: true, passive: true })
 }
 
@@ -70,9 +88,10 @@ function stop(paint: Paint) {
   lively.delete(paint)
   const at = turns.indexOf(paint)
   if (at >= 0) turns.splice(at, 1)
-  if (!frame || lively.size + turns.length > 0) return
+  if (lively.size + turns.length > 0) return
   cancelAnimationFrame(frame)
-  frame = 0
+  window.clearTimeout(nap)
+  frame = nap = 0
   window.removeEventListener('scroll', onScroll, { capture: true })
 }
 

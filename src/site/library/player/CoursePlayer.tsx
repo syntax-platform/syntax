@@ -137,15 +137,13 @@ export function CoursePlayer({
   const selectedCourseId = courseIdOf(key)
   // Track which course is expanded independently of selection so clicking an open course compacts it cleanly.
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>(() => selectedCourseId)
-  const prevSelectedCourseRef = useRef<string | null>(selectedCourseId)
-  useEffect(() => {
-    if (selectedCourseId !== prevSelectedCourseRef.current) {
-      prevSelectedCourseRef.current = selectedCourseId
-      setExpandedCourseId(selectedCourseId)
-    } else if (key?.startsWith('lesson:') && selectedCourseId && expandedCourseId !== selectedCourseId) {
-      setExpandedCourseId(selectedCourseId)
-    }
-  }, [key, selectedCourseId, expandedCourseId])
+  const [prevSelectedCourseId, setPrevSelectedCourseId] = useState<string | null>(selectedCourseId)
+  if (selectedCourseId !== prevSelectedCourseId) {
+    setPrevSelectedCourseId(selectedCourseId)
+    setExpandedCourseId(selectedCourseId)
+  } else if (key?.startsWith('lesson:') && selectedCourseId && expandedCourseId !== selectedCourseId) {
+    setExpandedCourseId(selectedCourseId)
+  }
   const expandedId = expandedCourseId && allIds.has(expandedCourseId) ? expandedCourseId : null
   useEffect(() => {
     rememberedKey = key

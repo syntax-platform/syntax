@@ -1,8 +1,9 @@
 import { LibraryBig } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { clearLeftLibrary, getNextLessonForCourse, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
+import { usePageVisible } from '../frame/pageVisibility'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
 import { PageSkeleton } from '../ui/loading'
@@ -57,7 +58,13 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSid
   const { filters, justAddedId, choose } = useLibraryVisit()
 
   const [query, setQuery] = useState(searchValue)
-  useEffect(() => setQuery(searchValue), [searchValue])
+  // The top bar's search is typed over other pages too. The Library waits hidden there, so it takes the words up as it shows.
+  const visible = usePageVisible()
+  const [taken, setTaken] = useState(searchValue)
+  if (visible && taken !== searchValue) {
+    setTaken(searchValue)
+    setQuery(searchValue)
+  }
   const changeQuery = (next: string) => {
     setQuery(next)
     onSearchChange(next)
@@ -120,7 +127,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSid
     onNotice?.(`${course.name} removed. Your progress is kept.`, () => smoothly(() => clearLeftLibrary(course.id)), 'Undo')
   }
 
-  const actions: LibraryItemActions = {
+  const latestActions: LibraryItemActions = {
     onOpen: ({ site, course, madeWithAi }) => {
       // A lesson made with AI is looked over once before it is started.
       if (madeWithAi && !course.hasOpenedLesson && !hasPreviewedAiLesson(site.id)) setDetails({ course: site, open: true, madeWithAi: true })
@@ -131,6 +138,16 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSid
     onChange: () => openCreate('library'),
     onRemove: ({ site }) => remove(site),
   }
+  // The same five functions for as long as the page lives, so a letter typed or a move elsewhere redraws no card.
+  const actionsNow = useRef(latestActions)
+  actionsNow.current = latestActions
+  const [actions] = useState<LibraryItemActions>(() => ({
+    onOpen: lesson => actionsNow.current.onOpen(lesson),
+    onDetails: lesson => actionsNow.current.onDetails(lesson),
+    onSeeCard: lesson => actionsNow.current.onSeeCard(lesson),
+    onChange: lesson => actionsNow.current.onChange(lesson),
+    onRemove: lesson => actionsNow.current.onRemove(lesson),
+  }))
 
   const nothingFound = yours.shown.length === 0
 

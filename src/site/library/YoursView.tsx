@@ -1,10 +1,10 @@
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import { CoverGrid, Section } from '../ui/page'
 import { useMedia } from '../ui/useMedia'
 import { LibraryItem, type LibraryItemActions } from './LibraryItem'
 import { packShelves, type arrangeYours, type YourLesson } from './yours'
 
-export function YoursView({
+export const YoursView = memo(function YoursView({
   arranged,
   justAddedId,
   isOffline,
@@ -72,7 +72,7 @@ export function YoursView({
       <Section className="sx-library-panel" title="All Courses">{covers(shown, 'library-installed-list')}</Section>
     </>
   )
-}
+})
 
 /** How many covers a row of the Library holds at this width at most: the columns of library.css. */
 function useCoverColumns(): number {

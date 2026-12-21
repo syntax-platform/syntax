@@ -406,9 +406,14 @@ export function hazeColor(hex: string, bg: RGB, haze: number, grey: number): str
 export function hazeArt(art: Art, bg: RGB, haze: number, grey: number): Art {
   if (haze <= 0 && grey <= 0) return art
   const cells = art.cells
+  // A planet is a few flat colours, each worked out once.
+  const hazed = new Map<string, string>()
   for (let i = 0; i < cells.length; i += 1) {
     const c = cells[i]
-    if (c && c.length === 7) cells[i] = hazeColor(c, bg, haze, grey)
+    if (!c || c.length !== 7) continue
+    let out = hazed.get(c)
+    if (out === undefined) hazed.set(c, (out = hazeColor(c, bg, haze, grey)))
+    cells[i] = out
   }
   return art
 }

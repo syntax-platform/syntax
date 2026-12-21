@@ -1,11 +1,13 @@
-import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode, type CSSProperties } from 'react'
+import { lazy, Suspense, useId, useState, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode, type CSSProperties } from 'react'
 import { useLab } from '../../core/labs'
-import { useShownTheme } from '../../core/theme/colorMode'
-import { PixelStage } from '../../pixelCards/stage'
-import { HEAD_VERSIONS, headColours, headPx, ICON_SIZE, renderHeadIcon, renderHeadScene, type HeadScene, type HeadVersion } from './headScenes'
+import type { HeadScene } from './headScenes'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { CourseCoverHue } from '../../library/libraryModel'
 import './page.css'
+
+// The drawn pictures belong to the `pixelBanners` Labs feature, so nobody else downloads them.
+const PageArt = lazy(() => import('./PageArt').then(art => ({ default: art.PageArt })))
+const HeadIcon = lazy(() => import('./PageArt').then(art => ({ default: art.HeadIcon })))
 
 /*
  * The one shape every screen of the website has (plan/blueprints/page-layout.md): a title, a wide main
@@ -90,79 +92,14 @@ export interface PageTitleProps {
 
 /** Each visit to a page shows the next of its pictures, starting from a random one. */
 const nextVisit = new Map<HeadScene, number>()
-function useVisitVersion(scene: HeadScene | undefined): HeadVersion {
-  const [version] = useState<HeadVersion>(() => {
-    if (!scene) return 'a'
-    const all = HEAD_VERSIONS[scene]
-    const n = nextVisit.get(scene) ?? Math.floor(Math.random() * all.length)
+function useVisit(scene: HeadScene | undefined): number {
+  const [visit] = useState(() => {
+    if (!scene) return 0
+    const n = nextVisit.get(scene) ?? Math.floor(Math.random() * 60)
     nextVisit.set(scene, n + 1)
-    return all[n % all.length]!
+    return n
   })
-  return version
-}
-
-/**
- * A page's pixel picture. Its height is set by the screen alone (page.css): the full picture on a big screen, the
- * compact one everywhere else, so it never changes while the page scrolls. It is drawn for the shape it is given, in
- * whole pixels, clear of the page's tile where the tile stands over it.
- */
-export function PageArt({ scene, version = 'a', compact = false }: { scene: HeadScene; version?: HeadVersion; compact?: boolean }) {
-  const box = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const dark = useShownTheme() === 'dark'
-  const [size, setSize] = useState<{ w: number; h: number; px: number; clear: number } | null>(null)
-  useEffect(() => {
-    const node = box.current
-    if (!node || typeof ResizeObserver === 'undefined') return
-    const measure = () => {
-      const r = node.getBoundingClientRect()
-      if (r.width < 1 || r.height < 1) return
-      const px = headPx(r.height)
-      const w = Math.ceil(r.width / px)
-      const h = Math.ceil(r.height / px)
-      // The tile standing over the picture's foot: what is drawn keeps to the right of it.
-      const tile = node.parentElement?.querySelector('.sx-page-icon')?.getBoundingClientRect()
-      const over = tile && tile.top < r.bottom && tile.left < r.left + r.width / 3
-      const clear = over ? Math.ceil((tile.right - r.left + 8) / px) : 0
-      setSize(old => (old && old.w === w && old.h === h && old.px === px && old.clear === clear ? old : { w, h, px, clear }))
-    }
-    measure()
-    const watch = new ResizeObserver(measure)
-    watch.observe(node)
-    // A page kept in the background is measured as nothing; it is measured again when it comes into view.
-    const seen = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(measure)
-    seen?.observe(node)
-    return () => {
-      watch.disconnect()
-      seen?.disconnect()
-    }
-  }, [])
-  useEffect(() => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx || !size || size.w < 8 || size.h < 8) return
-    const stage = new PixelStage(size.w, size.h)
-    const focus = (size.clear + (size.w - size.clear) / 2) / size.w
-    renderHeadScene(stage, scene, dark, version, { focus, quietLeft: size.clear > 0, clear: size.clear, compact: size.px < 3 })
-    stage.blit(ctx, ctx.createImageData(size.w, size.h))
-  }, [scene, dark, size, version])
-  return (
-    <div ref={box} className="sx-ph-art" data-compact={compact || undefined} aria-hidden="true">
-      {size && <canvas ref={canvas} width={size.w} height={size.h} className="sx-pixels" style={{ width: size.w * size.px, height: size.h * size.px }} />}
-    </div>
-  )
-}
-
-function HeadIcon({ scene, version }: { scene: HeadScene; version: HeadVersion }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const dark = useShownTheme() === 'dark'
-  useEffect(() => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx) return
-    const stage = new PixelStage(ICON_SIZE, ICON_SIZE)
-    renderHeadIcon(stage, scene, dark, version, true)
-    stage.blit(ctx, ctx.createImageData(ICON_SIZE, ICON_SIZE))
-  }, [scene, dark, version])
-  return <canvas ref={canvas} width={ICON_SIZE} height={ICON_SIZE} className="sx-pixels sx-ph-icon-art" />
+  return visit
 }
 
 /**
@@ -172,24 +109,25 @@ function HeadIcon({ scene, version }: { scene: HeadScene; version: HeadVersion }
  * on a page with no picture looked generated (owner, 2026-12-21).
  */
 export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene, centred = false }: PageTitleProps) {
-  const dark = useShownTheme() === 'dark'
   const showPixelBanners = useLab('pixelBanners')
   const activeScene = showPixelBanners ? scene : undefined
-  const version = useVisitVersion(activeScene)
-  const colours = headColours(hue, dark)
+  const visit = useVisit(activeScene)
   return (
     <header
       className={`sx-page-head sx-lib-hue-${hue}${className ? ` ${className}` : ''}`}
       data-scene={activeScene}
       data-centred={centred || undefined}
-      style={activeScene ? ({ '--ph-deep': colours.deep } as CSSProperties) : undefined}
     >
-      {activeScene && <PageArt scene={activeScene} version={version} />}
+      {activeScene && (
+        <Suspense fallback={<div className="sx-ph-art" aria-hidden="true" />}>
+          <PageArt scene={activeScene} visit={visit} hue={hue} />
+        </Suspense>
+      )}
       <div className="sx-page-head-words">
         {Icon && activeScene && (
-          <span className="sx-page-icon" aria-hidden="true" data-pixel="">
-            <HeadIcon scene={activeScene} version={version} />
-          </span>
+          <Suspense fallback={<span className="sx-page-icon" aria-hidden="true" data-pixel="" />}>
+            <HeadIcon scene={activeScene} visit={visit} hue={hue} />
+          </Suspense>
         )}
         <div className="sx-page-head-text">
           <h1 className="sx-page-name">{title}</h1>

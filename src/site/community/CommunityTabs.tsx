@@ -3,6 +3,7 @@ import { ArrowUpDown, ChevronRight } from 'lucide-react'
 import { isOfficial } from '../courses'
 import { LessonObject } from '../pixelCards/LessonTile'
 import { FilterMenu } from '../ui/menu/FilterMenu'
+import { LoadingBlock } from '../ui/loading'
 import { Section } from '../ui/page'
 import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
 import {
@@ -42,7 +43,7 @@ export function useMakers() {
 
 /** The front: a little of everything, each with the way to all of it. Searching shows what matches, in kinds. */
 function Discover({ query, onQuery }: TabProps) {
-  const { paths, inLibrary, go } = useCommunity()
+  const { paths, inLibrary, go, waiting } = useCommunity()
   const link = useLink()
   const makers = useMakers()
   const arranged = useArranged(query, NO_CHOICE, 'newest')
@@ -58,6 +59,8 @@ function Discover({ query, onQuery }: TabProps) {
       </div>
     )
   }
+  // Which shelves stand here depends on the Library, so none is drawn and then taken away under the reader.
+  if (waiting) return <LoadingBlock height="100vh" label="Loading Community" testId="community-waiting" />
   // Discover adapts to what is already in the Library: hide already-added courses from Featured and New,
   // and omit bundles whose courses are all in the Library. The Courses and Bundles tabs still show everything.
   const featured = arranged.featured.filter(item => !inLibrary.has(item.course.id))

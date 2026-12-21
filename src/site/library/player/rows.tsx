@@ -8,12 +8,13 @@ import { getCourseState } from '../libraryModel'
 import type { YourLesson } from '../yours'
 import { HEIGHTS, OPEN_COURSE_HEIGHT, type ListItem, type RowKind } from './listLayout'
 
-/** What the list moves by hand on every frame. */
+  /** What the list moves by hand on every frame. */
 export interface RowElements {
   root: HTMLDivElement
   /** The last place written, so a frame that changes nothing writes nothing. */
   visible: boolean | null
   lastY: number
+  lastZ: number
 }
 
 type ListItemHue = Parameters<typeof courseColorVars>[0]
@@ -22,7 +23,6 @@ interface RowProps {
   id: string
   register: (elements: RowElements | null) => void
   chosen: boolean
-  zIndex: number
   exiting?: boolean
   onClick?: () => void
 }
@@ -32,7 +32,6 @@ function Row({
   id,
   register,
   chosen,
-  zIndex,
   exiting = false,
   onClick,
   open,
@@ -44,7 +43,7 @@ function Row({
 }: RowProps & { kind: RowKind; open?: boolean; muted?: boolean; hue?: ListItemHue; label: string; testId: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (root.current) register({ root: root.current, visible: null, lastY: Number.NaN })
+    if (root.current) register({ root: root.current, visible: null, lastY: Number.NaN, lastZ: Number.NaN })
     return () => register(null)
   }, [register])
   const folds = kind === 'group'
@@ -65,7 +64,7 @@ function Row({
       aria-hidden={exiting || undefined}
       aria-label={label}
       data-testid={exiting ? undefined : testId}
-      style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${kind === 'course' && open ? OPEN_COURSE_HEIGHT : HEIGHTS[kind]} * var(--u))`, zIndex } as CSSProperties}
+      style={{ ...(hue ? courseColorVars(hue) : undefined), height: `calc(${kind === 'course' && open ? OPEN_COURSE_HEIGHT : HEIGHTS[kind]} * var(--u))` } as CSSProperties}
       onClick={onClick}
       onKeyDown={
         folds && onClick
@@ -86,6 +85,10 @@ function Row({
   )
 }
 
+function sameShared(a: RowProps, b: RowProps): boolean {
+  return a.id === b.id && a.chosen === b.chosen && a.exiting === b.exiting && a.register === b.register && a.onClick === b.onClick
+}
+
 export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { item: Extract<ListItem, { kind: 'group' }> }) {
   return (
     <Row
@@ -100,7 +103,13 @@ export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { it
       <span className="sx-cl-row-count">{item.count}</span>
     </Row>
   )
-})
+}, (a, b) =>
+  sameShared(a, b) &&
+  a.item.state === b.item.state &&
+  a.item.title === b.item.title &&
+  a.item.count === b.item.count &&
+  a.item.expanded === b.item.expanded,
+)
 
 /** A longer course says how far you are in numbers instead of one mark a lesson. */
 const MOST_STEPS = 8
@@ -142,7 +151,11 @@ export const CourseRow = memo(function CourseRow({
       </span>
     </Row>
   )
-})
+}, (a, b) =>
+  sameShared(a, b) &&
+  a.item.expanded === b.item.expanded &&
+  a.item.lesson === b.item.lesson,
+)
 
 export const LessonRow = memo(function LessonRow({ item, ...row }: RowProps & { item: Extract<ListItem, { kind: 'lesson' }> }) {
   const { site, course } = item.lesson
@@ -160,4 +173,8 @@ export const LessonRow = memo(function LessonRow({ item, ...row }: RowProps & { 
       {next && <span className="sx-cl-row-next">Up Next</span>}
     </Row>
   )
-})
+}, (a, b) =>
+  sameShared(a, b) &&
+  a.item.lessonIndex === b.item.lessonIndex &&
+  a.item.lesson === b.item.lesson,
+)
