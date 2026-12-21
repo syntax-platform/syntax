@@ -21,10 +21,24 @@
   to { opacity: 0; }
 }
 
+.sx-home-stage {
+  --spring: linear(0, 0.18 5%, 0.63 12%, 1.02 20%, 1.14 27%, 1.12 33%, 1.02 45%, 0.98 55%, 0.995 67%, 1.003 80%, 1);
+}
+
 .sx-home-stage,
-.sx-home-art {
+.sx-home-art,
+.sx-home-art-push {
   position: absolute;
   inset: 0;
+}
+
+/* The world leans in as the keys come out. */
+.sx-home-art-push {
+  transition: transform 900ms var(--sx-ease-out-quint);
+}
+
+.sx-home-stage[data-dealt] .sx-home-art-push {
+  transform: scale(1.05);
 }
 
 /* ---- The S ---- */
@@ -37,12 +51,57 @@
   background: none;
   cursor: pointer;
   transform: translate(var(--rest-x), var(--rest-y)) scale(var(--rest-scale));
-  transition: transform 460ms cubic-bezier(0.3, 1.18, 0.4, 1);
+  transition: transform 620ms var(--spring);
   -webkit-tap-highlight-color: transparent;
 }
 
 .sx-home-stage[data-dealt] .sx-home-logo {
   transform: none;
+}
+
+/* It swells under the pointer, sinks for as long as it is held, and springs back (osu!'s logo has the same three times). */
+.sx-home-logo-pop,
+.sx-home-logo-hit {
+  display: block;
+}
+
+.sx-home-logo-pop {
+  transition: transform 500ms var(--spring);
+}
+
+@media (hover: hover) {
+  .sx-home-logo:hover .sx-home-logo-pop {
+    transform: scale(1.08);
+  }
+}
+
+.sx-home-logo:active .sx-home-logo-pop {
+  transform: scale(0.88);
+  transition: transform 700ms var(--sx-ease-out-quint);
+}
+
+.sx-home-logo-hit[data-hit] {
+  animation: sx-logo-hit 560ms var(--spring) both;
+}
+
+@keyframes sx-logo-hit {
+  from { transform: scale(0.8); }
+}
+
+/* The shockwave: the key's own outline, thrown outward. */
+.sx-home-logo-wave {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-logo-wave 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sx-logo-wave {
+  from { opacity: 0.7; transform: scale(0.9); }
+  to { opacity: 0; transform: scale(2.1); }
 }
 
 /* ---- The keys ---- */
@@ -67,8 +126,8 @@
   opacity: 0;
   transform: translate(var(--back-x), var(--back-y)) scale(var(--back-scale));
   transition:
-    transform 300ms var(--sx-ease-out-quint),
-    opacity 140ms ease-out 80ms;
+    transform 260ms cubic-bezier(0.5, 0, 0.75, 0.4),
+    opacity 90ms ease-in 170ms;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -83,8 +142,23 @@
   opacity: 1;
   transform: none;
   transition:
-    transform 520ms cubic-bezier(0.25, 1.12, 0.4, 1) calc(var(--order) * 26ms),
-    opacity 120ms ease-out calc(var(--order) * 26ms);
+    transform 640ms var(--spring) calc(40ms + var(--order) * 42ms),
+    opacity 80ms ease-out calc(40ms + var(--order) * 42ms);
+}
+
+/* Each key arrives pressed down and pops up as it lands. */
+.sx-home-stage[data-dealt] .sx-hk-pop {
+  animation: sx-hk-pop 520ms var(--spring) calc(200ms + var(--order) * 42ms) backwards;
+}
+
+@keyframes sx-hk-pop {
+  from { transform: translateY(var(--depth)); }
+}
+
+.sx-hk-pop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 /* Chosen, by pointer or by keyboard, a key turns over to the S's own colours. */
@@ -118,8 +192,19 @@
   }
 
   .sx-hk:hover .sx-hk-face {
-    transform: translateY(-2px);
+    transform: translateY(-5px);
   }
+
+  /* Its sign hops from foot to foot while you are on it. */
+  .sx-hk:hover .sx-hk-icon {
+    animation: sx-hk-hop 640ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes sx-hk-hop {
+  0% { transform: rotate(-9deg) scale(1.16, 1.02); }
+  50% { transform: translateY(-9px) scale(1.16); }
+  100% { transform: rotate(9deg) scale(1.16, 1.02); }
 }
 
 .sx-hk:focus-visible {
@@ -373,6 +458,15 @@
     animation: none;
   }
 
+  .sx-home-logo-hit[data-hit],
+  .sx-home-logo-wave,
+  .sx-home-stage[data-dealt] .sx-hk-pop,
+  .sx-hk:hover .sx-hk-icon {
+    animation: none;
+  }
+
+  .sx-home-art-push,
+  .sx-home-logo-pop,
   .sx-home-logo,
   .sx-hk,
   .sx-home-stage[data-dealt] .sx-hk,

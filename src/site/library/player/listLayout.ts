@@ -9,10 +9,7 @@ export type CourseStatus = 'just-made' | 'last-played' | 'not-started' | 'in-pro
 export type RowKind = 'group' | 'course' | 'lesson'
 
 /** How tall each kind of row is. The list multiplies every size by its scale. */
-export const HEIGHTS: Record<RowKind, number> = { group: 36, course: 72, lesson: 50 }
-
-/** How far the open course's colour goes on below its last lesson (coursePlayer.css draws it). */
-const DRAWER_FOOT = 8
+export const HEIGHTS: Record<RowKind, number> = { group: 40, course: 104, lesson: 58 }
 
 export interface CourseGroup {
   state: string
@@ -29,12 +26,12 @@ type Unplaced = ListItem extends infer I ? (I extends ListItem ? Omit<I, 'y' | '
 
 /** The room between two rows. */
 function gapBetween(above: Unplaced, below: Unplaced): number {
-  if (below.kind === 'group') return above.kind === 'lesson' ? 18 + DRAWER_FOOT : 18
+  if (below.kind === 'group') return 20
   if (above.kind === 'group') return 6
-  // The open course and its lessons are one drawer, a little apart from the courses around it.
-  if (below.kind === 'lesson') return 0
-  if (above.kind === 'lesson') return 8 + DRAWER_FOOT
-  return 8
+  if (below.kind === 'lesson') return 4
+  // The open course and its lessons stand a little apart from the courses around them.
+  if (above.kind === 'lesson' || below.expanded) return 12
+  return 5
 }
 
 /** Every row in order with its Y: each section, its courses unless it is folded, and under the open course its lessons. */

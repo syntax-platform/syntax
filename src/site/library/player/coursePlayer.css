@@ -1,7 +1,7 @@
 /* The Library as a course player (Labs, New Library): the list on one side, the chosen course's room on the other.
    Every size in the list follows --u, the scale the list engine places its rows by. */
 .sx-player {
-  --list-w: clamp(360px, 37%, 560px);
+  --list-w: clamp(400px, 41%, 680px);
   position: relative;
   flex: 1;
   display: grid;
@@ -150,126 +150,97 @@
   padding: 24px;
 }
 
-/* ---- Rows. The list engine moves them up and down; every row keeps the same two edges. ---- */
+/* ---- Panels. The list engine moves them; each runs on into the player's wall. ---- */
+.sx-cl-row,
+.sx-room-scene {
+  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 80%, #000);
+}
+
+:root[data-theme='dark'] :is(.sx-cl-row, .sx-room-scene) {
+  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 34%, #0c0e14);
+}
+
 .sx-cl-row {
-  --out: calc(-24 * var(--u));
+  --round: calc(22 * var(--u));
+  --out: -1;
   position: absolute;
   top: 0;
-  left: calc(24 * var(--u));
-  right: calc(24 * var(--u));
+  left: calc(34 * var(--u));
+  right: 0;
   visibility: hidden;
-  color: var(--sx-ink);
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.sx-cl-row[data-kind='lesson'] {
+  --round: calc(17 * var(--u));
+  left: calc(74 * var(--u));
+}
+
+.sx-player[data-side='left']:not([data-phone]) .sx-cl-row {
+  --out: 1;
+  left: 0;
+  right: calc(34 * var(--u));
+}
+
+.sx-player[data-side='left']:not([data-phone]) .sx-cl-row[data-kind='lesson'] {
+  right: calc(74 * var(--u));
 }
 
 .sx-cl-row-face {
   position: relative;
   display: flex;
   align-items: center;
-  gap: calc(14 * var(--u));
   height: 100%;
-  padding: 0 calc(16 * var(--u)) 0 calc(9 * var(--u));
-  border-radius: calc(18 * var(--u));
-  font-size: calc(15 * var(--u));
-}
-
-.sx-cl-row[data-kind='course']:not([data-drawer]) .sx-cl-row-face {
-  background: var(--sx-tint-1);
-}
-
-@media (hover: hover) {
-  .sx-cl-row[data-kind='course']:not([data-drawer]):hover .sx-cl-row-face {
-    background: var(--sx-tint-2);
-  }
-
-  .sx-cl-row[data-kind='lesson']:not([data-chosen]):hover .sx-cl-row-face {
-    background: rgb(255 255 255 / 0.12);
-  }
-}
-
-/* The open course is a drawer in the player's own wall colour, pulled out over the list: each of its rows draws its piece,
-   a little over the one above, so no line shows between them while they move. */
-.sx-cl-row[data-drawer],
-.sx-room-scene {
-  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
-  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
-  --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
-}
-
-:root[data-theme='dark'] :is(.sx-cl-row[data-drawer], .sx-room-scene) {
-  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
-  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
-  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
-}
-
-.sx-cl-row[data-drawer] {
-  --round: calc(20 * var(--u));
-  color: #fff;
-}
-
-.sx-cl-row[data-drawer]::before {
-  content: '';
-  position: absolute;
-  inset: -3px var(--out) 0 0;
-  background: var(--ground);
-}
-
-.sx-player[data-side='left'] .sx-cl-row[data-drawer]::before {
-  right: 0;
-  left: var(--out);
-}
-
-.sx-cl-row[data-drawer='top']::before {
-  top: 0;
-  border-radius: var(--round) 0 0;
-}
-
-.sx-cl-row[data-drawer='end']::before {
-  bottom: calc(-8 * var(--u));
-  border-radius: 0 0 0 var(--round);
-}
-
-.sx-cl-row[data-drawer='whole']::before {
-  top: 0;
+  overflow: hidden;
   border-radius: var(--round) 0 0 var(--round);
+  background: var(--ground-floor);
+  color: #fff;
+  /* Out toward you by --by; the far end is longer than the list by as much, so no gap opens there. */
+  margin-right: calc(-24 * var(--u));
+  transform: translateX(calc(var(--out) * var(--by, 0) * var(--u)));
+  transition: transform 420ms linear(0, 0.2 6%, 0.72 16%, 1.06 27%, 1.1 34%, 1.02 48%, 0.99 60%, 1);
 }
 
-.sx-player[data-side='left'] .sx-cl-row[data-drawer='top']::before {
-  border-radius: 0 var(--round) 0 0;
-}
-
-.sx-player[data-side='left'] .sx-cl-row[data-drawer='end']::before {
-  border-radius: 0 0 var(--round);
-}
-
-.sx-player[data-side='left'] .sx-cl-row[data-drawer='whole']::before {
+.sx-player[data-side='left']:not([data-phone]) .sx-cl-row-face {
+  margin: 0 0 0 calc(-24 * var(--u));
+  padding-left: calc(84 * var(--u));
   border-radius: 0 var(--round) var(--round) 0;
 }
 
-/* A lesson's number stands under the middle of the course's picture. */
-.sx-cl-row[data-kind='lesson'] .sx-cl-row-face {
-  gap: calc(12 * var(--u));
-  height: calc(100% - 4 * var(--u));
-  margin: 0 0 0 calc(12 * var(--u));
-  padding: 0 calc(16 * var(--u)) 0 calc(9 * var(--u));
-  border-radius: calc(14 * var(--u));
+@media (hover: hover) {
+  .sx-cl-row:not([data-chosen], [data-kind='group']):hover .sx-cl-row-face {
+    --by: 8;
+  }
+}
+
+.sx-cl-row[data-kind='course'] .sx-cl-row-face {
+  padding-left: calc(24 * var(--u));
+}
+
+/* The open course and its lessons are the player's own wall. */
+.sx-cl-row:is([data-expanded], [data-chosen], [data-kind='lesson']) .sx-cl-row-face {
+  background: var(--ground);
+}
+
+.sx-cl-row[data-kind='course']:is([data-expanded], [data-chosen]) .sx-cl-row-face {
+  --by: 14;
 }
 
 /* The chosen lesson is a white key, like the one that starts it. */
-.sx-cl-row[data-kind='lesson'][data-chosen] .sx-cl-row-face,
-.sx-cl-row[data-drawer='top'][data-chosen] .sx-cl-row-face {
+.sx-cl-row[data-kind='lesson'][data-chosen] .sx-cl-row-face {
+  --by: 20;
   background: #fff;
-  box-shadow: 0 calc(3 * var(--u)) 0 #b9bec9;
   color: #0b0c10;
 }
 
-.sx-cl-row[data-drawer='top'][data-chosen] .sx-cl-row-face {
-  height: calc(100% - 14 * var(--u));
-  margin: calc(6 * var(--u)) 0 0 calc(6 * var(--u));
-  padding-left: calc(3 * var(--u));
-  border-radius: calc(15 * var(--u));
+.sx-cl-row[data-kind='course'][data-expanded][data-chosen] .sx-cl-row-face {
+  box-shadow: inset 0 0 0 calc(3 * var(--u)) #fff;
 }
 
 .sx-cl-row[data-exiting] {
@@ -283,17 +254,19 @@
 
 .sx-cl-row[data-kind='group'] .sx-cl-row-face {
   gap: calc(8 * var(--u));
-  padding: 0 calc(10 * var(--u)) 0 calc(4 * var(--u));
+  background: none;
+  color: var(--sx-ink);
 }
 
-.sx-cl-row[data-kind='group']:focus-visible .sx-cl-row-face {
+.sx-cl-row[data-kind='group']:focus-visible .sx-cl-row-section {
   outline: 2px solid var(--sx-ink);
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .sx-cl-row-fold {
-  width: calc(18 * var(--u));
-  height: calc(18 * var(--u));
-  color: var(--sx-ink-muted);
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
   transform: rotate(-90deg);
   transition: transform 220ms var(--sx-ease-out-quint);
 }
@@ -303,35 +276,35 @@
 }
 
 .sx-cl-row-section {
-  font-size: calc(17 * var(--u));
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-size: calc(20 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .sx-cl-row-count {
-  flex: none;
   font-size: calc(14 * var(--u));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  opacity: 0.72;
 }
 
-.sx-cl-row-picture.sx-lesson-picture {
-  flex: none;
-  width: calc(54 * var(--u));
-  height: calc(54 * var(--u));
-  overflow: hidden;
-  border-radius: calc(12 * var(--u));
+.sx-cl-row-object.sx-pixels {
+  position: absolute;
+  top: -14%;
+  right: calc(76 * var(--u));
+  width: auto;
+  height: 128%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  transition: transform 420ms var(--sx-ease-out-quint);
 }
 
-.sx-cl-row-picture .sx-pixels {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.sx-cl-row[data-expanded] .sx-cl-row-object {
+  transform: scale(1.12);
 }
 
 .sx-cl-row-words {
-  flex: 1;
+  position: relative;
+  width: 58%;
   min-width: 0;
 }
 
@@ -345,80 +318,86 @@
 }
 
 .sx-cl-row-name {
-  font-size: calc(16 * var(--u));
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
+  font-size: calc(20 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
 }
 
 .sx-cl-row-line {
-  font-size: calc(13.5 * var(--u));
-  font-weight: 500;
+  font-size: calc(14 * var(--u));
+  font-weight: 550;
   line-height: 1.4;
-  opacity: 0.76;
-}
-
-.sx-cl-row-lesson {
-  flex: 1;
-  min-width: 0;
-  font-weight: 600;
-}
-
-.sx-cl-row-pages {
-  flex: none;
-  font-size: calc(13 * var(--u));
-  font-weight: 500;
-  opacity: 0.76;
+  opacity: 0.86;
 }
 
 /* How far you are: one mark a lesson. */
-.sx-cl-row-steps {
+.sx-cl-row-steps,
+.sx-cl-row-done,
+.sx-cl-row-words .sx-cl-row-count {
   display: flex;
-  flex: none;
-  gap: calc(3 * var(--u));
+  align-items: center;
+  gap: calc(4 * var(--u));
+  height: calc(16 * var(--u));
+  margin-top: calc(6 * var(--u));
 }
 
 .sx-cl-row-steps i {
-  width: calc(12 * var(--u));
-  height: calc(6 * var(--u));
-  border-radius: calc(3 * var(--u));
-  background: color-mix(in srgb, currentColor 20%, transparent);
+  width: calc(22 * var(--u));
+  height: calc(7 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: rgb(255 255 255 / 0.26);
 }
 
 .sx-cl-row-steps i[data-done] {
-  background: currentColor;
+  background: #fff;
 }
 
-.sx-cl-row-done,
+.sx-cl-row-done svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+.sx-cl-row[data-kind='lesson'] .sx-cl-row-face {
+  gap: calc(13 * var(--u));
+  padding-left: calc(12 * var(--u));
+}
+
 .sx-cl-row-mark {
   display: grid;
   place-items: center;
   flex: none;
-  width: calc(30 * var(--u));
-  height: calc(30 * var(--u));
-  border-radius: calc(9 * var(--u));
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  font-size: calc(14 * var(--u));
-  font-weight: 650;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: calc(11 * var(--u));
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
 }
 
-.sx-cl-row-done {
-  background: var(--course-l);
-  color: #fff;
-}
-
-.sx-cl-row[data-drawer] .sx-cl-row-done {
-  background: rgb(255 255 255 / 0.24);
-}
-
-.sx-cl-row-done svg,
 .sx-cl-row-mark svg {
-  width: calc(15 * var(--u));
-  height: calc(15 * var(--u));
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
 }
 
 .sx-cl-row-mark[data-finished] {
   background: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.sx-cl-row-lesson {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: calc(16.5 * var(--u));
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+
+.sx-cl-row-pages {
+  flex: none;
+  margin-right: calc(110 * var(--u));
+  font-size: calc(13.5 * var(--u));
+  font-weight: 550;
+  opacity: 0.8;
 }
 
 .sx-cl-row[data-muted]:not([data-chosen]) :is(.sx-cl-row-lesson, .sx-cl-row-pages, .sx-cl-row-mark) {
@@ -756,25 +735,15 @@
 }
 
 .sx-player[data-phone] .sx-cl-row {
-  --out: 0px;
-  left: 14px;
-  right: 14px;
+  left: 26px;
 }
 
-.sx-player[data-phone] .sx-cl-row[data-drawer='top']::before {
-  border-radius: var(--round) var(--round) 0 0;
+.sx-player[data-phone] .sx-cl-row[data-kind='lesson'] {
+  left: 48px;
 }
 
-.sx-player[data-phone] .sx-cl-row[data-drawer='end']::before {
-  border-radius: 0 0 var(--round) var(--round);
-}
-
-.sx-player[data-phone] .sx-cl-row[data-drawer='whole']::before {
-  border-radius: var(--round);
-}
-
-.sx-player[data-phone] .sx-cl-row[data-kind='lesson'] .sx-cl-row-face {
-  margin-right: 8px;
+.sx-player[data-phone] .sx-cl-row-pages {
+  margin-right: 60px;
 }
 
 .sx-player[data-phone] .sx-room {
@@ -861,6 +830,8 @@
   }
 
   .sx-cl-row-fold,
+  .sx-cl-row-face,
+  .sx-cl-row-object.sx-pixels,
   .sx-room-step,
   .sx-room-start-face {
     transition: none;

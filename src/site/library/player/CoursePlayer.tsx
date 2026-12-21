@@ -364,6 +364,7 @@ export function CoursePlayer({
             unit={unit}
             phone={phone}
             reduced={reduced}
+            mirrored={playerSide === 'left' && !phone}
             onActivate={activate}
             onToggleGroup={toggleGroup}
           />

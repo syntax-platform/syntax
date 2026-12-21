@@ -76,9 +76,12 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
   const root = useRef<HTMLDivElement>(null)
   const logo = useRef<HTMLButtonElement>(null)
 
+  /** Counts presses of the S, so each one plays its shockwave from the start. */
+  const [hits, setHits] = useState(0)
   const deal = useCallback((next: boolean) => {
     openedBefore = next
     setDealt(next)
+    setHits(count => count + 1)
   }, [])
 
   const { plan, status } = home
@@ -160,7 +163,9 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
     <div ref={root} className="sx-home-stage" data-dealt={dealt || undefined} data-phone={at.phone || undefined}>
       <h1 className="sx-sr-only">Home</h1>
       <div className="sx-home-art" aria-hidden="true" onClick={() => deal(!dealt)}>
-        <SignInArt dark={dark} bare />
+        <div className="sx-home-art-push">
+          <SignInArt dark={dark} bare />
+        </div>
       </div>
 
       <nav className="sx-home-keys" aria-label="Syntax" inert={!dealt || undefined}>
@@ -265,7 +270,12 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
         data-testid="shell-home-logo"
         onClick={() => deal(!dealt)}
       >
-        <SyntaxLogo />
+        {hits > 0 && <span key={hits} className="sx-home-logo-wave" aria-hidden="true" />}
+        <span className="sx-home-logo-pop">
+          <span key={hits} className="sx-home-logo-hit" data-hit={hits > 0 || undefined}>
+            <SyntaxLogo />
+          </span>
+        </span>
       </button>
     </div>
   )
@@ -280,7 +290,9 @@ function Raised({ children }: { children: ReactNode }) {
   return (
     <>
       <span className="sx-hk-side" aria-hidden="true" />
-      <span className="sx-hk-face">{children}</span>
+      <span className="sx-hk-pop">
+        <span className="sx-hk-face">{children}</span>
+      </span>
     </>
   )
 }

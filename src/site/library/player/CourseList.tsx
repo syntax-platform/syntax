@@ -1,12 +1,12 @@
 // The Library's list. How it moves is converted from osu!'s carousel (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
 //   osu.Game/Graphics/Carousel/Carousel.cs and osu.Framework ScrollContainer.cs (through ./physics.ts): rows that catch up
 //   with their place, a scroll that glides to the chosen row, and rows that leave behind the ones that stay.
-// How it looks is Syntax's own.
+// The curve is osu!'s too; the panels are Syntax's own.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { ListItem } from './listLayout'
 import { CourseRow, GroupRow, LessonRow, type RowElements } from './rows'
-import { clampScroll, dampContinuously, DECAY_JUMP, DragTracker, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
+import { clampScroll, dampContinuously, DECAY_JUMP, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
 
 /** Carousel.Update: panels catch up with their Y at this half time (ms). */
 const PANEL_HALF_TIME = 50
@@ -33,6 +33,8 @@ export interface CourseListProps {
   unit: number
   phone: boolean
   reduced: boolean
+  /** The player is on the left: the list curves the other way. */
+  mirrored: boolean
   /** Carousel.Activate: a press, or Enter. */
   onActivate: (item: Selectable) => void
   /** BeatmapCarousel.HandleItemActivated for GroupDefinition: toggle a group folder. */
@@ -89,6 +91,7 @@ export function CourseList({
   unit,
   phone,
   reduced,
+  mirrored,
   onActivate,
   onToggleGroup,
 }: CourseListProps) {
@@ -108,6 +111,7 @@ export function CourseList({
     raf: 0,
     last: 0,
     reduced,
+    mirrored,
     selectedKey,
     pendingKey: null as string | null,
     pendingImmediate: true,
@@ -122,6 +126,7 @@ export function CourseList({
   f0.phone = phone
   f0.layoutHeight = layoutHeight
   f0.reduced = reduced
+  f0.mirrored = mirrored
   f0.selectedKey = selectedKey
 
   const [windowRange, setWindowRange] = useState<WindowRange>(() => ({ start: 0, end: Math.min(items.length, WINDOW_THRESHOLD) }))
@@ -157,6 +162,10 @@ export function CourseList({
         (Math.abs(f.scroll.current - f.scroll.target) >= 0.01 ||
           f.scroll.current !== clampScroll(f.scroll.current, extent))
     }
+    // Carousel.offsetX: the panels in the middle stand out and the ones above and below fall back, as on a wheel.
+    const middle = f.size.height / 2
+    const bend = (f.mirrored ? -1 : 1) * (f.phone ? 0.6 : 1)
+    const curveOf = (centre: number) => (middle > 0 ? bend * offsetX(Math.min(1.25, Math.abs(centre - middle) / middle), middle) : 0)
     for (const item of f.items) {
       const goal = layoutYOf(item, f)
       let drawY = f.drawY.get(item.key) ?? goal
@@ -185,7 +194,7 @@ export function CourseList({
         (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05)
       ) {
         panel.lastY = top
-        panel.root.style.transform = `translate3d(0, ${top.toFixed(2)}px, 0)`
+        panel.root.style.transform = `translate3d(${(item.kind === 'group' ? 0 : curveOf(top + height / 2)).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
       }
     }
     // Keep departing (expiring) panels tracking scroll smoothly as they fade and slide away (Carousel.cs:1132).
@@ -195,7 +204,7 @@ export function CourseList({
       const top = toPixel(entry.drawY - f.scroll.current)
       if (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05) {
         panel.lastY = top
-        panel.root.style.transform = `translate3d(0, ${top.toFixed(2)}px, 0)`
+        panel.root.style.transform = `translate3d(${curveOf(top + (entry.item.height * f.unit) / 2).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
       }
     }
     const nextWin = computeWindow(f.items, f.scroll.current, half, f.size.height, f.unit)
@@ -352,6 +361,12 @@ export function CourseList({
     }
     if (applyFrame(0)) wake()
   }, [items, selectedKey, scrollToKey, applyFrame, wake])
+
+  // The other side bends the other way.
+  useLayoutEffect(() => {
+    for (const panel of frame.current.panels.values()) panel.lastY = Number.NaN
+    if (applyFrame(0)) wake()
+  }, [mirrored, applyFrame, wake])
 
   // Position newly mounted departing panels before paint.
   useLayoutEffect(() => {

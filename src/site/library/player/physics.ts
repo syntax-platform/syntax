@@ -2,6 +2,7 @@
 //   vendor/osu/osu-framework/osu.Framework/Utils/Interpolation.cs (Lerp, Damp, DampContinuously)
 //   vendor/osu/osu-framework/osu.Framework/Graphics/Containers/ScrollContainer.cs (updatePosition, OnScroll, OnDrag,
 //   OnDragEnd, the DistanceDecay constants and ClampExtension)
+//   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.cs (offsetX)
 // Times are in milliseconds and distances in pixels, as in the originals.
 
 export function lerp(start: number, final: number, amount: number): number {
@@ -107,4 +108,13 @@ export class DragTracker {
     const distance = velocity / (1 - Math.exp(-DECAY_DRAG))
     scrollTo(state, state.target + distance, extent, DECAY_DRAG)
   }
+}
+
+/**
+ * How far a panel stands back for its distance from the middle of the list, so the list curves like the edge of a wheel
+ * (Carousel.offsetX). `dist` runs from 0 in the middle to 1 at the top or bottom edge.
+ */
+export function offsetX(dist: number, halfHeight: number): number {
+  const circleRadius = 3
+  return (circleRadius - Math.sqrt(Math.max(0, circleRadius * circleRadius - dist * dist))) * halfHeight
 }

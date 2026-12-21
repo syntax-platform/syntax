@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, 
 import { Check, ChevronDown, Lock } from 'lucide-react'
 import { lessonToFinishFirst } from '../../course/courseReading'
 import { courseColorVars } from '../../home/HomeDecor'
-import { LessonPicture } from '../../pixelCards/LessonTile'
+import { LessonObject } from '../../pixelCards/LessonTile'
 import { courseStatus, HEIGHTS, type ListItem, type RowKind } from './listLayout'
 
 /** What the list moves by hand on every frame. */
@@ -35,11 +35,10 @@ function Row({
   open,
   muted,
   hue,
-  drawer,
   label,
   testId,
   children,
-}: RowProps & { kind: RowKind; open?: boolean; muted?: boolean; hue?: ListItemHue; drawer?: 'top' | 'middle' | 'end' | 'whole'; label: string; testId: string; children: ReactNode }) {
+}: RowProps & { kind: RowKind; open?: boolean; muted?: boolean; hue?: ListItemHue; label: string; testId: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (root.current) register({ root: root.current, visible: null, lastY: Number.NaN })
@@ -55,7 +54,6 @@ function Row({
       data-expanded={open || undefined}
       data-chosen={chosen || undefined}
       data-muted={muted || undefined}
-      data-drawer={drawer}
       data-exiting={exiting || undefined}
       role={folds ? 'button' : 'option'}
       tabIndex={folds && !exiting ? 0 : undefined}
@@ -114,27 +112,27 @@ export const CourseRow = memo(function CourseRow({
   const finished = status === 'finished' || (course.totalLessons > 0 && done === course.totalLessons)
   const said = status === 'just-made' || status === 'last-played' ? STANDS[status] : madeWithAi ? 'Made With AI' : course.subject ?? site.author
   return (
-    <Row {...row} kind="course" open={item.expanded} hue={course.hue} drawer={item.expanded && site.lessons.length > 0 ? 'top' : row.chosen ? 'whole' : undefined} label={course.name} testId={`carousel-course-${course.id}`}>
-      <LessonPicture lesson={course} className="sx-cl-row-picture" />
+    <Row {...row} kind="course" open={item.expanded} hue={course.hue} label={course.name} testId={`carousel-course-${course.id}`}>
+      <LessonObject lesson={course} className="sx-cl-row-object" />
       <span className="sx-cl-row-words">
         <span className="sx-cl-row-name">{course.name}</span>
         <span className="sx-cl-row-line">{said}</span>
+        {finished ? (
+          <span className="sx-cl-row-done">
+            <Check strokeWidth={3} aria-label="Finished" />
+          </span>
+        ) : course.totalLessons <= MOST_STEPS ? (
+          <span className="sx-cl-row-steps" role="img" aria-label={`${done} of ${course.totalLessons} lessons finished`}>
+            {Array.from({ length: course.totalLessons }, (_, index) => (
+              <i key={index} data-done={index < done || undefined} />
+            ))}
+          </span>
+        ) : (
+          <span className="sx-cl-row-count">
+            {done}/{course.totalLessons}
+          </span>
+        )}
       </span>
-      {finished ? (
-        <span className="sx-cl-row-done">
-          <Check strokeWidth={3} aria-label="Finished" />
-        </span>
-      ) : course.totalLessons <= MOST_STEPS ? (
-        <span className="sx-cl-row-steps" role="img" aria-label={`${done} of ${course.totalLessons} lessons finished`}>
-          {Array.from({ length: course.totalLessons }, (_, index) => (
-            <i key={index} data-done={index < done || undefined} />
-          ))}
-        </span>
-      ) : (
-        <span className="sx-cl-row-count">
-          {done}/{course.totalLessons}
-        </span>
-      )}
     </Row>
   )
 })
@@ -147,7 +145,7 @@ export const LessonRow = memo(function LessonRow({ item, ...row }: RowProps & { 
   const locked = Boolean(lessonToFinishFirst(site, step.id))
   const pages = step.pages?.length ?? 0
   return (
-    <Row {...row} kind="lesson" muted={locked} hue={course.hue} drawer={item.lessonIndex === site.lessons.length - 1 ? 'end' : 'middle'} label={step.name} testId={`carousel-lesson-${step.id}`}>
+    <Row {...row} kind="lesson" muted={locked} hue={course.hue} label={step.name} testId={`carousel-lesson-${step.id}`}>
       <span className="sx-cl-row-mark" data-finished={finished || undefined}>
         {finished ? <Check strokeWidth={3} aria-label="Finished" /> : locked ? <Lock strokeWidth={2.4} aria-label="Locked" /> : item.lessonIndex + 1}
       </span>
