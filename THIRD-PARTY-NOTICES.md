@@ -89,6 +89,7 @@ The Labs view "New Library" (DECISIONS N174, N175) is converted from those files
 | `osu.Game/Screens/Select/BeatmapDetailsArea*.cs`, `BeatmapMetadataWedge*.cs` | `BeatmapDetailsArea.tsx`, `BeatmapMetadataWedge.tsx` |
 | `osu.Game/Screens/Backgrounds/BackgroundScreenBeatmap.cs`, `osu.Game/Graphics/Containers/UserDimContainer.cs` | `BackgroundScreenBeatmap.tsx` |
 | `osu.Game/Screens/Select/SongSelect.cs`, `FilterControl.cs`, `SongSelectTouchInputDetector.cs`, `Screens/Footer/ScreenFooter.cs`, `osu.Game/OsuGame.cs` | `SongSelect.tsx`, `song-select.css` |
+| `osu.Game/Screens/Menu/MainMenu.cs`, `ButtonSystem.cs`, `MainMenuButton.cs`, `OsuLogo.cs`, `Screens/OsuScreenStack.cs` | `src/site/osuShell/` |
 
 Nothing else was taken: no osu! textures, sounds, fonts, words, names or logos. osu-resources (CC BY-NC 4.0) is not used, and its Torus and Venera fonts need a commercial licence, so they are not used either; if any osu-resources file ever is, it is listed in its own section here as non-commercial, with attribution and a note of what was changed.
 
