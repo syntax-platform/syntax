@@ -41,17 +41,18 @@ afterEach(() => {
 })
 
 describe('Create before an AI is connected', () => {
-  it('page 1 is Make Your Own Lesson: one picture, one line about Syntax with no AI, and Next', () => {
+  it('page 1 is Make Your Own Course: one picture, one line about Syntax with no AI, and Next', () => {
     open()
     const sheet = screen.getByTestId('create-sheet')
-    expect(within(sheet).getByText('Make Your Own Lesson')).toBeTruthy()
+    expect(within(sheet).getByText('Make Your Own Course')).toBeTruthy()
     expect(screen.getByTestId('create-making-picture')).toBeTruthy()
     const make = screen.getByTestId('create-page-make')
-    expect(within(make).getByText('Make a lesson in minutes, right here in Syntax.')).toBeTruthy()
+    expect(within(make).getByText('Make a course in minutes, right here in Syntax.')).toBeTruthy()
     expect(make.textContent).not.toMatch(/\bAI\b|ChatGPT|Claude|Gemini/)
     const buttons = within(make).getAllByRole('button')
     expect(buttons.map(b => b.textContent)).toEqual(['Next'])
     expect(buttons[0]!.className).toContain('sx-key')
+    expect(screen.queryByTestId('create-ai-more')).toBeNull()
   })
 
   it('page 2 is the approved How to Connect Your AI panel, unchanged', async () => {
@@ -67,6 +68,8 @@ describe('Create before an AI is connected', () => {
     }
     expect(screen.queryByTestId('create-choose-strip')).toBeNull()
     expect(screen.queryByTestId('create-making-picture')).toBeNull()
+    // The ⋮ with Copy MCP URL lives on this page only, beside the X.
+    expect(screen.getByTestId('create-ai-more')).toBeTruthy()
   })
 
   it('asked to open on Your AI with no AI connected, it shows how to connect one', async () => {
