@@ -349,8 +349,9 @@ describe('F3 owner fixes: calm greeting and restored course card selection effec
 
     const greeting = screen.getByTestId('home-greeting')
     expect(greeting.tagName).toBe('H1')
-    // The welcome is a card of its own, and its one button is Edit Home (owner, 2026-12-19).
-    expect([...greeting.closest('.sx-home-welcome')!.querySelectorAll('button')].map(button => button.getAttribute('aria-label'))).toEqual(['Edit Home'])
+    // The welcome has no button: Edit Home is on no card, so putting one away never loses it (owner, 2026-12-21).
+    expect(greeting.closest('.sx-home-welcome')!.querySelectorAll('button')).toHaveLength(0)
+    expect(screen.getByTestId('home-edit').closest('.sx-home-place')).toBeNull()
     expect(screen.queryByRole('button', { name: /open library/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /quick search/i })).toBeNull()
     // The counts live on Profile; the greeting only greets.
