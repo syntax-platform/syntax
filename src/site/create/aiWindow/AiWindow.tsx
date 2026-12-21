@@ -1,7 +1,10 @@
 // Syntax's MCP App course card coordinator (adapted from excalidraw-mcp, MIT).
-// Draws from the ONE shared `CourseJobSnapshot` in `@syntax-platform/course/actions` (Row A)
-// and composes small single-job parts: CanvasStage, CourseArtboard, OutlineSidebar, PublishSheet, AgentCard, NoticePill.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+// Adapts cleanly to every real chat size:
+// - Inline (desk ~680px, phone 390px capped at 600px): hugs the page height cleanly, zero empty grey area, no pan/zoom.
+// - Narrow Full Screen (<480px side panel or phone full screen): full-size 1:1 readable single-page reader,
+//   zero controls in bottom 96px (clears phone chat Reply bar), swipe + arrow navigation.
+// - Canvas Full Screen (480px-720px+ side panel): Paper pan/zoom canvas with clean centering and no duplicate title chip under 720px.
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import {
   Check,
@@ -22,7 +25,6 @@ import {
 import type { OpCall } from '@syntax-platform/course'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
 import { Key } from '../../ui/key'
-import { usePhone } from '../../ui/useMedia'
 import { AgentCard } from './AgentCard'
 import { CanvasStage, type CanvasStageHandle } from './CanvasStage'
 import {
@@ -32,6 +34,7 @@ import {
   type CanvasTool,
   type PageDraftOverride,
 } from './cardHelpers'
+import { CourseArtboard } from './CourseArtboard'
 import { clearWordEdits, loadWordEdits, recordWordEdit, savePersonEditToServer, type PageWordEdits } from './editContext'
 import {
   mergeCardPages,
@@ -58,10 +61,11 @@ export interface SyntaxCourseAppCoreProps {
 
 export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume, onDisconnect }: SyntaxCourseAppCoreProps) {
   const still = useReducedMotion() ?? false
-  const isPhone = usePhone()
   const stageRef = useRef<CanvasStageHandle>(null)
   const courseIdRef = useRef<string | null>(null)
+  const swipeStartX = useRef<number | null>(null)
 
+  const [roomWidth, setRoomWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 680))
   const [snapshot, setSnapshot] = useState<CourseJobSnapshot>(INITIAL_SNAPSHOT)
   const [pages, setPages] = useState<CardPage[]>([])
   const [localPhase, setLocalPhase] = useState<CardLocalPhase>(null)
@@ -91,10 +95,23 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     window.setTimeout(() => setToast(prev => (prev === msg ? null : prev)), 2800)
   }, [])
 
+  // Track the true room width inside the iframe or window as panels resize.
+  useEffect(() => {
+    const syncWidth = () => {
+      const w = window.innerWidth
+      setRoomWidth(w)
+      if (w < 860) setSidebarOpen(false)
+    }
+    syncWidth()
+    window.addEventListener('resize', syncWidth)
+    return () => window.removeEventListener('resize', syncWidth)
+  }, [])
+
   // Connect to MCP App bridge: reads `_meta.syntax` (CourseJobSnapshot) with zero LLM bloat.
   useEffect(() => {
     const initCtx = app.getHostContext()
     if (initCtx?.displayMode) setDisplayMode(initCtx.displayMode)
+    if (initCtx?.containerDimensions?.width) setRoomWidth(initCtx.containerDimensions.width)
 
     const applyIncoming = (payload: unknown) => {
       const { snapshot: next, revealStages, localPhase: nextLocal } = snapshotFromPayload(payload)
@@ -131,9 +148,9 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     app.onhostcontextchanged = ctx => {
       if (ctx.displayMode) setDisplayMode(ctx.displayMode)
       if (ctx.theme) document.documentElement.dataset.theme = ctx.theme
-      if (ctx.containerDimensions?.width !== undefined && ctx.containerDimensions.width < 860) {
-        setSidebarOpen(false)
-      }
+      const w = ctx.containerDimensions?.width ?? window.innerWidth
+      setRoomWidth(w)
+      if (w < 860) setSidebarOpen(false)
     }
     app.onteardown = async () => ({})
     app.onerror = err => app.sendLog?.({ level: 'error', logger: 'syntax-mcp-app', data: String(err) })
@@ -180,6 +197,20 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     }
   }, [app, displayMode])
 
+  const isFullscreen = displayMode === 'fullscreen'
+  const isNarrowReader = isFullscreen && roomWidth < 480
+  const isCanvasFullscreen = isFullscreen && roomWidth >= 480
+  const showFullTitleChip = isCanvasFullscreen && !sidebarOpen && roomWidth > 720
+
+  const selectPage = useCallback(
+    (idx: number) => {
+      setFollowing(idx === activeIndex)
+      setFocusedIndex(idx)
+      if (isCanvasFullscreen) stageRef.current?.focusBoardAt(idx)
+    },
+    [activeIndex, isCanvasFullscreen],
+  )
+
   useEffect(() => {
     if (publishOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -189,7 +220,7 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
         if (agentCardOpen) {
           event.preventDefault()
           setAgentCardOpen(false)
-        } else if (displayMode === 'fullscreen') {
+        } else if (isFullscreen) {
           event.preventDefault()
           void toggleFullscreen()
         }
@@ -198,11 +229,9 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
         const nextIdx = Math.max(0, Math.min(pages.length - 1, focusedIndex + delta))
         if (nextIdx !== focusedIndex) {
           event.preventDefault()
-          setFollowing(nextIdx === activeIndex)
-          setFocusedIndex(nextIdx)
-          stageRef.current?.focusBoardAt(nextIdx, displayMode)
+          selectPage(nextIdx)
         }
-      } else if (displayMode === 'fullscreen' && !isTyping) {
+      } else if (isCanvasFullscreen && !isTyping) {
         if (event.key === '=' || event.key === '+') {
           event.preventDefault()
           stageRef.current?.nudgeZoom(1.22)
@@ -217,7 +246,7 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [displayMode, publishOpen, agentCardOpen, toggleFullscreen, pages.length, focusedIndex, activeIndex])
+  }, [isFullscreen, isCanvasFullscreen, publishOpen, agentCardOpen, toggleFullscreen, pages.length, focusedIndex, selectPage])
 
   const handleSaveOverride = (item: CardPage, pageNumber: number, next: PageDraftOverride) => {
     const pageId = item.page.id
@@ -313,17 +342,25 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
     }
   }
 
-  const selectPage = (idx: number, mode: DisplayMode = displayMode) => {
-    setFollowing(idx === activeIndex)
-    setFocusedIndex(idx)
-    stageRef.current?.focusBoardAt(idx, mode)
+  const onReaderTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
+    swipeStartX.current = e.touches[0]?.clientX ?? null
   }
 
-  const isFullDesktop = displayMode === 'fullscreen'
+  const onReaderTouchEnd = (e: ReactTouchEvent<HTMLDivElement>) => {
+    if (swipeStartX.current === null || pages.length <= 1) return
+    const endX = e.changedTouches[0]?.clientX ?? swipeStartX.current
+    const dx = endX - swipeStartX.current
+    swipeStartX.current = null
+    if (Math.abs(dx) < 48) return
+    const nextIdx = dx < 0 ? Math.min(pages.length - 1, focusedIndex + 1) : Math.max(0, focusedIndex - 1)
+    if (nextIdx !== focusedIndex) selectPage(nextIdx)
+  }
+
   const connected = snapshot.connected && localPhase !== 'offline'
   const statusLine = derivedStatusText(snapshot, localPhase, pages.length)
   const hostModes = app.getHostContext()?.availableDisplayModes
   const supportsSidePanel = !hostModes || hostModes.includes('fullscreen')
+  const currentPage = pages[focusedIndex] ?? pages[0]
 
   const alertKind: NoticeAlertKind | null =
     localPhase === 'offline'
@@ -384,18 +421,106 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
       </Key>
     )
 
+  const renderStepper = () => (
+    <div className="sx-paper-stepper">
+      <button
+        type="button"
+        className="sx-paper-step-btn"
+        disabled={focusedIndex <= 0}
+        onClick={() => selectPage(Math.max(0, focusedIndex - 1))}
+        aria-label="Previous Page"
+      >
+        <ChevronLeft size={14} aria-hidden="true" />
+      </button>
+      <div className="sx-paper-dots" role="tablist" aria-label="Course Pages">
+        {pages.map((p, i) => {
+          const on = i === focusedIndex
+          const isAiHere = making && i === activeIndex
+          const solved = Boolean(solvedIds[p.page.id])
+          return (
+            <button
+              key={p.page.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-label={`Page ${i + 1}, ${p.lessonName}${solved ? ', solved' : ''}`}
+              data-page-id={p.page.id}
+              className={`sx-paper-dot-btn${on ? ' is-on' : ''}${isAiHere ? ' is-ai' : ''}${solved ? ' is-solved' : ''}`}
+              onClick={() => selectPage(i)}
+            >
+              {on && (
+                <m.span
+                  layoutId="sx-paper-dot-pill"
+                  className="sx-paper-dot-bg"
+                  transition={{ type: 'spring', stiffness: 520, damping: 36 }}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="sx-paper-dot-label">
+                {solved ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : i + 1}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <button
+        type="button"
+        className="sx-paper-step-btn"
+        disabled={focusedIndex >= pages.length - 1}
+        onClick={() => selectPage(Math.min(pages.length - 1, focusedIndex + 1))}
+        aria-label="Next Page"
+      >
+        <ChevronRight size={14} aria-hidden="true" />
+      </button>
+    </div>
+  )
+
+  const renderSinglePageFlow = (testId: string) => (
+    <div className="sx-paper-flow-stage" data-testid={testId}>
+      {pages.length === 0 || !currentPage ? (
+        <div className="sx-paper-board-wrap">
+          <div className="sx-paper-board-meta">
+            <span className="sx-paper-board-title">01 Planning</span>
+          </div>
+          <div className="sx-paper-board is-building is-planning">
+            <span className="sx-paper-ghost-line" />
+            <span className="sx-paper-ghost-line is-short" />
+            <span className="sx-paper-ghost-line is-tall" />
+          </div>
+          <div className="sx-paper-below-pill" aria-hidden="true">
+            <span className="sx-paper-ai-pill">{snapshot.aiName}</span>
+          </div>
+        </div>
+      ) : (
+        <CourseArtboard
+          key={currentPage.page.id}
+          item={currentPage}
+          pageNumber={focusedIndex + 1}
+          isBuilding={making && focusedIndex === activeIndex}
+          isSelected={false}
+          isProblem={Boolean(firstProblem && currentPage.page.id === firstProblem.pageId)}
+          isSolved={Boolean(solvedIds[currentPage.page.id])}
+          aiLabel={snapshot.aiName}
+          editMode={false}
+          panMode={false}
+          override={overrides[currentPage.page.id]}
+          onSaveOverride={patch => handleSaveOverride(currentPage, focusedIndex + 1, patch)}
+          onSolved={() => setSolvedIds(prev => (prev[currentPage.page.id] ? prev : { ...prev, [currentPage.page.id]: true }))}
+          onFocusBoard={() => {}}
+        />
+      )}
+    </div>
+  )
+
   return (
     <>
-      <m.section
-        layout={!still}
-        layoutId="sx-paper-canvas"
-        transition={{ duration: still ? 0 : 0.34, ease: [0.2, 0.85, 0.25, 1] }}
-        className={`sx-paper-canvas${isFullDesktop ? ' is-fullscreen' : ''}`}
+      <section
+        className={`sx-paper-canvas${isFullscreen ? ' is-fullscreen' : ' is-inline'}${isNarrowReader ? ' is-reader' : ''}`}
         aria-label={`Syntax, ${effectiveCourseName}`}
         data-state={snapshot.state}
         data-testid="ai-window"
       >
-        {isFullDesktop && (
+        {isFullscreen && (
           <OutlineSidebar
             open={sidebarOpen}
             courseName={effectiveCourseName}
@@ -417,7 +542,10 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
             onChangeRename={setCourseTitleDraft}
             onCommitRename={commitCourseRename}
             onClose={() => setSidebarOpen(false)}
-            onSelectPage={idx => selectPage(idx, 'fullscreen')}
+            onSelectPage={idx => {
+              selectPage(idx)
+              if (roomWidth < 860) setSidebarOpen(false)
+            }}
             onToggleAgentCard={() => setAgentCardOpen(o => !o)}
             onOpenInCreate={() => {
               setAgentCardOpen(false)
@@ -428,57 +556,135 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
         )}
 
         <div className="sx-paper-main">
-          {!isFullDesktop ? (
-            <header className="sx-paper-inline-bar">
-              <button
-                type="button"
-                className="sx-paper-inline-identity"
-                onClick={() => setAgentCardOpen(o => !o)}
-                aria-expanded={agentCardOpen}
-                aria-label={`${snapshot.aiName} connection and ${effectiveCourseName}`}
-                data-testid="ai-window-agent-pill"
-              >
-                <span className="sx-paper-brand" aria-hidden="true">
-                  {renderBrandIcon(14)}
-                  <span className={`sx-paper-brand-dot${connected ? ' is-live' : ''}`} />
-                </span>
-                <span className="sx-paper-inline-titles">
-                  <span className="sx-paper-course-name">{effectiveCourseName}</span>
-                  <span className="sx-paper-status" role="status" aria-live="polite">
-                    {(making || checking || localPhase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
-                    <AnimatePresence mode="wait" initial={false}>
-                      <m.span
-                        key={statusLine}
-                        initial={{ opacity: 0, y: still ? 0 : 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: still ? 0 : -4 }}
-                        transition={{ duration: still ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
-                      >
-                        {statusLine}
-                      </m.span>
-                    </AnimatePresence>
+          {!isFullscreen ? (
+            /* Inline mode (desk ~680px, phone 390px): hugs the page height with zero empty grey area. */
+            <>
+              <header className="sx-paper-inline-bar">
+                <button
+                  type="button"
+                  className="sx-paper-inline-identity"
+                  onClick={() => setAgentCardOpen(o => !o)}
+                  aria-expanded={agentCardOpen}
+                  aria-label={`${snapshot.aiName} connection and ${effectiveCourseName}`}
+                  data-testid="ai-window-agent-pill"
+                >
+                  <span className="sx-paper-brand" aria-hidden="true">
+                    {renderBrandIcon(14)}
+                    <span className={`sx-paper-brand-dot${connected ? ' is-live' : ''}`} />
                   </span>
-                </span>
-              </button>
-              <div className="sx-paper-inline-actions">
-                {renderPrimaryAction()}
-                {supportsSidePanel && (
+                  <span className="sx-paper-inline-titles">
+                    <span className="sx-paper-course-name">{effectiveCourseName}</span>
+                    <span className="sx-paper-status" role="status" aria-live="polite">
+                      {(making || checking || localPhase === 'publishing') && <span className="sx-paper-dot" aria-hidden="true" />}
+                      <AnimatePresence mode="wait" initial={false}>
+                        <m.span
+                          key={statusLine}
+                          initial={{ opacity: 0, y: still ? 0 : 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: still ? 0 : -4 }}
+                          transition={{ duration: still ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+                        >
+                          {statusLine}
+                        </m.span>
+                      </AnimatePresence>
+                    </span>
+                  </span>
+                </button>
+                <div className="sx-paper-inline-actions">
+                  {renderPrimaryAction()}
+                  {supportsSidePanel && (
+                    <button
+                      type="button"
+                      className="sx-paper-glass-btn"
+                      onClick={() => void toggleFullscreen()}
+                      aria-label="Full Screen"
+                      title="Full Screen"
+                      data-testid="ai-window-fullscreen-btn"
+                    >
+                      <Maximize2 size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </header>
+
+              {renderSinglePageFlow('ai-window-stage')}
+
+              <footer className="sx-paper-inline-foot">
+                {renderStepper()}
+                {making && !following && (
                   <button
                     type="button"
-                    className="sx-paper-glass-btn"
-                    onClick={() => void toggleFullscreen()}
-                    aria-label="Full Screen"
-                    title="Full Screen"
-                    data-testid="ai-window-fullscreen-btn"
+                    className="sx-paper-follow"
+                    onClick={() => selectPage(activeIndex)}
+                    data-testid="ai-window-follow"
                   >
-                    <Maximize2 size={16} aria-hidden="true" />
+                    <span className="sx-paper-dot" aria-hidden="true" />
+                    Follow {snapshot.aiName}
+                  </button>
+                )}
+              </footer>
+            </>
+          ) : isNarrowReader ? (
+            /* Narrow Full Screen (<480px side panel & 390px phone): full-size 1:1 readable single-page reader,
+               all controls at top so nothing sits under the phone chat's bottom ~88px Reply bar. */
+            <>
+              <header className="sx-paper-reader-bar">
+                <button
+                  type="button"
+                  className={`sx-paper-glass-btn is-sm${sidebarOpen ? ' is-on' : ''}`}
+                  onClick={() => setSidebarOpen(o => !o)}
+                  aria-label={sidebarOpen ? 'Hide Outline' : 'Show Outline'}
+                  title={sidebarOpen ? 'Hide Outline' : 'Show Outline'}
+                >
+                  <PanelLeft size={15} aria-hidden="true" />
+                </button>
+                <div className="sx-paper-reader-actions">
+                  {renderPrimaryAction()}
+                  <button
+                    type="button"
+                    className="sx-paper-glass-btn is-sm"
+                    onClick={() => void toggleFullscreen()}
+                    aria-label="Exit Full Screen"
+                    title="Exit Full Screen (Escape)"
+                    data-testid="ai-window-fullscreen-close"
+                  >
+                    <Minimize2 size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </header>
+
+              <div className="sx-paper-reader-nav">
+                {renderStepper()}
+                {making && !following && (
+                  <button
+                    type="button"
+                    className="sx-paper-follow"
+                    onClick={() => selectPage(activeIndex)}
+                    data-testid="ai-window-follow"
+                  >
+                    <span className="sx-paper-dot" aria-hidden="true" />
+                    Follow
                   </button>
                 )}
               </div>
-            </header>
+
+              <div
+                className="sx-paper-reader-scroll"
+                onTouchStart={onReaderTouchStart}
+                onTouchEnd={onReaderTouchEnd}
+              >
+                {renderSinglePageFlow('ai-window-fullscreen-grid')}
+              </div>
+            </>
           ) : (
+            /* Canvas Full Screen (480px-720px+ side panel & wide studio): Paper pan/zoom canvas.
+               Drops duplicate title chip when room <= 720px (chat header already shows the title). */
             <>
-              <div className={`sx-paper-tool-rail${sidebarOpen ? ' is-shifted' : ''}`} role="toolbar" aria-label="Canvas Tools">
+              <div
+                className={`sx-paper-tool-rail${sidebarOpen ? ' is-shifted' : ''}${!showFullTitleChip ? ' is-top' : ''}`}
+                role="toolbar"
+                aria-label="Canvas Tools"
+              >
                 <button
                   type="button"
                   className={`sx-paper-tool-btn${sidebarOpen ? ' is-on' : ''}`}
@@ -528,7 +734,7 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
                 </button>
               </div>
 
-              {!sidebarOpen && (
+              {showFullTitleChip && (
                 <button
                   type="button"
                   className="sx-paper-hud-left"
@@ -561,6 +767,76 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
                   <Minimize2 size={15} aria-hidden="true" />
                 </button>
               </div>
+
+              <CanvasStage
+                ref={stageRef}
+                pages={pages}
+                still={still}
+                sidebarOpen={sidebarOpen}
+                tool={tool}
+                making={making}
+                following={following}
+                activeIndex={activeIndex}
+                focusedIndex={focusedIndex}
+                aiName={snapshot.aiName}
+                problemPageId={firstProblem?.pageId}
+                overrides={overrides}
+                solvedIds={solvedIds}
+                onZoomChange={setZoomPct}
+                onUnfollow={() => setFollowing(false)}
+                onFocusBoard={idx => selectPage(idx)}
+                onSaveOverride={handleSaveOverride}
+                onSolved={pageId => setSolvedIds(prev => (prev[pageId] ? prev : { ...prev, [pageId]: true }))}
+              />
+
+              <div className="sx-paper-hud-bottom">
+                <div />
+                <div className="sx-paper-hud-bottom-right">
+                  {making && !following && (
+                    <button
+                      type="button"
+                      className="sx-paper-follow"
+                      onClick={() => {
+                        setFollowing(true)
+                        stageRef.current?.focusBoardAt(activeIndex)
+                      }}
+                      data-testid="ai-window-follow"
+                    >
+                      <span className="sx-paper-dot" aria-hidden="true" />
+                      Follow {snapshot.aiName}
+                    </button>
+                  )}
+                  <div className="sx-paper-zoom-group" aria-label="Canvas Zoom">
+                    <button
+                      type="button"
+                      className="sx-paper-glass-btn is-sm"
+                      onClick={() => stageRef.current?.nudgeZoom(1 / 1.22)}
+                      aria-label="Zoom Out (-)"
+                      title="Zoom Out (-)"
+                    >
+                      <Minus size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="sx-paper-glass-btn is-sm is-pct"
+                      onClick={() => stageRef.current?.fitAllBoards()}
+                      aria-label="Fit All Pages (0)"
+                      title="Click to Fit All Pages (0)"
+                    >
+                      {zoomPct}%
+                    </button>
+                    <button
+                      type="button"
+                      className="sx-paper-glass-btn is-sm"
+                      onClick={() => stageRef.current?.nudgeZoom(1.22)}
+                      aria-label="Zoom In (+)"
+                      title="Zoom In (+)"
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
             </>
           )}
 
@@ -580,30 +856,6 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
             onDisconnect={onDisconnect}
           />
 
-          <CanvasStage
-            ref={stageRef}
-            pages={pages}
-            displayMode={displayMode}
-            isFullDesktop={isFullDesktop}
-            isPhone={isPhone}
-            still={still}
-            sidebarOpen={sidebarOpen}
-            tool={tool}
-            making={making}
-            following={following}
-            activeIndex={activeIndex}
-            focusedIndex={focusedIndex}
-            aiName={snapshot.aiName}
-            problemPageId={firstProblem?.pageId}
-            overrides={overrides}
-            solvedIds={solvedIds}
-            onZoomChange={setZoomPct}
-            onUnfollow={() => setFollowing(false)}
-            onFocusBoard={idx => selectPage(idx)}
-            onSaveOverride={handleSaveOverride}
-            onSolved={pageId => setSolvedIds(prev => (prev[pageId] ? prev : { ...prev, [pageId]: true }))}
-          />
-
           <NoticePill
             still={still}
             toast={toast}
@@ -619,127 +871,8 @@ export function SyntaxCourseAppCore({ app, editToken, onConfirmPublish, onResume
             }}
             onDismissAlert={kind => setDismissedAlertKey(kind)}
           />
-
-          {!isFullDesktop ? (
-            <footer className="sx-paper-inline-foot">
-              <div className="sx-paper-stepper">
-                <button
-                  type="button"
-                  className="sx-paper-step-btn"
-                  disabled={focusedIndex <= 0}
-                  onClick={() => selectPage(Math.max(0, focusedIndex - 1))}
-                  aria-label="Previous Page"
-                >
-                  <ChevronLeft size={14} aria-hidden="true" />
-                </button>
-                <div className="sx-paper-dots" role="tablist" aria-label="Course Pages">
-                  {pages.map((p, i) => {
-                    const on = i === focusedIndex
-                    const isAiHere = making && i === activeIndex
-                    const solved = Boolean(solvedIds[p.page.id])
-                    return (
-                      <button
-                        key={p.page.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={on}
-                        aria-label={`Page ${i + 1}, ${p.lessonName}${solved ? ', solved' : ''}`}
-                        data-page-id={p.page.id}
-                        className={`sx-paper-dot-btn${on ? ' is-on' : ''}${isAiHere ? ' is-ai' : ''}${solved ? ' is-solved' : ''}`}
-                        onClick={() => selectPage(i)}
-                      >
-                        {on && (
-                          <m.span
-                            layoutId="sx-paper-dot-pill"
-                            className="sx-paper-dot-bg"
-                            transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="sx-paper-dot-label">
-                          {solved ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : i + 1}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-                <button
-                  type="button"
-                  className="sx-paper-step-btn"
-                  disabled={focusedIndex >= pages.length - 1}
-                  onClick={() => selectPage(Math.min(pages.length - 1, focusedIndex + 1))}
-                  aria-label="Next Page"
-                >
-                  <ChevronRight size={14} aria-hidden="true" />
-                </button>
-              </div>
-              {making && !following && (
-                <button
-                  type="button"
-                  className="sx-paper-follow"
-                  onClick={() => {
-                    setFollowing(true)
-                    stageRef.current?.focusBoardAt(activeIndex, displayMode)
-                  }}
-                  data-testid="ai-window-follow"
-                >
-                  <span className="sx-paper-dot" aria-hidden="true" />
-                  Follow {snapshot.aiName}
-                </button>
-              )}
-            </footer>
-          ) : (
-            <div className="sx-paper-hud-bottom">
-              <div />
-              <div className="sx-paper-hud-bottom-right">
-                {making && !following && (
-                  <button
-                    type="button"
-                    className="sx-paper-follow"
-                    onClick={() => {
-                      setFollowing(true)
-                      stageRef.current?.focusBoardAt(activeIndex, displayMode)
-                    }}
-                    data-testid="ai-window-follow"
-                  >
-                    <span className="sx-paper-dot" aria-hidden="true" />
-                    Follow {snapshot.aiName}
-                  </button>
-                )}
-                <div className="sx-paper-zoom-group" aria-label="Canvas Zoom">
-                  <button
-                    type="button"
-                    className="sx-paper-glass-btn is-sm"
-                    onClick={() => stageRef.current?.nudgeZoom(1 / 1.22)}
-                    aria-label="Zoom Out (-)"
-                    title="Zoom Out (-)"
-                  >
-                    <Minus size={14} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className="sx-paper-glass-btn is-sm is-pct"
-                    onClick={() => stageRef.current?.fitAllBoards()}
-                    aria-label="Fit All Pages (0)"
-                    title="Click to Fit All Pages (0)"
-                  >
-                    {zoomPct}%
-                  </button>
-                  <button
-                    type="button"
-                    className="sx-paper-glass-btn is-sm"
-                    onClick={() => stageRef.current?.nudgeZoom(1.22)}
-                    aria-label="Zoom In (+)"
-                    title="Zoom In (+)"
-                  >
-                    <Plus size={14} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
-      </m.section>
+      </section>
 
       <PublishSheet
         open={publishOpen}

@@ -387,7 +387,6 @@ export function createMockCourseApp(options?: {
     currentTheme = theme
     _onhostcontextchanged?.({
       theme,
-      displayMode: currentMode,
       availableDisplayModes: ['inline', 'fullscreen'],
     })
   }
