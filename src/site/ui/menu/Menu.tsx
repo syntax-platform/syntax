@@ -4,7 +4,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent as ReactFocusEvent,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -32,6 +34,8 @@ export interface MenuPanelProps {
   anchorRef?: RefObject<HTMLElement | null>
   testId?: string
   className?: string
+  /** On a desk it slides out from the left edge of the window instead of hanging under its button. */
+  slideOut?: boolean
   children: ReactNode
 }
 
@@ -60,15 +64,16 @@ function moveInMenu(event: KeyboardEvent<HTMLDivElement>) {
 /** A menu under its button on a desk. On a phone it is the shared sheet, so it closes with a swipe down like every pop-up. */
 export function MenuPanel(props: MenuPanelProps) {
   const isPhone = usePhone()
-  return isPhone ? <PhoneMenu {...props} /> : <DeskMenu {...props} />
+  return isPhone || props.slideOut ? <SheetMenu {...props} /> : <DeskMenu {...props} />
 }
 
-function PhoneMenu({ open, onClose, ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
+function SheetMenu({ open, onClose, ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
+  const rows = useRef<HTMLDivElement>(null)
   return (
     // The sheet gives focus back to the button itself.
-    <Sheet open={open} onClose={() => onClose(false)} title={ariaLabel}>
+    <Sheet open={open} onClose={() => onClose(false)} title={ariaLabel} width="side" initialFocusRef={rows}>
       <Part id="ui.menu@1" model={{ open, align }}>
-        <div id={id} role="menu" aria-label={ariaLabel} className={`sx-menu-sheet${className ? ` ${className}` : ''}`} data-testid={testId} onKeyDown={moveInMenu}>
+        <div ref={rows} tabIndex={-1} id={id} role="menu" aria-label={ariaLabel} className={`sx-menu-sheet${className ? ` ${className}` : ''}`} data-testid={testId} onKeyDown={moveInMenu}>
           {children}
         </div>
       </Part>
@@ -212,13 +217,25 @@ export interface MenuItemProps {
   hint?: ReactNode
   disabled?: boolean
   onSelect: () => void
+  onPointerEnter?: (event: ReactPointerEvent<HTMLButtonElement>) => void
+  onFocus?: (event: ReactFocusEvent<HTMLButtonElement>) => void
   testId?: string
   /** A row that removes or leaves something reads in the danger colour. */
   danger?: boolean
   children: ReactNode
 }
 
-export function MenuItem({ icon, hint, disabled, onSelect, testId, danger = false, children }: MenuItemProps) {
+export function MenuItem({
+  icon,
+  hint,
+  disabled,
+  onSelect,
+  onPointerEnter,
+  onFocus,
+  testId,
+  danger = false,
+  children,
+}: MenuItemProps) {
   return (
     <button
       type="button"
@@ -227,6 +244,8 @@ export function MenuItem({ icon, hint, disabled, onSelect, testId, danger = fals
       className="sx-menu-item"
       data-tone={danger ? 'danger' : undefined}
       data-testid={testId}
+      onPointerEnter={onPointerEnter}
+      onFocus={onFocus}
       onClick={() => {
         if (!disabled) onSelect()
       }}

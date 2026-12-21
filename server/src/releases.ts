@@ -4,7 +4,8 @@ import { checkCourse, publicCheck, type Problem } from '@syntax-platform/course'
 import type { Maker } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import type { Db } from './db/index.ts'
-import { courses, makers, releases } from './db/schema.ts'
+import { courses, releases, users } from './db/schema.ts'
+import { toMs } from './db/time.ts'
 import { events, fail, serialize, type Actor, type Done } from './events.ts'
 import { log } from './log.ts'
 import { PUBLISHING } from '@syntax-platform/course/directions'
@@ -17,13 +18,36 @@ const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(re
 export async function readRelease(db: Db, id: string, number?: number) {
   const [release] = await db.select({
     number: releases.number, version: releases.version, course: releases.document, note: releases.note,
-    publishedAt: releases.publishedAt, maker: makers,
+    publishedAt: releases.publishedAt, user: users,
+    ownerId: courses.ownerId,
   }).from(releases)
     .innerJoin(courses, eq(courses.id, releases.docId))
-    .leftJoin(makers, eq(makers.userId, releases.publishedBy))
+    .leftJoin(users, eq(users.id, releases.publishedBy))
     .where(and(courseReleases(id), eq(courses.listed, true), number === undefined ? undefined : eq(releases.number, number)))
     .orderBy(desc(releases.number)).limit(1)
-  return release && { ...release, maker: release.maker && makerOf(release.maker) }
+  if (!release) return undefined
+  return {
+    number: release.number,
+    version: release.version,
+    course: release.course,
+    note: release.note,
+    publishedAt: toMs(release.publishedAt),
+    maker: release.user ? makerOf(release.user) : null,
+  }
+}
+
+export async function readLatestReleaseWithOwner(db: Db, id: string) {
+  const [release] = await db.select({
+    number: releases.number,
+    version: releases.version,
+    course: releases.document,
+    ownerId: courses.ownerId,
+  }).from(releases)
+    .innerJoin(courses, eq(courses.id, releases.docId))
+    .where(and(courseReleases(id), eq(courses.listed, true), isNull(courses.removedAt)))
+    .orderBy(desc(releases.number))
+    .limit(1)
+  return release ?? null
 }
 
 // The person's permission for an AI to publish one course: given in the card (allow_publish), for that
@@ -79,16 +103,16 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
     if (note !== undefined && typeof note !== 'string') return fail(400, 'Write an update note or leave it out.')
     const result = await db.transaction(async (tx): Promise<Done<Publication>> => {
       // Lock by person before counting, even when two courses publish at once.
-      const [maker] = await tx.select().from(makers).where(eq(makers.userId, userId)).for('update')
-      if (!maker) return fail(409, 'Choose a maker name first, then press Publish again.')
+      const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update')
+      if (!user || !user.displayName) return fail(409, 'Choose a maker name first, then press Publish again.')
       const [row] = await tx.select().from(courses)
         .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt))).for('update')
       if (!row) return fail(404, 'This course is unavailable. Check your courses in Removed.')
-      const now = Date.now()
-      const day = new Date(now).setUTCHours(0, 0, 0, 0)
-      const total = await tx.$count(releases, and(eq(releases.publishedBy, userId), gte(releases.publishedAt, day)))
+      const now = new Date()
+      const dayMs = new Date(now.getTime()).setUTCHours(0, 0, 0, 0)
+      const total = await tx.$count(releases, and(eq(releases.publishedBy, userId), gte(releases.publishedAt, new Date(dayMs))))
       if (total >= 20) {
-        const resetAt = day + 86_400_000
+        const resetAt = dayMs + 86_400_000
         return {
           ok: false, status: 429, resetAt,
           error: 'You reached the daily limit of 20 publications or updates. Try again at midnight UTC.',
@@ -97,7 +121,7 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
       }
       const checked = checkCourse(row.document, kinds)
       if (!checked.ok) return publicRefusal(checked.problems)
-      const problems = [...publicCheck(checked.course), ...publicCheck({ displayName: maker.displayName, note })]
+      const problems = [...publicCheck(checked.course), ...publicCheck({ displayName: user.displayName, note })]
       if (problems.length) return publicRefusal(problems)
 
       const [last] = await tx.select({ number: releases.number }).from(releases)
@@ -126,7 +150,7 @@ export function unpublishCourse(db: Db, courseId: string, userId: string): Promi
   return serialize(courseId, async () => {
     const [updated] = await db
       .update(courses)
-      .set({ listed: false, updatedAt: Date.now() })
+      .set({ listed: false, updatedAt: new Date() })
       .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt)))
       .returning({ id: courses.id, version: courses.version })
     if (!updated) return fail(404, 'This course is unavailable. Check your courses in Removed.')

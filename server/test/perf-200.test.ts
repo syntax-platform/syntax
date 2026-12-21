@@ -23,11 +23,11 @@ it('lists, outlines, edits and publishes quickly with 200 courses in one account
     if (i === 100) targetId = id
     const doc = sampleCourse(`perf-${i}`)
     doc.name = `Course ${i}`
-    courseRows.push({ id, ownerId: user, document: doc as any, version: 1, createdAt: now - i * 1000, updatedAt: now - i * 1000 })
+    courseRows.push({ id, ownerId: user, document: doc as any, version: 1, createdAt: new Date(now - i * 1000), updatedAt: new Date(now - i * 1000) })
     changeRows.push({
       courseId: id, version: 1, kind: 'create', actorKind: i % 2 === 0 ? 'ai' : 'person',
       actorId: user, connectionId: i % 2 === 0 ? connId : null, runId: null,
-      ops: [{ op: 'course.create', args: { course: doc } }] as any, inverseOps: [] as any, createdAt: now - i * 1000,
+      ops: [{ op: 'course.create', args: { course: doc } }] as any, inverseOps: [] as any, createdAt: new Date(now - i * 1000),
     })
   }
   await t.db.insert(courses).values(courseRows)

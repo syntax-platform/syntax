@@ -16,7 +16,7 @@ import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
-import { LoadingBlock, PageSkeleton, type PageShape } from '../../ui/loading'
+import { LoadingBlock, PAGE_SHAPES, PageSkeleton } from '../../ui/loading'
 import { StateBlock } from '../../ui/state'
 import './uiKit.css'
 
@@ -446,14 +446,14 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
         <Island data-testid="uikit-loading-section">
           <IslandHeader
             title="Loading"
-            subtitle="Fades in after 120ms with one soft sweep; stops off screen and under reduced motion. Below, each page shape."
+            subtitle="Stays invisible for 150ms to prevent flash, then fades in with one soft sweep; pauses off screen and under reduced motion. Below, every page shape."
           />
           <div className="sx-uikit-loading-stack">
-            <LoadingBlock height={88} label="Loading course lead" testId="uikit-loading-block" />
-            <LoadingBlock height={20} width="65%" label="Loading title" />
-            <LoadingBlock height={16} width="45%" label="Loading subtitle" />
-            {(['library', 'profile', 'page'] as PageShape[]).map(shape => (
-              <PageSkeleton key={shape} shape={shape} label={`Loading ${shape} example`} />
+            <LoadingBlock height={88} delayMs={0} label="Loading course lead" testId="uikit-loading-block" />
+            <LoadingBlock height={20} width="65%" delayMs={0} label="Loading title" />
+            <LoadingBlock height={16} width="45%" delayMs={0} label="Loading subtitle" />
+            {PAGE_SHAPES.map(shape => (
+              <PageSkeleton key={shape} shape={shape} delayMs={0} label={`Loading ${shape} example`} />
             ))}
           </div>
         </Island>

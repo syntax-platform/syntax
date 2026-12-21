@@ -220,16 +220,18 @@ export interface SectionProps {
   /** 'small' is for the side column. */
   size?: 'normal' | 'small'
   className?: string
+  style?: CSSProperties
   testId?: string
   children: ReactNode
 }
 
 /** A heading and what belongs under it. */
-export function Section({ title, hideTitle = false, href, onOpen, control, size = 'normal', className, testId, children }: SectionProps) {
+export function Section({ title, hideTitle = false, href, onOpen, control, size = 'normal', className, style, testId, children }: SectionProps) {
   const id = useId()
   return (
     <section
       className={className ? `sx-section ${className}` : 'sx-section'}
+      style={style}
       data-size={size}
       aria-labelledby={id}
       data-testid={testId}

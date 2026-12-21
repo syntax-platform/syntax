@@ -81,6 +81,8 @@ const heartbeat = setInterval(() => {
 heartbeat.unref()
 sockets.on('connection', socket => {
   alive.add(socket)
+  // Without this, one oversized or broken message from anyone stops the whole server.
+  socket.on('error', error => log('warn', 'live.socket_failed', { error: error.message }))
   socket.on('pong', () => alive.add(socket))
   const handlers = live.connect({ send: data => socket.send(data), close: (code, reason) => socket.close(code, reason) })
   socket.on('message', data => void handlers.message(String(data)).catch(error => log('error', 'live.message_failed', { error: String(error) })))

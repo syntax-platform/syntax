@@ -217,41 +217,8 @@
   opacity: 0.6;
 }
 
-/* Large: the lessons you were just doing. The same key, bigger, so they are the first thing you see. */
-.sx-lesson-tile[data-large] {
-  --press-text-left: 16px;
-  border-radius: 24px;
-}
-
-.sx-lesson-tile[data-large] > .sx-press-face {
-  padding: 7px;
-}
-
-/* A wider window, so a big key is not a tall one. The picture fills it from the middle. */
-.sx-lesson-tile[data-large] .sx-lesson-tile-window {
-  aspect-ratio: 16 / 10;
-  border-radius: 18px;
-}
-
 .sx-lesson-tile-scene > .sx-pixels {
   object-fit: cover;
-}
-
-.sx-lesson-tile[data-large] .sx-lesson-tile-words {
-  padding: 12px 9px 8px;
-}
-
-.sx-lesson-tile[data-large] .sx-lesson-tile-name {
-  font-size: 1.125rem;
-  letter-spacing: -0.016em;
-}
-
-.sx-lesson-tile[data-large] .sx-lesson-tile-foot {
-  font-size: var(--sx-text-body);
-}
-
-.sx-lesson-tile[data-large] .sx-lesson-steps {
-  height: 7px;
 }
 
 /* A lesson that just arrived drops into its place with a little give. */

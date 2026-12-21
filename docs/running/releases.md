@@ -16,7 +16,9 @@ Syntax releases the way T3 Code does: every change becomes a numbered Beta by it
 
 Both websites sign in to `api.syntax1.one`, so a person's account, courses, progress and AI connections are the same on Beta and Stable. The Railway `beta` server has a database of its own: it is where a new server and its database changes run first, before a Stable release puts them on `api.syntax1.one`.
 
-Numbers started again from 0 on 2026-12-21. The first Stable is `v0.1.0`. After a Stable, the next Betas aim at one patch more (`0.1.1`). To aim higher, raise `version` in `package.json` in a pull request, or type a version when starting Stable.
+Numbers started again from 0 on 2026-12-21. The first Stable is `v0.1.0`. After a Stable, the next Betas aim at one patch more (`0.1.1`). To aim higher, raise `version` in `package.json` in a pull request, or type a version when starting Stable. A new look, a new part of Syntax or a new database shape raises the middle number; fixes raise only the last.
+
+Beta and Stable ship the same commit, so a design still being tried is a Lab that is on from the start in Beta and off in Stable (`onInBeta` in `src/site/core/labs.ts`).
 
 ## Release Stable
 

@@ -14,8 +14,11 @@ export interface SheetProps {
   description?: string
   testId?: string
   backdropTestId?: string
-  /** On a desk: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide collections like Accolades. */
-  width?: 'normal' | 'reading' | 'wide' | 'gallery'
+  /**
+   * On a desk: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide collections like
+   * Accolades, and 'side' for one that slides out from the left edge, as tall as the window.
+   */
+  width?: 'normal' | 'reading' | 'wide' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
   aside?: boolean
   /** What has focus as it opens. Otherwise the sheet itself, so no button looks chosen. */
@@ -105,7 +108,8 @@ export function Sheet({
   const focusFirst = (event: Event) => {
     if (!initialFocusRef?.current) return
     event.preventDefault()
-    initialFocusRef.current.focus()
+    // Still off screen as it slides in: without this the browser scrolls it into view and there is no slide.
+    initialFocusRef.current.focus({ preventScroll: true })
   }
 
   // The phone sheet does not move focus in by itself, so Tab could walk out of it onto the page behind. Focus goes to
@@ -184,7 +188,7 @@ export function Sheet({
       <Dialog.Portal>
         <Dialog.Overlay className="sx-sheet-overlay" data-aside={aside || undefined} data-testid={backdropTestId} />
         {/* The wrap is what Radix waits for on closing, so it has an exit of its own (sheet.css). */}
-        <div className="sx-sheet-dialog-wrap" data-state={open ? 'open' : 'closed'} data-aside={aside || undefined}>
+        <div className="sx-sheet-dialog-wrap" data-state={open ? 'open' : 'closed'} data-aside={aside || undefined} data-side={width === 'side' || undefined}>
           {/* One layout group, so a change deep inside a resizing window measures the window too. */}
           <LayoutGroup>
             <Dialog.Content

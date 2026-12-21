@@ -25,6 +25,7 @@ const clerkMock = vi.hoisted(() => ({
   openSignIn: vi.fn(),
   openUserProfile: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
+  getToken: async () => 'token',
 }))
 
 vi.mock('@clerk/react', () => ({
@@ -33,7 +34,7 @@ vi.mock('@clerk/react', () => ({
     return <>{children}</>
   },
   useUser: () => ({ user: clerkMock.user, isLoaded: clerkMock.isLoaded }),
-  useAuth: () => ({ isLoaded: clerkMock.isLoaded, isSignedIn: clerkMock.isSignedIn }),
+  useAuth: () => ({ isLoaded: clerkMock.isLoaded, isSignedIn: clerkMock.isSignedIn, getToken: clerkMock.getToken }),
   SignIn: (props: Record<string, unknown>) => {
     clerkMock.formProps('sign-in', props)
     // Like Clerk's own: only its fallback until Clerk has loaded.
@@ -65,9 +66,8 @@ import {
   resetSigningOutForTest,
   SyntaxAuthProvider,
 } from '../core/auth/clerkAuth'
-import { collectLocalCloudSnapshot, resetCloudSyncStoreForTest } from '../core/sync/clerkSync'
+import { resetCloudSyncState } from '../core/sync/syncState'
 import { installOfficialCourseById } from '../courses/installCourse'
-import { forgetAccountLibrary } from '../courses/accountLibrary'
 import { forgetLibraryConfirmation } from '../courses/libraryGate'
 import {
   installSiteExtension,
@@ -75,6 +75,7 @@ import {
   officialCourses,
   readCourseProgress,
   readInstalledExtensions,
+  type SiteCourse,
 } from '../courses'
 import { readReturnRoute } from '../welcome/returnPath'
 import { FORM_TIMEOUT_MS } from '../welcome/ClerkForm'
@@ -97,6 +98,23 @@ function mockMatchMedia() {
   })
 }
 
+/** The course server, holding one account's progress the way server/src/progress.ts does. */
+function accountServer(library: string[] = []) {
+  const account = { progress: {}, activity: [] as unknown[], library, preferences: {}, firstLessonDay: null, updatedAt: 1 as number | null }
+  const calls: string[] = []
+  vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://courses.test')
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    const path = new URL(url, 'https://courses.test').pathname
+    calls.push(`${init?.method ?? 'GET'} ${path}`)
+    if (path === '/api/courses') return new Response(JSON.stringify({ courses: [] }))
+    if (path !== '/api/progress') return new Response('{}', { status: 404 })
+    if (init?.method === 'DELETE') Object.assign(account, { progress: {}, activity: [], library: [], updatedAt: null })
+    else Object.assign(account, JSON.parse(String(init?.body ?? '{}')), { updatedAt: 2 })
+    return new Response(JSON.stringify(init?.method === 'DELETE' ? { ok: true } : account))
+  }))
+  return { account, calls }
+}
+
 beforeEach(() => {
   mockMatchMedia()
   localStorage.clear()
@@ -106,9 +124,8 @@ beforeEach(() => {
   setLogChannel(null)
   setLogRoute(null)
   resetAccountStoreForTest()
-  resetCloudSyncStoreForTest()
+  resetCloudSyncState()
   forgetLibraryConfirmation()
-  forgetAccountLibrary()
   resetMissingClerkKeyWarningForTest()
   resetSigningOutForTest()
   clerkMock.user = null
@@ -125,9 +142,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   cleanup()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   clearLogEntries()
   resetAccountStoreForTest()
-  resetCloudSyncStoreForTest()
+  resetCloudSyncState()
   vi.restoreAllMocks()
 })
 
@@ -216,6 +235,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
   })
 
   it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {
+    const server = accountServer()
     const updateMock = vi.fn().mockResolvedValue(undefined)
     clerkMock.user = {
       id: 'user_ada_123',
@@ -278,7 +298,9 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       expect(events).toContain('sync.start')
       expect(events).toContain('sync.done')
     })
-    expect(updateMock).toHaveBeenCalledTimes(1)
+    expect(server.calls).toContain('POST /api/progress')
+    // Clerk keeps the sign-in and nothing else.
+    expect(updateMock).not.toHaveBeenCalled()
 
     // The account's buttons are on Profile's Account tab.
     fireEvent.click(screen.getByTestId('profile-open-account'))
@@ -293,8 +315,10 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     })
   })
 
-  it('logs sync.failed with reason when cloud push rejects', async () => {
-    const updateMock = vi.fn().mockRejectedValue(new Error('Network timeout'))
+  it('says so when the account cannot be reached', async () => {
+    accountServer()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network timeout')))
+    const updateMock = vi.fn()
     clerkMock.user = {
       id: 'user_fail_456',
       fullName: 'Grace Hopper',
@@ -316,7 +340,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     await waitFor(() => {
       const failed = getLogEntries().find(e => e.event === 'sync.failed')
       expect(failed).toBeTruthy()
-      expect(failed?.data?.reason).toBe('Network timeout')
+      expect(failed?.data?.reason).toBe('Syntax did not answer. Check your connection, then try again.')
     })
   })
 
@@ -358,6 +382,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
   })
 
   it('asks to confirm before deleting account data, and clears cloud and device data on confirm', async () => {
+    const server = accountServer()
     const updateMock = vi.fn().mockResolvedValue(undefined)
     clerkMock.user = {
       id: 'user_del_789',
@@ -415,6 +440,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
 
     // Confirm clears both cloud metadata and local device data.
     updateMock.mockClear()
+    server.calls.length = 0
     fireEvent.click(screen.getByTestId('profile-delete-account-data'))
     fireEvent.click(screen.getByTestId('delete-account-data-dialog-confirm'))
 
@@ -423,7 +449,8 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
         unsafeMetadata: expect.objectContaining({ syntaxCloudV1: null }),
       })
     })
-    expect(readInstalledExtensions()).toEqual([])
+    expect(server.calls[0]).toBe('DELETE /api/progress')
+    await waitFor(() => expect(readInstalledExtensions()).toEqual([]))
     expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual([])
   })
 })
@@ -482,6 +509,7 @@ describe('Account states with Clerk: edge cases', () => {
   })
 
   it('signing in with progress on this device: it is kept and joins the account with no pop-up', async () => {
+    const server = accountServer()
     addLocalCourse()
     const update = vi.fn().mockResolvedValue(undefined)
     clerkMock.user = adaUser(update)
@@ -494,10 +522,11 @@ describe('Account states with Clerk: edge cases', () => {
     )
     await waitFor(() => expect(getLogEntries().some(e => e.event === 'sync.local_joined')).toBe(true))
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
-    await waitFor(() => expect(update).toHaveBeenCalled())
+    await waitFor(() => expect(Object.keys(server.account.progress)).toEqual(['local-edge']))
   })
 
   it('a reload while signed in does not repeat the notice', async () => {
+    accountServer()
     addLocalCourse()
     localStorage.setItem(
       'syntax.account.v3',
@@ -592,7 +621,8 @@ describe('Account states with Clerk: edge cases', () => {
   })
 
   it('a course the account does not have never shows, not even while the account answers', async () => {
-    const course = officialCourses()[0]!
+    const [course, theirs] = officialCourses() as [SiteCourse, SiteCourse]
+    accountServer([theirs.id])
     installOfficialCourseById(course.id)
     localStorage.setItem('syntax.device.owner.v1', 'user_edge_1')
     syncClerkUser({ uid: 'user_edge_1', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
@@ -610,7 +640,7 @@ describe('Account states with Clerk: edge cases', () => {
 
     clerkMock.isLoaded = true
     clerkMock.isSignedIn = true
-    clerkMock.user = { ...adaUser(), unsafeMetadata: { syntaxCloudV1: { v: 1, updatedAt: '2026-12-20T00:00:00.000Z', library: [] } } }
+    clerkMock.user = adaUser()
     rerender(app())
     await waitFor(() => expect(screen.getByTestId('page-library')).toBeTruthy())
     expect(document.body.textContent).not.toContain(course.name)
@@ -620,8 +650,9 @@ describe('Account states with Clerk: edge cases', () => {
 
   it('a course added on another device is in the Library here, and the account keeps the list', async () => {
     const course = officialCourses()[0]!
+    const server = accountServer([course.id, 'a-course-from-a-newer-syntax'])
     const update = vi.fn().mockResolvedValue(undefined)
-    clerkMock.user = { ...adaUser(update), unsafeMetadata: { syntaxCloudV1: { v: 1, updatedAt: '2026-12-20T00:00:00.000Z', library: [course.id, 'a-course-from-a-newer-syntax'] } } }
+    clerkMock.user = adaUser(update)
     clerkMock.isSignedIn = true
     const loc = memoryLocation({ path: '/library', record: true })
     render(
@@ -631,11 +662,12 @@ describe('Account states with Clerk: edge cases', () => {
     )
     await waitFor(() => expect(screen.getByTestId('page-library').textContent).toContain(course.name))
     // An id this copy of Syntax does not know stays on the account.
-    expect(collectLocalCloudSnapshot().library).toEqual([course.id, 'a-course-from-a-newer-syntax'])
+    expect(server.account.library).toEqual([course.id, 'a-course-from-a-newer-syntax'])
   })
 
   it("an account saved before it kept a Library takes this device's", async () => {
     const course = officialCourses()[0]!
+    const server = accountServer()
     installOfficialCourseById(course.id)
     localStorage.setItem('syntax.device.owner.v1', 'user_edge_1')
     const update = vi.fn().mockResolvedValue(undefined)
@@ -647,9 +679,10 @@ describe('Account states with Clerk: edge cases', () => {
         <SiteApp channelOverride="stable" routerHook={loc.hook} />
       </SyntaxAuthProvider>,
     )
-    await waitFor(() => expect(update).toHaveBeenCalled())
-    expect(update.mock.calls.at(-1)![0].unsafeMetadata.syntaxCloudV1.library).toEqual([course.id])
-    expect(screen.getByTestId('page-library').textContent).toContain(course.name)
+    await waitFor(() => expect(server.account.library).toEqual([course.id]))
+    await waitFor(() => expect(screen.getByTestId('page-library').textContent).toContain(course.name))
+    // The old copy in Clerk has done its work.
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ unsafeMetadata: { syntaxCloudV1: null } }))
   })
 
   it('a lesson of a course not in the Library says so and offers to add it, and saves nothing until then', async () => {

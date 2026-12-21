@@ -141,13 +141,12 @@ export function arrangeYours(input: {
   const ids = bundle ? bundle.courseIds : sortLibraryCourses(kept.map(lesson => lesson.course), order).map(course => course.id)
   const shown = ids.flatMap(id => byId.get(id) ?? [])
 
-  // Looking at everything in the usual order, recently AI-made courses sit first in Just Made, then Continue
+  // Looking at everything in the usual order, AI-made courses not yet opened sit first in Just Made, then Continue
   // (large, with Last Played marked), then Not Started and Finished. No course is duplicated across sections.
   const grouped = filterCount === 0 && !query.trim() && order === 'active'
+  // Just Made holds only what has never been opened: the first open, anywhere, moves a course on at once.
   const isJustMadeAi = (lesson: YourLesson) =>
-    lesson.madeWithAi &&
-    getCourseState(lesson.course) !== 'finished' &&
-    (getCourseState(lesson.course) === 'not-started' || now - lesson.course.addedAt < NEW_FOR_MS)
+    lesson.madeWithAi && !lesson.course.hasOpenedLesson && now - lesson.course.addedAt < NEW_FOR_MS
 
   const justMade = grouped
     ? [...shown.filter(isJustMadeAi)].sort((a, b) => b.course.addedAt - a.course.addedAt)
@@ -185,4 +184,44 @@ export function arrangeYours(input: {
     : []
 
   return { states, subjects, filters, narrowings, filterCount, bundle, shown, recent, groups, lastPlayedId }
+}
+
+export type LibraryGroup = ReturnType<typeof arrangeYours>['groups'][number]
+
+/**
+ * The sections laid into shelves, in order: neighbours share a shelf while their covers fit one row of `columns`, so a
+ * short Not Started and Finished sit side by side instead of each taking the window's whole width. Of the ways to cut
+ * the sections into shelves, the one with the fewest rows of covers wins, then the fewest shelves, then the most even.
+ * The counts returned are what library.css needs to size every cover so the whole Library fits the window's height.
+ */
+/** Whether `a` comes before `b`, comparing in order. */
+function before(a: readonly number[], b: readonly number[]): boolean {
+  const at = a.findIndex((value, index) => value !== b[index])
+  return at >= 0 && a[at]! < b[at]!
+}
+
+export function packShelves(groups: readonly LibraryGroup[], columns: number) {
+  const size = (shelf: readonly LibraryGroup[]) => shelf.reduce((sum, group) => sum + group.lessons.length, 0)
+  const rowsOf = (shelf: readonly LibraryGroup[]) =>
+    shelf.length === 1 ? Math.ceil(shelf[0]!.lessons.length / columns) : 1
+  let best: { shelves: LibraryGroup[][]; score: number[] } | null = null
+  // At most four sections, so every way to cut them (eight) is tried.
+  for (let cuts = 0; cuts < 2 ** Math.max(0, groups.length - 1); cuts++) {
+    const shelves: LibraryGroup[][] = []
+    groups.forEach((group, index) => {
+      if (index === 0 || cuts & (1 << (index - 1))) shelves.push([group])
+      else shelves.at(-1)!.push(group)
+    })
+    if (shelves.some(shelf => shelf.length > 1 && size(shelf) > columns)) continue
+    const rows = shelves.reduce((sum, shelf) => sum + rowsOf(shelf), 0)
+    const uneven = shelves.reduce((sum, shelf) => sum + (columns - Math.min(columns, size(shelf))) ** 2, 0)
+    const score = [rows, shelves.length, uneven]
+    if (!best || before(score, best.score)) {
+      best = { shelves, score }
+    }
+  }
+  const shelves = best?.shelves ?? []
+  const coverRows = shelves.reduce((sum, shelf) => sum + rowsOf(shelf), 0)
+  const widest = Math.max(1, ...shelves.map(shelf => shelf.length))
+  return { shelves, coverRows, widest }
 }

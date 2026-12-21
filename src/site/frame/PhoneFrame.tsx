@@ -18,6 +18,7 @@ import { SubSitePhoneBar, subSiteOf } from './SubSiteBar'
 import { useTabIntent } from './tabIntent'
 import { usePressedTab } from './usePressedTab'
 import { tabOfPath, useMainTabs, type MainTabKey } from './mainTabs'
+import { routePreloadProps } from './routePreload'
 import { Tab, Tabs } from '../ui/tabs'
 
 export interface PhoneTopBarProps {
@@ -245,6 +246,7 @@ function PhoneProfileButton({
       aria-current={active ? 'page' : undefined}
       data-active={active || undefined}
       data-testid="phone-profile-button"
+      {...routePreloadProps('/profile')}
       onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
@@ -340,6 +342,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                   className="sx-phone-tab"
                   draggable={false}
                   onPick={() => pick(tab.key)}
+                  {...routePreloadProps(tab.path)}
                 >
                   <span className="sx-phone-tab-content">
                     <span className="sx-phone-tab-icon" aria-hidden="true">

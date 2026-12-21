@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useSiteCourses } from '../courses'
-import { installOfficialCourseById } from '../courses/installCourse'
+import { addCourseToLibrary, installOfficialCourseById } from '../courses/installCourse'
 import { logInfo, logWarn } from '../core/log'
 import { addBundle, missingFrom } from './bundles'
 import { countOf } from './community'
@@ -31,7 +31,8 @@ export function useLibraryHost({ onNavigate, onNotice }: {
     addCourse: {
       label: 'Add to Library',
       run(course) {
-        if (!installOfficialCourseById(course.id)) return couldNotAdd(course.name, course.id)
+        const installed = installOfficialCourseById(course.id) || addCourseToLibrary(course).ok
+        if (!installed) return couldNotAdd(course.name, course.id)
         logInfo('library', 'library.community_course_added', `Added "${course.name}" to the Library.`, { courseId: course.id })
         notice(`${course.name} added to your Library`)
       },

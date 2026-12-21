@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './sync/clerkSync'
+import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './sync/syncState'
 import { readColorModePreference, useColorMode } from './theme/colorMode'
 import { SEMA_ON } from '../semaSwitch'
 import {
@@ -13,6 +13,7 @@ import {
   type SitePrefs,
 } from '../settings/settingsModel'
 import { markHasHadCourse, readHasEverHadCourse } from '../welcome/hadCourse'
+import { writeIntroOnOpen } from '../welcome/welcomeIntro'
 
 /**
  * Manages persisted user preferences (color mode, sound, site prefs, and first-course flag),
@@ -78,7 +79,8 @@ export function useSitePreferences(installedCourseCount: number) {
     const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
     const soundSaved = updateSound(DEFAULT_SOUND_ON)
     const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS })
-    return colorSaved && soundSaved && prefsSaved
+    const introSaved = writeIntroOnOpen(true)
+    return colorSaved && soundSaved && prefsSaved && introSaved
   }, [setColorMode, updateSound, patchPrefs])
 
   return {

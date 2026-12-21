@@ -5,6 +5,7 @@ import {
   useSiteCourses,
   type SiteCourse,
 } from '../courses'
+import { lessonToFinishFirst } from '../course/courseReading'
 import { logInfo } from '../core/log'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import type { LibraryCourse } from '../library/libraryModel'
@@ -93,17 +94,21 @@ export function buildInstalledLessons(courses: readonly SiteCourse[]): SearchLes
     let markedNext = false
 
     course.lessons.forEach((lesson, idx) => {
+      const finishFirst = lessonToFinishFirst(course, lesson.id)
       let status: SearchLessonStatus = 'not-started'
       if (completed.has(lesson.id)) {
         status = 'finished'
       } else if (course.progress.lastOpenedLessonId === lesson.id) {
         status = 'in-progress'
         markedNext = true
+      } else if (finishFirst) {
+        status = 'locked'
       } else if (!markedNext) {
         status = 'next'
         markedNext = true
       }
 
+      const coursePath = `/course/${encodeURIComponent(course.id)}`
       lessons.push({
         id: lesson.id,
         courseId: course.id,
@@ -111,7 +116,10 @@ export function buildInstalledLessons(courses: readonly SiteCourse[]): SearchLes
         lessonNumber: idx + 1,
         title: lesson.name,
         status,
-        path: `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(lesson.id)}`,
+        lockedBy: status === 'locked' ? finishFirst : null,
+        path: status === 'locked'
+          ? coursePath
+          : `${coursePath}/lesson/${encodeURIComponent(lesson.id)}`,
       })
     })
   }

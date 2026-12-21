@@ -54,8 +54,8 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
     assert.equal(new Set(names).size, names.length, 'tool names must be unique')
-    // A host that does not draw cards is never shown the card's own tool.
-    assert.deepEqual([...names].sort(), Object.keys(ACTIONS).filter(name => !('appOnly' in ACTIONS[name as keyof typeof ACTIONS])).sort())
+    // A host that does not draw cards is never shown card-only or HTTP-only tools.
+    assert.deepEqual([...names].sort(), Object.keys(ACTIONS).filter(name => !('appOnly' in ACTIONS[name as keyof typeof ACTIONS]) && !('httpOnly' in ACTIONS[name as keyof typeof ACTIONS])).sort())
     // publish_course works only on the person's permission from the card; the rest stay theirs alone.
     assert.equal(names.some(n => /^(remove|restore|member|link|unpublish)/.test(n)), false)
     const modelSize = JSON.stringify(listed.tools.map(({ _meta: _, ...rest }) => rest)).length

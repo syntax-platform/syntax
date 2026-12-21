@@ -1,5 +1,5 @@
 import { isSyntaxKey, readBackupKeys } from './backupKeys'
-import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/clerkSync'
+import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/syncState'
 import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from '../../courses'
 import { logInfo, logWarn } from '../log'
 import { applyColorMode, readColorModePreference } from '../theme/colorMode'

@@ -83,6 +83,126 @@ describe('playSound gates', () => {
   })
 })
 
+function createMockAudioContext(initialState: AudioContextState = 'suspended') {
+  let state: AudioContextState = initialState
+  let resolveResume: (() => void) | null = null
+  const oscillatorStarts: number[] = []
+  const makeParam = () => ({
+    value: 0,
+    setValueAtTime: vi.fn(),
+    linearRampToValueAtTime: vi.fn(),
+    exponentialRampToValueAtTime: vi.fn(),
+  })
+  const makeNode = () => ({
+    connect: vi.fn(),
+    gain: makeParam(),
+    frequency: makeParam(),
+    Q: makeParam(),
+    type: 'sine',
+    buffer: null as AudioBuffer | null,
+    start: vi.fn((when = 0) => oscillatorStarts.push(when)),
+    stop: vi.fn(),
+  })
+  const instance = {
+    get state() {
+      return state
+    },
+    currentTime: 1.5,
+    sampleRate: 44100,
+    destination: {},
+    createGain: vi.fn(makeNode),
+    createBiquadFilter: vi.fn(makeNode),
+    createConvolver: vi.fn(makeNode),
+    createOscillator: vi.fn(makeNode),
+    createBufferSource: vi.fn(makeNode),
+    createBuffer: vi.fn((_channels: number, length: number) => ({
+      getChannelData: () => new Float32Array(length),
+    })),
+    resume: vi.fn(() => new Promise<void>(resolve => {
+      resolveResume = () => {
+        state = 'running'
+        resolve()
+      }
+    })),
+    close: vi.fn(async () => {
+      state = 'closed'
+    }),
+  }
+  return {
+    instance,
+    oscillatorStarts,
+    finishResume: () => resolveResume?.(),
+  }
+}
+
+describe('playSound suspended unlock', () => {
+  it('awaits resume before scheduling when AudioContext starts suspended', async () => {
+    localStorage.setItem('syntax.site.sound.v1', 'true')
+    const mock = createMockAudioContext('suspended')
+    vi.stubGlobal('AudioContext', vi.fn(function () { return mock.instance }))
+
+    playSound('press')
+    expect(mock.instance.resume).toHaveBeenCalledTimes(1)
+    expect(mock.oscillatorStarts).toHaveLength(0)
+
+    mock.finishResume()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(mock.oscillatorStarts.length).toBeGreaterThan(0)
+  })
+
+  it('drops stale sounds if AudioContext unlock takes longer than 250ms', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('syntax.site.sound.v1', 'true')
+    const mock = createMockAudioContext('suspended')
+    vi.stubGlobal('AudioContext', vi.fn(function () { return mock.instance }))
+
+    playSound('select')
+    expect(mock.oscillatorStarts).toHaveLength(0)
+
+    vi.advanceTimersByTime(300)
+    mock.finishResume()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(mock.oscillatorStarts).toHaveLength(0)
+    vi.useRealTimers()
+  })
+
+  it('plays again after a phone call or a locked screen interrupted it', async () => {
+    localStorage.setItem('syntax.site.sound.v1', 'true')
+    // Safari's own state, not in every TypeScript library.
+    const mock = createMockAudioContext('interrupted' as AudioContextState)
+    vi.stubGlobal('AudioContext', vi.fn(function () { return mock.instance }))
+    playSound('press')
+    mock.finishResume()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(mock.oscillatorStarts.length).toBeGreaterThan(0)
+  })
+
+  it('unlocks AudioContext on the first user gesture and cleans up listeners once running', async () => {
+    localStorage.setItem('syntax.site.sound.v1', 'true')
+    const mock = createMockAudioContext('suspended')
+    const Ctor = vi.fn(function () { return mock.instance })
+    vi.stubGlobal('AudioContext', Ctor)
+
+    window.dispatchEvent(new Event('pointerdown'))
+    expect(Ctor).toHaveBeenCalledTimes(1)
+    expect(mock.instance.resume).toHaveBeenCalledTimes(1)
+
+    mock.finishResume()
+    await Promise.resolve()
+    await Promise.resolve()
+
+    // Once running, subsequent gestures do not call resume again and playSound schedules immediately.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(mock.instance.resume).toHaveBeenCalledTimes(1)
+
+    playSound('press')
+    expect(mock.oscillatorStarts.length).toBeGreaterThan(0)
+  })
+})
+
 describe('Dev page sounds', () => {
   it('offers one button for each lesson sound', () => {
     render(<UiKitPage colorMode="light" onChangeColorMode={() => {}} />)

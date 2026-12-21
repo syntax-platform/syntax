@@ -3,7 +3,7 @@ import { Download, PenLine, Trash2, UserRound } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { profileTabOf } from '../frame/routeState'
 import { useAuthActions } from '../core/auth/clerkAuth'
-import { useCloudSync } from '../core/sync/clerkSync'
+import { useCloudSync } from '../core/sync/syncState'
 import { resolveCourseChartColor } from '../components/courseColors'
 import { ProgressDonut } from '../components/ProgressDonut'
 import {

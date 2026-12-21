@@ -2,7 +2,6 @@ import {
   createContext,
   lazy,
   Suspense,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -12,8 +11,7 @@ import {
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
 import { syncCoursesWithServer } from '../../courses/serverCourses'
 import { setSessionTokenGetter } from './sessionToken'
-import { claimDevice } from './deviceOwner'
-import { forgetAccountLibrary } from '../../courses/accountLibrary'
+import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
 import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
 import {
   getClerkPublishableKey,
@@ -24,33 +22,9 @@ import {
   setSessionStatus,
   syncClerkUser,
 } from '../../account'
-import {
-  CLOUD_SYNC_DIRTY_EVENT,
-  clearAllLocalAccountData,
-  clearCloudAccountData,
-  collectLocalCloudSnapshot,
-  extractRemoteCloudPayload,
-  fingerprintCloudPayload,
-  mergeCloudIntoLocal,
-  pushCloudSnapshotToClerk,
-  setCloudSyncState,
-} from '../sync/clerkSync'
-import {
-  clearProgressOnServer,
-  collectServerSyncFingerprint,
-  syncProgressWithServer,
-} from '../sync/serverProgressSync'
-import { touchPreferencesUpdatedAt } from '../sync/cloudSchema'
-import { invalidateServerQueries } from '../query/queryClient'
-import { serverUrl } from '../server'
-import { HOME_LAYOUT_EVENT } from '../../home/homeLayout'
-import {
-  HOME_RECENCY_EVENT,
-  LESSON_ACTIVITY_EVENT,
-  SITE_COURSES_EVENT,
-  readAllCourseProgress,
-  readLocalLessonActivityRecords,
-} from '../../courses'
+import { holdsUnsentWork, startAccountSync, type AccountSync } from '../sync/accountSync'
+import { DEVICE_OWNER_KEY } from '../sync/syncState'
+import { readAllCourseProgress, readLocalLessonActivityRecords } from '../../courses'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
 import { WELCOME_TAB_EVENT } from '../../welcome/welcomeTab'
@@ -126,7 +100,10 @@ const BASE_ALLOWED_REDIRECT_ORIGINS = [
 
 let warnedMissingClerkKey = false
 
-export { DEVICE_OWNER_KEY } from './deviceOwner'
+export { DEVICE_OWNER_KEY }
+
+/** How long signing out waits for the last of the work to reach the account. */
+const LAST_SAVE_MS = 4_000
 
 /** How long Clerk may take to load before Sign in says it isn't loading. */
 export const CLERK_LOAD_TIMEOUT_MS = 10_000
@@ -282,11 +259,11 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   }, [isSignedIn, getToken, user?.id, userLoaded])
 
   const signOutTimerRef = useRef<number>(0)
-  const syncTimerRef = useRef<number>(0)
+  const syncRef = useRef<AccountSync | null>(null)
+  const userRef = useRef(user)
+  userRef.current = user
   const explicitSignOutRef = useRef(false)
   const signedInUserIdRef = useRef<string | null>(null)
-  const hydratedUserIdRef = useRef<string | null>(null)
-  const lastPushedFingerprintRef = useRef<string>('')
   // The account this device remembered when the page opened: a user with the
   // same id is a reload, any other user is a fresh sign-in.
   const startupUidRef = useRef<string | null>(getSiteAccount()?.uid ?? null)
@@ -349,13 +326,9 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     }
 
     signedInUserIdRef.current = null
-    hydratedUserIdRef.current = null
     // Clerk has let go of the person who signed out, so signing in again counts from here.
     signingOutUserId = null
     forgetLibraryConfirmation()
-    forgetAccountLibrary()
-    lastPushedFingerprintRef.current = ''
-    setCloudSyncState({ status: 'local-only', lastSyncedAt: null, lastError: null })
 
     if (explicitSignOutRef.current) {
       syncClerkUser(null)
@@ -378,87 +351,19 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(signOutTimerRef.current)
   }, [user, isLoaded, isSignedIn, clerk])
 
-  // 2. Push helper (deduplicated via content fingerprint).
-  // When the course server is configured, Postgres (/api/progress) is the authoritative sync
-  // target with no 8 KB ceiling. Clerk metadata is used only as a fallback when no server exists.
-  const runCloudPush = useCallback(
-    async (force = false) => {
-      if (!user) return
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        logWarn('sync', 'sync.failed', 'Skipped cloud sync while offline.', {
-          reason: 'offline',
-        })
-        return
-      }
-
-      if (serverUrl()) {
-        const fp = collectServerSyncFingerprint()
-        if (!force && fp === lastPushedFingerprintRef.current) return
-        setCloudSyncState({ status: 'syncing', lastError: null })
-        logInfo('sync', 'sync.start', 'Starting server progress sync.', { force })
-        const result = await syncProgressWithServer()
-        if (result.synced) {
-          lastPushedFingerprintRef.current = collectServerSyncFingerprint()
-          setCloudSyncState({
-            status: 'synced',
-            lastSyncedAt: new Date(result.updatedAt ?? Date.now()).toISOString(),
-            lastError: null,
-          })
-          return
-        }
-        if (result.skippedReason === 'error') {
-          setCloudSyncState({
-            status: 'error',
-            lastError: result.error ?? 'Could not sync with the server.',
-          })
-        }
-        return
-      }
-
-      const snapshot = collectLocalCloudSnapshot()
-      const fp = fingerprintCloudPayload(snapshot)
-      if (!force && fp === lastPushedFingerprintRef.current) return
-
-      setCloudSyncState({ status: 'syncing', lastError: null })
-      logInfo('sync', 'sync.start', 'Starting cloud sync push.', { force })
-      try {
-        const result = await pushCloudSnapshotToClerk(user, snapshot)
-        if (result.skipped) {
-          setCloudSyncState({ status: 'error', lastError: 'Data is too large to sync' })
-          return
-        }
-        lastPushedFingerprintRef.current = fp
-        setCloudSyncState({
-          status: 'synced',
-          lastSyncedAt: snapshot.updatedAt,
-          lastError: null,
-        })
-        logInfo('sync', 'sync.done', 'Cloud sync completed.', {
-          bytes: result.bytes,
-        })
-      } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err)
-        logWarn('sync', 'sync.failed', 'Cloud sync push failed.', { reason })
-        setCloudSyncState({ status: 'error', lastError: reason })
-      }
-    },
-    [user],
-  )
-
-  // 3. Initial hydration and merge when Clerk user signs in
+  // 2. The first save with the account, and every one after it for as long as this person is signed in.
+  const uid = isLoaded ? user?.id : undefined
   useEffect(() => {
-    if (!isLoaded || !user) return
-    if (hydratedUserIdRef.current === user.id) return
-    hydratedUserIdRef.current = user.id
-
+    const user = userRef.current
+    if (!uid || !user) return
     // Already claimed when the session started (above); claimed here too in case that has not run.
-    claimDevice(user.id)
+    claimDevice(uid)
 
     // The age answer lives on the account; this device learns it at sign in.
     const age = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]
-    if (isAgeAnswer(age) && readAgeAnswer(user.id) !== age) rememberAgeAnswer(user.id, age, 'account')
+    if (isAgeAnswer(age) && readAgeAnswer(uid) !== age) rememberAgeAnswer(uid, age, 'account')
 
-    if (startupUidRef.current !== user.id) {
+    if (startupUidRef.current !== uid) {
       const local = countLocalProgress()
       if (local.courses > 0 || local.lessons > 0) {
         logInfo('sync', 'sync.local_joined', 'Progress saved on this device joined the account.', {
@@ -471,65 +376,24 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         )
       }
     }
-    startupUidRef.current = user.id
+    startupUidRef.current = uid
 
-    const remote = extractRemoteCloudPayload(user.unsafeMetadata as Record<string, unknown> | undefined)
-    if (serverUrl()) {
-      // Lossless one-time migration: bring any legacy Clerk metadata into local before syncing to Postgres.
-      if (remote) mergeCloudIntoLocal(remote)
-      const wait = Promise.all([syncCoursesWithServer(), runCloudPush(true)])
-      confirmLibraryAfter(user.id, wait)
-      return
+    const sync = startAccountSync(uid, () => userRef.current ?? user)
+    syncRef.current = sync
+    // The Library shows once both have said what is in it.
+    confirmLibraryAfter(uid, Promise.all([sync.now(), syncCoursesWithServer()]))
+
+    // Another tab signed in as someone else: what is saved here is theirs now, so this page starts again as them.
+    const onOwner = (event: StorageEvent) => {
+      if (event.key === DEVICE_OWNER_KEY && event.newValue && event.newValue !== uid) window.location.reload()
     }
-
-    if (remote) {
-      logInfo('sync', 'sync.start', 'Merging cloud data into this device.', { direction: 'pull' })
-      const merged = mergeCloudIntoLocal(remote)
-      const remoteFp = fingerprintCloudPayload(remote)
-      const mergedFp = fingerprintCloudPayload(merged)
-      setCloudSyncState({
-        status: 'synced',
-        lastSyncedAt: remote.updatedAt,
-        lastError: null,
-      })
-      logInfo('sync', 'sync.done', 'Merged cloud data into this device.', { direction: 'pull' })
-      if (mergedFp !== remoteFp) {
-        void runCloudPush(true)
-      } else {
-        lastPushedFingerprintRef.current = remoteFp
-      }
-    } else {
-      void runCloudPush(true)
-    }
-    // The account has said what is in the Library; once the course server has too, it shows.
-    confirmLibraryAfter(user.id, syncCoursesWithServer())
-  }, [isLoaded, user, runCloudPush])
-
-  // 4. Debounced live auto-sync whenever progress, preferences, Home layout, or theme change
-  useEffect(() => {
-    if (!user) return
-    const scheduleSync = (ev?: Event) => {
-      if (ev?.type === HOME_LAYOUT_EVENT) touchPreferencesUpdatedAt()
-      window.clearTimeout(syncTimerRef.current)
-      syncTimerRef.current = window.setTimeout(() => {
-        void runCloudPush(false)
-      }, 2200)
-    }
-
-    const events = [
-      CLOUD_SYNC_DIRTY_EVENT,
-      HOME_LAYOUT_EVENT,
-      SITE_COURSES_EVENT,
-      LESSON_ACTIVITY_EVENT,
-      HOME_RECENCY_EVENT,
-    ]
-    for (const ev of events) window.addEventListener(ev, scheduleSync)
-
+    window.addEventListener('storage', onOwner)
     return () => {
-      window.clearTimeout(syncTimerRef.current)
-      for (const ev of events) window.removeEventListener(ev, scheduleSync)
+      window.removeEventListener('storage', onOwner)
+      sync.stop()
+      syncRef.current = null
     }
-  }, [user, runCloudPush])
+  }, [uid])
 
   const actions = useMemo<AuthActions>(
     () => ({
@@ -558,14 +422,16 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         explicitSignOutRef.current = true
         signingOutUserId = user?.id ?? clerk.user?.id ?? null
         window.clearTimeout(signOutTimerRef.current)
-        window.clearTimeout(syncTimerRef.current)
+        // What was done in the last moments goes to the account while there is still a session to send it with.
+        if (syncRef.current && holdsUnsentWork()) {
+          await Promise.race([syncRef.current.now(), new Promise(done => window.setTimeout(done, LAST_SAVE_MS))])
+        }
         try {
           await clerk.signOut({ redirectUrl: resolveBaseRedirectUrl() })
         } catch (err) {
           return failed(err instanceof Error ? err.message : String(err))
         }
         setSessionTokenGetter(null)
-        void invalidateServerQueries()
         try {
           sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
         } catch {
@@ -584,36 +450,17 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
           }
         : {}),
       syncNow: async () => {
-        await runCloudPush(true)
+        await syncRef.current?.now()
       },
       deleteAccountData: async () => {
-        window.clearTimeout(syncTimerRef.current)
-        if (user) {
-          logInfo('sync', 'sync.start', 'Clearing saved account data from cloud.', {
-            action: 'delete_account_data',
-          })
-          try {
-            if (serverUrl()) await clearProgressOnServer()
-            await clearCloudAccountData(user)
-            lastPushedFingerprintRef.current = ''
-            setCloudSyncState({ status: 'idle', lastSyncedAt: null, lastError: null })
-            logInfo('sync', 'sync.done', 'Cleared saved account data from cloud.', {
-              action: 'delete_account_data',
-            })
-          } catch (err) {
-            const reason = err instanceof Error ? err.message : String(err)
-            logWarn('sync', 'sync.failed', 'Could not clear cloud account data.', { reason })
-            setCloudSyncState({ status: 'error', lastError: reason })
-            throw err
-          }
-        }
+        await syncRef.current?.clear()
         clearAllLocalAccountData()
         logInfo('auth', 'auth.account_data_deleted', 'Cleared account and device data.', {
           scope: user ? 'cloud_and_device' : 'device',
         })
       },
     }),
-    [clerk, isLoaded, isSignedIn, user, runCloudPush],
+    [clerk, isLoaded, isSignedIn, user],
   )
 
   return <AuthActionsContext.Provider value={actions}>{children}</AuthActionsContext.Provider>

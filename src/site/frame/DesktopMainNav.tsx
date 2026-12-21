@@ -4,6 +4,7 @@ import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { Plate, Tab, Tabs, usePassingTabs } from '../ui/tabs'
 import type { LessonTab } from './lessonTab'
 import { tabOfPath, useMainTabs } from './mainTabs'
+import { routePreloadProps } from './routePreload'
 import type { RouteState } from './routeState'
 import { usePressedTab } from './usePressedTab'
 
@@ -54,6 +55,7 @@ export function DesktopMainNav({
               className="sx-capsule-item"
               draggable={false}
               onPick={() => onTabClick(tab.path)}
+              {...routePreloadProps(tab.path)}
             >
               <span className="sx-capsule-label" data-label={tab.label}>
                 {tab.label}
@@ -75,6 +77,7 @@ export function DesktopMainNav({
                   className="sx-capsule-item sx-tab-item-course"
                   draggable={false}
                   onPick={() => onTabClick(tab.path)}
+                  {...routePreloadProps(tab.path)}
                 >
                   <span className="sx-tab-window">
                     <span className="sx-tab-course-words">

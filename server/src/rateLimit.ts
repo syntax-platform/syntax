@@ -17,12 +17,8 @@ export function securityHeaders(): MiddlewareHandler {
 }
 
 function clientKey(header: (name: string) => string | undefined): string {
-  const forwarded = header('x-forwarded-for')
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim()
-    if (first) return first
-  }
-  return header('x-real-ip')?.trim() || 'local'
+  // Railway's edge sets X-Real-IP. Anyone can write their own X-Forwarded-For.
+  return header('x-real-ip')?.trim() || header('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
 }
 
 export function rateLimit({ max, windowMs }: RateLimitOptions): MiddlewareHandler {

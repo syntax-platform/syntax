@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { useShownPicture } from './profile/profilePicture'
@@ -9,6 +9,7 @@ import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { SyntaxQueryProvider } from './core/query/queryClient'
+import type { PlayerSide } from './settings/settingsModel'
 import { useSitePreferences } from './core/useSitePreferences'
 import type { SiteSearchContext } from './components/SearchField'
 import { finishedLessonCount, useSiteCourses } from './courses'
@@ -18,12 +19,17 @@ import {
   parseSiteRoute,
   profileTabOf,
   type PhoneTab,
+  type RouteState,
 } from './frame/routeState'
+import { registerRoutePreloaders } from './frame/routePreload'
 import { KeepAlivePane } from './frame/KeepAlivePane'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { useTabScrollMemory } from './frame/useTabScrollMemory'
 import { SiteFrame } from './frame/SiteFrame'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
+import { useLab } from './core/labs'
+import { Shell } from './shell/Shell'
+import { useLessonDoor } from './shell/lessonDoor'
 import { HomePage } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
@@ -45,7 +51,7 @@ import { stepOf } from './onboarding/flow'
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { CreateSheetHost } from './create/CreateSheetHost'
 import { useCreateSheet } from './create/createSheetState'
-import { PageSkeleton } from './ui/loading'
+import { PageSkeleton, type PageShape } from './ui/loading'
 
 // Pages off the first screen load in their own chunks, so the first paint
 // carries only Home, Library and the frame. See lazyPage.ts. Every split page
@@ -64,10 +70,10 @@ const States = () =>
 
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
 const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage), 'profile')
-const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
-const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
-const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
-const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
+const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage), 'settings')
+const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage), 'whats-new')
+const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage), 'course')
+const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage), 'search')
 const CourseRemakePage = lazyPage(
   'Course',
   () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage),
@@ -75,14 +81,33 @@ const CourseRemakePage = lazyPage(
 )
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
-const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
+const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp), 'create')
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
-const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace))
-const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage))
+const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace), 'create')
+const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage), 'page')
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp] as const
+
+const RESOLVED_PRELOAD = () => Promise.resolve()
+
+registerRoutePreloaders({
+  home: RESOLVED_PRELOAD,
+  library: RESOLVED_PRELOAD,
+  profile: () => ProfilePage.preload(),
+  maker: () => MakerProfilePage.preload(),
+  settings: () => SettingsPage.preload(),
+  community: () => SettingsPage.preload(),
+  add: () => Promise.all([SettingsPage.preload(), AddPage.preload()]).then(() => undefined),
+  search: () => AddPage.preload(),
+  'whats-new': () => WhatsNewPage.preload(),
+  course: () => CourseRemakePage.preload(),
+  create: () => CreateApp.preload(),
+  'create-edit': () => CreateWorkspace.preload(),
+  get: () => GetPage.preload(),
+  connect: () => ConnectPage.preload(),
+})
 
 /**
  * The pages fetched in the first quiet moment: the ones a person opens next. Create is not one of
@@ -123,8 +148,22 @@ function ErrorPreviewThrower(): null {
   throw new Error('Preview error: course manifest could not be parsed')
 }
 
-function RouteLoadingFallback() {
-  return <PageSkeleton />
+function routePageShape(route: RouteState): PageShape {
+  if (route.cleanPath === '/') return 'home'
+  if (route.cleanPath === '/library') return 'library'
+  if (route.area === 'lesson') return 'lesson'
+  if (route.area === 'course') return 'course'
+  if (route.settingsTab === 'community') return 'community'
+  if (route.cleanPath === '/add') return 'search'
+  if (route.area === 'settings') return 'settings'
+  if (route.area === 'create') return 'create'
+  if (route.pageKey === 'profile') return 'profile'
+  if (route.pageKey === 'whats-new') return 'whats-new'
+  return 'page'
+}
+
+function RouteLoadingFallback({ shape = 'page' }: { shape?: PageShape }) {
+  return <PageSkeleton shape={shape} />
 }
 
 const rawBase = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '')
@@ -137,6 +176,7 @@ function SiteAppInner({
   isOfflineOverride,
   preloadLibraryOnIdle = import.meta.env.MODE !== 'test',
 }: Omit<SiteAppProps, 'routerHook'>) {
+  const shellOn = useLab('newLibrary')
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
   const { account } = useAccountState()
@@ -291,11 +331,16 @@ function SiteAppInner({
       if (target !== locationRef.current || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
         // Another tab press can arrive before the router renders this location.
         locationRef.current = path.split('?')[0] || '/'
-        setLocation(target)
+        startTransition(() => {
+          setLocation(target)
+        })
       }
     },
     [setLocation],
   )
+
+  // In the full-screen Syntax a lesson is opened and left behind its course's colour.
+  const go = useLessonDoor(shellOn, navigate, route.cleanPath, allKnownCourses)
 
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
@@ -365,6 +410,8 @@ function SiteAppInner({
       onSound: updateSound,
       showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
+      playerSide: shellOn ? prefs.playerSide : undefined,
+      onPlayerSide: (side: PlayerSide) => patchPrefs({ playerSide: side }),
       showLogs: shouldShowLogViewer(channel),
       showStates: hasDevHome(),
       person: account ? {
@@ -374,7 +421,7 @@ function SiteAppInner({
       } : null,
       onSignOut: account ? handleSignOut : undefined,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, channel, account, photoUrl, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, shellOn, prefs.playerSide, channel, account, photoUrl, learned.lessons, handleSignOut],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {
@@ -454,31 +501,10 @@ function SiteAppInner({
     )
   }
 
-  return (
-    <SiteFrame
-      route={route}
-      settingsOrigin={settingsOrigin}
-      courseOrigin={courseOrigin}
-      onCourseBack={handleCourseBack}
-      isFullscreenLesson={false}
-      searchValue={searchValue}
-      onSearchChange={setSearchValue}
-      onNavigate={navigate}
-      onSettingsEntryWithoutTab={handleSettingsEntryWithoutTab}
-      onTabScrollTop={handleTabScrollTop}
-      account={account}
-      channel={channel}
-      logoTargetPath={logoTargetPath}
-      startedWithoutExtensions={startedWithoutExtensions}
-      globalSearchSignal={globalSearchSignal}
-      onLibrarySearchKey={handleLibrarySearchKey}
-      searchContext={searchContext}
-      menu={siteMenu}
-      profileMenu={profileMenu}
-      onRetryError={handleRetryError}
-    >
+  const routedContent = (
+    <>
       {showErrorPreview && <ErrorPreviewThrower />}
-      {mountedTabs.home && (
+      {!shellOn && mountedTabs.home && (
         <KeepAlivePane
           tab="home"
           active={activeKeepAliveTab === 'home'}
@@ -502,7 +528,8 @@ function SiteAppInner({
           <MemoLibraryPage
             searchValue={searchValue}
             onSearchChange={setSearchValue}
-            onNavigate={navigate}
+            onNavigate={go}
+            playerSide={prefs.playerSide}
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
             onNotice={pushNotice}
@@ -516,7 +543,7 @@ function SiteAppInner({
           active={activeKeepAliveTab === 'profile'}
           shouldAnimate={true}
         >
-          <Suspense fallback={<RouteLoadingFallback />}>
+          <Suspense fallback={<RouteLoadingFallback shape="profile" />}>
             <MemoProfilePage
               prefs={prefs}
               onNavigate={navigate}
@@ -536,7 +563,7 @@ function SiteAppInner({
             .filter(Boolean)
             .join(' ') || undefined}
         >
-          <Suspense fallback={<RouteLoadingFallback />}>
+          <Suspense fallback={<RouteLoadingFallback shape={routePageShape(route)} />}>
             <Switch>
 
               <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions|community(\/.*)?))?|add)$/}>
@@ -580,7 +607,7 @@ function SiteAppInner({
               <Route path="/course/:courseId/*?">
                 {() => {
                   // Until the account says what is in its Library, a course neither opens nor is called missing.
-                  if (libraryWaiting) return <RouteLoadingFallback />
+                  if (libraryWaiting) return <RouteLoadingFallback shape={route.lessonId ? 'lesson' : 'course'} />
                   // An unknown lesson inside a known course opens the course page's own
                   // "Back to course" recovery state, not the generic Not here page.
                   if (!route.courseId || !matchedRouteCourse) {
@@ -594,7 +621,7 @@ function SiteAppInner({
                       origin={courseOrigin}
                       openedLessonFromCourse={openedLessonFromCourse}
                       onGoBack={handleCourseBack}
-                      onNavigate={navigate}
+                      onNavigate={go}
                       onNotice={pushActionNotice}
                       inLibrary={libraryCourseIds.has(route.courseId)}
                       showSema={showSema}
@@ -694,6 +721,57 @@ function SiteAppInner({
           </Suspense>
         </div>
       )}
+    </>
+  )
+
+  if (shellOn) {
+    return (
+      <Shell
+        route={route}
+        account={account}
+        channel={channel}
+        menu={siteMenu}
+        profileMenu={profileMenu}
+        searchValue={searchValue}
+        onSearchChange={setSearchValue}
+        searchSignal={globalSearchSignal}
+        searchContext={searchContext}
+        startedWithoutExtensions={startedWithoutExtensions}
+        onNavigate={go}
+        onRetryError={handleRetryError}
+      >
+        {routedContent}
+        <CreateSheetHost />
+        <States />
+        <LogViewer channel={channel} />
+      </Shell>
+    )
+  }
+
+  return (
+    <SiteFrame
+      route={route}
+      settingsOrigin={settingsOrigin}
+      courseOrigin={courseOrigin}
+      onCourseBack={handleCourseBack}
+      isFullscreenLesson={false}
+      searchValue={searchValue}
+      onSearchChange={setSearchValue}
+      onNavigate={navigate}
+      onSettingsEntryWithoutTab={handleSettingsEntryWithoutTab}
+      onTabScrollTop={handleTabScrollTop}
+      account={account}
+      channel={channel}
+      logoTargetPath={logoTargetPath}
+      startedWithoutExtensions={startedWithoutExtensions}
+      globalSearchSignal={globalSearchSignal}
+      onLibrarySearchKey={handleLibrarySearchKey}
+      searchContext={searchContext}
+      menu={siteMenu}
+      profileMenu={profileMenu}
+      onRetryError={handleRetryError}
+    >
+      {routedContent}
       <CreateSheetHost />
       <States />
       <LogViewer channel={channel} />

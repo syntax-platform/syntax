@@ -1,12 +1,13 @@
 import { LibraryBig } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { clearLeftLibrary, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
+import { clearLeftLibrary, getNextLessonForCourse, markLeftLibrary, useSiteCourses, type SiteCourse } from '../courses'
 import { logInfo } from '../core/log'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { Part, Slot } from '../slots/Part'
 import { PageSkeleton } from '../ui/loading'
 import { Page } from '../ui/page'
+import { lessonToFinishFirst } from '../course/courseReading'
 import { hasPreviewedAiLesson, markAiLessonPreviewed } from './aiLessons'
 import { readCommunityCourses } from '../community/community'
 import { LessonSheet } from './LessonSheet'
@@ -21,6 +22,10 @@ import { arrangeYours, FEW_COURSES, readYourLessons } from './yours'
 import { openCreate } from '../create/createSheetState'
 import { BrowseAllButton } from './BrowseAllButton'
 import { YoursView } from './YoursView'
+import { CoursePlayer } from './player/CoursePlayer'
+import { MedalOverlay } from './player/MedalOverlay'
+import type { PlayerSide } from '../settings/settingsModel'
+import { useLab } from '../core/labs'
 import './library.css'
 
 export interface LibraryPageProps {
@@ -29,6 +34,8 @@ export interface LibraryPageProps {
   onNavigate: (path: string) => void
   onSearchAllOfSyntax: () => void
   searchActionSignal?: { kind: 'enter' | 'down'; seq: number } | null
+  /** Labs, New Library: the side the course player is on. */
+  playerSide?: PlayerSide
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
@@ -43,9 +50,10 @@ function smoothly(change: () => void) {
 }
 
 /** Every course on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
-export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
+export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSide, onNotice }: LibraryPageProps) {
   const { courses, extensions, refresh, waiting } = useSiteCourses()
   const isOffline = useOffline()
+  const player = useLab('newLibrary')
   const { filters, justAddedId, choose } = useLibraryVisit()
 
   const [query, setQuery] = useState(searchValue)
@@ -58,6 +66,12 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
   const [details, setDetails] = useState<{ course: SiteCourse; open: boolean; madeWithAi: boolean } | null>(null)
   const [card, setCard] = useState<{ courseId: string; open: boolean } | null>(null)
+  const [medalCourse, setMedalCourse] = useState<SiteCourse | null>(null)
+
+  const initialSelection = useMemo(() => {
+    const params = new URLSearchParams(window.location.search)
+    return { courseId: params.get('course'), lessonId: params.get('lesson') }
+  }, [])
 
   const lessons = useMemo(() => readYourLessons(courses, extensions), [courses, extensions])
   const siteById = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
@@ -84,6 +98,18 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const openLesson = (course: SiteCourse, stepId?: string) => {
     logInfo('course', 'course.opened', `Opened "${course.name}" from the Library.`, { courseId: course.id, courseName: course.name, source: 'library' })
     const path = `/course/${encodeURIComponent(course.id)}`
+    if (player) {
+      const targetId = stepId ?? getNextLessonForCourse(course).lessonId ?? course.lessons[0]?.id
+      if (targetId) {
+        const first = lessonToFinishFirst(course, targetId)
+        if (first) {
+          onNotice?.(`Finish Lesson ${first.number} and this one opens`)
+          return
+        }
+        onNavigate(`${path}/lesson/${encodeURIComponent(targetId)}`)
+        return
+      }
+    }
     onNavigate(stepId ? `${path}/lesson/${encodeURIComponent(stepId)}` : path)
   }
 
@@ -114,6 +140,85 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const showTools = lessons.length > FEW_COURSES || (lessons.length > 0 && inUse)
   // The account has not said what is in its Library yet: show its shape, never a course it may not have.
   if (waiting) return <PageSkeleton shape="library" label="Loading your Library" />
+
+  const sheets = (
+    <>
+      {details && (
+        <LessonSheet
+          course={details.course}
+          open={details.open}
+          madeWithAi={details.madeWithAi}
+          onClose={() => setDetails({ ...details, open: false })}
+          onStart={(course, stepId) => {
+            if (details.madeWithAi) markAiLessonPreviewed(course.id)
+            setDetails({ ...details, open: false })
+            openLesson(course, stepId)
+          }}
+          onChange={() => openCreate('library')}
+          onRemove={remove}
+        />
+      )}
+      {card && (
+        <AccoladesSheet
+          open={card.open}
+          onClose={() => setCard({ ...card, open: false })}
+          onNavigate={onNavigate}
+          initialCourseId={card.courseId}
+        />
+      )}
+    </>
+  )
+
+  const groups = yours.groups.length > 0 ? yours.groups : [{ state: 'shown', title: yours.bundle?.name ?? (query.trim() ? 'Found' : 'Your Courses'), lessons: yours.shown }]
+  const nothingFoundHere = (
+    <NothingFound
+      query={query}
+      communityMatches={query.trim() ? communityCourses.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
+      onSeeCommunity={browseAll}
+      onClear={clearAll}
+    />
+  )
+
+  // Labs: the Library as a course player, the list on one side and the chosen course on the other (DECISIONS N178).
+  if (player && lessons.length > 0)
+    return (
+      <div className="sx-library-stage" data-testid="page-library">
+        <h1 className="sx-sr-only">Library</h1>
+        <p className="sx-sr-only" role="status">
+          {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Course' : 'Courses'}` : ''}
+        </p>
+        <Part
+          id="library.grid@1"
+          className="sx-library-stage-part"
+          model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
+        >
+          <CoursePlayer
+            groups={nothingFound ? [] : groups}
+            lastPlayedId={yours.lastPlayedId}
+            initialCourseId={initialSelection.courseId}
+            initialLessonId={initialSelection.lessonId}
+            query={query}
+            playerSide={playerSide}
+            onQuery={changeQuery}
+            onOpen={(lesson, lessonId) => (lessonId ? openLesson(lesson.site, lessonId) : actions.onOpen(lesson))}
+            onDetails={actions.onDetails}
+            onSeeCard={lesson => setMedalCourse(lesson.site)}
+            onBrowseAll={browseAll}
+            noResults={nothingFoundHere}
+          />
+        </Part>
+        {medalCourse && (
+          <MedalOverlay
+            course={medalCourse}
+            open
+            celebrating={false}
+            actionLabel="Done"
+            onClose={() => setMedalCourse(null)}
+          />
+        )}
+        {sheets}
+      </div>
+    )
 
   return (
     <Page
@@ -161,12 +266,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
       {lessons.length === 0 ? (
         canReadSavedLessons() ? <EmptyLibrary onBrowse={browseAll} /> : <UnreadableLibrary onTryAgain={refresh} />
       ) : nothingFound ? (
-        <NothingFound
-          query={query}
-          communityMatches={query.trim() ? communityCourses.filter(lesson => !inLibrary.has(lesson.course.id) && matchesSearch(lesson.course, query)).length : 0}
-          onSeeCommunity={browseAll}
-          onClear={clearAll}
-        />
+        nothingFoundHere
       ) : (
         <Part
           id="library.grid@1"
@@ -178,29 +278,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
         </Part>
       )}
 
-      {details && (
-        <LessonSheet
-          course={details.course}
-          open={details.open}
-          madeWithAi={details.madeWithAi}
-          onClose={() => setDetails({ ...details, open: false })}
-          onStart={(course, stepId) => {
-            if (details.madeWithAi) markAiLessonPreviewed(course.id)
-            setDetails({ ...details, open: false })
-            openLesson(course, stepId)
-          }}
-          onChange={() => openCreate('library')}
-          onRemove={remove}
-        />
-      )}
-      {card && (
-        <AccoladesSheet
-          open={card.open}
-          onClose={() => setCard({ ...card, open: false })}
-          onNavigate={onNavigate}
-          initialCourseId={card.courseId}
-        />
-      )}
+      {sheets}
     </Page>
   )
 }

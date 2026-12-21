@@ -15,11 +15,13 @@ import { workCourse } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, courseChanges, courseMembers, courses, oauthClients, runs } from './db/schema.ts'
+import { toMs, toMsOrNull } from './db/time.ts'
 import { events, fail, serialize, type Actor, type Change, type Done, type Fail, type RunSummary } from './events.ts'
 import { makersOf } from './makers.ts'
 import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
 import { lastRunByCourse } from './notes.ts'
+import { ensureUser } from './users.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
 export { makerForOwner, makerInfo, publicMakerId, readPublicProfile, setMakerName, setOfficial } from './makers.ts'
@@ -40,14 +42,14 @@ const changeOf = (row: Row, aiName?: string | null): Change => ({
   undoes: row.undoes,
   actor: {
     kind: row.actorKind as Actor['kind'],
-    id: row.actorId,
+    id: row.actorId ?? 'deleted',
     ...(row.connectionId ? { connectionId: row.connectionId } : {}),
     ...(aiName ? { aiName } : {}),
     ...(row.runId ? { runId: row.runId } : {}),
   },
   summary: row.summary,
   ops: row.ops,
-  createdAt: row.createdAt,
+  createdAt: toMs(row.createdAt),
 })
 
 /** The caller's role on a course: owner, a member's role, or what the link gives. Null: no access. */
@@ -74,7 +76,7 @@ export async function requireRole(db: Db, courseId: string, userId: string, need
   return { ok: true, role }
 }
 
-const restoreAfter = () => Date.now() - 30 * 24 * 60 * 60 * 1000
+const restoreAfter = () => new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
 
 async function lastAiByCourse(db: Db, courseIds: string[]): Promise<Map<string, string>> {
   if (!courseIds.length) return new Map()
@@ -128,7 +130,7 @@ export async function listCourses(db: Db, userId: string, removed = false) {
   return rows.map(row => ({
     id: row.id,
     maker: makerByOwner.get(row.ownerId) ?? null,
-    ...(removed ? { removedAt: row.removedAt } : {}),
+    ...(removed ? { removedAt: toMsOrNull(row.removedAt) } : {}),
     name: row.name,
     description: row.description ?? null,
     colour: row.colour ?? null,
@@ -142,7 +144,7 @@ export async function listCourses(db: Db, userId: string, removed = false) {
     lastAi: lastAi.get(row.id) ?? null,
     pages: Number(row.pages),
     run: lastRun.get(row.id) ?? null,
-    updatedAt: row.updatedAt,
+    updatedAt: toMs(row.updatedAt),
   }))
 }
 
@@ -213,10 +215,11 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
     return { ...fail(422, `The course has a problem at ${first.at}: ${first.message}`), problems: checked.problems }
   }
   const id = randomUUID()
-  const now = Date.now()
+  const now = new Date()
   const course = checked.course
   let runAfter: RunSummary | null = null
   const refused = await db.transaction(async tx => {
+    await ensureUser(tx, actor.id)
     if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
     if (actor.runId) {
       const firstLesson = course.lessons[0]
@@ -305,9 +308,10 @@ async function commit(
       return fail(422, planned.refusal ? `${planned.refusal} ${result.fix}` : result.fix)
     }
     const version = row.version + 1
-    const now = Date.now()
+    const now = new Date()
     let runAfter: RunSummary | null = null
     const saved = await db.transaction(async tx => {
+      await ensureUser(tx, actor.id)
       if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
       if (actor.runId) {
         const place = placeFromOps(planned.ops)
@@ -478,7 +482,7 @@ export async function changesAfter(db: Db, courseId: string, after: number): Pro
 
 export function removeCourse(db: Db, courseId: string, userId: string): Promise<Done<object>> {
   return serialize(courseId, async () => {
-    const now = Date.now()
+    const now = new Date()
     const [updated] = await db
       .update(courses)
       .set({ removedAt: now, updatedAt: now })
@@ -500,9 +504,10 @@ export async function setMember(db: Db, courseId: string, userId: string, role: 
     await db.delete(courseMembers).where(and(eq(courseMembers.courseId, courseId), eq(courseMembers.userId, userId)))
   } else {
     if (role === 'owner' || !ROLES.includes(role as Role)) return fail(400, 'role must be editor, commenter, viewer, or null to remove.')
+    await ensureUser(db, userId)
     await db
       .insert(courseMembers)
-      .values({ courseId, userId, role: role as string, addedAt: Date.now() })
+      .values({ courseId, userId, role: role as string, addedAt: new Date() })
       .onConflictDoUpdate({ target: [courseMembers.courseId, courseMembers.userId], set: { role: role as string } })
   }
   log('info', 'course.member_set', { courseId, userId, role })
@@ -588,7 +593,7 @@ export function kindOf(name: string): Done<{ version: string }> {
 }
 
 export async function restoreCourse(db: Db, id: string, userId: string): Promise<Done<{ id: string }>> {
-  const [restored] = await db.update(courses).set({ removedAt: null, updatedAt: Date.now() })
+  const [restored] = await db.update(courses).set({ removedAt: null, updatedAt: new Date() })
     .where(and(eq(courses.id, id), eq(courses.ownerId, userId), gt(courses.removedAt, restoreAfter())))
     .returning({ id: courses.id, version: courses.version, listed: courses.listed })
   if (!restored) return fail(404, 'This course is unavailable. Check your courses in Removed from the last 30 days.')

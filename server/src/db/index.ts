@@ -1,6 +1,8 @@
 // Postgres in production (DATABASE_URL), PGlite for tests and local work. Both are migrated from
 // ./drizzle at open, so a fresh database is ready to use.
 import { fileURLToPath } from 'node:url'
+import { sql } from 'drizzle-orm'
+import { readMigrationFiles } from 'drizzle-orm/migrator'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import * as schema from './schema.ts'
 import { log } from '../log.ts'
@@ -15,6 +17,15 @@ export interface OpenDb {
 
 const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url))
 
+/** Postgres restarted or dropped an idle connection. The pool opens another; unheard, this stops the server. */
+const lostConnection = (error: Error) => log('warn', 'db.connection_lost', { error: error.message })
+
+/** Drizzle runs only what is newer than its last migration, so one that arrives late is skipped in silence. */
+function refuseSkipped(applied: number[]) {
+  const missing = readMigrationFiles({ migrationsFolder }).filter(file => !applied.includes(file.folderMillis))
+  if (missing.length) throw new Error(`${missing.length} database migration(s) never ran. Give each a "when" above every older one in drizzle/meta/_journal.json.`)
+}
+
 /** `postgres://...` opens Postgres; anything else is a PGlite directory, and no value is in memory. */
 export async function openDb(url?: string): Promise<OpenDb> {
   if (url && /^postgres(ql)?:\/\//.test(url)) {
@@ -23,17 +34,37 @@ export async function openDb(url?: string): Promise<OpenDb> {
     const { migrate } = await import('drizzle-orm/node-postgres/migrator')
     const isLocal = /@(localhost|127\.0\.0\.1|\[::1\])(?::|\/)/.test(url)
     const sslOff = /[?&]sslmode=disable\b/i.test(url) || process.env.DATABASE_SSL === '0'
-    const pool = new Pool({
+    const connection = {
       connectionString: url,
-      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
-      idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
+      keepAlive: true,
       ...(!isLocal && !sslOff && !url.includes('.railway.internal')
         ? { ssl: { rejectUnauthorized: false } }
         : {}),
+    }
+    // A migration may take as long as it needs, so it has a connection of its own without the limits below.
+    const once = new Pool({ ...connection, max: 1 })
+    once.on('error', lostConnection)
+    try {
+      const setup = drizzle(once)
+      await migrate(setup, { migrationsFolder })
+      const { rows } = await setup.execute<{ created_at: string }>(sql`select created_at from drizzle.__drizzle_migrations`)
+      refuseSkipped(rows.map(row => Number(row.created_at)))
+    } finally {
+      await once.end()
+    }
+    // One stuck query or forgotten transaction must not hold a connection, or a learner's lock, for good.
+    const pool = new Pool({
+      ...connection,
+      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+      idleTimeoutMillis: 30_000,
+      statement_timeout: 20_000,
+      lock_timeout: 10_000,
+      idle_in_transaction_session_timeout: 20_000,
+      query_timeout: 30_000,
     })
+    pool.on('error', lostConnection)
     const db = drizzle(pool, { schema })
-    await migrate(db, { migrationsFolder })
     log('info', 'db.open', { engine: 'postgres' })
     return { db: db as unknown as Db, close: () => pool.end() }
   }

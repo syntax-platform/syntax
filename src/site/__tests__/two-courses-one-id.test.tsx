@@ -58,14 +58,14 @@ describe('two made courses with the same name', () => {
     const pages = course('Cells').lessons[0]!.pages
     const place = { ...deviceProgress('new-course', 'introduction', pages, 1).get('new-course').introduction, finished: true, pageId: 'p2' }
     deviceProgress('new-course', 'introduction', pages, 1).set('new-course', 'introduction', place)
-    const saved = localStorage.getItem('syntax.lesson.loop.v1')
+    const saved = localStorage.getItem('syntax.course.state.v1')
 
     add(store, 'second')
     expect(lessons()).toEqual([
       ['new-course', 'Cells Introduction', ['introduction']],
       ['new-course-2', 'Tides Introduction', []],
     ])
-    expect(localStorage.getItem('syntax.lesson.loop.v1')).toBe(saved)
+    expect(localStorage.getItem('syntax.course.state.v1')).toBe(saved)
     expect(store.get('second')).toMatchObject({ libraryId: 'new-course-2', course: { id: 'new-course-2' } })
   })
 

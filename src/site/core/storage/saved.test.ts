@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { groupOf, keysOf, SAVED, storedKeysOf } from './saved'
-import { clearAllLocalAccountData } from '../sync/clerkSync'
+import { clearAllLocalAccountData } from '../auth/deviceOwner'
 
 const SRC = join(__dirname, '../../..')
 

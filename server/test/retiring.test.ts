@@ -45,9 +45,9 @@ describe('connections that stopped working', () => {
 
     const later = Date.now() + DEAD_CONNECTION_QUIET_MS + DAY
     // Its tokens ran out: nothing it holds still works.
-    await t.db.update(oauthTokens).set({ expiresAt: Date.now() - 1 }).where(eq(oauthTokens.connectionId, deadId))
+    await t.db.update(oauthTokens).set({ expiresAt: new Date(Date.now() - 1) }).where(eq(oauthTokens.connectionId, deadId))
     // Unused, but holding a refresh token that still works: kept.
-    await t.db.update(oauthTokens).set({ expiresAt: later + DAY }).where(eq(oauthTokens.connectionId, workingId))
+    await t.db.update(oauthTokens).set({ expiresAt: new Date(later + DAY) }).where(eq(oauthTokens.connectionId, workingId))
 
     assert.equal(await removeDeadConnections(t.db), 0, 'used today: kept, whatever its tokens')
     assert.equal(await removeDeadConnections(t.db, later), 1)
@@ -57,7 +57,7 @@ describe('connections that stopped working', () => {
     assert.deepEqual(listed.connections.map((item: { name: string }) => item.name), ['Claude'])
     assert.deepEqual(listed.removed.map((item: { id: string; name: string }) => [item.id, item.name]), [[deadId, 'ChatGPT']])
     const [row] = await t.db.select().from(aiConnections).where(eq(aiConnections.id, deadId))
-    assert.equal(row!.revokedAt, later)
+    assert.equal(row!.revokedAt?.getTime(), later)
 
     assert.equal((await t.call('DELETE', `/api/connections/${deadId}`, 'user_dee')).status, 404, 'only its person can dismiss it')
     assert.equal((await t.call('DELETE', `/api/connections/${deadId}`, 'user_cy')).status, 200)

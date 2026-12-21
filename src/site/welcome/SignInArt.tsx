@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { animatePixels } from '../pixelCards/pixelClock'
 import { PixelStage } from '../pixelCards/stage'
 import { usePrefersReducedMotion } from '../ui/useMedia'
+import './signInArt.css'
 import { ART_PX, renderSignInScene, SIGN_IN_SCENES, type SignInScene } from './signInScenes'
 
 /** How long each picture stays before the next fades in, and the moment a still picture stands at. */
@@ -14,9 +15,9 @@ type Box = { w: number; h: number }
 /**
  * The pictures beside the sign-in form (plan/design/sign-in-art.md): one at a time, the next fading in every eight
  * seconds or at a press. Only the one shown, and the one fading out, are drawn. With less motion asked for, nothing
- * moves by itself, and a press still shows the next.
+ * moves by itself, and a press still shows the next. `bare` is the pictures alone, as Home stands on them.
  */
-export function SignInArt({ dark }: { dark: boolean }) {
+export function SignInArt({ dark, bare = false }: { dark: boolean; bare?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState<Box | null>(null)
   const [shown, setShown] = useState(0)
@@ -66,22 +67,23 @@ export function SignInArt({ dark }: { dark: boolean }) {
             scene={scene}
             box={box}
             dark={dark}
+            bare={bare}
             shown={i === shown}
             live={(i === shown || i === leaving) && !reduced}
           />
         ))}
-      <button type="button" className="sx-wel-art-next" aria-label="Show the Next Picture" data-testid="sign-in-art-next" onClick={next}>
+      {!bare && <button type="button" className="sx-wel-art-next" aria-label="Show the Next Picture" data-testid="sign-in-art-next" onClick={next}>
         <span className="sx-wel-art-dots" aria-hidden="true">
           {SIGN_IN_SCENES.map((scene, i) => (
             <span key={scene.id} data-on={i === shown || undefined} />
           ))}
         </span>
-      </button>
+      </button>}
     </div>
   )
 }
 
-function ArtLayer({ scene, box, dark, shown, live }: { scene: SignInScene; box: Box; dark: boolean; shown: boolean; live: boolean }) {
+function ArtLayer({ scene, box, dark, bare, shown, live }: { scene: SignInScene; box: Box; dark: boolean; bare: boolean; shown: boolean; live: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const w = Math.ceil(box.w / ART_PX)
   const h = Math.ceil(box.h / ART_PX)
@@ -103,10 +105,10 @@ function ArtLayer({ scene, box, dark, shown, live }: { scene: SignInScene; box: 
   return (
     <div className="sx-wel-art-layer" data-on={shown || undefined} aria-hidden={!shown || undefined}>
       <canvas ref={canvasRef} width={w} height={h} className="sx-pixels" style={{ width: w * ART_PX, height: h * ART_PX }} aria-hidden="true" />
-      <p className="sx-wel-art-words">
+      {!bare && <p className="sx-wel-art-words">
         <strong>{scene.title}</strong>
         {scene.line}
-      </p>
+      </p>}
     </div>
   )
 }
