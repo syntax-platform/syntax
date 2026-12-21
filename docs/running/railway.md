@@ -1,33 +1,68 @@
 ---
 title: Hosting Syntax on Railway
-description: Run Syntax's course server and Postgres database together on Railway.
+description: Run Syntax's course server and Postgres database on Railway for Beta and Production.
 ---
 
 Syntax's backend (`server/`) runs as one always-on Node container beside Railway's managed Postgres database, using the root `Dockerfile` and `railway.toml`.
 
-## 1. Create the Railway project
+## Release environments
 
-1. Create a new Railway project and add a **PostgreSQL** database service.
-2. Add a service from the `syntax` GitHub repository. Railway automatically reads `railway.toml` and builds `Dockerfile`.
+Railway hosts the two shared environments in project `syntax` (`ebb160a6-8f56-4c58-b3a7-076bac7f2e05`). Local **Dev** (`npm run dev`) runs its own isolated course server inside each worktree's `.syntax-dev/` directory and never uses Railway.
+
+| Environment | Channel | Railway domain | Planned custom domain | Git branch |
+|---|---|---|---|---|
+| `beta` | Beta (nightly-equivalent) | `https://syntax-server-beta.up.railway.app` | `api-beta.syntx.top` | `beta` |
+| `production` | Stable | `https://syntax-server-production.up.railway.app` | `api.syntx.top` | `main` |
+
+Each environment has its own isolated **Postgres** service and its own **syntax-server** service. Beta data never mixes with Production data.
+
+## 1. Create or duplicate an environment
+
+1. In the Railway project, create or duplicate an environment (for example `railway environment new beta --duplicate production`).
+2. Confirm the environment has both a **Postgres** database service and a **syntax-server** service.
 3. Turn on Railway's automatic Postgres backups in the database service settings.
 
-## 2. Set environment variables on the server service
+## 2. Set environment variables on `syntax-server`
+
+Set these variables per environment on the `syntax-server` service:
 
 | Variable | Value |
 |---|---|
-| `DATABASE_URL` | Reference the Postgres service (`${{Postgres.DATABASE_URL}}`) |
-| `CLERK_JWT_KEY` | Clerk instance JWKS public key in PEM format (newlines escaped as `\n`) |
-| `SYNTAX_SERVER_URL` | Public Railway domain, for example `https://api.syntax.yourdomain.com` |
-| `SYNTAX_SITE_URL` | Public website app URL, for example `https://syntax.yourdomain.com/app` |
-| `SYNTAX_ORIGINS` | Comma-separated allowed browser origins (no trailing slash) |
+| `PORT` | `8787` |
+| `DATABASE_URL` | Reference that environment's Postgres service (`${{Postgres.DATABASE_URL}}`) |
+| `CLERK_JWT_KEY` | Clerk instance JWKS public key in PEM format |
+| `SYNTAX_SERVER_URL` | Public server URL for this environment (`https://syntax-server-beta.up.railway.app` or `https://syntax-server-production.up.railway.app`, or the custom domain once bound) |
+| `SYNTAX_SITE_URL` | Public web app URL for this environment (for example `https://syntax-platform.github.io/syntax-beta` for `beta`, or `https://syntax-platform.github.io/syntax` for `production`) |
+| `SYNTAX_ORIGINS` | Comma-separated allowed browser origins (no trailing slash), such as `https://tjninjas-imac.javanese-mercat.ts.net,https://syntax-platform.github.io,https://i-am-drunk.github.io,http://localhost:5189` |
 | `SYNTAX_ADMIN_USER_IDS` | Optional comma-separated Clerk user ids allowed to grant Official maker checks |
 | `SYNTAX_RATE_LIMIT_MAX` | Optional requests per IP per minute (default `240`, `0` disables) |
 
-`PORT` is injected automatically by Railway. Migrations in `server/drizzle/` run automatically when the container starts.
+Migrations in `server/drizzle/` run automatically when the container starts.
 
-## 3. Verify the deployment
+## 3. Connect GitHub autodeploys
 
-1. Generate a public domain in Railway's Networking settings.
-2. Open `https://<your-domain>/health` and confirm `{ "ok": true, "db": "ok" }`.
-3. Open `https://<your-domain>/api/community` and confirm `{ "courses": [], "subjects": [], "total": 0 }` (or your published courses).
-4. Point the frontend build's `VITE_SYNTAX_SERVER_URL` at `https://<your-domain>`.
+Once the Railway GitHub App is installed on `syntax-platform/syntax`, connect each environment's `syntax-server` service to its branch so pushes deploy automatically:
+
+```bash
+railway service source connect --repo syntax-platform/syntax --branch beta --service syntax-server --environment beta
+railway service source connect --repo syntax-platform/syntax --branch main --service syntax-server --environment production
+```
+
+Connect `production` to `main` only after the rebuild ships on `main` (while `main` still holds `baseline-original`, deploy with `railway up --service syntax-server --environment <env> --ci`). You can also connect the repo in the Railway dashboard under **syntax-server -> Settings -> Source -> Connect Repo**.
+
+## 4. Bind custom domains
+
+To bind `api-beta.syntx.top` (Beta) and `api.syntx.top` (Production):
+
+```bash
+railway domain api-beta.syntx.top --service syntax-server --environment beta --port 8787
+railway domain api.syntx.top --service syntax-server --environment production --port 8787
+```
+
+Add the CNAME record Railway prints at your DNS provider. After TLS becomes active, update `SYNTAX_SERVER_URL` in each Railway environment and update the matching GitHub Actions repository variables (`SYNTAX_BETA_SERVER_URL` and `SYNTAX_PROD_SERVER_URL`).
+
+## 5. Verify a deployment
+
+1. Open `https://<domain>/health` and confirm `{"ok":true,"db":"ok"}`.
+2. Open `https://<domain>/api/community` and confirm HTTP `200` with `{"courses":[...],"subjects":[...],"total":...}`.
+3. Confirm the matching frontend workflow builds with `VITE_SYNTAX_SERVER_URL` pointing to `https://<domain>`.
