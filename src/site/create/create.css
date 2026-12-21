@@ -1000,7 +1000,7 @@
 
 .sx-create-trail.sx-mark-rainbow {
   display: inline-block;
-  animation: sx-rainbow-flow 7s linear infinite;
+  animation: sx-rainbow-flow 7s steps(70) infinite;
 }
 
 /* On a phone the two words are one name at one size, and the menu keeps to the far end as it does everywhere. */
