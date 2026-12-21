@@ -73,15 +73,23 @@ function editLine(call: OpCall): string {
  * publishing and unpublishing. `before` is a position to read further back from.
  */
 export async function readSession(db: Db, courseId: string, before?: number, limit?: number) {
-  const [row] = await db.select().from(courses).where(eq(courses.id, courseId))
+  const [row] = await db.select({
+    name: sql<string>`${courses.document} ->> 'name'`, listed: courses.listed, version: courses.version, publishedVersion: courses.publishedVersion,
+  }).from(courses).where(eq(courses.id, courseId))
   if (!row) return null
   const aiOf = (name: string | null | undefined) => name ?? 'an AI app'
   const [notes, changes, published, courseRuns] = await Promise.all([
     db.select({ note: courseNotes, aiName: runs.aiName }).from(courseNotes)
       .leftJoin(runs, eq(runs.id, courseNotes.runId)).where(eq(courseNotes.courseId, courseId)),
-    db.select({ change: courseChanges, aiName: runs.aiName }).from(courseChanges)
+    db.select({
+      change: {
+        version: courseChanges.version, kind: courseChanges.kind, undoes: courseChanges.undoes, actorKind: courseChanges.actorKind,
+        runId: courseChanges.runId, summary: courseChanges.summary, ops: courseChanges.ops, createdAt: courseChanges.createdAt,
+      },
+      aiName: runs.aiName,
+    }).from(courseChanges)
       .leftJoin(runs, eq(runs.id, courseChanges.runId)).where(eq(courseChanges.courseId, courseId)),
-    db.select().from(releases).where(and(eq(releases.docType, 'course'), eq(releases.docId, courseId))),
+    db.select({ number: releases.number, version: releases.version, publishedAt: releases.publishedAt }).from(releases).where(and(eq(releases.docType, 'course'), eq(releases.docId, courseId))),
     db.select().from(runs).where(or(eq(runs.courseId, courseId),
       inArray(runs.id, db.selectDistinct({ id: courseChanges.runId }).from(courseChanges)
         .where(and(eq(courseChanges.courseId, courseId), sql`${courseChanges.runId} IS NOT NULL`))))),
@@ -140,7 +148,7 @@ export async function readSession(db: Db, courseId: string, before?: number, lim
   const hasMore = start > 0
   return {
     course: {
-      name: row.document.name, status: (row.listed ? 'published' : 'draft') as 'draft' | 'published',
+      name: row.name, status: (row.listed ? 'published' : 'draft') as 'draft' | 'published',
       version: row.version, publishedVersion: row.publishedVersion, mayPublish: mayPublish(courseId),
     },
     entries,

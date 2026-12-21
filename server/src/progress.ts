@@ -1,12 +1,12 @@
 // Normalized per-user learner progress, finish diary, Library, and preferences.
-// Reads and writes user_preferences, user_library, course_progress, lesson_progress, and
-// lesson_activity inside transactions while preserving 100% backwards-compatible JSON snapshots
-// and enforcing server-level lesson lock rules from @syntax-platform/course.
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
-import { findLockedLessonViolation } from '@syntax-platform/course'
+// A sync merges what a device sends with what the account has, leaves out lessons that course order
+// still locks, and writes only the rows that changed.
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { findLockedLessons, type LockedLesson } from '@syntax-platform/course'
 import type { Db } from './db/index.ts'
 import {
   courseProgress,
+  learnerProgressV1,
   lessonActivity,
   lessonProgress,
   userLibrary,
@@ -17,7 +17,7 @@ import {
 } from './db/schema.ts'
 import { fromMsOrNull, toMsOrNull } from './db/time.ts'
 import type { Done } from './events.ts'
-import { lessonLockedFail, resolveProgressionCourse } from './locks.ts'
+import { resolveProgressionCourse } from './locks.ts'
 import { log } from './log.ts'
 import { ensureUser } from './users.ts'
 
@@ -36,18 +36,10 @@ export interface LearnerProgressPatch {
   library?: string[]
   preferences?: StoredLearnerPreferences
   firstLessonDay?: string | null
+  since?: number | null
 }
 
-function emptySnapshot(): LearnerProgressSnapshot {
-  return {
-    progress: {},
-    activity: [],
-    library: [],
-    preferences: {},
-    firstLessonDay: null,
-    updatedAt: null,
-  }
-}
+type LockedOut = LockedLesson & { courseId: string }
 
 function preferencesFromRow(row: typeof userPreferences.$inferSelect | undefined): StoredLearnerPreferences {
   if (!row) return {}
@@ -134,63 +126,42 @@ function mergePreferences(
   }
 }
 
-function deduplicateActivity(records: readonly StoredActivityEntry[]): StoredActivityEntry[] {
-  const seen = new Map<string, StoredActivityEntry>()
-  for (const rec of records) {
-    seen.set(`${rec.courseId}::${rec.lessonId}::${rec.localDay}`, {
-      courseId: rec.courseId,
-      lessonId: rec.lessonId,
-      localDay: rec.localDay,
-    })
-  }
-  return Array.from(seen.values())
-}
+type LibraryRow = typeof userLibrary.$inferSelect
 
 async function readSnapshotFrom(
   db: Pick<Db, 'select'>,
   userId: string,
 ): Promise<{
   snapshot: LearnerProgressSnapshot
-  existingLessonRows: Map<string, Set<string>>
+  /** Lessons opened before, by course: they stay open. */
+  unlocked: Map<string, Set<string>>
+  /** Removed entries too. */
+  library: LibraryRow[]
 }> {
-  const [prefRows, libraryRows, courseRows, lessonRows, activityRows] = await Promise.all([
-    db.select().from(userPreferences).where(eq(userPreferences.userId, userId)),
-    db
-      .select()
-      .from(userLibrary)
-      .where(and(eq(userLibrary.userId, userId), isNull(userLibrary.removedAt)))
-      .orderBy(asc(userLibrary.position), asc(userLibrary.addedAt)),
-    db.select().from(courseProgress).where(eq(courseProgress.userId, userId)),
-    db.select().from(lessonProgress).where(eq(lessonProgress.userId, userId)),
-    db
-      .select()
-      .from(lessonActivity)
-      .where(eq(lessonActivity.userId, userId))
-      .orderBy(asc(lessonActivity.localDay), asc(lessonActivity.courseId), asc(lessonActivity.lessonId)),
-  ])
-
-  const prefRow = prefRows[0]
-  if (
-    !prefRow &&
-    libraryRows.length === 0 &&
-    courseRows.length === 0 &&
-    lessonRows.length === 0 &&
-    activityRows.length === 0
-  ) {
-    return { snapshot: emptySnapshot(), existingLessonRows: new Map() }
-  }
+  const [prefRow] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId))
+  const library = await db.select().from(userLibrary).where(eq(userLibrary.userId, userId))
+    .orderBy(asc(userLibrary.position), asc(userLibrary.addedAt))
+  const courseRows = await db.select().from(courseProgress).where(eq(courseProgress.userId, userId))
+  const lessonRows = await db
+    .select({ courseId: lessonProgress.courseId, lessonId: lessonProgress.lessonId, status: lessonProgress.status })
+    .from(lessonProgress).where(eq(lessonProgress.userId, userId))
+    .orderBy(asc(lessonProgress.completedAt), asc(lessonProgress.lessonId))
+  const activity: StoredActivityEntry[] = await db
+    .select({ courseId: lessonActivity.courseId, lessonId: lessonActivity.lessonId, localDay: lessonActivity.localDay })
+    .from(lessonActivity).where(eq(lessonActivity.userId, userId))
+    .orderBy(asc(lessonActivity.localDay), asc(lessonActivity.courseId), asc(lessonActivity.lessonId))
 
   const completedByCourse = new Map<string, string[]>()
-  const inProgressByCourse = new Map<string, Set<string>>()
+  const unlocked = new Map<string, Set<string>>()
   for (const row of lessonRows) {
     if (row.status === 'completed') {
       const list = completedByCourse.get(row.courseId) ?? []
       list.push(row.lessonId)
       completedByCourse.set(row.courseId, list)
     } else {
-      const set = inProgressByCourse.get(row.courseId) ?? new Set<string>()
+      const set = unlocked.get(row.courseId) ?? new Set<string>()
       set.add(row.lessonId)
-      inProgressByCourse.set(row.courseId, set)
+      unlocked.set(row.courseId, set)
     }
   }
 
@@ -210,317 +181,222 @@ async function readSnapshotFrom(
       finishedAt: toMsOrNull(cRow?.finishedAt),
     }
     if (cRow?.lastOpenedLessonId) {
-      const set = inProgressByCourse.get(courseId) ?? new Set<string>()
+      const set = unlocked.get(courseId) ?? new Set<string>()
       set.add(cRow.lastOpenedLessonId)
-      inProgressByCourse.set(courseId, set)
+      unlocked.set(courseId, set)
     }
-  }
-
-  const activity: StoredActivityEntry[] = activityRows.map(row => ({
-    courseId: row.courseId,
-    lessonId: row.lessonId,
-    localDay: row.localDay,
-  }))
-  const library = libraryRows.map(row => row.courseId)
-  const preferences = preferencesFromRow(prefRow)
-  const firstLessonDay = prefRow?.firstLessonDay ?? null
-
-  let updatedAt = toMsOrNull(prefRow?.progressUpdatedAt)
-  if (updatedAt === null) {
-    const timestamps = [
-      prefRow?.updatedAt.getTime(),
-      ...libraryRows.map(r => r.updatedAt.getTime()),
-      ...courseRows.map(r => r.updatedAt.getTime()),
-      ...lessonRows.map(r => r.updatedAt.getTime()),
-      ...activityRows.map(r => r.finishedAt.getTime()),
-    ].filter((v): v is number => typeof v === 'number')
-    updatedAt = timestamps.length ? Math.max(...timestamps) : null
   }
 
   return {
     snapshot: {
       progress,
       activity,
-      library,
-      preferences,
-      firstLessonDay,
-      updatedAt,
+      library: library.filter(row => !row.removedAt).map(row => row.courseId),
+      preferences: preferencesFromRow(prefRow),
+      firstLessonDay: prefRow?.firstLessonDay ?? null,
+      updatedAt: toMsOrNull(prefRow?.progressUpdatedAt),
     },
-    existingLessonRows: inProgressByCourse,
+    unlocked,
+    library,
   }
 }
 
 export async function readLearnerProgress(db: Db, userId: string): Promise<LearnerProgressSnapshot> {
-  const { snapshot } = await readSnapshotFrom(db, userId)
-  return snapshot
+  // One moment in time, so a sync landing halfway never gives a mix of before and after.
+  return db.transaction(async tx => (await readSnapshotFrom(tx, userId)).snapshot, {
+    isolationLevel: 'repeatable read',
+    accessMode: 'read only',
+  })
+}
+
+/** One learner's writes take turns, across server instances too. */
+const takeTurn = (tx: Pick<Db, 'execute'>, userId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'learner-progress:' + userId}))`)
+
+/** Postgres takes at most 65,535 values in one statement. */
+async function inBatches<T>(rows: T[], save: (batch: T[]) => Promise<unknown>) {
+  for (let i = 0; i < rows.length; i += 1000) await save(rows.slice(i, i + 1000))
+}
+
+const dayOrNull = (day: string | null | undefined): string | null => {
+  const date = day ? new Date(`${day}T00:00:00Z`) : null
+  return date && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day!) ? day! : null
+}
+
+/**
+ * The Library after a device sends its list. With `since`, the last answer it applied, a course
+ * another device added or removed after that stays so. Without it, the list is the whole truth.
+ */
+function mergeLibrary(rows: LibraryRow[], sent: string[], since: number | null): string[] {
+  const list = [...new Set(sent)]
+  if (since === null) return list
+  const removedElsewhere = new Set(rows.filter(row => row.removedAt && row.removedAt.getTime() > since).map(row => row.courseId))
+  const addedElsewhere = rows.filter(row => !row.removedAt && row.addedAt.getTime() > since).map(row => row.courseId)
+  return [...new Set([...list.filter(id => !removedElsewhere.has(id)), ...addedElsewhere])]
 }
 
 export async function syncLearnerProgress(
   db: Db,
   userId: string,
   patch: LearnerProgressPatch,
-): Promise<Done<LearnerProgressSnapshot>> {
+): Promise<Done<LearnerProgressSnapshot & { locked?: LockedOut[] }>> {
   return db.transaction(async tx => {
-    // Serialize simultaneous syncs for the same learner across server instances.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'learner-progress:' + userId}))`)
+    await takeTurn(tx, userId)
     await ensureUser(tx, userId)
+    const { snapshot: current, unlocked, library: libraryRows } = await readSnapshotFrom(tx, userId)
+    // Always later than the last answer, so `since` can tell before from after.
+    const now = new Date(Math.max(Date.now(), (current.updatedAt ?? 0) + 1))
 
-    const { snapshot: current, existingLessonRows } = await readSnapshotFrom(tx, userId)
-
-    // Enforce lesson progression locks on every course known to the server (Postgres or built-in).
-    const activityByCourse = new Map<string, string[]>()
-    for (const act of patch.activity ?? []) {
-      const list = activityByCourse.get(act.courseId) ?? []
-      list.push(act.lessonId)
-      activityByCourse.set(act.courseId, list)
+    // A device with a fast or broken clock must not win every later merge.
+    const time = (ms: number | null | undefined) => (typeof ms === 'number' && ms >= 0 ? Math.min(Math.trunc(ms), now.getTime()) : null)
+    const activity = (patch.activity ?? []).filter(record => dayOrNull(record.localDay) !== null)
+    if (activity.length !== (patch.activity?.length ?? 0)) {
+      log('warn', 'progress.day_ignored', { userId, days: patch.activity!.length - activity.length })
     }
-    const touchedCourseIds = new Set<string>([
-      ...Object.keys(patch.progress ?? {}),
-      ...activityByCourse.keys(),
-    ])
+    const activityByCourse = Map.groupBy(activity, record => record.courseId)
 
-    for (const courseId of touchedCourseIds) {
-      const resolved = await resolveProgressionCourse(tx, courseId, userId)
-      if (!resolved) continue
-      const existingCompleted = current.progress[courseId]?.completedLessonIds ?? []
-      const incomingEntry = patch.progress?.[courseId]
-      const incomingCompleted = incomingEntry?.completedLessonIds ?? []
-      const incomingTouched: string[] = [
-        ...(incomingEntry?.lastOpenedLessonId ? [incomingEntry.lastOpenedLessonId] : []),
-        ...(activityByCourse.get(courseId) ?? []),
-      ]
-      const violation = findLockedLessonViolation(
-        resolved.doc,
-        existingCompleted,
-        incomingCompleted,
-        incomingTouched,
-        {
-          isAuthor: resolved.isAuthor,
-          alreadyUnlockedIds: existingLessonRows.get(courseId),
-        },
-      )
-      if (violation) {
-        log('warn', 'progress.lesson_locked', {
-          userId,
-          courseId,
-          lessonId: violation.lessonId,
-          prerequisiteId: violation.prerequisite.id,
-        })
-        return lessonLockedFail(courseId, violation.lessonId, violation.prerequisite)
-      }
+    // Lesson locks: whatever course order does not allow yet is left out, and the rest is saved.
+    const locked: LockedOut[] = []
+    for (const courseId of new Set([...Object.keys(patch.progress ?? {}), ...activityByCourse.keys()])) {
+      const done = new Set(current.progress[courseId]?.completedLessonIds)
+      const open = unlocked.get(courseId)
+      const sent = patch.progress?.[courseId]
+      const finishing = (sent?.completedLessonIds ?? []).filter(id => !done.has(id))
+      const touched = [sent?.lastOpenedLessonId, ...(activityByCourse.get(courseId) ?? []).map(record => record.lessonId)]
+        .filter((id): id is string => Boolean(id) && !done.has(id!) && !open?.has(id!))
+      // A browser sends all its progress every time. A course with nothing new has nothing to check.
+      if (!finishing.length && !touched.length) continue
+      const course = await resolveProgressionCourse(tx, courseId, userId)
+      if (!course) continue
+      for (const lesson of findLockedLessons(course.doc, done, finishing, touched, { isAuthor: course.isAuthor, alreadyUnlockedIds: open }))
+        locked.push({ courseId, ...lesson })
     }
-
-    const now = new Date()
-    const nowMs = now.getTime()
+    if (locked.length) log('warn', 'progress.lesson_locked', { userId, lessons: locked.map(item => `${item.courseId}/${item.lessonId}`).slice(0, 20) })
+    const isLocked = (courseId: string, lessonId: string) => locked.some(item => item.courseId === courseId && item.lessonId === lessonId)
 
     const nextProgress: Record<string, StoredCourseProgress> = { ...current.progress }
-    for (const [courseId, entry] of Object.entries(patch.progress ?? {})) {
-      const merged = mergeProgressEntry(nextProgress[courseId], entry)
+    const courseRows: (typeof courseProgress.$inferInsert)[] = []
+    const lessonRows: (typeof lessonProgress.$inferInsert)[] = []
+    for (const [courseId, sent] of Object.entries(patch.progress ?? {})) {
+      const base = current.progress[courseId]
+      const completed = sent.completedLessonIds.filter(id => !isLocked(courseId, id))
+      const openedLocked = sent.lastOpenedLessonId ? isLocked(courseId, sent.lastOpenedLessonId) : false
+      const merged = mergeProgressEntry(base, {
+        completedLessonIds: completed,
+        lastOpenedLessonId: openedLocked ? null : sent.lastOpenedLessonId,
+        lastOpenedAt: openedLocked ? null : time(sent.lastOpenedAt),
+        lastPlayedAt: time(sent.lastPlayedAt),
+        finishedAt: completed.length === sent.completedLessonIds.length ? time(sent.finishedAt) : null,
+      })
       nextProgress[courseId] = merged
-
       const lastOpenedAt = fromMsOrNull(merged.lastOpenedAt)
       const lastPlayedAt = fromMsOrNull(merged.lastPlayedAt)
-      const finishedAt = fromMsOrNull(merged.finishedAt)
-
-      await tx
-        .insert(courseProgress)
-        .values({
-          userId,
-          courseId,
-          lastOpenedLessonId: merged.lastOpenedLessonId ?? null,
-          lastOpenedAt,
-          lastPlayedAt,
-          finishedAt,
-          updatedAt: now,
+      const openedChanged = !base || base.lastOpenedLessonId !== merged.lastOpenedLessonId || base.lastOpenedAt !== merged.lastOpenedAt
+      if (openedChanged || base.lastPlayedAt !== merged.lastPlayedAt || base.finishedAt !== merged.finishedAt) {
+        courseRows.push({
+          userId, courseId, lastOpenedLessonId: merged.lastOpenedLessonId, lastOpenedAt, lastPlayedAt,
+          finishedAt: fromMsOrNull(merged.finishedAt), updatedAt: now,
         })
-        .onConflictDoUpdate({
-          target: [courseProgress.userId, courseProgress.courseId],
-          set: {
-            lastOpenedLessonId: merged.lastOpenedLessonId ?? null,
-            lastOpenedAt,
-            lastPlayedAt,
-            finishedAt,
-            updatedAt: now,
-          },
-        })
-
-      const completedSet = new Set(merged.completedLessonIds)
-      if (merged.completedLessonIds.length > 0) {
-        const completedRows = merged.completedLessonIds.map(lessonId => ({
-          userId,
-          courseId,
-          lessonId,
-          status: 'completed' as const,
-          completedAt: finishedAt ?? lastPlayedAt ?? now,
-          lastOpenedAt: merged.lastOpenedLessonId === lessonId ? lastOpenedAt : null,
-          lastPlayedAt: merged.lastOpenedLessonId === lessonId ? lastPlayedAt : null,
-          updatedAt: now,
-        }))
-        await tx
-          .insert(lessonProgress)
-          .values(completedRows)
-          .onConflictDoUpdate({
-            target: [lessonProgress.userId, lessonProgress.courseId, lessonProgress.lessonId],
-            set: {
-              status: 'completed',
-              completedAt: sql`coalesce(${lessonProgress.completedAt}, excluded.completed_at)`,
-              lastOpenedAt: sql`coalesce(excluded.last_opened_at, ${lessonProgress.lastOpenedAt})`,
-              lastPlayedAt: sql`coalesce(excluded.last_played_at, ${lessonProgress.lastPlayedAt})`,
-              updatedAt: now,
-            },
-          })
       }
-
-      if (merged.lastOpenedLessonId && !completedSet.has(merged.lastOpenedLessonId)) {
-        await tx
-          .insert(lessonProgress)
-          .values({
-            userId,
-            courseId,
-            lessonId: merged.lastOpenedLessonId,
-            status: 'in_progress',
-            lastOpenedAt,
-            lastPlayedAt,
-            updatedAt: now,
-          })
-          .onConflictDoUpdate({
-            target: [lessonProgress.userId, lessonProgress.courseId, lessonProgress.lessonId],
-            set: {
-              lastOpenedAt: sql`coalesce(excluded.last_opened_at, ${lessonProgress.lastOpenedAt})`,
-              lastPlayedAt: sql`coalesce(excluded.last_played_at, ${lessonProgress.lastPlayedAt})`,
-              updatedAt: now,
-            },
-          })
+      const done = new Set(base?.completedLessonIds)
+      for (const lessonId of merged.completedLessonIds) {
+        if (!done.has(lessonId)) lessonRows.push({ userId, courseId, lessonId, status: 'completed', completedAt: lastPlayedAt ?? now, updatedAt: now })
       }
+      const opened = merged.lastOpenedLessonId
+      if (opened && openedChanged && !merged.completedLessonIds.includes(opened))
+        lessonRows.push({ userId, courseId, lessonId: opened, status: 'in_progress', lastOpenedAt, lastPlayedAt, updatedAt: now })
     }
+    await inBatches(courseRows, batch => tx.insert(courseProgress).values(batch).onConflictDoUpdate({
+      target: [courseProgress.userId, courseProgress.courseId],
+      set: {
+        lastOpenedLessonId: sql`excluded.last_opened_lesson_id`,
+        lastOpenedAt: sql`excluded.last_opened_at`,
+        lastPlayedAt: sql`excluded.last_played_at`,
+        finishedAt: sql`excluded.finished_at`,
+        updatedAt: now,
+      },
+    }))
+    await inBatches(lessonRows, batch => tx.insert(lessonProgress).values(batch).onConflictDoUpdate({
+      target: [lessonProgress.userId, lessonProgress.courseId, lessonProgress.lessonId],
+      set: {
+        status: sql`excluded.status`,
+        completedAt: sql`excluded.completed_at`,
+        lastOpenedAt: sql`coalesce(excluded.last_opened_at, ${lessonProgress.lastOpenedAt})`,
+        lastPlayedAt: sql`coalesce(excluded.last_played_at, ${lessonProgress.lastPlayedAt})`,
+        updatedAt: now,
+      },
+    }))
 
-    const incomingActivity = deduplicateActivity(patch.activity ?? [])
-    if (incomingActivity.length > 0) {
-      await tx
-        .insert(lessonActivity)
-        .values(
-          incomingActivity.map(rec => ({
-            userId,
-            courseId: rec.courseId,
-            lessonId: rec.lessonId,
-            localDay: rec.localDay,
-            finishedAt: now,
-          })),
-        )
-        .onConflictDoNothing({
-          target: [
-            lessonActivity.userId,
-            lessonActivity.courseId,
-            lessonActivity.lessonId,
-            lessonActivity.localDay,
-          ],
-        })
+    const key = (record: StoredActivityEntry) => JSON.stringify([record.courseId, record.lessonId, record.localDay])
+    const diary = new Map(current.activity.map(record => [key(record), record]))
+    const newDays: StoredActivityEntry[] = []
+    for (const record of activity) {
+      if (diary.has(key(record)) || isLocked(record.courseId, record.lessonId)) continue
+      diary.set(key(record), record)
+      newDays.push(record)
     }
-    const nextActivity = deduplicateActivity([...current.activity, ...incomingActivity])
+    await inBatches(newDays, batch =>
+      tx.insert(lessonActivity).values(batch.map(record => ({ ...record, userId, finishedAt: now }))).onConflictDoNothing())
 
     let nextLibrary = current.library
     if (patch.library !== undefined) {
-      nextLibrary = Array.from(new Set(patch.library))
-      const keep = new Set(nextLibrary)
-      const existingActive = await tx
-        .select({ courseId: userLibrary.courseId })
-        .from(userLibrary)
-        .where(and(eq(userLibrary.userId, userId), isNull(userLibrary.removedAt)))
-      for (const row of existingActive) {
-        if (!keep.has(row.courseId)) {
-          await tx
-            .update(userLibrary)
-            .set({ removedAt: now, updatedAt: now })
-            .where(and(eq(userLibrary.userId, userId), eq(userLibrary.courseId, row.courseId)))
-        }
+      nextLibrary = mergeLibrary(libraryRows, patch.library, patch.since ?? null)
+      const rowOf = new Map(libraryRows.map(row => [row.courseId, row]))
+      const gone = current.library.filter(id => !nextLibrary.includes(id))
+      if (gone.length) {
+        await tx.update(userLibrary).set({ removedAt: now, updatedAt: now })
+          .where(and(eq(userLibrary.userId, userId), inArray(userLibrary.courseId, gone)))
       }
-      for (let i = 0; i < nextLibrary.length; i++) {
-        const courseId = nextLibrary[i]!
-        await tx
-          .insert(userLibrary)
-          .values({
-            userId,
-            courseId,
-            source: 'official',
-            position: i,
-            addedAt: now,
-            removedAt: null,
-            updatedAt: now,
-          })
-          .onConflictDoUpdate({
-            target: [userLibrary.userId, userLibrary.courseId],
-            set: {
-              position: i,
-              removedAt: null,
-              updatedAt: now,
-            },
-          })
-      }
+      const changed = nextLibrary.flatMap((courseId, position) => {
+        const row = rowOf.get(courseId)
+        if (row && !row.removedAt && row.position === position) return []
+        return [{ userId, courseId, position, addedAt: row && !row.removedAt ? row.addedAt : now, removedAt: null, updatedAt: now }]
+      })
+      await inBatches(changed, batch => tx.insert(userLibrary).values(batch).onConflictDoUpdate({
+        target: [userLibrary.userId, userLibrary.courseId],
+        set: { position: sql`excluded.position`, addedAt: sql`excluded.added_at`, removedAt: null, updatedAt: now },
+      }))
     }
 
-    const nextPreferences = mergePreferences(current.preferences, patch.preferences)
-    const nextFirstLessonDay =
-      current.firstLessonDay && patch.firstLessonDay
-        ? current.firstLessonDay < patch.firstLessonDay
-          ? current.firstLessonDay
-          : patch.firstLessonDay
-        : (current.firstLessonDay ?? patch.firstLessonDay ?? null)
-
-    await tx
-      .insert(userPreferences)
-      .values({
-        userId,
-        theme: nextPreferences.theme ?? null,
-        soundOn: nextPreferences.soundOn ?? null,
-        homeLayout: nextPreferences.homeLayout ?? null,
-        logoClickTarget: nextPreferences.prefs?.logoClickTarget ?? null,
-        showSema: nextPreferences.prefs?.showSema ?? null,
-        semaShape: nextPreferences.prefs?.semaShape ?? null,
-        semaTail: nextPreferences.prefs?.semaTail ?? null,
-        semaExpression: nextPreferences.prefs?.semaExpression ?? null,
-        firstLessonDay: nextFirstLessonDay,
-        prefsUpdatedAt: fromMsOrNull(nextPreferences.updatedAt),
-        progressUpdatedAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: userPreferences.userId,
-        set: {
-          theme: nextPreferences.theme ?? null,
-          soundOn: nextPreferences.soundOn ?? null,
-          homeLayout: nextPreferences.homeLayout ?? null,
-          logoClickTarget: nextPreferences.prefs?.logoClickTarget ?? null,
-          showSema: nextPreferences.prefs?.showSema ?? null,
-          semaShape: nextPreferences.prefs?.semaShape ?? null,
-          semaTail: nextPreferences.prefs?.semaTail ?? null,
-          semaExpression: nextPreferences.prefs?.semaExpression ?? null,
-          firstLessonDay: nextFirstLessonDay,
-          prefsUpdatedAt: fromMsOrNull(nextPreferences.updatedAt),
-          progressUpdatedAt: now,
-          updatedAt: now,
-        },
-      })
+    const preferences = mergePreferences(
+      current.preferences,
+      patch.preferences && { ...patch.preferences, updatedAt: time(patch.preferences.updatedAt) },
+    )
+    const firstLessonDay = [current.firstLessonDay, dayOrNull(patch.firstLessonDay)].filter(day => day !== null).sort()[0] ?? null
+    const row = {
+      theme: preferences.theme ?? null,
+      soundOn: preferences.soundOn ?? null,
+      homeLayout: preferences.homeLayout ?? null,
+      logoClickTarget: preferences.prefs?.logoClickTarget ?? null,
+      showSema: preferences.prefs?.showSema ?? null,
+      semaShape: preferences.prefs?.semaShape ?? null,
+      semaTail: preferences.prefs?.semaTail ?? null,
+      semaExpression: preferences.prefs?.semaExpression ?? null,
+      firstLessonDay,
+      prefsUpdatedAt: fromMsOrNull(preferences.updatedAt),
+      progressUpdatedAt: now,
+      updatedAt: now,
+    }
+    await tx.insert(userPreferences).values({ userId, ...row }).onConflictDoUpdate({ target: userPreferences.userId, set: row })
 
     return {
       ok: true,
       progress: nextProgress,
-      activity: nextActivity,
+      activity: [...diary.values()],
       library: nextLibrary,
-      preferences: nextPreferences,
-      firstLessonDay: nextFirstLessonDay,
-      updatedAt: nowMs,
+      preferences,
+      firstLessonDay,
+      updatedAt: now.getTime(),
+      ...(locked.length ? { locked } : {}),
     }
   })
 }
 
 export async function clearLearnerProgress(db: Db, userId: string): Promise<void> {
   await db.transaction(async tx => {
-    await Promise.all([
-      tx.delete(lessonActivity).where(eq(lessonActivity.userId, userId)),
-      tx.delete(lessonProgress).where(eq(lessonProgress.userId, userId)),
-      tx.delete(courseProgress).where(eq(courseProgress.userId, userId)),
-      tx.delete(userLibrary).where(eq(userLibrary.userId, userId)),
-      tx.delete(userPreferences).where(eq(userPreferences.userId, userId)),
-    ])
+    // A sync already running finishes first, so it cannot put half the progress back.
+    await takeTurn(tx, userId)
+    for (const table of [lessonActivity, lessonProgress, courseProgress, userLibrary, userPreferences, learnerProgressV1])
+      await tx.delete(table).where(eq(table.userId, userId))
   })
 }

@@ -42,7 +42,7 @@ it('blocks learners from opening or completing locked lessons on published cours
   assert.equal(lesson1.status, 200)
   assert.equal(lesson1.body.lesson.id, 'rise-over-run')
 
-  // 2. Trying to sync completion, lastOpenedLessonId, or activity for locked Lesson 2 is rejected with 403 lesson_locked.
+  // 2. Trying to sync completion, lastOpenedLessonId, or activity for locked Lesson 2 leaves it out and says why.
   const skipComplete = await t.call('POST', '/api/progress', learner, {
     progress: {
       [courseId]: {
@@ -54,19 +54,19 @@ it('blocks learners from opening or completing locked lessons on published cours
       },
     },
   })
-  assert.equal(skipComplete.status, 403)
-  assert.equal(skipComplete.body.code, 'lesson_locked')
-  assert.equal(skipComplete.body.prerequisite.id, 'rise-over-run')
+  assert.equal(skipComplete.body.locked[0].lessonId, 'steeper')
+  assert.equal(skipComplete.body.locked[0].prerequisite.id, 'rise-over-run')
 
   const skipActivity = await t.call('POST', '/api/progress', learner, {
     activity: [{ courseId, lessonId: 'steeper', localDay: '2026-12-21' }],
   })
-  assert.equal(skipActivity.status, 403)
-  assert.equal(skipActivity.body.code, 'lesson_locked')
+  assert.equal(skipActivity.body.locked[0].lessonId, 'steeper')
 
-  // Nothing was saved from the rejected syncs.
+  // Nothing about the locked lesson was saved, and it did not open.
   const emptyCheck = await t.call('GET', '/api/progress', learner)
-  assert.deepEqual(emptyCheck.body.progress, {})
+  assert.deepEqual(emptyCheck.body.progress[courseId].completedLessonIds, [])
+  assert.equal(emptyCheck.body.progress[courseId].lastOpenedLessonId, null)
+  assert.equal((await t.call('GET', `/api/published/course/${courseId}/lessons/steeper`, learner)).status, 403)
   assert.deepEqual(emptyCheck.body.activity, [])
 
   // 3. Server lock summary shows Lesson 1 unlocked and Lesson 2 locked.
@@ -169,7 +169,6 @@ it('allows authors, freeOrder courses, and sequential offline sync batches, and 
         },
       },
     })
-    assert.equal(officialSkip.status, 403)
-    assert.equal(officialSkip.body.code, 'lesson_locked')
+    assert.equal(officialSkip.body.locked[0].lessonId, secondLessonId)
   }
 })

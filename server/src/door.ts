@@ -116,11 +116,11 @@ const WORK: Record<ActionName, Work> = {
     }
     return answer(await readLearnerProgress(db, actor.id))
   },
-  sync_progress: async (db, caller, actor, { progress, activity, library, preferences, firstLessonDay }) => {
+  sync_progress: async (db, caller, actor, input) => {
     if (caller?.via !== 'clerk' || actor.kind !== 'person') {
       return { ok: false, status: 403, error: 'Only the person signed in on Syntax can sync their learning progress.' }
     }
-    return settle(await syncLearnerProgress(db, actor.id, { progress, activity, library, preferences, firstLessonDay }))
+    return settle(await syncLearnerProgress(db, actor.id, input))
   },
   clear_progress: async (db, caller, actor) => {
     if (caller?.via !== 'clerk' || actor.kind !== 'person') {

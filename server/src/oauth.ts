@@ -117,7 +117,7 @@ export async function approve(db: Db, userId: string, params: Record<string, unk
   return { ok: true as const, redirect: back.toString() }
 }
 
-async function issueTokens(db: Db, connectionId: string) {
+async function issueTokens(db: Pick<Db, 'insert'>, connectionId: string) {
   const access = secret(ACCESS_PREFIX)
   const refresh = secret(REFRESH_PREFIX)
   const now = Date.now()
@@ -177,14 +177,17 @@ export async function exchange(db: Db, form: Record<string, unknown>, options?: 
     // Check the app before deleting. A wrong client id used to burn a still-valid token.
     if (form.client_id !== undefined && connection.clientId !== form.client_id)
       return fail('invalid_grant', 'The refresh token was issued to another app. Connect the app again.')
-    const [deleted] = await db.delete(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh'))).returning()
-    if (!deleted) {
+    // Together, so a failure between the two never leaves the app with no token at all.
+    const tokens = await db.transaction(async tx => {
+      const [deleted] = await tx.delete(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh'))).returning()
+      return deleted ? issueTokens(tx, connection.id) : null
+    })
+    if (!tokens) {
       // A parallel request won the delete race: serve the rotated pair from the grace cache if present.
       const raced = graceMs > 0 ? recentRefreshes.get(hash) : undefined
       if (raced && raced.until > Date.now()) return { ok: true as const, tokens: raced.tokens }
       return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
     }
-    const tokens = await issueTokens(db, connection.id)
     if (graceMs > 0) {
       recentRefreshes.set(hash, { connectionId: connection.id, clientId: connection.clientId, tokens, until: Date.now() + graceMs })
     }
@@ -203,7 +206,9 @@ export async function checkAccessToken(db: Db, token: string): Promise<AuthResul
     .where(and(eq(oauthTokens.hash, hashOf(token)), eq(oauthTokens.kind, 'access')))
   if (!row || row.connection.revokedAt) return { ok: false, reason: 'this connection was removed; connect the AI again' }
   if (row.expiresAt.getTime() < Date.now()) return { ok: false, reason: 'the access token has expired; refresh it' }
-  await db.update(aiConnections).set({ lastUsedAt: new Date() }).where(eq(aiConnections.id, row.connection.id))
+  const used = row.connection.lastUsedAt
+  if (!used || Date.now() - used.getTime() > MINUTE)
+    await db.update(aiConnections).set({ lastUsedAt: new Date() }).where(eq(aiConnections.id, row.connection.id))
   return { ok: true, caller: { userId: row.connection.userId, via: 'connection', connectionId: row.connection.id, app: row.app } }
 }
 

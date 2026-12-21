@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  findLockedLessonViolation,
+  findLockedLessons,
   getCourseLessonLocks,
   isLessonUnlocked,
   lessonPrerequisite,
@@ -56,23 +56,23 @@ describe('shared lesson progression and locking rules', () => {
 
   it('allows sequential offline sync batches while rejecting skipped lessons', () => {
     // Finishing l1 and l2 offline and syncing together succeeds.
-    expect(findLockedLessonViolation(sampleCourse, [], ['l1', 'l2'], ['l2'])).toBeNull()
-    expect(findLockedLessonViolation(sampleCourse, [], ['l1', 'l2', 'l4'], ['l4'])).toBeNull()
+    expect(findLockedLessons(sampleCourse, [], ['l1', 'l2'], ['l2'])).toEqual([])
+    expect(findLockedLessons(sampleCourse, [], ['l1', 'l2', 'l4'], ['l4'])).toEqual([])
 
     // Jumping directly to l2 without finishing l1 fails.
-    expect(findLockedLessonViolation(sampleCourse, [], ['l2'])).toEqual({
+    expect(findLockedLessons(sampleCourse, [], ['l2'])).toEqual([{
       lessonId: 'l2',
       prerequisite: { id: 'l1', name: 'First Steps', number: 1 },
-    })
+    }])
 
     // Opening or logging activity on l4 when only l1 is completed fails.
-    expect(findLockedLessonViolation(sampleCourse, ['l1'], [], ['l4'])).toEqual({
+    expect(findLockedLessons(sampleCourse, ['l1'], [], ['l4'])).toEqual([{
       lessonId: 'l4',
       prerequisite: { id: 'l2', name: 'Second Idea', number: 2 },
-    })
+    }])
 
     // Author and freeOrder courses bypass lock checks.
-    expect(findLockedLessonViolation(sampleCourse, [], ['l4'], ['l4'], { isAuthor: true })).toBeNull()
-    expect(findLockedLessonViolation({ ...sampleCourse, freeOrder: true }, [], ['l4'], ['l4'])).toBeNull()
+    expect(findLockedLessons(sampleCourse, [], ['l4'], ['l4'], { isAuthor: true })).toEqual([])
+    expect(findLockedLessons({ ...sampleCourse, freeOrder: true }, [], ['l4'], ['l4'])).toEqual([])
   })
 })

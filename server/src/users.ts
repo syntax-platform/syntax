@@ -1,8 +1,8 @@
 // Parent user lifecycle: transparent ensureUser on authenticated interactions and cascading account deletion.
 import { createHash } from 'node:crypto'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import type { Db } from './db/index.ts'
-import { aiConnections, courses, users, type UserRole } from './db/schema.ts'
+import { aiConnections, courses, releases, users, type UserRole } from './db/schema.ts'
 import { events } from './events.ts'
 import { log } from './log.ts'
 
@@ -33,8 +33,8 @@ export async function ensureUser(
 }
 
 /**
- * Permanently deletes a user row and relies on Postgres foreign keys (`ON DELETE CASCADE` on owned
- * tables and `ON DELETE SET NULL` on shared course history/releases) to clean up cleanly.
+ * Permanently deletes a user row and the releases of their courses, and relies on Postgres foreign keys (`ON DELETE CASCADE` on owned
+ * tables and `ON DELETE SET NULL` on other people's course history) to clean up cleanly.
  * Also announces connection revocations and course access loss to live rooms and MCP sessions.
  */
 export async function deleteAccount(db: Db, userId: string): Promise<{ deleted: boolean }> {
@@ -46,7 +46,11 @@ export async function deleteAccount(db: Db, userId: string): Promise<{ deleted: 
       .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt))),
   ])
 
-  const removed = await db.delete(users).where(eq(users.id, userId)).returning({ id: users.id })
+  const removed = await db.transaction(async tx => {
+    const owned = tx.select({ id: courses.id }).from(courses).where(eq(courses.ownerId, userId))
+    await tx.delete(releases).where(and(eq(releases.docType, 'course'), inArray(releases.docId, owned)))
+    return tx.delete(users).where(eq(users.id, userId)).returning({ id: users.id })
+  })
   if (removed.length === 0) return { deleted: false }
 
   for (const conn of activeConnections) {

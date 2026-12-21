@@ -366,8 +366,15 @@ export const ACTIONS = {
       library: z.array(z.string().min(1).max(64)).optional(),
       preferences: LearnerPreferencesShape.optional(),
       firstLessonDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+      since: z.number().finite().nullable().optional()
+        .describe('The updatedAt of the last answer this device applied. Library changes made elsewhere after it are kept.'),
     }),
-    answer: LearnerProgressSnapshot,
+    answer: LearnerProgressSnapshot.extend({
+      locked: z.array(z.object({
+        courseId: z.string(), lessonId: z.string(),
+        prerequisite: z.object({ id: z.string(), name: z.string(), number: z.int() }),
+      })).optional().describe('Lessons left out because an earlier one is not finished. Everything else was saved.'),
+    }),
   },
   clear_progress: {
     does: DOES.clear_progress,

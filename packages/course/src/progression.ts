@@ -39,7 +39,7 @@ export interface LessonUnlockOptions {
   alreadyUnlockedIds?: Iterable<string>
 }
 
-export interface LockedLessonViolation {
+export interface LockedLesson {
   lessonId: string
   prerequisite: LessonLockRef
 }
@@ -115,37 +115,27 @@ export function getCourseLessonLocks(
 }
 
 /**
- * Validates a learner progress update (completions and touched/opened lessons) against course order.
- * Walks lessons sequentially so finishing Lesson 1 and Lesson 2 offline in one sync batch succeeds,
- * while jumping ahead to a locked lesson returns the first locked violation.
+ * The lessons of a progress update that course order does not allow yet, in lesson order.
+ * Finishing Lesson 1 and Lesson 2 offline in one batch is allowed; jumping ahead is not.
  */
-export function findLockedLessonViolation(
+export function findLockedLessons(
   course: ProgressionCourse,
   existingCompletedIds: Iterable<string>,
   incomingCompletedIds: Iterable<string>,
   incomingTouchedIds: Iterable<string> = [],
   options: LessonUnlockOptions = {},
-): LockedLessonViolation | null {
-  if (options.isAuthor || course.freeOrder === true) return null
-  const effectiveCompleted = new Set(existingCompletedIds)
-  const incomingCompleted = toSet(incomingCompletedIds)
-  const alreadyUnlocked = toSet(options.alreadyUnlockedIds)
-  const checkOptions: LessonUnlockOptions = { alreadyUnlockedIds: alreadyUnlocked }
-
-  for (const lesson of course.lessons) {
-    if (!incomingCompleted.has(lesson.id)) continue
-    if (effectiveCompleted.has(lesson.id)) continue
-    const prerequisite = lessonPrerequisite(course, lesson.id, effectiveCompleted, checkOptions)
-    if (prerequisite) return { lessonId: lesson.id, prerequisite }
-    effectiveCompleted.add(lesson.id)
+): LockedLesson[] {
+  if (options.isAuthor || course.freeOrder === true) return []
+  const completed = new Set(existingCompletedIds)
+  const finishing = toSet(incomingCompletedIds)
+  const touched = toSet(incomingTouchedIds)
+  const checkOptions: LessonUnlockOptions = { alreadyUnlockedIds: toSet(options.alreadyUnlockedIds) }
+  const locked: LockedLesson[] = []
+  for (const { id } of course.lessons) {
+    if (!finishing.has(id) && !touched.has(id)) continue
+    const prerequisite = lessonPrerequisite(course, id, completed, checkOptions)
+    if (prerequisite) locked.push({ lessonId: id, prerequisite })
+    else if (finishing.has(id)) completed.add(id)
   }
-
-  const lessonIds = new Set(course.lessons.map(lesson => lesson.id))
-  for (const lessonId of incomingTouchedIds) {
-    if (!lessonIds.has(lessonId)) continue
-    const prerequisite = lessonPrerequisite(course, lessonId, effectiveCompleted, checkOptions)
-    if (prerequisite) return { lessonId, prerequisite }
-  }
-
-  return null
+  return locked
 }
