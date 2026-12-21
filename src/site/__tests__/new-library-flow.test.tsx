@@ -98,7 +98,7 @@ describe('New Library flows', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 
-  it('folds and opens a section, keeping the chosen course', () => {
+  it('keeps small libraries open together when they fit without scrolling', () => {
     const first = makeYourLesson('course-alpha', 'Alpha Waves', false, false)
     const second = makeYourLesson('course-beta', 'Beta Decay', false, false)
     render(
@@ -117,22 +117,63 @@ describe('New Library flows', () => {
     )
 
     const continueGroup = screen.getByTestId('carousel-group-in-progress')
+    const notStartedGroup = screen.getByTestId('carousel-group-not-started')
+    // Both fit comfortably on screen, so both begin open and stay open together.
     expect(continueGroup.getAttribute('aria-expanded')).toBe('true')
+    expect(notStartedGroup.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByTestId('carousel-course-course-alpha')).toBeTruthy()
-
-    // Collapse the Continue folder containing the selected course.
-    fireEvent.click(continueGroup)
-    expect(continueGroup.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByTestId('carousel-course-course-alpha')).toBeNull()
-    // Not Started begins folded and opens on a press, and the player keeps its course throughout.
-    fireEvent.click(screen.getByTestId('carousel-group-not-started'))
-    expect(screen.getByTestId('carousel-open')).toBeTruthy()
     expect(screen.getByTestId('carousel-course-course-beta')).toBeTruthy()
 
-    // Re-expand the Continue folder.
+    // Folding and re-opening Not Started does not close Continue while both still fit.
+    fireEvent.click(notStartedGroup)
+    expect(notStartedGroup.getAttribute('aria-expanded')).toBe('false')
+    expect(continueGroup.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(notStartedGroup)
+    expect(notStartedGroup.getAttribute('aria-expanded')).toBe('true')
+    expect(continueGroup.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('minimizes other sections when opening a new one on a large library that requires scrolling', () => {
+    const continuing = Array.from({ length: 6 }, (_, i) => makeYourLesson(`cont-${i}`, `Continue ${i}`, false, false))
+    const notStarted = Array.from({ length: 6 }, (_, i) => makeYourLesson(`ns-${i}`, `Not Started ${i}`, false, false))
+    render(
+      <CoursePlayer
+        groups={[
+          { state: 'in-progress', title: 'Continue', lessons: continuing },
+          { state: 'not-started', title: 'Not Started', lessons: notStarted },
+        ]}
+        lastPlayedId={null}
+        query=""
+        onQuery={vi.fn()}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        onBrowseAll={vi.fn()}
+      />,
+    )
+
+    const continueGroup = screen.getByTestId('carousel-group-in-progress')
+    const notStartedGroup = screen.getByTestId('carousel-group-not-started')
+    expect(continueGroup.getAttribute('aria-expanded')).toBe('true')
+    expect(notStartedGroup.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByTestId('carousel-course-cont-0')).toBeTruthy()
+
+    // Opening Not Started minimizes Continue's courses (keeping the chosen course in the room) and opens Not Started.
+    fireEvent.click(notStartedGroup)
+    expect(notStartedGroup.getAttribute('aria-expanded')).toBe('true')
+    expect(continueGroup.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByTestId('carousel-course-cont-0')).toBeNull()
+    expect(screen.getByTestId('carousel-course-ns-0')).toBeTruthy()
+    expect(screen.getByTestId('carousel-open')).toBeTruthy()
+
+    // Clicking Not Started again folds it cleanly.
+    fireEvent.click(notStartedGroup)
+    expect(notStartedGroup.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByTestId('carousel-course-ns-0')).toBeNull()
+
+    // Re-opening Continue brings back its courses.
     fireEvent.click(continueGroup)
     expect(continueGroup.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByTestId('carousel-course-course-alpha')).toBeTruthy()
+    expect(screen.getByTestId('carousel-course-cont-0')).toBeTruthy()
   })
 
   it('compacts an expanded course when clicked again and re-expands on next click', () => {

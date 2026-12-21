@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
-  ArrowLeftRight,
   ArrowUpRight,
   BookOpen,
   Bug,
@@ -53,7 +52,7 @@ export interface SiteMenuModel {
   showLogs?: boolean
   /** Dev and local: a "States" row opens the States panel. */
   showStates?: boolean
-  /** The Library's course player: which side the player is on. Without it there is no row. */
+  /** The Library's course player: which side the player is on. Only the full-screen Syntax's menu has it (shell/). */
   playerSide?: PlayerSide
   onPlayerSide?: (side: PlayerSide) => void
   /** Sign Out: the last row on a phone, where this menu is also the profile menu. */
@@ -66,8 +65,6 @@ export interface SiteMenuProps extends SiteMenuModel {
   path: string
   channelLabel?: string
   placement?: 'desk' | 'phone'
-  /** Only the places nothing else on the screen leads to. How Syntax looks and sounds is in quick settings (shell/). */
-  short?: boolean
   /**
    * On a phone the menu opens from your picture, and is your profile menu too: the button shows `face`
    * (your picture) instead of three lines. `active` rings it while you are on Profile.
@@ -84,11 +81,6 @@ const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
   { id: 'light', label: 'Light' },
   { id: 'dark', label: 'Dark' },
   { id: 'system', label: 'Auto' },
-]
-
-const SIDES: ReadonlyArray<{ id: PlayerSide; label: string }> = [
-  { id: 'left', label: 'Left' },
-  { id: 'right', label: 'Right' },
 ]
 
 /** Settings is in neither: on a desk it is in the profile menu, on a phone it has its own button in the bar. */
@@ -159,9 +151,6 @@ export function SiteMenu({
   path,
   channelLabel,
   placement = 'desk',
-  short = false,
-  playerSide,
-  onPlayerSide,
   face,
 }: SiteMenuProps) {
   const [open, setOpen] = useState(false)
@@ -244,17 +233,6 @@ export function SiteMenu({
             </span>
             <MenuChoiceRow choices={MODES} value={colorMode} onChoose={onColorMode} labelledBy={`${menuId}-mode`} />
           </div>
-          {playerSide && onPlayerSide && (
-            <div className="sx-site-menu-switch-row">
-              <span className="sx-menu-item-icon" aria-hidden="true">
-                <ArrowLeftRight {...ICON} />
-              </span>
-              <span id={`${menuId}-side`} className="sx-menu-item-label">
-                Player Side
-              </span>
-              <MenuChoiceRow choices={SIDES} value={playerSide} onChoose={onPlayerSide} labelledBy={`${menuId}-side`} />
-            </div>
-          )}
           <MenuSwitch icon={Volume2} label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
           {SEMA_ON && <MenuSwitch icon={Smile} label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />}
         </div>
@@ -376,11 +354,9 @@ export function SiteMenu({
             </MenuItem>
           )}
           {/* Community is a website of its own, opened in its own tab. */}
-          {!short && (
-            <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
-              Community
-            </MenuItem>
-          )}
+          <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
+            Community
+          </MenuItem>
           <MenuItem
             icon={<Newspaper {...ICON} />}
             testId="site-menu-whats-new"
@@ -404,7 +380,7 @@ export function SiteMenu({
               {place.label}
             </MenuItem>
           ))}
-          {!short && <MenuItem
+          <MenuItem
             icon={<HouseCog {...ICON} />}
             testId="site-menu-edit-home"
             onSelect={() => {
@@ -413,11 +389,11 @@ export function SiteMenu({
             }}
           >
             Edit Home
-          </MenuItem>}
+          </MenuItem>
         </div>
 
-        {!short && <MenuSeparator />}
-        {!short && prefs}
+        <MenuSeparator />
+        {prefs}
 
         {placement === 'phone' && onSignOut && (
           <>

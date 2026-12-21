@@ -61,7 +61,7 @@ export function Shell({
   children,
 }: ShellProps) {
   const searchRef = useRef<HTMLInputElement>(null)
-  const [quick, setQuick] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   useStillPage()
   const alone = hasWindowToItself(route)
   const home = route.cleanPath === '/'
@@ -93,7 +93,7 @@ export function Shell({
   }, [alone, home, stage, onNavigate])
 
   return (
-    <div className="sx-site-root sx-shell" data-place={place} data-quick={quick || undefined} data-testid="shell">
+    <div className="sx-site-root sx-shell" data-place={place} data-menu={menuOpen || undefined} data-testid="shell">
       {!alone && (
         <a href="#site-main-content" className="sx-skip-link">
           Skip to content
@@ -110,8 +110,8 @@ export function Shell({
           onSearchChange={onSearchChange}
           searchSignal={searchSignal}
           searchContext={searchContext}
-          quick={quick}
-          onQuick={setQuick}
+          menuOpen={menuOpen}
+          onMenuOpen={setMenuOpen}
           onNavigate={onNavigate}
         />
       )}

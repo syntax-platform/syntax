@@ -80,9 +80,9 @@ export function placeHomeKeys(width: number, height: number, placeCount: number,
   const libraryWidths = 2.4
   const placeWidths = 1.1
   const across = 1 + libraryWidths + placeWidths * placeCount
-  const unit = between(84, Math.min((width - 88 - gap * (placeCount + 1)) / across, height * 0.27), 280)
+  const unit = between(84, Math.min((width - 88 - gap * (placeCount + 1)) / across, height * 0.255), 268)
   const h = unit * (1 + KEY_DEPTH)
-  const leadH = between(104, unit * 0.68, 184)
+  const leadH = between(132, unit * 0.86, 224)
   const rowW = unit * across + gap * (placeCount + 1)
   const left = (width - rowW) / 2
   const top = Math.max(72, (height - h - gap - leadH) / 2)

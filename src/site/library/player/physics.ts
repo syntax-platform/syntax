@@ -19,28 +19,33 @@ export const SCROLL_DISTANCE = 80
 /** How quickly the list catches up with where it was sent, per ms (ScrollContainer's DistanceDecay*). */
 export const DECAY_DRAG = 0.0035
 export const DECAY_SCROLL = 0.01
-/** osu! has 0.05, for a trackpad read on every frame. A browser's wheel events come unevenly, and at that rate the list
- *  stops between two of them; this is slow enough to flow from one into the next. */
-export const DECAY_PRECISE = 0.018
+/** Snappy trackpad tracking (osu! uses 0.05; 0.04 stays glued to fingers while smoothing uneven browser wheel ticks). */
+export const DECAY_PRECISE = 0.04
 export const DECAY_JUMP = 0.01
 /** Slower than a jump, in step with the courses coming out of their section. */
-export const DECAY_REVEAL = 0.0065
+export const DECAY_REVEAL = 0.0085
 /** How far past either end the list can be stretched, however hard it is thrown. */
 export const MOST_STRETCH = 210
-/** How far past an end a turn of the wheel may aim, which is what gives the list its speed as it reaches the end. */
+/** How far past an end `target` may sit while driving an elastic stretch. */
 export const CLAMP_EXTENSION = 260
-/** How firmly an end pulls the list back, per ms. */
-const PULL = 0.0105
-/** The speed that stretches the list exactly as far as it goes. */
-const MOST_SPEED = MOST_STRETCH * PULL * Math.E
+/** How quickly an out-of-bounds target relaxes back to the edge once you let go, per ms. */
+const DECAY_CLAMPING = 0.011
+/** How decisively `current` follows `target` back to the edge once returning, per ms. */
+const DECAY_RETURN = 0.018
+/** Wait this many ms after the last active outward wheel push before snapping back, so it never fights your fingers. */
+const OUTWARD_HOLD_MS = 65
 
 export interface ScrollState {
   current: number
   target: number
   decay: number
   dragging: boolean
-  /** px per ms, while an end pulls the list back. */
-  velocity?: number
+  /** Timestamp (ms) of the previous wheel event, so continuous trackpad streams stay crisp without a speed cliff. */
+  lastWheelTime?: number
+  /** Timestamp (ms) of the last active outward wheel push; while held, snap-back waits instead of fighting you. */
+  lastOutwardPush?: number
+  /** Monotonic virtual clock (ms) advanced by `stepScroll` when callers do not supply wall-clock timestamps. */
+  clock?: number
 }
 
 export function clampScroll(position: number, extent: number, extension = 0): number {
@@ -59,54 +64,143 @@ export function scrollTo(
   state.decay = decay
 }
 
-const slowed = (velocity: number) => Math.max(-MOST_SPEED, Math.min(velocity, MOST_SPEED))
-
 /**
- * One frame. Inside the list this is ScrollContainer.updatePosition. Past an end it is a spring that never swings back
- * over the end, and it starts from the speed the list arrived with, so the stretch and the return are one movement.
- * (osu! pulls its target back instead, which changes speed at the edge; with a browser's uneven wheel events that shows.)
+ * One frame of scrolling. Inside `[0, extent]` this is pure exponential easing (ScrollContainer.updatePosition).
+ * Past either end, it waits briefly while your fingers are actively pushing outward so it never fights you; as soon as
+ * you pause or lift off, `target` relaxes smoothly to the edge and `current` glides cleanly home without bouncing.
  * Returns whether the list is still moving.
  */
-export function stepScroll(state: ScrollState, extent: number, elapsed: number): boolean {
+export function stepScroll(state: ScrollState, extent: number, elapsed: number, now?: number): boolean {
+  const clock = now ?? (state.clock ?? 0) + elapsed
+  state.clock = clock
+
   const edge = clampScroll(state.current, extent)
-  // Sent somewhere inside the list, it simply goes there.
-  const sentInside = state.target === clampScroll(state.target, extent, -0.01)
-  if (!state.dragging && state.current !== edge && !sentInside) {
-    const from = state.current - edge
-    const speed = state.velocity ?? 0
-    const rate = speed + PULL * from
-    const left = Math.exp(-PULL * elapsed)
-    const past = (from + rate * elapsed) * left
-    const velocity = (speed - PULL * rate * elapsed) * left
-    const settled = Math.sign(past) !== Math.sign(from) || (Math.abs(past) < 0.15 && Math.abs(velocity) < 0.004)
-    state.current = settled ? edge : edge + past
-    state.velocity = settled ? 0 : velocity
-    state.target = edge
-    return !settled
+  const outOfBounds = state.current !== edge
+  const sentInside = extent > 0.02 && state.target > 0.01 && state.target < extent - 0.01
+  const holdingOutward = state.lastOutwardPush !== undefined && clock - state.lastOutwardPush < OUTWARD_HOLD_MS
+
+  let decay = state.decay
+  if (!state.dragging && outOfBounds && !sentInside) {
+    state.target = clampScroll(state.target, extent, CLAMP_EXTENSION)
+
+    if (!holdingOutward) {
+      state.lastOutwardPush = undefined
+      const targetEdge = clampScroll(state.target, extent)
+      if (state.target !== targetEdge) {
+        state.target = lerp(targetEdge, state.target, Math.exp(-DECAY_CLAMPING * elapsed))
+        if (Math.abs(state.target - targetEdge) < 0.05) state.target = targetEdge
+      }
+
+      const returning =
+        (state.current < 0 && state.target >= state.current) ||
+        (state.current > extent && state.target <= state.current)
+      // Keep the calm reveal speed for accordion section glides; use crisp return speed for user overscroll.
+      if (returning && decay !== DECAY_REVEAL) {
+        decay = Math.max(decay, DECAY_RETURN)
+      }
+    }
   }
-  state.current = lerp(state.target, state.current, Math.exp(-state.decay * elapsed))
-  if (Math.abs(state.current - state.target) < 0.01) state.current = state.target
-  // Just gone past an end: the spring takes over at this speed.
-  const past = state.current !== clampScroll(state.current, extent) && state.target !== clampScroll(state.target, extent)
-  state.velocity = past && !state.dragging ? slowed((state.target - state.current) * state.decay) : 0
-  return state.current !== state.target || state.current !== clampScroll(state.current, extent)
+
+  state.current = lerp(state.target, state.current, Math.exp(-decay * elapsed))
+  if (Math.abs(state.current - state.target) < 0.05) state.current = state.target
+
+  const settledEdge = clampScroll(state.current, extent)
+  if (!state.dragging && !holdingOutward && state.target === settledEdge && Math.abs(state.current - settledEdge) < 0.15) {
+    state.current = settledEdge
+  }
+
+  return (
+    holdingOutward ||
+    state.current !== state.target ||
+    state.current !== clampScroll(state.current, extent)
+  )
 }
 
 /**
- * A wheel turn (ScrollContainer.OnScroll). A mouse wheel moves in notches and eases slowly; a trackpad sends many small
- * precise moves, which follow the fingers closely.
+ * A wheel turn or trackpad move (ScrollContainer.OnScroll).
+ * - Inside the list: 1:1 snappy trackpad tracking or smooth mouse-wheel notches.
+ * - Pushing outward past an edge: smooth hyperbolic rubber-band stretch that never fights active finger movement.
+ * - Tiny post-lift trackpad inertia trickles while already returning are ignored so snap-back stays clean.
+ * - Scrolling inward while stretched: immediately cancels outward stretch and accumulates 1:1 back into the list.
  */
-export function wheelTo(state: ScrollState, event: Pick<WheelEvent, 'deltaY' | 'deltaMode'>, extent: number, extension = CLAMP_EXTENSION): void {
-  const notches = event.deltaMode === 1 ? event.deltaY / 3 : event.deltaMode === 2 ? event.deltaY * 8 : event.deltaY / 100
-  const precise = event.deltaMode === 0 && Math.abs(event.deltaY) < 50
-  const by = precise ? event.deltaY : SCROLL_DISTANCE * notches
-  const past = state.current - clampScroll(state.current, extent)
-  if (past !== 0 && past * by > 0) {
-    // Already stretched: a push outward adds speed, less the further it is stretched.
-    state.velocity = slowed((state.velocity ?? 0) + by * 0.014 * Math.max(0, 1 - Math.abs(past) / MOST_STRETCH))
+export function wheelTo(
+  state: ScrollState,
+  event: Pick<WheelEvent, 'deltaY' | 'deltaMode'> & { timeStamp?: number },
+  extent: number,
+  extension = CLAMP_EXTENSION,
+): void {
+  if (event.deltaY === 0) return
+  const now = event.timeStamp ?? state.clock ?? 0
+  const dt = state.lastWheelTime !== undefined ? now - state.lastWheelTime : 1000
+  state.lastWheelTime = now
+
+  const precise = event.deltaMode === 0 && (Math.abs(event.deltaY) < 48 || (dt >= 0 && dt < 38))
+  const by = precise
+    ? event.deltaY
+    : event.deltaMode === 1
+      ? event.deltaY * 28
+      : event.deltaMode === 2
+        ? event.deltaY * 600
+        : SCROLL_DISTANCE * (event.deltaY / 100)
+  const decay = precise ? DECAY_PRECISE : DECAY_SCROLL
+
+  if (extension <= 0) {
+    state.lastOutwardPush = undefined
+    scrollTo(state, state.target + by, extent, decay, 0)
     return
   }
-  scrollTo(state, (past !== 0 ? clampScroll(state.current, extent) : state.target) + by, extent, precise ? DECAY_PRECISE : DECAY_SCROLL, extension)
+
+  const past = state.current - clampScroll(state.current, extent)
+  const targetPast = state.target - clampScroll(state.target, extent)
+
+  // Scrolling INWARD while stretched: immediately cancel stretch hold and accumulate inward without losing a pixel.
+  if (past < 0 && by > 0) {
+    state.lastOutwardPush = undefined
+    scrollTo(state, Math.max(state.target, state.current) + by, extent, decay, extension)
+    return
+  }
+  if (past > 0 && by < 0) {
+    state.lastOutwardPush = undefined
+    scrollTo(state, Math.min(state.target, state.current) + by, extent, decay, extension)
+    return
+  }
+
+  const aimingOutward =
+    (past < 0 && by < 0) ||
+    (past > 0 && by > 0) ||
+    (targetPast < 0 && by < 0) ||
+    (targetPast > 0 && by > 0) ||
+    state.target + by < 0 ||
+    state.target + by > extent
+
+  if (aimingOutward) {
+    const returning =
+      (past < 0 && state.target > state.current) ||
+      (past > 0 && state.target < state.current)
+
+    // Tiny decelerating trackpad inertia tail (<= 3px) while already returning: let the smooth return finish uninterrupted.
+    if (precise && returning && Math.abs(by) <= 3) return
+
+    const inside = clampScroll(state.target + by, extent) - clampScroll(state.target, extent)
+    const extra = by - inside
+    const stretch = Math.max(Math.abs(past), Math.abs(targetPast))
+    const resist = 1 / (1 + stretch / 120)
+    const limit = Math.min(extension, MOST_STRETCH)
+
+    // For a continuous trackpad push (|by| > 3), hold snap-back until fingers lift so it never fights your hand.
+    // For a single discrete mouse wheel click, let it smoothly arc out and return immediately without pausing.
+    if (precise && Math.abs(by) > 3) {
+      state.lastOutwardPush = now
+    }
+
+    // If re-stretching while returning, catch cleanly from `current` so there is zero dead zone.
+    const base = returning ? state.current : state.target
+    scrollTo(state, base + inside + extra * resist, extent, decay, limit)
+    return
+  }
+
+  state.lastOutwardPush = undefined
+  scrollTo(state, state.target + by, extent, decay, extension)
 }
 
 /** Follows a finger or a held mouse (ScrollContainer.OnDrag, OnDragEnd), and flings on release. */
@@ -123,32 +217,42 @@ export class DragTracker {
 
   /** `delta` is how far the pointer moved down since the last move. */
   move(state: ScrollState, delta: number, now: number, extent: number): void {
-    const timeDelta = now - this.lastTime
+    state.lastOutwardPush = undefined
+    const timeDelta = Math.max(0, now - this.lastTime)
     const decay = 0.95 ** timeDelta
     this.averageTime = this.averageTime * decay + timeDelta
     this.averageDelta = this.averageDelta * decay - delta
     this.lastTime = now
     let offset = -delta
     const clamped = clampScroll(state.target + offset, extent) - clampScroll(state.target, extent)
-    // Past either end the list follows less the further it is pulled, so the edge is felt.
+    // Smooth hyperbolic rubber-band past either end so dragging always feels elastic and never hits a hard wall.
     const past = Math.abs(state.target - clampScroll(state.target, extent))
-    offset = clamped + (offset - clamped) * 0.55 * Math.max(0, 1 - past / (MOST_STRETCH * 1.3))
+    const resist = 0.55 / (1 + past / 140)
+    offset = clamped + (offset - clamped) * resist
     state.target += offset
     state.current = state.target
   }
 
   end(state: ScrollState, now: number, extent: number): void {
     state.dragging = false
+    state.lastOutwardPush = undefined
     if (this.averageTime <= 0) return
     let velocity = this.averageDelta / this.averageTime
-    if (Math.abs(0.95 ** (now - this.lastTime) * velocity) < 0.1) velocity = 0
-    if (state.current !== clampScroll(state.current, extent)) {
-      state.velocity = slowed(velocity)
-      state.target = state.current
+    if (Math.abs(0.95 ** Math.max(0, now - this.lastTime) * velocity) < 0.1) velocity = 0
+    const distance = velocity / (1 - Math.exp(-DECAY_DRAG))
+    const past = state.current - clampScroll(state.current, extent)
+    if (past !== 0) {
+      if (past * velocity > 0) {
+        scrollTo(state, state.current + distance * 0.25, extent, DECAY_DRAG, MOST_STRETCH)
+      } else if (velocity !== 0) {
+        scrollTo(state, state.current + distance, extent, DECAY_DRAG, CLAMP_EXTENSION)
+      } else {
+        state.target = state.current
+        state.decay = DECAY_DRAG
+      }
       return
     }
-    const distance = velocity / (1 - Math.exp(-DECAY_DRAG))
-    scrollTo(state, state.target + distance, extent, DECAY_DRAG, MOST_STRETCH * 6)
+    scrollTo(state, state.target + distance, extent, DECAY_DRAG, CLAMP_EXTENSION)
   }
 }
 

@@ -23,9 +23,9 @@ export interface ShellHomeProps {
 }
 
 const LIBRARY = '/library'
-const PLACES: ReadonlyArray<{ id: string; label: string; path: string; icon: LucideIcon; press: string }> = [
-  { id: 'community', label: 'Community', path: '/settings/community', icon: Compass, press: '2' },
-  { id: 'create', label: 'Create', path: '/create', icon: PenLine, press: '3' },
+const PLACES: ReadonlyArray<{ id: string; label: string; line: string; path: string; icon: LucideIcon; press: string }> = [
+  { id: 'community', label: 'Community', line: 'Browse & Share', path: '/settings/community', icon: Compass, press: '2' },
+  { id: 'create', label: 'Create', line: 'Build a Course', path: '/create', icon: PenLine, press: '3' },
 ]
 
 const ARROWS: Record<string, Direction> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
@@ -283,6 +283,7 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
             key={place.id}
             href={place.path}
             className="sx-hk is-place"
+            data-place={place.id}
             style={stand(at.places[index]!, index + 1)}
             data-home-key={index + 1}
             data-testid={`shell-home-${place.id}`}
@@ -292,7 +293,10 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
             <Raised>
               <kbd className="sx-hk-press" aria-hidden="true">{place.press}</kbd>
               <place.icon className="sx-hk-icon" strokeWidth={1.9} aria-hidden="true" />
-              <span className="sx-hk-label">{place.label}</span>
+              <span className="sx-hk-place-words">
+                <span className="sx-hk-label">{place.label}</span>
+                <span className="sx-hk-line">{place.line}</span>
+              </span>
             </Raised>
           </a>
         ))}

@@ -50,10 +50,6 @@
   color: #fff;
 }
 
-.sx-shell-start .sx-icon-btn {
-  background-color: var(--sx-bg);
-}
-
 .sx-shell-place {
   margin-left: 6px;
   overflow: hidden;
@@ -127,15 +123,15 @@
   }
 }
 
-/* The screen moves over for quick settings, as osu!'s does for its own. */
+/* The screen moves over for the menu, as osu!'s does for its settings. */
 .sx-home-stage,
 .sx-shell .sx-player {
   transition: transform 600ms var(--sx-ease-out-quint);
 }
 
 @media (min-width: 640px) {
-  .sx-shell[data-quick] :is(.sx-home-stage, .sx-player) {
-    transform: translateX(28px);
+  .sx-shell[data-menu] :is(.sx-home-stage, .sx-player) {
+    transform: translateX(-28px);
   }
 }
 

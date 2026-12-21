@@ -62,11 +62,28 @@ function courseIdOf(key: string | null): string | null {
   return key?.split(':')[1] ?? null
 }
 
-/** Not Started and Finished begin folded, except the one holding the course that is chosen, or a list with nothing else. */
-function foldedAtFirst(groups: readonly CourseGroup[], chosenId: string | null): ReadonlySet<string> {
-  const quiet = groups.filter(group => group.state === 'not-started' || group.state === 'finished')
-  if (quiet.length === groups.length) return new Set(quiet.slice(1).map(group => group.state))
-  return new Set(quiet.filter(group => !group.lessons.some(lesson => lesson.course.id === chosenId)).map(group => group.state))
+/** Available vertical room (px) for the scrolling list itself, before or after first measure. */
+function listViewportHeight(width: number, height: number): number {
+  const w = width || (typeof window !== 'undefined' ? window.innerWidth : 1280)
+  const h = height || (typeof window !== 'undefined' ? window.innerHeight : 800)
+  return w < PHONE_WIDTH ? Math.max(240, h * 0.53 - 62) : Math.max(320, h - 64)
+}
+
+/**
+ * Start with every section open when the whole library fits without scrolling;
+ * otherwise open only the section holding the chosen course so the list stays focused.
+ */
+function initialCollapsedGroups(
+  groups: readonly CourseGroup[],
+  chosenId: string | null,
+  listHeight: number,
+  unit: number,
+): ReadonlySet<string> {
+  const allOpen = layOut(groups, chosenId, new Set(), chosenId).height * unit + 40 * unit
+  if (allOpen <= listHeight) return new Set()
+  const active =
+    groups.find(group => group.lessons.some(lesson => lesson.course.id === chosenId))?.state ?? groups[0]?.state ?? null
+  return new Set(groups.filter(group => group.state !== active).map(group => group.state))
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -111,13 +128,41 @@ export function CoursePlayer({
   }, [])
   const phone = (size.width || 1280) < PHONE_WIDTH
   const unit = phone ? 1 : Math.max(1, Math.min(1.5, (size.height || 800) / 760))
+  const listHeight = listViewportHeight(size.width, size.height)
 
-  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() =>
-    foldedAtFirst(groups, initialCourseId ?? courseIdOf(rememberedKey) ?? courseIdOf(firstChoice(groups))),
+  const [collapsedState, setCollapsedState] = useState<ReadonlySet<string>>(() =>
+    initialCollapsedGroups(
+      groups,
+      initialCourseId ?? courseIdOf(rememberedKey) ?? courseIdOf(firstChoice(groups)),
+      listHeight,
+      unit,
+    ),
   )
+  // If courses arrived asynchronously after mount (empty on first render), re-evaluate initial fit once.
+  const seededGroupsRef = useRef(groups.length > 0)
+  useEffect(() => {
+    if (!seededGroupsRef.current && groups.length > 0) {
+      seededGroupsRef.current = true
+      setCollapsedState(
+        initialCollapsedGroups(
+          groups,
+          initialCourseId ?? courseIdOf(rememberedKey) ?? courseIdOf(firstChoice(groups)),
+          listHeight,
+          unit,
+        ),
+      )
+    }
+  }, [groups, initialCourseId, listHeight, unit])
   const allLessons = useMemo(() => groups.flatMap(group => group.lessons), [groups])
   const allIds = useMemo(() => new Set(allLessons.map(lesson => lesson.course.id)), [allLessons])
   const lessonByCourseId = useMemo(() => new Map(allLessons.map(lesson => [lesson.course.id, lesson])), [allLessons])
+  const groupByCourseId = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const group of groups) {
+      for (const lesson of group.lessons) map.set(lesson.course.id, group.state)
+    }
+    return map
+  }, [groups])
   const requestedKey =
     initialCourseId && allIds.has(initialCourseId)
       ? initialLessonId
@@ -137,19 +182,41 @@ export function CoursePlayer({
   const selectedCourseId = courseIdOf(key)
   // Track which course is expanded independently of selection so clicking an open course compacts it cleanly.
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>(() => selectedCourseId)
+  const expandedId = expandedCourseId && allIds.has(expandedCourseId) ? expandedCourseId : null
+
+  // Fit first, fold only when needed: keep other open sections open if everything still fits without scrolling;
+  // otherwise minimize the other sections into their compact headers so this one stands cleanly in front of you.
+  const openSection = useCallback(
+    (prev: ReadonlySet<string>, groupState: string): ReadonlySet<string> => {
+      const keepOthers = new Set(prev)
+      keepOthers.delete(groupState)
+      const combinedHeight = layOut(groups, expandedId, keepOthers, selectedCourseId).height * unit + 40 * unit
+      if (combinedHeight <= listHeight) return keepOthers
+      return new Set(groups.filter(group => group.state !== groupState).map(group => group.state))
+    },
+    [groups, expandedId, selectedCourseId, unit, listHeight],
+  )
+
   const prevSelectedCourseRef = useRef<string | null>(selectedCourseId)
   useEffect(() => {
     if (selectedCourseId !== prevSelectedCourseRef.current) {
       prevSelectedCourseRef.current = selectedCourseId
       setExpandedCourseId(selectedCourseId)
+      const ownerGroup = selectedCourseId ? groupByCourseId.get(selectedCourseId) ?? null : null
+      if (ownerGroup) setCollapsedState(prev => (prev.has(ownerGroup) ? openSection(prev, ownerGroup) : prev))
     } else if (key?.startsWith('lesson:') && selectedCourseId && expandedCourseId !== selectedCourseId) {
       setExpandedCourseId(selectedCourseId)
     }
-  }, [key, selectedCourseId, expandedCourseId])
-  const expandedId = expandedCourseId && allIds.has(expandedCourseId) ? expandedCourseId : null
+  }, [key, selectedCourseId, expandedCourseId, groupByCourseId, openSection])
   useEffect(() => {
     rememberedKey = key
   }, [key])
+
+  // While searching, open every matching section so results are never hidden inside a folded group.
+  const collapsedGroups = useMemo<ReadonlySet<string>>(
+    () => (query.trim().length > 0 ? new Set() : collapsedState),
+    [query, collapsedState],
+  )
 
   const { items, height: layoutHeight } = useMemo(
     () => layOut(groups, expandedId, collapsedGroups, selectedCourseId),
@@ -193,14 +260,16 @@ export function CoursePlayer({
 
   const toggleGroup = useCallback(
     (groupState: string) => {
-      setCollapsedGroups(prev => {
-        const next = new Set(prev)
-        if (next.has(groupState)) next.delete(groupState)
-        else next.add(groupState)
-        return next
+      setCollapsedState(prev => {
+        if (!prev.has(groupState)) {
+          const next = new Set(prev)
+          next.add(groupState)
+          return next
+        }
+        return openSection(prev, groupState)
       })
     },
-    [],
+    [openSection],
   )
 
   const start = useCallback(
@@ -255,8 +324,8 @@ export function CoursePlayer({
     setChosenKey(next)
   }
 
-  const latest = useRef({ choices, key, chosen, expandedId, query, start, pickLesson })
-  latest.current = { choices, key, chosen, expandedId, query, start, pickLesson }
+  const latest = useRef({ choices, key, chosen, expandedId, collapsedGroups, groups, groupByCourseId, query, start, pickLesson, openSection })
+  latest.current = { choices, key, chosen, expandedId, collapsedGroups, groups, groupByCourseId, query, start, pickLesson, openSection }
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const stage = stageRef.current
@@ -267,7 +336,7 @@ export function CoursePlayer({
       const inSearch = target === searchRef.current
       // Keys belong to the player only when nothing else, such as a sheet, holds the focus.
       if (!(target === document.body || (target instanceof Node && stage.contains(target)))) return
-      const { choices, key, chosen, expandedId, query, start, pickLesson } = latest.current
+      const { choices, key, chosen, expandedId, collapsedGroups, groups, groupByCourseId, query, start, pickLesson, openSection } = latest.current
       const index = choices.findIndex(item => item.key === key)
       const sets = choices.filter(item => item.kind === 'course')
       const setIndex = sets.findIndex(item => item.lesson.course.id === expandedId)
@@ -278,10 +347,31 @@ export function CoursePlayer({
           setChosenKey(next.key)
         }
       }
+      // Step into the adjacent section when arrows or Page Up/Down reach the end of the currently visible items.
+      const stepGroup = (dir: 1 | -1) => {
+        const currentGroupState =
+          (chosen ? groupByCourseId.get(chosen.lesson.course.id) : null) ??
+          groups.find(g => !collapsedGroups.has(g.state))?.state ??
+          null
+        const groupIdx = groups.findIndex(g => g.state === currentGroupState)
+        if (groupIdx < 0) return false
+        const nextGroup = groups[groupIdx + dir]
+        const targetCourse = dir > 0 ? nextGroup?.lessons[0] : nextGroup?.lessons.at(-1)
+        if (!nextGroup || !targetCourse) return false
+        event.preventDefault()
+        const nextKey = recommendedKeyForCourse(targetCourse)
+        setCollapsedState(prev => openSection(prev, nextGroup.state))
+        setExpandedCourseId(targetCourse.course.id)
+        userPickedKeyRef.current = nextKey
+        setChosenKey(nextKey)
+        return true
+      }
       switch (event.key) {
         case 'ArrowDown':
+          if (index >= 0 && index === choices.length - 1 && stepGroup(1)) return
           return select(choices[Math.min(choices.length - 1, index + 1)])
         case 'ArrowUp':
+          if (index === 0 && stepGroup(-1)) return
           return select(choices[Math.max(0, index - 1)])
         case 'ArrowRight':
         case 'ArrowLeft': {
@@ -292,8 +382,10 @@ export function CoursePlayer({
           return pickLesson(at + (event.key === 'ArrowRight' ? 1 : -1))
         }
         case 'PageDown':
+          if (setIndex >= 0 && setIndex === sets.length - 1 && stepGroup(1)) return
           return select(sets[Math.min(sets.length - 1, setIndex + 1)])
         case 'PageUp':
+          if (setIndex === 0 && stepGroup(-1)) return
           return select(sets[Math.max(0, setIndex - 1)])
         case 'Home':
           if (inSearch) return

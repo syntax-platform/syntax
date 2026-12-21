@@ -32,7 +32,7 @@ Beta and Stable share one number, as T3 Code's do: `0.2.0-beta.20261221.80` is a
 | A new look, a new part of Syntax, or a new database shape | `0.2.x` to `0.3.0` | Raise `version` to `0.3.0` once, in the first such pull request |
 | The owner calls Syntax finished | `1.0.0` | Only when the owner says so |
 
-Never raise it again while Betas of that number are still out: every merge makes the next Beta of the same number. Something not ready for everyone goes in Labs with `onInBeta: true` (`src/site/core/labs.ts`), which turns it on in Beta and leaves Stable as it is. Because Stable ships the same commit, that is what keeps an unfinished design out of it.
+Never raise it again while Betas of that number are still out: every merge makes the next Beta of the same number. Something not ready for everyone goes in Labs with `rollout: 'beta'` (`src/site/core/labs.ts`), which turns it on by default in Beta and leaves Stable as it is. Because Stable ships the same commit, that is what keeps an unfinished design out of it.
 
 ## Before merging
 
@@ -57,7 +57,7 @@ npm run build
 
 ## Labs gating discipline
 
-Unfinished or experimental UI belongs behind `src/site/core/labs.ts` (`defaultEnabled: false`), so a change can merge (and reach Beta) without reaching learners until it is ready:
+Unfinished or experimental UI belongs behind `src/site/core/labs.ts` (`rollout: 'opt-in'`, then `'beta'` once Beta should run it by default), so a change can merge (and reach Beta) without reaching Stable learners until it is ready:
 - Register the flag once in `LABS` with a plain-English `title` and `description`.
 - Gate call sites through `useLab('<flagId>')` or `isLabEnabled('<flagId>')`.
 - Never ship an unfinished experiment switched on; learners opt in through **Settings, Labs**.
