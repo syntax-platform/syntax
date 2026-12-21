@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { ConnectPanel } from '../create/connect/ConnectPanel'
+import { CreateMoreButton } from '../create/CreateMoreButton'
 import { CreateOpenButton } from '../create/CreateOpenButton'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { notify } from '../notice/notify'
@@ -128,31 +129,30 @@ describe('how to connect your AI', () => {
   })
 })
 
-describe("the chosen AI's three-dot menu", () => {
-  it.each(['claude', 'chatgpt', 'gemini'])('copies Syntax\'s MCP URL from %s, and says so', async ai => {
+describe("the ⋮ in the Create pop-up's head", () => {
+  it('copies Syntax\'s MCP URL, says Copied in place, then closes by itself', async () => {
     vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
     vi.stubGlobal('isSecureContext', true)
-    wrap(<ConnectPanel />)
-    await choose(ai)
+    wrap(<CreateMoreButton />)
     const more = screen.getByTestId('create-ai-more')
     expect(more.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(more)
+    expect(more.getAttribute('aria-expanded')).toBe('true')
     const item = await screen.findByTestId('create-copy-mcp-url')
     expect(item.textContent).toContain('Copy MCP URL')
     fireEvent.click(item)
     await vi.waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://syntax.test/mcp'))
-    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith("Syntax's MCP URL is copied.", expect.objectContaining({ tone: 'success' })))
-    expect(more.getAttribute('aria-expanded')).toBe('false')
+    await vi.waitFor(() => expect(screen.getByTestId('create-copy-mcp-url').textContent).toContain('Copied'))
+    await vi.waitFor(() => expect(more.getAttribute('aria-expanded')).toBe('false'), { timeout: 2000 })
   })
 
-  it('says so when the browser will not copy, and points at the AI\'s own button', async () => {
+  it('says so when the browser will not copy', async () => {
     vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
-    wrap(<ConnectPanel />)
-    await choose('claude')
+    wrap(<CreateMoreButton />)
     fireEvent.click(screen.getByTestId('create-ai-more'))
     fireEvent.click(await screen.findByTestId('create-copy-mcp-url'))
     await vi.waitFor(() =>
-      expect(notify).toHaveBeenCalledWith('The browser did not copy it. Press Add to Claude instead, or try again.', expect.objectContaining({ tone: 'error' })),
+      expect(notify).toHaveBeenCalledWith('The browser did not copy it. Try again, or use Add to Claude.', expect.objectContaining({ tone: 'error' })),
     )
   })
 })

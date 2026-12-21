@@ -30,6 +30,11 @@
 }
 
 /* Desk top bar: same Back bubble as Settings on the left, Syntax Create name, CapsuleControl centred. */
+.sx-space-bar-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .sx-space-bar {
   flex: none;
   display: grid;
