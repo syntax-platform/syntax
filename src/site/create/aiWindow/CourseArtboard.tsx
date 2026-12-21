@@ -26,6 +26,15 @@ export interface CourseArtboardProps {
   onFocusBoard: () => void
 }
 
+/** True when the press is on something of the page's own that uses the pointer. */
+function ownsPointer(target: Element, board: Element): boolean {
+  for (let node: Element | null = target; node && node !== board; node = node.parentElement) {
+    if (node.matches('button, input, textarea, select, a[href], [role="slider"], [contenteditable="true"]')) return true
+    if (getComputedStyle(node).touchAction === 'none') return true
+  }
+  return false
+}
+
 export function CourseArtboard({
   item,
   pageNumber,
@@ -41,13 +50,16 @@ export function CourseArtboard({
   onSolved,
   onFocusBoard,
 }: CourseArtboardProps) {
-  const effectivePage = useMemo(
-    () => (override?.input ? { ...item.page, input: override.input } : item.page),
-    [item.page, override?.input],
-  )
+  // The input read as the player reads it, so a saved page with a field left to its default
+  // (a plot with no points) draws, and one the kind cannot read shows a message, never a crash.
+  const { effectivePage, readable } = useMemo(() => {
+    const page = override?.input ? { ...item.page, input: override.input } : item.page
+    const parsed = siteCourseKinds.get(page.kind)?.input.safeParse(page.input)
+    return parsed?.success ? { effectivePage: { ...page, input: parsed.data }, readable: true } : { effectivePage: page, readable: false }
+  }, [item.page, override?.input])
   const effectiveLessonName = override?.lessonName ?? item.lessonName
   const kindDecl = siteCourseKinds.get(effectivePage.kind)
-  const question = kindDecl?.question
+  const question = readable ? kindDecl?.question : undefined
   const isGraded = Boolean(question && (question.graded ? question.graded(effectivePage.input) : true))
 
   const [answer, setAnswer] = useState<PageAnswer>(() =>
@@ -142,7 +154,9 @@ export function CourseArtboard({
     <div
       className={`sx-paper-board-wrap${editMode ? ' is-edit-mode' : ''}`}
       onPointerDown={e => {
-        if (!panMode) e.stopPropagation()
+        // The page's own controls (buttons, fields, sliders, tiles to drag) keep the pointer;
+        // anywhere else on the page a drag pans the canvas, and a tap still selects the page.
+        if (!panMode && ownsPointer(e.target as Element, e.currentTarget)) e.stopPropagation()
       }}
       onClick={() => {
         onFocusBoard()
@@ -218,7 +232,13 @@ export function CourseArtboard({
           </div>
         ) : (
           <>
-            <div className="sx-paper-live-page">{renderPage(effectivePage, context)}</div>
+            <div className="sx-paper-live-page">
+              {readable ? (
+                renderPage(effectivePage, context)
+              ) : (
+                <p className="sx-paper-unreadable">This page cannot be shown. Ask {aiLabel} to fix it, or press Edit.</p>
+              )}
+            </div>
 
             {isGraded && stage >= 3 && (
               <div className="sx-paper-play-bar">

@@ -265,6 +265,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef({ x: 0, y: 0, distance: 0, moved: false, downX: 0, downY: 0 })
   const swallowClick = useRef(false)
+  const stageRect = useRef({ left: 0, top: 0 })
 
   // Re-base the gesture on the pointers held now, so adding or lifting a finger never jumps.
   const rebase = () => {
@@ -278,11 +279,13 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (displayMode !== 'fullscreen' || e.button !== 0) return
-    if (pointers.current.size === 0) Object.assign(gesture.current, { moved: false, downX: e.clientX, downY: e.clientY })
+    if (pointers.current.size === 0) {
+      Object.assign(gesture.current, { moved: false, downX: e.clientX, downY: e.clientY })
+      stageRect.current = e.currentTarget.getBoundingClientRect()
+    }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     camTarget.current = { ...camCurrent.current }
     rebase()
-    e.currentTarget.setPointerCapture(e.pointerId)
     onUnfollow()
   }
 
@@ -291,24 +294,34 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     if (!held) return
     held.x = e.clientX
     held.y = e.clientY
-    const before = { ...gesture.current }
-    rebase()
     const g = gesture.current
+    // Nothing moves, and nothing is held, until the pointer has gone 4 px: a tap still reaches the page.
+    if (!g.moved) {
+      if (pointers.current.size < 2 && Math.hypot(e.clientX - g.downX, e.clientY - g.downY) <= 4) return
+      g.moved = true
+      for (const id of pointers.current.keys()) {
+        try {
+          e.currentTarget.setPointerCapture(id)
+        } catch {}
+      }
+      rebase()
+      return
+    }
+    const before = { ...g }
+    rebase()
     const cam = camCurrent.current
     cam.x += g.x - before.x
     cam.y += g.y - before.y
     if (pointers.current.size > 1 && before.distance > 0 && g.distance > 0) {
-      const rect = e.currentTarget.getBoundingClientRect()
       const nextScale = Math.min(1.6, Math.max(0.25, cam.scale * (g.distance / before.distance)))
-      const anchorX = g.x - rect.left
-      const anchorY = g.y - rect.top
+      const anchorX = g.x - stageRect.current.left
+      const anchorY = g.y - stageRect.current.top
       cam.x = anchorX - ((anchorX - cam.x) / cam.scale) * nextScale
       cam.y = anchorY - ((anchorY - cam.y) / cam.scale) * nextScale
       cam.scale = nextScale
       onZoomChange(Math.round(nextScale * 100))
     }
     camTarget.current = { ...cam }
-    if (pointers.current.size > 1 || Math.hypot(e.clientX - g.downX, e.clientY - g.downY) > 4) g.moved = true
     paintCamera()
   }
 
