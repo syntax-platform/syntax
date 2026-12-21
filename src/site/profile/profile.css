@@ -11,23 +11,68 @@
   overflow-x: clip;
 }
 
-.sx-profile-hero-and-top {
+.sx-profile-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  column-gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+
+.sx-profile-main-col,
+.sx-profile-side-col {
   display: flex;
   flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (max-width: 1180px) {
+  .sx-profile-columns {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Complete 360-degree Circular Cutout Portal:
+   Top Hero Thick tab (bottom-center notch) + 24px/16px bridge holding the
+   3D multi-axis orbit + Bottom Thick tab (top-center notch)
+   -------------------------------------------------------------------------- */
+.sx-profile-orbit-portal {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
   width: 100%;
   position: relative;
 }
 
-/* --------------------------------------------------------------------------
-   Hero Section: Identity at top + 3D Orbit Stage bridging into the split tabs
-   -------------------------------------------------------------------------- */
-.sx-profile-hero-stage {
+.sx-profile-hero-top,
+.sx-profile-portal-bottom {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  z-index: 1;
+  margin-top: 0;
+}
+
+.sx-profile-orbit-bridge {
+  position: relative;
+  height: 24px;
   width: 100%;
-  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.sx-profile-hero-orbit-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }
 
 .sx-profile-hero-identity {
@@ -36,9 +81,9 @@
   align-items: center;
   text-align: center;
   min-width: 0;
-  margin-bottom: 12px;
+  padding-bottom: 12px;
   position: relative;
-  z-index: 4;
+  z-index: 2;
 }
 
 .sx-profile-hero-identity h1 {
@@ -67,15 +112,6 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 14px;
-}
-
-.sx-profile-hero-orbit-wrap {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -248,23 +284,8 @@
 }
 
 /* --------------------------------------------------------------------------
-   Two Split Notched Thick Tabs below the Orbit (side by side on desk >= 1024,
-   stacked on phone/narrow where only the first carries the centered notch)
+   Your Progress & Learning Summary Thick Tabs
    -------------------------------------------------------------------------- */
-.sx-profile-top-tabs {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  margin-top: calc(var(--sx-orbit-half, 180px) * -1);
-}
-
-.sx-profile-top-tabs > .sx-notched-island {
-  margin-top: 0;
-}
-
 .sx-profile-progress-island,
 .sx-profile-summary-island {
   display: flex;
@@ -281,29 +302,48 @@
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  .sx-profile-top-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-    align-items: stretch;
-  }
+.sx-profile-side-col .sx-profile-progress-island .sx-donut-wrap {
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
 
-  .sx-profile-split-left .sx-island-header {
-    padding-right: 196px;
-  }
+.sx-profile-side-col .sx-profile-progress-island .sx-donut-legend {
+  width: 100%;
+}
 
-  .sx-profile-split-right .sx-island-header {
-    padding-left: 196px;
-  }
+/* Compact smaller-screen portal: Orbit sits in the left cutout while the
+   custom compact Progress Donut sits right beside it in the right wing. */
+.sx-profile-phone-pie .sx-island-header {
+  padding-left: 196px;
+}
 
-  .sx-profile-split-left .sx-profile-progress-body {
-    margin-top: 110px;
-  }
+.sx-profile-phone-pie .sx-donut-wrap {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
 
-  .sx-profile-split-right .sx-activity-summary-stack {
-    margin-top: 110px;
-  }
+.sx-profile-phone-pie .sx-donut-stage {
+  align-self: flex-end;
+  width: 118px;
+  height: 118px;
+  flex: 0 0 118px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--sx-bg) 56%, var(--sx-tint-1) 100%);
+  box-shadow: inset 0 0 0 1px var(--sx-border);
+}
+
+.sx-profile-phone-pie .sx-donut-center-count {
+  font-size: 20px;
+}
+
+.sx-profile-phone-pie .sx-donut-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  width: 100%;
 }
 
 /* Your Progress Donut + 6-stat summary */
@@ -637,13 +677,13 @@
 }
 
 @media (max-width: 639px) {
-  .sx-profile-page,
-  .sx-profile-top-tabs {
+  .sx-profile-page {
     gap: 16px;
+    padding-bottom: 0;
   }
 
-  .sx-profile-page {
-    padding-bottom: 0;
+  .sx-profile-orbit-bridge {
+    height: 16px;
   }
 
   .sx-profile-row,

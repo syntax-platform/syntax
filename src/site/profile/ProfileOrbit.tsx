@@ -39,14 +39,6 @@ interface PlacedPlanet extends StudiedCategoryPlanet {
 }
 
 const TAU = Math.PI * 2
-/** Shared tilt from face-on (~64 deg), matching Sema's 3D tilted orbit feel. */
-const ORBIT_TILT_RAD = (64 * Math.PI) / 180
-/** Flattening ratio b/a = cos(tilt). */
-const ORBIT_FLAT_K = Math.cos(ORBIT_TILT_RAD)
-/** Slight roll of the major axis (-14 deg) so rings sweep dynamically across the avatar. */
-const ORBIT_ROLL_RAD = (-14 * Math.PI) / 180
-const COS_ROLL = Math.cos(ORBIT_ROLL_RAD)
-const SIN_ROLL = Math.sin(ORBIT_ROLL_RAD)
 
 /** Ring diameters as fractions of outer ringsSize (224 / 292 / 360). */
 const RING_RATIO: readonly [number, number, number] = [224 / 360, 292 / 360, 1]
@@ -54,17 +46,66 @@ const RING_RATIO: readonly [number, number, number] = [224 / 360, 292 / 360, 1]
 const RING_PERIODS_SEC: readonly [number, number, number] = [36, -54, 80]
 
 /**
- * Starting angles (degrees) chosen so planets spread around both front (0..180)
- * and back (-180..0) halves of the 3D tilted ellipses, with inner planets crossing
- * behind and in front of the avatar.
+ * Full 3-axis orientation and precession speeds (rad and rad/s) for each ring,
+ * so the three rings criss-cross and tumble smoothly around X, Y, and Z axes
+ * in 3D space while staying strictly inside the outer circular cutout.
  */
+const RING_AXES: readonly {
+  rx0: number
+  ry0: number
+  rz0: number
+  wx: number
+  wy: number
+  wz: number
+}[] = [
+  { rx0: 1.05, ry0: 0.28, rz0: -0.35, wx: 0.16, wy: 0.24, wz: 0.12 },
+  { rx0: -1.08, ry0: -0.34, rz0: 0.58, wx: -0.13, wy: -0.2, wz: 0.14 },
+  { rx0: 0.86, ry0: 0.44, rz0: -0.18, wx: 0.1, wy: 0.16, wz: -0.09 },
+]
+
+interface RingBasis {
+  ux: number
+  uy: number
+  uz: number
+  vx: number
+  vy: number
+  vz: number
+}
+
+function ringBasisAt(ringIdx: number, elapsedSec: number): RingBasis {
+  const cfg = RING_AXES[ringIdx]!
+  const rx = cfg.rx0 + elapsedSec * cfg.wx
+  const ry = cfg.ry0 + elapsedSec * cfg.wy
+  const rz = cfg.rz0 + elapsedSec * cfg.wz
+
+  const cx = Math.cos(rx)
+  const sx = Math.sin(rx)
+  const cy = Math.cos(ry)
+  const sy = Math.sin(ry)
+  const cz = Math.cos(rz)
+  const sz = Math.sin(rz)
+
+  return {
+    ux: cz * cy,
+    uy: sz * cy,
+    uz: -sy,
+    vx: cz * sy * sx - sz * cx,
+    vy: sz * sy * sx + cz * cx,
+    vz: cy * sx,
+  }
+}
+
 const RING_SLOTS_DEG: readonly (readonly number[])[] = [
   [-16, 152, -138],
   [28, -162, -62],
   [124, -34, 58],
 ]
 
-function projectOrbitPoint(radius: number, theta: number): {
+function projectOrbitPoint(
+  basis: RingBasis,
+  radius: number,
+  theta: number,
+): {
   x: number
   y: number
   zNorm: number
@@ -73,10 +114,9 @@ function projectOrbitPoint(radius: number, theta: number): {
 } {
   const ct = Math.cos(theta)
   const st = Math.sin(theta)
-  // u = (cos roll, sin roll, 0), v = (-sin roll * k, cos roll * k, kz)
-  const x = radius * (ct * COS_ROLL - st * SIN_ROLL * ORBIT_FLAT_K)
-  const y = radius * (ct * SIN_ROLL + st * COS_ROLL * ORBIT_FLAT_K)
-  const zNorm = st // -1 (far back) .. +1 (near front)
+  const x = radius * (ct * basis.ux + st * basis.vx)
+  const y = radius * (ct * basis.uy + st * basis.vy)
+  const zNorm = ct * basis.uz + st * basis.vz
   const behind = zNorm < 0
   const depthScale = 0.82 + 0.24 * ((zNorm + 1) / 2)
   return { x, y, zNorm, behind, depthScale }
@@ -193,6 +233,7 @@ function drawPixelRings(
   const cy = gridSize / 2
 
   for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
+    const basis = ringBasisAt(ringIdx, phaseSec)
     const radiusArt = ((ringsSize * RING_RATIO[ringIdx]!) / 2) / artPx
     const period = RING_PERIODS_SEC[ringIdx]!
     const spin = (phaseSec / period) * TAU
@@ -212,7 +253,7 @@ function drawPixelRings(
         if (normTick > 0.86) continue
       }
 
-      const pt = projectOrbitPoint(radiusArt, th)
+      const pt = projectOrbitPoint(basis, radiusArt, th)
       const px = Math.round(cx + pt.x)
       const py = Math.round(cy + pt.y)
       if (px < 0 || py < 0 || px >= gridSize || py >= gridSize) continue
@@ -294,6 +335,11 @@ export function ProfileOrbitStage({
   const updatePlanetTransforms = (elapsedSec: number) => {
     const nodes = planetNodeMapRef.current
     const activeSet = highlightedRef.current
+    const bases = [
+      ringBasisAt(0, elapsedSec),
+      ringBasisAt(1, elapsedSec),
+      ringBasisAt(2, elapsedSec),
+    ]
     for (let i = 0; i < placed.length; i += 1) {
       const planet = placed[i]!
       const el = nodes.get(planet.categoryId)
@@ -301,7 +347,7 @@ export function ProfileOrbitStage({
       const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
       const period = RING_PERIODS_SEC[planet.ringIndex]!
       const theta = planet.angleRad + (elapsedSec / period) * TAU
-      const pt = projectOrbitPoint(radius, theta)
+      const pt = projectOrbitPoint(bases[planet.ringIndex]!, radius, theta)
       const isHighlighted = activeSet?.has(planet.categoryId) ?? false
 
       el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pt.depthScale.toFixed(3)})`
@@ -391,7 +437,9 @@ export function ProfileOrbitStage({
             const tooltipText = `${resolved.name}: ${planet.lessons} ${lessonWord}`
 
             const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
+            const initialBasis = ringBasisAt(planet.ringIndex, orbitElapsedRef.current)
             const initialPt = projectOrbitPoint(
+              initialBasis,
               radius,
               planet.angleRad + (orbitElapsedRef.current / RING_PERIODS_SEC[planet.ringIndex]!) * TAU,
             )

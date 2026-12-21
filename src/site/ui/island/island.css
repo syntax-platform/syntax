@@ -129,16 +129,25 @@
   padding-top: calc(var(--sx-notch-depth, 70px) - 8px);
 }
 
-/* Split corner-notched tabs sit side by side under a shared centerpiece;
-   they do not add top margin or push their entire body below the corner arc. */
+/* Split corner-notched tabs and bottom-notched top tabs sit around a shared
+   centerpiece; they manage their own vertical alignment and padding. */
 .sx-notched-island[data-notch-align='top-right'],
-.sx-notched-island[data-notch-align='top-left'] {
+.sx-notched-island[data-notch-align='top-left'],
+.sx-notched-island[data-notch-align='bottom-center'],
+.sx-notched-island[data-notch-align='bottom-left'] {
   margin-top: 0;
 }
 
 .sx-notched-island[data-notch-align='top-right'] .sx-notched-island-body,
-.sx-notched-island[data-notch-align='top-left'] .sx-notched-island-body {
+.sx-notched-island[data-notch-align='top-left'] .sx-notched-island-body,
+.sx-notched-island[data-notch-align='bottom-center'] .sx-notched-island-body,
+.sx-notched-island[data-notch-align='bottom-left'] .sx-notched-island-body {
   padding-top: 0;
+}
+
+.sx-notched-island[data-notch-align='bottom-center'] .sx-notched-island-body,
+.sx-notched-island[data-notch-align='bottom-left'] .sx-notched-island-body {
+  padding-bottom: calc(var(--sx-notch-depth, 70px) - 4px);
 }
 
 /* Stack spacing helper for vertical columns of Thick tabs */

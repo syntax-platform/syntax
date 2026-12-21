@@ -438,24 +438,20 @@ export function ProfilePage({
     },
   ] as const
 
-  const avatarSize = isPhone ? 120 : 144
-  // The notch wraps the whole set of 3D orbit rings (owner, 2026-12-08):
-  // its diameter is the outer ring, and its gap leaves room for half of the
-  // largest planet riding that ring.
-  const ringsGap = isPhone ? 18 : 24
-  const ringsMax = isPhone ? 288 : 360
+  const avatarSize = isDesktopTwoCol ? 144 : 86
+  // On desktop we keep the full 360px centered circular cutout; on smaller
+  // screens the orbit sits on the left (188px) so a compact Progress Donut
+  // sits right beside it in the notched Thick tab's right wing.
+  const ringsGap = isDesktopTwoCol ? 24 : 10
+  const ringsMax = isDesktopTwoCol ? 360 : 188
   const ringsFit =
-    heroWidth > 0 && !isDesktopTwoCol ? maxNotchSizeForWidth(heroWidth, ringsGap) : ringsMax
-  const ringsSize = Math.max(avatarSize + 40, Math.min(ringsMax, ringsFit))
-  const splitNotchOffset = 12
-  const notchDepth = Math.ceil(ringsSize / 2 + ringsGap)
-
-  const heroStageStyle = {
-    '--sx-rings-size': `${ringsSize}px`,
-    '--sx-rings-gap': `${ringsGap}px`,
-    '--sx-notch-depth': `${notchDepth}px`,
-    '--sx-orbit-half': `${Math.ceil(ringsSize / 2)}px`,
-  } as CSSProperties
+    isDesktopTwoCol && heroWidth > 0 ? maxNotchSizeForWidth(heroWidth, ringsGap) : ringsMax
+  const ringsSize = isDesktopTwoCol
+    ? Math.max(avatarSize + 40, Math.min(ringsMax, ringsFit))
+    : ringsMax
+  const bridgeHalf = isPhone ? 8 : 12
+  const phoneOrbitCx = 96
+  const phoneCornerOffset = -(phoneOrbitCx - 1)
 
   const avatarNode = (
     <div
@@ -487,7 +483,7 @@ export function ProfilePage({
             shape={prefs.semaShape}
             tail={prefs.semaTail}
             expression={semaHovered ? 'happy' : prefs.semaExpression}
-            size={isPhone ? 114 : 136}
+            size={isDesktopTwoCol ? 136 : 80}
             interactive={true}
             followCursor={true}
             ariaLabel="Your Sema companion"
@@ -497,15 +493,16 @@ export function ProfilePage({
     </div>
   )
 
-  const heroSection = (
-    <header
-      ref={heroStageRef}
-      style={heroStageStyle}
-      className="sx-profile-hero-stage"
+  const topHeroNotchedTab = (
+    <NotchedIsland
+      as="header"
+      className="sx-profile-hero-top"
+      notchSize={ringsSize}
+      notchGap={ringsGap}
+      notchAlign={isDesktopTwoCol ? 'bottom-center' : 'bottom-left'}
+      notchOffset={isDesktopTwoCol ? 0 : phoneCornerOffset}
+      notchOffsetY={bridgeHalf}
       data-testid="profile-hero"
-      data-phone={isPhone ? 'true' : undefined}
-      data-notch-size={ringsSize}
-      data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
     >
       <div className="sx-profile-hero-identity">
         <h1 data-testid="profile-display-name">{displayName}</h1>
@@ -568,14 +565,25 @@ export function ProfilePage({
           )}
         </div>
       </div>
+    </NotchedIsland>
+  )
 
-      <div className="sx-profile-hero-orbit-wrap">
+  const orbitBridge = (
+    <div className="sx-profile-orbit-bridge">
+      <div
+        className="sx-profile-hero-orbit-wrap"
+        style={
+          !isDesktopTwoCol
+            ? ({ left: `${phoneOrbitCx}px` } as CSSProperties)
+            : undefined
+        }
+      >
         <ProfileOrbitStage
           ringsSize={ringsSize}
           avatarSize={avatarSize}
           avatar={avatarNode}
           categories={studiedCategories}
-          isPhone={isPhone}
+          isPhone={!isDesktopTwoCol}
           highlightedCategoryIds={highlightedCategoryIds}
           pinnedCategoryId={pinnedPlanetCategory}
           activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
@@ -585,7 +593,7 @@ export function ProfilePage({
           onPlanetToggle={handlePlanetToggle}
         />
       </div>
-    </header>
+    </div>
   )
 
   const progressBody = (
@@ -626,59 +634,80 @@ export function ProfilePage({
     </>
   )
 
-  const summaryBody = (
-    <>
+  const progressIsland = (
+    <Island
+      as="section"
+      className="sx-profile-progress-island"
+      aria-labelledby="profile-progress-heading"
+      data-testid="profile-stats-island"
+    >
+      {progressBody}
+    </Island>
+  )
+
+  const summaryIsland = (
+    <Island
+      as="section"
+      className="sx-profile-summary-island"
+      aria-labelledby="profile-summary-heading"
+      data-testid="profile-summary-island"
+    >
       <IslandHeader
         title="Learning summary"
         titleId="profile-summary-heading"
         subtitle="Progress, rhythm, and finishes by course"
       />
       <ActivitySummaryPart />
-    </>
+    </Island>
   )
 
-  const topTabsSection = (
+  const desktopPortal = (
     <div
-      className="sx-profile-top-tabs"
-      style={heroStageStyle}
-      data-testid="profile-top-tabs"
+      ref={heroStageRef}
+      className="sx-profile-orbit-portal"
+      data-testid="profile-orbit-portal"
+      data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
     >
+      {topHeroNotchedTab}
+      {orbitBridge}
       <NotchedIsland
         as="section"
-        className="sx-profile-progress-island sx-profile-split-left"
+        className="sx-profile-activity-island sx-profile-portal-bottom"
         notchSize={ringsSize}
         notchGap={ringsGap}
-        notchAlign={isDesktopTwoCol ? 'top-right' : 'center'}
-        notchOffset={isDesktopTwoCol ? splitNotchOffset : 0}
+        notchAlign="center"
+        notchOffsetY={bridgeHalf}
+        aria-labelledby="sx-activity-daily-title"
+        data-testid="profile-activity-island"
+      >
+        <ActivityDailyPart />
+      </NotchedIsland>
+    </div>
+  )
+
+  const phonePortal = (
+    <div
+      ref={heroStageRef}
+      className="sx-profile-orbit-portal is-compact-portal"
+      data-testid="profile-orbit-portal"
+      data-phone={isPhone ? 'true' : undefined}
+      data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
+    >
+      {topHeroNotchedTab}
+      {orbitBridge}
+      <NotchedIsland
+        as="section"
+        className="sx-profile-progress-island sx-profile-portal-bottom sx-profile-phone-pie"
+        notchSize={ringsSize}
+        notchGap={ringsGap}
+        notchAlign="top-left"
+        notchOffset={phoneCornerOffset}
+        notchOffsetY={bridgeHalf}
         aria-labelledby="profile-progress-heading"
         data-testid="profile-stats-island"
       >
         {progressBody}
       </NotchedIsland>
-
-      {isDesktopTwoCol ? (
-        <NotchedIsland
-          as="section"
-          className="sx-profile-summary-island sx-profile-split-right"
-          notchSize={ringsSize}
-          notchGap={ringsGap}
-          notchAlign="top-left"
-          notchOffset={splitNotchOffset}
-          aria-labelledby="profile-summary-heading"
-          data-testid="profile-summary-island"
-        >
-          {summaryBody}
-        </NotchedIsland>
-      ) : (
-        <Island
-          as="section"
-          className="sx-profile-summary-island"
-          aria-labelledby="profile-summary-heading"
-          data-testid="profile-summary-island"
-        >
-          {summaryBody}
-        </Island>
-      )}
     </div>
   )
 
@@ -974,22 +1003,38 @@ export function ProfilePage({
       className="sx-profile-page"
       aria-label="Profile"
       data-testid="page-profile"
-      data-layout={isDesktopTwoCol ? 'split-top' : 'stack'}
+      data-layout={isDesktopTwoCol ? 'two-col' : 'stack'}
     >
       <ActivityProvider
         courses={timelineCourses}
         todayKey={todayKey}
         fixtureRecords={timelineFixtureRecords}
       >
-        <div className="sx-profile-hero-and-top">
-          {heroSection}
-          {topTabsSection}
-        </div>
-        {activityIsland}
-        {lessonsOverTimeIsland}
-        {sessionsIsland}
-        {installedIsland}
-        {accountIsland}
+        {isDesktopTwoCol ? (
+          <div className="sx-profile-columns">
+            <div className="sx-profile-main-col">
+              {desktopPortal}
+              {lessonsOverTimeIsland}
+              {sessionsIsland}
+              {installedIsland}
+            </div>
+            <aside className="sx-profile-side-col" aria-label="Progress and account">
+              {progressIsland}
+              {summaryIsland}
+              {accountIsland}
+            </aside>
+          </div>
+        ) : (
+          <>
+            {phonePortal}
+            {summaryIsland}
+            {activityIsland}
+            {lessonsOverTimeIsland}
+            {sessionsIsland}
+            {installedIsland}
+            {accountIsland}
+          </>
+        )}
       </ActivityProvider>
 
       <ConfirmDialog

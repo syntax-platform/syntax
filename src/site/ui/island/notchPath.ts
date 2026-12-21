@@ -3,14 +3,20 @@ export type NotchAlign = 'center' | 'start' | 'top-right' | 'top-left'
 export interface NotchedIslandPathInput {
   width: number
   height: number
+  /** Horizontal diameter in px of the item sitting in the notch. */
   notchSize: number
+  /**
+   * Optional vertical diameter in px for an elliptical cutout (defaults to
+   * notchSize for a circular cutout).
+   */
+  notchHeight?: number
   notchGap?: number
   notchAlign?: NotchAlign
   /** Optional explicit x-coordinate (px from left edge) for the notch center when notchAlign="start". */
   notchCenter?: number
   /**
    * Optional horizontal offset (px outside the inner vertical edge) for the
-   * circle center when notchAlign is "top-right" or "top-left" (e.g. half the
+   * cutout center when notchAlign is "top-right" or "top-left" (e.g. half the
    * gap between two side-by-side split tabs). Defaults to 0.
    */
   notchOffset?: number
@@ -24,11 +30,110 @@ export interface NotchedIslandPathResult {
   cx: number
   cy: number
   notchRadius: number
+  notchRadiusX: number
+  notchRadiusY: number
   hasNotch: boolean
 }
 
 function fmt(n: number): string {
   return Number(n.toFixed(2)).toString()
+}
+
+interface EllipseFilletSolution {
+  /** Ellipse angle in [0, pi/2] where the fillet meets the ellipse. */
+  t: number
+  /** Horizontal offset |x - cx| of the tangent point on the ellipse. */
+  u: number
+  /** Vertical offset |y - cy| of the tangent point on the ellipse. */
+  v: number
+  /** Distance along the straight edge from the ellipse axis to the edge tangent point. */
+  edgeOffset: number
+}
+
+/**
+ * Finds the exact C1 tangent-continuous circular fillet (radius rf) joining
+ * the horizontal top edge y = cy to the lower half of an axis-aligned ellipse
+ * (semi-axes rx, ry centered at (cx, cy)).
+ */
+function solveEllipseTopFillet(rx: number, ry: number, rf: number): EllipseFilletSolution {
+  if (rf <= 0) {
+    return { t: 0, u: rx, v: 0, edgeOffset: rx }
+  }
+  if (Math.abs(rx - ry) < 1e-6) {
+    const dx = Math.sqrt(rx * rx + 2 * rx * rf)
+    const ratio = rx / (rx + rf)
+    const u = ratio * dx
+    const v = ratio * rf
+    return { t: Math.atan2(v / ry, u / rx), u, v, edgeOffset: dx }
+  }
+  let lo = 0
+  let hi = Math.PI / 2
+  for (let i = 0; i < 48; i += 1) {
+    const mid = (lo + hi) / 2
+    const ct = Math.cos(mid)
+    const st = Math.sin(mid)
+    const denom = Math.hypot(ct / rx, st / ry)
+    const fy = ry * st + (rf * (st / ry)) / denom
+    if (fy < rf) lo = mid
+    else hi = mid
+  }
+  const t = (lo + hi) / 2
+  const ct = Math.cos(t)
+  const st = Math.sin(t)
+  const denom = Math.hypot(ct / rx, st / ry)
+  const u = rx * ct
+  const v = ry * st
+  const edgeOffset = u + (rf * (ct / rx)) / denom
+  return { t, u, v, edgeOffset }
+}
+
+/**
+ * Finds the exact C1 tangent-continuous circular fillet (radius rf) joining
+ * the vertical inner edge (distance h from cx) to the lower half of an
+ * axis-aligned ellipse (semi-axes rx, ry centered at (cx, cy)).
+ */
+function solveEllipseSideFillet(
+  rx: number,
+  ry: number,
+  h: number,
+  rf: number,
+): EllipseFilletSolution | null {
+  if (rx <= h) return null
+  if (rf <= 0) {
+    const ct = h / rx
+    const st = Math.sqrt(Math.max(0, 1 - ct * ct))
+    return { t: Math.acos(ct), u: h, v: ry * st, edgeOffset: ry * st }
+  }
+  if (Math.abs(rx - ry) < 1e-6) {
+    const radTerm = (rx + rf) * (rx + rf) - (h + rf) * (h + rf)
+    if (radTerm <= 0) return null
+    const dy = Math.sqrt(radTerm)
+    const ratio = rx / (rx + rf)
+    const u = ratio * (h + rf)
+    const v = ratio * dy
+    return { t: Math.atan2(v / ry, u / rx), u, v, edgeOffset: dy }
+  }
+  const target = h + rf
+  // g(t) = rx*cos(t) + rf*(cos(t)/rx)/hypot(cos(t)/rx, sin(t)/ry) decreases from rx+rf to 0.
+  let lo = 0
+  let hi = Math.PI / 2
+  for (let i = 0; i < 48; i += 1) {
+    const mid = (lo + hi) / 2
+    const ct = Math.cos(mid)
+    const st = Math.sin(mid)
+    const denom = Math.hypot(ct / rx, st / ry)
+    const gx = rx * ct + (rf * (ct / rx)) / denom
+    if (gx > target) lo = mid
+    else hi = mid
+  }
+  const t = (lo + hi) / 2
+  const ct = Math.cos(t)
+  const st = Math.sin(t)
+  const denom = Math.hypot(ct / rx, st / ry)
+  const u = rx * ct
+  const v = ry * st
+  const edgeOffset = v + (rf * (st / ry)) / denom
+  return { t, u, v, edgeOffset }
 }
 
 function buildRoundedRectPath(
@@ -54,14 +159,16 @@ function buildRoundedRectPath(
 
 /**
  * Computes a single tangent-continuous SVG path for a Thick tab with a
- * circular top-edge notch. The circle's centre sits on the top edge (y = y0)
- * so half of the round item rises above the tab while the outline curves
- * cleanly underneath it with rounded corner joins (filletRadius).
+ * circular or elliptical top-edge notch (or split corner notch for "top-right"
+ * / "top-left"). The cutout's centre sits on the top edge (y = y0) so the
+ * upper half rises above the tab while the outline hugs the lower half with
+ * rounded corner joins (filletRadius).
  */
 export function buildNotchedIslandPath({
   width,
   height,
   notchSize,
+  notchHeight,
   notchGap = 10,
   notchAlign = 'center',
   notchCenter,
@@ -71,7 +178,15 @@ export function buildNotchedIslandPath({
   strokeWidth = 2,
 }: NotchedIslandPathInput): NotchedIslandPathResult {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    return { path: '', cx: 0, cy: 0, notchRadius: 0, hasNotch: false }
+    return {
+      path: '',
+      cx: 0,
+      cy: 0,
+      notchRadius: 0,
+      notchRadiusX: 0,
+      notchRadiusY: 0,
+      hasNotch: false,
+    }
   }
 
   const inset = strokeWidth / 2
@@ -83,18 +198,28 @@ export function buildNotchedIslandPath({
   const innerH = y1 - y0
   const rc = Math.max(0, Math.min(cornerRadius - inset, innerW / 2, innerH / 2))
 
-  const notchRadius = notchSize > 0 ? notchSize / 2 + Math.max(0, notchGap) : 0
+  const gap = Math.max(0, notchGap)
+  const resolvedHeight =
+    typeof notchHeight === 'number' && Number.isFinite(notchHeight) && notchHeight > 0
+      ? notchHeight
+      : notchSize
+  const rx = notchSize > 0 ? notchSize / 2 + gap : 0
+  const ry = notchSize > 0 ? resolvedHeight / 2 + gap : 0
   const rf = Math.max(0, filletRadius)
   const minEdgeMargin = 4
 
   if (notchAlign === 'top-right' || notchAlign === 'top-left') {
     const h = Math.max(0, Number.isFinite(notchOffset) ? notchOffset : 0)
     const cx = notchAlign === 'top-right' ? x1 + h : x0 - h
-    const dxTop = notchRadius > 0 ? Math.sqrt(notchRadius * notchRadius + 2 * notchRadius * rf) : 0
-    const radTerm = (notchRadius + rf) * (notchRadius + rf) - (h + rf) * (h + rf)
-    const canArc = notchRadius > h && radTerm > 0
-    const dySide = canArc ? Math.sqrt(radTerm) : 0
-    const ratio = notchRadius > 0 ? notchRadius / (notchRadius + rf) : 0
+    const topFillet = rx > 0 && ry > 0 ? solveEllipseTopFillet(rx, ry, rf) : null
+    const sideFillet = rx > 0 && ry > 0 ? solveEllipseSideFillet(rx, ry, h, rf) : null
+    const canArc =
+      topFillet !== null &&
+      sideFillet !== null &&
+      topFillet.t < sideFillet.t
+
+    const dxTop = topFillet ? topFillet.edgeOffset : 0
+    const dySide = sideFillet ? sideFillet.edgeOffset : 0
 
     const fitsHorizontal =
       canArc &&
@@ -103,29 +228,31 @@ export function buildNotchedIslandPath({
         : cx + dxTop <= x1 - rc - minEdgeMargin)
     const fitsVertical = canArc && y0 + dySide <= y1 - rc - minEdgeMargin
 
-    if (!fitsHorizontal || !fitsVertical) {
+    if (!fitsHorizontal || !fitsVertical || !topFillet || !sideFillet) {
       return {
         path: buildRoundedRectPath(x0, y0, x1, y1, rc),
         cx,
         cy: y0,
-        notchRadius,
+        notchRadius: rx,
+        notchRadiusX: rx,
+        notchRadiusY: ry,
         hasNotch: false,
       }
     }
 
     if (notchAlign === 'top-right') {
       const p1x = cx - dxTop
-      const p2x = cx - ratio * dxTop
-      const p2y = y0 + ratio * rf
-      const p3x = cx - ratio * (h + rf)
-      const p3y = y0 + ratio * dySide
+      const p2x = cx - topFillet.u
+      const p2y = y0 + topFillet.v
+      const p3x = cx - sideFillet.u
+      const p3y = y0 + sideFillet.v
       const p4y = y0 + dySide
 
       const commands = [`M ${fmt(x0 + rc)} ${fmt(y0)}`, `L ${fmt(p1x)} ${fmt(y0)}`]
       if (rf > 0) {
         commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p2x)} ${fmt(p2y)}`)
       }
-      commands.push(`A ${fmt(notchRadius)} ${fmt(notchRadius)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
+      commands.push(`A ${fmt(rx)} ${fmt(ry)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
       if (rf > 0) {
         commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(x1)} ${fmt(p4y)}`)
       }
@@ -143,17 +270,19 @@ export function buildNotchedIslandPath({
         path: commands.join(' '),
         cx,
         cy: y0,
-        notchRadius,
+        notchRadius: rx,
+        notchRadiusX: rx,
+        notchRadiusY: ry,
         hasNotch: true,
       }
     }
 
     // notchAlign === 'top-left'
     const p1y = y0 + dySide
-    const p2x = cx + ratio * (h + rf)
-    const p2y = y0 + ratio * dySide
-    const p3x = cx + ratio * dxTop
-    const p3y = y0 + ratio * rf
+    const p2x = cx + sideFillet.u
+    const p2y = y0 + sideFillet.v
+    const p3x = cx + topFillet.u
+    const p3y = y0 + topFillet.v
     const p4x = cx + dxTop
 
     const commands = [
@@ -169,7 +298,7 @@ export function buildNotchedIslandPath({
     if (rf > 0) {
       commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p2x)} ${fmt(p2y)}`)
     }
-    commands.push(`A ${fmt(notchRadius)} ${fmt(notchRadius)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
+    commands.push(`A ${fmt(rx)} ${fmt(ry)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
     if (rf > 0) {
       commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p4x)} ${fmt(y0)}`)
     }
@@ -179,23 +308,28 @@ export function buildNotchedIslandPath({
       path: commands.join(' '),
       cx,
       cy: y0,
-      notchRadius,
+      notchRadius: rx,
+      notchRadiusX: rx,
+      notchRadiusY: ry,
       hasNotch: true,
     }
   }
 
-  const dx = notchRadius > 0 ? Math.sqrt(notchRadius * notchRadius + 2 * notchRadius * rf) : 0
+  const topFillet = rx > 0 && ry > 0 ? solveEllipseTopFillet(rx, ry, rf) : null
+  const dx = topFillet ? topFillet.edgeOffset : 0
   const minRequiredWidth = 2 * rc + 2 * dx + 2 * minEdgeMargin
-  const fitsHorizontally = notchRadius > 0 && innerW >= minRequiredWidth
-  const fitsVertically = notchRadius > 0 && notchRadius < innerH - rc
+  const fitsHorizontally = rx > 0 && ry > 0 && innerW >= minRequiredWidth
+  const fitsVertically = rx > 0 && ry > 0 && ry < innerH - rc
 
-  if (!fitsHorizontally || !fitsVertically) {
+  if (!fitsHorizontally || !fitsVertically || !topFillet) {
     const fallbackCx = notchAlign === 'start' ? Math.min(width / 2, x0 + rc + notchSize / 2) : width / 2
     return {
       path: buildRoundedRectPath(x0, y0, x1, y1, rc),
       cx: fallbackCx,
       cy: y0,
-      notchRadius,
+      notchRadius: rx,
+      notchRadiusX: rx,
+      notchRadiusY: ry,
       hasNotch: false,
     }
   }
@@ -204,17 +338,16 @@ export function buildNotchedIslandPath({
   const maxCx = x1 - rc - dx - minEdgeMargin
   const desiredCx =
     notchAlign === 'start'
-      ? Math.max(minCx, typeof notchCenter === 'number' && Number.isFinite(notchCenter) ? notchCenter : 24 + notchRadius)
+      ? Math.max(minCx, typeof notchCenter === 'number' && Number.isFinite(notchCenter) ? notchCenter : 24 + rx)
       : width / 2
   const cx = Math.min(maxCx, Math.max(minCx, desiredCx))
 
   // Tangent points between the top edge, the rounded joins (fillets), and the notch arc.
   const p1x = cx - dx
   const p4x = cx + dx
-  const ratio = notchRadius / (notchRadius + rf)
-  const p2x = cx - ratio * dx
-  const p2y = y0 + ratio * rf
-  const p3x = cx + ratio * dx
+  const p2x = cx - topFillet.u
+  const p2y = y0 + topFillet.v
+  const p3x = cx + topFillet.u
   const p3y = p2y
 
   const commands = [
@@ -226,7 +359,7 @@ export function buildNotchedIslandPath({
     commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p2x)} ${fmt(p2y)}`)
   }
 
-  commands.push(`A ${fmt(notchRadius)} ${fmt(notchRadius)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
+  commands.push(`A ${fmt(rx)} ${fmt(ry)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
 
   if (rf > 0) {
     commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p4x)} ${fmt(y0)}`)
@@ -248,15 +381,16 @@ export function buildNotchedIslandPath({
     path: commands.join(' '),
     cx,
     cy: y0,
-    notchRadius,
+    notchRadius: rx,
+    notchRadiusX: rx,
+    notchRadiusY: ry,
     hasNotch: true,
   }
 }
 
 /**
- * The largest round item (diameter in px) whose notch still fits a tab of the
- * given width, using the same fit rule as buildNotchedIslandPath. Callers that
- * must keep a notch on narrow screens shrink what sits in it to this size.
+ * The largest round item (diameter in px) whose circular notch still fits a
+ * tab of the given width, using the same fit rule as buildNotchedIslandPath.
  */
 export function maxNotchSizeForWidth(
   width: number,
@@ -277,4 +411,49 @@ export function maxNotchSizeForWidth(
   const radius = -rf + Math.sqrt(rf * rf + dx * dx)
   // Half a pixel of slack so rounding never tips it out of the fit.
   return Math.max(0, Math.floor(2 * (radius - Math.max(0, notchGap)) - 1))
+}
+
+/**
+ * The largest elliptical item width (horizontal diameter in px, with vertical
+ * diameter = width * aspectRatio) whose elliptical notch still fits a tab of
+ * the given width, using the exact same fillet fit rule as buildNotchedIslandPath.
+ */
+export function maxEllipticalNotchWidthForWidth(
+  width: number,
+  aspectRatio: number,
+  notchGap = 10,
+  cornerRadius = 22,
+  filletRadius = 10,
+  strokeWidth = 2,
+): number {
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(aspectRatio) || aspectRatio <= 0) {
+    return 0
+  }
+  const inset = strokeWidth / 2
+  const innerW = width - 2 * inset
+  const rc = Math.max(0, Math.min(cornerRadius - inset, innerW / 2))
+  const minEdgeMargin = 4
+  const maxDx = (innerW - 2 * rc - 2 * minEdgeMargin) / 2
+  if (maxDx <= 0) return 0
+
+  const gap = Math.max(0, notchGap)
+  const rf = Math.max(0, filletRadius)
+  // Check if even size = 0 fits.
+  if (gap > 0 && solveEllipseTopFillet(gap, gap, rf).edgeOffset > maxDx) {
+    return 0
+  }
+
+  let lo = 0
+  let hi = Math.max(0, innerW)
+  for (let i = 0; i < 40; i += 1) {
+    const mid = (lo + hi) / 2
+    const rx = mid / 2 + gap
+    const ry = (mid * aspectRatio) / 2 + gap
+    if (solveEllipseTopFillet(rx, ry, rf).edgeOffset <= maxDx) {
+      lo = mid
+    } else {
+      hi = mid
+    }
+  }
+  return Math.max(0, Math.floor(lo) - 1)
 }

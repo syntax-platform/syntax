@@ -53,11 +53,9 @@ export interface PlanetRenderOptions {
   dark: boolean
 }
 
-const AXIAL_TILT = -0.26
-const COS_TILT = Math.cos(AXIAL_TILT)
-const SIN_TILT = Math.sin(AXIAL_TILT)
-const RING_PITCH_SIN = Math.sin(0.36)
-const ROTATION_SPEED_RAD_PER_SEC = 0.62
+const ROTATION_SPEED_Y = 0.68
+const ROTATION_SPEED_X = 0.42
+const ROTATION_SPEED_Z = 0.31
 const TAU = Math.PI * 2
 
 const TEX_W = 64
@@ -66,8 +64,6 @@ const TEX_H = 32
 interface SpherePixel {
   idx: number
   n: V3
-  baseU: number
-  texRowOffset: number
 }
 
 interface SphereGeometryCache {
@@ -90,17 +86,12 @@ function seededRng(seed: number): () => number {
   }
 }
 
-/**
- * Generate a deterministic equirectangular surface shading map (TEX_W x TEX_H)
- * seeded from the category id. Produces distinct bands, craters, or spots so
- * every category planet shows a clear, stable 3D pixel-art spin.
- */
 function getSurfaceMap(seed: number): Float32Array {
   const cached = surfaceMapCache.get(seed)
   if (cached) return cached
 
   const rng = seededRng(seed)
-  const archetype = Math.abs(seed) % 3 // 0 = banded gas giant, 1 = cratered rocky, 2 = spotted/continents
+  const archetype = Math.abs(seed) % 3
   const map = new Float32Array(TEX_W * TEX_H)
 
   const bandFreq = 3.2 + rng() * 2.6
@@ -142,7 +133,6 @@ function getSurfaceMap(seed: number): Float32Array {
         const dist = Math.hypot(dLon * cosLat, dLat)
         if (dist < f.rad) {
           if (archetype === 1) {
-            // Crater: darker bowl with a subtle bright rim
             ao = dist < f.rad * 0.72 ? Math.min(0.36, ao + f.strength) : Math.max(0, ao - 0.1)
           } else {
             ao = clamp(ao + f.strength, 0, 0.36)
@@ -175,19 +165,9 @@ function getSphereGeometry(W: number, H: number, r: number): SphereGeometryCache
       if (r2 > 1) continue
 
       const nz = Math.sqrt(1 - r2)
-      const lx = nx * COS_TILT - ny * SIN_TILT
-      const ly = nx * SIN_TILT + ny * COS_TILT
-      const lat = Math.asin(clamp(ly, -1, 1))
-      const lon = Math.atan2(lx, nz)
-
-      const ty = Math.min(TEX_H - 1, Math.max(0, Math.floor(((lat / Math.PI) + 0.5) * TEX_H)))
-      const baseU = ((lon / TAU) % 1 + 1) % 1
-
       pixels.push({
         idx: y * W + x,
         n: [nx, ny, nz],
-        baseU,
-        texRowOffset: ty * TEX_W,
       })
     }
   }
@@ -199,7 +179,8 @@ function getSphereGeometry(W: number, H: number, r: number): SphereGeometryCache
 
 /**
  * Render one frame of a pixel-art Planet into an Art buffer.
- * Reuses Sema's shading pipeline (tone, rimBand, toneColor, cleanup, addOutline).
+ * Rotates the planet surface in full 3D across X, Y, and Z axes while keeping
+ * Sema's lighting pipeline and upright pixel initials crisp.
  */
 export function renderPlanetArt(opts: PlanetRenderOptions): Art {
   const { initials, palette, metrics, phaseSec, seed, highlighted, ring, dark } = opts
@@ -210,31 +191,54 @@ export function renderPlanetArt(opts: PlanetRenderOptions): Art {
   const tones = new Int16Array(W * H).fill(-1)
   const geom = getSphereGeometry(W, H, r)
   const surfaceMap = getSurfaceMap(seed)
-  const seedShift = (Math.abs(seed) % 360) / 360
-  const uShift = (((phaseSec * ROTATION_SPEED_RAD_PER_SEC) / TAU + seedShift) % 1 + 1) % 1
+  const seedPhase = ((Math.abs(seed) % 360) * Math.PI) / 180
+
+  const ay = phaseSec * ROTATION_SPEED_Y + seedPhase
+  const ax = phaseSec * ROTATION_SPEED_X * 0.55 + Math.sin(seedPhase) * 0.6
+  const az = phaseSec * ROTATION_SPEED_Z * 0.45 + Math.cos(seedPhase) * 0.4
+
+  const cyA = Math.cos(ay)
+  const syA = Math.sin(ay)
+  const cxA = Math.cos(ax)
+  const sxA = Math.sin(ax)
+  const czA = Math.cos(az)
+  const szA = Math.sin(az)
+
+  const m00 = cyA * czA + syA * sxA * szA
+  const m01 = -cyA * szA + syA * sxA * czA
+  const m02 = syA * cxA
+  const m10 = cxA * szA
+  const m11 = cxA * czA
+  const m12 = -sxA
+  const m20 = -syA * czA + cyA * sxA * szA
+  const m21 = syA * szA + cyA * sxA * czA
+  const m22 = cyA * cxA
 
   for (let i = 0; i < geom.pixels.length; i += 1) {
     const px = geom.pixels[i]!
-    const u = px.baseU + uShift
-    const tx = Math.floor((u >= 1 ? u - 1 : u) * TEX_W) & (TEX_W - 1)
-    const ao = surfaceMap[px.texRowOffset + tx]!
+    const [nx, ny, nz] = px.n
+    const lx = m00 * nx + m01 * ny + m02 * nz
+    const ly = m10 * nx + m11 * ny + m12 * nz
+    const lz = m20 * nx + m21 * ny + m22 * nz
+
+    const lat = Math.asin(clamp(ly, -1, 1))
+    const lon = Math.atan2(lx, lz)
+    const tx = Math.floor((((lon / TAU) % 1 + 1) % 1) * TEX_W) & (TEX_W - 1)
+    const ty = Math.min(TEX_H - 1, Math.max(0, Math.floor((lat / Math.PI + 0.5) * TEX_H)))
+    const ao = surfaceMap[ty * TEX_W + tx]!
     tones[px.idx] = tone(px.n, ao, true, true)
   }
 
   cleanup(tones, W, H, 3)
   rimBand(tones, W, H)
 
-  // Highlighted state strengthens the rim crescent by lifting adjacent shadowed edge pixels.
   if (highlighted) {
     const boost: number[] = []
     for (let y = 1; y < H - 1; y += 1) {
       for (let x = 1; x < W - 1; x += 1) {
         const idx = y * W + x
         if (tones[idx]! >= 0 && tones[idx]! <= 3) {
-          if (
-            tones[idx + 1] === RIMTONE ||
-            tones[idx - W] === RIMTONE
-          ) {
+          if (tones[idx + 1] === RIMTONE || tones[idx - W] === RIMTONE) {
             boost.push(idx)
           }
         }
@@ -247,12 +251,13 @@ export function renderPlanetArt(opts: PlanetRenderOptions): Art {
 
   const art = new Art(W, H)
 
-  // Back half of the planetary ring (behind the sphere).
+  const ringRoll = -0.26 + Math.sin(phaseSec * 0.35 + seedPhase) * 0.25
+  const ringPitchSin = Math.max(0.24, Math.abs(Math.sin(0.42 + Math.cos(phaseSec * 0.28 + seedPhase) * 0.18)))
+
   if (ring) {
-    paintRingHalf(art, tones, W, H, cx, cy, r, palette, false)
+    paintRingHalf(art, tones, W, H, cx, cy, r, palette, false, ringRoll, ringPitchSin)
   }
 
-  // Paint shaded sphere pixels.
   for (let y = 0; y < H; y += 1) {
     for (let x = 0; x < W; x += 1) {
       const t = tones[y * W + x]!
@@ -262,15 +267,12 @@ export function renderPlanetArt(opts: PlanetRenderOptions): Art {
     }
   }
 
-  // Selective-color 1-art-pixel outline using Sema's shared helper.
   addOutline(art, tones, W, H, palette.ramp, 1, dark ? 0 : 0)
 
-  // Front half of the planetary ring (crosses in front of the lower hemisphere).
   if (ring) {
-    paintRingHalf(art, tones, W, H, cx, cy, r, palette, true)
+    paintRingHalf(art, tones, W, H, cx, cy, r, palette, true, ringRoll, ringPitchSin)
   }
 
-  // Crisp pixel initials centered on the sphere (drawn on top, never turning with the surface).
   const useLargeFont = r >= 11
   stampInitials(art, initials, cx, cy, useLargeFont, palette.letter, palette.letterShadow)
 
@@ -287,16 +289,20 @@ function paintRingHalf(
   r: number,
   palette: PlanetShadePalette,
   front: boolean,
+  roll: number,
+  pitchSin: number,
 ): void {
+  const cosRoll = Math.cos(roll)
+  const sinRoll = Math.sin(roll)
   const rIn = r * 1.16
   const rOut = r * 1.46
   for (let y = 0; y < H; y += 1) {
     for (let x = 0; x < W; x += 1) {
       const dx = x + 0.5 - cx
       const dy = y + 0.5 - cy
-      const rx = dx * COS_TILT - dy * SIN_TILT
-      const ry = dx * SIN_TILT + dy * COS_TILT
-      const rz = ry / RING_PITCH_SIN
+      const rx = dx * cosRoll - dy * sinRoll
+      const ry = dx * sinRoll + dy * cosRoll
+      const rz = ry / pitchSin
       const isFront = rz >= 0
       if (isFront !== front) continue
 
