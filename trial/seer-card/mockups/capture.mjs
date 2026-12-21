@@ -85,13 +85,14 @@ const { port } = server.address()
 const baseUrl = `http://127.0.0.1:${port}/trial/seer-card/mockups/index.html`
 
 const boards = [
-  '01-inline-player',
-  '02-inplace-edit',
-  '03-versions-and-tools',
+  '01-writing',
+  '02-finished',
+  '03-playing',
   '04-side-panel',
-  '05-fullscreen-preview',
-  '06-publish-lifecycle',
-  '07-errors-and-skills',
+  '05-fullscreen',
+  '06-publish',
+  '07-edit-and-versions',
+  '08-check-and-trouble',
 ]
 
 const profiles = [
@@ -126,16 +127,16 @@ try {
 
   if (!only) {
     const videoCtx = await browser.newContext({
-      viewport: { width: 820, height: 720 },
-      recordVideo: { dir: outDir, size: { width: 820, height: 720 } },
+      viewport: { width: 800, height: 760 },
+      recordVideo: { dir: outDir, size: { width: 800, height: 760 } },
     })
     const vPage = await videoCtx.newPage()
-    await vPage.goto(`${baseUrl}?board=pixelize-demo&theme=light`, { waitUntil: 'networkidle' })
-    await vPage.waitForTimeout(8200)
+    await vPage.goto(`${baseUrl}?board=demo&theme=light`, { waitUntil: 'networkidle' })
+    await vPage.waitForTimeout(10500)
     const video = vPage.video()
     await videoCtx.close()
-    if (video) await fs.rename(await video.path(), path.join(outDir, 'pixelize-in-demo.webm'))
-    console.log('Captured 28 screenshots and pixelize-in-demo.webm in', outDir)
+    if (video) await fs.rename(await video.path(), path.join(outDir, 'following-to-playing.webm'))
+    console.log(`Captured ${boards.length * profiles.length} screenshots and following-to-playing.webm in`, outDir)
   } else {
     console.log('Captured', only, 'in', outDir)
   }

@@ -1,5 +1,6 @@
-/* Syntax course card mockups. The colours, type and keys are Syntax's own files, imported as they are;
-   this file only arranges them for the card, its side panel and its full screen. */
+/* Syntax course card mockups. Colours, type and keys are Syntax's own files, imported as they are.
+   The card is one steady frame: a header, a stage and a foot. Its height never changes; only what is
+   inside it crossfades from state to state. */
 @import url('../../../src/site/core/theme/tokens.css');
 @import url('../../../src/site/ui/key/key.css');
 
@@ -11,20 +12,21 @@
   font-display: block;
 }
 
-/* The grounds around the card: the board the pictures sit on, then the chat. */
 :root {
   --board: #e9ebef;
   --host: #fafafa;
   --host-line: rgba(17, 19, 24, 0.08);
   --bubble: #eceef1;
   --soft: var(--sx-tint-1);
-  --writing: var(--sx-accent);
+  --card-h: 600px;
+  --course: #2656e8;
 }
 :root[data-theme='dark'] {
   --board: #060708;
   --host: #0b0c0e;
   --host-line: rgba(244, 245, 247, 0.07);
   --bubble: #1f2228;
+  --course: #7fa6ff;
 }
 
 html,
@@ -62,7 +64,7 @@ svg {
 }
 .board-note p {
   margin-top: 8px;
-  max-width: 660px;
+  max-width: 680px;
   color: var(--sx-ink-muted);
   font-size: 16px;
   line-height: 24px;
@@ -84,7 +86,7 @@ svg {
   font-weight: 650;
 }
 
-/* ---- The chat around an inline card ---- */
+/* ---- The chat around the card ---- */
 .host {
   display: flex;
   flex-direction: column;
@@ -100,25 +102,9 @@ svg {
   padding: 10px 16px;
   border-radius: 20px;
   background: var(--bubble);
-  font-size: 15px;
-  line-height: 22px;
 }
 .msg-ai {
-  font-size: 15px;
   line-height: 24px;
-}
-.msg-from {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  justify-content: flex-end;
-  margin-top: -10px;
-  color: var(--sx-ink-subtle);
-  font-size: 13px;
-}
-.msg-from svg {
-  width: 13px;
-  height: 13px;
 }
 .tool-line {
   display: flex;
@@ -129,27 +115,25 @@ svg {
   font-size: 13px;
   line-height: 18px;
 }
-/* Syntax's mark in the chat: four stepped pixels. */
 .tool-glyph {
   width: 12px;
   height: 12px;
   flex: none;
+  border-radius: 2px;
   background:
     linear-gradient(var(--sx-accent), var(--sx-accent)) 0 6px / 6px 6px no-repeat,
     linear-gradient(var(--sx-accent), var(--sx-accent)) 6px 0 / 6px 6px no-repeat,
     linear-gradient(color-mix(in srgb, var(--sx-accent) 45%, transparent), color-mix(in srgb, var(--sx-accent) 45%, transparent))
       6px 6px / 6px 6px no-repeat;
-  border-radius: 2px;
 }
 .composer {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 6px;
   padding: 8px 8px 8px 18px;
   border-radius: 24px;
   background: var(--sx-bg);
-  box-shadow: 0 0 0 1px var(--host-line), 0 1px 2px rgba(17, 19, 24, 0.04);
+  box-shadow: 0 0 0 1px var(--host-line);
   color: var(--sx-ink-subtle);
 }
 .composer span {
@@ -169,451 +153,419 @@ svg {
   height: 16px;
 }
 
-/* ---- Keys: a compact size of Syntax's key for the card's own bar ---- */
-.sx-key[data-size='compact'] {
-  height: 36px;
-  border-radius: 12px;
-}
-.sx-key[data-size='compact'] .sx-key-face {
-  gap: 6px;
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 12px;
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 600;
-}
-.sx-key[data-size='compact'] .sx-key-face > svg {
-  width: 15px;
-  height: 15px;
-}
-.sx-key[data-shape='round'] {
-  width: 36px;
-}
-.sx-key[data-shape='round'] .sx-key-face {
-  padding: 0;
-  border-radius: 16px;
-}
-.sx-key[data-shape='round'] {
-  border-radius: 16px;
-}
-.sx-key-choice[data-size='compact'] {
-  min-height: 32px;
-  padding: 5px 12px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-/* Follow: a toggle. Off is a plain face with an empty ring; on is pressed into ink with a lit dot. */
-.mc-follow-ring {
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 2px var(--sx-control-border);
-}
-.mc-follow[aria-pressed='true'] .mc-follow-ring {
-  background: var(--sx-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sx-accent) 35%, transparent);
-}
-:root[data-theme='light'] .mc-follow[aria-pressed='true'] .mc-follow-ring {
-  background: #8fb0ff;
-  box-shadow: 0 0 0 2px rgba(143, 176, 255, 0.3);
-}
-
-/* ---- The card ---- */
-.mc {
+/* ---- The card: one steady frame ---- */
+.cc {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--card-h);
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 24px;
   background: var(--sx-bg);
   box-shadow: 0 0 0 1px var(--sx-border), 0 1px 3px rgba(17, 19, 24, 0.04);
+  isolation: isolate;
 }
-:root[data-theme='dark'] .mc {
+:root[data-theme='dark'] .cc {
   box-shadow: 0 0 0 1px var(--sx-border);
 }
-
-.mc-head {
+.cc-head {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 16px 14px;
-}
-.mc-cover {
-  display: block;
   flex: none;
-  width: 44px;
-  height: 33px;
-  border-radius: 8px;
-  image-rendering: pixelated;
+  height: 64px;
+  padding: 0 12px 0 18px;
 }
-.mc-names {
+.cc-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 28px 20px;
+}
+.cc-foot {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  padding: 0 18px 18px;
+}
+
+/* Who and where: a small cover, the course's name, one muted line. */
+.cc-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
   flex: 1;
 }
-.mc-name {
+.cc-cover {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 27px;
+  border-radius: 7px;
+  image-rendering: pixelated;
+}
+.cc-names {
+  min-width: 0;
+}
+.cc-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 20px;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
-.mc-sub {
+.cc-status {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 1px;
   color: var(--sx-ink-muted);
   font-size: 13px;
   line-height: 18px;
   white-space: nowrap;
 }
-.mc-sub .is-writing {
-  color: var(--writing);
+.cc-status .is-live {
+  color: var(--sx-accent);
   font-weight: 600;
 }
-.mc-sub .is-right {
+.cc-status .is-right {
   color: var(--sx-right-text);
   font-weight: 600;
 }
-.mc-dot {
+.dot {
   width: 6px;
   height: 6px;
   flex: none;
   border-radius: 3px;
-  background: var(--writing);
+  background: var(--sx-accent);
 }
-.mc-dot.is-off {
-  background: var(--sx-ink-subtle);
-}
-.mc-dot.is-right {
+.dot.is-right {
   background: var(--sx-right-fill);
 }
-.mc-ver {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: inherit;
-  cursor: pointer;
+.dot.is-off {
+  background: var(--sx-ink-subtle);
 }
-.mc-ver svg {
-  width: 12px;
-  height: 12px;
-}
-.mc-keys {
+.cc-tr {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   flex: none;
-}
-.mc-keys.is-phone,
-.window-scrim,
-.phone-only {
-  display: none;
+  margin-left: auto;
 }
 
-/* ---- The pages, as a strip of small pictures you flick sideways ---- */
-.mc-strip {
+/* Quiet buttons: words on a soft ground, no raised edge. The raised key is kept for the one main action. */
+.qb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--soft);
+  color: var(--sx-ink);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 90ms ease-out;
+}
+.qb:active {
+  transform: scale(0.97);
+}
+.qb.is-bare {
+  background: none;
+  color: var(--sx-ink-muted);
+}
+.qb svg {
+  width: 16px;
+  height: 16px;
+}
+.qb[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--sx-accent) 13%, transparent);
+  color: var(--sx-accent);
+}
+:root[data-theme='dark'] .qb[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--sx-accent) 20%, transparent);
+}
+/* Follow's sign: an empty ring, with a dot in it when on. */
+.ring {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.qb[aria-pressed='true'] .ring {
+  background: radial-gradient(circle, currentColor 0 2.5px, transparent 3px);
+}
+.ib {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.ib svg {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .qb:hover {
+    background: var(--sx-tint-2);
+  }
+  .qb.is-bare:hover {
+    background: var(--soft);
+    color: var(--sx-ink);
+  }
+  .ib:hover {
+    background: var(--soft);
+    color: var(--sx-ink);
+  }
+}
+
+/* ---- The strip of pages at the foot ---- */
+.strip {
   display: flex;
-  gap: 10px;
-  padding: 0 16px 16px;
+  gap: 12px;
+  margin: 0 -18px;
+  padding: 2px 18px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: 16px;
+  scroll-padding-inline: 18px;
   scrollbar-width: none;
 }
-.mc-strip::-webkit-scrollbar {
+.strip::-webkit-scrollbar {
   display: none;
 }
-.mc-thumb {
+.th {
   flex: none;
-  width: 108px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  text-align: left;
-  scroll-snap-align: start;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
 }
-.mc-thumb-face {
+.th-face {
   position: relative;
-  height: 66px;
+  width: 64px;
+  height: 46px;
   overflow: hidden;
-  padding: 10px 11px;
-  border-radius: 11px;
+  padding: 8px 9px;
+  border-radius: 10px;
   background: var(--soft);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
-.mc-thumb[aria-current='page'] .mc-thumb-face {
+.th[aria-current] .th-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
   box-shadow: inset 0 0 0 2px var(--sx-ink);
 }
-.mc-thumb-cap {
-  display: flex;
-  gap: 6px;
-  min-width: 0;
-  color: var(--sx-ink-muted);
+/* Start is ready and you are elsewhere: one small lit dot asks for a press. */
+.th.is-ready:not([aria-current]) .th-face::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 4;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sx-accent);
+  box-shadow: 0 0 0 2px var(--sx-bg);
+}
+.th-label {
+  color: var(--sx-ink-subtle);
   font-size: 13px;
   line-height: 16px;
-}
-.mc-thumb-cap b {
-  color: var(--sx-ink);
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.mc-thumb-cap span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.th[aria-current] .th-label {
+  color: var(--sx-ink);
 }
-.mc-thumb.is-writing .mc-thumb-cap span {
-  color: var(--writing);
-  font-weight: 600;
-}
-.mc-thumb-tick {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--sx-right-face);
-  color: var(--sx-right-ink);
-}
-.mc-thumb-tick svg {
-  width: 11px;
-  height: 11px;
-}
-
-/* The little drawings of a page, made of the same parts as the page. */
-.mt-line {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--sx-tint-3);
-  width: var(--w, 80%);
-}
-.mt-line.is-dark {
-  background: color-mix(in srgb, var(--sx-ink) 32%, transparent);
-}
-.mt-tiles {
-  display: grid;
-  grid-template-columns: repeat(var(--n, 2), 1fr);
-  gap: 4px;
-  margin-top: auto;
-}
-.mt-tiles i {
-  height: 12px;
-  border-radius: 3px;
-  background: var(--sx-tile-face);
-  box-shadow: inset 0 0 0 1px var(--sx-tile-line), 0 2px 0 var(--sx-tile-side);
-}
-.mt-tiles i.is-pick {
-  background: var(--sx-pick-tint);
-  box-shadow: inset 0 0 0 1px var(--sx-accent), 0 2px 0 var(--sx-pick-side);
-}
-.mt-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: auto;
-}
-.mt-stack i {
-  height: 7px;
-  border-radius: 2px;
-  background: var(--sx-tile-face);
-  box-shadow: inset 0 0 0 1px var(--sx-tile-line), 0 1.5px 0 var(--sx-tile-side);
-}
-.mt-graph {
-  margin-top: auto;
-  width: 100%;
-  height: 30px;
+.th.is-writing .th-label,
+.th.is-ready .th-label {
   color: var(--sx-accent);
 }
-.mt-graph .mt-target {
-  color: var(--sx-ink-subtle);
-}
-.mt-keys {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 3px;
-  margin-top: auto;
-}
-.mt-keys i {
-  height: 9px;
-  border-radius: 2px;
-  background: var(--sx-tile-face);
-  box-shadow: inset 0 0 0 1px var(--sx-tile-line), 0 1.5px 0 var(--sx-tile-side);
-}
-.mt-pairs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 10px;
-  margin-top: auto;
-}
-.mt-pairs i {
-  height: 8px;
-  border-radius: 2px;
-  background: var(--sx-tile-face);
-  box-shadow: inset 0 0 0 1px var(--sx-tile-line), 0 1.5px 0 var(--sx-tile-side);
-}
-
-/* The arrival mosaic: a small canvas, drawn small and shown large, each block a crisp square. */
-.mc-mosaic {
+.th-face > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
-  pointer-events: none;
-  z-index: 3;
+}
+.th-tick {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--sx-right-face);
+  color: var(--sx-right-ink);
+}
+.th-tick svg {
+  width: 9px;
+  height: 9px;
+}
+.th.is-start .th-face {
+  padding: 0;
+}
+/* Until Claude finishes, Start shows its cover still to come: grey and faint. */
+.th.is-start:not(.is-ready) canvas {
+  filter: grayscale(1);
+  opacity: 0.32;
 }
 
-/* ---- The page itself ---- */
-.mc-page {
-  position: relative;
-  border-top: 1px solid var(--sx-border);
+/* The small drawings of a page, made of the page's own parts. */
+.mt-line {
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--sx-ink) 28%, transparent);
+  width: var(--w, 80%);
 }
-.mc-page-body {
+.mt-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 2), 1fr);
+  gap: 3px;
+  margin-top: auto;
+}
+.mt-tiles i,
+.mt-keys i,
+.mt-pairs i {
+  height: 9px;
+  border-radius: 3px;
+  background: var(--sx-tile-face);
+  box-shadow: inset 0 0 0 1px var(--sx-tile-line), 0 1.5px 0 var(--sx-tile-side);
+}
+.mt-tiles i.is-pick {
+  background: var(--sx-pick-tint);
+  box-shadow: inset 0 0 0 1px var(--sx-accent), 0 1.5px 0 var(--sx-pick-side);
+}
+.mt-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin-top: auto;
+}
+.mt-keys i {
+  height: 6px;
+  border-radius: 2px;
+}
+.mt-pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 8px;
+  margin-top: auto;
+}
+.mt-pairs i {
+  height: 6px;
+  border-radius: 2px;
+}
+.mt-graph {
+  margin-top: auto;
+  width: 100%;
+  height: 20px;
+  color: var(--sx-accent);
+}
+.mt-graph .mt-target {
+  color: var(--sx-ink-subtle);
+}
+
+/* ---- A page ---- */
+.pg {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 24px 28px 24px;
+  gap: 24px;
 }
-.mc-q {
+.q {
   font-size: 20px;
   line-height: 30px;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-wrap: pretty;
 }
-.mc-choices {
+.choices {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
   gap: 12px;
 }
-.mc-choices .sx-key-tile {
-  min-height: 56px;
-  padding: 11px 14px;
+.choices .sx-key-tile {
+  min-height: 58px;
+  padding: 12px 14px;
 }
-.mc-choices .sx-key-tile:active {
-  min-height: 53px;
+.choices .sx-key-tile:active {
+  min-height: 55px;
 }
-.mc-page-foot {
+.pg-act {
+  margin-top: auto;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  min-height: 44px;
+  justify-content: center;
 }
-.mc-page-foot .mc-hint {
-  margin-right: auto;
-  color: var(--sx-ink-subtle);
-  font-size: 13px;
-  line-height: 18px;
-}
-.mc-close-page {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 10px 0 8px;
-  border-radius: 10px;
-  color: var(--sx-ink-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.mc-close-page:hover {
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
-}
-.mc-close-page svg {
-  width: 14px;
-  height: 14px;
-}
-.mc-page-foot .mc-close-page:last-of-type {
-  margin-right: auto;
+.pg-act .sx-key {
+  width: 260px;
 }
 
-/* Right: the page's foot turns green and says why, in words a learner would use. */
-.mc-verdict {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px 14px 28px;
-  background: var(--sx-right-tint);
-  color: var(--sx-right-text);
-}
-.mc-verdict-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
-  background: var(--sx-right-face);
-  color: var(--sx-right-ink);
-}
-.mc-verdict-mark svg {
-  width: 15px;
-  height: 15px;
-}
-.mc-verdict p {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 21px;
-}
-.mc-verdict b {
-  font-weight: 700;
-}
-
-/* The graph with its slider, drawn quietly. */
-.mc-graph {
+/* The graph with its slider. */
+.graph {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.mc-graph svg {
+.graph svg {
   width: 100%;
   height: auto;
   color: var(--sx-ink);
 }
-.mc-slider {
+.slider {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 16px;
-  font-size: 15px;
 }
-.mc-slider-name {
+.slider-name {
   color: var(--sx-ink-muted);
 }
-.mc-slider-value {
-  min-width: 36px;
+.slider-value {
+  min-width: 32px;
   text-align: right;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.mc-track {
+.track {
   position: relative;
   height: 8px;
   border-radius: 4px;
   background: var(--sx-tint-3);
 }
-.mc-track i {
+.track i {
   position: absolute;
   inset: 0 auto 0 0;
+  width: var(--at);
   border-radius: 4px;
   background: var(--sx-accent);
-  width: var(--at);
 }
-.mc-track b {
+.track b {
   position: absolute;
   top: 50%;
   left: var(--at);
@@ -625,57 +577,209 @@ svg {
   box-shadow: inset 0 0 0 2px var(--sx-tile-line), 0 3px 0 var(--sx-tile-side);
 }
 
-/* ---- Editing in place: the words themselves are the field ---- */
-.mc-edit {
+/* ---- The Start page: the course's front door ---- */
+.start {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  /* Top-aligned at a fixed place, so the cover never shifts between Start, asking, publishing and published. */
+  padding-top: 36px;
+}
+.cc[data-mode='start'] .cc-stage::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 560px;
+  height: 420px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--course) 13%, transparent), transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+:root[data-theme='dark'] .cc[data-mode='start'] .cc-stage::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--course) 16%, transparent), transparent);
+}
+/* The cover as a playing card, leaning a little on its own coloured edge, as the course page draws it. */
+.start-cover {
+  width: 176px;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  rotate: -3deg;
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--course), #000 38%);
+  background: var(--course);
+}
+.start-cover canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.start-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 30px;
+  color: var(--sx-right-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 650;
+}
+.start-seal svg {
+  width: 14px;
+  height: 14px;
+}
+.start-name {
+  margin-top: 32px;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.start-seal + .start-name {
+  margin-top: 6px;
+}
+.start-line {
+  margin-top: 6px;
+  max-width: 380px;
+  color: var(--sx-ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+.start-go {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.start-go .sx-key {
+  width: 260px;
+}
+.start-more {
+  display: flex;
+  gap: 4px;
+}
+.groove {
+  width: 260px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--sx-tint-3);
+  overflow: hidden;
+}
+.groove i {
+  display: block;
+  height: 100%;
+  width: var(--at);
+  border-radius: 5px;
+  background: var(--sx-accent);
+}
+.start-step {
+  color: var(--sx-ink-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Playing: the lesson's own bar, and the green foot when right ---- */
+.cc[data-mode='play'] .cc-head {
+  padding: 0 8px 0 20px;
+  gap: 16px;
+}
+.cc[data-mode='play'] .sx-key-pieces {
+  flex: 1;
+  justify-content: flex-start;
+}
+.cc[data-mode='play'] .cc-stage {
+  padding-top: 20px;
+}
+.cc[data-mode='play'] .cc-foot {
+  display: flex;
+  justify-content: center;
+  padding: 0 28px 24px;
+}
+.cc[data-mode='play'] .cc-foot .sx-key {
+  width: 260px;
+}
+.verdict {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 28px 24px;
+  background: var(--sx-right-tint);
+  color: var(--sx-right-text);
+}
+.verdict p {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  font-size: 15px;
+  line-height: 22px;
+}
+.verdict b {
+  font-weight: 700;
+}
+.verdict-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--sx-right-face);
+  color: var(--sx-right-ink);
+}
+.verdict-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.verdict .sx-key {
+  width: 260px;
+}
+
+/* ---- Editing in place: the words are the field ---- */
+.ed {
   border-radius: 6px;
   padding: 1px 4px;
   margin: -1px -4px;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  cursor: text;
-}
-.mc-edit.is-near {
-  background: var(--soft);
-}
-.mc-edit.is-on {
   background: color-mix(in srgb, var(--sx-accent) 11%, transparent);
 }
-:root[data-theme='dark'] .mc-edit.is-on {
+:root[data-theme='dark'] .ed {
   background: color-mix(in srgb, var(--sx-accent) 20%, transparent);
 }
-.mc-edit-new {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--sx-accent) 55%, transparent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-.mc-caret {
+.caret {
   display: inline-block;
   width: 2px;
   height: 1.05em;
-  margin: 0 0 0 1px;
+  margin-left: 1px;
   border-radius: 1px;
   background: var(--sx-accent);
   vertical-align: -0.16em;
 }
-.mc-pointer {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  vertical-align: -0.35em;
-  margin-left: -2px;
-  color: var(--sx-ink);
-}
-.mc-keyhint {
+.keyhint {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: -8px;
+  gap: 16px;
+  margin-top: -12px;
   color: var(--sx-ink-subtle);
   font-size: 13px;
   line-height: 18px;
 }
-.mc-keyhint span {
+.keyhint span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -692,317 +796,171 @@ kbd {
   color: var(--sx-ink);
   font: 600 12px/1 var(--sx-font-sans);
 }
-.sx-key-tile .mc-caret {
-  height: 1.1em;
+
+/* Syntax's mark: stepped pixels on a soft square. */
+.sx-mark {
+  --u: 9px;
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 27px;
+  border-radius: 7px;
+  background:
+    linear-gradient(var(--sx-accent), var(--sx-accent)) calc(50% - var(--u) / 2) calc(50% + var(--u) / 2) / var(--u) var(--u) no-repeat,
+    linear-gradient(var(--sx-accent), var(--sx-accent)) calc(50% + var(--u) / 2) calc(50% - var(--u) / 2) / var(--u) var(--u) no-repeat,
+    linear-gradient(color-mix(in srgb, var(--sx-accent) 40%, transparent), color-mix(in srgb, var(--sx-accent) 40%, transparent))
+      calc(50% + var(--u) / 2) calc(50% + var(--u) / 2) / var(--u) var(--u) no-repeat,
+    color-mix(in srgb, var(--sx-accent) 10%, var(--sx-bg));
 }
-.sx-key-tile.is-editing {
-  --tile-line: var(--sx-accent);
-  --tile-side: var(--sx-accent);
-  min-height: 53px;
-  margin-top: 3px;
-  border-bottom-width: 2px;
+.sx-mark.is-big {
+  --u: 28px;
+  width: 132px;
+  height: 99px;
+  border-radius: 18px;
+}
+.ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.ver svg {
+  width: 12px;
+  height: 12px;
 }
 
-/* ---- The one line to Claude, at the card's foot. The bar is the field: no box inside the box. ---- */
-.mc-ask {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px 8px 18px;
-  border-top: 1px solid var(--sx-border);
+/* ---- Lists inside the stage: versions, the check ---- */
+.list-title {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
 }
-.mc-ask-mark {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  color: var(--sx-accent);
-}
-.mc-ask-words {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--sx-ink-subtle);
+.list-line {
+  margin-top: 2px;
+  color: var(--sx-ink-muted);
   font-size: 15px;
   line-height: 22px;
 }
-.mc-ask-words.is-typed {
-  color: var(--sx-ink);
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 18px -12px 0;
 }
-.mc-ask.is-off .mc-ask-mark {
-  color: var(--sx-ink-subtle);
-}
-
-/* The two keys under the card on a phone. */
-.mc-actions {
-  display: none;
-}
-
-/* ---- Notices: what happened, what is safe, the next step ---- */
-.mc-notice {
+.row {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px 14px 18px;
-  background: var(--sx-again-tint);
-  color: var(--sx-again-text);
-}
-.mc-notice.is-quiet {
-  background: var(--soft);
-  color: var(--sx-ink);
-}
-.mc-notice > svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-.mc-notice p {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 21px;
-}
-.mc-notice p small {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  line-height: 18px;
-  opacity: 0.86;
-}
-.mc-notice.is-quiet p small {
-  color: var(--sx-ink-muted);
-  opacity: 1;
-}
-.mc-dim {
-  opacity: 0.55;
-}
-
-/* ---- Versions ---- */
-.mc-versions {
-  display: flex;
-  gap: 12px;
-  padding: 0 16px 18px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.mc-vcard {
-  flex: 1 0 128px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
   text-align: left;
 }
-.mc-vcard .mc-thumb-face {
-  height: 80px;
+.row[aria-current] {
+  background: var(--soft);
 }
-.mc-vcard[aria-current='true'] .mc-thumb-face {
-  box-shadow: inset 0 0 0 2px var(--sx-ink);
+.row .th-face {
+  flex: none;
 }
-.mc-vcard-name {
+.row[aria-current] .th-face {
+  background: var(--sx-bg);
+}
+.row-words {
+  flex: 1;
+  min-width: 0;
+}
+.row-words b {
   display: flex;
-  white-space: nowrap;
-  align-items: baseline;
   gap: 8px;
-  font-size: 14px;
-  line-height: 18px;
+  align-items: baseline;
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 650;
 }
-.mc-vcard-name small {
+.row-words b small {
   color: var(--sx-ink-subtle);
   font-size: 13px;
   font-weight: 500;
 }
-.mc-vcard-name em {
-  margin-left: auto;
+.row-words b em {
   color: var(--sx-accent);
   font-size: 13px;
   font-style: normal;
   font-weight: 650;
 }
-.mc-vcard p {
-  margin-top: -4px;
+.row-words span {
+  display: block;
+  margin-top: 1px;
   color: var(--sx-ink-muted);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
 }
-.mc-vcard.is-now p {
-  color: var(--sx-ink-muted);
-}
-.mc-older {
+.foot-keys {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
-  padding: 12px 12px 12px 28px;
-  background: var(--soft);
-  font-size: 14px;
-  line-height: 20px;
 }
-.mc-older p {
-  flex: 1;
-  color: var(--sx-ink-muted);
-}
-.mc-older p b {
-  display: block;
-  color: var(--sx-ink);
-  font-weight: 650;
+.foot-keys .sx-key {
+  width: 240px;
 }
 
-/* ---- The shelf of courses ---- */
-.mc-shelf {
-  display: flex;
-  gap: 14px;
-  padding: 0 16px 18px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.mc-course {
-  flex: none;
-  width: 172px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  text-align: left;
-}
-.mc-course canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 12px;
-  image-rendering: pixelated;
-}
-.mc-course-name {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 650;
-}
-.mc-course-line {
-  margin-top: 2px;
-  color: var(--sx-ink-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.mc-course-line .is-live {
-  color: var(--sx-right-text);
-  font-weight: 600;
-}
-
-/* ---- The check ---- */
-.mc-rows {
-  display: flex;
-  flex-direction: column;
-}
-.mc-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--sx-border);
-}
-.mc-row .mc-thumb-face {
-  width: 76px;
-  height: 52px;
-  flex: none;
-  padding: 8px 9px;
-  gap: 4px;
-}
-.mc-row-words {
-  flex: 1;
-  min-width: 0;
-}
-.mc-row-words b {
-  display: block;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 650;
-}
-.mc-row-words span {
-  display: block;
-  margin-top: 2px;
-  color: var(--sx-ink-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-.mc-row-tag {
-  color: var(--sx-again-text);
-  font-weight: 650;
-}
-.mc-foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 12px 16px 14px;
-  border-top: 1px solid var(--sx-border);
-}
-.mc-foot .mc-hint {
-  margin-right: auto;
-  color: var(--sx-ink-subtle);
-  font-size: 13px;
-}
-.mc-ready {
+/* A notice at the top of the stage: what happened, what is safe, what to do. */
+.notice {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 4px 18px 20px;
-}
-.mc-ready .mc-verdict-mark {
-  width: 32px;
-  height: 32px;
+  margin: -4px -12px 20px;
+  padding: 12px 12px 12px 16px;
   border-radius: 16px;
+  background: var(--sx-again-tint);
+  color: var(--sx-again-text);
 }
-.mc-ready p {
-  font-size: 15px;
-  line-height: 21px;
-  color: var(--sx-ink-muted);
-}
-.mc-ready p b {
-  display: block;
-  color: var(--sx-ink);
-  font-weight: 650;
-}
-
-/* ---- Skills, on first appearance ---- */
-.mc-skill {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 16px 16px;
-  padding: 14px 12px 14px 14px;
-  border-radius: 14px;
+.notice.is-quiet {
   background: var(--soft);
+  color: var(--sx-ink);
 }
-.mc-skill-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: var(--sx-bg);
-  color: var(--sx-accent);
-  box-shadow: inset 0 0 0 1px var(--sx-border);
-}
-.mc-skill-icon svg {
+.notice > svg {
   width: 20px;
   height: 20px;
+  flex: none;
 }
-.mc-skill p {
+.notice p {
   flex: 1;
   min-width: 0;
-  color: var(--sx-ink-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-.mc-skill p b {
-  display: block;
-  color: var(--sx-ink);
   font-size: 15px;
-  font-weight: 650;
+  line-height: 21px;
+  font-weight: 600;
+}
+.notice p small {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  opacity: 0.88;
+}
+.notice.is-quiet p small {
+  color: var(--sx-ink-muted);
+  opacity: 1;
+}
+.notice .qb {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
 }
 
-/* ---- The side panel and the full screen ---- */
+/* The arrival mosaic: drawn small and shown large, each block a crisp square. */
+.mosaic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ---- Bigger: the side panel and the full screen ---- */
 .window {
   position: relative;
   display: flex;
@@ -1026,72 +984,40 @@ kbd {
   max-width: 640px;
   margin-inline: auto;
 }
-.window-chat .msg-me {
+.window-chat > .msg-me {
   width: auto;
   margin-right: max(0px, calc((100% - 640px) / 2));
 }
-
-.panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  width: 460px;
-  background: var(--sx-bg);
-  box-shadow: -1px 0 0 var(--sx-border);
-  overflow: hidden;
-}
-.panel-bar {
+.moved {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--sx-bg);
+  box-shadow: 0 0 0 1px var(--sx-border);
+  color: var(--sx-ink-muted);
+  font-size: 14px;
 }
-.panel-bar .mc-names {
-  flex: 1;
+.moved b {
+  display: block;
+  color: var(--sx-ink);
+  font-weight: 650;
 }
-.panel-pieces {
-  padding: 4px 24px 0;
+.moved .qb {
+  margin-left: auto;
 }
-.panel-page {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 32px 28px 24px;
+.panel {
+  flex: none;
+  width: 460px;
+  box-shadow: -1px 0 0 var(--sx-border);
 }
-.panel-page .mc-choices {
-  grid-template-columns: minmax(0, 1fr);
+.panel .cc,
+.full .cc {
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
 }
-.panel-page .sx-key-tile {
-  text-align: left;
-}
-.panel-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.panel-foot .sx-key {
-  margin: 16px 24px 24px;
-  width: auto;
-}
-.panel-foot .mc-verdict {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 14px;
-  padding: 18px 24px 24px;
-}
-.panel-foot .mc-verdict .sx-key {
-  margin: 0;
-}
-.panel-foot .mc-verdict-row {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-/* The full screen: a quiet rail of lessons, and the page in the middle. */
 .full {
   display: grid;
   grid-template-columns: 272px minmax(0, 1fr);
@@ -1101,18 +1027,31 @@ kbd {
   background: var(--sx-bg);
   box-shadow: 0 0 0 1px var(--host-line);
 }
+.full .cc-stage {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding-top: 56px;
+}
+.full .cc[data-mode='play'] .cc-head {
+  padding: 8px 16px 0 32px;
+  height: 72px;
+}
+.full .cc[data-mode='play'] .sx-key-pieces {
+  justify-content: center;
+}
 .full-rail {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 20px 16px;
+  gap: 24px;
+  padding: 24px 16px;
   background: var(--soft);
 }
 .full-course {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 0 4px;
+  gap: 14px;
+  padding: 0 6px;
 }
 .full-course canvas {
   width: 100%;
@@ -1134,11 +1073,10 @@ kbd {
   text-align: left;
   font-size: 15px;
   line-height: 20px;
-  font-weight: 550;
+  font-weight: 600;
 }
-.full-lesson[aria-current='true'] {
+.full-lesson[aria-current] {
   background: var(--sx-bg);
-  box-shadow: 0 0 0 1px var(--sx-border);
 }
 .full-lesson small {
   display: block;
@@ -1158,9 +1096,8 @@ kbd {
   color: var(--sx-ink-muted);
   font-size: 14px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
-.full-lesson[aria-current='true'] .full-num {
+.full-lesson[aria-current] .full-num {
   background: var(--sx-accent);
   color: var(--sx-accent-ink);
 }
@@ -1172,236 +1109,12 @@ kbd {
   width: 15px;
   height: 15px;
 }
-.full-rail-foot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 4px;
-  color: var(--sx-ink-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.full-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.full-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-}
-.full-bar .sx-key-pieces {
-  flex: 1;
-  max-width: 520px;
-  margin-inline: auto;
-}
-.full-stage {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  max-width: 640px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 28px;
-  padding: 8px 24px;
-}
-.full-foot {
-  display: flex;
-  justify-content: center;
-  padding: 20px 24px 32px;
-  border-top: 1px solid var(--sx-border);
+.phone-only,
+.window-scrim {
+  display: none;
 }
 
-/* A sheet that rises from the foot of its own container, never clipped by it. */
-.scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--sx-backdrop);
-  z-index: 5;
-}
-.sheet {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 10px 24px 24px;
-  border-radius: 22px 22px 0 0;
-  background: var(--sx-bg);
-  box-shadow: var(--sx-shadow-overlay);
-}
-.grabber {
-  align-self: center;
-  width: 36px;
-  height: 5px;
-  margin-bottom: 4px;
-  border-radius: 3px;
-  background: var(--sx-tint-3);
-}
-.sheet-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.sheet-head canvas {
-  width: 64px;
-  height: 48px;
-  border-radius: 10px;
-  image-rendering: pixelated;
-  flex: none;
-}
-.sheet-head h2 {
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-}
-.sheet-head p {
-  color: var(--sx-ink-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-.sheet-text {
-  color: var(--sx-ink-muted);
-  font-size: 15px;
-  line-height: 22px;
-}
-.facts {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 15px;
-  line-height: 21px;
-}
-.facts li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.fact-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 11px;
-  background: var(--sx-tint-2);
-  color: var(--sx-ink-muted);
-}
-.fact-mark svg {
-  width: 12px;
-  height: 12px;
-}
-.fact-mark.is-right {
-  background: var(--sx-right-face);
-  color: var(--sx-right-ink);
-}
-.fact-mark.is-now {
-  background: none;
-  box-shadow: inset 0 0 0 2px var(--sx-accent);
-  position: relative;
-}
-.fact-mark.is-now::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--sx-accent);
-}
-.fact-mark.is-todo {
-  background: none;
-  box-shadow: inset 0 0 0 2px var(--sx-tint-3);
-}
-.facts li.is-todo {
-  color: var(--sx-ink-subtle);
-}
-.sheet-keys {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.sheet-keys .sx-key {
-  width: 100%;
-}
-.sheet-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--sx-ink);
-  font-size: 15px;
-  font-weight: 550;
-}
-.sheet-link span {
-  text-decoration: underline;
-  text-decoration-color: var(--sx-border-strong);
-  text-underline-offset: 4px;
-}
-.sheet-link svg {
-  width: 15px;
-  height: 15px;
-  color: var(--sx-ink-muted);
-}
-.sheet-small {
-  color: var(--sx-ink-subtle);
-  font-size: 13px;
-  line-height: 18px;
-  text-align: center;
-}
-.groove {
-  height: 10px;
-  border-radius: 5px;
-  background: var(--sx-tint-3);
-  overflow: hidden;
-}
-.groove i {
-  display: block;
-  height: 100%;
-  width: var(--at);
-  border-radius: 5px;
-  background: var(--sx-accent);
-}
-
-/* A panel on its own, for the publish steps. */
-.pframe {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 720px;
-  overflow: hidden;
-  border-radius: 20px;
-  background: var(--sx-bg);
-  box-shadow: 0 0 0 1px var(--host-line);
-}
-.mc-mark-lg {
-  display: block;
-  flex: none;
-  width: 44px;
-  height: 33px;
-  border-radius: 8px;
-  background:
-    linear-gradient(var(--sx-accent), var(--sx-accent)) 13px 16px / 9px 9px no-repeat,
-    linear-gradient(var(--sx-accent), var(--sx-accent)) 22px 7px / 9px 9px no-repeat,
-    linear-gradient(color-mix(in srgb, var(--sx-accent) 40%, transparent), color-mix(in srgb, var(--sx-accent) 40%, transparent)) 22px 16px / 9px 9px no-repeat,
-    color-mix(in srgb, var(--sx-accent) 9%, var(--sx-bg));
-}
-
-/* The panel behind a sheet. */
-.panel.is-behind .panel-page {
-  padding-top: 24px;
-}
-
-/* ---- The arrival demo ---- */
+/* ---- The recording ---- */
 .demo {
   min-height: 100vh;
   display: grid;
@@ -1409,17 +1122,14 @@ kbd {
   padding: 24px;
 }
 .demo .host {
-  width: 720px;
-}
-.mc-page-body[data-arrive] {
-  will-change: transform, opacity;
-}
-.mc-thumb .mc-thumb-face > canvas {
-  z-index: 3;
+  width: 700px;
 }
 
 /* ---- Phone ---- */
 @media (max-width: 639px) {
+  :root {
+    --card-h: 560px;
+  }
   .board {
     padding: 28px 16px 40px;
     gap: 24px;
@@ -1436,148 +1146,106 @@ kbd {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
+  .frame-cap {
+    margin-left: 0;
+  }
   .host {
     margin-inline: -16px;
     padding: 20px 16px 16px;
     border-radius: 0;
     box-shadow: 0 -1px 0 var(--host-line), 0 1px 0 var(--host-line);
   }
-  .frame-cap {
-    margin-left: 0;
-  }
   .msg-me {
     max-width: 86%;
   }
-  .mc {
-    border-radius: 20px;
+  .cc {
+    border-radius: 22px;
   }
-  .mc-head {
-    padding: 14px 14px 12px;
+  .cc-head {
+    height: 60px;
+    padding: 0 8px 0 16px;
   }
-  .mc-head .mc-keys {
-    display: none;
+  .cc-stage {
+    padding: 10px 18px 16px;
   }
-  .mc-head .mc-keys.is-phone {
-    display: flex;
+  .cc-foot {
+    padding: 0 16px 16px;
   }
-  .mc-strip {
-    padding: 0 14px 14px;
-    gap: 8px;
+  .strip {
+    gap: 10px;
+    margin: 0 -16px;
+    padding: 2px 16px;
+    scroll-padding-inline: 16px;
   }
-  .mc-thumb {
-    width: 92px;
+  .th-face {
+    width: 56px;
+    height: 40px;
+    padding: 7px 8px;
   }
-  .mc-thumb-face {
-    height: 58px;
-    padding: 8px 9px;
-  }
-  .mc-page-body {
-    padding: 20px 18px;
-    gap: 18px;
-  }
-  .mc-q {
+  .q {
     font-size: 18px;
     line-height: 27px;
   }
-  .mc-choices {
+  .pg {
+    gap: 20px;
+  }
+  .choices {
     gap: 10px;
   }
-  .mc-choices .sx-key-tile {
+  .choices .sx-key-tile {
     font-size: 15px;
     line-height: 21px;
-    padding: 10px 10px;
+    padding: 10px;
   }
-  .mc-page-foot {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-  }
-  .mc-page-foot .mc-close-page {
-    order: 2;
-    margin-right: 0 !important;
-  }
-  .mc-page-foot .sx-key {
+  .pg-act .sx-key,
+  .start-go .sx-key,
+  .cc[data-mode='play'] .cc-foot .sx-key,
+  .verdict .sx-key,
+  .foot-keys .sx-key {
     width: 100%;
   }
-  .mc-page-foot .sx-key .sx-key-face {
-    justify-content: center;
+  .start-go {
+    align-self: stretch;
   }
-  .mc-page-foot .mc-hint {
-    display: none;
-  }
-  .mc-verdict {
-    padding: 14px 14px 14px 18px;
-    flex-wrap: wrap;
-  }
-  .mc-verdict p {
-    flex-basis: calc(100% - 42px);
-  }
-  .mc-verdict .sx-key {
+  .groove {
     width: 100%;
   }
-  .mc-ask {
-    padding: 8px 8px 8px 16px;
+  .start-cover {
+    width: 152px;
   }
-  .mc-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .start {
+    padding-top: 24px;
+  }
+  .start-name {
+    margin-top: 28px;
+    font-size: 26px;
+    line-height: 32px;
+  }
+  .cc[data-mode='play'] .cc-head {
+    padding: 0 6px 0 16px;
     gap: 10px;
-    padding: 4px 14px 14px;
   }
-  .mc-actions .sx-key {
-    width: 100%;
+  .cc[data-mode='play'] .cc-foot {
+    padding: 0 18px 18px;
   }
-  .mc-notice {
-    flex-wrap: wrap;
-    padding: 14px;
+  .verdict {
+    padding: 18px;
   }
-  .mc-notice p {
-    flex-basis: calc(100% - 34px);
+  .foot-keys {
+    flex-direction: column-reverse;
+    gap: 6px;
   }
-  .mc-notice .sx-key {
-    width: 100%;
+  .notice {
+    margin: -4px -6px 16px;
   }
-  .mc-older {
-    flex-wrap: wrap;
-    padding: 14px;
+  .rows {
+    margin: 14px -8px 0;
   }
-  .mc-older p {
-    flex-basis: 100%;
-  }
-  .mc-older .sx-key {
-    flex: 1;
-  }
-  .mc-vcard {
-    flex: none;
-    width: 136px;
-  }
-  .mc-course {
-    width: 148px;
-  }
-  .mc-row {
-    align-items: flex-start;
+  .row {
+    padding: 8px;
     gap: 12px;
-    padding: 14px;
-  }
-  .mc-row .mc-thumb-face {
-    width: 60px;
-    height: 44px;
-  }
-  .mc-foot {
-    flex-wrap: wrap;
-    padding: 12px 14px 14px;
-  }
-  .mc-foot .mc-hint {
-    flex-basis: 100%;
-  }
-  .mc-foot .sx-key {
-    flex: 1;
-  }
-  .mc-skill {
-    margin: 0 14px 14px;
   }
 
-  /* On a phone the side panel and the full screen are one sheet over the chat. */
   .window {
     height: 800px;
     margin-inline: -16px;
@@ -1586,95 +1254,79 @@ kbd {
   .window-chat {
     padding: 20px 16px 16px;
   }
+  .window-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: var(--sx-backdrop);
+  }
   .panel {
     position: absolute;
-    inset: 44px 0 0 0;
+    inset: 48px 0 0 0;
+    z-index: 4;
     width: auto;
+    overflow: hidden;
     border-radius: 22px 22px 0 0;
     box-shadow: var(--sx-shadow-overlay);
-    z-index: 4;
   }
-  .panel::before {
+  .panel .cc {
+    padding-top: 10px;
+  }
+  .panel .cc::before {
     content: '';
-    align-self: center;
-    flex: none;
+    position: absolute;
+    top: 8px;
+    left: 50%;
     width: 36px;
     height: 5px;
-    margin-top: 8px;
+    margin-left: -18px;
     border-radius: 3px;
     background: var(--sx-tint-3);
   }
-  .panel-pieces {
-    padding: 0 16px;
+  .panel .cc[data-mode] .cc-foot,
+  .panel .verdict {
+    padding-bottom: 104px;
   }
-  .panel-page {
-    padding: 20px 18px 16px;
-    gap: 18px;
-  }
-  .panel-foot .sx-key {
-    margin: 12px 16px 104px;
-  }
-  .panel-foot .mc-verdict {
-    padding: 16px 16px 104px;
-  }
-  .window-scrim {
-    position: absolute;
-    inset: 0;
-    background: var(--sx-backdrop);
-    z-index: 3;
-  }
-  .window-scrim,
-  .phone-only {
-    display: block;
-  }
-  .composer.phone-only {
-    display: flex;
-  }
-  .pframe {
-    height: 640px;
-    margin-inline: -16px;
-    border-radius: 0;
-  }
+  .window-chat > .reply-bar,
   .reply-bar {
+    width: auto;
+    max-width: none;
+    margin: 0;
     position: absolute;
     left: 12px;
     right: 12px;
     bottom: 16px;
     z-index: 8;
-    width: auto;
-    max-width: none;
-    margin: 0;
   }
   .full {
     position: relative;
     display: block;
-    height: auto;
+    height: 800px;
     margin-inline: -16px;
     border-radius: 0;
   }
   .full-rail {
     display: none;
   }
-  .full-bar {
-    padding: 12px;
+  .full .cc-stage {
+    padding-top: 20px;
   }
-  .full-stage {
-    padding: 16px 18px 8px;
-    gap: 20px;
+  .full .cc[data-mode='play'] .cc-head {
+    padding: 0 6px 0 16px;
+    height: 60px;
   }
-  .full-foot {
-    padding: 16px 16px 104px;
+  .full .cc[data-mode] .cc-foot {
+    padding-bottom: 104px;
   }
-  .full-foot .sx-key {
-    width: 100%;
-  }
-  .sheet {
-    padding: 8px 18px 20px;
+  .phone-only {
+    display: flex;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mc-page-body[data-arrive] {
-    will-change: auto;
+  .qb,
+  .ib {
+    transition: none;
   }
 }

@@ -10,10 +10,10 @@
   <div id="app"></div>
 
   <script type="module">
-    import { paintCovers, paintFrozenMosaics, runPixelizeIn, paintMosaic } from './pixelize.js'
+    import { paintCovers, paintFrozenMosaics, runPixelizeIn } from './pixelize.js'
 
     const params = new URLSearchParams(location.search)
-    const board = params.get('board') || '01-inline-player'
+    const board = params.get('board') || '01-writing'
     document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 
     // ---- Icons: one stroke weight, round ends ----
@@ -21,115 +21,36 @@
       `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
     const I = {
       check: svg('<path d="M5 12.5l4.2 4.2L19 7"/>', 3),
-      play: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>`,
-      up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.4),
-      spark: svg('<path d="M12 3.5l1.7 5.1a2 2 0 0 0 1.3 1.3l5.1 1.6-5.1 1.7a2 2 0 0 0-1.3 1.3L12 19.5l-1.7-5a2 2 0 0 0-1.3-1.3L4 11.5l5-1.6a2 2 0 0 0 1.3-1.3z"/>', 2),
-      down: svg('<path d="M6 9l6 6 6-6"/>', 2.4),
-      back: svg('<path d="M15 5l-7 7 7 7"/>', 2.4),
       close: svg('<path d="M6 6l12 12M18 6L6 18"/>', 2.4),
+      bigger: svg('<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>', 2.2),
+      smaller: svg('<path d="M4 14h6v6M20 10h-6V4M10 14l-6.5 6.5M14 10l6.5-6.5"/>', 2.2),
+      down: svg('<path d="M6 9l6 6 6-6"/>', 2.4),
+      up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.4),
       alert: svg('<path d="M12 3.8L2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17.2h.01"/>', 2),
       off: svg('<path d="M3 3l18 18M8.6 16.4a5 5 0 0 1 6.8 0M5.2 12.9a10 10 0 0 1 4.2-2.4M14.8 10.6a10 10 0 0 1 4 2.3M2 9.3a15 15 0 0 1 4-2.5M11 5.1A15 15 0 0 1 22 9.3M12 20h.01"/>', 2),
       book: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>', 2),
       ext: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 2.2),
-      link: svg('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>', 2),
-      person: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>', 2.4),
-      undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', 2.6),
-      pointer: `<svg class="mc-pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v13.5l3.4-3.1 2.4 5.6 2.6-1.1-2.4-5.5H18.6z" fill="currentColor" stroke="var(--sx-bg)" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+      seal: svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16.2 9.6"/>', 2.4),
     }
 
     // ---- Parts ----
-    const key = (label, { tone = 'ink', size = 'compact', icon = '', width = 'words', attrs = '' } = {}) =>
-      `<button type="button" class="sx-key" data-tone="${tone}" data-size="${size}" data-width="${width}" ${attrs}><span class="sx-key-face">${icon}<span>${label}</span></span></button>`
-    const send = (on = false, disabled = false) =>
-      `<button type="button" class="sx-key" data-tone="${on ? 'ink' : 'quiet'}" data-size="compact" data-shape="round" aria-label="Send to Claude" ${disabled ? 'disabled' : ''}><span class="sx-key-face">${I.up}</span></button>`
-    const follow = on =>
-      `<button type="button" class="sx-key-choice mc-follow" data-size="compact" aria-pressed="${on}"><span class="mc-follow-ring"></span>${on ? 'Following' : 'Follow'}</button>`
-    const preview = () => key('Show Preview', { tone: 'quiet', icon: I.play })
-    const publish = () => key('Publish')
-    const cover = (scene = 'waves', hue = 'blue', cls = 'mc-cover') => `<canvas class="${cls}" data-scene="${scene}" data-hue="${hue}" aria-hidden="true"></canvas>`
+    const key = (label, { tone = 'ink', icon = '', attrs = '' } = {}) =>
+      `<button type="button" class="sx-key" data-tone="${tone}" data-width="words" ${attrs}><span class="sx-key-face">${icon}<span>${label}</span></span></button>`
+    const qb = (label, { icon = '', bare = false, attrs = '' } = {}) =>
+      `<button type="button" class="qb ${bare ? 'is-bare' : ''}" ${attrs}>${icon}<span>${label}</span></button>`
+    const ib = (icon, label) => `<button type="button" class="ib" aria-label="${label}" title="${label}">${icon}</button>`
+    const follow = on => `<button type="button" class="qb" aria-pressed="${on}"><span class="ring"></span><span>${on ? 'Following' : 'Follow'}</span></button>`
+    const cover = (cls = 'cc-cover', scene = 'waves', hue = 'blue') => `<canvas class="${cls}" data-scene="${scene}" data-hue="${hue}" aria-hidden="true"></canvas>`
+    const mark = `<span class="sx-mark"></span>`
+    const ver = n => `<span class="ver">Version ${n}${I.down}</span>`
 
-    const head = ({ name = 'Waves and Sound', sub = '', keys = '', phoneKeys = '', mark = cover() } = {}) => `
-      <div class="mc-head">
-        ${mark}
-        <div class="mc-names"><div class="mc-name">${name}</div><div class="mc-sub">${sub}</div></div>
-        <div class="mc-keys">${keys}</div>
-        <div class="mc-keys is-phone">${phoneKeys}</div>
-      </div>`
-    const ver = n => `<button type="button" class="mc-ver">Version ${n}${I.down}</button>`
-    const writing = what => `<span class="mc-dot"></span><span class="is-writing">${what}</span>`
-
-    // The little drawings of each kind of page.
-    const wave = (amp, phase = 0, w = 90, h = 30, cycles = 1.6) => {
-      const pts = []
-      for (let i = 0; i <= 40; i++) {
-        const x = (i / 40) * w
-        const y = h / 2 - Math.sin((i / 40) * Math.PI * 2 * cycles + phase) * amp
-        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
-      }
-      return pts.join(' ')
-    }
-    const MINI = {
-      choose: (pick = -1) => `<span class="mt-line is-dark" style="--w:88%"></span><span class="mt-line is-dark" style="--w:54%"></span><span class="mt-tiles"><i class="${pick === 0 ? 'is-pick' : ''}"></i><i class="${pick === 1 ? 'is-pick' : ''}"></i></span>`,
-      graph: () => `<span class="mt-line is-dark" style="--w:70%"></span><svg class="mt-graph" viewBox="0 0 90 30" preserveAspectRatio="none"><polyline class="mt-target" points="${wave(11)}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" fill="none"/><polyline points="${wave(7)}" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
-      order: () => `<span class="mt-line is-dark" style="--w:80%"></span><span class="mt-tiles" style="--n:3"><i></i><i></i><i></i></span>`,
-      number: () => `<span class="mt-line is-dark" style="--w:76%"></span><span class="mt-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>`,
-      pairs: () => `<span class="mt-line is-dark" style="--w:66%"></span><span class="mt-pairs"><i></i><i></i><i></i><i></i></span>`,
-      read: () => `<span class="mt-line is-dark" style="--w:60%"></span><span class="mt-line" style="--w:92%"></span><span class="mt-line" style="--w:84%"></span><span class="mt-line" style="--w:70%"></span>`,
-    }
-    const thumb = ({ n, name, kind = 'choose', pick, current = false, solved = false, writingAt = null }) => `
-      <button type="button" class="mc-thumb ${writingAt !== null ? 'is-writing' : ''}" ${current ? 'aria-current="page"' : ''}>
-        <span class="mc-thumb-face">
-          ${MINI[kind](pick)}
-          ${solved ? `<span class="mc-thumb-tick">${I.check}</span>` : ''}
-          ${writingAt !== null ? `<canvas class="mc-mosaic" data-mosaic="${writingAt}"></canvas>` : ''}
-        </span>
-        <span class="mc-thumb-cap">${n ? `<b>${n}</b>` : ''}<span>${writingAt !== null ? 'Writing' : name}</span></span>
-      </button>`
-    const strip = items => `<div class="mc-strip" role="list">${items.map(thumb).join('')}</div>`
-
-    const tile = (words, look = '', mark = '') =>
-      `<button type="button" class="sx-key-tile" ${look ? `data-look="${look}"` : ''}>${words}${mark}</button>`
-
-    const ask = ({ words = 'Tell Claude what to change', typed = false, off = false } = {}) => `
-      <div class="mc-ask ${off ? 'is-off' : ''}">
-        <span class="mc-ask-mark">${I.spark}</span>
-        <span class="mc-ask-words ${typed ? 'is-typed' : ''}">${words}${typed ? '<span class="mc-caret"></span>' : ''}</span>
-        ${send(typed, off)}
-      </div>`
-    const actions = (both = true) =>
-      `<div class="mc-actions" style="${both ? '' : 'grid-template-columns:1fr'}">${preview()}${both ? publish() : ''}</div>`
-
-    const graphSvg = (amp = 34) => {
-      const W = 560
-      const H = 190
-      const line = a => {
-        const pts = []
-        for (let i = 0; i <= 120; i++) {
-          const x = 36 + (i / 120) * (W - 52)
-          const y = H / 2 - Math.sin((i / 120) * Math.PI * 4) * a
-          pts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
-        }
-        return pts.join(' ')
-      }
-      return `
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your wave and the wave to match">
-          <g stroke="currentColor" stroke-opacity="0.08" stroke-width="1">
-            ${[25, 60, 130, 165].map(y => `<line x1="36" x2="${W - 16}" y1="${y}" y2="${y}"/>`).join('')}
-          </g>
-          <line x1="36" x2="${W - 16}" y1="${H / 2}" y2="${H / 2}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>
-          <line x1="36" x2="36" y1="14" y2="${H - 14}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>
-          <polyline points="${line(54)}" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="6 6"/>
-          <polyline points="${line(amp)}" fill="none" stroke="var(--sx-accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <text x="0" y="29" fill="currentColor" fill-opacity="0.5" font-size="13" font-family="var(--sx-font-sans)">Loud</text>
-          <text x="0" y="170" fill="currentColor" fill-opacity="0.5" font-size="13" font-family="var(--sx-font-sans)">Soft</text>
-        </svg>`
-    }
-    const graphPage = (q, at = 60) => `
-      <p class="mc-q">${q}</p>
-      <div class="mc-graph">
-        ${graphSvg((at / 100) * 54)}
-        <div class="mc-slider"><span class="mc-slider-name">Loudness</span><span class="mc-track" style="--at:${at}%"><i></i><b></b></span><span class="mc-slider-value">${(at / 100).toFixed(1)}</span></div>
-      </div>`
+    // The header: who and where on the left, at most one quiet control on the right.
+    const idHead = (status, right = '', name = 'Waves and Sound') => `
+      <div class="cc-id">${cover()}<div class="cc-names"><div class="cc-name">${name}</div><div class="cc-status">${status}</div></div></div>
+      ${right ? `<div class="cc-tr">${right}</div>` : ''}`
+    const statusOnly = status => `<div class="cc-id"><div class="cc-names"><div class="cc-status">${status}</div></div></div>`
+    const live = words => `<span class="dot"></span><span class="is-live">${words}</span>`
+    const ready = words => `<span class="dot is-right"></span><span class="is-right">${words}</span>`
 
     const pieces = looks => `
       <div class="sx-key-pieces" aria-label="Pages">
@@ -137,412 +58,372 @@
           ? `<span class="sx-key-piece" data-look="todo"><span class="sx-key-piece-body"></span></span>`
           : `<span class="sx-key-piece" data-look="${look}"><span class="sx-key-piece-body"></span><span class="sx-key-piece-face">${look === 'first' ? `<span class="sx-key-piece-fill"></span>${I.check}` : `<b>${i + 1}</b>`}</span></span>`).join('')}
       </div>`
+    const playHead = (looks, size = 'bigger') =>
+      `${pieces(looks)}<div class="cc-tr">${size === 'bigger' ? ib(I.bigger, 'Open Bigger') : size === 'smaller' ? ib(I.smaller, 'Back to the Card') : ''}${ib(I.close, 'Back to Start')}</div>`
 
-    const host = (inner, { composer = true } = {}) =>
-      `<div class="host">${inner}${composer ? `<div class="composer"><span>Reply</span><i>${I.up}</i></div>` : ''}</div>`
+    // The small drawings of each kind of page.
+    const wave = (amp, w = 90, h = 20, cycles = 1.6) => {
+      const pts = []
+      for (let i = 0; i <= 40; i++) pts.push(`${((i / 40) * w).toFixed(1)},${(h / 2 - Math.sin((i / 40) * Math.PI * 2 * cycles) * amp).toFixed(1)}`)
+      return pts.join(' ')
+    }
+    const MINI = {
+      choose: pick => `<span class="mt-line" style="--w:90%"></span><span class="mt-line" style="--w:55%"></span><span class="mt-tiles"><i class="${pick === 0 ? 'is-pick' : ''}"></i><i></i></span>`,
+      graph: () => `<span class="mt-line" style="--w:70%"></span><svg class="mt-graph" viewBox="0 0 90 20" preserveAspectRatio="none"><polyline class="mt-target" points="${wave(8)}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/><polyline points="${wave(5)}" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
+      order: () => `<span class="mt-line" style="--w:80%"></span><span class="mt-tiles" style="--n:3"><i></i><i></i><i></i></span>`,
+      number: () => `<span class="mt-line" style="--w:74%"></span><span class="mt-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>`,
+      pairs: () => `<span class="mt-line" style="--w:64%"></span><span class="mt-pairs"><i></i><i></i><i></i><i></i></span>`,
+      read: () => `<span class="mt-line" style="--w:60%"></span><span class="mt-line" style="--w:92%"></span><span class="mt-line" style="--w:84%"></span><span class="mt-line" style="--w:70%"></span>`,
+    }
+    const PAGES = [
+      { n: 1, kind: 'choose' },
+      { n: 2, kind: 'choose', pick: 0 },
+      { n: 3, kind: 'graph' },
+      { n: 4, kind: 'order' },
+    ]
+    const th = ({ n, kind, pick, label, current, solved, writing, start, isReady }) => {
+      const cls = ['th', writing ? 'is-writing' : '', start ? 'is-start' : '', start && isReady ? 'is-ready' : ''].join(' ')
+      const face = start
+        ? cover('')
+        : `${MINI[kind](pick)}${solved ? `<span class="th-tick">${I.check}</span>` : ''}${writing ? `<canvas data-mosaic="${writing}"></canvas>` : ''}`
+      return `<button type="button" class="${cls}" ${current ? 'aria-current="page"' : ''}><span class="th-face">${face}</span><span class="th-label">${label ?? (start ? 'Start' : n)}</span></button>`
+    }
+    const strip = items => `<div class="strip" role="list">${items.map(th).join('')}</div>`
+    const tile = (words, look = '', markIcon = '') =>
+      `<button type="button" class="sx-key-tile" ${look ? `data-look="${look}"` : ''}>${words}${markIcon ? `<span class="sx-key-mark">${markIcon}</span>` : ''}</button>`
+
+    const Q2 = 'A drummer hits the snare harder. What changes about the sound wave?'
+    const page2 = (look = 'picked', withCheck = true) => `
+      <div class="pg" data-arrive>
+        <p class="q">${Q2}</p>
+        <div class="choices">${tile('It gets taller', look)}${tile('It gets closer together')}</div>
+        ${withCheck ? `<div class="pg-act">${key('Check')}</div>` : ''}
+      </div>`
+    const page4 = (withCheck = true) => `
+      <div class="pg" data-arrive>
+        <p class="q">Put these in the order the sound travels, from the drum to you.</p>
+        <div class="choices" style="--n:3">${tile('Your ear')}${tile('The air')}${tile('The drum')}</div>
+        ${withCheck ? `<div class="pg-act">${key('Check')}</div>` : ''}
+      </div>`
+    const graphSvg = (amp = 34) => {
+      const W = 560
+      const H = 180
+      const line = a => {
+        const pts = []
+        for (let i = 0; i <= 120; i++) pts.push(`${(36 + (i / 120) * (W - 52)).toFixed(1)},${(H / 2 - Math.sin((i / 120) * Math.PI * 4) * a).toFixed(1)}`)
+        return pts.join(' ')
+      }
+      return `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your wave and the wave to match">
+          <g stroke="currentColor" stroke-opacity="0.08">${[22, 56, 124, 158].map(y => `<line x1="36" x2="${W - 16}" y1="${y}" y2="${y}"/>`).join('')}</g>
+          <line x1="36" x2="${W - 16}" y1="${H / 2}" y2="${H / 2}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>
+          <line x1="36" x2="36" y1="12" y2="${H - 12}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>
+          <polyline points="${line(52)}" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="6 6"/>
+          <polyline points="${line(amp)}" fill="none" stroke="var(--sx-accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="0" y="26" fill="currentColor" fill-opacity="0.5" font-size="13" font-family="var(--sx-font-sans)">Loud</text>
+          <text x="0" y="162" fill="currentColor" fill-opacity="0.5" font-size="13" font-family="var(--sx-font-sans)">Soft</text>
+        </svg>`
+    }
+    const page3 = (at = 62) => `
+      <div class="pg" data-arrive>
+        <p class="q">Drag the slider until your wave matches the dashed one.</p>
+        <div class="graph">${graphSvg((at / 100) * 52)}
+          <div class="slider"><span class="slider-name">Loudness</span><span class="track" style="--at:${at}%"><i></i><b></b></span><span class="slider-value">${(at / 100).toFixed(1)}</span></div>
+        </div>
+      </div>`
+
+    const startPage = ({ seal = '', line = '1 lesson · 4 pages · About 5 minutes', go = key('Start Preview', { attrs: 'id="start-go"' }) } = {}) => `
+      <div class="start" data-arrive>
+        <div class="start-cover">${cover('')}</div>
+        ${seal}
+        <h2 class="start-name">Waves and Sound</h2>
+        <p class="start-line">${line}</p>
+        <div class="start-go">${go}</div>
+      </div>`
+
+    const card = ({ mode = 'browse', head, stage, foot = '', extra = '', id = '' }) => `
+      <article class="cc" data-mode="${mode}" ${id ? `id="${id}"` : ''}>
+        <header class="cc-head">${head}</header>
+        <div class="cc-stage">${stage}</div>
+        ${foot ? `<footer class="cc-foot">${foot}</footer>` : ''}
+        ${extra}
+      </article>`
+
+    // The states, each with one job and one main action.
+    const S = {
+      writingOff: () => card({
+        head: idHead(live('Writing page 4'), follow(false)),
+        stage: page2(),
+        foot: strip([{ start: true }, { ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], { ...PAGES[3], writing: 0.3 }]),
+      }),
+      following: () => card({
+        head: idHead(live('Following Claude'), follow(true)),
+        stage: page4() + `<canvas class="mosaic" data-mosaic="0.5"></canvas>`,
+        foot: strip([{ start: true }, { ...PAGES[0], solved: true }, { ...PAGES[1], solved: true }, PAGES[2], { ...PAGES[3], current: true }]),
+      }),
+      start: () => card({
+        mode: 'start',
+        head: statusOnly(ready('Finished') + '<span>·</span><span>Version 1</span>'),
+        stage: startPage(),
+        foot: strip([{ start: true, isReady: true, current: true }, ...PAGES]),
+      }),
+      doneNotFollowing: () => card({
+        head: idHead(ready('Finished') + '<span>·</span><span>Start is ready</span>'),
+        stage: page2(),
+        foot: strip([{ start: true, isReady: true }, { ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]]),
+      }),
+      playing: () => card({
+        mode: 'play',
+        head: playHead(['first', 'now', 'todo', 'todo']),
+        stage: page2('picked', false),
+        foot: key('Check'),
+      }),
+      right: () => card({
+        mode: 'play',
+        head: playHead(['first', 'now', 'todo', 'todo']),
+        stage: `<div class="pg"><p class="q">${Q2}</p><div class="choices">${tile('It gets taller', 'right', I.check)}${tile('It gets closer together', 'quiet')}</div></div>`,
+        foot: key('Check'),
+        extra: `<div class="verdict"><p><span class="verdict-mark">${I.check}</span><span><b>Right.</b> A harder hit pushes the air further, so the wave grows taller. The pitch stays the same.</span></p>${key('Continue', { tone: 'right' })}</div>`,
+      }),
+      asking: () => card({
+        mode: 'start',
+        head: statusOnly('<span>Version 4</span><span>·</span><span>Checked, nothing to fix</span>'),
+        stage: startPage({
+          line: 'Claude asks to publish it. Anyone in the Community will be able to play it.',
+          go: key('Allow Publishing') + `<div class="start-more">${qb('Start Preview', { bare: true })}${qb('Not Now', { bare: true })}</div>`,
+        }),
+        foot: strip([{ start: true, isReady: true, current: true }, ...PAGES]),
+      }),
+      publishing: () => card({
+        mode: 'start',
+        head: statusOnly(live('Publishing') + '<span>·</span><span>Version 4</span>'),
+        stage: startPage({
+          line: 'Publishing to the Community. You can keep working.',
+          go: `<div class="groove" style="--at:62%"><i></i></div><p class="start-step">Painting the cover, step 2 of 3</p>`,
+        }),
+        foot: strip([{ start: true, isReady: true, current: true }, ...PAGES]),
+      }),
+      published: () => card({
+        mode: 'start',
+        head: statusOnly(ready('Published') + '<span>·</span><span>Release 1</span>'),
+        stage: startPage({
+          seal: `<span class="start-seal">${I.seal}In the Community</span>`,
+          line: '1 lesson · 4 pages · About 5 minutes',
+          go: key('Open in Syntax', { icon: I.ext }) + `<div class="start-more">${qb('Start Preview', { bare: true })}${qb('Take Back', { bare: true })}</div>`,
+        }),
+        foot: strip([{ start: true, isReady: true, current: true }, ...PAGES]),
+      }),
+      editing: () => card({
+        head: idHead(`${ver(4)}<span>·</span><span>You changed page 2</span>`),
+        stage: `<div class="pg">
+          <p class="q"><span class="ed">A drummer hits the snare harder. What happens to the<span class="caret"></span> sound wave?</span></p>
+          <div class="keyhint"><span><kbd>Enter</kbd> Keep</span><span><kbd>Esc</kbd> Put Back</span></div>
+          <div class="choices">${tile('It gets taller')}${tile('It gets closer together')}</div>
+          <div class="pg-act">${key('Check')}</div></div>`,
+        foot: strip([{ start: true, isReady: true }, { ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]]),
+      }),
+      versions: () => card({
+        head: idHead('<span>Looking at version 2</span>', ib(I.close, 'Close Versions')),
+        stage: `<p class="list-title">Versions</p><p class="list-line">Open any one to look at it. Nothing is ever overwritten.</p>
+          <div class="rows">
+            <button type="button" class="row"><span class="th-face">${MINI.read()}</span><span class="row-words"><b>Version 4<small>10:42</small><em>Newest</em></b><span>Added a hint about guitar strings</span></span></button>
+            <button type="button" class="row"><span class="th-face">${MINI.choose()}</span><span class="row-words"><b>Version 3<small>10:40</small></b><span>You changed the question on page 2</span></span></button>
+            <button type="button" class="row" aria-current="true"><span class="th-face">${MINI.graph()}</span><span class="row-words"><b>Version 2<small>10:34</small></b><span>Added the graph page</span></span></button>
+            <button type="button" class="row"><span class="th-face">${MINI.choose()}</span><span class="row-words"><b>Version 1<small>10:31</small></b><span>Made the course, 3 pages</span></span></button>
+          </div>`,
+        foot: `<div class="foot-keys">${qb('Back to Newest', { bare: true })}${key('Use Version 2')}</div>`,
+      }),
+      check: () => card({
+        head: idHead('<span>Checked version 4</span>'),
+        stage: `<p class="list-title">Two pages need a look</p><p class="list-line">Claude can fix both. Nothing else to change.</p>
+          <div class="rows">
+            <button type="button" class="row"><span class="th-face">${MINI.graph()}</span><span class="row-words"><b>Page 3</b><span>The slider can't be wrong, so nothing is learned. Give it a wave to match.</span></span></button>
+            <button type="button" class="row"><span class="th-face">${MINI.order()}</span><span class="row-words"><b>Page 4</b><span>Two tiles mean the same thing. Make "The air" and "Air pressure" different.</span></span></button>
+          </div>`,
+        foot: `<div class="foot-keys">${qb('Start Preview', { bare: true })}${key('Ask Claude to Fix')}</div>`,
+      }),
+      changed: () => card({
+        head: idHead(`${ver(4)}<span>·</span><span>4 pages</span>`),
+        stage: `<div class="notice">${I.alert}<p>Syntax has a newer version.<small>Nothing was lost. Your version 4 is safe.</small></p>${qb('Load Version 5')}</div>` + page2('', true),
+        foot: strip([{ start: true, isReady: true }, { ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]]),
+      }),
+      disconnected: () => card({
+        head: idHead('<span class="dot is-off"></span><span>Not connected</span><span>·</span><span>Version 4</span>'),
+        stage: `<div class="notice is-quiet">${I.off}<p>Claude can't reach Syntax.<small>Your draft is safe and still plays here.</small></p>${qb('Reconnect')}</div>` + page2('', true),
+        foot: strip([{ start: true, isReady: true }, { ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]]),
+      }),
+      hello: () => card({
+        head: `<div class="cc-id">${mark}<div class="cc-names"><div class="cc-name">Syntax</div><div class="cc-status">${ready('Connected')}</div></div></div>`,
+        stage: `<div class="start">
+          <span class="sx-mark is-big"></span>
+          <h2 class="start-name">Ready to make a course</h2>
+          <p class="start-line">Claude follows the Make a Course skill: how to plan the pages, write the hints and check its own work.</p>
+          <div class="start-go">${qb('Read the Skill', { icon: I.book })}</div></div>`,
+        foot: strip([
+          { kind: 'choose', pick: 0, label: 'Choose' },
+          { kind: 'number', label: 'Number' },
+          { kind: 'graph', label: 'Graph' },
+          { kind: 'order', label: 'Order' },
+          { kind: 'pairs', label: 'Pairs' },
+          { kind: 'read', label: 'Read' },
+        ]),
+      }),
+    }
+
+    // ---- Boards ----
     const frame = (cap, inner, style = '') => `<section style="${style}"><p class="frame-cap">${cap}</p>${inner}</section>`
     const boardShell = (title, note, frames, cols = 2) => `
-      <main class="board">
-        <header class="board-note"><h1>${title}</h1><p>${note}</p></header>
-        <div class="frames" style="--cols:${cols}">${frames}</div>
-      </main>`
+      <main class="board"><header class="board-note"><h1>${title}</h1><p>${note}</p></header>
+      <div class="frames" style="--cols:${cols}">${frames}</div></main>`
     const tool = words => `<div class="tool-line"><i class="tool-glyph"></i>${words}</div>`
-
-    // The pages of the sample course.
-    const PAGES = [
-      { n: 1, name: 'Vibrations', kind: 'choose' },
-      { n: 2, name: 'Loud or high', kind: 'choose', pick: 0 },
-      { n: 3, name: 'Match the wave', kind: 'graph' },
-      { n: 4, name: 'Order of travel', kind: 'order' },
-    ]
-    const Q2 = 'A drummer hits the snare harder. What changes about the sound wave?'
-
-    // ------------------------------------------------------------------
-    // 01: the card in the chat. Compact by default; opens on press or Follow.
-    // ------------------------------------------------------------------
-    const closePage = () => `<button type="button" class="mc-close-page">${I.close}<span>Close</span></button>`
-    const board01 = () => boardShell(
-      'The card in the chat',
-      'Compact by default: just the title row and the page strip, around 190 px tall. It never moves by itself. Press any page to play it right in the card, or press Follow to watch new pages sweep in, then close it back down.',
-      frame('<b>Default, Follow off.</b> Just the title and the page strip. Claude writes page 4 quietly.', host(`
-        <div class="msg-me">Make a short course on sound waves for my year 9 class, with a graph they can play with.</div>
-        <div class="msg-ai">Making Waves and Sound. The pages appear below as I write them. Press any page to play it.</div>
-        ${tool('Syntax · Making the course')}
-        <article class="mc">
-          ${head({ sub: writing('Writing page 4'), keys: follow(false) + preview(), phoneKeys: follow(false) })}
-          ${strip([{ ...PAGES[0], solved: true }, PAGES[1], PAGES[2], { ...PAGES[3], writingAt: 0.3 }])}
-          ${actions(false)}
-        </article>`)) +
-      frame('<b>Press a page to play.</b> Page 2 opens right below the strip, and closes back down.', host(`
-        ${tool('Syntax · Making the course')}
-        <article class="mc">
-          ${head({ sub: writing('Writing page 4'), keys: follow(false) + preview(), phoneKeys: follow(false) })}
-          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], { ...PAGES[3], writingAt: 0.3 }])}
-          <div class="mc-page"><div class="mc-page-body">
-            <p class="mc-q">${Q2}</p>
-            <div class="mc-choices">${tile('It gets taller', 'picked')}${tile('It gets closer together')}</div>
-            <div class="mc-page-foot">${closePage()}<span class="mc-hint">Press any words to change them</span>${key('Check', { size: 'small' })}</div>
-          </div></div>
-          ${actions(false)}
-        </article>`)) +
-      frame('<b>Follow on.</b> Page 4 sweeps in, left to right, as Claude finishes it.', host(`
-        ${tool('Syntax · Making the course')}
-        <article class="mc">
-          ${head({ sub: writing('Following Claude'), keys: follow(true) + preview(), phoneKeys: follow(true) })}
-          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], solved: true }, PAGES[2], { ...PAGES[3], current: true }])}
-          <div class="mc-page"><div class="mc-page-body">
-            <p class="mc-q">Put these in the order the sound travels, from the drum to you.</p>
-            <div class="mc-choices" style="grid-template-columns:repeat(3,minmax(0,1fr))">${tile('Your ear')}${tile('The air')}${tile('The drum')}</div>
-            <div class="mc-page-foot">${closePage()}${key('Check', { size: 'small' })}</div>
-          </div><canvas class="mc-mosaic" data-mosaic="0.52"></canvas></div>
-          ${actions(false)}
-        </article>`), 'grid-column:1 / -1;max-width:640px'),
-    )
-
-    // ------------------------------------------------------------------
-    // 02: changing words with no form.
-    // ------------------------------------------------------------------
-    const board02 = () => boardShell(
-      'Change it without a form',
-      'Press any words on the page and type. There is no form and no text box: the words themselves become the field, and Enter keeps the change as a new version. For anything bigger, just reply in the chat.',
-      frame('<b>Press the question.</b> It becomes editable right where it is.', `
-        <article class="mc">
-          ${head({ sub: `${ver(3)}<span>·</span><span>4 pages</span>`, keys: preview() + publish() })}
-          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
-          <div class="mc-page"><div class="mc-page-body">
-            <p class="mc-q"><span class="mc-edit is-on">A drummer hits the snare harder. What happens to the<span class="mc-caret"></span> sound wave?</span></p>
-            <div class="mc-keyhint"><span><kbd>Enter</kbd> Keep</span><span><kbd>Esc</kbd> Put back</span></div>
-            <div class="mc-choices">${tile('It gets taller')}${tile('It gets closer together')}</div>
-          </div></div>
-          ${actions()}
-        </article>`) +
-      frame('<b>Or an answer.</b> Its face sinks to take your typing. The last change is already saved.', `
-        <article class="mc">
-          ${head({ sub: `${ver(4)}<span>·</span><span>You changed page 2</span>`, keys: preview() + publish() })}
-          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
-          <div class="mc-page"><div class="mc-page-body">
-            <p class="mc-q">A drummer hits the snare harder. What happens to the <span class="mc-edit-new">sound wave</span>?</p>
-            <div class="mc-choices">${tile('It gets taller')}<button type="button" class="sx-key-tile is-editing">It gets more squashed<span class="mc-caret"></span></button></div>
-            <div class="mc-keyhint"><span><kbd>Enter</kbd> Keep</span><span><kbd>Esc</kbd> Put back</span></div>
-          </div></div>
-          ${actions()}
-        </article>`),
-    )
-
-    // ------------------------------------------------------------------
-    // 03: every version, the shelf, the check.
-    // ------------------------------------------------------------------
-    const vcard = ({ n, what, time, kind, now = false, open = false }) => `
-      <button type="button" class="mc-vcard ${now ? 'is-now' : ''}" ${open ? 'aria-current="true"' : ''}>
-        <span class="mc-thumb-face">${MINI[kind]()}</span>
-        <span class="mc-vcard-name">Version ${n}<small>${time}</small>${now ? '<em>Newest</em>' : ''}</span>
-        <p>${what}</p>
-      </button>`
-    const board03 = () => boardShell(
-      'Every version, and a card for every answer',
-      'Each change makes a version you can open and bring back; nothing is overwritten. When Claude lists your courses or checks one, the card shows exactly that.',
-      frame('<b>Versions.</b> Open any one to look at it, then keep it or go back.', `
-        <article class="mc">
-          ${head({ sub: `<span>Looking at version 2 of 4</span>`, keys: preview() })}
-          <div class="mc-versions">
-            ${vcard({ n: 1, what: 'Made the course, 3 pages', time: '10:31', kind: 'choose' })}
-            ${vcard({ n: 2, what: 'Added the graph page', time: '10:34', kind: 'graph', open: true })}
-            ${vcard({ n: 3, what: 'You changed the question on page 2', time: '10:40', kind: 'choose' })}
-            ${vcard({ n: 4, what: 'Added a hint about guitar strings', time: '10:42', kind: 'read', now: true })}
-          </div>
-          <div class="mc-older">
-            <p><b>This is version 2.</b>Your newest is version 4.</p>
-            ${key('Back to Newest', { tone: 'quiet' })}${key('Use Version 2')}
-          </div>
-        </article>`) +
-      frame('<b>Your courses.</b> What Claude finds when it looks.', `
-        <article class="mc">
-          ${head({ name: 'Your Courses', sub: '<span>4 courses · 1 published</span>', mark: '<span class="mc-mark-lg"></span>' })}
-          <div class="mc-shelf">
-            <button type="button" class="mc-course">${cover('waves', 'blue', '')}<span><span class="mc-course-name">Waves and Sound</span><span class="mc-course-line" style="display:block">4 pages · Draft</span></span></button>
-            <button type="button" class="mc-course">${cover('hills', 'green', '')}<span><span class="mc-course-name">Slopes</span><span class="mc-course-line" style="display:block">9 pages · <span class="is-live">Published</span></span></span></button>
-            <button type="button" class="mc-course">${cover('bars', 'amber', '')}<span><span class="mc-course-name">Fractions in Thirds</span><span class="mc-course-line" style="display:block">6 pages · Draft</span></span></button>
-            <button type="button" class="mc-course">${cover('orbit', 'violet', '')}<span><span class="mc-course-name">Orbits</span><span class="mc-course-line" style="display:block">12 pages · Draft</span></span></button>
-          </div>
-        </article>`) +
-      frame('<b>The check, with problems.</b> Each names the page and the fix.', `
-        <article class="mc">
-          ${head({ sub: '<span>Checked version 4</span><span>·</span><span class="mc-row-tag">2 to fix</span>' })}
-          <div class="mc-rows">
-            <div class="mc-row"><span class="mc-thumb-face">${MINI.graph()}</span><span class="mc-row-words"><b>Page 3, Match the wave</b><span>The slider can't be wrong, so nothing is learned. Give it a wave to match.</span></span></div>
-            <div class="mc-row"><span class="mc-thumb-face">${MINI.order()}</span><span class="mc-row-words"><b>Page 4, Order of travel</b><span>Two tiles mean the same thing. Make "The air" and "Air pressure" different.</span></span></div>
-          </div>
-          <div class="mc-foot">${key('Open Page 3', { tone: 'quiet' })}${key('Ask Claude to Fix')}</div>
-        </article>`) +
-      frame('<b>The check, all clear.</b>', `
-        <article class="mc">
-          ${head({ sub: '<span>Checked version 5</span>', keys: preview() + publish() })}
-          <div class="mc-ready"><span class="mc-verdict-mark">${I.check}</span><p><b>Ready to play</b>All 4 pages passed. Nothing to fix.</p></div>
-          ${actions()}
-        </article>`),
-    )
-
-    // ------------------------------------------------------------------
-    // 04: Show Preview in the side panel.
-    // ------------------------------------------------------------------
-    const chatHistory = `
-      <div class="msg-me">Make a short course on sound waves for my year 9 class, with a graph they can play with.</div>
-      <div class="msg-ai">Done. Waves and Sound has 4 pages: two questions, the graph, and putting the journey of a sound in order. It passed the check.</div>
-      ${tool('Syntax · Waves and Sound, version 4')}`
-    const panelBar = (sub, right = publish()) => `
-      <div class="panel-bar">
-        <button type="button" class="sx-key-tool" aria-label="Close"><span>${I.close}</span></button>
-        <div class="mc-names"><div class="mc-name">Waves and Sound</div><div class="mc-sub">${sub}</div></div>
-        ${right}
-      </div>`
-    const board04 = () => boardShell(
-      'Show Preview, beside the chat',
-      'Show Preview opens the course in the side panel, played exactly as a learner will play it. On a phone it is a sheet you swipe down to close, and nothing hides under the reply bar.',
-      frame('<b>The side panel.</b> Page 3 answered right.', `
-        <div class="window">
-          <div class="window-chat">
-            ${chatHistory}
-            <article class="mc">${head({ sub: `${ver(4)}<span>·</span><span>4 pages</span>`, keys: key('Showing', { tone: 'waiting', icon: I.play }) + publish() })}</article>
-            <div class="composer reply-bar"><span>Reply</span><i>${I.up}</i></div>
-          </div>
-          <div class="window-scrim"></div>
-          <aside class="panel">
-            ${panelBar('Version 4 · Preview')}
-            <div class="panel-pieces">${pieces(['first', 'first', 'now', 'todo'])}</div>
-            <div class="panel-page">
-              <p class="mc-q">When the drummer hits harder, what changes about the wave?</p>
-              <div class="mc-choices">${tile('It gets taller', 'right', `<span class="sx-key-mark">${I.check}</span>`)}${tile('It gets closer together', 'quiet')}</div>
-            </div>
-            <div class="panel-foot">
-              <div class="mc-verdict">
-                <div class="mc-verdict-row"><span class="mc-verdict-mark">${I.check}</span><p><b>Right.</b> A harder hit pushes the air further, so the wave grows taller. The pitch stays the same.</p></div>
-                ${key('Continue', { tone: 'right', size: 'big', width: 'full' })}
-              </div>
-            </div>
-          </aside>
-        </div>`),
-      1,
-    )
-
-    // ------------------------------------------------------------------
-    // 05: full screen, where you do the course.
-    // ------------------------------------------------------------------
-    const board05 = () => boardShell(
-      'Full screen, where you do the course',
-      'On a big screen the course takes the whole window: its lessons on the left, the page in the middle, and nothing to zoom or pan. On a phone it is the lesson alone.',
-      frame('<b>Lesson 2, page 3.</b> The graph with its slider.', `
-        <div class="full">
-          <aside class="full-rail">
-            <div class="full-course">${cover('waves', 'blue', '')}<div><div class="mc-name">Waves and Sound</div><div class="mc-sub">${ver(4)}<span>·</span><span>Draft</span></div></div></div>
-            <nav class="full-lessons">
-              <button type="button" class="full-lesson is-done"><span class="full-num">${I.check}</span><span>Vibrations<small>4 pages</small></span></button>
-              <button type="button" class="full-lesson" aria-current="true"><span class="full-num">2</span><span>Loudness<small>Page 3 of 5</small></span></button>
-              <button type="button" class="full-lesson"><span class="full-num">3</span><span>Pitch<small>4 pages</small></span></button>
-              <button type="button" class="full-lesson"><span class="full-num">4</span><span>Echoes<small>5 pages</small></span></button>
-            </nav>
-            <div class="full-rail-foot">Only you can see this draft until you publish it.</div>
-          </aside>
-          <div class="full-main">
-            <div class="full-bar">
-              <button type="button" class="sx-key-tool" aria-label="Back to the chat"><span>${I.back}</span></button>
-              ${pieces(['first', 'first', 'now', 'todo', 'todo'])}
-              ${publish()}
-            </div>
-            <div class="full-stage">${graphPage('Drag the slider until your wave matches the dashed one.', 62)}</div>
-            <div class="full-foot">${key('Check', { size: 'big' })}</div>
-          </div>
-          <div class="composer reply-bar phone-only"><span>Reply</span><i>${I.up}</i></div>
-        </div>`),
-      1,
-    )
-
-    // ------------------------------------------------------------------
-    // 06: publishing, inside the side panel.
-    // ------------------------------------------------------------------
-    const behind = sub => `
-      ${panelBar(sub, '')}
-      <div class="panel-pieces">${pieces(['first', 'first', 'first', 'now'])}</div>
-      <div class="panel-page"><p class="mc-q">Put these in the order the sound travels, from the drum to you.</p></div>
-      <div class="scrim"></div>`
-    const sheetHead = (title, line) => `<div class="sheet-head">${cover('waves', 'blue', '')}<div><h2>${title}</h2><p>${line}</p></div></div>`
-    const board06 = () => boardShell(
-      'Publishing',
-      'Only you can say yes. Claude asks, you allow it, and it publishes in three calm steps. Take Back is always one press away. It all happens inside the panel it started in, so nothing is cut off.',
-      frame('<b>Claude asks.</b>', `
-        <div class="pframe">${behind('Version 4 · Preview')}
-          <div class="sheet">
-            <span class="grabber"></span>
-            ${sheetHead('Publish this course?', 'Waves and Sound · Version 4')}
-            <p class="sheet-text">Claude asked to publish it. Once you allow it, anyone in the Community can find and play it.</p>
-            <ul class="facts">
-              <li><span class="fact-mark is-right">${I.check}</span>All 4 pages passed the check</li>
-              <li><span class="fact-mark">${I.person}</span>Shown as made by you</li>
-              <li><span class="fact-mark">${I.undo}</span>You can take it back at any time</li>
-            </ul>
-            <div class="sheet-keys">${key('Allow Claude to Publish', { size: 'big', width: 'full' })}${key('Not Now', { tone: 'quiet', size: 'big', width: 'full' })}</div>
-          </div>
-        </div>`) +
-      frame('<b>Publishing.</b>', `
-        <div class="pframe">${behind('Version 4 · Publishing')}
-          <div class="sheet">
-            <span class="grabber"></span>
-            ${sheetHead('Publishing', 'Waves and Sound · Version 4')}
-            <div class="groove" style="--at:58%"><i></i></div>
-            <ul class="facts">
-              <li><span class="fact-mark is-right">${I.check}</span>Wrote the description</li>
-              <li><span class="fact-mark is-now"></span>Painting the cover</li>
-              <li class="is-todo"><span class="fact-mark is-todo"></span>Putting it in the Community</li>
-            </ul>
-            <p class="sheet-small">You can close this panel. Publishing carries on.</p>
-          </div>
-        </div>`) +
-      frame('<b>Published.</b> Take Back stays one press away.', `
-        <div class="pframe">${behind('<span class="mc-dot is-right"></span><span class="is-right">Published</span><span>·</span><span>Release 1</span>')}
-          <div class="sheet">
-            <span class="grabber"></span>
-            ${sheetHead('Published', 'In the Community as release 1')}
-            <a class="sheet-link" href="#">${I.link}<span>Waves and Sound in the Community</span></a>
-            <div class="sheet-keys">${key('Open in Syntax', { size: 'big', width: 'full', icon: I.ext })}${key('Take Back', { tone: 'quiet', size: 'big', width: 'full' })}</div>
-            <p class="sheet-small">Take Back hides it from the Community. Your draft stays.</p>
-          </div>
-        </div>`),
-      3,
-    )
-
-    // ------------------------------------------------------------------
-    // 07: first appearance with skills, an error, disconnected.
-    // ------------------------------------------------------------------
-    const board07 = () => boardShell(
-      'The first hello, and when things go wrong',
-      'The first card shows the skill Claude follows and the pages it can make. When something goes wrong, the card says what happened, what is safe, and the one thing to do next.',
-      frame('<b>First appearance.</b> The skill, open to read, and every kind of page.', host(`
-        <div class="msg-me">Can you make courses in Syntax?</div>
-        <div class="msg-ai">Yes. Here is the skill I follow and the kinds of page I can build.</div>
-        <article class="mc">
-          ${head({ name: 'Syntax', sub: '<span class="mc-dot is-right"></span><span>Connected, ready to make a course</span>', mark: '<span class="mc-mark-lg"></span>' })}
-          <div class="mc-skill">
-            <span class="mc-skill-icon">${I.book}</span>
-            <p><b>Make a Course</b>How Claude plans the pages, writes hints and checks its work. Four guides.</p>
-            ${key('Read', { tone: 'quiet' })}
-          </div>
-          ${strip([
-            { name: 'Choose One', kind: 'choose', pick: 0 },
-            { name: 'Type a Number', kind: 'number' },
-            { name: 'Graph and Slider', kind: 'graph' },
-            { name: 'Put in Order', kind: 'order' },
-            { name: 'Match Pairs', kind: 'pairs' },
-          ])}
-        </article>`, { composer: false })) +
-      frame('<b>Changed underneath.</b> Your version stays safe.', `
-        <article class="mc">
-          ${head({ sub: `${ver(4)}<span>·</span><span>4 pages</span>`, keys: preview() + publish() })}
-          <div class="mc-notice">${I.alert}<p>Syntax has a newer version of this course.<small>Nothing was lost. Your version 4 is safe.</small></p>${key('Load Version 5', { tone: 'quiet' })}</div>
-          <div style="height:16px"></div>
-          ${strip([{ ...PAGES[0], solved: true }, { ...PAGES[1], current: true }, PAGES[2], PAGES[3]])}
-          ${actions()}
-        </article>`) +
-      frame('<b>Disconnected.</b> The draft still plays here.', `
-        <article class="mc">
-          ${head({ sub: `<span class="mc-dot is-off"></span><span>Not connected</span><span>·</span><span>Version 4</span>`, keys: preview() })}
-          <div class="mc-notice is-quiet">${I.off}<p>Claude can't reach Syntax right now.<small>Your draft is saved in Syntax, and you can still play it here.</small></p>${key('Reconnect')}</div>
-          <div class="mc-page" style="border-top:0"><div class="mc-page-body">
-            <p class="mc-q">${Q2}</p>
-            <div class="mc-choices">${tile('It gets taller')}${tile('It gets closer together')}</div>
-          </div></div>
-          ${actions(false)}
-        </article>`),
-    )
-
-    // ------------------------------------------------------------------
-    // The arrival, played live for the recording.
-    // ------------------------------------------------------------------
-    const DEMO = [
-      { ...PAGES[0], body: `<p class="mc-q">Pluck a guitar string. What carries the sound across the room to you?</p><div class="mc-choices">${tile('A push of air')}${tile('The string itself')}</div>` },
-      { ...PAGES[2], body: graphPage('Drag the slider until your wave matches the dashed one.', 62) },
-      { ...PAGES[3], body: `<p class="mc-q">Put these in the order the sound travels, from the drum to you.</p><div class="mc-choices" style="grid-template-columns:repeat(3,minmax(0,1fr))">${tile('Your ear')}${tile('The air')}${tile('The drum')}</div>` },
-    ]
-    const pixelizeDemo = () => `
-      <main class="demo">
-        <div class="host">
-          ${tool('Syntax · Making the course')}
-          <article class="mc">
-            <div id="demo-head"></div>
-            <div class="mc-strip" id="demo-strip"></div>
-            <div class="mc-page" id="demo-page" style="height:372px"><div class="mc-page-body" id="demo-body" data-arrive></div></div>
-          </article>
-        </div>
-      </main>`
+    const host = inner => `<div class="host">${inner}</div>`
 
     const boards = {
-      '01-inline-player': board01,
-      '02-inplace-edit': board02,
-      '03-versions-and-tools': board03,
-      '04-side-panel': board04,
-      '05-fullscreen-preview': board05,
-      '06-publish-lifecycle': board06,
-      '07-errors-and-skills': board07,
-      'pixelize-demo': pixelizeDemo,
+      '01-writing': () => boardShell(
+        'While Claude writes',
+        'The card keeps one height from the first page to the last, so nothing in the chat jumps. While Claude writes, you can play any finished page. Follow starts off; press it and the card shows each page the moment Claude finishes it.',
+        frame('<b>Follow off.</b> You play page 2 while page 4 is written in the strip.', host(`
+          <div class="msg-me">Make a short course on sound waves for my year 9 class, with a graph they can play with.</div>
+          ${tool('Syntax · Making the course')}${S.writingOff()}`)) +
+        frame('<b>Following.</b> Page 4 sweeps in as it is finished. Press Following to stop.', host(`${tool('Syntax · Making the course')}${S.following()}`)),
+      ),
+      '02-finished': () => boardShell(
+        'When the course is finished',
+        'If you were following, the card moves on by itself to the course\'s Start page: its front door. If you were not, it never pulls you away from the page you are playing; Start lights up in the strip, one press away.',
+        frame('<b>Following.</b> The Start page, and nothing else to choose.', S.start()) +
+        frame('<b>Not following.</b> You finish page 2. Start waits in the strip.', S.doneNotFollowing()),
+      ),
+      '03-playing': () => boardShell(
+        'Playing the preview',
+        'Start Preview plays the course right here in the card, page by page, as a learner will. The lesson\'s own bar takes the top. Two small buttons: open it bigger, or go back to Start.',
+        frame('<b>Playing.</b> An answer picked; Check is the one main button.', S.playing()) +
+        frame('<b>Right.</b> The foot turns green and says why.', S.right()),
+      ),
+      '04-side-panel': () => boardShell(
+        'Bigger, beside the chat',
+        'Open Bigger moves the same player into the side panel, where you are. The chat keeps one line saying where it went. On a phone it is a sheet you swipe down, clear of the reply bar.',
+        frame('<b>The side panel.</b> Page 3, the graph with its slider.', `
+          <div class="window">
+            <div class="window-chat">
+              <div class="msg-me">Make a short course on sound waves for my year 9 class, with a graph they can play with.</div>
+              <div class="msg-ai">Done. Waves and Sound has 4 pages: two questions, the graph, and the journey of a sound in order. It passed the check.</div>
+              ${tool('Syntax · Waves and Sound')}
+              <div class="moved">${cover()}<span><b>Waves and Sound</b>Playing in the side panel</span>${qb('Bring It Back')}</div>
+              <div class="composer reply-bar"><span>Reply</span><i>${I.up}</i></div>
+            </div>
+            <div class="window-scrim"></div>
+            <aside class="panel">${card({ mode: 'play', head: playHead(['first', 'first', 'now', 'todo'], 'smaller'), stage: page3(), foot: key('Check') })}</aside>
+          </div>`),
+        1,
+      ),
+      '05-fullscreen': () => boardShell(
+        'Full screen, where you do the course',
+        'On a big screen the course takes the whole window: its lessons on the left and the page in the middle, with nothing to zoom or pan. On a phone it is the lesson alone.',
+        frame('<b>Lesson 2, page 3.</b>', `
+          <div class="full">
+            <aside class="full-rail">
+              <div class="full-course">${cover('')}<div><div class="cc-name">Waves and Sound</div><div class="cc-status"><span>Version 4</span><span>·</span><span>Draft</span></div></div></div>
+              <nav class="full-lessons">
+                <button type="button" class="full-lesson is-done"><span class="full-num">${I.check}</span><span>Vibrations<small>4 pages</small></span></button>
+                <button type="button" class="full-lesson" aria-current="true"><span class="full-num">2</span><span>Loudness<small>Page 3 of 5</small></span></button>
+                <button type="button" class="full-lesson"><span class="full-num">3</span><span>Pitch<small>4 pages</small></span></button>
+                <button type="button" class="full-lesson"><span class="full-num">4</span><span>Echoes<small>5 pages</small></span></button>
+              </nav>
+            </aside>
+            ${card({ mode: 'play', head: playHead(['first', 'first', 'now', 'todo', 'todo'], 'smaller'), stage: page3(), foot: key('Check') })}
+            <div class="composer reply-bar phone-only"><span>Reply</span><i>${I.up}</i></div>
+          </div>`),
+        1,
+      ),
+      '06-publish': () => boardShell(
+        'Publishing, from the Start page',
+        'Publishing happens at the course\'s front door, with no new panels. Claude asks and only you can allow it. Then it shows its steps, and once it is out, Take Back stays one press away.',
+        frame('<b>Claude asks.</b>', S.asking()) + frame('<b>Publishing.</b>', S.publishing()) + frame('<b>Published.</b>', S.published()),
+        3,
+      ),
+      '07-edit-and-versions': () => boardShell(
+        'Changing words, and every version',
+        'Press any words on a page and type: the words themselves are the field, with no form. Each change is a version, and pressing the version in the header lists them all.',
+        frame('<b>Editing in place.</b> The question, being changed where it stands.', S.editing()) +
+        frame('<b>Versions.</b> Version 2 opened; one press to use it.', S.versions()),
+      ),
+      '08-check-and-trouble': () => boardShell(
+        'The first hello, the check, and trouble',
+        'Every other moment uses the same frame. The first card shows the skill Claude follows. A check names each page and its fix. Trouble says what happened, what is safe, and the one thing to do.',
+        frame('<b>First appearance.</b>', S.hello()) +
+        frame('<b>The check.</b> Two pages to fix.', S.check()) +
+        frame('<b>Changed underneath.</b>', S.changed()) +
+        frame('<b>Disconnected.</b> The draft still plays.', S.disconnected()),
+      ),
+      demo: () => `<main class="demo"><div class="host">${tool('Syntax · Making the course')}<div id="demo-card"></div></div></main>`,
     }
-    document.getElementById('app').innerHTML = (boards[board] || board01)()
+
+    document.getElementById('app').innerHTML = (boards[board] || boards['01-writing'])()
     await document.fonts.ready
     paintCovers()
     paintFrozenMosaics()
 
-    if (board === 'pixelize-demo') {
-      const $ = id => document.getElementById(id)
-      let following = false
-      let shown = 0 // the page on the stage
-      let made = 1 // pages finished
-      let writingAt = null
-      const render = () => {
-        const done = made === DEMO.length && writingAt === null
-        $('demo-head').outerHTML = `<div id="demo-head">${head({
-          sub: done ? `${ver(1)}<span>·</span><span>3 pages</span>` : writing(following ? 'Following Claude' : `Writing page ${made + 1}`),
-          keys: done ? preview() + publish() : follow(following) + preview(),
-        })}</div>`
-        $('demo-strip').innerHTML = DEMO.slice(0, made).map((p, i) => thumb({ ...p, n: i + 1, current: i === shown, solved: false }))
-          .concat(writingAt !== null ? [thumb({ ...DEMO[made], n: made + 1, writingAt })] : []).join('')
-        paintCovers($('demo-head').parentElement)
-        paintFrozenMosaics($('demo-strip'))
-      }
-      const show = (i, animate) => {
-        shown = i
-        $('demo-body').innerHTML = DEMO[i].body
-        render()
-        if (animate) runPixelizeIn($('demo-page'), { durationMs: 1100 })
-      }
+    // ---- The recording: Following, finished, Start, playing ----
+    if (board === 'demo') {
       const sleep = ms => new Promise(r => setTimeout(r, ms))
-      // A page being written: its tile in the strip fills in as Claude writes.
-      const write = async ms => {
-        writingAt = 0.05
-        render()
-        const t0 = performance.now()
-        while (performance.now() - t0 < ms) {
-          writingAt = 0.05 + ((performance.now() - t0) / ms) * 0.5
-          const c = $('demo-strip').querySelector('canvas[data-mosaic]')
-          if (c) { const b = c.getBoundingClientRect(); paintMosaic(c, { progress: writingAt, width: b.width, height: b.height }) }
-          await sleep(90)
-        }
+      const box = document.getElementById('demo-card')
+      box.innerHTML = card({
+        head: idHead(live('Following Claude'), follow(true)),
+        stage: page3(),
+        foot: strip([{ start: true }, { ...PAGES[0], solved: true }, { ...PAGES[1], solved: true }, { ...PAGES[2], current: true }, { ...PAGES[3], writing: 0.25 }]),
+      })
+      const cc = box.querySelector('.cc')
+      const $ = sel => cc.querySelector(sel)
+      const paint = () => { paintCovers(cc); paintFrozenMosaics(cc) }
+      paint()
+      // A part changes: the old fades, the new settles in from 6 px below. Transform and opacity only.
+      const swap = async (el, html) => {
+        await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' }).finished
+        el.innerHTML = html
+        paint()
+        el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
       }
-      show(0, false)
+      const reveal = (html, ms = 1000) => {
+        $('.cc-stage').innerHTML = html
+        paint()
+        runPixelizeIn($('.cc-stage'), { durationMs: ms })
+      }
+      await sleep(900)
+      // Page 4 is finished: it sweeps in.
+      $('.cc-foot').innerHTML = strip([{ start: true }, { ...PAGES[0], solved: true }, { ...PAGES[1], solved: true }, PAGES[2], { ...PAGES[3], current: true }])
+      paint()
+      reveal(page4(), 1000)
+      await sleep(2000)
+      // Claude finishes: Start fills in, then the card moves on by itself.
+      $('.cc-foot').innerHTML = strip([{ start: true, isReady: true, current: true }, ...PAGES])
+      paint()
+      runPixelizeIn($('.th.is-start .th-face'), { durationMs: 500 })
       await sleep(500)
-      await write(900)
-      // You press Follow.
-      $('demo-head').querySelector('.mc-follow')?.setAttribute('data-down', '')
-      await sleep(140)
-      following = true
-      render()
-      await write(500)
-      writingAt = null
-      made = 2
-      show(1, true)
-      await sleep(1500)
-      await write(1100)
-      writingAt = null
-      made = 3
-      show(2, true)
-      await sleep(1400)
-      render()
+      cc.dataset.mode = 'start'
+      swap($('.cc-head'), statusOnly(ready('Finished') + '<span>·</span><span>Version 1</span>'))
+      reveal(startPage(), 1100)
+      await sleep(2300)
+      // Start Preview.
+      $('#start-go')?.setAttribute('data-down', '')
+      await sleep(160)
+      cc.dataset.mode = 'play'
+      swap($('.cc-head'), playHead(['now', 'todo', 'todo', 'todo']))
+      swap($('.cc-stage'), `<div class="pg"><p class="q">Pluck a guitar string. What carries the sound across the room to you?</p><div class="choices">${tile('A push of air')}${tile('The string itself')}</div></div>`)
+      swap($('.cc-foot'), key('Check'))
+      await sleep(1200)
+      $('.choices .sx-key-tile').dataset.look = 'picked'
+      await sleep(800)
+      $('.cc-foot .sx-key')?.setAttribute('data-down', '')
+      await sleep(160)
+      $('.cc-foot .sx-key')?.removeAttribute('data-down')
+      const t = $('.choices .sx-key-tile')
+      t.dataset.look = 'right'
+      t.insertAdjacentHTML('beforeend', `<span class="sx-key-mark">${I.check}</span>`)
+      $('.choices .sx-key-tile:nth-child(2)').dataset.look = 'quiet'
+      cc.insertAdjacentHTML('beforeend', `<div class="verdict"><p><span class="verdict-mark">${I.check}</span><span><b>Right.</b> The string pushes the air, and that push travels to your ear.</span></p>${key('Continue', { tone: 'right' })}</div>`)
+      const v = cc.querySelector('.verdict')
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      v.animate(reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: reduced ? 140 : 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
     }
   </script>
 </body>

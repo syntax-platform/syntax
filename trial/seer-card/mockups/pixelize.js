@@ -63,7 +63,8 @@ export function paintMosaic(canvas, { progress = 0, width, height, accent, surfa
     : [mix(ground, ink, 0.05), mix(ground, ink, 0.1), mix(ground, ink, 0.18)]
   const edge = mix(ground, ink, dark ? 0.72 : 0.62)
 
-  const cell = cellFor(progress)
+  // Small things get small blocks, so a page picture in the strip still reads as pixels, not as a few squares.
+  const cell = Math.max(2, Math.round(cellFor(progress) * Math.min(1, Math.max(0.25, w / 520))))
   const cols = Math.ceil(w / cell)
   const rows = Math.ceil(h / cell)
   if (canvas.width !== cols || canvas.height !== rows) {
@@ -100,7 +101,7 @@ export function runPixelizeIn(container, { durationMs = 900, onDone } = {}) {
     return
   }
   const canvas = document.createElement('canvas')
-  canvas.className = 'mc-mosaic'
+  canvas.className = 'mosaic'
   canvas.setAttribute('aria-hidden', 'true')
   container.appendChild(canvas)
   const { width, height } = container.getBoundingClientRect()
