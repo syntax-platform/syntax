@@ -6,13 +6,13 @@ FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 
 COPY packages/course/package.json packages/course/package-lock.json ./packages/course/
-RUN cd packages/course && npm ci --no-audit --no-fund
+RUN cd packages/course && npm ci --ignore-scripts --no-audit --no-fund
 
 COPY packages/course ./packages/course
-RUN cd packages/course && npm run build && npm prune --omit=dev --no-audit --no-fund
+RUN cd packages/course && npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
 COPY server/package.json server/package-lock.json ./server/
-RUN cd server && npm ci --omit=dev --no-audit --no-fund
+RUN cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM node:22-bookworm-slim AS runner
 
