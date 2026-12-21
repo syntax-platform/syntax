@@ -1,0 +1,1364 @@
+@import '../../../src/site/core/theme/tokens.css';
+@import '../../../src/site/ui/key/key.css';
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  src: url('../../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --mc-chat-bg: #f6f5f2;
+  --mc-chat-bubble: #ebe9e4;
+  --mc-card-bg: var(--sx-bg);
+  --mc-card-ground: var(--sx-tint-1);
+  --mc-card-line: var(--sx-border);
+  --mc-card-line-strong: var(--sx-border-strong);
+  --mc-shadow: 0 2px 10px rgba(17, 19, 24, 0.05), 0 0 0 1px var(--sx-border);
+}
+
+:root[data-theme='dark'] {
+  --mc-chat-bg: #18181b;
+  --mc-chat-bubble: #242429;
+  --mc-card-bg: var(--sx-bg);
+  --mc-card-ground: var(--sx-tint-1);
+  --mc-shadow: 0 4px 18px rgba(0, 0, 0, 0.34), 0 0 0 1px var(--sx-border);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--mc-chat-bg) !important;
+  color: var(--sx-ink);
+  font-family: var(--sx-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   Host Frames (Chat Inline, Side Panel, Full Screen, Phone)
+   ========================================================================== */
+.host-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.host-topbar {
+  height: 48px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+
+.host-topbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.host-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.host-chat-col {
+  width: 100%;
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 24px 20px 36px;
+  display: grid;
+  gap: 18px;
+}
+
+.chat-user {
+  justify-self: end;
+  max-width: 82%;
+  padding: 10px 15px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--mc-chat-bubble);
+  color: var(--sx-ink);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.chat-ai-turn {
+  display: grid;
+  gap: 12px;
+}
+
+.chat-ai-prose {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--sx-ink);
+  max-width: 66ch;
+}
+
+.chat-ai-prose strong {
+  font-weight: 600;
+}
+
+.chat-tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sx-bg);
+  border: 1px solid var(--sx-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.chat-tool-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+}
+
+.chat-tool-dot.is-green { background: var(--sx-right-face); }
+.chat-tool-dot.is-amber { background: var(--sx-again-fill); }
+.chat-tool-dot.is-red { background: var(--sx-danger-line); }
+.chat-tool-dot.is-muted { background: var(--sx-ink-muted); opacity: 0.45; }
+
+/* Board Grid for multi-state showcase boards */
+.board-grid {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px 28px 40px;
+  display: grid;
+  gap: 22px;
+}
+
+.board-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.board-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.board-sub {
+  font-size: 13.5px;
+  color: var(--sx-ink-muted);
+}
+
+.board-cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.board-cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.state-col {
+  display: grid;
+  gap: 10px;
+}
+
+.state-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sx-ink-muted);
+  padding: 0 2px;
+}
+
+/* ==========================================================================
+   The Syntax MCP Card (Inline — Zero Internal Vertical Scroll)
+   ========================================================================== */
+.mc-card {
+  position: relative;
+  background: var(--mc-card-bg);
+  border-radius: 20px;
+  border: 1.5px solid var(--mc-card-line-strong);
+  box-shadow: var(--mc-shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+}
+
+.mc-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mc-course-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #fff;
+  background: var(--course, var(--sx-accent));
+  box-shadow: inset 0 -2.5px 0 rgba(0, 0, 0, 0.22);
+}
+
+.mc-title-wrap {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.mc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mc-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--sx-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-ver-pill {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-sub {
+  font-size: 12px;
+  color: var(--sx-ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-head-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Compact tactile pills for card header controls */
+.mc-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 11px;
+  border: 1.5px solid var(--sx-tile-line);
+  background: var(--sx-tile-face);
+  color: var(--sx-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 90ms ease;
+}
+
+.mc-pill-btn:hover {
+  border-color: var(--sx-control-border);
+}
+
+.mc-pill-btn:active {
+  transform: translateY(1px);
+}
+
+.mc-pill-btn.is-follow-on {
+  border-color: var(--sx-accent);
+  background: var(--sx-pick-tint);
+  color: var(--sx-accent);
+}
+
+.mc-pill-btn.is-live-jump {
+  border-color: transparent;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  height: 28px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+.mc-pill-btn.is-live-jump strong {
+  color: var(--sx-ink);
+}
+
+.mc-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  flex: none;
+}
+
+.mc-live-dot.is-green {
+  background: var(--sx-right-face);
+}
+
+/* Compact raised key overrides for card header */
+.mc-key-xs.sx-key {
+  height: 36px;
+  border-radius: 11px;
+}
+.mc-key-xs.sx-key .sx-key-face {
+  height: 33px;
+  margin-bottom: 3px;
+  padding: 0 13px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  gap: 6px;
+  box-shadow: 0 3px 0 var(--key-side), inset 0 0 0 1.5px var(--key-line, transparent), inset 0 1px 0 var(--key-shine);
+}
+.mc-key-xs.sx-key .sx-key-face > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ==========================================================================
+   Horizontal Page Filmstrip (Flick Sideways — Never Traps Vertical Scroll)
+   ========================================================================== */
+.mc-strip-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--mc-card-ground);
+  border-bottom: 1px solid var(--sx-border);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.mc-strip-bar::-webkit-scrollbar { display: none; }
+
+.mc-page-chip {
+  flex: none;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  text-align: left;
+  min-width: 132px;
+  max-width: 170px;
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 90ms ease;
+}
+
+.mc-page-chip.is-active {
+  border-color: var(--sx-accent);
+  background: var(--sx-pick-tint);
+  box-shadow: 0 2px 0 var(--sx-pick-side);
+}
+
+.mc-page-chip.is-arriving {
+  border-style: dashed;
+  border-color: var(--sx-accent);
+  background: var(--sx-bg);
+}
+
+.mc-page-num {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+}
+
+.mc-page-chip.is-active .mc-page-num {
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+}
+
+.mc-page-chip.is-solved .mc-page-num {
+  background: var(--sx-right-tint);
+  color: var(--sx-right-text);
+}
+
+.mc-page-meta {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.mc-page-kind {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mc-page-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sx-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Mini Player Stage (Feels like Syntax's own lesson player)
+   ========================================================================== */
+.mc-stage {
+  position: relative;
+  padding: 18px 20px 18px;
+  background: var(--sx-bg);
+  display: grid;
+  gap: 14px;
+}
+
+.mc-stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.mc-prompt {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  color: var(--sx-ink);
+}
+
+.mc-body-copy {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sx-ink-muted);
+}
+
+/* Code / Math Figure inside Player */
+.mc-figure {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  font-family: var(--sx-font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--sx-ink);
+  overflow-x: auto;
+}
+
+.mc-figure .tok-kw { color: var(--sx-accent); font-weight: 600; }
+.mc-figure .tok-num { color: var(--sx-right-text); font-weight: 600; }
+.mc-figure .tok-cm { color: var(--sx-ink-muted); }
+
+/* Choice Grid using real Syntax .sx-key-tile geometry */
+.mc-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mc-choices .sx-key-tile {
+  min-height: 50px;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mc-choice-key {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+}
+
+.sx-key-tile[data-look='picked'] .mc-choice-key {
+  background: var(--sx-accent);
+  border-color: var(--sx-accent);
+  color: var(--sx-accent-ink);
+}
+
+.sx-key-tile[data-look='right'] .mc-choice-key {
+  background: var(--sx-right-face);
+  border-color: var(--sx-right-face);
+  color: var(--sx-right-ink);
+}
+
+/* Interactive Plot & Slider */
+.mc-plot-box {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+  display: grid;
+  gap: 12px;
+}
+
+.mc-plot-svg {
+  width: 100%;
+  height: 148px;
+  display: block;
+}
+
+.mc-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mc-slider-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sx-ink);
+  min-width: 72px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-slider-track {
+  flex: 1;
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sx-tint-3);
+}
+
+.mc-slider-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 68%;
+  border-radius: 999px;
+  background: var(--sx-accent);
+}
+
+.mc-slider-thumb {
+  position: absolute;
+  left: 68%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--sx-bg);
+  border: 2.5px solid var(--sx-accent);
+  box-shadow: 0 3px 0 var(--sx-pick-side);
+}
+
+/* Player Footer Row (Feedback + Check Key) */
+.mc-play-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.mc-feedback {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.mc-feedback.is-right {
+  background: var(--sx-right-tint);
+  color: var(--sx-right-text);
+  border: 1px solid color-mix(in srgb, var(--sx-right-line) 45%, transparent);
+}
+
+.mc-feedback.is-again {
+  background: var(--sx-again-tint);
+  color: var(--sx-again-text);
+  border: 1px solid color-mix(in srgb, var(--sx-again-line) 45%, transparent);
+}
+
+/* ==========================================================================
+   In-Place Direct Word Editing (ZERO Form, ZERO Text Boxes!)
+   ========================================================================== */
+.mc-editable-hint {
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--sx-accent) 55%, transparent);
+  padding-bottom: 1px;
+  cursor: text;
+}
+
+.mc-inplace-active {
+  position: relative;
+  display: inline;
+  background: var(--sx-pick-tint);
+  border-radius: 6px;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  box-shadow: 0 0 0 2px var(--sx-accent);
+}
+
+.mc-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  background: var(--sx-accent);
+  vertical-align: -0.15em;
+  margin-left: 1px;
+}
+
+.mc-inplace-popover {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 5px 8px 5px 11px;
+  border-radius: 11px;
+  background: var(--sx-bg);
+  border: 1.5px solid var(--sx-border-strong);
+  box-shadow: var(--sx-shadow-float);
+  font-size: 12px;
+  color: var(--sx-ink-muted);
+  width: fit-content;
+}
+
+.mc-inplace-save {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   One-Line AI Bar at Foot of Card ("Tell Claude...")
+   ========================================================================== */
+.mc-ai-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--mc-card-ground);
+  border-top: 1px solid var(--sx-border);
+}
+
+.mc-ai-input-shell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--sx-bg);
+  border: 1.5px solid var(--sx-border-strong);
+  font-size: 13.5px;
+  color: var(--sx-ink);
+}
+
+.mc-ai-input-shell.is-focused {
+  border-color: var(--sx-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sx-accent) 16%, transparent);
+}
+
+.mc-ai-placeholder {
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-ai-scope {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--sx-tint-1);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sx-ink-muted);
+}
+
+/* ==========================================================================
+   Pixelize-In Mosaic Overlay (Crisp Stepped Pixels)
+   ========================================================================== */
+.mc-pixel-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.mc-pixel-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Static mid-dissolve pixel blocks for crisp screenshots */
+.mc-pixel-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, rgba(29, 85, 238, 0.22) 50%, transparent 50%),
+    linear-gradient(rgba(29, 85, 238, 0.16) 50%, transparent 50%),
+    linear-gradient(90deg, var(--sx-bg) 25%, transparent 25%);
+  background-size: 16px 16px, 16px 16px, 32px 32px;
+  image-rendering: pixelated;
+  mask-image: linear-gradient(118deg, transparent 34%, rgba(0, 0, 0, 0.85) 68%, rgba(0, 0, 0, 0.98) 100%);
+  -webkit-mask-image: linear-gradient(118deg, transparent 34%, rgba(0, 0, 0, 0.85) 68%, rgba(0, 0, 0, 0.98) 100%);
+}
+
+.mc-pixel-chip-grid {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background:
+    repeating-conic-gradient(var(--sx-accent) 0% 25%, var(--sx-pick-tint) 0% 50%) 50% / 8px 8px;
+  image-rendering: pixelated;
+  flex: none;
+}
+
+/* ==========================================================================
+   Versions Timeline Strip (Every Version Shown)
+   ========================================================================== */
+.mc-ver-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  background: var(--mc-card-ground);
+  border-bottom: 1px solid var(--sx-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mc-ver-strip::-webkit-scrollbar { display: none; }
+
+.mc-ver-node {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-bg);
+  font-size: 12px;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.mc-ver-node strong {
+  color: var(--sx-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-ver-node.is-current {
+  border-color: var(--sx-accent);
+  background: var(--sx-pick-tint);
+  color: var(--sx-ink);
+}
+
+.mc-ver-node.is-inspecting {
+  border-color: var(--sx-again-line);
+  background: var(--sx-again-tint);
+  color: var(--sx-again-text);
+}
+
+.mc-ver-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  background: var(--sx-again-tint);
+  border-bottom: 1px solid color-mix(in srgb, var(--sx-again-line) 35%, transparent);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sx-again-text);
+}
+
+/* ==========================================================================
+   Tool States: Course Shelf, Skills & Kit, Check Results
+   ========================================================================== */
+.mc-shelf {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--mc-card-ground);
+}
+.mc-shelf::-webkit-scrollbar { display: none; }
+
+.mc-course-tile {
+  flex: none;
+  width: 196px;
+  border-radius: 16px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-bg);
+  overflow: hidden;
+  display: grid;
+}
+
+.mc-course-cover {
+  height: 76px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  background: var(--cover-bg, linear-gradient(135deg, #1d55ee, #4f7cff));
+  color: #fff;
+}
+
+.mc-cover-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(17, 19, 24, 0.38);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.mc-course-body {
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.mc-course-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--sx-ink);
+  line-height: 1.25;
+}
+
+.mc-course-meta {
+  font-size: 11.5px;
+  color: var(--sx-ink-muted);
+}
+
+.mc-kit-body {
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.mc-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mc-kind-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.mc-skill-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--sx-tint-1);
+  border: 1.5px solid var(--sx-border);
+  display: grid;
+  gap: 8px;
+}
+
+.mc-skill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mc-skill-name {
+  font-family: var(--sx-font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sx-accent);
+}
+
+.mc-skill-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mc-skill-topic {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--sx-bg);
+  border: 1px solid var(--sx-border);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+/* Check Results */
+.mc-check-list {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.mc-check-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sx-tint-1);
+  border: 1px solid var(--sx-border);
+}
+
+.mc-check-row.is-ok {
+  background: var(--sx-right-tint);
+  border-color: color-mix(in srgb, var(--sx-right-line) 45%, transparent);
+  color: var(--sx-right-text);
+}
+
+.mc-check-row.is-err {
+  background: var(--sx-danger-tint);
+  border-color: color-mix(in srgb, var(--sx-danger-line) 40%, transparent);
+}
+
+/* ==========================================================================
+   Publish Lifecycle (Asking Sheet, Publishing Steps, Published)
+   ========================================================================== */
+.mc-sheet-card {
+  background: var(--sx-bg);
+  border-radius: 20px;
+  border: 1.5px solid var(--mc-card-line-strong);
+  box-shadow: var(--mc-shadow);
+  padding: 16px;
+  display: grid;
+  gap: 13px;
+}
+
+.mc-grabber {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sx-tint-3);
+  margin: -4px auto 2px;
+}
+
+.mc-summary-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--sx-tint-1);
+}
+
+.mc-steps {
+  display: grid;
+  gap: 8px;
+}
+
+.mc-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--sx-tint-1);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.mc-step.is-done {
+  background: var(--sx-right-tint);
+  color: var(--sx-right-text);
+}
+
+.mc-step.is-now {
+  background: var(--sx-pick-tint);
+  color: var(--sx-accent);
+  border: 1.5px solid color-mix(in srgb, var(--sx-accent) 40%, transparent);
+}
+
+.mc-sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Side Panel & Full Screen Layouts
+   ========================================================================== */
+.host-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 470px;
+  min-height: calc(100vh - 48px);
+}
+
+.host-split-chat {
+  padding: 24px 28px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  border-right: 1px solid var(--sx-border);
+}
+
+.host-side-panel {
+  background: var(--sx-bg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 100%;
+}
+
+.panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+}
+
+.panel-body {
+  flex: 1;
+  padding: 18px 18px 24px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.panel-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--sx-backdrop);
+  display: flex;
+  align-items: flex-end;
+  padding: 14px;
+  z-index: 10;
+}
+
+.panel-sheet-scrim .mc-sheet-card {
+  width: 100%;
+  box-shadow: var(--sx-shadow-overlay);
+}
+
+/* Full Screen Preview (Desk 1440: Lesson Rail + Centered 640px Player) */
+.fs-shell {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--sx-bg);
+}
+
+.fs-rail {
+  border-right: 1px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fs-rail-section {
+  display: grid;
+  gap: 6px;
+}
+
+.fs-rail-heading {
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sx-ink-muted);
+}
+
+.fs-rail-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.fs-rail-item.is-active {
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  box-shadow: var(--sx-shadow-pill);
+}
+
+.fs-rail-item.is-done {
+  color: var(--sx-ink);
+}
+
+.fs-main {
+  display: flex;
+  flex-direction: column;
+  background: var(--sx-bg);
+}
+
+.fs-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--sx-border);
+}
+
+.fs-progress-wrap {
+  flex: 1;
+  max-width: 460px;
+}
+
+.fs-stage-center {
+  flex: 1;
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 36px 24px 32px;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+
+.fs-stage-center .mc-prompt {
+  font-size: 22px;
+}
+
+/* Error & Disconnected Banners */
+.mc-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sx-border);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mc-alert.is-error {
+  background: var(--sx-danger-tint);
+  color: var(--sx-danger-ink);
+}
+
+.mc-alert.is-offline {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+}
+
+.mc-alert strong {
+  display: block;
+  color: var(--sx-ink);
+  margin-bottom: 2px;
+}
+.mc-alert.is-error strong { color: var(--sx-danger-ink); }
+
+.mc-dimmed {
+  opacity: 0.62;
+}
+
+/* Phone Chat Reply Bar Clearance */
+.phone-reply-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 26px;
+  background: var(--sx-bg);
+  border: 1.5px solid var(--sx-border-strong);
+  box-shadow: var(--sx-shadow-float);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+  z-index: 30;
+}
+
+/* ==========================================================================
+   Responsive Rules (390px Phone)
+   ========================================================================== */
+@media (max-width: 760px) {
+  .host-topbar {
+    padding: 0 12px;
+  }
+  .host-topbar > .host-badge {
+    display: none;
+  }
+  .board-grid {
+    padding: 14px 12px 28px;
+    gap: 16px;
+  }
+  .board-cols-2,
+  .board-cols-3,
+  .host-split,
+  .fs-shell {
+    grid-template-columns: 1fr;
+  }
+  .host-split-chat,
+  .fs-rail {
+    display: none;
+  }
+  .host-chat-col {
+    padding: 12px 10px 28px;
+    gap: 14px;
+  }
+  .mc-head {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+  .mc-head-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .mc-stage {
+    padding: 14px 14px 16px;
+  }
+  .mc-choices {
+    grid-template-columns: 1fr;
+  }
+  .mc-play-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mc-play-foot .sx-key {
+    width: 100%;
+  }
+  .fs-top {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 10px 8px;
+  }
+  .fs-progress-wrap {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .fs-stage-center {
+    padding: 18px 14px 104px;
+    gap: 16px;
+  }
+  .fs-stage-center .mc-prompt {
+    font-size: 18px;
+  }
+  .panel-body {
+    padding: 14px 14px 104px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
