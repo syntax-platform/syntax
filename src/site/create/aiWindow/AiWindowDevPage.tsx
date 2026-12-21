@@ -142,7 +142,6 @@ function CardInFrame() {
     <div className="sx-aiw-frame-body">
       <SyntaxCourseAppCore
         app={mock.app}
-        onConfirmPublish={() => mock.publishNow()}
         onResume={() => mock.jumpTo('live')}
         onDisconnect={() => mock.jumpTo('disconnected')}
       />

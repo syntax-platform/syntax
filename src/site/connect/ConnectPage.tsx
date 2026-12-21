@@ -97,7 +97,7 @@ export function ConnectPage() {
   return (
     <StateBlock
       title={`Connect ${ask.app} to Syntax`}
-      description={`${ask.app} will be able to make courses in your account and change the ones you let it. Only you can publish a course. You can disconnect it at any time in Create.`}
+      description={`${ask.app} will be able to make courses in your account and change the ones you let it. It publishes a course only when you allow it. You can disconnect it at any time in Create.`}
       primaryAction={{ label: 'Allow', onClick: () => void answer(true), testId: 'connect-allow' }}
       secondaryAction={{ label: "Don't Allow", onClick: () => void answer(false), testId: 'connect-decline' }}
       testId="connect-ask"

@@ -8,7 +8,7 @@ import type { Caller } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { log } from './log.ts'
 import { noteAsked, readSession } from './notes.ts'
-import { askToPublish } from './releases.ts'
+import { allowPublish, publishAllowed, unpublishCourse } from './releases.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 
 
@@ -84,7 +84,13 @@ const WORK: Record<ActionName, Work> = {
   undo: async (db, actor, { courseId, version, requestId }) => settle(await courses.undoChange(db, courseId, actor, version, requestId)),
   redo: async (db, actor, { courseId, requestId }) => settle(await courses.redoChange(db, courseId, actor, requestId)),
   undo_run: async (db, actor, { runId }) => settle(await courses.undoRun(db, actor, runId)),
-  ask_to_publish: async (db, actor, { courseId }, _role, site) => answer(await askToPublish(db, courseId, actor, site)),
+  allow_publish: async (db, actor, { courseId }) => settle(await allowPublish(db, courseId, actor)),
+  publish_course: async (db, actor, { courseId, shownName }, _role, site) => settle(await publishAllowed(db, courseId, actor, shownName, site ?? '')),
+  take_back: async (db, actor, { courseId }) => {
+    if (actor.kind !== 'person') return { ok: false, status: 403, error: 'Only the person can take a course back.' }
+    const done = await unpublishCourse(db, courseId, actor.id)
+    return done.ok ? answer({ courseId }) : done
+  },
   read_session: async (db, _actor, { courseId, before }) => {
     const session = await readSession(db, courseId, before)
     return session ? answer(session) : removed()

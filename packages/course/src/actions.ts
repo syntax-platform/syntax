@@ -78,7 +78,6 @@ export interface CourseJobSnapshot {
   pages?: readonly CourseWindowPage[]
   problems?: readonly { pageId?: string; message: string; fix?: string }[]
   /** True when the AI asked to prepare publishing so the card opens the human-only Publish window. */
-  promptPublish?: boolean
   urls?: { publish: string; create: string; open?: string }
 }
 
@@ -270,19 +269,30 @@ export const ACTIONS = {
       kept: z.array(z.object({ id: z.string(), name: z.string(), reason: z.string() })),
     }),
   },
-  ask_to_publish: {
-    does: DOES.ask_to_publish,
-    method: 'POST', path: '/api/courses/:courseId/ask-to-publish', gate: 'signed-in',
+  allow_publish: {
+    does: DOES.allow_publish,
+    method: 'POST', path: '/api/courses/:courseId/allow-publish', gate: 'owner', appOnly: true,
     input: z.object({ courseId: CourseId }),
-    answer: z.object({
-      asked: z.boolean().describe('False when no ask could be made; message says why.'),
-      courseId: z.string(),
-      version: Version.nullable(),
-      ready: z.boolean(),
-      problems: z.array(ProblemShape),
-      publishUrl: z.string().nullable(),
-      message: z.string(),
+    answer: z.object({ courseId: z.string(), until: z.number().describe('When the permission ends.'), guide: z.string() }),
+  },
+  publish_course: {
+    does: DOES.publish_course,
+    method: 'POST', path: '/api/courses/:courseId/publish-allowed', gate: 'editor',
+    input: z.object({
+      courseId: CourseId,
+      shownName: z.string().trim().min(1).max(80).optional(),
     }),
+    answer: z.object({
+      courseId: z.string(), number: z.int(), publishedVersion: Version,
+      shownName: z.string().describe('The name it is shown under; the person\'s own when they had one.'),
+      url: z.string(),
+    }),
+  },
+  take_back: {
+    does: DOES.take_back,
+    method: 'POST', path: '/api/courses/:courseId/take-back', gate: 'owner', appOnly: true,
+    input: z.object({ courseId: CourseId }),
+    answer: z.object({ courseId: z.string() }),
   },
   read_session: {
     does: DOES.read_session,
@@ -294,7 +304,7 @@ export const ACTIONS = {
     answer: z.object({
       course: z.object({
         name: z.string(), status: z.enum(COURSE_STATUSES), version: Version, publishedVersion: Version.nullable(),
-        waitingForPublish: z.boolean(),
+        mayPublish: z.boolean().describe('The person allowed you to publish it, and the permission still holds.'),
       }),
       entries: z.array(z.object({
         position: z.int(), at: z.number(), who: z.string(), kind: z.string(), text: z.string(),

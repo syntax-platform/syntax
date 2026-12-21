@@ -42,8 +42,9 @@ it('serves the directions every way a host can read them', async () => {
     // 5. The guide tool, for hosts without skills: its topics, then one topic's words.
     const guide = async (args: object) => JSON.parse((await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text)
     const { topics } = await guide({})
-    assert.deepEqual(topics.map((t: { topic: string }) => t.topic), ['plan-it-first', 'write-it-well', 'with-syntaxs-tools', 'with-the-syntax-course-command'])
-    for (const { topic } of topics) assert.ok(skill.body.includes((await guide({ topic })).text))
+    assert.deepEqual(topics.map((t: { topic: string }) => t.topic), ['plan-it-first', 'write-it-well', 'with-syntaxs-tools', 'with-the-syntax-course-command', 'publishing'])
+    for (const { topic } of topics.slice(0, -1)) assert.ok(skill.body.includes((await guide({ topic })).text))
+    assert.match((await guide({ topic: 'publishing' })).text, /publish_course/)
     const wrong = await client.callTool({ name: 'guide', arguments: { topic: 'nothing' } }) as any
     assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: plan-it-first/)
   } finally {
