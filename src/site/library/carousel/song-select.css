@@ -8,9 +8,9 @@
   flex: 1;
   /* OsuFont.Style, in osu!'s units. */
   --font-title: calc(32 * var(--u));
-  --font-heading1: calc(22 * var(--u));
-  --font-heading2: calc(18 * var(--u));
-  --font-body: calc(16 * var(--u));
+  --font-heading1: calc(23 * var(--u));
+  --font-heading2: calc(19 * var(--u));
+  --font-body: calc(16.5 * var(--u));
   --font-caption1: calc(14 * var(--u));
   --font-caption2: calc(12 * var(--u));
   --radius: calc(10 * var(--u));
@@ -111,6 +111,7 @@
   inset: 0 0 0 40%;
   background: linear-gradient(to left, rgb(0 0 0 / 0.3), transparent);
   pointer-events: none;
+  transition: opacity 320ms var(--osu-out-quint);
 }
 
 .osu-song-select-gradient-carousel {
@@ -119,6 +120,12 @@
   width: var(--list-w);
   background: linear-gradient(to left, transparent, rgb(0 0 0 / 0.5));
   pointer-events: none;
+  transition: opacity 320ms var(--osu-out-quint);
+}
+
+.osu-song-select[data-launching] .osu-song-select-gradient-wedges,
+.osu-song-select[data-launching] .osu-song-select-gradient-carousel {
+  opacity: 0;
 }
 
 /* ---------- The carousel ---------- */
@@ -135,8 +142,14 @@
   overflow: hidden;
   outline: none;
   touch-action: none;
+  transition: opacity 300ms var(--osu-out-quint);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 calc(12 * var(--u)), #000 calc(100% - 16 * var(--u)), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 calc(12 * var(--u)), #000 calc(100% - 16 * var(--u)), transparent);
+}
+
+.osu-song-select[data-launching] .osu-carousel {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .osu-carousel:focus-visible {
@@ -251,13 +264,13 @@
 }
 
 .osu-panel[data-exiting] {
-  animation: osu-panel-expire-fade 150ms var(--osu-out-quint) forwards;
+  animation: osu-panel-expire-fade 180ms var(--osu-out-quint) forwards;
   pointer-events: none;
 }
 
 .osu-panel[data-exiting] .osu-panel-top {
-  transition: transform 200ms ease-out;
-  transform: translateX(calc((var(--x) + 100) * var(--u) * -1 * var(--x-scale, 1)));
+  transition: none;
+  animation: osu-panel-expire-slide 200ms var(--osu-out-quint) forwards;
 }
 
 @keyframes osu-panel-expire-fade {
@@ -266,6 +279,15 @@
   }
   to {
     opacity: 0;
+  }
+}
+
+@keyframes osu-panel-expire-slide {
+  from {
+    transform: translateX(calc(var(--x) * var(--u) * -1 * var(--x-scale, 1)));
+  }
+  to {
+    transform: translateX(calc((var(--x) + 120) * var(--u) * -1 * var(--x-scale, 1)));
   }
 }
 
@@ -949,10 +971,11 @@
   background: linear-gradient(to left, color-mix(in srgb, var(--osu-Background5) 90%, transparent), color-mix(in srgb, var(--osu-Background5) 60%, transparent));
 }
 
-/* BeatmapTitleWedge */
+/* BeatmapTitleWedge: Masking = true so nothing ever pokes outside the slanted edges. */
 .osu-title-wedge {
   position: relative;
   flex: none;
+  overflow: hidden;
   border-radius: var(--radius);
 }
 
@@ -992,34 +1015,27 @@
 .osu-title-wedge-statistics {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(2 * var(--u));
+  gap: calc(6 * var(--u)) calc(12 * var(--u));
   align-items: center;
   min-height: calc(30 * var(--u));
-  margin-left: calc(-32 * var(--u));
+  margin-top: calc(2 * var(--u));
 }
 
-/* BeatmapTitleWedge.Statistic */
+/* BeatmapTitleWedge.Statistic: sits cleanly inside the wedge padding with zero left overhang. */
 .osu-statistic {
   display: inline-flex;
   align-items: center;
-  gap: calc(4 * var(--u));
-  margin: calc(5 * var(--u)) calc(10 * var(--u)) calc(5 * var(--u)) 0;
+  gap: calc(5 * var(--u));
   color: var(--osu-Content2);
-  font-size: var(--font-heading2);
+  font-size: var(--font-body);
   font-weight: 600;
   line-height: 1;
 }
 
-.osu-statistic:first-child:not([data-background]) {
-  margin-left: calc(32 * var(--u));
-}
-
 .osu-statistic[data-background] {
-  min-width: calc(50 * var(--u));
-  margin-left: 0;
-  padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(6 * var(--u)) calc(32 * var(--u));
-  border-radius: calc(5 * var(--u));
-  background: rgb(0 0 0 / 0.2);
+  padding: calc(5 * var(--u)) calc(11 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: rgb(0 0 0 / 0.28);
 }
 
 .osu-statistic-icon svg {
@@ -1028,10 +1044,11 @@
   height: calc(15 * var(--u));
 }
 
-/* DifficultyDisplay */
+/* DifficultyDisplay: Masking = true. */
 .osu-difficulty {
   position: relative;
   margin-top: calc(8 * var(--u));
+  overflow: hidden;
   border-radius: var(--radius);
 }
 
@@ -1183,13 +1200,13 @@
   overflow: hidden;
 }
 
-/* BeatmapMetadataWedge: fills the details area cleanly with flex-scrolling Lessons list so nothing clips. */
+/* BeatmapMetadataWedge: Masking = true on every slanted box; About + What You'll Learn above Card & Mastery. */
 .osu-metadata-wedge {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: calc(4 * var(--u));
+  gap: calc(6 * var(--u));
   width: 96%;
   margin-left: auto;
   padding-top: calc(4 * var(--u));
@@ -1198,13 +1215,14 @@
 .osu-metadata-wedge-box {
   position: relative;
   flex: none;
+  overflow: hidden;
   border-radius: var(--radius);
 }
 
 .osu-metadata-wedge-box[data-second] {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow: hidden;
 }
@@ -1213,163 +1231,231 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: calc(8 * var(--u));
+  gap: calc(12 * var(--u));
   padding: calc(14 * var(--u)) calc(84 * var(--u)) calc(14 * var(--u)) calc(26 * var(--u));
-}
-
-.osu-metadata-wedge-content[data-graph] {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  padding-right: calc(96 * var(--u));
-}
-
-.osu-metadata-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.osu-metadata-grid > div {
-  display: flex;
-  flex-direction: column;
-  gap: calc(10 * var(--u));
 }
 
 /* MetadataDisplay */
 .osu-metadata-display {
   min-width: 0;
-  padding-right: calc(10 * var(--u));
 }
 
 .osu-metadata-label {
   display: block;
-  color: var(--osu-Content1);
-  font-size: var(--font-caption1);
-  font-weight: 600;
+  margin-bottom: calc(3 * var(--u));
+  color: var(--osu-Highlight1);
+  font-size: var(--font-caption2);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .osu-metadata-value {
   display: block;
-  overflow: hidden;
-  color: var(--osu-Content2);
+  color: var(--osu-Content1);
   font-size: var(--font-caption1);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
 }
 
 .osu-metadata-display[data-wrap] .osu-metadata-value {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  overflow: hidden;
   white-space: normal;
 }
 
-/* Interactive Lessons list inside the second osu! slanted wedge. */
-.osu-lessons-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: calc(8 * var(--u));
-  margin-bottom: calc(6 * var(--u));
+/* What You'll Learn (SCENE_SKILLS) */
+.osu-skills-block {
+  min-width: 0;
 }
 
-.osu-lessons-summary {
-  color: var(--osu-Content2);
-  font-size: var(--font-caption2);
-  font-weight: 600;
-  opacity: 0.9;
-}
-
-.osu-lessons-list {
+.osu-skills-list {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  gap: calc(3 * var(--u));
-  margin: 0;
-  padding: 0 calc(2 * var(--u)) calc(4 * var(--u)) 0;
-  overflow-y: auto;
+  gap: calc(7 * var(--u));
+  margin: calc(4 * var(--u)) 0 0;
+  padding: 0;
   list-style: none;
 }
 
-.osu-lessons-row {
+.osu-skill-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: calc(8 * var(--u));
-  width: 100%;
-  padding: calc(6 * var(--u)) calc(10 * var(--u));
-  border: 0;
-  border-radius: calc(6 * var(--u));
-  background: rgb(255 255 255 / 0.05);
-  color: var(--osu-Content1);
-  font: inherit;
-  font-size: var(--font-caption1);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 140ms ease;
 }
 
-.osu-lessons-row:hover {
-  background: rgb(255 255 255 / 0.12);
-}
-
-.osu-lessons-row:focus-visible {
-  outline: calc(2 * var(--u)) solid var(--osu-Highlight1);
-  outline-offset: calc(-2 * var(--u));
-}
-
-.osu-lessons-row[data-active] {
-  background: color-mix(in srgb, var(--osu-Highlight1) 22%, rgb(0 0 0 / 0.35));
-  box-shadow: inset calc(3 * var(--u)) 0 0 var(--osu-Highlight1);
-}
-
-.osu-lessons-row-icon {
-  display: grid;
+.osu-skill-icon {
   flex: none;
-  place-items: center;
-  width: calc(18 * var(--u));
-  height: calc(18 * var(--u));
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.1);
-  color: var(--osu-Content2);
-}
-
-.osu-lessons-row[data-done] .osu-lessons-row-icon {
-  background: rgb(179 255 102 / 0.2);
-  color: #b3ff66;
-}
-
-.osu-lessons-row[data-active] .osu-lessons-row-icon {
-  background: color-mix(in srgb, var(--osu-Highlight1) 28%, transparent);
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  margin-top: calc(2 * var(--u));
   color: var(--osu-Highlight1);
 }
 
-.osu-lessons-row-icon svg {
-  width: calc(10 * var(--u));
-  height: calc(10 * var(--u));
-}
-
-.osu-lessons-row-num {
-  flex: none;
-  color: var(--osu-Content2);
-  font-variant-numeric: tabular-nums;
-  opacity: 0.88;
-}
-
-.osu-lessons-row-name {
-  flex: 1;
+.osu-skill-copy {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--u));
   min-width: 0;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.osu-lessons-row-pages {
+.osu-skill-name {
+  color: #fff;
+  font-size: var(--font-caption1);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.osu-skill-detail {
+  color: var(--osu-Content2);
+  font-size: var(--font-caption2);
+  line-height: 1.3;
+  opacity: 0.9;
+}
+
+/* Bottom quadrant: Course Card & Mastery */
+.osu-mastery-box {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  padding-right: calc(92 * var(--u));
+}
+
+.osu-mastery-tile {
+  position: relative;
+  flex: none;
+  width: calc(74 * var(--u));
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  border-radius: calc(8 * var(--u));
+  border: calc(1.5 * var(--u)) solid rgb(255 255 255 / 0.18);
+  background: var(--course-d);
+  box-shadow: 0 calc(6 * var(--u)) calc(18 * var(--u)) rgb(0 0 0 / 0.45);
+}
+
+.osu-mastery-tile[data-unlocked] {
+  border-color: color-mix(in srgb, var(--osu-Highlight1) 70%, white);
+  box-shadow:
+    0 calc(6 * var(--u)) calc(18 * var(--u)) rgb(0 0 0 / 0.45),
+    0 0 calc(16 * var(--u)) color-mix(in srgb, var(--osu-Highlight1) 35%, transparent);
+}
+
+.osu-mastery-tile > .sx-pixels {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  filter: saturate(0.45) brightness(0.65);
+}
+
+.osu-mastery-tile[data-unlocked] > .sx-pixels {
+  filter: none;
+}
+
+.osu-mastery-tile-lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.3);
+  color: #fff;
+}
+
+.osu-mastery-tile-lock svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  opacity: 0.9;
+}
+
+.osu-mastery-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(6 * var(--u));
+  min-width: 0;
+}
+
+.osu-mastery-kicker {
+  color: var(--osu-Highlight1);
+  font-size: var(--font-caption2);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.osu-mastery-title {
+  margin: 0;
+  color: #fff;
+  font-size: var(--font-body);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.osu-mastery-progress {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  width: 100%;
+}
+
+.osu-mastery-bar {
+  position: relative;
+  flex: 1;
+  height: calc(6 * var(--u));
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.osu-mastery-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--osu-Colour2), var(--osu-Highlight1));
+  transform: scaleX(var(--fill, 0));
+  transform-origin: 0 50%;
+  transition: transform 350ms var(--osu-out-quint);
+}
+
+.osu-mastery-pct {
   flex: none;
   color: var(--osu-Content2);
   font-size: var(--font-caption2);
-  opacity: 0.88;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.osu-mastery-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  margin-top: calc(2 * var(--u));
+  padding: calc(6 * var(--u)) calc(12 * var(--u));
+  border: 0;
+  border-radius: calc(6 * var(--u));
+  background: var(--osu-Highlight1);
+  color: var(--osu-Background6);
+  font: inherit;
+  font-size: var(--font-caption1);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.osu-mastery-btn:hover {
+  background: var(--osu-Colour0);
+}
+
+.osu-mastery-btn:active {
+  transform: scale(0.96);
+}
+
+.osu-mastery-btn svg {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
 }
 
 /* ---------- The footer: starting the chosen course ---------- */

@@ -65,6 +65,9 @@ interface ExitingEntry {
   item: CarouselItem
   key: string
   drawY: number
+  wasExpanded: boolean
+  wasSelected: boolean
+  wasKeyboardSelected: boolean
 }
 
 function computeWindow(
@@ -343,17 +346,23 @@ export function Carousel({
 
     const nextKeys = new Set(items.map(item => item.key))
 
-    // Carousel.expirePanel: keep departing course/lesson panels alive briefly so they fade & slide out cleanly behind live panels.
+    // Carousel.expirePanel: keep departing course/lesson panels alive briefly from their exact prior visual state
+    // so they slide smoothly out from where they sat instead of teleporting on frame 0.
     if (hasSize && !f.reduced && !f.pendingImmediate && f.items.length > 0) {
       const departing: ExitingEntry[] = []
       for (const prevItem of f.items) {
         if (prevItem.kind === 'group' || nextKeys.has(prevItem.key)) continue
         const lastY = known.get(prevItem.key)
         if (lastY === undefined) continue
+        const wasSelected = prevItem.key === f.prevSelectedKey
+        const wasExpanded = prevItem.kind === 'course' && prevItem.expanded
         departing.push({
           item: prevItem,
           key: `exit:${++exitSeqRef.current}:${prevItem.key}`,
           drawY: lastY,
+          wasExpanded,
+          wasSelected,
+          wasKeyboardSelected: wasSelected,
         })
       }
       if (departing.length > 0) {
@@ -597,13 +606,13 @@ export function Carousel({
               id={`carousel-${entry.key}`}
               testId=""
               register={registerFor(entry.key)}
-              keyboardSelected={false}
+              keyboardSelected={entry.wasKeyboardSelected}
               reduced={reduced}
               exiting
               lesson={entry.item.lesson}
               status={courseStatus(entry.item.lesson, lastPlayedId)}
-              expanded={false}
-              selected={false}
+              expanded={entry.wasExpanded}
+              selected={entry.wasSelected}
             />
           )
         }
@@ -614,13 +623,13 @@ export function Carousel({
             id={`carousel-${entry.key}`}
             testId=""
             register={registerFor(entry.key)}
-            keyboardSelected={false}
+            keyboardSelected={entry.wasKeyboardSelected}
             reduced={reduced}
             exiting
             lesson={entry.item.lesson}
             lessonIndex={entry.item.lessonIndex}
             expanded={false}
-            selected={false}
+            selected={entry.wasSelected}
           />
         )
       })}

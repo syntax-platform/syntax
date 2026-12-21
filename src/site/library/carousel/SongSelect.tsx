@@ -70,7 +70,7 @@ function courseIdOf(key: string | null): string | null {
 
 /**
  * Fluid proportional grid across every viewport (phone, narrow desktop, standard, 1080p, 1440p+):
- * scales --u cleanly up AND down without locking tiny on wide windows or clipping on narrow ones.
+ * gives the left osu! carousel a commanding 53-55% width with a tight center gap while scaling cleanly up and down.
  */
 function measure(width: number, height: number) {
   const phone = width < PHONE_WIDTH
@@ -79,10 +79,10 @@ function measure(width: number, height: number) {
     const unit = Math.min(1.12, Math.max(0.98, width / 400))
     return { phone, unit, list: width, wedges: 0 }
   }
-  const unit = Math.max(0.72, Math.min(1.65, Math.min(width / 1180, height / 760)))
-  const gap = Math.min(Math.round(28 * unit), Math.round(width * 0.03))
-  const list = Math.round(Math.min(width * 0.49, Math.max(360, 680 * unit)))
-  const wedges = Math.round(Math.min(width - list - gap, Math.max(340, 740 * unit)))
+  const unit = Math.max(0.78, Math.min(1.7, Math.min(width / 1120, height / 720)))
+  const gap = Math.min(Math.round(16 * unit), Math.round(width * 0.015))
+  const list = Math.round(Math.min(width * 0.54, Math.max(420, 780 * unit)))
+  const wedges = Math.round(Math.min(width - list - gap, Math.max(340, 700 * unit)))
   return { phone, unit, list, wedges }
 }
 
@@ -227,25 +227,6 @@ export function SongSelect({
     [flash, key, start],
   )
 
-  const selectLessonFromDetails = useCallback(
-    (lessonId: string) => {
-      if (!chosenCourse) return
-      const targetKey = `lesson:${chosenCourse.course.id}:${lessonId}`
-      const target = choices.find(item => item.key === targetKey)
-      if (target) {
-        activate(target)
-        return
-      }
-      // If the course's group was collapsed, select the lesson directly (or launch on second click).
-      if (targetKey === key && userPickedKeyRef.current === targetKey) {
-        onOpen(chosenCourse, lessonId)
-      } else {
-        userPickedKeyRef.current = targetKey
-        setChosenKey(targetKey)
-      }
-    },
-    [activate, choices, chosenCourse, key, onOpen],
-  )
   const latest = useRef({ choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height })
   latest.current = { choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height }
   useEffect(() => {
@@ -416,8 +397,7 @@ export function SongSelect({
             >
               <BeatmapMetadataWedge
                 lesson={chosenCourse}
-                selectedLessonId={chosen?.kind === 'lesson' ? chosen.lessonId : null}
-                onSelectLesson={selectLessonFromDetails}
+                onSeeCard={getCourseState(chosenCourse.course) === 'finished' && onSeeCard ? () => onSeeCard(chosenCourse) : undefined}
               />
             </BeatmapDetailsArea>
           </div>
