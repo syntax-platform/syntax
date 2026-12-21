@@ -833,6 +833,16 @@ export function recordFirstLessonDayInState(): void {
   writeStateInternal(result.state, { recency: true })
 }
 
+export function mergeRemoteFirstLessonDayInState(day: string | null | undefined): boolean {
+  if (!day || !DAY_KEY_RE.test(day)) return false
+  const result = readStateInternal()
+  if (!result) return false
+  const current = result.state.firstLessonDay
+  if (current && current <= day) return false
+  result.state.firstLessonDay = day
+  return writeStateInternal(result.state, { recency: true })
+}
+
 export function recordRecentFinishTransitionInState(info: RecentFinishTransition): void {
   const result = readStateInternal()
   if (!result) return

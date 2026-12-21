@@ -40,6 +40,8 @@ import {
   collectServerSyncFingerprint,
   syncProgressWithServer,
 } from '../sync/serverProgressSync'
+import { touchPreferencesUpdatedAt } from '../sync/cloudSchema'
+import { invalidateServerQueries } from '../query/queryClient'
 import { serverUrl } from '../server'
 import { HOME_LAYOUT_EVENT } from '../../home/homeLayout'
 import {
@@ -503,7 +505,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   // 4. Debounced live auto-sync whenever progress, preferences, Home layout, or theme change
   useEffect(() => {
     if (!user) return
-    const scheduleSync = () => {
+    const scheduleSync = (ev?: Event) => {
+      if (ev?.type === HOME_LAYOUT_EVENT) touchPreferencesUpdatedAt()
       window.clearTimeout(syncTimerRef.current)
       syncTimerRef.current = window.setTimeout(() => {
         void runCloudPush(false)
@@ -559,6 +562,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
           return failed(err instanceof Error ? err.message : String(err))
         }
         setSessionTokenGetter(null)
+        void invalidateServerQueries()
         try {
           sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
         } catch {
