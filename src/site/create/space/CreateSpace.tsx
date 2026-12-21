@@ -47,6 +47,7 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
   const open = request !== null
   const backRef = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
+  const [phoneTab, setPhoneTab] = useState<SpaceTab>('courses')
   const initialTab: SpaceTab =
     request?.start === 'ai' ? 'ai' : request?.start === 'connect' ? 'connect' : 'courses'
 
@@ -75,9 +76,9 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
         title="Syntax Create"
         description="Your courses and connected AI"
         testId="create-space"
-        headActions={<CreateMoreButton />}
+        headActions={phoneTab === 'connect' ? <CreateMoreButton /> : undefined}
       >
-        {open && <CreateSpaceBody phone initialTab={initialTab} onClose={closeCreate} />}
+        {open && <CreateSpaceBody phone initialTab={initialTab} onClose={closeCreate} onTab={setPhoneTab} />}
       </Sheet>
     )
   }
@@ -110,7 +111,10 @@ export function CreateSpaceBody({
   autoOpenPublish = false,
   backRef,
   onClose,
+  onTab,
 }: {
+  /** Hears which tab shows, so a phone's sheet head can carry the ⋮ only on Connect. */
+  onTab?: (tab: SpaceTab) => void
   phone: boolean
   initialTab?: SpaceTab
   /** True when rendered directly inside the /create page rather than the overlay layer. */
@@ -128,6 +132,7 @@ export function CreateSpaceBody({
   const devOverride = readDevAiOverride()
 
   const [tab, setTab] = useState<SpaceTab>(initialTab)
+  useEffect(() => onTab?.(tab), [tab, onTab])
   const [fromIdx, setFromIdx] = useState(0)
   const [courses, setCourses] = useState<MadeCourse[]>([])
   const [coursesLoading, setCoursesLoading] = useState(true)
@@ -353,9 +358,7 @@ export function CreateSpaceBody({
             <span className="sx-space-brand">Syntax Create</span>
           </div>
           <div className="sx-space-bar-mid">{!selectedCourse && tabsControl}</div>
-          <div className="sx-space-bar-right">
-            <CreateMoreButton />
-          </div>
+          <div className="sx-space-bar-right">{tab === 'connect' && <CreateMoreButton />}</div>
         </header>
       )}
 
