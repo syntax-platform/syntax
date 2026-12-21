@@ -34,7 +34,7 @@ export interface MenuPanelProps {
   anchorRef?: RefObject<HTMLElement | null>
   testId?: string
   className?: string
-  /** On a desk it slides out from the right edge of the window instead of hanging under its button. */
+  /** On a desk it slides out from the left edge of the window instead of hanging under its button. */
   slideOut?: boolean
   children: ReactNode
 }

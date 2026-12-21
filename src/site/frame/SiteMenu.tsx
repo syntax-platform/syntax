@@ -66,7 +66,8 @@ export interface SiteMenuProps extends SiteMenuModel {
   path: string
   channelLabel?: string
   placement?: 'desk' | 'phone'
-  /** Slides out from the right edge and holds everything: places, quick settings and the way into Settings. */
+  /** Quick settings: slides out from the left edge, how Syntax looks and sounds first, then the places nothing else on
+   *  the screen leads to. Settings and you have buttons of their own beside it. */
   slideOut?: boolean
   /**
    * On a phone the menu opens from your picture, and is your profile menu too: the button shows `face`
@@ -233,6 +234,33 @@ export function SiteMenu({
     else openSite(to, COMMUNITY_TAB)
   }
 
+  const prefs = (
+        <div className="sx-site-menu-prefs">
+          <div className="sx-site-menu-switch-row">
+            <span className="sx-menu-item-icon" aria-hidden="true">
+              <SunMoon {...ICON} />
+            </span>
+            <span id={`${menuId}-mode`} className="sx-menu-item-label">
+              Theme
+            </span>
+            <MenuChoiceRow choices={MODES} value={colorMode} onChoose={onColorMode} labelledBy={`${menuId}-mode`} />
+          </div>
+          {playerSide && onPlayerSide && (
+            <div className="sx-site-menu-switch-row">
+              <span className="sx-menu-item-icon" aria-hidden="true">
+                <ArrowLeftRight {...ICON} />
+              </span>
+              <span id={`${menuId}-side`} className="sx-menu-item-label">
+                Player Side
+              </span>
+              <MenuChoiceRow choices={SIDES} value={playerSide} onChoose={onPlayerSide} labelledBy={`${menuId}-side`} />
+            </div>
+          )}
+          <MenuSwitch icon={Volume2} label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
+          {SEMA_ON && <MenuSwitch icon={Smile} label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />}
+        </div>
+  )
+
   return (
     <div
       ref={wrapRef}
@@ -262,7 +290,7 @@ export function SiteMenu({
         <IconButton
           ref={triggerRef}
           className="sx-site-menu-trigger"
-          aria-label="Menu"
+          aria-label={slideOut ? 'Quick Settings' : 'Menu'}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
@@ -282,7 +310,7 @@ export function SiteMenu({
       <MenuPanel
         open={open}
         onClose={close}
-        ariaLabel="Menu"
+        ariaLabel={slideOut ? 'Quick Settings' : 'Menu'}
         id={menuId}
         align="end"
         slideOut={slideOut}
@@ -290,6 +318,8 @@ export function SiteMenu({
         testId="site-menu-dropdown"
         className="sx-site-dropdown"
       >
+        {slideOut && prefs}
+        {slideOut && <MenuSeparator />}
         {placement === 'phone' && !person && (
           <MenuItem
             icon={<User {...ICON} />}
@@ -327,7 +357,7 @@ export function SiteMenu({
         {placement === 'phone' && person && <MenuSeparator />}
         <div className="sx-site-menu-group">
           {/* On a desk Create is in the bar; on a phone it is the first row, with the AIs it works with. */}
-          {(placement === 'phone' || slideOut) && (
+          {placement === 'phone' && (
             <MenuItem
               icon={<PenLine {...ICON} />}
               hint={
@@ -350,16 +380,7 @@ export function SiteMenu({
             </MenuItem>
           )}
           {/* Community is a website of its own, opened in its own tab. */}
-          {slideOut ? (
-            <MenuItem
-              icon={<Compass {...ICON} />}
-              testId="site-menu-community"
-              onSelect={() => go('/settings/community')}
-              {...routePreloadProps('/settings/community')}
-            >
-              Community
-            </MenuItem>
-          ) : (
+          {!slideOut && (
             <MenuItem icon={<Compass {...ICON} />} hint={<ArrowUpRight {...ICON} />} onSelect={() => go(COMMUNITY_URL)}>
               Community
             </MenuItem>
@@ -409,32 +430,8 @@ export function SiteMenu({
           )}
         </div>
 
-        <MenuSeparator />
-
-        <div className="sx-site-menu-prefs">
-          <div className="sx-site-menu-switch-row">
-            <span className="sx-menu-item-icon" aria-hidden="true">
-              <SunMoon {...ICON} />
-            </span>
-            <span id={`${menuId}-mode`} className="sx-menu-item-label">
-              Theme
-            </span>
-            <MenuChoiceRow choices={MODES} value={colorMode} onChoose={onColorMode} labelledBy={`${menuId}-mode`} />
-          </div>
-          {playerSide && onPlayerSide && (
-            <div className="sx-site-menu-switch-row">
-              <span className="sx-menu-item-icon" aria-hidden="true">
-                <ArrowLeftRight {...ICON} />
-              </span>
-              <span id={`${menuId}-side`} className="sx-menu-item-label">
-                Player Side
-              </span>
-              <MenuChoiceRow choices={SIDES} value={playerSide} onChoose={onPlayerSide} labelledBy={`${menuId}-side`} />
-            </div>
-          )}
-          <MenuSwitch icon={Volume2} label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
-          {SEMA_ON && <MenuSwitch icon={Smile} label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />}
-        </div>
+        {!slideOut && <MenuSeparator />}
+        {!slideOut && prefs}
 
         {placement === 'phone' && onSignOut && (
           <>

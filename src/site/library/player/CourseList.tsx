@@ -519,6 +519,9 @@ export function CourseList({
           if (drag.current.moved) return
           const item = itemByKeyRef.current.get(key)
           if (!item) return
+          // Panel.activationFlash: the press is answered at once, before anything has moved.
+          const f = frame.current
+          if (!f.reduced) f.panels.get(key)?.root.querySelector('.sx-cl-row-light')?.animate?.([{ opacity: 0.45 }, { opacity: 0 }], { duration: 800, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
           if (item.kind === 'group') onToggleGroupRef.current?.(item.state)
           else onActivateRef.current(item)
         }

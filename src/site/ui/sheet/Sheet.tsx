@@ -16,7 +16,7 @@ export interface SheetProps {
   backdropTestId?: string
   /**
    * On a desk: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide collections like
-   * Accolades, and 'side' for one that slides out from the right edge, as tall as the window.
+   * Accolades, and 'side' for one that slides out from the left edge, as tall as the window.
    */
   width?: 'normal' | 'reading' | 'wide' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */

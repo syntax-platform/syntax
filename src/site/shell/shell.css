@@ -24,7 +24,38 @@
   --logo-size: 38px;
 }
 
+.sx-shell-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The arrow says the S is the way back, and leans that way under the pointer. */
+.sx-shell-back {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0 -8px 0 -6px;
+  transition: transform 260ms var(--sx-ease-out-quint);
+}
+
+@media (hover: hover) {
+  .sx-shell-mark:hover .sx-shell-back {
+    transform: translateX(-4px);
+  }
+}
+
+.sx-shell[data-place='stage'] .sx-shell-mark {
+  color: #fff;
+}
+
+.sx-shell-start .sx-icon-btn {
+  background-color: var(--sx-bg);
+}
+
 .sx-shell-place {
+  margin-left: 6px;
   overflow: hidden;
   font-size: 1.1875rem;
   font-weight: 650;
@@ -93,5 +124,11 @@
 
   .sx-shell .sx-site-main-stage {
     padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-shell-back {
+    transition: none;
   }
 }

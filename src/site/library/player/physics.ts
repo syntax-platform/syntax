@@ -25,7 +25,7 @@ export const DECAY_PRECISE = 0.018
 export const DECAY_JUMP = 0.01
 const DECAY_CLAMPING = 0.012
 /** How far past either end the list may be pulled before it springs back (ScrollContainer.ClampExtension, 500 there). */
-export const CLAMP_EXTENSION = 72
+export const CLAMP_EXTENSION = 170
 
 export interface ScrollState {
   current: number
@@ -72,7 +72,11 @@ export function wheelTo(state: ScrollState, event: Pick<WheelEvent, 'deltaY' | '
   const notches = event.deltaMode === 1 ? event.deltaY / 3 : event.deltaMode === 2 ? event.deltaY * 8 : event.deltaY / 100
   const precise = event.deltaMode === 0 && Math.abs(event.deltaY) < 50
   const by = precise ? event.deltaY : SCROLL_DISTANCE * notches
-  scrollTo(state, state.target + by, extent, precise ? DECAY_PRECISE : DECAY_SCROLL, extension)
+  // Past an end each turn moves it less and less, so it stretches like something held and never runs away.
+  const over = Math.abs(state.target - clampScroll(state.target, extent))
+  const outward = over > 0 && (state.target < 0 ? by < 0 : by > 0)
+  const give = outward ? Math.max(0, 1 - over / CLAMP_EXTENSION) * 0.6 : 1
+  scrollTo(state, state.target + by * give, extent, precise ? DECAY_PRECISE : DECAY_SCROLL, extension)
 }
 
 /** Follows a finger or a held mouse (ScrollContainer.OnDrag, OnDragEnd), and flings on release. */

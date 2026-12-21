@@ -66,10 +66,10 @@ export function placeHomeKeys(width: number, height: number, placeCount: number,
   const gap = 14
   const leadWidths = 2.5
   const across = 1 + leadWidths + placeCount
-  const unit = between(84, Math.min((width - 64 - gap * (placeCount + 1)) / across, height * 0.215), 184)
+  const unit = between(84, Math.min((width - 88 - gap * (placeCount + 1)) / across, height * 0.27), 260)
   const rowW = unit * across + gap * (placeCount + 1)
   const h = unit * (1 + KEY_DEPTH)
-  const recentH = between(64, unit * 0.46, 80)
+  const recentH = between(70, unit * 0.44, 108)
   const shown = Math.min(recentCount, rowW > 900 ? 4 : 3)
   const total = h + (shown ? gap + 4 + recentH : 0)
   const top = Math.max(76, (height - total) / 2)

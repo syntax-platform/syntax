@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { Compass, LibraryBig, PenLine, type LucideIcon } from 'lucide-react'
 import { SyntaxLogo } from '../components/SyntaxLogo'
 import { useShownTheme } from '../core/theme/colorMode'
@@ -9,8 +9,10 @@ import { useHome } from '../home/useHome'
 import { lessonPath, useOpenLesson } from '../home/useOpenLesson'
 import { LessonObject, LessonPicture } from '../pixelCards/LessonTile'
 import { dipKey } from '../ui/key'
+import { usePrefersReducedMotion } from '../ui/useMedia'
 import { useOverlayPresence } from '../ui/overlayPresence'
 import { SignInArt } from '../welcome/SignInArt'
+import { dampContinuously } from '../library/player/physics'
 import { keyTowards, placeHomeKeys, type Direction, type KeyBox } from './homeKeys'
 import './shellHome.css'
 
@@ -40,7 +42,7 @@ export function resetShellHomeForTest(): void {
  * the other keys out from behind it: the lesson to go on with, the places, and the courses opened last.
  */
 export function ShellHome({ open, ...rest }: ShellHomeProps) {
-  const presence = useOverlayPresence<HTMLDivElement>(open, 320)
+  const presence = useOverlayPresence<HTMLDivElement>(open, 460)
   if (!presence.present) return null
   return (
     <div
@@ -67,6 +69,41 @@ function useWindowSize() {
   return size
 }
 
+/** How far the world moves, as part of the window: osu!'s ParallaxContainer has the same 2% for its menu. */
+const DRIFT = 0.02
+
+/** The world drifts against a mouse and settles; nothing runs while the pointer rests. */
+function useDrift(target: RefObject<HTMLElement | null>, on: boolean) {
+  useEffect(() => {
+    if (!on) return
+    const at = { x: 0, y: 0 }
+    const to = { x: 0, y: 0 }
+    let raf = 0
+    let last = 0
+    const step = (now: number) => {
+      const elapsed = last ? Math.min(64, now - last) : 16
+      last = now
+      at.x = dampContinuously(at.x, to.x, 110, elapsed)
+      at.y = dampContinuously(at.y, to.y, 110, elapsed)
+      const settled = Math.abs(at.x - to.x) + Math.abs(at.y - to.y) < 0.05
+      if (target.current) target.current.style.transform = `translate3d(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px, 0)`
+      raf = settled ? 0 : requestAnimationFrame(step)
+      if (settled) last = 0
+    }
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      to.x = (0.5 - event.clientX / window.innerWidth) * window.innerWidth * DRIFT * 2
+      to.y = (0.5 - event.clientY / window.innerHeight) * window.innerHeight * DRIFT * 2
+      if (!raf) raf = requestAnimationFrame(step)
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      cancelAnimationFrame(raf)
+    }
+  }, [target, on])
+}
+
 function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn: boolean; onNavigate: (path: string) => void }) {
   const dark = useShownTheme() === 'dark'
   const home = useHome(signedIn)
@@ -75,6 +112,8 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
   const { width, height } = useWindowSize()
   const root = useRef<HTMLDivElement>(null)
   const logo = useRef<HTMLButtonElement>(null)
+  const drift = useRef<HTMLDivElement>(null)
+  useDrift(drift, active && !usePrefersReducedMotion())
 
   /** Counts presses of the S, so each one plays its spring from the start. */
   const [hits, setHits] = useState(0)
@@ -163,7 +202,9 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
     <div ref={root} className="sx-home-stage" data-dealt={dealt || undefined} data-phone={at.phone || undefined}>
       <h1 className="sx-sr-only">Home</h1>
       <div className="sx-home-art" aria-hidden="true" onClick={() => deal(!dealt)}>
-        <SignInArt dark={dark} bare />
+        <div ref={drift} className="sx-home-drift">
+          <SignInArt dark={dark} bare />
+        </div>
       </div>
 
       <nav className="sx-home-keys" aria-label="Syntax" inert={!dealt || undefined}>

@@ -78,7 +78,10 @@ function Row({
           : undefined
       }
     >
-      <div className="sx-cl-row-face">{children}</div>
+      <div className="sx-cl-row-face">
+        {children}
+        <span className="sx-cl-row-light" aria-hidden="true" />
+      </div>
     </div>
   )
 }

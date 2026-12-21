@@ -5,30 +5,45 @@
   z-index: calc(var(--sx-z-bar) - 10);
   overflow: hidden;
   background: var(--sx-bg);
-  animation: sx-shell-home-in 320ms var(--sx-ease-out) both;
+  animation: sx-shell-home-in 460ms var(--sx-ease-out-quint) both;
 }
 
 .sx-shell-home[data-state='closed'] {
   pointer-events: none;
-  animation: sx-shell-home-out 260ms ease-out both;
+  animation: sx-shell-home-out 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 @keyframes sx-shell-home-in {
-  from { opacity: 0; }
+  from { opacity: 0; transform: scale(1.05); }
 }
 
 @keyframes sx-shell-home-out {
-  to { opacity: 0; }
+  to { opacity: 0; transform: scale(1.05); }
 }
 
 .sx-home-stage {
-  --spring: cubic-bezier(0.2, 1.15, 0.35, 1);
+  --spring: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --glide: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .sx-home-stage,
 .sx-home-art {
   position: absolute;
   inset: 0;
+}
+
+/* The world leans in slowly as the keys come out, and drifts against the pointer (ShellHome moves the drift). */
+.sx-home-art {
+  transition: transform 1100ms var(--sx-ease-out-quint);
+}
+
+.sx-home-stage[data-dealt] .sx-home-art {
+  transform: scale(1.06);
+}
+
+.sx-home-drift {
+  position: absolute;
+  inset: -3%;
 }
 
 /* ---- The S ---- */
@@ -41,7 +56,7 @@
   background: none;
   cursor: pointer;
   transform: translate(var(--rest-x), var(--rest-y)) scale(var(--rest-scale));
-  transition: transform 340ms var(--spring);
+  transition: transform 620ms var(--glide);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -56,12 +71,12 @@
 }
 
 .sx-home-logo-pop {
-  transition: transform 220ms var(--spring);
+  transition: transform 360ms var(--spring);
 }
 
 @media (hover: hover) {
   .sx-home-logo:hover .sx-home-logo-pop {
-    transform: scale(1.03);
+    transform: scale(1.05);
   }
 }
 
@@ -71,7 +86,7 @@
 }
 
 .sx-home-logo-hit[data-hit] {
-  animation: sx-logo-hit 260ms var(--spring) both;
+  animation: sx-logo-hit 420ms var(--spring) both;
 }
 
 @keyframes sx-logo-hit {
@@ -86,7 +101,7 @@
   background: #fff;
   opacity: 0;
   pointer-events: none;
-  animation: sx-logo-wave 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sx-logo-wave 760ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes sx-logo-wave {
@@ -116,8 +131,8 @@
   opacity: 0;
   transform: translate(var(--back-x), var(--back-y)) scale(var(--back-scale));
   transition:
-    transform 180ms cubic-bezier(0.5, 0, 0.75, 0.4),
-    opacity 70ms ease-in 110ms;
+    transform 440ms cubic-bezier(0.5, 0, 0.2, 1),
+    opacity 180ms ease-in 200ms;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -132,13 +147,13 @@
   opacity: 1;
   transform: none;
   transition:
-    transform 340ms var(--spring) calc(0ms + var(--order) * 18ms),
-    opacity 60ms ease-out calc(0ms + var(--order) * 18ms);
+    transform 640ms var(--glide) calc(var(--order) * 26ms),
+    opacity 180ms ease-out calc(var(--order) * 26ms);
 }
 
 /* Each key arrives pressed down and pops up as it lands. */
 .sx-home-stage[data-dealt] .sx-hk-pop {
-  animation: sx-hk-pop 220ms var(--spring) calc(150ms + var(--order) * 18ms) backwards;
+  animation: sx-hk-pop 420ms var(--spring) calc(280ms + var(--order) * 26ms) backwards;
 }
 
 @keyframes sx-hk-pop {
@@ -149,55 +164,56 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  transition: transform 360ms var(--spring);
 }
 
-/* Chosen, by pointer or by keyboard, a key turns over to the S's own colours. */
-.sx-hk:is(.is-place, .is-empty, .is-recent):focus-visible {
-  --key-face: #0b0c10;
-  --key-side: #3d424e;
-  --key-ink: #ffffff;
-  --key-quiet: #c5cad4;
-}
-
-:root[data-theme='dark'] .sx-hk:is(.is-place, .is-empty, .is-recent):focus-visible {
-  --key-face: #ffffff;
-  --key-side: #8f97a7;
-  --key-ink: #0b0c10;
-  --key-quiet: #525866;
+/* Chosen, by pointer or by keyboard, the key rises and takes a little light. Its colours stay, so nothing flickers. */
+.sx-hk-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease-out;
 }
 
 @media (hover: hover) {
-  .sx-hk:is(.is-place, .is-empty, .is-recent):hover {
-    --key-face: #0b0c10;
-    --key-side: #3d424e;
-    --key-ink: #ffffff;
-    --key-quiet: #c5cad4;
+  .sx-hk:hover .sx-hk-pop {
+    transform: translateY(-4px);
   }
 
-  :root[data-theme='dark'] .sx-hk:is(.is-place, .is-empty, .is-recent):hover {
-    --key-face: #ffffff;
-    --key-side: #8f97a7;
-    --key-ink: #0b0c10;
-    --key-quiet: #525866;
+  .sx-hk:hover .sx-hk-side {
+    transform: translateY(2px);
   }
 
-  .sx-hk:hover .sx-hk-face {
-    transform: translateY(-3px);
+  .sx-hk:hover .sx-hk-face::after {
+    opacity: 0.09;
+  }
+
+  .sx-hk:hover .sx-hk-icon {
+    transform: scale(1.12) rotate(-5deg);
   }
 }
 
 .sx-hk:focus-visible {
-  outline: 3px solid var(--sx-bg);
-  outline-offset: 3px;
+  outline: 3px solid #fff;
+  outline-offset: 4px;
 }
 
-.sx-hk:focus-visible .sx-hk-face {
-  transform: translateY(-2px);
+.sx-hk:focus-visible .sx-hk-pop {
+  transform: translateY(-4px);
+}
+
+.sx-hk:active :is(.sx-hk-pop, .sx-hk-side) {
+  transform: none;
+  transition-duration: 80ms;
 }
 
 .sx-hk:active .sx-hk-face {
   transform: translateY(calc(var(--depth) - 1px));
-  transition-duration: 50ms;
+  transition-duration: 80ms;
 }
 
 .sx-hk-side,
@@ -211,6 +227,7 @@
   top: var(--depth);
   bottom: 0;
   background: var(--key-side);
+  transition: transform 360ms var(--spring);
 }
 
 .sx-hk-face {
@@ -219,8 +236,7 @@
   overflow: hidden;
   background: var(--key-face);
   transition:
-    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
-    background-color 120ms ease-out;
+    transform 360ms var(--spring);
 }
 
 :root[data-theme='dark'] .sx-hk:not(.is-lead) .sx-hk-face {
@@ -247,13 +263,14 @@
 }
 
 .sx-hk-icon {
-  width: clamp(28px, 21%, 38px);
+  width: clamp(30px, 24%, 52px);
   height: auto;
   aspect-ratio: 1;
+  transition: transform 360ms var(--spring);
 }
 
 .sx-hk-label {
-  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  font-size: clamp(1.0625rem, 1.5vw, 1.625rem);
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.2;
@@ -341,7 +358,7 @@
   display: -webkit-box;
   overflow: hidden;
   margin: 4px 0 4px;
-  font-size: clamp(1.15rem, 1.75vw, 1.6rem);
+  font-size: clamp(1.3rem, 2.2vw, 2.25rem);
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.14;
@@ -447,6 +464,12 @@
   .sx-home-logo,
   .sx-hk,
   .sx-home-stage[data-dealt] .sx-hk,
+  .sx-home-art,
+  .sx-home-logo-pop,
+  .sx-hk-pop,
+  .sx-hk-side,
+  .sx-hk-icon,
+  .sx-hk-face::after,
   .sx-hk-face,
   .sx-hk-object.sx-pixels {
     transition: none;
