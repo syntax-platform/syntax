@@ -40,7 +40,7 @@ it('serves the directions every way a host can read them', async () => {
     assert.equal(got.skill.uri, uri)
     await assert.rejects(() => client.request({ method: 'skills/get', params: { uri: 'skill://nothing/SKILL.md' } }, z.any()), /No skill at/)
     // 5. The guide tool, for hosts without skills: its topics, then one topic's words.
-    const guide = async (args: object) => JSON.parse((await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text)
+    const guide = async (args: Record<string, unknown>) => JSON.parse((await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text)
     const { topics } = await guide({})
     assert.deepEqual(topics.map((t: { topic: string }) => t.topic), ['plan-it-first', 'write-it-well', 'with-syntaxs-tools', 'with-the-syntax-course-command', 'publishing'])
     for (const { topic } of topics.slice(0, -1)) assert.ok(skill.body.includes((await guide({ topic })).text))

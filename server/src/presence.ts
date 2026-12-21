@@ -1,15 +1,27 @@
-// Which AI connections have an MCP session open right now. A session opens at initialize and ends
-// when the client closes it, the server closes it as idle, or the person disconnects the AI.
+// Which AI connections have an MCP session open right now, plus persisted last_ai_call_at so
+// activity survives server restarts without losing presence.
+import { eq } from 'drizzle-orm'
+import type { Db } from './db/index.ts'
+import { aiConnections } from './db/schema.ts'
 import { events } from './events.ts'
+import { log } from './log.ts'
 
 const open = new Map<string, { userId: string; sessions: Set<string>; since: number }>()
-const lastCalls = new Map<string, number>()
+const lastCalls = new Map<string, { at: number; written: number }>()
 /** After this long with no call, Create shows the AI as Idle; the first call after it is pushed. */
 export const IDLE_AFTER_MS = 3 * 60_000
+/** The stored time is written at most this often; the time in memory is exact. */
+const WRITE_EVERY_MS = 30_000
 
 const tell = (userId: string, connectionId: string) => {
   const since = connectedSince(connectionId)
-  events.emit('presence', { userId, connectionId, connected: since !== null, connectedSince: since, lastCallAt: lastCallAt(connectionId) })
+  events.emit('presence', {
+    userId,
+    connectionId,
+    connected: since !== null,
+    connectedSince: since,
+    lastCallAt: lastCallAt(connectionId),
+  })
 }
 
 export function sessionOpened(connectionId: string, userId: string, sessionId: string) {
@@ -30,13 +42,24 @@ export function sessionClosed(connectionId: string, sessionId: string) {
 /** When this connection's open sessions began, or null when it has none. */
 export const connectedSince = (connectionId: string): number | null => open.get(connectionId)?.since ?? null
 
-/** When this connection's AI last called a tool, while this server has run. */
-export const lastCallAt = (connectionId: string): number | null => lastCalls.get(connectionId) ?? null
+/** When this connection's AI last called a tool: memory first, falling back to stored DB timestamp. */
+export function lastCallAt(connectionId: string, stored: number | null = null): number | null {
+  const seen = lastCalls.get(connectionId)?.at ?? null
+  return seen !== null && (stored === null || seen > stored) ? seen : stored
+}
 
-/** A tool call. Only a call after a quiet spell is pushed; Create counts the quiet itself. */
-export function toolCalled(connectionId: string, userId: string) {
+/** A tool call. Persists last_ai_call_at (throttled) and pushes on wake from Idle. */
+export function toolCalled(connectionId: string, userId: string, db?: Db) {
   const before = lastCalls.get(connectionId)
   const now = Date.now()
-  lastCalls.set(connectionId, now)
-  if (before === undefined || now - before >= IDLE_AFTER_MS) tell(userId, connectionId)
+  const written = !before || now - before.written >= WRITE_EVERY_MS ? now : before.written
+  lastCalls.set(connectionId, { at: now, written })
+  if (db && written === now) {
+    void db
+      .update(aiConnections)
+      .set({ lastAiCallAt: now })
+      .where(eq(aiConnections.id, connectionId))
+      .catch(error => log('warn', 'presence.write_failed', { connectionId, error: String(error) }))
+  }
+  if (!before || now - before.at >= IDLE_AFTER_MS) tell(userId, connectionId)
 }

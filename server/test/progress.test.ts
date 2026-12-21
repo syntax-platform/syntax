@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import { after, before, it } from 'node:test'
+import { setup } from './helpers.ts'
+
+let t: Awaited<ReturnType<typeof setup>>
+before(async () => {
+  t = await setup()
+})
+after(() => t.close())
+
+const ada = 'user_progress_ada'
+
+it('reads empty progress, merges multi-device syncs past 8 KB, and clears cleanly', async () => {
+  const initial = await t.call('GET', '/api/progress', ada)
+  assert.equal(initial.status, 200)
+  assert.deepEqual(initial.body, {
+    progress: {},
+    activity: [],
+    library: [],
+    firstLessonDay: null,
+    updatedAt: null,
+  })
+
+  // Device A syncs a large payload (> 10 KB, well past Clerk's 8 KB metadata limit).
+  const largeActivity = Array.from({ length: 180 }, (_, idx) => ({
+    courseId: `course-${idx % 12}`,
+    lessonId: `lesson-${idx}`,
+    localDay: `2026-11-${String((idx % 28) + 1).padStart(2, '0')}`,
+  }))
+  const deviceABody = {
+    progress: {
+      'course-0': {
+        completedLessonIds: ['l1'],
+        lastOpenedLessonId: 'l1',
+        lastOpenedAt: 1000,
+        lastPlayedAt: 1000,
+        finishedAt: null,
+      },
+    },
+    activity: largeActivity,
+    library: ['sample-orbits-and-gravity'],
+    firstLessonDay: '2026-11-10',
+  }
+  assert.ok(JSON.stringify(deviceABody).length > 10_000, 'payload exceeds Clerk 8 KB ceiling')
+
+  const firstSync = await t.call('POST', '/api/progress', ada, deviceABody)
+  assert.equal(firstSync.status, 200)
+  assert.equal(firstSync.body.activity.length, 180)
+  assert.equal(firstSync.body.firstLessonDay, '2026-11-10')
+
+  // Device B merges a newer lesson finish and an earlier firstLessonDay without losing Device A's work.
+  const secondSync = await t.call('POST', '/api/progress', ada, {
+    progress: {
+      'course-0': {
+        completedLessonIds: ['l2'],
+        lastOpenedLessonId: 'l2',
+        lastOpenedAt: 2000,
+        lastPlayedAt: 2000,
+        finishedAt: 2000,
+      },
+    },
+    activity: [{ courseId: 'course-0', lessonId: 'l2', localDay: '2026-12-20' }],
+    library: ['sample-orbits-and-gravity', 'sample-boolean-circuits'],
+    firstLessonDay: '2026-10-01',
+  })
+  assert.equal(secondSync.status, 200)
+  assert.deepEqual(secondSync.body.progress['course-0'].completedLessonIds.sort(), ['l1', 'l2'])
+  assert.equal(secondSync.body.progress['course-0'].lastPlayedAt, 2000)
+  assert.equal(secondSync.body.progress['course-0'].finishedAt, 2000)
+  assert.equal(secondSync.body.activity.length, 181)
+  assert.equal(secondSync.body.firstLessonDay, '2026-10-01')
+  assert.deepEqual(secondSync.body.library, ['sample-orbits-and-gravity', 'sample-boolean-circuits'])
+
+  // Delete clears all stored learner progress for this account.
+  const cleared = await t.call('DELETE', '/api/progress', ada)
+  assert.equal(cleared.status, 200)
+  const afterClear = await t.call('GET', '/api/progress', ada)
+  assert.equal(afterClear.status, 200)
+  assert.deepEqual(afterClear.body.progress, {})
+  assert.deepEqual(afterClear.body.activity, [])
+})
+
+it('refuses AI connections from reading or writing learner progress', async () => {
+  const ai = await t.connect('user_progress_ai')
+  const readRes = await t.call('GET', '/api/progress', ai.tokens.access_token)
+  assert.equal(readRes.status, 403)
+  assert.equal(readRes.body.code, 'not_allowed')
+
+  const writeRes = await t.call('POST', '/api/progress', ai.tokens.access_token, { library: [] })
+  assert.equal(writeRes.status, 403)
+  assert.equal(writeRes.body.code, 'not_allowed')
+})
