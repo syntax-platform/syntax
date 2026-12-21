@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { getChannel } from './channel'
 import { logInfo } from './log'
 
 export const LABS_STORAGE_KEY = 'syntax.labs.v1'
@@ -9,11 +10,13 @@ export interface LabDefinition {
   readonly title: string
   readonly description: string
   readonly defaultEnabled: boolean
+  /** On from the start in Beta, where what Stable gets next is tried first. Anyone can still turn it off. */
+  readonly onInBeta?: boolean
   readonly stage: 'experimental' | 'preview'
 }
 
 /**
- * Every experimental feature in Syntax, defined once with safe defaults (always off unless opted in).
+ * Every experimental feature in Syntax, defined once and off unless opted in, or unless Beta tries it first.
  * Gate call sites through `useLab('<id>')` or `isLabEnabled('<id>')` so unfinished experiments stay
  * cleanly sectioned off from core screens and can be graduated or deleted in one place.
  */
@@ -32,6 +35,7 @@ export const LABS = {
     description:
       'A full-screen Syntax with no tabs: Home is one screen with the S and its keys, the Library is a course player, and lessons open with nothing around them. Turn it off here anytime.',
     defaultEnabled: false,
+    onInBeta: true,
     stage: 'experimental',
   },
   welcomeIntro: {
@@ -40,6 +44,7 @@ export const LABS = {
     description:
       'When Syntax opens, the S draws itself with music and lands on Home. Settings, General can turn it off or play it now.',
     defaultEnabled: false,
+    onInBeta: true,
     stage: 'experimental',
   },
 } as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>
@@ -55,10 +60,15 @@ const listeners = new Set<() => void>()
 let cachedRaw: string | null | undefined = undefined
 let cachedState: LabState = defaultLabState()
 
+function defaultOf(id: LabId): boolean {
+  const lab: LabDefinition = LABS[id]
+  return lab.defaultEnabled || (lab.onInBeta === true && getChannel() === 'beta')
+}
+
 function defaultLabState(): LabState {
   const out = {} as LabState
   for (const id of LAB_IDS) {
-    out[id] = LABS[id].defaultEnabled
+    out[id] = defaultOf(id)
   }
   return out
 }
@@ -123,7 +133,7 @@ export function readAllLabs(): LabState {
 
 /** React hook that re-renders whenever the given Labs flag changes. */
 export function useLab(id: LabId): boolean {
-  return useSyncExternalStore(subscribe, () => readSnapshot()[id], () => LABS[id].defaultEnabled)
+  return useSyncExternalStore(subscribe, () => readSnapshot()[id], () => defaultOf(id))
 }
 
 /** React hook returning the full map of Labs flags. */
@@ -151,10 +161,10 @@ export function setLabEnabled(id: LabId, enabled: boolean): boolean {
 
 /** Returns true if any Labs flag differs from its default. */
 export function hasCustomLabs(state: LabState = readSnapshot()): boolean {
-  return LAB_IDS.some(id => state[id] !== LABS[id].defaultEnabled)
+  return LAB_IDS.some(id => state[id] !== defaultOf(id))
 }
 
-/** Resets every Labs flag back to its default (off). */
+/** Resets every Labs flag back to its default. */
 export function resetAllLabs(): boolean {
   try {
     if (typeof localStorage !== 'undefined') {

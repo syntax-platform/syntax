@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { SongSelect } from '../library/carousel/SongSelect'
-import { MedalOverlay } from '../library/carousel/MedalOverlay'
-import { PlayerLoader } from '../library/carousel/PlayerLoader'
+import { CoursePlayer } from '../library/player/CoursePlayer'
+import { MedalOverlay } from '../library/player/MedalOverlay'
 import { sceneForLesson } from '../pixelCards/courseSceneMap'
 import { placedCourses, THREE_COURSES } from '../core/dev/savedWork'
 import type { YourLesson } from '../library/yours'
@@ -53,7 +52,7 @@ describe('New Library flows', () => {
     const justMade = makeYourLesson('just-made-tides', 'Why the Tides Turn', true, false)
     const onOpen = vi.fn()
     render(
-      <SongSelect
+      <CoursePlayer
         groups={[{ state: 'just-made', title: 'Just Made', lessons: [justMade] }]}
         lastPlayedId={null}
         query=""
@@ -99,11 +98,11 @@ describe('New Library flows', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 
-  it('collapses and expands PanelGroup folders cleanly while keeping selection valid', () => {
+  it('folds and opens a section, keeping the chosen course', () => {
     const first = makeYourLesson('course-alpha', 'Alpha Waves', false, false)
     const second = makeYourLesson('course-beta', 'Beta Decay', false, false)
     render(
-      <SongSelect
+      <CoursePlayer
         groups={[
           { state: 'in-progress', title: 'Continue', lessons: [first] },
           { state: 'not-started', title: 'Not Started', lessons: [second] },
@@ -138,7 +137,7 @@ describe('New Library flows', () => {
   it('compacts an expanded course when clicked again and re-expands on next click', () => {
     const justMade = makeYourLesson('just-made-tides', 'Why the Tides Turn', true, false)
     render(
-      <SongSelect
+      <CoursePlayer
         groups={[{ state: 'just-made', title: 'Just Made', lessons: [justMade] }]}
         lastPlayedId={null}
         query=""
@@ -164,33 +163,11 @@ describe('New Library flows', () => {
     expect(screen.getByTestId('carousel-lesson-just-made-tides-1')).toBeTruthy()
   })
 
-  it('renders osu! PlayerLoader without a Back button and cancels cleanly on Escape', () => {
-    vi.useFakeTimers()
-    try {
-      const course = makeYourLesson('course-loader', 'Quantum Optics', false, false).site
-      const onReady = vi.fn()
-      const onCancel = vi.fn()
-      render(<PlayerLoader course={course} lessonId="course-loader-1" lessonName="First Step" onReady={onReady} onCancel={onCancel} />)
-
-      expect(screen.getByTestId('player-loader')).toBeTruthy()
-      expect(screen.getByText('Quantum Optics')).toBeTruthy()
-      expect(screen.getByText('First Step')).toBeTruthy()
-      expect(screen.queryByTestId('player-loader-cancel')).toBeNull()
-
-      fireEvent.keyDown(window, { key: 'Escape' })
-      vi.advanceTimersByTime(320)
-      expect(onCancel).toHaveBeenCalledTimes(1)
-      expect(onReady).not.toHaveBeenCalled()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
   it('grays out locked lessons, allows clicking to inspect, and never shows unrelated fallback skills', () => {
     const justMade = makeYourLesson('just-made-tides', 'Why the Tides Turn', true, false)
     const onOpen = vi.fn()
     render(
-      <SongSelect
+      <CoursePlayer
         groups={[{ state: 'just-made', title: 'Just Made', lessons: [justMade] }]}
         lastPlayedId={null}
         query=""

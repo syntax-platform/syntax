@@ -68,7 +68,7 @@ The most common defect in this repo is a change that works on the one path you t
 - **Motion, sound, and smoothness.** Honor reduced motion and sound off. Animate only `transform` and `opacity`; nothing loops off screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops.
 - **Account and network states.** Offline, signed-out, signed-in, and Dev's local account. Unusual states need a plain message, a next step, and a log entry. Nothing fails silently.
 - **Saved progress and broken extensions.** Progress survives reloads, updates, and extension removal. A broken extension never breaks core Syntax.
-- **Channels and Labs.** Experimental or unfinished UI goes behind a typed flag in [src/site/core/labs.ts](src/site/core/labs.ts) (`defaultEnabled: false`) and toggles in **Settings -> Labs**.
+- **Channels and Labs.** Experimental or unfinished UI goes behind a typed flag in [src/site/core/labs.ts](src/site/core/labs.ts) (`defaultEnabled: false`, plus `onInBeta: true` once it should be tried in Beta) and toggles in **Settings -> Labs**.
 - **A small AI.** Could a small, cheap model use this MCP tool or course API correctly on its first or second try?
 - **Docs.** If your change makes anything in `docs/` or `AGENTS.md` untrue, fix it in the same change.
 
