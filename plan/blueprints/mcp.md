@@ -36,7 +36,7 @@ Rules:
 - **MIME type:** `text/html;profile=mcp-app` (`MCP_APP_MIME_TYPE`)
 - **Bundle path:** `dist/mcp-app/course-window-1.html` (resolved from repo root, with `SYNTAX_MCP_APP_DIR` / `McpOptions.appHtmlPath` override for tests).
 - **Versioning:** any breaking change to the card bumps the suffix (`course-window-2.html`), while older versions remain served so existing chat threads never break.
-- **Linked tools:** `create_course`, `edit_course`, `check_course`, `read_course`, `read_lesson`, `undo`, `redo`, and `undo_run` declare `_meta: { ui: { resourceUri: 'ui://syntax/course-window-1.html' } }`.
+- **Linked tools (Point 9):** only `create_course`, `edit_course`, and `prepare_publish` declare `_meta: { ui: { resourceUri: 'ui://syntax/course-window-1.html' } }` so internal reads, checks, and undos never spawn extra cards in chat. `read_course` still returns the full `CourseJobSnapshot` in `_meta.syntax` so `Open latest` and Full Screen on any card load the live latest course via `app.callServerTool`.
 - **Client library:** official `@modelcontextprotocol/ext-apps` (`App`, MIT) wrapped in `src/site/create/aiWindow/mcpBridge.ts` with `autoResize: true` and `availableDisplayModes: ['inline', 'fullscreen']`.
 
 ## 5. How progress reaches the card without bloating the model
