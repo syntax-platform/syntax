@@ -24,8 +24,8 @@ export interface YourLesson {
 }
 
 /**
- * Up to this many courses, one look takes them all in: they share one row of covers on a desk, and there is nothing
- * to search, filter or sort. From one more, the Library offers its tools.
+ * Up to this many courses, one look takes them all in without needing search, filter or sort tools.
+ * Sections still stack vertically so primary sections stay clearly above Not Started and Finished.
  */
 export const FEW_COURSES = 6
 
@@ -141,12 +141,32 @@ export function arrangeYours(input: {
   const ids = bundle ? bundle.courseIds : sortLibraryCourses(kept.map(lesson => lesson.course), order).map(course => course.id)
   const shown = ids.flatMap(id => byId.get(id) ?? [])
 
-  // Looking at everything in the usual order, the lessons part done come first and large, then the rest by how far
-  // along: the Library says what to do next, and is not one even wall.
+  // Looking at everything in the usual order, recently AI-made courses sit first in Just Made, then Continue
+  // (large, with Last Played marked), then Not Started and Finished. No course is duplicated across sections.
   const grouped = filterCount === 0 && !query.trim() && order === 'active'
-  const groups = grouped
-    ? GROUPS.map(({ state, title }) => ({ state, title, lessons: shown.filter(lesson => getCourseState(lesson.course) === state) })).filter(group => group.lessons.length > 0)
+  const isJustMadeAi = (lesson: YourLesson) =>
+    lesson.madeWithAi &&
+    getCourseState(lesson.course) !== 'finished' &&
+    (getCourseState(lesson.course) === 'not-started' || now - lesson.course.addedAt < NEW_FOR_MS)
+
+  const justMade = grouped
+    ? [...shown.filter(isJustMadeAi)].sort((a, b) => b.course.addedAt - a.course.addedAt)
     : []
+  const justMadeIds = new Set(justMade.map(lesson => lesson.course.id))
+
+  const groups: Array<{ state: 'just-made' | 'in-progress' | 'not-started' | 'finished'; title: string; lessons: YourLesson[] }> = grouped
+    ? [
+        ...(justMade.length > 0 ? [{ state: 'just-made' as const, title: 'Just Made', lessons: justMade }] : []),
+        ...GROUPS.map(({ state, title }) => ({
+          state,
+          title,
+          lessons: shown.filter(lesson => !justMadeIds.has(lesson.course.id) && getCourseState(lesson.course) === state),
+        })).filter(group => group.lessons.length > 0),
+      ]
+    : []
+
+  const continueGroup = groups.find(group => group.state === 'in-progress')
+  const lastPlayedId = continueGroup?.lessons[0]?.course.id ?? null
 
   const showShelf = !grouped && lessons.length >= WORTH_A_SHELF && filterCount === 0 && !query.trim() && order !== 'added'
   const recent = showShelf
@@ -156,5 +176,5 @@ export function arrangeYours(input: {
         .flatMap(course => byId.get(course.id) ?? [])
     : []
 
-  return { states, subjects, filters, narrowings, filterCount, bundle, shown, recent, groups }
+  return { states, subjects, filters, narrowings, filterCount, bundle, shown, recent, groups, lastPlayedId }
 }

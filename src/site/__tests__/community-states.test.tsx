@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { resetSiteExtensionsForTest } from '../courses'
 
 const read = vi.hoisted(() => ({ mode: 'fail' as 'fail' | 'empty' | 'real' }))
 
@@ -21,7 +22,15 @@ import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
 import { arrangeCommunity, readCommunityCourses } from '../community/community'
 import { CommunityHostProvider } from '../community/communityHost'
 import { CourseRows } from '../community/CommunityCards'
-import { NEW_ARRIVALS } from '../community/communityShelves'
+import { COMMUNITY_BUNDLES } from '../community/bundles'
+import { FEATURED_IDS, NEW_ARRIVALS } from '../community/communityShelves'
+import { COMMUNITY_TABS, NO_CHOICE } from '../community/CommunityTabs'
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  resetSiteExtensionsForTest()
+})
 
 afterEach(cleanup)
 
@@ -126,6 +135,39 @@ describe('What is already added', () => {
     expect(within(tile).getByText('Featured')).toBeTruthy()
     expect(screen.getByTestId('community-course-sample-orbits-and-gravity').hasAttribute('data-added')).toBe(false)
     expect(within(screen.getByTestId('community-course-sample-orbits-and-gravity')).getByText('Featured')).toBeTruthy()
+  })
+
+  it('Discover hides already-added Featured, New and complete Bundles, while the Bundles tab still shows all bundles', () => {
+    read.mode = 'real'
+    const courses = readCommunityCourses()
+    const allIds = new Set([
+      ...FEATURED_IDS,
+      ...NEW_ARRIVALS.map(item => item.id),
+      ...COMMUNITY_BUNDLES.flatMap(bundle => bundle.courseIds),
+    ])
+    const Discover = COMMUNITY_TABS.discover
+    const Bundles = COMMUNITY_TABS.bundles
+    const host = { courses, inLibrary: allIds, paths: SETTINGS_COMMUNITY, go: vi.fn() } as never
+
+    const { unmount } = render(
+      <CommunityHostProvider value={host}>
+        <Discover query="" onQuery={vi.fn()} choice={NO_CHOICE} onChoice={vi.fn()} />
+      </CommunityHostProvider>,
+    )
+    expect(screen.queryByTestId('library-community-featured')).toBeNull()
+    expect(screen.queryByTestId('community-discover-new')).toBeNull()
+    expect(screen.queryByTestId('community-discover-bundles')).toBeNull()
+    unmount()
+
+    // Dedicated Bundles tab still shows every bundle with its Added state.
+    render(
+      <CommunityHostProvider value={host}>
+        <Bundles query="" onQuery={vi.fn()} choice={NO_CHOICE} onChoice={vi.fn()} />
+      </CommunityHostProvider>,
+    )
+    for (const bundle of COMMUNITY_BUNDLES) {
+      expect(screen.getByText(bundle.name)).toBeTruthy()
+    }
   })
 })
 

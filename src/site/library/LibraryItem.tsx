@@ -35,13 +35,16 @@ function nextLine({ site, course }: YourLesson): string | undefined {
 export function LibraryItem({
   lesson,
   large = false,
+  lastPlayed = false,
   isOffline,
   justAdded,
   actions,
 }: {
   lesson: YourLesson
-  /** The Continue row: the same key, larger. */
+  /** The primary row (Just Made or Continue): the same key, larger. */
   large?: boolean
+  /** The single most recently played course in Continue. */
+  lastPlayed?: boolean
   isOffline: boolean
   justAdded: boolean
   actions: LibraryItemActions
@@ -57,7 +60,12 @@ export function LibraryItem({
   }
 
   return (
-    <div className="sx-library-item">
+    <div className="sx-library-item" data-last-played={lastPlayed || undefined}>
+      {lastPlayed && (
+        <span className="sx-library-last-played" data-testid="library-last-played">
+          Last Played
+        </span>
+      )}
       {/* An extension may draw this card its own way; the menu beside it stays Syntax's. */}
       <Part id="library.card.cover@1" model={{ course, isOffline, justAdded }}>
       <LessonTile

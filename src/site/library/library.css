@@ -221,31 +221,7 @@
   color: var(--sx-ink-muted);
 }
 
-/* A few courses: every section side by side on one row, all the covers one size, a little more air between sections
-   than between covers. A cover's width is the row's columns' width, so it is the size it would be in a full row. */
-.sx-library-together {
-  --cover: calc((100cqw - (var(--library-columns) - 1) * 16px - (var(--library-sets) - 1) * 16px - var(--library-sets) * 2 * var(--library-panel-pad)) / var(--library-columns));
-  display: flex;
-  gap: 16px;
-  container-type: inline-size;
-}
-
-.sx-library-together > .sx-section {
-  flex: none;
-}
-
-.sx-library-set {
-  display: flex;
-  flex: 1;
-  gap: 16px;
-}
-
-.sx-library-set > .sx-library-item {
-  flex: none;
-  width: var(--cover);
-}
-
-/* Everything, in sections: Continue large, then the rest. */
+/* Everything, in vertical sections: Just Made, Continue (large, with Last Played), Not Started and Finished. */
 .sx-library-groups {
   display: flex;
   flex-direction: column;
@@ -307,6 +283,26 @@
 .sx-library-item {
   position: relative;
   min-width: 0;
+}
+
+.sx-library-last-played {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--sx-radius-pill);
+  background: rgb(15 17 23 / 0.84);
+  color: #fff;
+  font-size: var(--sx-text-small);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.24);
 }
 
 .sx-library-item :is(.sx-lesson-tile-line, .sx-lesson-tile-next) {
@@ -461,7 +457,7 @@
   margin-block: -28px -32px;
 }
 
-/* Each section of the Library on its own soft panel, so Continue, Not Started and Finished read apart (owner, 2026-12-21). */
+/* Each section of the Library on its own soft panel, so Just Made, Continue, Not Started and Finished read apart. */
 .sx-library-panel {
   --library-panel-pad: 20px;
   padding: 16px var(--library-panel-pad) var(--library-panel-pad);
@@ -469,17 +465,9 @@
   background: var(--sx-tint-1);
 }
 
-.sx-library-together {
-  --library-panel-pad: 20px;
-}
-
 @media (max-width: 639px) {
-  .sx-library-panel,
-  .sx-library-together {
-    --library-panel-pad: 12px;
-  }
-
   .sx-library-panel {
+    --library-panel-pad: 12px;
     padding-top: 12px;
     border-radius: 20px;
   }
