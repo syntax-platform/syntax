@@ -883,3 +883,8 @@
     transition: none;
   }
 }
+
+/* With the list on the right its panels run off the screen there, so their pictures stand further in. */
+.sx-player[data-side='left']:not([data-phone]) .sx-cl-row-object.sx-pixels {
+  right: calc(104 * var(--u));
+}
