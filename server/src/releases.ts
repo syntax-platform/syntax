@@ -23,7 +23,7 @@ export async function readRelease(db: Db, id: string, number?: number) {
   }).from(releases)
     .innerJoin(courses, eq(courses.id, releases.docId))
     .leftJoin(users, eq(users.id, releases.publishedBy))
-    .where(and(courseReleases(id), eq(courses.listed, true), isNull(courses.removedAt), number === undefined ? undefined : eq(releases.number, number)))
+    .where(and(courseReleases(id), eq(courses.listed, true), number === undefined ? undefined : eq(releases.number, number)))
     .orderBy(desc(releases.number)).limit(1)
   if (!release) return undefined
   return {

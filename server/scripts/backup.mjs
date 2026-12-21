@@ -60,6 +60,7 @@ async function load() {
 const report = copy => console.log(JSON.stringify({ takenAt: copy.takenAt, migrations: copy.migrations.length, rows: Object.fromEntries(Object.entries(copy.tables).map(([table, rows]) => [table, rows.length])) }, null, 2))
 
 await db.connect()
+await db.query("set time zone 'UTC'") // so two copies of the same rows read the same
 try {
   await (action === 'save' ? save() : load())
 } finally {

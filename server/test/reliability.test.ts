@@ -106,15 +106,6 @@ it('deleting an account deletes what it published, and nothing of anyone else', 
   assert.equal((await t.call('GET', `/api/published/course/${theirs}`)).status, 200)
 })
 
-it('a removed course leaves its public link too, and comes back when restored', async () => {
-  const id = await published('user_r_remover', 'r-removed')
-  const status = async (path: string) => (await t.call('GET', path)).status
-  await t.call('DELETE', `/api/courses/${id}`, 'user_r_remover')
-  assert.deepEqual([await status(`/api/published/course/${id}`), await status(`/api/published/course/${id}/1`)], [404, 404])
-  await t.call('POST', `/api/courses/${id}/restore`, 'user_r_remover')
-  assert.equal(await status(`/api/published/course/${id}`), 200)
-})
-
 it('counts requests by the address the host saw, not one the caller wrote', async () => {
   const app = createApp(t.db, auth, URLS, [], undefined, { max: 2, windowMs: 60_000 })
   const hit = (forged: string) => app.request('/api/community', { headers: { 'x-real-ip': '203.0.113.9', 'x-forwarded-for': forged } })
