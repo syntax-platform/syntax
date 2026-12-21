@@ -2,7 +2,7 @@
 
 Syntax is an open interactive learning platform. A lesson is something you do, not something you read: you see an idea, touch it, get it wrong, and the lesson tells you exactly why. A Hono + Drizzle + Postgres + MCP course server (`server/`) pairs with a React/Vite web app (`src/site/`) and a shared course rulebook (`packages/course/`) so a teacher, a student, or a small AI can build courses that look and work like the best.
 
-This rebuild lives on `next`. The original app, the example of what the owner wants, stays untouched at the tag `baseline-original` and on `main`. Read [plan/VISION.md](plan/VISION.md) for what we are building, [plan/STATE.md](plan/STATE.md) for what is happening now, and [plan/PROCESS.md](plan/PROCESS.md) for how work is done.
+This rebuild lives on `next`. The original app, the example of what the owner wants, stays untouched at the tag `baseline-original` and on `main`. Read [plan/VISION.md](plan/VISION.md) for what we are building and [plan/DECISIONS.md](plan/DECISIONS.md) for durable architectural decisions.
 
 ## What makes Syntax special?
 
@@ -22,7 +22,7 @@ The simplest thing that fully works, in every layer. Fewer ideas, each one obvio
 
 ### 4. Every line is planned, reviewed, and proved before it is kept
 
-Nothing is kept just because it works. Each part gets a reviewed blueprint in `plan/blueprints/` before its kept code, and every change is read line by line against that blueprint.
+Nothing is kept just because it works. Plan each change thoughtfully, prove it with real tests and verification, and read every line before merging.
 
 ### 5. Extensions are real code, and they can never break Syntax
 
@@ -53,7 +53,7 @@ When communicating or naming code, use this language:
 - **component** means one ready-made interactive thing an author puts on a lesson page (such as the graph with sliders or tiles to order), living in `packages/course/`. Its smaller pieces (a slider, an axis) are its **parts**. Buttons, menus, and dialogs on Syntax's own screens are **controls**.
 - **player** means what a question sits in during a lesson: the check, tries, feedback, and moving on.
 - **channel** means one of Syntax's three environments: **dev** (local testing only), **beta** (nightly-equivalent, hosted on Railway `beta`), or **stable** (production, hosted on Railway `production`).
-- **blueprint** means the reviewed plan for one small part (`plan/blueprints/`). **council** means independent critics attacking one decision from different seats. **trial** means throwaway code on a `trial/` branch that never enters `next`.
+- **council** means independent critics attacking one decision from different seats. **trial** means throwaway code on a `trial/` branch that never enters `next`.
 - **the original** means the app at `baseline-original` and `main`. **the reference build** is the original running at a private address (`LINKS.md` in `../syntax-next-planning`).
 - **the product study** means the private study of another product (N11, N32). You may look at it running, never read its code (N83).
 
@@ -62,9 +62,8 @@ When communicating or naming code, use this language:
 1. **Killing by pattern.** Never run `pkill -f`, `pgrep | kill`, or kill a PID matched by a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs other dev servers at once. Stop only PIDs you captured at spawn.
 2. **Touching the original or triggering a release.** Never move or delete `baseline-original`, never push to `main`, never push a `v*.*.*` tag, and never run `.github/workflows/release.yml` by hand. Compare against the original via the reference build or `git show baseline-original:<path>`.
 3. **Baking origins into dev.** Never hardcode `http://localhost:...` or bake a remote server URL into local dev. Local dev is single-origin: Vite proxies `/api` (and WebSockets) to the local course server (`scripts/dev-server.mjs`), so browsers on the local network or Tailscale keep working.
-4. **Bringing in someone else's material.** Never carry forward proprietary fonts, course catalogues, images, lesson text, sounds, or animations from the original or from private captures. Code from the product study enters only after its origin check with commit, origin entry, and checking thread recorded in its blueprint (N32, N35).
+4. **Bringing in someone else's material.** Never carry forward proprietary fonts, course catalogues, images, lesson text, sounds, or animations from the original or from private captures. Code from the product study enters only after its origin check with commit, origin entry, and checking thread recorded (N32, N35).
 5. **Losing saved progress.** Code that reads saved browser data must keep reading every older shape. Register every browser storage key in [src/site/core/storage/saved.ts](src/site/core/storage/saved.ts) first (tests fail otherwise), and never remove a learning key.
-6. **Keeping code without a blueprint.** All kept code (product, scripts, services, workflows) needs a blueprint in `plan/blueprints/`. Shared foundations get their blueprint merged first; leaf parts include it in the same PR. Use the `write-a-blueprint` skill.
 
 ## Hit every surface
 
@@ -84,7 +83,7 @@ The most common defect in this repo is a change that works on the one path you t
 
 ## Channels
 
-Syntax has three channels modeled on T3 Code's split ([plan/blueprints/release-channels.md](plan/blueprints/release-channels.md), DECISIONS N170):
+Syntax has three channels modeled on T3 Code's split ([plan/archive/blueprints/release-channels.md](plan/archive/blueprints/release-channels.md), DECISIONS N170):
 
 - **Dev (`dev` / `local`):** Local testing only (`npm run dev`, per-worktree `.syntax-dev/`). There is no hosted `syntax-dev` repository or CI deploy for Dev. Dev builds include Dev's own local account and States menu; `scripts/check-build.mjs` proves these never leak into Beta or Stable builds.
 - **Beta (`beta`):** Syntax's nightly-equivalent pre-release channel, hosted on Cloudflare Pages (`https://beta.syntax1.one/`, project `syntax-beta`) and backed by Railway's `beta` environment (`https://api-beta.syntax1.one`, isolated Postgres + `syntax-server`). Built by `.github/workflows/beta.yml` on push to `beta`, on a 6-hour schedule, or by manual dispatch. **Routine deploys always target Beta only.**
@@ -97,7 +96,7 @@ See [docs/running/railway.md](docs/running/railway.md) for Railway environments,
 
 - `npm ci` installs root dependencies (and syncs built-in courses via `scripts/courses.mjs`). Run `cd server && npm ci` when working on `server/`.
 - `npm run dev` starts Vite and the local course server together. The main checkout uses port `5189`; linked worktrees derive a stable port of their own (`scripts/dev-home.mjs`) and store isolated server state in the worktree's gitignored `.syntax-dev/`.
-- Dev is single-origin: Vite proxies `/api` and WebSockets to the local course server (`scripts/dev-server.mjs`). Dev opens signed in as its own local account with isolated browser storage (`syntax-dev/`), kept completely apart from any real account ([plan/blueprints/dev-home.md](plan/blueprints/dev-home.md)).
+- Dev is single-origin: Vite proxies `/api` and WebSockets to the local course server (`scripts/dev-server.mjs`). Dev opens signed in as its own local account with isolated browser storage (`syntax-dev/`), kept completely apart from any real account ([plan/archive/blueprints/dev-home.md](plan/archive/blueprints/dev-home.md)).
 - Use **States** in the menu (or `Ctrl + .`) to jump directly to any screen state with real courses rather than clicking through setup flows.
 - `npm run dev:website` serves the Astro landing site; `npm run dev:docs` serves the blume docs; `npm run preview` serves built `dist/` as hosted ([docs/running/development.md](docs/running/development.md)).
 - Stop only the processes you started, using the PIDs you tracked. See rule 1.
@@ -108,7 +107,7 @@ See [docs/running/railway.md](docs/running/railway.md) for Railway environments,
 - Before finishing or opening a PR, run the full checks: `npx tsc -b`, `npm test`, `cd server && npm run typecheck && npm test` (when server or course core changed), and `npm run build` (which runs `scripts/check-build.mjs`).
 - Test meaningful logic and observable behavior. Do not render components just to assert prop wiring or mirror implementation details.
 - For user-visible frontend changes, verify once in a real browser using the `test-syntax` skill (desk `1440x900` and phone `390x844`, light and dark) and `test-syntax-phone` when testing native phone browser behavior (Safari bars, swipes, on-screen keyboard, home indicator). Subagents do not spin up extra browsers unasked.
-- Visual proof must actually be seen ([plan/PROCESS.md](plan/PROCESS.md) section 7). Always state what you checked and what you did not; "not run" is acceptable, a guess is not.
+- Visual proof must actually be seen ([plan/archive/PROCESS.md](plan/archive/PROCESS.md) section 7). Always state what you checked and what you did not; "not run" is acceptable, a guess is not.
 
 ## Pull requests
 
@@ -129,7 +128,7 @@ Most code changes do not need a documentation update. Agents can read the code.
 
 ## Plans and work artifacts
 
-- `plan/` lives in the repository on purpose: it holds [plan/VISION.md](plan/VISION.md), [plan/STATE.md](plan/STATE.md), [plan/PROCESS.md](plan/PROCESS.md), [plan/DECISIONS.md](plan/DECISIONS.md), and `plan/blueprints/` so any session can pick up cleanly from files alone.
+- `plan/` holds [plan/VISION.md](plan/VISION.md) and [plan/DECISIONS.md](plan/DECISIONS.md) as the active source of truth, with historical blueprints, designs, and research archived in `plan/archive/`.
 - Research notes, agent scratch files, private reference captures, and raw copies of the owner's messages stay in `../syntax-next-planning` outside the checkout. Never commit them.
 
 ## How it works
@@ -148,8 +147,8 @@ The web app (`src/site/`) is React + Vite + TanStack Query. It calls server acti
 - `courses/` - Syntax's own built-in courses.
 - `website/` - Astro landing page, changelog, and blume docs build (reads `docs/`).
 - `docs/` - Guides for learners, authors, and builders, plus operations docs (`docs/running/`).
-- `plan/` - Vision, state, process, decisions, and `plan/blueprints/`.
-- `.claude/skills/` (mirrored in `.agents/skills/`) - Project skills: `deploy-syntax`, `write-a-blueprint`, `review-a-change`, `council`, `test-syntax`, `test-syntax-phone`, `record-feature-clip`, `launch-video`, plus official vendor skills for `clerk` (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), `use-railway`, and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
+- `plan/` - [plan/VISION.md](plan/VISION.md), [plan/DECISIONS.md](plan/DECISIONS.md), and historical records in `plan/archive/`.
+- `.claude/skills/` (mirrored in `.agents/skills/`) - Project skills: `deploy-syntax`, `review-a-change`, `council`, `test-syntax`, `test-syntax-phone`, `record-feature-clip`, `launch-video`, plus official vendor skills for `clerk` (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), `use-railway`, and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
 - `.review-service/` - Automated PR reviewer running on the owner's machine. Read [.review-service/HOW-IT-RUNS.md](.review-service/HOW-IT-RUNS.md) before changing it.
 
 ## Taste
