@@ -6,6 +6,7 @@ import {
   OLDER_CHANNEL_PREFERENCE_KEY,
   channelTargetUrl,
   readChannelPreference,
+  upgradeOlderChannelPreference,
   switchChannel,
   writeChannelPreference,
 } from '../core/channelPreference'
@@ -47,11 +48,26 @@ describe('channelPreference', () => {
     ).toBe('https://app.syntax1.one/settings?channel=stable')
   })
 
-  it('still reads a Beta choice an earlier build saved under its older key', () => {
+  it('moves a Beta choice an earlier build saved under its older key until its cut-off, never over a newer choice', () => {
+    const beforeCutOff = Date.parse('2027-01-20T12:00:00Z')
     localStorage.setItem(OLDER_CHANNEL_PREFERENCE_KEY, 'beta')
+    upgradeOlderChannelPreference(beforeCutOff)
+    expect(localStorage.getItem(OLDER_CHANNEL_PREFERENCE_KEY)).toBeNull()
     expect(readChannelPreference()).toBe('beta')
+
     writeChannelPreference('stable')
+    localStorage.setItem(OLDER_CHANNEL_PREFERENCE_KEY, 'beta')
+    upgradeOlderChannelPreference(beforeCutOff)
+    expect(localStorage.getItem(OLDER_CHANNEL_PREFERENCE_KEY)).toBeNull()
     expect(readChannelPreference()).toBe('stable')
+  })
+
+  it('only deletes the older key from its cut-off, with nothing moved', () => {
+    document.cookie = 'syntax_channel=; Path=/; Max-Age=0'
+    localStorage.setItem(OLDER_CHANNEL_PREFERENCE_KEY, 'beta')
+    upgradeOlderChannelPreference(Date.parse('2027-01-21T00:00:00Z'))
+    expect(localStorage.getItem(OLDER_CHANNEL_PREFERENCE_KEY)).toBeNull()
+    expect(localStorage.getItem(CHANNEL_PREFERENCE_KEY)).toBeNull()
   })
 
   it('persists preference and navigates cleanly on switchChannel', () => {

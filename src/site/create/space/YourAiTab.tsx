@@ -5,7 +5,7 @@ import { Check, Copy, ExternalLink, Link2, Plus } from 'lucide-react'
 import { AiMark } from '../../ai/AiMark'
 import { disconnectAi } from '../../ai/aiStore'
 import { whenInWords } from '../../ai/names'
-import type { AiConnection } from '../../ai/types'
+import type { AiConnection, RemovedConnection } from '../../ai/types'
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
 import { notify } from '../../notice/notify'
@@ -23,6 +23,7 @@ import { aiHrefForName, aiKeyForName, formatSince } from './spaceHelpers'
 
 export function YourAiTab({
   connections,
+  removed,
   isConnecting,
   isOffline,
   isSignedOut,
@@ -31,6 +32,8 @@ export function YourAiTab({
   onSignIn,
 }: {
   connections: AiConnection[]
+  /** Connections Syntax removed after they stopped working. Not shown once that AI is connected again. */
+  removed: RemovedConnection[]
   isConnecting: boolean
   isOffline: boolean
   isSignedOut: boolean
@@ -44,6 +47,8 @@ export function YourAiTab({
 
   const link = mcpAddress()
   const connectedIds = new Set(connections.map(item => aiKeyForName(item.name)).filter(Boolean))
+  const connectedNames = new Set(connections.map(item => item.name))
+  const removedNotes = removed.filter(item => !connectedNames.has(item.name))
   const otherAis = (['claude', 'chatgpt', 'gemini'] as AiName[])
     .filter(id => !connectedIds.has(id))
     .map(id => aiChoice(id).label)
@@ -57,6 +62,11 @@ export function YourAiTab({
     }
     logInfo('ai', 'ai.disconnected', `Disconnected ${connection.name}.`, { id: connection.id })
     notify(`${connection.name} is disconnected. Everything it made stays.`, { tone: 'success', source: 'ai' })
+  }
+
+  async function dismissRemoved(item: RemovedConnection) {
+    const answer = await disconnectAi(item.id)
+    if (!answer.ok) notify(answer.say, { tone: 'error', source: 'ai' })
   }
 
   async function copyAddress() {
@@ -150,6 +160,30 @@ export function YourAiTab({
                 />
               )
             })}
+          </RowList>
+        )}
+
+        {removedNotes.length > 0 && (
+          <RowList data-testid="space-ai-removed">
+            {removedNotes.map(item => (
+              <Row
+                key={item.id}
+                testId={`space-ai-removed-${item.id}`}
+                icon={<AiMark name={item.name} size={38} />}
+                title={`${item.name} Was Removed`}
+                meta="It had stopped working, so Syntax removed it. Connect it again in one step."
+                end={
+                  <span className="sx-space-device-actions">
+                    <Key tone="quiet" size="small" width="words" onClick={() => void dismissRemoved(item)}>
+                      Dismiss
+                    </Key>
+                    <Key size="small" width="words" onClick={onConnect}>
+                      Connect Again
+                    </Key>
+                  </span>
+                }
+              />
+            ))}
           </RowList>
         )}
 

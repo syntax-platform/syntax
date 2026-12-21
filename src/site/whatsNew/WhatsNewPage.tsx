@@ -1,3 +1,4 @@
+import { changingSoon, cutOffDay } from '@syntax-platform/course/retiring'
 import { Sparkles } from 'lucide-react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
@@ -42,6 +43,7 @@ export function WhatsNewPage({ channel, onTryBeta }: WhatsNewPageProps) {
 
   return (
     <Page title="What's New" icon={Sparkles} hue="amber" scene="news" width="read" className="sx-news-page" testId="page-whats-new">
+      <ChangingSoon />
       {onStable && betaChanges.length > 0 && (
         <p className="sx-news-beta-note sx-news-beta-intro">
           {betaChanges.length === 1 ? 'One update is on Beta and not on Stable yet.' : `${betaChanges.length} updates are on Beta and not on Stable yet.`}{' '}
@@ -79,6 +81,33 @@ export function WhatsNewPage({ channel, onTryBeta }: WhatsNewPageProps) {
         ))}
       </ol>
     </Page>
+  )
+}
+
+/** What stops working soon, and when (packages/course/src/retiring.ts), above every update on every channel. */
+function ChangingSoon() {
+  const soon = changingSoon()
+  if (soon.length === 0) return null
+  const days = [...new Set(soon.map(({ item }) => cutOffDay(item)))]
+  const change: Change = {
+    id: 'changing-soon',
+    date: soon[0]!.item.cutOff,
+    parts: days.map(day => ({
+      title: `On ${day}`,
+      points: soon.filter(({ item }) => cutOffDay(item) === day).map(({ item }) => ({ lead: `${item.title}.`, text: `${item.change} ${item.step}` })),
+    })),
+  }
+  return (
+    <ol className="sx-news" aria-label="Changing Soon">
+      <li className="sx-news-update" data-testid="whats-new-changing-soon">
+        <header className="sx-news-when">
+          <span className="sx-news-soon">Changing Soon</span>
+        </header>
+        <article className="sx-news-body">
+          <UpdateParts change={change} />
+        </article>
+      </li>
+    </ol>
   )
 }
 

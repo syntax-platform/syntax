@@ -9,7 +9,7 @@ import { recoverRuns } from './courses.ts'
 import { openDb } from './db/index.ts'
 import { Live } from './live.ts'
 import { log } from './log.ts'
-import { sweepTokens } from './oauth.ts'
+import { removeDeadConnections, sweepTokens } from './oauth.ts'
 import { sweepReports } from './reports.ts'
 
 const env = process.env
@@ -38,7 +38,12 @@ const app = createApp(
 const purgeReports = () => void sweepReports(db).catch(() => log('error', 'reports.sweep_failed'))
 purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()
-setInterval(() => void sweepTokens(db).catch(error => log('error', 'oauth.sweep_failed', { error: String(error) })), 60 * 60_000).unref()
+const sweepConnections = () =>
+  void sweepTokens(db)
+    .then(() => removeDeadConnections(db))
+    .catch(error => log('error', 'oauth.sweep_failed', { error: String(error) }))
+sweepConnections()
+setInterval(sweepConnections, 60 * 60_000).unref()
 const live = new Live(db, auth)
 
 // SYNTAX_BACKUP_DIR: a copy of a PGlite database once a day (and at start), the newest 14 kept.

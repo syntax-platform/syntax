@@ -69,7 +69,7 @@ async function check({ state, size: [width, height], theme, layouts, mayScroll =
     const wrong = await page.evaluate(mayScroll => {
       const whole = document.scrollingElement
       const found = []
-      if (location.hash !== '#/' && location.hash !== '') found.push(`opened ${location.hash}, not Home`)
+      if (location.pathname !== '/') found.push(`opened ${location.pathname}, not Home`)
       if (!mayScroll && whole.scrollHeight > innerHeight) found.push(`the page is ${whole.scrollHeight}px in a ${innerHeight}px window`)
       if (whole.scrollWidth > innerWidth) found.push(`${whole.scrollWidth - innerWidth}px wider than the window`)
       for (const place of document.querySelectorAll('.sx-home-place')) {

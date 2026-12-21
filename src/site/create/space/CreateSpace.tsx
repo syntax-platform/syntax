@@ -118,7 +118,7 @@ export function CreateSpaceBody({
   initialTab?: SpaceTab
   /** True when rendered directly inside the /create page rather than the overlay layer. */
   embedded?: boolean
-  /** Deep-link course id (from #/create?course=<id> or #/create?publish=<id>). */
+  /** Deep-link course id (from /create?course=<id> or /create?publish=<id>). */
   initialCourseId?: string | null
   /** Open the Publish dialog immediately once the deep-linked course loads. */
   autoOpenPublish?: boolean
@@ -467,6 +467,7 @@ export function CreateSpaceBody({
             {tab === 'ai' && (
               <YourAiTab
                 connections={connectedList}
+                removed={aiState.connections.status === 'ready' ? (aiState.connections.removed ?? []) : []}
                 isConnecting={isConnecting}
                 isOffline={isOffline}
                 isSignedOut={isSignedOut}

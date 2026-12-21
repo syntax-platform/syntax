@@ -68,7 +68,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   })
 
   it('B4: Back to Library from a course does not reopen the lesson just left', async () => {
-    window.location.hash = '#/library?show=not-started'
+    window.history.replaceState(null, '', '/library?show=not-started')
     render(<SiteWithCourses channelOverride="dev" preloadLibraryOnIdle={false} />)
 
     // Open a Not started course (Orbits and Gravity)
@@ -320,14 +320,14 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(screen.getByRole('main')).toBeTruthy()
   })
 
-  it('B28: deep link with a hash query does not log a spurious navigation.not_found warning', async () => {
+  it('B28: deep link with a query does not log a spurious navigation.not_found warning', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    window.location.hash = '#/welcome?from=settings'
+    window.history.replaceState(null, '', '/welcome?from=settings')
 
     render(<SiteWithCourses channelOverride="dev" preloadLibraryOnIdle={false} />)
 
     await waitFor(() => {
-      // v3: #/welcome is the full-screen onboarding (EXPERIENCE.md section 4).
+      // v3: /welcome is the full-screen onboarding (EXPERIENCE.md section 4).
       expect(screen.getByTestId('onboarding')).toBeTruthy()
     })
 

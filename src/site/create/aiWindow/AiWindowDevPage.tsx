@@ -1,4 +1,4 @@
-// The pretend chat at #/dev/ai-window. The card runs in a real frame, as it does in Claude, so it sees only the room a
+// The pretend chat at /dev/ai-window. The card runs in a real frame, as it does in Claude, so it sees only the room a
 // chat gives it: inline in a chat column, the side panel (320 to 720 wide) where full screen opens on a desk, and a whole
 // phone screen with the chat's own bar over its foot (plan/design/create-together.md, "The chats it must live in").
 // The frame is this same address marked `aiwFrame=1`; it runs the pretend AI (devMock.ts) and asks this page for room.
@@ -164,7 +164,7 @@ function PretendChat({ initialScenario = 'live', initialTheme, onChangeTheme }: 
   const ready = useRef(false)
 
   // The frame's address is fixed once, so changing a state never reloads it.
-  const [src] = useState(() => `${window.location.pathname}?aiwFrame=1&theme=${theme}#/dev/ai-window`)
+  const [src] = useState(() => `${window.location.pathname}?aiwFrame=1&theme=${theme}`)
   const send = (message: ToFrame) => frameRef.current?.contentWindow?.postMessage({ sx: 'aiw', ...message }, window.location.origin)
 
   useEffect(() => {
@@ -182,7 +182,7 @@ function PretendChat({ initialScenario = 'live', initialTheme, onChangeTheme }: 
         send({ type: 'mode-set', mode: message.mode })
       }
       if (message.type === 'say') setSaid(list => [...list.slice(-2), message.text])
-      if (message.type === 'open' && message.url.startsWith('#/')) window.open(`${window.location.pathname}${message.url}`, '_blank', 'noopener')
+      if (message.type === 'open' && message.url.startsWith('/')) window.open(message.url, '_blank', 'noopener')
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)

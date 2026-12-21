@@ -52,14 +52,14 @@ async function open(browser, { width, height, theme = 'light', still = false, co
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', colorScheme: theme, hasTouch: width < 640 })
   const page = await context.newPage()
   page.on('pageerror', error => check(`no error on the page at ${width}`, false, String(error)))
-  await page.goto(`${site}/#/settings`)
+  await page.goto(`${site}/settings`)
   await page.waitForFunction(() => document.querySelector('#root')?.childElementCount)
   await page.evaluate(async ([doc, theme]) => {
     const { installSiteExtension } = await import('/src/site/courses/index.ts')
     installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc })
     document.documentElement.dataset.theme = theme
   }, [doc, theme])
-  await page.goto(`${site}/#/course/${doc.id}/lesson/lesson-1`)
+  await page.goto(`${site}/course/${doc.id}/lesson/lesson-1`)
   await page.getByTestId('page-lesson-remake').waitFor()
   await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
   await page.evaluate(() => document.fonts.ready)

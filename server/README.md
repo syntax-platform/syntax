@@ -26,7 +26,7 @@ Environment (names only; never commit values):
 | `CLERK_JWT_KEY` | Clerk's PEM public key, for checking session tokens with no network call. |
 | `CLERK_SECRET_KEY` | Used instead to fetch Clerk's keys when `CLERK_JWT_KEY` is not set. |
 | `SYNTAX_SERVER_URL` | This server's public address, used in the OAuth metadata. Default `http://localhost:<PORT>`. |
-| `SYNTAX_SITE_URL` | The website, which shows the approval screen at `/#/connect`. Default `http://localhost:5189`. |
+| `SYNTAX_SITE_URL` | The website, which shows the approval screen at `/connect`. Default `http://localhost:5189`. |
 | `SYNTAX_ORIGINS` | Comma-separated website origins a token may be made for (`azp`). Default `http://localhost:5189`. |
 | `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids that may make an account official (`PUT /api/makers/<user id>/official`). Left out, nobody can. |
 | `SYNTAX_LOG_QUIET` | `1` hides info logs. |
@@ -41,11 +41,11 @@ Every call under `/api` sends `Authorization: Bearer <token>`:
 - or the access token of an **AI connection**. Nobody handles a key. An AI app (an MCP client, or the CLI) connects the way a person signs in, with OAuth 2.1 as the MCP spec asks:
   1. it finds the server from `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` (a 401 also points there in `WWW-Authenticate`);
   2. it registers itself at `POST /oauth/register` (dynamic client registration);
-  3. it sends the person to `GET /oauth/authorize` with PKCE (S256). The server checks the request and redirects to the website's approval screen, `/#/connect?...`;
+  3. it sends the person to `GET /oauth/authorize` with PKCE (S256). The server checks the request and redirects to the website's approval screen, `/connect?...`;
   4. the website, signed in with Clerk, shows "Let Claude work on your courses?" (the app's name comes from `GET /api/connect/app?client_id=`), and sends `POST /api/connect { ...the same params, allow }`. The answer is where to send the browser, back to the app with a one-use code;
   5. the app exchanges the code at `POST /oauth/token` for an access token (1 hour) and a refresh token (30 days, rotated on use).
 
-  Calls with a connection's token act as `ai`; with `X-Syntax-Run: <id>` the change carries that run id, and with `X-Syntax-Actor: cli` they act as the CLI. Only hashes of codes and tokens are stored. A person sees and removes their connections in Profile: `GET /api/connections` (name, when allowed, last used) and `DELETE /api/connections/:id`, which ends every token of that connection at once.
+  Calls with a connection's token act as `ai`; with `X-Syntax-Run: <id>` the change carries that run id, and with `X-Syntax-Actor: cli` they act as the CLI. Only hashes of codes and tokens are stored. A person sees and removes their connections in Your AI: `GET /api/connections` (name, when allowed, last used) and `DELETE /api/connections/:id`, which ends every token of that connection at once. A connection with no working token left that has gone unused for 14 days is removed by the server and listed under `removed` for 14 days, until the person dismisses it with the same `DELETE`.
 
 ## HTTP
 
@@ -85,6 +85,8 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 | `GET /api/connections`, `DELETE /api/connections/:id` | signed in person | The AI apps I allowed; removing one deletes its tokens, marks its active runs `stopped` and announces `connection_revoked`. |
 
 A course you may not see answers 404, not 403.
+
+A route that still accepts an old way in starts with `oldWayIn(c, id)` (`src/retiring.ts`): until the entry's cut-off it answers with the `Deprecation` and `Sunset` headers, and from the cut-off it answers 410 with what to do instead ([docs/running/old-formats.md](../docs/running/old-formats.md)). No route needs it today.
 
 ## Live (`/api/live`, websocket)
 

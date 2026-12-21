@@ -34,7 +34,7 @@ export function SemaSettingsSection(props: ComponentProps<typeof import('./setti
   )
 }
 
-/** Every size of Sema, at #/dev/sema. */
+/** Every size of Sema, at /dev/sema. */
 export function DevSemaSizes(props: ComponentProps<typeof import('./pages/DevSemaPage').DevSemaPage>) {
   if (!DevPage) return null
   return (

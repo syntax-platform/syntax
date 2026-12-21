@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { skyPictures, type Channel, type Scheme } from './skyArt'
 
+/** The cut-off of older-channel-key (packages/course/src/retiring.ts), here because this runs before anything loads. */
+export const OLDER_CHANNEL_KEY_CUT_OFF = Date.parse('2027-01-21T00:00:00Z')
+
 /**
  * The channel, worked out in the page before anything loads, by the rule in core/channel.ts; a test holds the two
  * together. Text for a script: the sky and Dev's own home (core/dev/devHomeScript.ts) both ask it.
@@ -62,7 +65,8 @@ export function channelScript(setting: string): string {
       if (!pref) {
         try {
           pref = localStorage.getItem('syntax.channel-preference.v1')
-          if (!pref && localStorage.getItem('syntax.channel.preferred.v1') === 'beta') pref = 'beta'
+          // Retiring (older-channel-key): read until its cut-off; the app moves it to the key above once it starts.
+          if (!pref && Date.now() < ${OLDER_CHANNEL_KEY_CUT_OFF} && localStorage.getItem('syntax.channel.preferred.v1') === 'beta') pref = 'beta'
         } catch (e) {}
       }
       if (!pref && typeof document.cookie === 'string') {

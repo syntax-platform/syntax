@@ -1,4 +1,4 @@
-// Mock MCP App host for standalone prototype & dev testing (#/dev/ai-window).
+// Mock MCP App host for standalone prototype & dev testing (/dev/ai-window).
 // Adapted from excalidraw-mcp/src/dev-mock.ts (MIT): emits the exact same `_meta.syntax`
 // `CourseJobSnapshot` shape that `server/src/mcp.ts` sends in production (Row A).
 import type { CourseJobSnapshot, CourseWindowPage } from '@syntax-platform/course/actions'
@@ -86,9 +86,9 @@ export function createMockCourseApp(options?: {
       pages,
       problems: undefined,
       urls: {
-        publish: `#/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
-        create: `#/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
-        open: `#/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+        publish: `/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+        create: `/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+        open: `/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
       },
       ...overrides,
     }
@@ -449,9 +449,9 @@ export function createThreeCallsSnapshots(aiName = 'Claude'): readonly CourseJob
     publishedVersion: null,
     maker: { id: 'dev-account', name: PROTOTYPE_MAKER_NAME, official: false },
     urls: {
-      publish: `#/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
-      create: `#/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
-      open: `#/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      publish: `/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      create: `/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      open: `/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
     },
   }
   return [

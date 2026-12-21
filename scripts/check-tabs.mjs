@@ -114,7 +114,7 @@ async function scenario(name, bar, device, path, act, { slowFonts = false, reduc
     rest: () => page.waitForTimeout(420),
     tab: key => page.locator(`${bar} [data-tab="${key}"]:not([data-leaving])`).click({ noWaitAfter: true }),
     press: key => page.evaluate(([sel, tab]) => document.querySelector(`${sel} [data-tab="${tab}"]`).click(), [bar, key]),
-    to: address => page.evaluate(to => { location.hash = to }, address),
+    to: address => page.evaluate(to => { history.pushState(null, '', to) }, address),
     on: async key => { const now = await last(); expect(now.active === key, `should end on ${key}, not ${now.active}`) },
     noLesson: async () => expect((await page.locator(`${bar} :is([data-nav-tab="course"], [data-leaving])`).count()) === 0, 'the lesson tab is still there'),
     lessons: () => page.locator(`${bar} .sx-tab-slot > *`).count(),

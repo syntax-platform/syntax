@@ -4,6 +4,7 @@ Every pop-up on a phone is the shared sheet and closes with a swipe down: `Sheet
 
 Each shared UI part lives in its own folder with its own stylesheet and is registered in `src/site/slots/targets.ts` when mods may restyle or replace it.
 
+- `announcement/`: One calm card at the top of a page, with a title, a few words and a cross that closes it (`Announcement`). Part of the page, never over it. Home's Changing Soon card uses it.
 - `activity/`: Learning activity calendar heatmap and lessons-over-time bar chart (`ActivityTimeline`).
 - `action/`: Shared 14px-radius buttons (`Button`), 44px icon button (`IconButton`), 3:1-outlined boolean `Switch`, and 3:1-edged `TextInput` (part target `ui.action@1`).
 - `key/`: The raised key (`Key`), the one main button of a lesson and of a course page, and every button on Profile: tones `ink`, `quiet` (the second button), `danger`, `right` and `course` (needs only `--course` around it), widths `set`, `full` and `words`, and `size="small"` (44 tall) for a row of actions. Press down in 70 ms, back up in 220 ms with a little spring; Enter shows the press too. `sx-key-tile` is an answer, `sx-key-tool` a small bar button. No other file draws a raised edge. `PressFace` is a large raised link, a course tile (`feel="ready"`, lifts a hair under the mouse) or a big card (`feel="lean"`, leans toward it); held, either tips toward the finger, and its side never moves. `PressName` is the name on one, which its glint crosses.

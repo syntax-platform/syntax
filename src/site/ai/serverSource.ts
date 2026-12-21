@@ -5,7 +5,7 @@ import { findInstalledCourseByServerId, removeInstalledCourse } from '../courses
 import { syncCoursesWithServer } from '../courses/serverCourses'
 import { buildJobs, RECENT_MS, type CourseLog } from './jobs'
 import { openAccountLiveRoom, openLiveRoom, type LiveRoom } from './liveRoom'
-import type { Activity, AiConnection, AiJob, AiSource, PersonHere, Result, UndoOutcome } from './types'
+import type { Activity, AiConnection, AiJob, AiSource, PersonHere, RemovedConnection, Result, UndoOutcome } from './types'
 import { callAction, callServer } from '../core/server'
 import type { RoomMessage, WireChange, WireCourse, WirePerson, WireRun } from './wire'
 
@@ -149,11 +149,11 @@ export function createServerSource(): AiSource {
   }
 
   return {
-    async connections(): Promise<Result<AiConnection[]>> {
-      const answer = await callServer<{ connections: AiConnection[] }>('GET', '/api/connections')
+    async connections() {
+      const answer = await callServer<{ connections: AiConnection[]; removed?: RemovedConnection[] }>('GET', '/api/connections')
       if (!answer.ok) return answer
       connected = answer.value.connections.length
-      return { ok: true, value: answer.value.connections }
+      return { ok: true, value: { list: answer.value.connections, removed: answer.value.removed ?? [] } }
     },
     async disconnect(id) {
       const answer = await callServer<{ ok: true }>('DELETE', `/api/connections/${encodeURIComponent(id)}`)

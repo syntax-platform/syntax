@@ -5,6 +5,7 @@ import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
 import { LoadingBlock } from '../ui/loading'
 import { StateBlock } from '../ui/state'
+import { HomeAnnouncement, useHomeAnnouncement } from './HomeAnnouncement'
 import { HomeLead } from './HomeLead'
 import { HomeWelcome } from './HomeWelcome'
 import { usePhone } from '../ui/useMedia'
@@ -42,6 +43,7 @@ export function HomePage({
   const openLesson = useOpenLesson(onNavigate)
   const editing = useHomeEditing()
   const layout = useHomeLayout()
+  const announcement = useHomeAnnouncement()
   const isPhone = usePhone()
   // Leaving Home ends Edit Home, so it is never open behind another page (Home stays mounted there).
   const [path] = useLocation()
@@ -121,19 +123,24 @@ export function HomePage({
   }
 
   return (
-    <div data-testid="page-home" data-state={home.waiting ? 'waiting' : status}>
+    <div
+      className={announcement ? 'sx-home has-announcement' : 'sx-home'}
+      data-testid="page-home"
+      data-state={home.waiting ? 'waiting' : status}
+    >
+      {announcement && <HomeAnnouncement announcement={announcement} />}
       {/* The Board (owner, 2026-12-13, brought back 2026-12-19): one screen that never scrolls (DECISIONS N87). */}
-      {board ? (
-        <>
+      <div className="sx-home-stage">
+        {board ? (
           <HomeBoard cards={cards} home={layout} editing={editing} onDone={stopEditing} />
-          <HomeEditButton hidden={editing} />
-        </>
-      ) : (
-        <div className="sx-home-board is-alone">
-          {cards.welcome}
-          {cards.lead}
-        </div>
-      )}
+        ) : (
+          <div className="sx-home-board is-alone">
+            {cards.welcome}
+            {cards.lead}
+          </div>
+        )}
+      </div>
+      {board && <HomeEditButton hidden={editing} />}
       <Slot id="home.islands@1" model={model} />
       <Slot id="home.end@1" model={{}} />
     </div>

@@ -7,7 +7,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { and, desc, eq, isNull, lt } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 import type { AuthResult } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
@@ -18,7 +18,12 @@ import { connectedSince, lastCallAt } from './presence.ts'
 export const ACCESS_PREFIX = 'sat_'
 const REFRESH_PREFIX = 'srt_'
 const MINUTE = 60_000
-const LIFETIME = { code: 10 * MINUTE, access: 60 * MINUTE, refresh: 90 * 24 * 60 * MINUTE }
+const DAY = 24 * 60 * MINUTE
+const LIFETIME = { code: 10 * MINUTE, access: 60 * MINUTE, refresh: 90 * DAY }
+/** A connection that can no longer work is removed once it has also gone unused this long. */
+export const DEAD_CONNECTION_QUIET_MS = 14 * DAY
+/** How long the person is told that Syntax removed one. */
+const REMOVED_NOTE_MS = 14 * DAY
 /** Short idempotent grace window so concurrent refreshes or dropped responses never burn a live connection. */
 const DEFAULT_REFRESH_GRACE_MS = 15_000
 
@@ -204,8 +209,8 @@ export async function checkAccessToken(db: Db, token: string): Promise<AuthResul
   return { ok: true, caller: { userId: row.connection.userId, via: 'connection', connectionId: row.connection.id, app: row.app } }
 }
 
-/** The AI apps a person allowed, for Profile. */
-export async function listConnections(db: Db, userId: string) {
+/** The AI apps a person allowed, for Your AI, and the ones Syntax removed lately because they stopped working. */
+export async function listConnections(db: Db, userId: string, now = Date.now()) {
   const rows = await db
     .select({
       id: aiConnections.id,
@@ -213,17 +218,35 @@ export async function listConnections(db: Db, userId: string) {
       allowedAt: aiConnections.createdAt,
       lastUsedAt: aiConnections.lastUsedAt,
       lastAiCallAt: aiConnections.lastAiCallAt,
+      revokedAt: aiConnections.revokedAt,
+      removedNoteUntil: aiConnections.removedNoteUntil,
     })
     .from(aiConnections)
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
-    .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
+    .where(and(eq(aiConnections.userId, userId), sql`(${aiConnections.revokedAt} is null or ${aiConnections.removedNoteUntil} > ${now})`))
     .orderBy(desc(aiConnections.createdAt))
-  return rows.map(({ lastAiCallAt, ...row }) => ({
-    ...row,
-    connected: connectedSince(row.id) !== null,
-    connectedSince: connectedSince(row.id),
-    lastCallAt: lastCallAt(row.id, lastAiCallAt ?? null),
-  }))
+  const connections = rows
+    .filter(row => row.revokedAt === null)
+    .map(({ lastAiCallAt, revokedAt: _revokedAt, removedNoteUntil: _note, ...row }) => ({
+      ...row,
+      connected: connectedSince(row.id) !== null,
+      connectedSince: connectedSince(row.id),
+      lastCallAt: lastCallAt(row.id, lastAiCallAt ?? null),
+    }))
+  const removed = rows
+    .filter(row => row.revokedAt !== null)
+    .map(row => ({ id: row.id, name: row.name, removedAt: row.revokedAt! }))
+  return { connections, removed }
+}
+
+/** Everything that ends with a connection: its tokens, its running work, and the screens that show it. */
+async function closeConnection(db: Db, userId: string, id: string) {
+  for (const [key, entry] of recentRefreshes) {
+    if (entry.connectionId === id) recentRefreshes.delete(key)
+  }
+  await db.delete(oauthTokens).where(eq(oauthTokens.connectionId, id))
+  await stopRunsForConnection(db, id)
+  events.emit('connection_revoked', id, userId)
 }
 
 export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {
@@ -233,14 +256,44 @@ export async function revokeConnection(db: Db, userId: string, id: string): Prom
     .where(and(eq(aiConnections.id, id), eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .returning({ id: aiConnections.id })
   if (done.length !== 1) return false
-  for (const [key, entry] of recentRefreshes) {
-    if (entry.connectionId === id) recentRefreshes.delete(key)
-  }
-  await db.delete(oauthTokens).where(eq(oauthTokens.connectionId, id))
-  await stopRunsForConnection(db, id)
-  events.emit('connection_revoked', id, userId)
+  await closeConnection(db, userId, id)
   log('info', 'connection.revoked', { userId, connectionId: id })
   return true
+}
+
+/** The person read that Syntax removed a connection: stop telling them. */
+export async function dismissRemovedConnection(db: Db, userId: string, id: string): Promise<boolean> {
+  const done = await db
+    .update(aiConnections)
+    .set({ removedNoteUntil: null })
+    .where(and(eq(aiConnections.id, id), eq(aiConnections.userId, userId), isNotNull(aiConnections.removedNoteUntil)))
+    .returning({ id: aiConnections.id })
+  return done.length === 1
+}
+
+/**
+ * Removes connections that can no longer work: no token left that has not expired, so their AI must connect again
+ * whatever happens, and unused for DEAD_CONNECTION_QUIET_MS. Connecting again works the same either way; this keeps
+ * the person's list true and tells them once. Safe to run from two servers at once: a connection is taken only once.
+ */
+export async function removeDeadConnections(db: Db, now = Date.now()): Promise<number> {
+  const quietSince = now - DEAD_CONNECTION_QUIET_MS
+  const removed = await db
+    .update(aiConnections)
+    .set({ revokedAt: now, removedNoteUntil: now + REMOVED_NOTE_MS })
+    .where(
+      and(
+        isNull(aiConnections.revokedAt),
+        sql`greatest(${aiConnections.createdAt}, coalesce(${aiConnections.lastUsedAt}, 0), coalesce(${aiConnections.lastAiCallAt}, 0)) < ${quietSince}`,
+        sql`not exists (select 1 from ${oauthTokens} where ${oauthTokens.connectionId} = ${aiConnections.id} and ${oauthTokens.expiresAt} > ${now})`,
+      ),
+    )
+    .returning({ id: aiConnections.id, userId: aiConnections.userId, lastUsedAt: aiConnections.lastUsedAt })
+  for (const connection of removed) {
+    await closeConnection(db, connection.userId, connection.id)
+    log('info', 'connection.removed_dead', { userId: connection.userId, connectionId: connection.id, lastUsedAt: connection.lastUsedAt })
+  }
+  return removed.length
 }
 
 /** The public OAuth endpoints. AI apps call them, often from other origins, so they allow CORS. */

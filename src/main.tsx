@@ -6,16 +6,16 @@ import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
 import './site/core/theme/tokens.css'
 import { SiteApp, startPageFile } from './site/SiteApp'
-import { migrateLegacyHashUrl } from './site/frame/legacyHash'
+import { upgradeOlderChannelPreference } from './site/core/channelPreference'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 import { logWarn } from './site/core/log'
 import { settle } from './site/core/arrival'
 
-// Migrate legacy #/... URLs to clean History API paths before routing starts. The move to Beta, when the learner
-// chose it, already happened in the page's first script (channelSky/channelSky.ts).
-migrateLegacyHashUrl()
+// The move to Beta, when the learner chose it, already happened in the page's first script (channelSky/channelSky.ts).
+// An older build's Beta choice moves to where it is kept now, until its cut-off (packages/course/src/retiring.ts).
+upgradeOlderChannelPreference()
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
@@ -77,7 +77,7 @@ function SyntaxRoot() {
 const START_PAGE_WAIT_MS = 2500
 
 const root = createRoot(document.getElementById('root')!)
-if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (location.pathname === '/dev/reports' || location.hash === '#/dev/reports')) {
+if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.pathname === '/dev/reports') {
   void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
     root.render(<Reports />)
     settle()
@@ -95,7 +95,7 @@ if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (location.pathname === '/de
   // A visit that starts on a page with a file of its own (Profile, Settings, a lesson) fetches that file now. When the
   // start-up screen already stands for the page, it waits for the file, at most START_PAGE_WAIT_MS, so the page takes
   // its place in one step (plan/blueprints/performance.md).
-  const startPage = startPageFile(location.pathname || location.hash)
+  const startPage = startPageFile(location.pathname)
   if (startPage?.hold) {
     void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)
   } else {

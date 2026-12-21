@@ -159,7 +159,7 @@
   line-height: 1.3;
 }
 
-.sx-news-when time {
+.sx-news-when :is(time, .sx-news-soon) {
   color: var(--sx-ink);
   font-weight: 600;
 }

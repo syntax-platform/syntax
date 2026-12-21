@@ -140,6 +140,8 @@ export const aiConnections = pgTable(
     /** The last call the AI itself made: survives server restarts for presence. */
     lastAiCallAt: bigint('last_ai_call_at', { mode: 'number' }),
     revokedAt: bigint('revoked_at', { mode: 'number' }),
+    /** Set when Syntax removed a connection that stopped working: the person is told until then, or until they dismiss it. */
+    removedNoteUntil: bigint('removed_note_until', { mode: 'number' }),
   },
   table => [index('ai_connections_user').on(table.userId)],
 )

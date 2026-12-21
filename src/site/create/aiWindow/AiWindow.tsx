@@ -449,8 +449,8 @@ export function SyntaxCourseAppCore({ app, onResume, onDisconnect, primaryAction
     }
   }
 
-  const createUrl = snapshot.urls?.create ?? `#/create?course=${encodeURIComponent(courseId)}`
-  const openUrl = snapshot.urls?.open ?? `#/course/${encodeURIComponent(courseId)}`
+  const createUrl = snapshot.urls?.create ?? `/create?course=${encodeURIComponent(courseId)}`
+  const openUrl = snapshot.urls?.open ?? `/course/${encodeURIComponent(courseId)}`
 
   // Allow: the server records the person's permission and answers with the publishing guide, which
   // goes into the chat as the person's message so the AI acts on it at once.

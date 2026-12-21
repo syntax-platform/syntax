@@ -1,4 +1,4 @@
-// The approval screen an AI's sign-in opens (OAuth, server/src/oauth.ts sends the person to #/connect with
+// The approval screen an AI's sign-in opens (OAuth, server/src/oauth.ts sends the person to /connect with
 // the request in the address). Plan: plan/blueprints/connect-screen.md.
 // Renders as a focused full-viewport card (site nav chrome hidden), showing the Syntax badge, app name,
 // signed-in account row with Switch, stacked Continue/Cancel keys, and a choreographed confirmation and

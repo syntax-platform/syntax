@@ -1,6 +1,5 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
-import { migrateLegacyHashUrl } from './frame/legacyHash'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { useShownPicture } from './profile/profilePicture'
 import { useAccountState } from './account/accountState'
@@ -100,8 +99,7 @@ function pagesToPreload() {
  * is in, so the page replaces it directly rather than through a second outline; the lesson keeps its own wait.
  * plan/blueprints/performance.md
  */
-export function startPageFile(hash: string): { load: Promise<void>; hold: boolean } | null {
-  const path = hash.replace(/^#/, '').split('?')[0] || '/'
+export function startPageFile(path: string): { load: Promise<void>; hold: boolean } | null {
   if (path === '/profile') return { load: ProfilePage.preload(), hold: true }
   if (path === '/add' || path === '/settings' || path.startsWith('/settings/')) return { load: SettingsPage.preload(), hold: true }
   if (path.startsWith('/course/')) return { load: CourseRemakePage.preload(), hold: false }
@@ -182,19 +180,6 @@ function SiteAppInner({
 
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
-
-  // Migrate legacy #/... URLs (for example #/library?show=...) to clean History API paths.
-  useEffect(() => {
-    const checkHashRoutes = () => {
-      const migrated = migrateLegacyHashUrl()
-      if (migrated) {
-        setLocation(migrated, { replace: true })
-      }
-    }
-    checkHashRoutes()
-    window.addEventListener('hashchange', checkHashRoutes)
-    return () => window.removeEventListener('hashchange', checkHashRoutes)
-  }, [setLocation])
 
   const resolveCourseName = useCallback(
     (courseId: string) => {
@@ -437,7 +422,7 @@ function SiteAppInner({
     [pushNotice],
   )
 
-  // Setting up an account, after signing up, or opened again from States: #/welcome, with ?step= for one screen.
+  // Setting up an account, after signing up, or opened again from States: /welcome, with ?step= for one screen.
   const welcomeStep = useMemo(() => {
     const qIdx = location.indexOf('?')
     const rawSearch = searchString || (qIdx >= 0 ? location.slice(qIdx + 1) : '')
@@ -726,9 +711,7 @@ export function SiteApp({
 }: SiteAppProps) {
   const channel = channelOverride ?? getChannel()
   useState(() => {
-    // Migrate legacy #/... bookmarks and in-flight OAuth links before routing starts.
     if (!routerHook) {
-      migrateLegacyHashUrl()
       // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
       const entered = applyEntryAfterLoad()
       if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
@@ -771,8 +754,7 @@ export function SiteApp({
 
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */
 const refusedConnect = () =>
-  (window.location.pathname === '/connect' && new URLSearchParams(window.location.search).has('problem')) ||
-  /^#\/connect\?(?:.*&)?problem=/.test(window.location.hash)
+  window.location.pathname === '/connect' && new URLSearchParams(window.location.search).has('problem')
 
 function SignedOutGateWithDevTools({
   channel,

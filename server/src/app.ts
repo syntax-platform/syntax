@@ -18,7 +18,7 @@ import { log, withRequestId } from './log.ts'
 import { mcpRoutes, type McpOptions } from './mcp.ts'
 import { rateLimit, securityHeaders, type RateLimitOptions } from './rateLimit.ts'
 import { reportRoutes } from './reports.ts'
-import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
+import { approve, clientOf, dismissRemovedConnection, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
 
@@ -303,11 +303,15 @@ export function createApp(
     const done = await approve(db, c.get('caller').userId, body, body.allow === true)
     return done.ok ? c.json({ redirect: done.redirect }) : refuse(c, done.status, done.description)
   })
-  app.get('/api/connections', async c => personOnly(c) ?? c.json({ connections: await listConnections(db, c.get('caller').userId) }))
+  app.get('/api/connections', async c => personOnly(c) ?? c.json(await listConnections(db, c.get('caller').userId)))
+  /* Removes a connection, or for one Syntax already removed, stops telling the person about it. */
   app.delete('/api/connections/:id', async c => {
     const refused = personOnly(c)
     if (refused) return refused
-    if (!(await revokeConnection(db, c.get('caller').userId, c.req.param('id')))) return refuse(c, 404, 'There is no such connection.')
+    const { userId } = c.get('caller')
+    const id = c.req.param('id')
+    if (!(await revokeConnection(db, userId, id)) && !(await dismissRemovedConnection(db, userId, id)))
+      return refuse(c, 404, 'There is no such connection.')
     return c.json({ ok: true })
   })
 

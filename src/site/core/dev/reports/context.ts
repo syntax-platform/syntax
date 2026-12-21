@@ -16,8 +16,8 @@ function reference(value?: string) {
   return references.get(hash)!
 }
 
-export function routeContext(hash: string) {
-  const [first, second, third, fourth] = hash.replace(/^#?\/?/, '').split(/[?#]/)[0].split('/')
+export function routeContext(address: string) {
+  const [first, second, third, fourth] = address.replace(/^\/?/, '').split(/[?#]/)[0].split('/')
   const course = first === 'course' ? reference(second) : 0
   const lesson = course && third === 'lesson' ? reference(fourth) : 0
   const path = !first ? 'home' : lesson ? 'lesson' : course ? 'course' : [first, second].filter(Boolean).join('/')
@@ -27,7 +27,7 @@ export function routeContext(hash: string) {
 export function context(session: string): Omit<Line, 'kind'> {
   const ua = navigator.userAgent
   return {
-    at: Date.now(), session, ...routeContext(location.hash),
+    at: Date.now(), session, ...routeContext(location.pathname),
     browser: /Firefox/.test(ua) ? 'Firefox' : /Chrome/.test(ua) ? 'Chromium' : /Safari/.test(ua) ? 'Safari' : 'Other',
     theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
     width: innerWidth, height: innerHeight,

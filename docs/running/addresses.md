@@ -18,11 +18,11 @@ A build can be pointed somewhere else without editing the file: `SYNTAX_ADDRESS=
 
 ## Old Links
 
-The app used to live at `/syntax/`, so old links look like `/syntax/#/library`. The website's home page sends any address with `#/` in it on to the app, keeping the rest of the link. A browser that kept the old app for offline use fetches a small worker at `/syntax/sw.js` on its next visit; it removes itself and reloads the page, so nobody is left on an old copy. `npm run preview` gives the same file at `/sw.js`, because earlier local builds had the app at the very top.
+The app used to live at `/syntax/`. Old `#/` links (such as `/syntax/#/library`) stopped working on 2026-12-21. A browser that kept the old app for offline use fetches a small worker at `/syntax/sw.js` on its next visit; it removes itself and reloads the page, so nobody is left on an old copy. `npm run preview` gives the same file at `/sw.js`, because earlier local builds had the app at the very top.
 
 An address always ends in a slash: `/app` goes to `/app/`. Every page of the website and the app carries the commit it was built from in `<meta name="syntax-build">`, which is how to tell which version a browser is showing.
 
-The course server sends people to the app's `/#/connect` screen to let an AI work on their courses. Until its `SYNTAX_SITE_URL` is changed to the app's address, that link lands on the website's home page, which passes it on to the app in the same way.
+The course server sends people to the app's `/connect` screen to let an AI work on their courses, so its `SYNTAX_SITE_URL` must be the app's address, not the website's.
 
 ## Saved Progress on the Path Form
 

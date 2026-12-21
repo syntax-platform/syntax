@@ -1,6 +1,7 @@
 // Every key Syntax saves in the browser, named once with what kind of thing it holds. Delete Everything and backups
 // work out their lists from here. A test fails on a key that is missing. Never take a learning key out: an older
 // browser may still hold it.
+import type { RetiringId } from '@syntax-platform/course/retiring'
 
 /**
  * - learning: what the learner did or made. Delete Everything, and a different person signing in on this device,
@@ -11,12 +12,18 @@
  */
 export type SavedGroup = 'learning' | 'settings' | 'screen' | 'device'
 
-interface Saved {
+type Saved = {
   key: string
-  group: SavedGroup
   /** The key is the start of many keys. */
   family?: true
-}
+} & (
+  | { group: 'learning' }
+  | {
+      group: Exclude<SavedGroup, 'learning'>
+      /** Read only to move it until its cut-off (packages/course/src/retiring.ts). Never a learning key. */
+      retiring?: RetiringId
+    }
+)
 
 export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.extensions.v1', group: 'learning' },
@@ -50,6 +57,8 @@ export const SAVED: readonly Saved[] = [
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },
+  // Which announcement on Home the person closed (home/HomeAnnouncement.tsx).
+  { key: 'syntax.home.announcement-closed.v1', group: 'screen' },
 
   { key: 'syntax.account.v3', group: 'device' },
   { key: 'syntax.account.age.v1', group: 'device' },
@@ -71,7 +80,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.channel-redirect-at', group: 'device' },
   { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
-  { key: 'syntax.channel.preferred.v1', group: 'device' },
+  { key: 'syntax.channel.preferred.v1', group: 'device', retiring: 'older-channel-key' },
   { key: 'syntax.create.handoff', group: 'device' },
   { key: 'syntax.create.teased.v1', group: 'device' },
   { key: 'syntax.library.visit.v1', group: 'device' },

@@ -4,7 +4,7 @@
 import type { CourseDoc } from '@syntax-platform/course'
 import { IDLE_AFTER_MS } from '../../ai/presence'
 import { getSiteAccount } from '../../account'
-import type { Activity, AiConnection, AiJob, ProblemKind, Result } from '../../ai/types'
+import type { Activity, AiConnection, AiJob, ProblemKind, RemovedConnection, Result } from '../../ai/types'
 import { logInfo } from '../log'
 import { realCourses } from '../../courses/realCourses'
 import {
@@ -29,6 +29,7 @@ export type DevCreatePreset =
   | 'disconnected'
   | 'signed-out'
   | 'two-ais'
+  | 'ai-removed'
   | 'idle'
   | 'many-courses'
 
@@ -170,7 +171,7 @@ function writeDevCourses(next: MadeCourse[]): void {
 function readDevAiOverride(): {
   connections:
     | { status: 'loading' }
-    | { status: 'ready'; list: AiConnection[] }
+    | { status: 'ready'; list: AiConnection[]; removed?: RemovedConnection[] }
     | { status: 'problem'; why: ProblemKind; say: string }
   activity: Activity
   connecting?: boolean
@@ -285,6 +286,12 @@ function readDevAiOverride(): {
     // Connected, last call 2 min 50 s ago: turns Idle on screen 10 seconds after opening.
     return {
       connections: { status: 'ready', list: [{ ...claude, lastCallAt: nowMinus(IDLE_AFTER_MS - 10_000) }] },
+      activity: { jobs: doneJobs, people: {}, live: true },
+    }
+  }
+  if (preset === 'ai-removed') {
+    return {
+      connections: { status: 'ready', list: [claude], removed: [{ id: 'conn-chatgpt-old', name: 'ChatGPT', removedAt: nowMinus(DAY) }] },
       activity: { jobs: doneJobs, people: {}, live: true },
     }
   }

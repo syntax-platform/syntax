@@ -67,7 +67,7 @@ function takeOnce(kind: Kind, id: string, mine: ReadonlySet<string>, attempt: nu
 }
 
 /**
- * Where the Community website hands something over (`#/get/course/<id>`, `#/get/bundle/<id>`, DECISIONS N99; older links say `lesson` for `course`). It is
+ * Where the Community website hands something over (`/get/course/<id>`, `/get/bundle/<id>`, DECISIONS N99; older links say `lesson` for `course`). It is
  * added the moment the screen opens, and the screen shows it happen: the course drops into its place in the Library,
  * the place lights, and a tick lands on it. Then one key to start, and the way to the Library.
  */

@@ -1,4 +1,4 @@
-/* The pretend chat at #/dev/ai-window (AiWindowDevPage.tsx). Neutral on purpose: it gives the card a chat's room, not
+/* The pretend chat at /dev/ai-window (AiWindowDevPage.tsx). Neutral on purpose: it gives the card a chat's room, not
    any chat's look. Held by the orchestrator (together-foundations.md point 8). */
 
 /* Inside the frame: the chat's own surface shows through, as it does in a real chat. */

@@ -400,7 +400,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
           {KIT_COURSES.slice(0, 3).map(course => (
             <PressFace
               key={course.id}
-              href="#/dev/ui"
+              href="/dev/ui"
               className="sx-uikit-press"
               style={{ '--course-l': COURSE_HUE_LINE_COLORS[course.hue ?? 'blue'].light } as CSSProperties}
               onClick={event => event.preventDefault()}
@@ -412,7 +412,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
           ))}
           <PressFace
             feel="lean"
-            href="#/dev/ui"
+            href="/dev/ui"
             className="sx-uikit-press is-big"
             style={{ '--course-l': COURSE_HUE_LINE_COLORS.emerald.light } as CSSProperties}
             onClick={event => event.preventDefault()}
@@ -421,7 +421,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
               <PressName>A Big Card Leans</PressName>
             </span>
           </PressFace>
-          <PressFace href="#/dev/ui" className="sx-uikit-press is-quiet" onClick={event => event.preventDefault()}>
+          <PressFace href="/dev/ui" className="sx-uikit-press is-quiet" onClick={event => event.preventDefault()}>
             <span className="sx-uikit-press-words">
               <PressName>A Quiet Tile</PressName>
             </span>

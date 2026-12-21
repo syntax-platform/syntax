@@ -6,11 +6,11 @@ import { logWarn } from '../core/log'
 import { serverUrl } from '../core/server'
 import { readDevAiOverride, readDevCreatePreset, subscribeMadeCourses } from '../create/space/createClient'
 import { createServerSource } from './serverSource'
-import type { Activity, AiConnection, AiJob, AiSource, ProblemKind, Result, UndoOutcome } from './types'
+import type { Activity, AiConnection, AiJob, AiSource, ProblemKind, RemovedConnection, Result, UndoOutcome } from './types'
 
 export type Connections =
   | { status: 'loading' }
-  | { status: 'ready'; list: AiConnection[] }
+  | { status: 'ready'; list: AiConnection[]; removed?: RemovedConnection[] }
   | { status: 'problem'; why: ProblemKind; say: string }
 
 export interface AiState {
@@ -78,23 +78,28 @@ export async function refreshConnections(): Promise<void> {
   if (!hadReady) set({ connections: { status: 'loading' } })
   const answer = await from.connections()
   if (source !== from) return
-  if (answer.ok) return set({ connections: { status: 'ready', list: answer.value } })
+  if (answer.ok) return set({ connections: { status: 'ready', ...answer.value } })
   logWarn('ai', 'ai.connections_failed', answer.say, { why: answer.why, preserved: hadReady && answer.why === 'failed' })
   // Keep the last-known-good connection list across momentary background refresh hiccups.
   if (hadReady && answer.why === 'failed') return
   set({ connections: problem(answer.why, answer.say) })
 }
 
+function without(id: string) {
+  if (state.connections.status !== 'ready') return
+  const { list, removed } = state.connections
+  set({ connections: { status: 'ready', list: list.filter(item => item.id !== id), removed: removed?.filter(item => item.id !== id) } })
+}
+
+/** Disconnects an AI, or, for one Syntax removed, stops telling the person about it. */
 export async function disconnectAi(id: string): Promise<Result<null>> {
-  if (readDevCreatePreset() && state.connections.status === 'ready') {
-    set({ connections: { status: 'ready', list: state.connections.list.filter(item => item.id !== id) } })
+  if (readDevCreatePreset()) {
+    without(id)
     return { ok: true, value: null }
   }
   if (!source) return { ok: false, why: 'failed', say: 'Try again in a moment.' }
   const answer = await source.disconnect(id)
-  if (answer.ok && state.connections.status === 'ready') {
-    set({ connections: { status: 'ready', list: state.connections.list.filter(item => item.id !== id) } })
-  }
+  if (answer.ok) without(id)
   if (!answer.ok) logWarn('ai', 'ai.disconnect_failed', answer.say, { why: answer.why })
   return answer
 }

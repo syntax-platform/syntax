@@ -1,5 +1,5 @@
 // A real 6-page Syntax course on "Slope of a Line", built from real PageDoc kinds so the prototype
-// (#/dev/ai-window) renders and grades pages with Syntax's actual lesson player.
+// (/dev/ai-window) renders and grades pages with Syntax's actual lesson player.
 import type { PageDoc } from '@syntax-platform/course'
 
 export const PROTOTYPE_COURSE_ID = 'slope-of-a-line'

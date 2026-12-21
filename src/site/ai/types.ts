@@ -17,6 +17,13 @@ export interface AiConnection {
   lastCallAt?: number | null
 }
 
+/** A connection Syntax removed because it stopped working (no token left and long unused). The person is told once. */
+export interface RemovedConnection {
+  id: string
+  name: string
+  removedAt: number
+}
+
 /** Where in a course something happened. The course id is the server's. */
 export interface Place {
   courseId: string
@@ -79,7 +86,7 @@ export interface UndoOutcome {
 
 /** Where the facts come from: the course server. */
 export interface AiSource {
-  connections(): Promise<Result<AiConnection[]>>
+  connections(): Promise<Result<{ list: AiConnection[]; removed: RemovedConnection[] }>>
   disconnect(id: string): Promise<Result<null>>
   undo(job: AiJob): Promise<Result<UndoOutcome>>
   /** Calls back with everything known, each time something changes, until stopped. */

@@ -353,7 +353,7 @@ async function openCase(page, base, { doc, state, theme, layout, extra = {} }) {
     localStorage.setItem('syntax.site.prefs.v1', JSON.stringify({ courseLayout: layout }))
     for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v)
   }, { rec: record(doc, extra.enabled !== 'false'), progress, place, theme, layout, extra: Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'enabled')) })
-  await page.goto(`${base}#/course/${doc.id}`)
+  await page.goto(`${base.replace(/\/$/, '')}/course/${doc.id}`)
   await page.waitForSelector('[data-testid="page-course"]', { timeout: 20000 })
   await page.evaluate(t => { document.documentElement.dataset.theme = t }, theme)
   await page.evaluate(() => document.fonts?.ready)
@@ -487,7 +487,7 @@ async function press(browser, which) {
     const t = id => `[data-testid="${id}"]`
     const doc = makeDoc('check-press', 4)
     const open = (state = 'mid', extra = {}) => openCase(page, server.url, { doc, state, theme: 'light', layout, extra })
-    const hash = () => page.evaluate(() => decodeURIComponent(location.hash))
+    const address = () => page.evaluate(() => decodeURIComponent(location.pathname + location.search))
     const notice = async () => (await page.waitForSelector(t('site-notice'), { timeout: 3000 }).catch(() => null))?.innerText() ?? 'no notice'
     const step = async (label, plan, run) => {
       let pass = false
@@ -503,8 +503,8 @@ async function press(browser, which) {
     }
     const goes = async (selector, to) => {
       await page.click(selector)
-      await page.waitForFunction(to => decodeURIComponent(location.hash).endsWith(to), to, { timeout: 4000 }).catch(() => {})
-      const now = await hash()
+      await page.waitForFunction(to => decodeURIComponent(location.pathname + location.search).endsWith(to), to, { timeout: 4000 }).catch(() => {})
+      const now = await address()
       return [now.endsWith(to), now]
     }
 
@@ -540,25 +540,25 @@ async function press(browser, which) {
       await page.click(t('course-more'))
       await page.click(t('course-remove-from-library'))
       await dialog.getByRole('button', { name: 'Remove' }).click()
-      await page.waitForFunction(() => location.hash.endsWith('/library'), null, { timeout: 4000 })
+      await page.waitForFunction(() => location.pathname.endsWith('/library'), null, { timeout: 4000 })
       return [true, await notice()]
     })
     await step('Press: a locked lesson says what opens it', 'stays, with a message', async () => {
       await open()
       await page.click(t('course-lesson-lesson-3'))
       const said = await notice()
-      return [said.includes('Finish Lesson 2') && !(await hash()).includes('/lesson/'), said]
+      return [said.includes('Finish Lesson 2') && !(await address()).includes('/lesson/'), said]
     })
     await step('Press: Enter on a locked lesson says the same', 'stays, with a message', async () => {
       await open()
       await page.focus(t('course-lesson-lesson-4'))
       await page.keyboard.press('Enter')
       const said = await notice()
-      return [said.includes('Finish Lesson 3') && !(await hash()).includes('/lesson/'), said]
+      return [said.includes('Finish Lesson 3') && !(await address()).includes('/lesson/'), said]
     })
     await step("Press: a locked lesson's address is refused, and opens nothing", 'a page with a way back', async () => {
       await open()
-      await page.goto(`${server.url}#/course/${doc.id}/lesson/lesson-4`)
+      await page.goto(`${server.url.replace(/\/$/, '')}/course/${doc.id}/lesson/lesson-4`)
       await page.reload()
       await page.waitForSelector(t('page-lesson-locked'), { timeout: 8000 })
       const words = (await page.innerText(t('page-lesson-locked'))).replace(/\s+/g, ' ')
@@ -599,7 +599,7 @@ async function press(browser, which) {
     const sample = 'sample-springs-and-pendulums'
     const openSample = async () => {
       await open()
-      await page.goto(`${server.url}#/course/${sample}`)
+      await page.goto(`${server.url.replace(/\/$/, '')}/course/${sample}`)
       await page.waitForSelector(`${t('page-course')}[data-standing="not-added"]`, { timeout: 8000 })
     }
     await step('Press: Add to Library', 'added, with a message', async () => {
@@ -677,10 +677,10 @@ try {
       const doc = makeDoc('check-setting', 4)
       await openCase(page, server.url, { doc, state: 'mid', theme: 'light', layout: 'map' })
       const before = await page.evaluate(() => [...document.querySelectorAll('[data-stop]')].map(s => `${s.dataset.stop}:${s.dataset.standing ?? ''}`).join(','))
-      await page.evaluate(() => { window.__marker = 1; location.hash = '#/settings' })
+      await page.evaluate(() => { window.__marker = 1; history.pushState(null, '', '/settings') })
       await page.waitForSelector('[data-testid="settings-course-layout-board"]', { timeout: 10000 })
       await page.click('[data-testid="settings-course-layout-board"]')
-      await page.evaluate(id => { location.hash = `#/course/${id}` }, doc.id)
+      await page.evaluate(id => { history.pushState(null, '', `/course/${id}`) }, doc.id)
       await page.waitForSelector('[data-testid="page-course"][data-layout="board"]', { timeout: 10000 })
       const after = await page.evaluate(() => [...document.querySelectorAll('[data-stop]')].map(s => `${s.dataset.stop}:${s.dataset.standing ?? ''}`).join(','))
       const marker = await page.evaluate(() => window.__marker)

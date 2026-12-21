@@ -19,7 +19,7 @@ export function useWebsiteHost(go: (path: string) => void): CommunityHost {
   const read = useCommunityCourses()
   const handOver = (kind: 'course' | 'bundle', id: string, name: string) => {
     logInfo('community', 'community.handed_to_syntax', `Sent "${name}" to Syntax to add.`, { kind, id })
-    openSite(`${APP_URL}#${getPath(kind, id)}`, APP_TAB)
+    openSite(new URL(getPath(kind, id).slice(1), APP_URL).href, APP_TAB)
     notify(`Opening Syntax to add ${name}`, { source: 'community-site', tone: 'success' })
   }
   const fixed = useMemo(

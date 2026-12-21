@@ -34,7 +34,7 @@ describe('Community, the website (N99)', () => {
     const add = screen.getByTestId('community-add')
     expect(add.textContent).toContain('Add to Syntax')
     fireEvent.click(add)
-    expect(open).toHaveBeenCalledWith(expect.stringMatching(/#\/get\/course\/sample-orbits-and-gravity$/), 'syntax-app')
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/[^#]\/get\/course\/sample-orbits-and-gravity$/), 'syntax-app')
     expect(inLibrary('sample-orbits-and-gravity')).toBe(false)
   })
 })

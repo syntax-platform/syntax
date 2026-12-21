@@ -754,6 +754,33 @@
   }
 }
 
+/* Something changing soon (HomeAnnouncement.tsx) stands above the Board. On a desk the Board takes the height left under
+   it, so Home still never scrolls: --u comes from the room the stage has (100cqh), not the window's. */
+.sx-home.has-announcement > .sx-announcement {
+  margin-bottom: var(--sx-space-4);
+}
+
+@media (min-width: 960px) {
+  .sx-home.has-announcement {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, calc(var(--u) * 1320));
+    height: calc(100dvh - var(--sx-bar-height) - var(--home-top) - var(--home-bottom));
+    margin-inline: auto;
+  }
+
+  .sx-home.has-announcement > .sx-home-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    container-type: size;
+  }
+
+  .sx-home.has-announcement .sx-home-board:not(.is-alone) {
+    --u: clamp(0.04rem, calc(100cqh / 792), 0.0625rem);
+    width: 100%;
+  }
+}
+
 /* These two shape themselves to the place they are in, so any arrangement in any window looks meant. */
 @media (min-width: 640px) {
   .sx-home-place:is([data-card='progress'], [data-card='lessons']) {

@@ -185,7 +185,7 @@ export async function listMadeCourses(): Promise<Result<MadeCourse[]>> {
   return { ok: true, value: merged }
 }
 
-/** Reads a single made course by id (works even if the course is not on this device yet, e.g. #/create?publish=<id>). */
+/** Reads a single made course by id (works even if the course is not on this device yet, e.g. /create?publish=<id>). */
 export async function readMadeCourseById(courseId: string): Promise<Result<MadeCourse>> {
   if (devBridge?.active()) {
     const listed = devBridge.listCourses()

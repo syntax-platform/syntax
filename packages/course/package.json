@@ -45,6 +45,10 @@
     "./directions": {
       "types": "./dist/directions.d.ts",
       "import": "./dist/directions.js"
+    },
+    "./retiring": {
+      "types": "./dist/retiring.d.ts",
+      "import": "./dist/retiring.js"
     }
   },
   "bin": {

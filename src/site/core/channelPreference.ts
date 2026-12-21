@@ -1,10 +1,12 @@
 import { logInfo } from './log'
+import { RETIRING, isCut } from '@syntax-platform/course/retiring'
+import { tellRetired } from './retiring'
 
 export type PreferredChannel = 'stable' | 'beta'
 
 export const CHANNEL_PREFERENCE_KEY = 'syntax.channel-preference.v1'
 export const CHANNEL_COOKIE_NAME = 'syntax_channel'
-/** An earlier build saved the Beta choice here, only ever as 'beta'. Still read, never written. */
+/** An earlier build saved the Beta choice here, only ever as 'beta'. Moved at start-up, never written. */
 export const OLDER_CHANNEL_PREFERENCE_KEY = 'syntax.channel.preferred.v1'
 
 const DEFAULT_STABLE_ORIGIN = 'https://app.syntax1.one'
@@ -33,12 +35,29 @@ function readCookiePreference(): PreferredChannel | null {
   }
 }
 
+/**
+ * Moves a Beta choice an earlier build saved under the older key to today's key, unless today's key already holds a
+ * choice, and deletes the older key. Runs once at start-up. From the cut-off (older-channel-key) the older key is only
+ * deleted, and the person is told to choose Beta again.
+ */
+export function upgradeOlderChannelPreference(now = Date.now()): void {
+  try {
+    const older = localStorage.getItem(OLDER_CHANNEL_PREFERENCE_KEY)
+    if (older === null) return
+    localStorage.removeItem(OLDER_CHANNEL_PREFERENCE_KEY)
+    if (older !== 'beta' || localStorage.getItem(CHANNEL_PREFERENCE_KEY) !== null) return
+    if (isCut(RETIRING['older-channel-key'], now)) return tellRetired('older-channel-key')
+    localStorage.setItem(CHANNEL_PREFERENCE_KEY, 'beta')
+  } catch {
+    // Storage blocked: there is nothing saved to move.
+  }
+}
+
 /** Reads the learner's saved release channel preference (`beta` or `stable`). */
 export function readChannelPreference(): PreferredChannel {
   try {
     const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(CHANNEL_PREFERENCE_KEY) : null
     if (stored === 'beta' || stored === 'stable') return stored
-    if (typeof localStorage !== 'undefined' && localStorage.getItem(OLDER_CHANNEL_PREFERENCE_KEY) === 'beta') return 'beta'
   } catch {
     // Storage blocked: fall back to the shared subdomain cookie.
   }

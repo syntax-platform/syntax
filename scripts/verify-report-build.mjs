@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib'
 const [directory = 'dist/app', channel = 'stable'] = process.argv.slice(2)
 const files = readdirSync(directory + '/assets').filter(file => file.endsWith('.js'))
 assert.ok(files.length)
-const signatures = ['syntax.problem.v1.', '/api/reports', 'syntax-report', 'animation-skip', 'Report a Problem', '#/dev/reports']
+const signatures = ['syntax.problem.v1.', '/api/reports', 'syntax-report', 'animation-skip', 'Report a Problem', '/dev/reports']
 const found = new Set()
 for (const file of files) {
   const code = readFileSync(directory + '/assets/' + file, 'utf8')

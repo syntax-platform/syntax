@@ -6,7 +6,7 @@ import { logInfo } from '../core/log'
 
 /**
  * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
- * of going to Profile; a modifier-click still opens #/profile. Signed out, the button stays a plain link to Profile
+ * of going to Profile; a modifier-click still opens /profile. Signed out, the button stays a plain link to Profile
  * (DesktopBar keeps that path). It is the shared menu (ui/menu) with a header that says who you are: your picture, your
  * name, your account and one line about your progress.
  */
