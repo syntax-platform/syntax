@@ -101,29 +101,54 @@ it('2. closes an abandoned session by itself (a host that never holds a stream o
   }
 })
 
-it('3. caps open MCP sessions per account with 429 too_many and frees slots on close', async () => {
+it('3. evicts the least-recently-used MCP session when the per-account cap is reached instead of locking the account out', async () => {
   const ann = 'user_hostile_flood'
   const ai = await t.connect(ann, 'Claude')
   const openIds: string[] = []
+  const listBody = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} })
   try {
     for (let i = 0; i < 4; i++) {
       openIds.push(await initRawSession(t.base, ai.tokens.access_token))
+      await new Promise(r => setTimeout(r, 5))
     }
-    const fifth = await fetch(`${t.base}/mcp`, {
-      method: 'POST',
-      headers: MCP_HEADERS(ai.tokens.access_token),
-      body: INIT_BODY,
-    })
-    assert.equal(fifth.status, 429)
-    assert.equal(((await fifth.json()) as any).code, 'too_many')
 
-    // Closing one frees a slot.
-    const del = await fetch(`${t.base}/mcp`, {
-      method: 'DELETE',
-      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': openIds.pop()! }),
+    // Touch the first session so the second session becomes the least-recently-used.
+    const touch = await fetch(`${t.base}/mcp`, {
+      method: 'POST',
+      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': openIds[0]! }),
+      body: listBody,
     })
-    assert.ok(del.status < 300)
-    openIds.push(await initRawSession(t.base, ai.tokens.access_token))
+    assert.equal(touch.status, 200)
+
+    // Opening a 5th session succeeds and evicts openIds[1] (LRU), while openIds[0] stays open.
+    const fifthId = await initRawSession(t.base, ai.tokens.access_token)
+    openIds.push(fifthId)
+
+    const evictedRes = await fetch(`${t.base}/mcp`, {
+      method: 'POST',
+      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': openIds[1]! }),
+      body: listBody,
+    })
+    assert.equal(evictedRes.status, 404)
+
+    const keptRes = await fetch(`${t.base}/mcp`, {
+      method: 'POST',
+      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': openIds[0]! }),
+      body: listBody,
+    })
+    assert.equal(keptRes.status, 200)
+
+    // Opening 50+ sequential sessions without DELETE never hits a session cap error.
+    for (let i = 0; i < 55; i++) {
+      const sid = await initRawSession(t.base, ai.tokens.access_token)
+      const list = await fetch(`${t.base}/mcp`, {
+        method: 'POST',
+        headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': sid }),
+        body: listBody,
+      })
+      assert.equal(list.status, 200)
+      openIds.push(sid)
+    }
   } finally {
     for (const id of openIds) {
       await fetch(`${t.base}/mcp`, { method: 'DELETE', headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': id }) })
