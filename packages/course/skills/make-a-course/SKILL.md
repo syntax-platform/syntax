@@ -20,7 +20,7 @@ A Syntax course holds lessons, and each lesson holds pages. A page is something 
 - Say why the right answer is right, in one or two sentences. The check warns when a question gives no reason.
 - Short words and short sentences. One question per page. Maths goes in `$...$`.
 - Code goes in a code figure above the question, not in the question's words.
-- No links, email addresses or phone numbers outside Syntax: a course with them cannot be published.
+- No email addresses or phone numbers: a course with them cannot be published. Addresses of sites are fine as plain words; a learner cannot press them.
 - Read every kind you use; do not guess fields. Copy the shape of its example.
 
 ## With Syntax's tools (an AI app connected to Syntax)

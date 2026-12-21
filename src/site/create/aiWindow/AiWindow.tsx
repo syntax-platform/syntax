@@ -332,7 +332,7 @@ export function SyntaxCourseAppCore({ app, onConfirmPublish, onResume, onDisconn
 
   const alertMessage =
     alertKind === 'problem'
-      ? firstProblem!.message
+      ? [firstProblem!.message, firstProblem!.fix].filter(Boolean).join(' ')
       : snapshot.line ??
         (alertKind === 'offline'
           ? 'No internet connection. Your draft is saved here.'
