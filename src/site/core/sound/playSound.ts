@@ -55,12 +55,10 @@ function handleFirstGesture(): void {
     detachUnlockListeners()
     return
   }
-  if (context.state === 'suspended') {
-    const current = context
-    void current.resume().then(() => {
-      if (context === current && current.state === 'running') detachUnlockListeners()
-    }).catch(() => {})
-  }
+  const current = context
+  void current.resume().then(() => {
+    if (context === current && current.state === 'running') detachUnlockListeners()
+  }).catch(() => {})
 }
 
 function attachUnlockListeners(): void {
@@ -98,25 +96,24 @@ export function playSound(name: LessonSound, options?: SoundOptions): void {
       scheduleSound(ctx, ctx.destination, name, options, ctx.currentTime)
       return
     }
-    if (ctx.state === 'suspended') {
-      const requestedAt = Date.now()
-      void ctx.resume().then(
-        () => {
-          if (context !== ctx) return
-          if (ctx.state === 'running') detachUnlockListeners()
-          if (ctx.state !== 'running' || !soundsAllowed()) return
-          if (Date.now() - requestedAt > STALE_SOUND_MS) return
-          try {
-            scheduleSound(ctx, ctx.destination, name, options, ctx.currentTime)
-          } catch {
-            logUnavailable()
-          }
-        },
-        () => {
+    // Suspended before the first press, or, on an iPhone, interrupted by a call or a locked screen.
+    const requestedAt = Date.now()
+    void ctx.resume().then(
+      () => {
+        if (context !== ctx) return
+        if (ctx.state === 'running') detachUnlockListeners()
+        if (ctx.state !== 'running' || !soundsAllowed()) return
+        if (Date.now() - requestedAt > STALE_SOUND_MS) return
+        try {
+          scheduleSound(ctx, ctx.destination, name, options, ctx.currentTime)
+        } catch {
           logUnavailable()
-        },
-      )
-    }
+        }
+      },
+      () => {
+        logUnavailable()
+      },
+    )
   } catch {
     logUnavailable()
   }
