@@ -2,7 +2,7 @@
 // The shape follows plan/design/in-course.md section 6 (CourseReading), worked out from today's
 // course document and progress, so any design of the page can sit on it.
 import { isOfficial, type SiteCourse } from '../courses'
-import { LESSON_DRAFTS } from '../courses/deviceStore'
+import { readLessonDraftFromState } from '../courses/courseStateStore'
 
 /** `locked`: the lesson before it is not finished yet (DECISIONS N76). */
 export type LessonStanding = 'finished' | 'current' | 'opened' | 'new' | 'locked'
@@ -41,13 +41,7 @@ export interface CourseReading {
  * order. Null when nothing usable is saved; the page then shows the lesson's size instead.
  */
 export function savedPage(courseId: string, lessonId: string, pageIds: readonly string[]): number | null {
-  let raw: unknown
-  try {
-    const map = JSON.parse(localStorage.getItem(LESSON_DRAFTS) ?? '{}') as Record<string, unknown> | null
-    raw = map && typeof map === 'object' ? map[`${courseId}/${lessonId}`] : undefined
-  } catch {
-    return null
-  }
+  const raw = readLessonDraftFromState(courseId, lessonId)
   if (!raw || typeof raw !== 'object') return null
   const save = raw as { version?: unknown; visits?: unknown; state?: { order?: unknown; index?: unknown } }
   if (save.version === 2 && save.visits && typeof save.visits === 'object') {
