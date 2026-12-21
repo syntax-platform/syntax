@@ -13,7 +13,7 @@ import type { Db } from './db/index.ts'
 import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
 import { events, stopRunsForConnection } from './courses.ts'
 import { log } from './log.ts'
-import { connectedSince } from './presence.ts'
+import { connectedSince, lastCallAt } from './presence.ts'
 
 export const ACCESS_PREFIX = 'sat_'
 const REFRESH_PREFIX = 'srt_'
@@ -168,7 +168,7 @@ export async function listConnections(db: Db, userId: string) {
     .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
     .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
     .orderBy(desc(aiConnections.createdAt))
-  return rows.map(row => ({ ...row, connected: connectedSince(row.id) !== null, connectedSince: connectedSince(row.id) }))
+  return rows.map(row => ({ ...row, connected: connectedSince(row.id) !== null, connectedSince: connectedSince(row.id), lastCallAt: lastCallAt(row.id) }))
 }
 
 export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {
