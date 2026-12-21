@@ -54,7 +54,9 @@ export const DOES = {
   "allow_publish": "The card only: the person lets the AI publish this course, once, within 30 minutes.",
   "publish_course": "Publish, once the person allowed it in the card. Send shownName.",
   "take_back": "The card only: the person unpublishes the course.",
-  "read_session": "What happened on a course, newest first."
+  "read_session": "What happened on a course, newest first.",
+  "read_progress": "App only: read the signed-in learner's saved progress, activity and library.",
+  "sync_progress": "App only: merge the signed-in learner's progress, activity and library on the server."
 } as const
 
 /** The skills, from skills/<name>/SKILL.md: `text` is the file, `body` the words after its front matter. */

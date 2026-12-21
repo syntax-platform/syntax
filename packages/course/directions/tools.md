@@ -77,3 +77,11 @@ The card only: the person unpublishes the course.
 
 What happened on a course, newest first.
 
+## read_progress
+
+App only: read the signed-in learner's saved progress, activity and library.
+
+## sync_progress
+
+App only: merge the signed-in learner's progress, activity and library on the server.
+

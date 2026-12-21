@@ -112,6 +112,26 @@ const Change = z.object({
 const Changed = z.object({ version: Version, change: Change })
 const Checked = z.object({ ok: z.boolean(), problems: z.array(ProblemShape), warnings: z.array(ProblemShape), notes: z.array(z.string()) })
 
+const ProgressEntryShape = z.object({
+  completedLessonIds: z.array(z.string().min(1).max(64)),
+  lastOpenedLessonId: z.string().min(1).max(64).nullable().optional(),
+  lastOpenedAt: z.number().finite().nullable().optional(),
+  lastPlayedAt: z.number().finite().nullable().optional(),
+  finishedAt: z.number().finite().nullable().optional(),
+})
+const ActivityEntryShape = z.object({
+  courseId: z.string().min(1).max(64),
+  lessonId: z.string().min(1).max(64),
+  localDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+})
+const LearnerProgressSnapshot = z.object({
+  progress: z.record(z.string().min(1).max(64), ProgressEntryShape),
+  activity: z.array(ActivityEntryShape),
+  library: z.array(z.string().min(1).max(64)),
+  firstLessonDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  updatedAt: z.number().nullable(),
+})
+
 /** Who may call an action: anyone, anyone signed in, or someone with at least this role on the course. */
 export type Gate = 'anyone' | 'signed-in' | Role
 
@@ -314,6 +334,23 @@ export const ACTIONS = {
       hasMore: z.boolean(),
       note: z.string(),
     }),
+  },
+  read_progress: {
+    does: DOES.read_progress,
+    method: 'GET', path: '/api/progress', gate: 'signed-in', appOnly: true,
+    input: z.object({}),
+    answer: LearnerProgressSnapshot,
+  },
+  sync_progress: {
+    does: DOES.sync_progress,
+    method: 'POST', path: '/api/progress', gate: 'signed-in', appOnly: true,
+    input: z.object({
+      progress: z.record(z.string().min(1).max(64), ProgressEntryShape).optional(),
+      activity: z.array(ActivityEntryShape).optional(),
+      library: z.array(z.string().min(1).max(64)).optional(),
+      firstLessonDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    }),
+    answer: LearnerProgressSnapshot,
   },
 } as const satisfies Record<string, Action>
 

@@ -137,6 +137,8 @@ export const aiConnections = pgTable(
     clientId: text('client_id').notNull().references(() => oauthClients.id, { onDelete: 'cascade' }),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
     lastUsedAt: bigint('last_used_at', { mode: 'number' }),
+    /** The last call the AI itself made: survives server restarts for presence. */
+    lastAiCallAt: bigint('last_ai_call_at', { mode: 'number' }),
     revokedAt: bigint('revoked_at', { mode: 'number' }),
   },
   table => [index('ai_connections_user').on(table.userId)],
@@ -157,6 +159,33 @@ export const oauthTokens = pgTable(
   },
   table => [index('oauth_tokens_connection').on(table.connectionId)],
 )
+
+export interface StoredCourseProgress {
+  completedLessonIds: string[]
+  lastOpenedLessonId?: string | null
+  lastOpenedAt?: number | null
+  lastPlayedAt?: number | null
+  finishedAt?: number | null
+}
+
+export interface StoredActivityEntry {
+  courseId: string
+  lessonId: string
+  localDay: string
+}
+
+/**
+ * Authoritative learner progress, finish diary, and official Library list per account.
+ * Replaces Clerk's 8 KB unsafeMetadata ceiling.
+ */
+export const learnerProgress = pgTable('learner_progress', {
+  userId: text('user_id').primaryKey(),
+  progress: jsonb('progress').$type<Record<string, StoredCourseProgress>>().notNull().default({}),
+  activity: jsonb('activity').$type<StoredActivityEntry[]>().notNull().default([]),
+  library: jsonb('library').$type<string[]>().notNull().default([]),
+  firstLessonDay: text('first_lesson_day'),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+})
 
 export const problemReports = pgTable('problem_reports', {
   id: text('id').primaryKey(),

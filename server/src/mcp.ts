@@ -451,7 +451,7 @@ export function mcpRoutes(db: Db, auth: AuthConfig, urls: OAuthUrls, options: Mc
     server.setRequestHandler(CallToolRequestSchema, async request => {
       const name = request.params.name as ActionName
       // The card's own tools are the person in the card, not the AI.
-      if (session.connectionId && !(name in ACTIONS && appOnly(name))) toolCalled(session.connectionId, session.userId)
+      if (session.connectionId && !(name in ACTIONS && appOnly(name))) toolCalled(session.connectionId, session.userId, db)
       if (!(name in ACTIONS)) {
         const publishHint = /publish/i.test(request.params.name)
           ? ' Only the person decides to publish: tell them to press Publish in the card, then publish_course once they allow it.'
