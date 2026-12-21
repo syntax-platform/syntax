@@ -1,19 +1,25 @@
-// Syntax course cover thumbnail for a carousel panel: shown at its true 4:3 proportion inside its course hue,
-// never stretched or blurred across the panel.
+// Converted from vendor/osu/osu/osu.Game/Screens/Select/PanelSetBackground.cs (MIT, Copyright (c) ppy Pty Ltd; see
+// ./LICENCE). The course's own picture stands in for the beatmap's panel background, drawn once and kept still.
 
-import { memo } from 'react'
-import { useShownTheme } from '../../core/theme/colorMode'
-import { courseColorVars } from '../../home/HomeDecor'
 import { PixelSceneCanvas } from '../../pixelCards/PixelSceneCanvas'
 import { sceneForLesson } from '../../pixelCards/courseSceneMap'
 import type { YourLesson } from '../yours'
 
-export const PanelSetBackground = memo(function PanelSetBackground({ lesson }: { lesson: YourLesson }) {
-  const dark = useShownTheme() === 'dark'
+export function PanelSetBackground({ lesson }: { lesson: YourLesson }) {
   const { course } = lesson
   return (
-    <div className="osu-set-thumb" style={courseColorVars(course.hue)} aria-hidden="true">
-      <PixelSceneCanvas scene={sceneForLesson(course.id, course.art)} hue={course.hue} dark={dark} still />
+    <div className="osu-set-background" aria-hidden="true">
+      {/* Background3 to Background4, behind the picture while it loads. */}
+      <div className="osu-set-background-base" />
+      <div className="osu-set-background-sprite">
+        <PixelSceneCanvas scene={sceneForLesson(course.id, course.art)} hue={course.hue} dark still />
+      </div>
+      {/* Sheared (0.8, 0), so the shade runs diagonally at about 40 degrees. */}
+      <div className="osu-set-background-shade">
+        <span />
+        <span />
+        <span />
+      </div>
     </div>
   )
-})
+}

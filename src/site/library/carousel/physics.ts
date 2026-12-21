@@ -37,8 +37,14 @@ export function clampScroll(position: number, extent: number, extension = 0): nu
 }
 
 /** Sends the list to `value`, eased at `decay` (ScrollContainer.scrollTo). */
-export function scrollTo(state: ScrollState, value: number, extent: number, decay = DECAY_JUMP): void {
-  state.target = clampScroll(value, extent, CLAMP_EXTENSION)
+export function scrollTo(
+  state: ScrollState,
+  value: number,
+  extent: number,
+  decay = DECAY_JUMP,
+  extension = CLAMP_EXTENSION,
+): void {
+  state.target = clampScroll(value, extent, extension)
   state.decay = decay
 }
 

@@ -1,18 +1,22 @@
-// Syntax-native course hero card for the right side of the New Library: crisp 4:3 cover thumbnail,
-// status pill, title, metadata stats, primary Start/Continue + More actions right in place, and the
-// active or next lesson summary bar.
+// Converted from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
+//   vendor/osu/osu/osu.Game/Screens/Select/BeatmapTitleWedge.cs
+//   vendor/osu/osu/osu.Game/Screens/Select/BeatmapTitleWedge.Statistic.cs
+//   vendor/osu/osu/osu.Game/Screens/Select/BeatmapTitleWedge.DifficultyDisplay.cs
+//   vendor/osu/osu/osu.Game/Screens/Select/BeatmapTitleWedge.DifficultyStatisticsDisplay.cs
+//   vendor/osu/osu/osu.Game/Screens/Select/BeatmapTitleWedge.StatisticDifficulty.cs
+// Mirrored onto the right of the screen. The chosen course is the beatmap set; the chosen lesson, or the course's next
+// one, is the beatmap. Play count, favourites, length and BPM become lessons, lessons finished, pages, and when the
+// course was last opened. The marquee is left out: a long name is cut short with an ellipsis instead.
 
-import { Award, BookOpen, Check, Clock, Info, Layers, Play } from 'lucide-react'
+import { BookOpen, Check, Clock, Layers } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import { useShownTheme } from '../../core/theme/colorMode'
-import { courseColorVars } from '../../home/HomeDecor'
-import { PixelSceneCanvas } from '../../pixelCards/PixelSceneCanvas'
-import { sceneForLesson } from '../../pixelCards/courseSceneMap'
 import type { YourLesson } from '../yours'
 import { formatWhen } from './BeatmapCarousel'
 import { BeatmapSetOnlineStatusPill } from './BeatmapSetOnlineStatusPill'
 import type { CourseStatus } from './OsuColour'
 import { StarRatingDisplay } from './StarRatingDisplay'
+import { WedgeBackground } from './WedgeBackground'
+
 
 export interface ChosenLesson {
   index: number
@@ -20,99 +24,33 @@ export interface ChosenLesson {
   chosen: boolean
 }
 
-export function BeatmapTitleWedge({
-  lesson,
-  status,
-  difficulty,
-  startLabel,
-  onStart,
-  onDetails,
-  onSeeCard,
-}: {
-  lesson: YourLesson
-  status: CourseStatus
-  difficulty: ChosenLesson
-  startLabel: string
-  onStart: () => void
-  onDetails: () => void
-  onSeeCard?: () => void
-}) {
-  const dark = useShownTheme() === 'dark'
+export function BeatmapTitleWedge({ lesson, status, difficulty }: { lesson: YourLesson; status: CourseStatus; difficulty: ChosenLesson }) {
   const { course, site, madeWithAi } = lesson
   const pages = site.lessons.reduce((sum, step) => sum + (step.pages?.length ?? 0), 0)
   const opened = formatWhen(course.lastOpenedAt)
-  const step = site.lessons[difficulty.index]
-  const count = site.lessons.length
-  const stepPages = step?.pages?.length ?? 0
-  const done = step ? site.progress.completedLessonIds.includes(step.id) : false
-  const progressPct = Math.round((course.completedLessons / Math.max(1, count)) * 100)
-
   return (
     <section className="osu-title-wedge" aria-label={course.name} data-testid="carousel-wedge">
-      <div className="osu-title-header">
-        <div className="osu-title-cover" style={courseColorVars(course.hue)} aria-hidden="true">
-          <PixelSceneCanvas scene={sceneForLesson(course.id, course.art)} hue={course.hue} dark={dark} still />
-        </div>
-        <div className="osu-title-heading">
-          <BeatmapSetOnlineStatusPill status={status} textSize={11} padding={{ horizontal: 8, vertical: 2 }} />
-          <h2 className="osu-title-wedge-title">{course.name}</h2>
-          <p className="osu-title-wedge-artist">{madeWithAi ? 'Made With AI' : [course.subject, course.author].filter(Boolean).join(' · ')}</p>
+      <WedgeBackground />
+      <div className="osu-title-wedge-flow osu-unshear">
+        <BeatmapSetOnlineStatusPill status={status} textSize={14} padding={{ horizontal: 6, vertical: 1 }} />
+        <h2 className="osu-title-wedge-title">{course.name}</h2>
+        <p className="osu-title-wedge-artist">{madeWithAi ? 'Made With AI' : [course.subject, course.author].filter(Boolean).join(' · ')}</p>
+        <div className="osu-title-wedge-statistics">
+          <Statistic background icon={<BookOpen />} label="Lessons" value={`${course.totalLessons} ${course.totalLessons === 1 ? 'Lesson' : 'Lessons'}`} />
+          <Statistic icon={<Check />} label="Finished" value={`${course.completedLessons} Finished`} />
+          {pages > 0 && <Statistic icon={<Layers />} label="Pages" value={`${pages} Pages`} />}
+          <Statistic icon={<Clock />} label={opened ? 'Last Opened' : 'Added'} value={opened ?? formatWhen(course.addedAt) ?? 'New'} />
         </div>
       </div>
-
-      <div className="osu-title-wedge-statistics">
-        <Statistic icon={<BookOpen />} label="Lessons" value={`${course.totalLessons} ${course.totalLessons === 1 ? 'Lesson' : 'Lessons'}`} />
-        <Statistic icon={<Check />} label="Finished" value={`${course.completedLessons} Finished`} />
-        {pages > 0 && <Statistic icon={<Layers />} label="Pages" value={`${pages} Pages`} />}
-        <Statistic icon={<Clock />} label={opened ? 'Last Opened' : 'Added'} value={opened ?? formatWhen(course.addedAt) ?? 'New'} />
-      </div>
-
-      <div className="osu-title-actions">
-        <button type="button" className="osu-start-button sx-pressable" onClick={onStart} data-testid="carousel-open">
-          <Play aria-hidden="true" fill="currentColor" strokeWidth={0} />
-          {startLabel}
-        </button>
-        {onSeeCard && (
-          <button type="button" className="osu-more-button sx-pressable" onClick={onSeeCard} data-testid="carousel-card">
-            <Award aria-hidden="true" />
-            View Card
-          </button>
-        )}
-        <button type="button" className="osu-more-button sx-pressable" onClick={onDetails} data-testid="carousel-details">
-          <Info aria-hidden="true" />
-          More
-        </button>
-      </div>
-
-      {step && (
-        <div className="osu-difficulty">
-          <div className="osu-difficulty-top">
-            <StarRatingDisplay index={difficulty.index} count={count} size="regular" finished={done} />
-            <span className="osu-difficulty-name-line">
-              <span className="osu-difficulty-text">{step.name}</span>
-            </span>
-            <span className="osu-difficulty-meta">
-              {difficulty.chosen ? 'Selected' : done ? 'Finished' : 'Up Next'}
-              {stepPages > 0 ? ` · ${stepPages} ${stepPages === 1 ? 'Page' : 'Pages'}` : ''}
-            </span>
-          </div>
-          <div className="osu-difficulty-progress">
-            <div className="osu-difficulty-progress-track" aria-hidden="true">
-              <span className="osu-difficulty-progress-fill" style={{ '--fill': progressPct / 100 } as CSSProperties} />
-            </div>
-            <span className="osu-difficulty-progress-label">
-              {course.completedLessons} of {count} finished ({progressPct}%)
-            </span>
-          </div>
-        </div>
-      )}
+      <DifficultyDisplay lesson={lesson} difficulty={difficulty} />
     </section>
   )
 }
 
-function Statistic({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+/** BeatmapTitleWedge.Statistic: an icon and a value, sheared, the first on a dark background reaching the edge. */
+function Statistic({ icon, label, value, background = false }: { icon: ReactNode; label: string; value: string; background?: boolean }) {
   return (
-    <span className="osu-statistic" title={label}>
+    <span className="osu-statistic" data-background={background || undefined} title={label}>
       <span className="osu-statistic-icon" aria-hidden="true">
         {icon}
       </span>
@@ -120,6 +58,59 @@ function Statistic({ icon, label, value }: { icon: ReactNode; label: string; val
         <span className="sx-sr-only">{label}: </span>
         {value}
       </span>
+    </span>
+  )
+}
+
+function DifficultyDisplay({ lesson, difficulty }: { lesson: YourLesson; difficulty: ChosenLesson }) {
+  const { site, course } = lesson
+  const step = site.lessons[difficulty.index]
+  const count = site.lessons.length
+  if (!step) return null
+  const pages = step.pages?.length ?? 0
+  const longest = Math.max(1, ...site.lessons.map(entry => entry.pages?.length ?? 0))
+  const done = site.progress.completedLessonIds.includes(step.id)
+  return (
+    <div className="osu-difficulty">
+      <WedgeBackground />
+      <div className="osu-difficulty-name osu-unshear">
+        <StarRatingDisplay index={difficulty.index} count={count} size="regular" />
+        <span className="osu-difficulty-name-line">
+          <span className="osu-difficulty-text">{step.name}</span>
+          {!lesson.madeWithAi && (
+            <>
+              <span className="osu-difficulty-mapped-by"> by </span>
+              <span className="osu-difficulty-mapper">{course.author}</span>
+            </>
+          )}
+        </span>
+      </div>
+      <div className="osu-difficulty-statistics-box">
+        <div className="osu-difficulty-statistics osu-unshear">
+          <div className="osu-difficulty-statistics-flow">
+            <StatisticDifficulty label={difficulty.chosen ? 'This Lesson' : 'Next Lesson'} value={index => `${index} of ${count}`} amount={difficulty.index + 1} maximum={count} />
+            <StatisticDifficulty label="Pages" value={() => String(pages || 'None')} amount={pages} maximum={longest} />
+          </div>
+          <div className="osu-difficulty-statistics-flow">
+            <StatisticDifficulty label="Progress" value={() => `${Math.round((course.completedLessons / Math.max(1, count)) * 100)}%`} amount={course.completedLessons} maximum={count} />
+            <StatisticDifficulty label="Status" value={() => (done ? 'Finished' : 'Not Yet')} amount={done ? 1 : 0} maximum={1} />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** BeatmapTitleWedge.StatisticDifficulty: a bar, a label and a value. */
+function StatisticDifficulty({ label, value, amount, maximum }: { label: string; value: (amount: number) => string; amount: number; maximum: number }) {
+  const fill = maximum === 0 ? 0 : Math.min(1, Math.max(0, amount / maximum))
+  return (
+    <span className="osu-statistic-difficulty">
+      <span className="osu-statistic-difficulty-bars" aria-hidden="true">
+        <span className="osu-statistic-difficulty-bar" style={{ '--fill': fill } as CSSProperties} />
+      </span>
+      <span className="osu-statistic-difficulty-label">{label}</span>
+      <span className="osu-statistic-difficulty-value">{value(amount)}</span>
     </span>
   )
 }

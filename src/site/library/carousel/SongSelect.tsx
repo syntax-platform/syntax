@@ -1,9 +1,11 @@
 // Converted from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
-//   vendor/osu/osu/osu.Game/Screens/Select/SongSelect.cs (screen layout, keyboard traversal, starting)
+//   vendor/osu/osu/osu.Game/Screens/Select/SongSelect.cs (the screen: the grid of wedges and carousel with its widths,
+//   the gradients behind them, the background dim and blur, the wedges' entry, keyboard handling, starting)
 //   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.cs (OnPressed: keyboard traversal and activation)
-// Adapted for Syntax: curved carousel on the left (plan/DECISIONS.md N175), calm Syntax details panel on the right,
-// light and dark theme native. Selecting a Just Made course never opens or removes it: a course starts only when the
-// learner clicks Start/Continue, presses Enter, or clicks an already-explicitly-picked item a second time.
+//   vendor/osu/osu/osu.Game/OsuGame.cs (SHEAR, SCREEN_EDGE_MARGIN)
+// Changed for Syntax: the carousel is on the left and the wedges on the right (plan/DECISIONS.md N175). The search
+// box and Browse All take the filter control's place. The footer holds one button, to start the chosen course.
+// osu! scales its whole interface to fit 1024 by 768; --u is that scale in pixels, set from the screen's size.
 
 import { Compass, Play, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -18,7 +20,11 @@ import { BeatmapMetadataWedge } from './BeatmapMetadataWedge'
 import { BeatmapTitleWedge } from './BeatmapTitleWedge'
 import { Carousel, type CarouselHandle, type Selectable } from './Carousel'
 import { easingVars } from './Easing'
+import { colourProviderVars } from './OsuColour'
 import './song-select.css'
+
+/** OsuGame.SHEAR, as an angle. */
+export const SHEAR_DEGREES = (Math.atan(0.2) * 180) / Math.PI
 
 /** Below this width the screen is a phone's: the carousel alone, with a bar to start. */
 const PHONE_WIDTH = 640
@@ -52,17 +58,19 @@ function courseIdOf(key: string | null): string | null {
   return key?.split(':')[1] ?? null
 }
 
-/** Responsive two-column split: curved carousel on the left, Syntax details panel on the right. */
+/** SongSelect's grid, in osu!'s units: the wedges' column and the carousel's, and the gap between them. */
 function measure(width: number, height: number) {
   const phone = width < PHONE_WIDTH
   if (phone) {
-    const unit = Math.min(1, Math.max(0.84, width / 420))
+    const unit = Math.min(1, Math.max(0.8, width / 430))
     return { phone, unit, list: width, wedges: 0 }
   }
-  const unit = Math.min(1.08, Math.max(0.82, Math.min(width / 1180, height / 760)))
-  const list = Math.round(Math.min(Math.max(width * 0.48, 420), 640))
-  const wedges = Math.max(320, width - list)
-  return { phone, unit, list, wedges }
+  const unit = Math.min(width / 1024, height / 768)
+  const virtualWidth = width / unit
+  const widescreenBonusWidth = Math.max(0, width / height - 2.14)
+  const wedges = Math.min(virtualWidth * 0.5, 700 + widescreenBonusWidth * 100)
+  const list = Math.min(Math.max(virtualWidth * 0.5, 500), 700 + widescreenBonusWidth * 300)
+  return { phone, unit, list: list * unit, wedges: Math.min(wedges, virtualWidth - list) * unit }
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -75,7 +83,6 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
   const searchRef = useRef<HTMLInputElement>(null)
   const carouselRef = useRef<CarouselHandle>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
-
   useLayoutEffect(() => {
     const stage = stageRef.current
     if (!stage || typeof ResizeObserver === 'undefined') return
@@ -86,7 +93,7 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
     observer.observe(stage)
     return () => observer.disconnect()
   }, [])
-  const grid = measure(size.width || 1200, size.height || 760)
+  const grid = measure(size.width || 1024, size.height || 768)
 
   const allIds = useMemo(() => new Set(groups.flatMap(group => group.lessons.map(lesson => lesson.course.id))), [groups])
   const requestedKey =
@@ -101,10 +108,9 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
   useEffect(() => {
     if (requestedKey) setChosenKey(requestedKey)
   }, [requestedKey])
-  // Track which item the user has explicitly interacted with in this visit, so clicking an auto-selected
-  // course (such as a Just Made course on first load) selects/confirms it instead of immediately opening it.
+  // Track explicit user selection so clicking an auto-selected Just Made course confirms selection instead of immediately opening it.
   const userPickedKeyRef = useRef<string | null>(null)
-
+  // A course that left the list (removed, or filtered out) gives way to the first one there is.
   const key = chosenKey && allIds.has(courseIdOf(chosenKey) ?? '') ? chosenKey : firstChoice(groups, lastPlayedId)
   const expandedId = courseIdOf(key)
   useEffect(() => {
@@ -125,7 +131,7 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
     [onOpen],
   )
 
-  // First click selects (or confirms an auto-selected item); a second click on the already-picked item opens it.
+  // Carousel.Activate: first click selects (or confirms an auto-selected course); second click on the picked item starts it.
   const activate = useCallback(
     (item: Selectable) => {
       flash(item.key)
@@ -139,20 +145,9 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
     [flash, key, start],
   )
 
-  const selectLessonFromDetails = useCallback(
-    (lessonId: string) => {
-      if (!chosenCourse) return
-      const targetKey = `lesson:${chosenCourse.course.id}:${lessonId}`
-      const targetItem = choices.find(item => item.key === targetKey)
-      if (!targetItem) return
-      activate(targetItem)
-    },
-    [activate, choices, chosenCourse],
-  )
-
-  // Keyboard traversal and activation, with typing routed directly to search.
-  const latest = useRef({ choices, key, chosen, expandedId, query, start, flash, unit: grid.unit, height: size.height })
-  latest.current = { choices, key, chosen, expandedId, query, start, flash, unit: grid.unit, height: size.height }
+  // Carousel.OnPressed, and the search box taking any letter typed, as osu!'s filter control does.
+  const latest = useRef({ choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height })
+  latest.current = { choices, key, chosen, expandedId, query, start, unit: grid.unit, height: size.height }
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const stage = stageRef.current
@@ -160,8 +155,9 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
       if (typeof stage.checkVisibility === 'function' && !stage.checkVisibility()) return
       const target = event.target
       const inSearch = target === searchRef.current
+      // Keys belong to song select only when nothing else, such as a sheet, holds the focus.
       if (!(target === document.body || (target instanceof Node && stage.contains(target)))) return
-      const { choices, key, chosen, expandedId, query, start, flash, unit, height } = latest.current
+      const { choices, key, chosen, expandedId, query, start, unit, height } = latest.current
       const index = choices.findIndex(item => item.key === key)
       const sets = choices.filter(item => item.kind === 'course')
       const setIndex = sets.findIndex(item => item.lesson.course.id === expandedId)
@@ -200,6 +196,7 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
           flash(chosen.key)
           return start(chosen)
         case 'Escape':
+          // Back out one step: from a lesson to its course, then out of the search.
           if (chosen?.kind === 'lesson') return select(sets.find(item => item.lesson.course.id === chosen.lesson.course.id))
           if (query) {
             event.preventDefault()
@@ -215,6 +212,18 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onQuery])
 
+  // ShearAligningWrapper: the details area is moved along the shear by the title wedge's height.
+  const wedgesRef = useRef<HTMLDivElement>(null)
+  const hasWedges = !grid.phone && Boolean(chosenCourse)
+  useLayoutEffect(() => {
+    const wedges = wedgesRef.current
+    const title = wedges?.querySelector('.osu-title-wedge')
+    if (!wedges || !title || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => wedges.style.setProperty('--title-h', `${entry!.borderBoxSize[0]?.blockSize ?? 0}px`))
+    observer.observe(title)
+    return () => observer.disconnect()
+  }, [hasWedges])
+
   const status = chosenCourse ? courseStatus(chosenCourse, lastPlayedId) : null
   const next = chosenCourse ? getNextLessonForCourse(chosenCourse.site) : null
   const difficulty =
@@ -227,22 +236,21 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
       ? 'Start Lesson'
       : { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' }[getCourseState(chosenCourse.course)]
 
-  const handleStart = useCallback(() => {
-    if (!chosen) return
-    flash(chosen.key)
-    start(chosen)
-  }, [chosen, flash, start])
-
   const style = {
+    ...colourProviderVars(),
     ...easingVars(),
     '--u': `${grid.unit}px`,
     '--list-w': `${grid.list}px`,
     '--wedges-w': `${grid.wedges}px`,
+    '--shear': `${SHEAR_DEGREES}deg`,
   } as CSSProperties
 
   return (
     <div ref={stageRef} className="osu-song-select" data-phone={grid.phone || undefined} data-ready={size.width > 0 || undefined} style={style} data-testid="library-song-select">
       <BackgroundScreenBeatmap lesson={chosenCourse} />
+      {/* The gradients: black 0.3 fading out over the wedges' side, and up to 0.5 behind the carousel at its edge. */}
+      <div className="osu-song-select-gradient-wedges" aria-hidden="true" />
+      <div className="osu-song-select-gradient-carousel" aria-hidden="true" />
 
       <div className="osu-song-select-carousel-column">
         {choices.length > 0 ? (
@@ -278,44 +286,50 @@ export function SongSelect({ groups, lastPlayedId, initialCourseId, initialLesso
               </button>
             )}
           </label>
-          <button type="button" className="osu-browse-button sx-pressable" onClick={onBrowseAll} data-testid="library-browse-all">
-            <Compass aria-hidden="true" />
-            Browse All
+          <button type="button" className="osu-sheared-button" onClick={onBrowseAll} data-testid="library-browse-all">
+            <span className="osu-unshear">
+              <Compass aria-hidden="true" />
+              Browse All
+            </span>
           </button>
         </div>
       </div>
 
       {!grid.phone && chosenCourse && status && (
         <div className="osu-song-select-wedges">
-          <div className="osu-song-select-wedges-inner">
-            <BeatmapTitleWedge
-              lesson={chosenCourse}
-              status={status}
-              difficulty={difficulty}
-              startLabel={startLabel}
-              onStart={handleStart}
+          <div ref={wedgesRef} className="osu-song-select-wedges-sheared">
+            <BeatmapTitleWedge lesson={chosenCourse} status={status} difficulty={difficulty} />
+            <div className="osu-song-select-wedges-spacer" />
+            <BeatmapDetailsArea
               onDetails={() => onDetails(chosenCourse)}
-              onSeeCard={onSeeCard && getCourseState(chosenCourse.course) === 'finished' ? () => onSeeCard(chosenCourse) : undefined}
-            />
-            <BeatmapDetailsArea>
-              <BeatmapMetadataWedge
-                lesson={chosenCourse}
-                selectedLessonId={chosen?.kind === 'lesson' ? chosen.lessonId : null}
-                onSelectLesson={selectLessonFromDetails}
-              />
+              onSeeCard={getCourseState(chosenCourse.course) === 'finished' && onSeeCard ? () => onSeeCard(chosenCourse) : undefined}
+            >
+              <BeatmapMetadataWedge lesson={chosenCourse} />
             </BeatmapDetailsArea>
           </div>
         </div>
       )}
 
-      {grid.phone && chosen && chosenCourse && (
+      {chosen && chosenCourse && (
         <div className="osu-footer">
-          <span className="osu-footer-course">
-            <span className="osu-footer-course-name">{chosen.kind === 'lesson' ? chosenCourse.site.lessons[chosen.lessonIndex]?.name : chosenCourse.course.name}</span>
-          </span>
-          <button type="button" className="osu-start-button sx-pressable" onClick={handleStart} data-testid="carousel-open">
-            <Play aria-hidden="true" fill="currentColor" strokeWidth={0} />
-            {startLabel}
+          {grid.phone && (
+            <span className="osu-footer-course">
+              <span className="osu-footer-course-name">{chosen.kind === 'lesson' ? chosenCourse.site.lessons[chosen.lessonIndex]?.name : chosenCourse.course.name}</span>
+            </span>
+          )}
+          <button
+            type="button"
+            className="osu-start-button"
+            onClick={() => {
+              flash(chosen.key)
+              start(chosen)
+            }}
+            data-testid="carousel-open"
+          >
+            <span className="osu-unshear">
+              <Play aria-hidden="true" fill="currentColor" strokeWidth={0} />
+              {startLabel}
+            </span>
           </button>
         </div>
       )}

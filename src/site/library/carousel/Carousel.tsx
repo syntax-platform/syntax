@@ -1,22 +1,19 @@
-// Converted from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
-//   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.cs (Update: panel Y damping, GetPanelXOffset and offsetX;
-//   refreshAfterSelection: OffsetScrollPosition to keep selection anchored when sets expand/collapse; display range)
-//   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.ScrollContainer.cs (panels placed by their own Y)
+// Converted line-by-line from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
+//   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.cs (refreshAfterSelection, Update, UpdateAfterChildren,
+//   GetPanelXOffset, offsetX, visibleHalfHeight top/bottom padding, newly added panel spawn position)
+//   vendor/osu/osu/osu.Game/Graphics/Carousel/Carousel.ScrollContainer.cs (OffsetScrollPosition, ApplyCurrentToContent)
 //   vendor/osu/osu-framework/osu.Framework/Graphics/Containers/ScrollContainer.cs (through ./physics.ts)
 // Mirrored for Syntax: the list runs along the screen's left edge, so the curve pushes panels left, not right.
-// Drawn for the browser: synchronous initial positioning in useLayoutEffect prevents (0,0) flashes, scroll anchoring
-// eliminates jumps when courses expand/collapse, windowing keeps DOM count small on long libraries, and the rAF loop
-// writes only `transform` and `visibility` with zero layout reads.
 
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type Ref } from 'react'
-import { courseStatus, HEIGHTS, type CarouselItem } from './BeatmapCarousel'
+import { courseStatus, type CarouselItem } from './BeatmapCarousel'
 import type { PanelElements } from './Panel'
 import { PanelBeatmap } from './PanelBeatmap'
 import { PanelBeatmapSet } from './PanelBeatmapSet'
 import { PanelGroup } from './PanelGroup'
-import { dampContinuously, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
+import { clampScroll, dampContinuously, DECAY_JUMP, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
 
-/** Carousel.Update: panels catch up with their Y at this half time. */
+/** Carousel.Update: panels catch up with their Y at this half time (ms). */
 const PANEL_HALF_TIME = 50
 /** osu-framework's ClickDragDistance: a press that moves farther is a drag. */
 const CLICK_DRAG_DISTANCE = 10
@@ -25,7 +22,7 @@ const DISTANCE_OFFSCREEN_TO_PRELOAD = 160
 /** Extra vertical margin (px) for DOM windowing on long libraries. */
 const WINDOW_BUFFER_PX = 480
 /** Below this item count, render all panels directly so short libraries never churn DOM nodes. */
-const WINDOW_THRESHOLD = 24
+const WINDOW_THRESHOLD = 28
 
 export type Selectable = Exclude<CarouselItem, { kind: 'group' }>
 
@@ -36,7 +33,7 @@ export interface CarouselHandle {
 export interface CarouselProps {
   ref?: Ref<CarouselHandle>
   items: readonly CarouselItem[]
-  /** Everything above the first item and below the last, in osu!'s units: the list's own height. */
+  /** Everything above the first item and below the last, in osu!'s units. */
   layoutHeight: number
   selectedKey: string | null
   lastPlayedId: string | null
@@ -58,12 +55,18 @@ interface WindowRange {
   end: number
 }
 
-function computeWindow(items: readonly CarouselItem[], scrollY: number, top0: number, viewHeight: number, unit: number): WindowRange {
+function computeWindow(
+  items: readonly CarouselItem[],
+  scrollY: number,
+  halfHeight: number,
+  viewHeight: number,
+  unit: number,
+): WindowRange {
   if (items.length <= WINDOW_THRESHOLD || viewHeight <= 0) {
     return { start: 0, end: items.length }
   }
-  const minY = scrollY - top0 - WINDOW_BUFFER_PX
-  const maxY = scrollY - top0 + viewHeight + WINDOW_BUFFER_PX
+  const minY = scrollY - halfHeight - WINDOW_BUFFER_PX
+  const maxY = scrollY - halfHeight + viewHeight + WINDOW_BUFFER_PX
   let start = 0
   while (start < items.length && (items[start]!.y + items[start]!.height) * unit < minY) start++
   let end = start
@@ -73,8 +76,10 @@ function computeWindow(items: readonly CarouselItem[], scrollY: number, top0: nu
 
 export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, unit, phone, reduced, onActivate }: CarouselProps) {
   const frame = useRef({
-    scroll: { current: 0, target: 0, decay: 0.01, dragging: false } as ScrollState,
+    scroll: { current: 0, target: 0, decay: DECAY_JUMP, dragging: false } as ScrollState,
+    /** DrawYPosition in osu! scroll-space coordinates (matching Carousel.cs: y starts at visibleHalfHeight). */
     drawY: new Map<string, number>(),
+    /** Previous layout Y in scroll-space coordinates, used for Carousel.refreshAfterSelection's OffsetScrollPosition. */
     prevLayoutY: new Map<string, number>(),
     panels: new Map<string, PanelElements>(),
     items: [] as readonly CarouselItem[],
@@ -108,38 +113,38 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     [],
   )
 
-  /** The line panels are centred on: osu!'s visibleHalfHeight, which counts the bleed above and below. */
-  const centreOf = (f: typeof f0) => (f.phone ? f.size.height * 0.36 : f.size.height / 2 + 25 * f.unit)
-  const halfHeightOf = (f: typeof f0) => (f.phone ? f.size.height * 0.64 : (f.size.height + 50 * f.unit) / 2)
-  /**
-   * Where the first item rests at the top. Starting right under the search bar keeps a short Library
-   * grounded with no wasted gap above it, while the last item can still reach the centre.
-   */
-  const topOf = (f: typeof f0) => (f.phone ? 8 : 64) * f.unit
-  /** ScrollContainer's scrollable extent. */
-  const extentOf = (f: typeof f0) => Math.max(0, f.layoutHeight * f.unit - (centreOf(f) - topOf(f)) - (HEIGHTS.course * f.unit) / 2)
+  // Carousel.cs: visibleHalfHeight = (DrawHeight + BleedBottom + BleedTop) / 2.
+  // BleedTop accounts for the floating search bar over the top of the carousel.
+  const bleedTopOf = (f: typeof f0) => (f.phone ? 52 : 60) * f.unit
+  const halfHeightOf = (f: typeof f0) => (f.size.height + bleedTopOf(f)) / 2
+  // Scroll.SetLayoutHeight(yPos + visibleHalfHeight) -> AvailableContent = 2 * visibleHalfHeight + layoutHeight * unit.
+  // ScrollableExtent = AvailableContent - DisplayableContent = layoutHeight * unit + bleedTop.
+  const extentOf = (f: typeof f0) => Math.max(0, f.layoutHeight * f.unit + bleedTopOf(f))
+  // Every item's layout Y in scroll space starts at visibleHalfHeight, exactly as in Carousel.cs:856.
+  const layoutYOf = (item: CarouselItem, f: typeof f0) => halfHeightOf(f) + item.y * f.unit
 
   /**
-   * Applies one frame of transforms to every mounted panel. Called both from rAF and synchronously from
-   * useLayoutEffect so newly mounted panels are positioned before the browser ever paints them.
+   * Applies one frame of transforms to every mounted panel (Carousel.Update + Carousel.ScrollContainer.ApplyCurrentToContent).
+   * Called both from rAF and synchronously from useLayoutEffect so newly mounted panels never flash at (0, 0).
    */
   const applyFrame = useCallback((elapsed: number): boolean => {
     const f = frame.current
     if (!f.size.height) return false
-    const centre = centreOf(f)
     const half = halfHeightOf(f)
-    const top0 = topOf(f)
     const extent = extentOf(f)
     let moving = false
     if (elapsed > 0) {
       moving = f.reduced ? false : stepScroll(f.scroll, extent, elapsed)
       if (f.reduced) f.scroll.current = f.scroll.target
     } else {
-      moving = !f.reduced && (f.scroll.current !== f.scroll.target || f.scroll.current !== Math.max(0, Math.min(f.scroll.current, extent)))
+      moving =
+        !f.reduced &&
+        (Math.abs(f.scroll.current - f.scroll.target) >= 0.01 ||
+          f.scroll.current !== clampScroll(f.scroll.current, extent))
     }
-    const xScale = f.phone ? 0.32 : 0.85
+    const xScale = f.phone ? 0.32 : 1
     for (const item of f.items) {
-      const goal = item.y * f.unit
+      const goal = layoutYOf(item, f)
       let drawY = f.drawY.get(item.key) ?? goal
       if (drawY !== goal) {
         if (elapsed > 0) {
@@ -153,9 +158,11 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
       }
       const panel = f.panels.get(item.key)
       if (!panel) continue
-      const top = drawY - f.scroll.current + top0
+      // Carousel.ScrollContainer.ApplyCurrentToContent: d.Y = DrawYPosition - Current.
+      const top = drawY - f.scroll.current
       const height = item.height * f.unit
-      const dist = Math.abs(top + height / 2 - centre) / half
+      // Carousel.GetPanelXOffset: dist = |centreY - visibleHalfHeight| / visibleHalfHeight.
+      const dist = Math.abs(top + height / 2 - half) / half
       const x = offsetX(dist, half) * xScale
       panel.root.style.transform = `translate3d(${(-x).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
       panel.counter.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
@@ -165,8 +172,7 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
         panel.root.style.visibility = shown ? 'visible' : 'hidden'
       }
     }
-    // Update DOM window only when the buffered visible range actually changes.
-    const nextWin = computeWindow(f.items, f.scroll.current, top0, f.size.height, f.unit)
+    const nextWin = computeWindow(f.items, f.scroll.current, half, f.size.height, f.unit)
     if (nextWin.start !== f.window.start || nextWin.end !== f.window.end) {
       f.window = nextWin
       setWindowRange(nextWin)
@@ -200,7 +206,9 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     }
   }, [])
 
-  // Carousel.UpdateAfterChildren: Scroll.ScrollTo(scrollTarget - visibleHalfHeight + BleedTop).
+  // Carousel.UpdateAfterChildren: Scroll.ScrollTo(scrollTarget - visibleHalfHeight).
+  // Because items start at visibleHalfHeight and total height ends with +visibleHalfHeight,
+  // goal = (item.y + item.height / 2) * unit is ALWAYS strictly inside [0, extent] -> zero overscroll bounce.
   const scrollToKey = useCallback(
     (target: string | null, immediate = false) => {
       const f = frame.current
@@ -210,70 +218,91 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
         f.pendingImmediate = immediate
         return
       }
-      const goal = (item.y + item.height / 2) * f.unit - (centreOf(f) - topOf(f))
-      scrollTo(f.scroll, goal, extentOf(f))
+      const extent = extentOf(f)
+      const goal = (item.y + item.height / 2) * f.unit
+      scrollTo(f.scroll, goal, extent, DECAY_JUMP, 0)
       if (immediate || f.reduced) f.scroll.current = f.scroll.target
       if (applyFrame(0)) wake()
     },
     [applyFrame, wake],
   )
 
-  // Carousel.refreshAfterSelection: anchor the selected item when courses above expand or collapse,
-  // and start newly revealed lesson panels at the course row directly above them.
+  // Carousel.refreshAfterSelection + Carousel.ScrollContainer.OffsetScrollPosition:
+  // When courses above expand or collapse, shift Scroll.Current, Scroll.Target, and every existing panel's
+  // DrawYPosition by the anchor's exact delta so zero panels teleport on frame 0; then smoothly ease the
+  // newly selected item to centre in one monotonic curve.
   useLayoutEffect(() => {
     const f = frame.current
     const known = f.drawY
     const prevLayout = f.prevLayoutY
+    const hasSize = f.size.height > 0
 
-    // If the selected item existed before and its layout Y shifted because another course collapsed/expanded,
-    // absorb only the clamp-safe portion of the delta into scroll + drawY so zero panels jump on frame 0
-    // and scroll never gets pushed out of bounds into an unwanted elastic bounce.
-    if (selectedKey && !f.pendingImmediate) {
-      const nextSelected = items.find(item => item.key === selectedKey)
-      const oldY = prevLayout.get(selectedKey)
-      if (nextSelected && oldY !== undefined) {
-        const rawDelta = nextSelected.y * f.unit - oldY
-        if (Math.abs(rawDelta) > 0.01) {
-          const extent = extentOf(f)
-          const clampedNext = Math.max(0, Math.min(extent, f.scroll.current + rawDelta))
-          const clampedDelta = clampedNext - f.scroll.current
-          if (Math.abs(clampedDelta) > 0.01) {
-            f.scroll.current += clampedDelta
-            f.scroll.target += clampedDelta
-            for (const [k, y] of known) known.set(k, y + clampedDelta)
+    if (hasSize && selectedKey && !f.pendingImmediate) {
+      // Anchor on the clicked item itself, or on its parent course if a freshly expanded lesson was selected.
+      const selectedItem = items.find(item => item.key === selectedKey)
+      let anchorKey: string | null = null
+      if (selectedItem && prevLayout.has(selectedItem.key)) {
+        anchorKey = selectedItem.key
+      } else if (selectedItem && selectedItem.kind === 'lesson') {
+        const parentKey = `course:${selectedItem.lesson.course.id}`
+        if (prevLayout.has(parentKey)) anchorKey = parentKey
+      }
+      if (anchorKey) {
+        const anchorItem = items.find(item => item.key === anchorKey)
+        const oldY = prevLayout.get(anchorKey)
+        if (anchorItem && oldY !== undefined) {
+          const delta = layoutYOf(anchorItem, f) - oldY
+          if (Math.abs(delta) > 0.01) {
+            // Carousel.ScrollContainer.OffsetScrollPosition(delta)
+            f.scroll.current += delta
+            f.scroll.target += delta
+            for (const [k, y] of known) known.set(k, y + delta)
           }
         }
       }
     }
 
+    // Spawn newly visible panels from the interpolated position of their parent course / previous panel (Carousel.cs:1110-1127).
     let previous: number | null = null
     for (const item of items) {
-      if (!known.has(item.key)) known.set(item.key, previous ?? item.y * f.unit)
+      const targetY = hasSize ? layoutYOf(item, f) : item.y * f.unit
+      if (!known.has(item.key)) {
+        if (item.kind === 'lesson') {
+          const parentY = known.get(`course:${item.lesson.course.id}`)
+          known.set(item.key, parentY ?? previous ?? targetY)
+        } else {
+          known.set(item.key, f.pendingImmediate ? targetY : previous ?? targetY)
+        }
+      }
       previous = known.get(item.key)!
     }
     const nextKeys = new Set(items.map(item => item.key))
     for (const stale of [...known.keys()]) if (!nextKeys.has(stale)) known.delete(stale)
 
     prevLayout.clear()
-    for (const item of items) prevLayout.set(item.key, item.y * f.unit)
+    if (hasSize) {
+      for (const item of items) prevLayout.set(item.key, layoutYOf(item, f))
+    }
 
     f.items = items
     const selectionChanged = selectedKey !== f.prevSelectedKey
     f.prevSelectedKey = selectedKey
     if (selectionChanged || f.pendingImmediate) {
       scrollToKey(selectedKey, f.pendingImmediate)
-      f.pendingImmediate = false
+      if (hasSize) f.pendingImmediate = false
     }
     if (applyFrame(0)) wake()
   }, [items, selectedKey, scrollToKey, applyFrame, wake])
 
-  // A new scale puts every panel straight at its place, as osu! does when the window is resized.
+  // On scale or viewport resize, snap every panel to its exact new layout position (Carousel.OnInvalidate).
   const listRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const f = frame.current
+    if (!f.size.height) return
     for (const item of f.items) {
-      f.drawY.set(item.key, item.y * unit)
-      f.prevLayoutY.set(item.key, item.y * unit)
+      const y = layoutYOf(item, f)
+      f.drawY.set(item.key, y)
+      f.prevLayoutY.set(item.key, y)
     }
     scrollToKey(f.pendingKey ?? selectedKey, true)
   }, [unit, phone])
@@ -285,17 +314,26 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
       const f = frame.current
       const { height, width } = entry!.contentRect
       if (height === f.size.height && width === f.size.width) return
+      const firstMeasure = f.size.height === 0
       f.size = { width, height }
+      if (firstMeasure || height > 0) {
+        for (const item of f.items) {
+          const y = layoutYOf(item, f)
+          f.drawY.set(item.key, y)
+          f.prevLayoutY.set(item.key, y)
+        }
+      }
       const pending = f.pendingKey
       f.pendingKey = null
+      f.pendingImmediate = false
       if (pending) scrollToKey(pending, true)
+      else if (firstMeasure) scrollToKey(selectedKey, true)
       else if (applyFrame(0)) wake()
     })
     observer.observe(list)
     return () => observer.disconnect()
-  }, [scrollToKey, applyFrame, wake])
+  }, [scrollToKey, applyFrame, wake, selectedKey])
 
-  // Position newly windowed panels synchronously before paint whenever windowRange changes.
   useLayoutEffect(() => {
     if (applyFrame(0)) wake()
   }, [windowRange, applyFrame, wake])
@@ -349,18 +387,14 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
     wake()
   }
 
-  // One stable callback per panel, so a render never registers a panel again.
   const registrars = useMemo(() => new Map<string, (elements: PanelElements | null) => void>(), [])
   const registerFor = useCallback(
     (key: string) => {
       let registrar = registrars.get(key)
       if (!registrar) {
         registrar = elements => {
-          if (elements) {
-            frame.current.panels.set(key, elements)
-          } else {
-            frame.current.panels.delete(key)
-          }
+          if (elements) frame.current.panels.set(key, elements)
+          else frame.current.panels.delete(key)
         }
         registrars.set(key, registrar)
       }
@@ -394,7 +428,6 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
 
   const selectedItem = items.find(item => item.key === selectedKey && item.kind !== 'group')
   const expandedCourse = selectedItem && selectedItem.kind !== 'group' ? selectedItem.lesson.course.id : null
-
   const visibleItems = items.length <= WINDOW_THRESHOLD ? items : items.slice(windowRange.start, windowRange.end)
 
   return (
@@ -416,9 +449,20 @@ export function Carousel({ ref, items, layoutHeight, selectedKey, lastPlayedId, 
           id: `carousel-${item.key}`,
           register: registerFor(item.key),
           keyboardSelected: item.key === selectedKey,
+          reduced,
         }
         if (item.kind === 'group') {
-          return <PanelGroup key={item.key} {...shared} testId={`carousel-group-${item.key.slice(6)}`} title={item.title} expanded selected={false} keyboardSelected={false} />
+          return (
+            <PanelGroup
+              key={item.key}
+              {...shared}
+              testId={`carousel-group-${item.key.slice(6)}`}
+              title={item.title}
+              expanded
+              selected={false}
+              keyboardSelected={false}
+            />
+          )
         }
         if (item.kind === 'course') {
           return (
