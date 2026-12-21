@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test Syntax Phone"
+  short_description: "Test Syntax on iOS Simulator or Android emulator in the Device panel"
+  default_prompt: "Use $test-syntax-phone to verify the affected phone browser flow through the Device panel and AgentDevice."
