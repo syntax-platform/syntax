@@ -4,17 +4,16 @@ import { logInfo, logWarn } from '../core/log'
 import { findInstalledCourseByServerId, removeInstalledCourse } from '../courses/courseSelectors'
 import { syncCoursesWithServer } from '../courses/serverCourses'
 import { buildJobs, RECENT_MS, type CourseLog } from './jobs'
-import { openAccountLiveRoom, openLiveRoom, type LiveRoom } from './liveRoom'
-import type { Activity, AiConnection, AiJob, AiSource, PersonHere, Result, UndoOutcome } from './types'
+import { openAccountLiveRoom } from './liveRoom'
+import type { Activity, AiConnection, AiJob, AiSource, Result, UndoOutcome } from './types'
 import { callAction, callServer } from '../core/server'
-import type { RoomMessage, WireChange, WireCourse, WirePerson, WireRun } from './wire'
+import type { WireChange, WireCourse, WireRun } from './wire'
 
 /** How often to look for new work: quickly while an AI works, slowly otherwise. */
 const BUSY_LOOK_MS = 15_000
 const QUIET_LOOK_MS = 90_000
 /** The newest courses an AI touched today. More would only be a longer list nobody reads. */
 const MOST_COURSES = 8
-const MOST_ROOMS = 3
 /** Enough of a course's history to cover a long job. */
 const HISTORY = 120
 /** A live link that drops and comes straight back (a proxy's idle timeout) is not Offline: it says so only after this. */
@@ -22,8 +21,6 @@ export const DOWN_GRACE_MS = 8_000
 
 export function createServerSource(): AiSource {
   const logs = new Map<string, CourseLog>()
-  const rooms = new Map<string, LiveRoom>()
-  const people = new Map<string, Map<string, PersonHere>>()
   const down = new Set<string>()
   const undone = new Set<string>()
   let connected = 0
@@ -52,9 +49,7 @@ export function createServerSource(): AiSource {
   }
 
   function publish() {
-    const here: Activity['people'] = {}
-    for (const [id, list] of people) here[id] = [...list.values()]
-    tell?.({ jobs: jobsNow(), people: here, live: down.size === 0 })
+    tell?.({ jobs: jobsNow(), people: {}, live: down.size === 0 })
   }
 
   async function look() {
@@ -67,7 +62,6 @@ export function createServerSource(): AiSource {
       await Promise.all(recent.filter(course => working.has(course.id) || logs.get(course.id)?.version !== course.version).map(read))
       for (const id of logs.keys()) if (!listed.value.courses.some(course => course.id === id)) logs.delete(id)
       if (!tell) return
-      setRooms()
       publish()
     } else if (listed.why === 'failed') {
       logWarn('ai', 'ai.look_failed', listed.say, {})
@@ -100,45 +94,6 @@ export function createServerSource(): AiSource {
       id: course.id, name: course.name, version: course.version,
       outline: outline.ok ? outline.value : null, runs: runs.value.runs, changes: changes.value.changes,
     })
-  }
-
-  /** Rooms stay open for the newest courses an AI is working on. */
-  function setRooms() {
-    const working = jobsNow().filter(job => job.state === 'working').map(job => job.steps[0]!.place.courseId)
-    const wanted = new Set(working.slice(0, MOST_ROOMS))
-    for (const [id, room] of rooms) {
-      if (wanted.has(id)) continue
-      room.close()
-      rooms.delete(id)
-      people.delete(id)
-      down.delete(id)
-      window.clearTimeout(grace.get(id))
-      grace.delete(id)
-    }
-    for (const id of wanted) {
-      if (rooms.has(id)) continue
-      rooms.set(id, openLiveRoom(id, {
-        message: message => hear(id, message),
-        live: live => setLive(id, live),
-      }))
-    }
-  }
-
-  function hear(courseId: string, message: RoomMessage) {
-    if (message.type === 'ready') {
-      people.set(courseId, new Map(message.people.filter(isOther).map(person => [person.clientId, { clientId: person.clientId }])))
-      publish()
-    } else if (message.type === 'people') {
-      const here = people.get(courseId)
-      if (message.joined && isOther(message.joined)) here?.set(message.joined.clientId, { clientId: message.joined.clientId })
-      if (message.left) here?.delete(message.left)
-      if (!message.moved) publish()
-    } else if (message.type === 'change') {
-      // The names and page numbers move with the change, so the course is read again, once per burst.
-      if (message.actor.kind !== 'person') bringHome()
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => void look(), 250)
-    }
   }
 
   let home = 0
@@ -181,6 +136,9 @@ export function createServerSource(): AiSource {
                 if (message.type === 'connection_revoked' || message.type === 'connection') {
                   window.dispatchEvent(new Event('syntax:ai-connections-changed'))
                 }
+                if (message.type === 'course' && message.lastAi) {
+                  bringHome()
+                }
                 if (message.type === 'run' || message.type === 'course' || message.type === 'connection_revoked') {
                   window.clearTimeout(timer)
                   timer = window.setTimeout(() => void look(), 200)
@@ -221,16 +179,9 @@ export function createServerSource(): AiSource {
         document.removeEventListener('visibilitychange', seen)
         window.removeEventListener('offline', onOffline)
         window.removeEventListener('online', onOnline)
-        for (const room of rooms.values()) room.close()
-        rooms.clear()
       }
     },
   }
-}
-
-/** This person's other tabs are still this person. */
-function isOther(person: WirePerson): boolean {
-  return person.userId !== getSiteAccount()?.uid
 }
 
 /** Undoing the job that made a course removes it from the account, so its copy here goes too. Progress stays. */
