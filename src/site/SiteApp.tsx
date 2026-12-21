@@ -10,6 +10,7 @@ import { hasDevHome } from './core/dev/devHome'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logInfo, logWarn, setLogRoute } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
+import { SyntaxQueryProvider } from './core/query/queryClient'
 import { useSitePreferences } from './core/useSitePreferences'
 import type { SiteSearchContext } from './components/SearchField'
 import { lessonToFinishFirst } from './course/courseReading'
@@ -914,31 +915,33 @@ export function SiteApp({
   const auth = useAuthActions()
   const welcomeHeld = useWelcomeHold()
   return (
-    <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
-      {(welcomeHeld || !accountState.account) && refusedConnect() ? (
-        // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
-        <Suspense fallback={null}>
-          <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center" }}>
-            <ConnectPage />
-          </main>
-        </Suspense>
-      ) : welcomeHeld || !accountState.account ? (
-        <SignedOutGateWithDevTools
-          channel={channel}
-          signIn={accountState.signIn}
-          channelLabel={getChannelLabel(channel)}
-          isClerkActive={auth.isClerkActive}
-        />
-      ) : (
-        <SiteAppInner
-          channelOverride={channelOverride}
-          startedWithoutExtensions={startedWithoutExtensions}
-          catalogStatusOverride={catalogStatusOverride}
-          isOfflineOverride={isOfflineOverride}
-          preloadLibraryOnIdle={preloadLibraryOnIdle}
-        />
-      )}
-    </Router>
+    <SyntaxQueryProvider>
+      <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
+        {(welcomeHeld || !accountState.account) && refusedConnect() ? (
+          // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
+          <Suspense fallback={null}>
+            <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center" }}>
+              <ConnectPage />
+            </main>
+          </Suspense>
+        ) : welcomeHeld || !accountState.account ? (
+          <SignedOutGateWithDevTools
+            channel={channel}
+            signIn={accountState.signIn}
+            channelLabel={getChannelLabel(channel)}
+            isClerkActive={auth.isClerkActive}
+          />
+        ) : (
+          <SiteAppInner
+            channelOverride={channelOverride}
+            startedWithoutExtensions={startedWithoutExtensions}
+            catalogStatusOverride={catalogStatusOverride}
+            isOfflineOverride={isOfflineOverride}
+            preloadLibraryOnIdle={preloadLibraryOnIdle}
+          />
+        )}
+      </Router>
+    </SyntaxQueryProvider>
   )
 }
 
