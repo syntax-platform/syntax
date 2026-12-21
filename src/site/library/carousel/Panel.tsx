@@ -171,24 +171,18 @@ export const Panel = memo(function Panel({
       }
     >
       <div className="osu-panel-top">
-        <div ref={counter} className="osu-panel-counter">
-          <div className="osu-panel-unshift">
-            <div className="osu-panel-frame">
-              <div className="osu-panel-background">{background}</div>
-              <div className="osu-panel-icon">{icon}</div>
-              <div className="osu-panel-content-padding">
-                <div className="osu-panel-content">{children}</div>
-              </div>
-              <div className="osu-panel-hover" aria-hidden="true" />
-              <div className="osu-panel-selection" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
-              <div ref={keyboardSelectionLayer} className="osu-panel-keyboard" aria-hidden="true" />
-              <div ref={activationFlash} className="osu-panel-flash" aria-hidden="true" />
-              <div className="osu-panel-edge" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
-            </div>
+        <div ref={counter} className="osu-panel-frame">
+          <div className="osu-panel-background">{background}</div>
+          <div className="osu-panel-icon">{icon}</div>
+          <div className="osu-panel-content-padding">
+            <div className="osu-panel-content">{children}</div>
           </div>
+          <div className="osu-panel-hover" aria-hidden="true" />
+          <div className="osu-panel-selection" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
+          <div ref={keyboardSelectionLayer} className="osu-panel-keyboard" aria-hidden="true" />
+          <div ref={activationFlash} className="osu-panel-flash" aria-hidden="true" />
+          <div className="osu-panel-edge" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
         </div>
-        {/* The edge effect's right end, which moves with the panel's edge. */}
-        <div className="osu-panel-edge osu-panel-edge-end" data-on={selectedOrExpanded || undefined} aria-hidden="true" />
         {trailing}
       </div>
     </div>

@@ -1,0 +1,426 @@
+/* osu! Shell (OsuScreenStack + MainMenu + ButtonSystem + ScreenFooter Back), converted from vendor/osu/ (MIT).
+   Only transform and opacity animate; honors prefers-reduced-motion. */
+
+.osu-shell {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--osu-Background6);
+  color: #fff;
+  font-family: var(--sx-font-sans);
+}
+
+.osu-shell-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+}
+
+.osu-shell-screen[data-full-bleed] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--osu-Background6);
+  color: #fff;
+  padding-bottom: 0;
+}
+
+.osu-shell-screen[data-full-bleed] .sx-keepalive-pane:not([hidden]),
+.osu-shell-screen[data-full-bleed] .sx-library-stage,
+.osu-shell-screen[data-full-bleed] .sx-library-stage-part {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+/* Bottom-left osu! ScreenFooter Back button */
+.osu-shell-footer {
+  position: fixed;
+  left: 18px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  pointer-events: none;
+}
+
+.osu-shell-back {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 24px 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, #ff66ab 88%, var(--osu-Background5));
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.42);
+  transform: skewX(calc(-1 * var(--shear, 11.31deg)));
+  transition:
+    background-color 180ms var(--osu-out-quint, ease-out),
+    transform 240ms var(--osu-out-quint, ease-out);
+}
+
+.osu-shell-back:hover {
+  background: #ff7ab6;
+  transform: skewX(calc(-1 * var(--shear, 11.31deg))) translateX(3px);
+}
+
+.osu-shell-back:active {
+  transform: skewX(calc(-1 * var(--shear, 11.31deg))) scale(0.96);
+}
+
+.osu-shell-back:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.osu-shell-back-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transform: skewX(var(--shear, 11.31deg));
+}
+
+/* ---------- MainMenu & ButtonSystem ---------- */
+
+.osu-main-menu {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--osu-Background6);
+}
+
+.osu-main-menu-bg {
+  position: absolute;
+  inset: -28px;
+  z-index: -2;
+  transform: translate3d(var(--mm-px, 0px), var(--mm-py, 0px), 0) scale(1.06);
+  transition: transform 280ms var(--osu-out-quint, ease-out);
+  will-change: transform;
+}
+
+.osu-main-menu-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 48%, rgb(12 18 28 / 0.35), rgb(5 8 14 / 0.82));
+  pointer-events: none;
+}
+
+.osu-button-system {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(1080px, calc(100vw - 40px));
+  height: 280px;
+}
+
+/* Horizontal dark ribbon behind fanned buttons (ButtonSystem.cs buttonArea) */
+.osu-button-bar {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  padding: 18px 28px 18px 148px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--osu-Background5) 86%, transparent);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scaleX(0.45);
+  transition:
+    opacity 320ms var(--osu-out-quint, ease-out),
+    transform 520ms var(--osu-out-quint, ease-out);
+}
+
+.osu-button-system[data-open] .osu-button-bar {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-44%, -50%) scaleX(1);
+}
+
+.osu-menu-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.osu-menu-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 82px;
+  min-width: 132px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--osu-Background4);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow:
+    inset 0 -4px 0 var(--btn-accent, #66ccff),
+    0 6px 18px rgb(0 0 0 / 0.35);
+  opacity: 0;
+  transform: skewX(calc(-1 * var(--shear, 11.31deg))) translateX(-28px);
+  transition:
+    opacity 320ms var(--osu-out-quint, ease-out),
+    transform 460ms var(--osu-out-quint, ease-out),
+    background-color 180ms ease;
+  transition-delay: calc(var(--btn-index, 0) * 45ms);
+}
+
+.osu-button-system[data-open] .osu-menu-btn {
+  opacity: 1;
+  transform: skewX(calc(-1 * var(--shear, 11.31deg))) translateX(0);
+}
+
+.osu-menu-btn:hover {
+  background: color-mix(in srgb, var(--btn-accent, #66ccff) 24%, var(--osu-Background3));
+  transform: skewX(calc(-1 * var(--shear, 11.31deg))) translateY(-4px) scale(1.03);
+  transition-delay: 0ms;
+}
+
+.osu-menu-btn:active {
+  transform: skewX(calc(-1 * var(--shear, 11.31deg))) scale(0.97);
+  transition-delay: 0ms;
+}
+
+.osu-menu-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.osu-menu-btn-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: skewX(var(--shear, 11.31deg));
+}
+
+/* Beating Syntax S logo (OsuLogo.cs) */
+.osu-logo-button {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 240px;
+  height: 240px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transform: translateX(0) scale(1);
+  transition: transform 620ms var(--osu-out-quint, ease-out);
+}
+
+.osu-button-system[data-open] .osu-logo-button {
+  transform: translateX(-380px) scale(0.84);
+}
+
+.osu-logo-button:hover .osu-logo-disc {
+  transform: scale(1.05);
+}
+
+.osu-logo-button:active .osu-logo-disc {
+  transform: scale(0.95);
+}
+
+.osu-logo-button:focus-visible {
+  outline: 3px solid #66ccff;
+  outline-offset: 6px;
+}
+
+.osu-logo-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 214px;
+  height: 214px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #7cd4ff, #2d8ae6 55%, #163d73);
+  box-shadow:
+    0 0 0 8px rgb(255 255 255 / 0.92),
+    0 18px 54px rgb(0 0 0 / 0.55),
+    0 0 64px rgb(102 204 255 / 0.35);
+  transition: transform 240ms var(--osu-out-quint, ease-out);
+  animation: osu-logo-beat 1.8s ease-in-out infinite;
+}
+
+.osu-logo-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.32);
+}
+
+.osu-logo-letter {
+  color: #fff;
+  font-size: 112px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-shadow: 0 4px 18px rgb(0 0 0 / 0.35);
+}
+
+.osu-logo-ripple {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 2px solid rgb(102 204 255 / 0.45);
+  opacity: 0;
+  pointer-events: none;
+  animation: osu-logo-ripple 2.4s var(--osu-out-quint, ease-out) infinite;
+}
+
+.osu-logo-ripple-2 {
+  animation-delay: 1.2s;
+}
+
+.osu-main-menu-hint {
+  position: absolute;
+  bottom: 42px;
+  margin: 0;
+  color: hsl(200 35% 84%);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+@keyframes osu-logo-beat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  18% {
+    transform: scale(1.035);
+  }
+  36% {
+    transform: scale(1);
+  }
+}
+
+@keyframes osu-logo-ripple {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}
+
+/* ---------- Narrow desktop & Phone responsive MainMenu ---------- */
+
+@media (max-width: 1020px) {
+  .osu-button-system {
+    flex-direction: column;
+    height: auto;
+    gap: 24px;
+    width: min(440px, calc(100vw - 32px));
+  }
+
+  .osu-button-system[data-open] .osu-logo-button {
+    transform: translateY(-6px) scale(0.68);
+  }
+
+  .osu-logo-button {
+    width: 190px;
+    height: 190px;
+  }
+
+  .osu-logo-disc {
+    width: 170px;
+    height: 170px;
+  }
+
+  .osu-logo-letter {
+    font-size: 88px;
+  }
+
+  .osu-button-bar {
+    position: static;
+    width: 100%;
+    padding: 14px;
+    transform: translateY(14px) scale(0.95);
+  }
+
+  .osu-button-system[data-open] .osu-button-bar {
+    transform: translateY(0) scale(1);
+  }
+
+  .osu-menu-buttons {
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .osu-menu-btn {
+    width: 100%;
+    min-width: 0;
+    height: 52px;
+    padding: 0 20px;
+    transform: skewX(calc(-0.6 * var(--shear, 11.31deg))) translateY(10px);
+  }
+
+  .osu-button-system[data-open] .osu-menu-btn {
+    transform: skewX(calc(-0.6 * var(--shear, 11.31deg))) translateY(0);
+  }
+
+  .osu-menu-btn-inner {
+    flex-direction: row;
+    gap: 12px;
+    transform: skewX(calc(0.6 * var(--shear, 11.31deg)));
+  }
+
+  /* On phone SongSelect, move Back button cleanly to top-left above search so it never overlaps the bottom bar. */
+  .osu-shell[data-song-select] .osu-shell-footer {
+    left: 12px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* On phone inside OsuShell (no classic bottom tab bar), sit the SongSelect footer bar cleanly above the Back button. */
+.osu-shell .osu-song-select[data-phone] .osu-footer {
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+}
+
+.osu-shell .osu-song-select[data-phone] .osu-carousel {
+  bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .osu-shell *,
+  .osu-shell *::before,
+  .osu-shell *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

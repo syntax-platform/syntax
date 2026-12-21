@@ -30,7 +30,7 @@ export const LABS = {
     id: 'newLibrary',
     title: 'New Library',
     description:
-      'Your Library as one long list down the left of a dark screen, scrolled with the wheel, the arrow keys or a swipe. The course you choose shows its lessons, its details sit on the right, and its picture fills the screen behind. Press a course once to choose it and again to open it.',
+      'Replaces the classic Home and Library tabs with a full-screen Main Menu and curved right-side course carousel, with slanted course details on the left and a smooth lesson-opening transition.',
     defaultEnabled: false,
     stage: 'experimental',
   },

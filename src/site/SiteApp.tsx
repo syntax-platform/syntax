@@ -25,6 +25,8 @@ import { useRouteEffects } from './frame/useRouteEffects'
 import { useTabScrollMemory } from './frame/useTabScrollMemory'
 import { SiteFrame } from './frame/SiteFrame'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
+import { useLab } from './core/labs'
+import { OsuShell } from './osuShell/OsuShell'
 import { HomePage } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
@@ -139,6 +141,7 @@ function SiteAppInner({
   isOfflineOverride,
   preloadLibraryOnIdle = import.meta.env.MODE !== 'test',
 }: Omit<SiteAppProps, 'routerHook'>) {
+  const osuShellOn = useLab('newLibrary')
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
   const { account } = useAccountState()
@@ -469,31 +472,10 @@ function SiteAppInner({
     )
   }
 
-  return (
-    <SiteFrame
-      route={route}
-      settingsOrigin={settingsOrigin}
-      courseOrigin={courseOrigin}
-      onCourseBack={handleCourseBack}
-      isFullscreenLesson={false}
-      searchValue={searchValue}
-      onSearchChange={setSearchValue}
-      onNavigate={navigate}
-      onSettingsEntryWithoutTab={handleSettingsEntryWithoutTab}
-      onTabScrollTop={handleTabScrollTop}
-      account={account}
-      channel={channel}
-      logoTargetPath={logoTargetPath}
-      startedWithoutExtensions={startedWithoutExtensions}
-      globalSearchSignal={globalSearchSignal}
-      onLibrarySearchKey={handleLibrarySearchKey}
-      searchContext={searchContext}
-      menu={siteMenu}
-      profileMenu={profileMenu}
-      onRetryError={handleRetryError}
-    >
+  const routedContent = (
+    <>
       {showErrorPreview && <ErrorPreviewThrower />}
-      {mountedTabs.home && (
+      {!osuShellOn && mountedTabs.home && (
         <KeepAlivePane
           tab="home"
           active={activeKeepAliveTab === 'home'}
@@ -709,6 +691,48 @@ function SiteAppInner({
           </Suspense>
         </div>
       )}
+    </>
+  )
+
+  if (osuShellOn) {
+    const featuredCourse =
+      siteCourses.find(item => item.progress.lastOpenedAt !== null) ?? siteCourses[0] ?? allKnownCourses[0] ?? null
+    return (
+      <>
+        <OsuShell path={route.cleanPath} featuredCourse={featuredCourse} onNavigate={navigate}>
+          {routedContent}
+        </OsuShell>
+        <CreateSheetHost />
+        <States />
+        <LogViewer channel={channel} />
+      </>
+    )
+  }
+
+  return (
+    <SiteFrame
+      route={route}
+      settingsOrigin={settingsOrigin}
+      courseOrigin={courseOrigin}
+      onCourseBack={handleCourseBack}
+      isFullscreenLesson={false}
+      searchValue={searchValue}
+      onSearchChange={setSearchValue}
+      onNavigate={navigate}
+      onSettingsEntryWithoutTab={handleSettingsEntryWithoutTab}
+      onTabScrollTop={handleTabScrollTop}
+      account={account}
+      channel={channel}
+      logoTargetPath={logoTargetPath}
+      startedWithoutExtensions={startedWithoutExtensions}
+      globalSearchSignal={globalSearchSignal}
+      onLibrarySearchKey={handleLibrarySearchKey}
+      searchContext={searchContext}
+      menu={siteMenu}
+      profileMenu={profileMenu}
+      onRetryError={handleRetryError}
+    >
+      {routedContent}
       <CreateSheetHost />
       <States />
       <LogViewer channel={channel} />

@@ -104,21 +104,21 @@
   }
 }
 
-/* SongSelect: black 0.3 fading out over 0.6 of the screen from the wedges' side, and up to 0.5 toward the edge
-   behind the carousel. */
+/* SongSelect: authentic osu! orientation. Black 0.3 fading out from the LEFT wedges side, and up to 0.5 toward
+   the RIGHT edge behind the curved carousel. */
 .osu-song-select-gradient-wedges {
   position: absolute;
-  inset: 0 0 0 40%;
-  background: linear-gradient(to left, rgb(0 0 0 / 0.3), transparent);
+  inset: 0 40% 0 0;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.3), transparent);
   pointer-events: none;
   transition: opacity 320ms var(--osu-out-quint);
 }
 
 .osu-song-select-gradient-carousel {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0 0 0 auto;
   width: var(--list-w);
-  background: linear-gradient(to left, transparent, rgb(0 0 0 / 0.5));
+  background: linear-gradient(to right, transparent, rgb(0 0 0 / 0.52));
   pointer-events: none;
   transition: opacity 320ms var(--osu-out-quint);
 }
@@ -128,17 +128,17 @@
   opacity: 0;
 }
 
-/* ---------- The carousel ---------- */
+/* ---------- The carousel (authentic osu! RIGHT side with sweeping wheel curve) ---------- */
 
 .osu-song-select-carousel-column {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0 0 0 auto;
   width: var(--list-w);
 }
 
 .osu-carousel {
   position: absolute;
-  inset: calc(60 * var(--u)) 0 0 0;
+  inset: calc(60 * var(--u)) 0 calc(68 * var(--u)) 0;
   overflow: hidden;
   outline: none;
   touch-action: none;
@@ -176,44 +176,28 @@
   transform: scale(0.992);
 }
 
-/* TopLevelContent: masked with CORNER_RADIUS, moved by its X offset in DURATION, OutQuint. */
-.osu-panel-top,
-.osu-panel-unshift {
+/* TopLevelContent (Panel.cs:348-357): anchored to the right edge, pushed RIGHT by positive +X so active panels
+   extend LEFT and the leading left edge curves visibly along osu!'s wheel arc. */
+.osu-panel-top {
   position: absolute;
   inset: 0;
-  transition: transform 400ms var(--osu-out-quint);
-}
-
-/* Panel.cs:348-357 EdgeEffect shadow separates stacked compacted cards cleanly. */
-.osu-panel-top {
   overflow: hidden;
-  border-radius: var(--radius);
+  border-radius: var(--radius) 0 0 var(--radius);
   box-shadow: 0 calc(1 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 0.45);
-  transform: translateX(calc(var(--x) * var(--u) * -1 * var(--x-scale, 1)));
+  transform: translateX(calc(var(--x) * var(--u) * var(--x-scale, 1)));
+  transition: transform 400ms var(--osu-out-quint);
 }
 
 .osu-panel[data-selected] .osu-panel-top {
   box-shadow: 0 0 calc(4 * var(--u)) color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
-.osu-panel-unshift {
-  transform: translateX(calc(var(--x) * var(--u) * var(--x-scale, 1)));
-}
-
-.osu-panel-counter {
-  position: absolute;
-  inset: 0;
-}
-
 .osu-panel-frame {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--content-left) * var(--u));
-  width: var(--list-w);
+  inset: 0;
   overflow: hidden;
-  border-radius: var(--radius);
-  transform-origin: 0 50%;
+  border-radius: inherit;
+  transform-origin: 100% 50%;
   transition: transform 80ms ease-out;
 }
 
@@ -290,10 +274,10 @@
 
 @keyframes osu-panel-expire-slide {
   from {
-    transform: translateX(calc(var(--x) * var(--u) * -1 * var(--x-scale, 1)));
+    transform: translateX(calc(var(--x) * var(--u) * var(--x-scale, 1)));
   }
   to {
-    transform: translateX(calc((var(--x) + 120) * var(--u) * -1 * var(--x-scale, 1)));
+    transform: translateX(calc((var(--x) + 120) * var(--u) * var(--x-scale, 1)));
   }
 }
 
@@ -487,14 +471,14 @@
 .osu-set-artist,
 .osu-beatmap-difficulty {
   overflow: hidden;
-  max-width: calc(var(--list-w) - (var(--content-left) + var(--icon-width) + var(--x) * var(--x-scale, 1) + 34) * var(--u));
+  max-width: calc(var(--list-w) - (var(--icon-width) + var(--x) * var(--x-scale, 1) + 42) * var(--u));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .osu-group-title {
   overflow: hidden;
-  max-width: calc(var(--list-w) - (var(--content-left) + var(--icon-width) + var(--x) * var(--x-scale, 1) + 92) * var(--u));
+  max-width: calc(var(--list-w) - (var(--icon-width) + var(--x) * var(--x-scale, 1) + 96) * var(--u));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -766,11 +750,11 @@
   line-height: 1.15;
 }
 
-/* PanelGroup.countPill: pinned directly inside TopLevelContent's visible right edge so it tracks the curve cleanly. */
+/* PanelGroup.countPill: mathematically pinned 22u inside the viewport's right edge across the entire wheel curve. */
 .osu-group-count {
   position: absolute;
   top: 50%;
-  right: calc(16 * var(--u));
+  right: calc((var(--x) * var(--x-scale, 1) + 22) * var(--u) + var(--curve-x, 0px));
   z-index: 3;
   display: inline-flex;
   align-items: center;
@@ -786,16 +770,17 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   transform: translateY(-50%);
+  transition: right 400ms var(--osu-out-quint);
   pointer-events: none;
 }
 
-/* ---------- The filter control's place: search and Browse All ---------- */
+/* ---------- The filter control: above the RIGHT carousel column ---------- */
 
 .osu-filter-control {
   position: absolute;
   top: calc(12 * var(--u));
-  left: calc(12 * var(--u));
-  right: calc(18 * var(--u));
+  left: calc(16 * var(--u));
+  right: calc(16 * var(--u));
   z-index: 20;
   display: flex;
   gap: calc(8 * var(--u));
@@ -930,33 +915,33 @@
   color: var(--sx-ink);
 }
 
-/* ---------- The wedges, on the right ---------- */
+/* ---------- The wedges, on the LEFT (authentic osu! SongSelect.cs orientation) ---------- */
 
 .osu-song-select-wedges {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0;
   bottom: calc(74 * var(--u));
   width: var(--wedges-w);
   overflow: hidden;
   transition:
     transform 420ms var(--osu-out-quint),
     opacity 280ms var(--osu-out-quint);
-  /* SongSelect.PopIn: MoveToX(0, ENTER_DURATION, OutQuint) and FadeIn(ENTER_DURATION / 3, In), from the right. */
+  /* SongSelect.PopIn: MoveToX(0, ENTER_DURATION, OutQuint) and FadeIn(ENTER_DURATION / 3, In), from the left. */
   animation:
     osu-wedges-move 600ms var(--osu-out-quint) backwards,
     osu-wedges-fade 200ms var(--osu-in) backwards;
 }
 
 .osu-song-select[data-launching] .osu-song-select-wedges {
-  transform: translateX(calc(160 * var(--u)));
+  transform: translateX(calc(-160 * var(--u)));
   opacity: 0;
   pointer-events: none;
 }
 
 @keyframes osu-wedges-move {
   from {
-    transform: translateX(calc(150 * var(--u)));
+    transform: translateX(calc(-150 * var(--u)));
   }
 }
 
@@ -966,23 +951,28 @@
   }
 }
 
-/* CORNER_RADIUS_HIDE_OFFSET hides the corners past the top and the screen's edge. Each wedge is sheared from its
-   own top and moved along by ShearAligningWrapper's amount, so their facing edges make one slanted line. */
+/* CORNER_RADIUS_HIDE_OFFSET hides the corners past the top and left screen edges. Each wedge is sheared with
+   -var(--shear) so the right facing edge slants cleanly down-left, matching osu! SongSelect. */
 .osu-song-select-wedges-sheared {
   position: absolute;
-  inset: calc(-20 * var(--u)) calc(-20 * var(--u)) 0 calc(16 * var(--u));
+  inset: calc(-20 * var(--u)) calc(18 * var(--u)) 0 calc(-20 * var(--u));
   display: flex;
   flex-direction: column;
 }
 
 .osu-title-wedge,
 .osu-details-area {
-  transform: skewX(var(--shear));
+  transform: skewX(calc(-1 * var(--shear)));
   transform-origin: 0 0;
 }
 
+.osu-title-wedge .osu-unshear,
+.osu-details-area .osu-unshear {
+  transform: skewX(var(--shear));
+}
+
 .osu-details-area {
-  margin-left: calc(0.2 * (var(--title-h, 0px) + 4 * var(--u)));
+  margin-right: calc(0.2 * (var(--title-h, 0px) + 4 * var(--u)));
 }
 
 .osu-song-select-wedges-spacer {
@@ -990,7 +980,7 @@
   height: calc(4 * var(--u));
 }
 
-/* WedgeBackground, mirrored. */
+/* WedgeBackground (authentic left-anchored gradient). */
 .osu-wedge-background {
   position: absolute;
   inset: 0;
@@ -1005,23 +995,23 @@
 }
 
 .osu-wedge-background-glow {
-  right: 0;
+  left: 0;
   width: 60%;
-  background: linear-gradient(to left, var(--osu-Background2), transparent);
+  background: linear-gradient(to right, var(--osu-Background2), transparent);
   opacity: 0.5;
   mix-blend-mode: var(--additive);
 }
 
 .osu-wedge-background-solid {
-  right: 0;
+  left: 0;
   width: 70%;
   background: color-mix(in srgb, var(--osu-Background5) 90%, transparent);
 }
 
 .osu-wedge-background-fade {
-  left: 0;
+  right: 0;
   width: 30%;
-  background: linear-gradient(to left, color-mix(in srgb, var(--osu-Background5) 90%, transparent), color-mix(in srgb, var(--osu-Background5) 60%, transparent));
+  background: linear-gradient(to right, color-mix(in srgb, var(--osu-Background5) 90%, transparent), color-mix(in srgb, var(--osu-Background5) 60%, transparent));
 }
 
 /* BeatmapTitleWedge: Masking = true so nothing ever pokes outside the slanted edges. */
@@ -1038,7 +1028,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: calc(4 * var(--u));
-  padding: calc((28 + 20) * var(--u)) calc((46 + 20) * var(--u)) 0 calc(28 * var(--u));
+  padding: calc((28 + 20) * var(--u)) calc(44 * var(--u)) 0 calc((28 + 20) * var(--u));
 }
 
 .osu-title-wedge-title {
@@ -1112,7 +1102,7 @@
   gap: calc(6 * var(--u));
   min-height: calc(22 * var(--u));
   margin: calc(5 * var(--u)) 0;
-  padding: 0 calc(76 * var(--u)) 0 calc(28 * var(--u));
+  padding: 0 calc(40 * var(--u)) 0 calc(84 * var(--u));
 }
 
 .osu-difficulty-name-line {
@@ -1143,7 +1133,7 @@
   flex-wrap: wrap;
   gap: calc(10 * var(--u)) calc(22 * var(--u));
   height: 100%;
-  padding: calc(7.5 * var(--u)) calc(82 * var(--u)) calc(7.5 * var(--u)) calc(28 * var(--u));
+  padding: calc(7.5 * var(--u)) calc(40 * var(--u)) calc(7.5 * var(--u)) calc(94 * var(--u));
   border-radius: calc(8 * var(--u));
   background: color-mix(in srgb, var(--osu-Background5) 84%, transparent);
 }
@@ -1214,7 +1204,7 @@
   justify-content: space-between;
   gap: calc(8 * var(--u));
   height: 100%;
-  padding: 0 calc(52 * var(--u)) 0 calc(26 * var(--u));
+  padding: 0 calc(36 * var(--u)) 0 calc(48 * var(--u));
 }
 
 .osu-details-header-actions {
@@ -1261,7 +1251,7 @@
   min-height: 0;
   gap: calc(6 * var(--u));
   width: 96%;
-  margin-left: auto;
+  margin-right: auto;
   padding-top: calc(4 * var(--u));
 }
 
@@ -1285,7 +1275,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(12 * var(--u));
-  padding: calc(14 * var(--u)) calc(84 * var(--u)) calc(14 * var(--u)) calc(26 * var(--u));
+  padding: calc(14 * var(--u)) calc(40 * var(--u)) calc(14 * var(--u)) calc(62 * var(--u));
 }
 
 /* MetadataDisplay */
@@ -1373,7 +1363,8 @@
   flex-direction: row;
   align-items: center;
   gap: calc(16 * var(--u));
-  padding-right: calc(92 * var(--u));
+  padding-left: calc(82 * var(--u));
+  padding-right: calc(40 * var(--u));
 }
 
 .osu-mastery-tile {

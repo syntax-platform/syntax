@@ -228,8 +228,10 @@ export function Carousel({
       ) {
         panel.lastX = x
         panel.lastY = top
-        panel.root.style.transform = `translate3d(${(-x).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
-        panel.counter.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
+        // Authentic osu! right-side wheel curve: positive +x pushes panels rightward away from center
+        // so the leading left edge (chevron + title) visibly traces the sweeping circular arc.
+        panel.root.style.transform = `translate3d(${x.toFixed(2)}px, ${top.toFixed(2)}px, 0)`
+        panel.root.style.setProperty('--curve-x', `${x.toFixed(2)}px`)
       }
     }
     // Keep departing (expiring) panels tracking scroll smoothly as they fade and slide away (Carousel.cs:1132).
@@ -247,8 +249,7 @@ export function Carousel({
       ) {
         panel.lastX = x
         panel.lastY = top
-        panel.root.style.transform = `translate3d(${(-x).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
-        panel.counter.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
+        panel.root.style.transform = `translate3d(${x.toFixed(2)}px, ${top.toFixed(2)}px, 0)`
       }
     }
     const nextWin = computeWindow(f.items, f.scroll.current, half, f.size.height, f.unit)

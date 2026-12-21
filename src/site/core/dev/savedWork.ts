@@ -103,6 +103,7 @@ export function saveOwnCourse(id: string, name: string, at: { finished?: number;
 
 /** A course an AI made a moment ago and nobody has opened yet: what the Library shows first, in Just Made. */
 export function saveJustMadeCourse(): void {
+  const samplePages = realCourses().get('sample-orbits-and-gravity')?.lessons[0]?.pages?.slice(0, 2) ?? []
   installSiteExtension({
     id: 'just-made-tides',
     kind: 'course',
@@ -111,9 +112,9 @@ export function saveJustMadeCourse(): void {
     author: 'Made with AI',
     origin: 'madeWithAi',
     lessons: [
-      { id: 'just-made-tides-1', name: 'What Pulls the Sea?' },
-      { id: 'just-made-tides-2', name: 'Two Bulges, Not One' },
-      { id: 'just-made-tides-3', name: 'Spring and Neap' },
+      { id: 'just-made-tides-1', name: 'What Pulls the Sea?', pages: samplePages },
+      { id: 'just-made-tides-2', name: 'Two Bulges, Not One', pages: samplePages },
+      { id: 'just-made-tides-3', name: 'Spring and Neap', pages: samplePages },
     ],
     cover: { hue: 'teal', art: 'arc', description: 'Why the Tides Turn' },
     source: 'device',
