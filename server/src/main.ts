@@ -25,7 +25,16 @@ await recoverRuns(db)
 const port = Number(env.PORT ?? 8787)
 const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site: env.SYNTAX_SITE_URL ?? 'http://localhost:5189' }
 const admins = (env.SYNTAX_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean)
-const app = createApp(db, auth, urls, admins)
+const rateLimitMax = Number(env.SYNTAX_RATE_LIMIT_MAX ?? 240)
+const rateLimitWindowMs = Number(env.SYNTAX_RATE_LIMIT_WINDOW_MS ?? 60_000)
+const app = createApp(
+  db,
+  auth,
+  urls,
+  admins,
+  undefined,
+  Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { max: rateLimitMax, windowMs: rateLimitWindowMs } : undefined,
+)
 const purgeReports = () => void sweepReports(db).catch(() => log('error', 'reports.sweep_failed'))
 purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()

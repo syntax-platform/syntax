@@ -21,7 +21,17 @@ export async function openDb(url?: string): Promise<OpenDb> {
     const { Pool } = await import('pg')
     const { drizzle } = await import('drizzle-orm/node-postgres')
     const { migrate } = await import('drizzle-orm/node-postgres/migrator')
-    const pool = new Pool({ connectionString: url })
+    const isLocal = /@(localhost|127\.0\.0\.1|\[::1\])(?::|\/)/.test(url)
+    const sslOff = /[?&]sslmode=disable\b/i.test(url) || process.env.DATABASE_SSL === '0'
+    const pool = new Pool({
+      connectionString: url,
+      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      ...(!isLocal && !sslOff && !url.includes('.railway.internal')
+        ? { ssl: { rejectUnauthorized: false } }
+        : {}),
+    })
     const db = drizzle(pool, { schema })
     await migrate(db, { migrationsFolder })
     log('info', 'db.open', { engine: 'postgres' })

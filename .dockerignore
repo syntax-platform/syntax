@@ -1,0 +1,10 @@
+.git
+node_modules
+packages/course/node_modules
+server/node_modules
+server/data
+dist
+.syntax-dev
+*.log
+.env
+.env.*
