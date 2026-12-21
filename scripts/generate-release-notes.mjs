@@ -43,6 +43,21 @@ Return valid JSON only with a "highlights" array. Each item must have:
 - "detail": one plain-English sentence
 - "commits": non-empty array of integer 1-based bracketed commit numbers it covers`
 
+const BETA_SUMMARY_INSTRUCTIONS = `Write 1 to 5 bullet points for a Syntax Beta update.
+
+This is a Beta build with a small set of recent changes. Cover the user-visible features, fixes, and speedups in these commits so Beta testers know what changed and what to try. Group related commits into one bullet when they deliver the same user outcome. Skip internal CI-only or test-only edits unless nothing else changed.
+
+Each bullet has a short feature name and one sentence of at most 20 words describing what now works. Use product names learners see in Syntax (Home, Library, Community, Create, Canvas Workspace, Lesson Player, Sema, Extensions, MCP Connect, What's New) and omit internal implementation details. Never say "Plugins" (say "Extensions"). No title, headings, introduction, PR numbers, hype, or em dashes.
+
+Return valid JSON only with a "highlights" array. Each item must have:
+- "label": plain text feature name without trailing period
+- "detail": one plain-English sentence
+- "commits": non-empty array of integer 1-based bracketed commit numbers it covers`
+
+function instructionsForChannel(channel) {
+  return channel === 'beta' ? BETA_SUMMARY_INSTRUCTIONS : SUMMARY_INSTRUCTIONS
+}
+
 function parseArgs(argv) {
   const out = {}
   for (let i = 0; i < argv.length; i++) {
@@ -243,7 +258,7 @@ function parseHighlightsJson(text) {
   }
 }
 
-async function summarizeWithOpenAI(input) {
+async function summarizeWithOpenAI(input, instructions) {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return null
   const model = process.env.SYNTAX_RELEASE_MODEL || 'gpt-4.1-mini'
@@ -255,7 +270,7 @@ async function summarizeWithOpenAI(input) {
     },
     body: JSON.stringify({
       model,
-      instructions: SUMMARY_INSTRUCTIONS,
+      instructions,
       text: { format: { type: 'json_object' } },
       input: `Choose highlights as JSON from these commits:\n${input}`,
     }),
@@ -271,7 +286,7 @@ async function summarizeWithOpenAI(input) {
   return parseHighlightsJson(text)
 }
 
-async function summarizeWithGemini(input) {
+async function summarizeWithGemini(input, instructions) {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) return null
   const model = process.env.SYNTAX_RELEASE_MODEL || 'gemini-2.5-flash'
@@ -280,7 +295,7 @@ async function summarizeWithGemini(input) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SUMMARY_INSTRUCTIONS }] },
+      systemInstruction: { parts: [{ text: instructions }] },
       generationConfig: { responseMimeType: 'application/json' },
       contents: [{ parts: [{ text: `Choose highlights as JSON from these commits:\n${input}` }] }],
     }),
@@ -292,7 +307,7 @@ async function summarizeWithGemini(input) {
   return parseHighlightsJson(text)
 }
 
-async function summarizeWithGitHubModels(input) {
+async function summarizeWithGitHubModels(input, instructions) {
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
   if (!token) return null
   const model = process.env.SYNTAX_RELEASE_MODEL || 'openai/gpt-4.1-mini'
@@ -307,7 +322,7 @@ async function summarizeWithGitHubModels(input) {
       model,
       response_format: { type: 'json_object' },
       messages: [
-        { role: 'system', content: SUMMARY_INSTRUCTIONS },
+        { role: 'system', content: instructions },
         { role: 'user', content: `Choose highlights as JSON from these commits:\n${input}` },
       ],
     }),
@@ -319,26 +334,42 @@ async function summarizeWithGitHubModels(input) {
   return parseHighlightsJson(text)
 }
 
-function summarizeDeterministically(commits) {
+export function summarizeDeterministically(commits, channel = 'stable') {
   const highlights = []
-  for (let i = 0; i < commits.length && highlights.length < 7; i++) {
-    const subject = commits[i].subject
-    const m = /^(feat|security)(?:\(([^)]+)\))?!?:\s*(.+)$/i.exec(subject)
-    if (!m) continue
-    const scope = (m[2] || (m[1].toLowerCase() === 'security' ? 'Security' : 'Update'))
+  const toHighlight = (type, rawScope, rawDetail, index) => {
+    const defaultLabel =
+      type === 'security' ? 'Security' : type === 'perf' ? 'Performance' : type === 'fix' ? 'Fix' : 'Update'
+    const scope = (rawScope || defaultLabel)
       .replace(/[-_]/g, ' ')
       .replace(/\b\w/g, c => c.toUpperCase())
-    const cleanDetail = m[3]
+    const cleanDetail = rawDetail
       .replace(/\s*\(#\d+\)\s*$/, '')
       .replace(/\u2014/g, ', ')
       .trim()
     const sentence = cleanDetail.charAt(0).toUpperCase() + cleanDetail.slice(1)
-    highlights.push({
+    return {
       label: scope,
       detail: sentence.endsWith('.') ? sentence : `${sentence}.`,
-      commits: [i + 1],
-    })
+      commits: [index + 1],
+    }
   }
+
+  for (let i = 0; i < commits.length && highlights.length < 7; i++) {
+    const m = /^(feat|security)(?:\(([^)]+)\))?!?:\s*(.+)$/i.exec(commits[i].subject)
+    if (!m) continue
+    highlights.push(toHighlight(m[1].toLowerCase(), m[2], m[3], i))
+  }
+
+  // On Beta (or a fix/perf-only release), include fixes and speedups so What's New explains what changed.
+  if (channel === 'beta' || highlights.length === 0) {
+    const cap = channel === 'beta' ? 5 : 7
+    for (let i = 0; i < commits.length && highlights.length < cap; i++) {
+      const m = /^(fix|perf)(?:\(([^)]+)\))?!?:\s*(.+)$/i.exec(commits[i].subject)
+      if (!m) continue
+      highlights.push(toHighlight(m[1].toLowerCase(), m[2], m[3], i))
+    }
+  }
+
   return highlights
 }
 
@@ -405,8 +436,9 @@ function assembleReleaseNotes(header, summary, fullChangelog) {
   return `${parts.join('\n\n')}\n`
 }
 
-async function generateHighlights(commits, input) {
+async function generateHighlights(commits, input, channel = 'stable') {
   if (!input.trim()) return []
+  const instructions = instructionsForChannel(channel)
   const providers = [
     ['OpenAI', summarizeWithOpenAI],
     ['Gemini', summarizeWithGemini],
@@ -414,7 +446,7 @@ async function generateHighlights(commits, input) {
   ]
   for (const [name, fn] of providers) {
     try {
-      const result = await fn(input)
+      const result = await fn(input, instructions)
       if (result !== null) {
         console.log(`[release-notes] Summarized ${commits.length} commits via ${name} (${result.length} highlights).`)
         return result
@@ -424,12 +456,13 @@ async function generateHighlights(commits, input) {
     }
   }
   console.log('[release-notes] Using deterministic conventional-commit summary fallback.')
-  return summarizeDeterministically(commits)
+  return summarizeDeterministically(commits, channel)
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   const repository = args.repository || ''
+  const channel = args.channel === 'beta' ? 'beta' : 'stable'
   const tag = args.tag || 'v0.0.0'
   const ref = args.ref || 'HEAD'
   const previousTag = args['previous-tag'] || ''
@@ -453,7 +486,7 @@ async function main() {
     countContributors(commits, pullRequests),
   )
   const summaryInput = buildSummaryInput(commits, pullRequests)
-  const selected = await generateHighlights(commits, summaryInput)
+  const selected = await generateHighlights(commits, summaryInput, channel)
   const summary = formatReleaseSummary(commits, selected, pullRequests)
   const body = assembleReleaseNotes(header, summary, fullChangelog)
 

@@ -120,10 +120,17 @@ jobs:
     needs: resolve
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      # Release notes summarise with GitHub Models when no other model key is set (scripts/generate-release-notes.mjs).
+      models: read
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -131,11 +138,27 @@ jobs:
           cache: npm
       # Installing also puts Syntax's courses in courses/ (scripts/courses.mjs).
       - run: npm ci
-      - name: Put published Stable releases in What's New
-        if: needs.resolve.outputs.channel == 'stable'
+      - name: Write release notes before building
+        if: needs.resolve.outputs.channel != 'preview'
+        continue-on-error: true
         env:
+          CHANNEL: ${{ needs.resolve.outputs.channel }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          PREVIOUS_TAG: ${{ needs.resolve.outputs.previous_tag }}
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/sync-whats-new.mjs
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node scripts/generate-release-notes.mjs --repository "$GITHUB_REPOSITORY" --channel "$CHANNEL" \
+            --tag "$TAG" --ref "$SHA" --previous-tag "$PREVIOUS_TAG" --version "$VERSION" --output notes.md
+      - name: Put this and published releases in What's New
+        if: needs.resolve.outputs.channel != 'preview'
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sync-whats-new.mjs --current-tag "$TAG" --current-notes notes.md
       - run: npm run build
         env:
           SYNTAX_ADDRESS: https://syntax1.one/
@@ -147,13 +170,16 @@ jobs:
           # Beta and Stable share one account server, so courses and AI connections follow a person across both.
           VITE_SYNTAX_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}
           VITE_SYNTAX_CONNECT_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}/mcp
-      - run: tar -czf "syntax-site-${{ needs.resolve.outputs.version }}.tar.gz" -C dist .
+      - run: |
+          tar -czf "syntax-site-${{ needs.resolve.outputs.version }}.tar.gz" -C dist .
+          touch notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: site
           path: |
             dist
             syntax-site-*.tar.gz
+            notes.md
           include-hidden-files: true
           retention-days: 7
 
@@ -262,9 +288,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      pull-requests: read
-      # The Stable notes summarise with GitHub Models when no other model key is set (scripts/generate-release-notes.mjs).
-      models: read
     env:
       CHANNEL: ${{ needs.resolve.outputs.channel }}
       TAG: ${{ needs.resolve.outputs.tag }}
@@ -274,35 +297,17 @@ jobs:
       PREVIOUS_TAG: ${{ needs.resolve.outputs.previous_tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.resolve.outputs.sha }}
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
       - uses: actions/download-artifact@v4
         with:
           name: site
           path: site
-      - name: Write the Stable notes
-        if: env.CHANNEL == 'stable'
-        continue-on-error: true
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          node scripts/generate-release-notes.mjs --repository "$GITHUB_REPOSITORY" --tag "$TAG" --ref "$SHA" \
-            --previous-tag "$PREVIOUS_TAG" --version "$VERSION" --output notes.md
       - name: Write the preview notes
         if: env.CHANNEL == 'preview'
         run: |
           {
             echo '> [!WARNING]'
             echo "> A test of the release workflow, built from \`${SHA}\`. It was never deployed. Delete it when done."
-          } > notes.md
+          } > site/notes.md
       - name: Create the release
         run: |
           set -euo pipefail
@@ -312,11 +317,11 @@ jobs:
             beta) args+=(--prerelease --latest=false) ;;
             preview) args+=(--prerelease --latest=false --draft) ;;
           esac
-          if [[ -s notes.md ]]; then
-            args+=(--notes-file notes.md)
+          if [[ -s site/notes.md ]]; then
+            args+=(--notes-file site/notes.md)
           else
             args+=(--generate-notes)
             if [[ -n "$PREVIOUS_TAG" ]]; then args+=(--notes-start-tag "$PREVIOUS_TAG"); fi
           fi
-          gh release create "$TAG" site/syntax-site-*.tar.gz "${args[@]}"
+          gh release create "$TAG" site/syntax-site-*.tar.gz --repo "$GITHUB_REPOSITORY" "${args[@]}"
           echo "Published [${NAME}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG})." >> "$GITHUB_STEP_SUMMARY"

@@ -452,7 +452,7 @@ export function SiteFrame({
       </main>
 
       <SiteToaster />
-      <WhatsNew mayOpenNow={route.area === 'main' && route.cleanPath === '/'} />
+      <WhatsNew mayOpenNow={route.area === 'main' && (route.cleanPath === '/' || route.cleanPath === '/library')} />
     </div>
     {phoneBar}
     </>
