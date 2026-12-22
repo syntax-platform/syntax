@@ -52,7 +52,7 @@ function serve(root) {
 
 /** Runs in the page before anything else: counts React's commits, the pictures shown and the long tasks. */
 function watch() {
-  const seen = (window.measured = { commits: 0, frames: [], blocked: 0, late: 0, home: 0 })
+  const seen = (window.measured = { commits: 0, frames: [], blocked: 0, late: 0, home: 0, resting: false })
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
     supportsFiber: true, renderers: new Map(), checkDCE() {}, inject: () => 1, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {},
     onCommitFiberRoot() { seen.commits += 1 },
@@ -60,7 +60,9 @@ function watch() {
   const frame = now => {
     seen.frames.push(now)
     if (!seen.home && document.querySelector('.sx-home [data-testid="home-mark"], [data-boot-lands]')) seen.home = now
-    requestAnimationFrame(frame)
+    // Asking for every frame is work of its own, so a page at rest is left alone.
+    if (seen.resting) setTimeout(() => requestAnimationFrame(frame), 500)
+    else requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
   new PerformanceObserver(list => {
@@ -150,14 +152,16 @@ async function run(browser, origin, trace) {
   }
 
   const rest = async name => {
+    await page.evaluate(() => { window.measured.resting = true })
     await wait(1500)
-    const before = await spent(cdp)
     await page.evaluate(() => { window.measured.commits = 0 })
+    const before = await spent(cdp)
     await wait(3000)
     const after = await spent(cdp)
     const seconds = after.Timestamp - before.Timestamp
     result[`at rest, ${name}: busy ms a second`] = ((after.TaskDuration - before.TaskDuration) * 1000) / seconds
-    result[`at rest, ${name}: commits`] = await page.evaluate(() => window.measured.commits)
+    result[`at rest, ${name}: commits`] = await page.evaluate(() => { window.measured.resting = false; return window.measured.commits })
+    await wait(500)
   }
 
   if (parts.includes('movements') || parts.includes('rest')) {
