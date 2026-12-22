@@ -1,7 +1,9 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { useLocation } from 'wouter'
 import { openHome, useHomeOpen } from '../shell/place'
 import { moving } from '../shell/travel'
 import { PLACES } from '../shell/placeList'
+import { whenCalm } from '../core/whenCalm'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { Part, Slot } from '../slots/Part'
 import { useOverlayPresence } from '../ui/overlayPresence'
@@ -49,9 +51,13 @@ export interface HomeProps {
  */
 export function Home({ open, ...rest }: HomeProps) {
   const presence = useOverlayPresence<HTMLDivElement>(open, 620)
-  const [opened, setOpened] = useState(open)
-  if (open && !opened) setOpened(true)
-  if (!opened) return null
+  // There from the first quiet moment on any page but a lesson or Create's workspace, so the way Home never waits for it.
+  const [there, setThere] = useState(open)
+  if (open && !there) setThere(true)
+  const [path] = useLocation()
+  const ahead = !there && rest.signedIn && !/\/lesson\/|^\/create\/edit\//.test(path)
+  useEffect(() => (ahead ? whenCalm(() => startTransition(() => setThere(true))) : undefined), [ahead])
+  if (!there) return null
   return (
     <div
       ref={presence.setNode}
@@ -70,8 +76,8 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
   const home = useHome(signedIn)
   const openLesson = useOpenLesson(onNavigate)
   const shownOpen = useHomeOpen()
-  // While Home is being left for a page it stays as it was.
-  const [apart, setApart] = useState(shownOpen)
+  // While Home is being left for a page it stays as it was. Every way to it but the S leads to an open one.
+  const [apart, setApart] = useState(shownOpen || !active)
   if (active && apart !== shownOpen) setApart(shownOpen)
   const root = useRef<HTMLDivElement>(null)
   // The keyboard goes with what was closed: it would otherwise be left on something that is out of reach.

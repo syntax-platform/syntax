@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { builtInKinds } from '@syntax-platform/course'
 import { taskFor } from '../course/pages'
-import { validateExtensionPayload } from '../courses'
+import { validateExtensionPayload } from '../courses/extensionFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 

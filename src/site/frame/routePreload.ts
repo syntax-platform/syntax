@@ -28,6 +28,13 @@ export interface PageFile {
 
 const registry = new Map<RoutePreloadKey, readonly PageFile[]>()
 
+/** Told when somebody points at the way to a page, or reaches it with the keyboard. */
+const wanted = new Set<(key: RoutePreloadKey) => void>()
+export function onRouteWanted(tell: (key: RoutePreloadKey) => void): () => void {
+  wanted.add(tell)
+  return () => void wanted.delete(tell)
+}
+
 /** Says which files each page needs; a page that is not named is always there (called once from SiteApp). */
 export function registerPageFiles(map: Partial<Record<RoutePreloadKey, readonly PageFile[]>>): void {
   for (const [key, files] of Object.entries(map)) registry.set(key as RoutePreloadKey, files)
@@ -92,6 +99,7 @@ export function preloadRoute(pathOrKey: string): void {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return
   const key = routeKeyForPath(pathOrKey)
   if (!key) return
+  for (const tell of wanted) tell(key)
   for (const file of registry.get(key) ?? []) void file.preload()
 }
 

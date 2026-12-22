@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { clerkJSScriptUrl } from '@clerk/shared/loadClerkJsScript'
 import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator'
 import { buildAddresses } from './address'
 import { writeChannelSky } from './src/site/channelSky/channelSky'
@@ -63,6 +64,35 @@ function deferEntryStylesheet(): Plugin {
         (_match, attrs: string) =>
           `<link rel="preload" as="style"${attrs} onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet"${attrs}></noscript>`,
       )
+    },
+  }
+}
+
+/**
+ * A signed-in person's courses show once their account has answered (DECISIONS N149), and that is a row of questions:
+ * Clerk's script, who is here, then the course server. The page asks for the script and opens both lines at once,
+ * instead of after its own code has run.
+ */
+function askForAccountEarly(): Plugin {
+  let publishableKey = ''
+  let server = ''
+  return {
+    name: 'syntax-ask-for-account-early',
+    apply: 'build',
+    configResolved({ env }) {
+      publishableKey = (env.VITE_CLERK_PUBLISHABLE_KEY ?? '').trim()
+      server = (env.VITE_SYNTAX_SERVER_URL ?? '').trim()
+    },
+    transformIndexHtml(_html, { path: page }) {
+      if (!publishableKey.startsWith('pk_') || page !== '/index.html') return
+      const script = clerkJSScriptUrl({ publishableKey })
+      const link = (attrs: Record<string, string | boolean>) => ({ tag: 'link', attrs, injectTo: 'head' as const })
+      return [
+        link({ rel: 'preload', as: 'script', href: script, crossorigin: 'anonymous' }),
+        // Its questions carry cookies, and those go on a line of their own.
+        link({ rel: 'preconnect', href: new URL(script).origin }),
+        ...(server ? [link({ rel: 'preconnect', href: new URL(server).origin, crossorigin: 'anonymous' })] : []),
+      ]
     },
   }
 }
@@ -203,6 +233,7 @@ export default defineConfig(({ command }) => {
       compactCourses(),
       rewritePublicCssUrls(base),
       deferEntryStylesheet(),
+      askForAccountEarly(),
       generateOfflineServiceWorker(),
       buildCommitMeta(commit),
       channelSky(),
