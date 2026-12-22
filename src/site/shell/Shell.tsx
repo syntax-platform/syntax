@@ -4,27 +4,29 @@ import type { SiteSearchContext } from '../components/SearchField'
 import type { SyntaxChannel } from '../core/channel'
 import type { ProfileMenuModel } from '../frame/ProfileMenu'
 import type { RouteState } from '../frame/routeState'
-import { SitePageErrorBoundary, SiteStatusStrips } from '../frame/SiteFrame'
-import type { SiteMenuModel } from '../frame/SiteMenu'
+import { SitePageErrorBoundary } from '../frame/PageError'
+import { SiteStatusStrips } from '../frame/StatusStrips'
 import { useStillPage } from '../frame/useStillPage'
+import { Home } from '../home/Home'
 import { SiteToaster } from '../notice/SiteToaster'
 import { ModStatusBar } from '../slots/Part'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { LessonCover } from './LessonCover'
 import { ShellBar } from './ShellBar'
-import { ShellHome } from './ShellHome'
+import type { ShellMenuModel } from './ShellMenu'
+import { World } from './World'
 import '../frame/frame.css'
 import './shell.css'
 
 export interface ShellProps {
   route: RouteState
   account: SiteAccount | null
+  firstName: string | null
   channel: SyntaxChannel
-  menu: SiteMenuModel
+  menu: ShellMenuModel
   profileMenu: ProfileMenuModel
   searchValue: string
   onSearchChange: (next: string) => void
-  searchSignal?: number
   searchContext?: SiteSearchContext
   startedWithoutExtensions?: boolean
   onNavigate: (path: string) => void
@@ -41,19 +43,19 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
 /**
- * The full-screen Syntax (Labs: New Library). There are no tabs: Home is one screen with the S and its keys, every other
- * place is entered from there or from the menus at the top, and a lesson has the window to itself. The page under
- * Home stays mounted, so the Library is where it was left.
+ * Everything on screen that is not a page: the landscape behind it all, the bar, Home, and the way in and out of a lesson.
+ * There are no tabs. Home is where every other place is entered from, and the S in the bar leads back to it. The page
+ * under Home stays mounted, so the Library is where it was left.
  */
 export function Shell({
   route,
   account,
+  firstName,
   channel,
   menu,
   profileMenu,
   searchValue,
   onSearchChange,
-  searchSignal,
   searchContext,
   startedWithoutExtensions = false,
   onNavigate,
@@ -65,8 +67,8 @@ export function Shell({
   useStillPage()
   const alone = hasWindowToItself(route)
   const home = route.cleanPath === '/'
-  const stage = route.cleanPath === '/library'
-  const place = alone ? 'alone' : home ? 'home' : stage ? 'stage' : 'page'
+  const library = route.cleanPath === '/library'
+  const place = alone ? 'alone' : home ? 'home' : library ? 'library' : 'page'
 
   useEffect(() => {
     if (alone) return
@@ -75,7 +77,7 @@ export function Shell({
       const command = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k'
       if (command || (event.key === '/' && !isTyping(event.target))) {
         const field = document.querySelector<HTMLInputElement>('[data-testid="library-search"]')
-        const target = stage ? field : searchRef.current
+        const target = library ? field : searchRef.current
         if (!target) return
         event.preventDefault()
         target.focus()
@@ -90,7 +92,7 @@ export function Shell({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [alone, home, stage, onNavigate])
+  }, [alone, home, library, onNavigate])
 
   return (
     <div className="sx-site-root sx-shell" data-place={place} data-menu={menuOpen || undefined} data-testid="shell">
@@ -99,6 +101,7 @@ export function Shell({
           Skip to content
         </a>
       )}
+      <World live={home} />
       {!alone && (
         <ShellBar
           route={route}
@@ -108,7 +111,6 @@ export function Shell({
           searchRef={searchRef}
           searchValue={searchValue}
           onSearchChange={onSearchChange}
-          searchSignal={searchSignal}
           searchContext={searchContext}
           menuOpen={menuOpen}
           onMenuOpen={setMenuOpen}
@@ -120,15 +122,7 @@ export function Shell({
       <main
         id="site-main-content"
         tabIndex={-1}
-        className={
-          alone
-            ? 'sx-site-main-fullscreen'
-            : route.area === 'course'
-              ? 'sx-site-main sx-site-main-course'
-              : stage
-                ? 'sx-site-main sx-site-main-stage'
-                : 'sx-site-main'
-        }
+        className={alone ? 'sx-site-main-fullscreen' : 'sx-site-main'}
       >
         {!alone && <ModStatusBar hideSafeModeNotice={startedWithoutExtensions} />}
         <SitePageErrorBoundary
@@ -143,9 +137,9 @@ export function Shell({
         </SitePageErrorBoundary>
       </main>
 
-      <ShellHome open={home} signedIn={Boolean(account)} onNavigate={onNavigate} />
+      <Home open={home} signedIn={Boolean(account)} firstName={firstName} onNavigate={onNavigate} />
       {!alone && <SiteToaster />}
-      {!alone && <WhatsNew mayOpenNow={home || stage} />}
+      {!alone && <WhatsNew mayOpenNow={home || library} />}
       <LessonCover />
     </div>
   )

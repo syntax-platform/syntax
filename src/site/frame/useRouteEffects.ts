@@ -1,7 +1,7 @@
 // Route-level side effects extracted from SiteApp: back-origin memory, opened progress & recent
 // search recording, search-box clearing on navigation, Create return memory, and document title.
 // Plan: plan/blueprints/siteapp-and-legacy-prune.md.
-import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { getChannelLabel, type SyntaxChannel } from '../core/channel'
 import { logInfo, setLogRoute } from '../core/log'
 import { lessonToFinishFirst } from '../course/courseReading'
@@ -10,22 +10,12 @@ import type { LibraryCourse } from '../library/libraryModel'
 import { recordRecentSearch } from '../search/searchData'
 import type { SearchLessonItem } from '../search/searchModel'
 import { rememberReturn } from './returnPath'
-import {
-  DEFAULT_COURSE_ORIGIN,
-  DEFAULT_SETTINGS_ORIGIN,
-  nextCourseOrigin,
-  nextSettingsOrigin,
-  parseSiteRoute,
-  settingsOriginWithoutTab,
-  type CourseOrigin,
-  type SettingsOrigin,
-} from './routeState'
+import type { parseSiteRoute } from './routeState'
 
 type ParsedSiteRoute = ReturnType<typeof parseSiteRoute>
 
 export interface UseRouteEffectsOptions {
   route: ParsedSiteRoute
-  searchString: string
   channel: SyntaxChannel
   installedCourses: readonly LibraryCourse[]
   searchLessons: readonly SearchLessonItem[]
@@ -33,26 +23,14 @@ export interface UseRouteEffectsOptions {
   onClearSearch: () => void
 }
 
-export interface UseRouteEffectsResult {
-  settingsOrigin: SettingsOrigin
-  courseOrigin: CourseOrigin
-  openedLessonFromCourse: boolean
-  handleSettingsEntryWithoutTab: () => void
-}
-
 export function useRouteEffects({
   route,
-  searchString,
   channel,
   installedCourses,
   searchLessons,
   matchedRouteCourse,
   onClearSearch,
-}: UseRouteEffectsOptions): UseRouteEffectsResult {
-  const [settingsOrigin, setSettingsOrigin] = useState<SettingsOrigin>(DEFAULT_SETTINGS_ORIGIN)
-  const [courseOrigin, setCourseOrigin] = useState<CourseOrigin>(DEFAULT_COURSE_ORIGIN)
-  const [openedLessonFromCourse, setOpenedLessonFromCourse] = useState(false)
-
+}: UseRouteEffectsOptions): void {
   const installedCoursesRef = useRef(installedCourses)
   installedCoursesRef.current = installedCourses
   const lessonsRef = useRef(searchLessons)
@@ -61,20 +39,8 @@ export function useRouteEffects({
 
   useEffect(() => {
     setLogRoute(route.cleanPath)
-    startTransition(() => {
-      setSettingsOrigin(prev => nextSettingsOrigin(prev, route))
-      setCourseOrigin(prev => nextCourseOrigin(prev, route, searchString))
-    })
     if (lastRecordedRouteRef.current === route.cleanPath) return
-    const prevRecorded = lastRecordedRouteRef.current
     lastRecordedRouteRef.current = route.cleanPath
-    if (route.area === 'lesson') {
-      setOpenedLessonFromCourse(
-        Boolean(prevRecorded && prevRecorded.startsWith('/course/') && !prevRecorded.includes('/lesson/')),
-      )
-    } else {
-      setOpenedLessonFromCourse(false)
-    }
     if ((route.area === 'course' || route.area === 'lesson') && route.courseId) {
       const matchedCourse = installedCoursesRef.current.find(c => c.id === route.courseId)
       if (matchedCourse && !matchedCourse.disabled) {
@@ -110,7 +76,7 @@ export function useRouteEffects({
         }
       }
     }
-  }, [route, searchString, matchedRouteCourse])
+  }, [route, matchedRouteCourse])
 
   // Clear search text when leaving routes (preserve Library search only when opening a course and returning).
   const prevCleanPathRef = useRef(route.cleanPath)
@@ -148,14 +114,4 @@ export function useRouteEffects({
     document.title = channelBadge ? `${baseTitle} (${channelBadge})` : baseTitle
   }, [route, channel])
 
-  const handleSettingsEntryWithoutTab = useCallback(() => {
-    setSettingsOrigin(settingsOriginWithoutTab)
-  }, [])
-
-  return {
-    settingsOrigin,
-    courseOrigin,
-    openedLessonFromCourse,
-    handleSettingsEntryWithoutTab,
-  }
 }

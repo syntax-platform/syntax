@@ -1,32 +1,30 @@
 import type { RefObject } from 'react'
-import { ChevronLeft } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
-import { SyntaxLogo } from '../components/SyntaxLogo'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
 import type { RouteState } from '../frame/routeState'
-import type { SiteMenuModel } from '../frame/SiteMenu'
 import { InitialPicture } from '../profile/InitialPicture'
 import { useShownPicture } from '../profile/profilePicture'
 import { Slot } from '../slots/Part'
-import { ShellMenu } from './ShellMenu'
+import { Cleared } from './Cleared'
+import { ShellMenu, type ShellMenuModel } from './ShellMenu'
+import { TheS } from './TheS'
 
 export interface ShellBarProps {
   menuOpen: boolean
   onMenuOpen: (open: boolean) => void
   route: RouteState
   account: SiteAccount | null
-  menu: SiteMenuModel
+  menu: ShellMenuModel
   profileMenu: ProfileMenuModel
   searchRef: RefObject<HTMLInputElement | null>
   searchValue: string
   onSearchChange: (next: string) => void
-  searchSignal?: number
   searchContext?: SiteSearchContext
   onNavigate: (path: string) => void
 }
 
-/** What a page is called beside the S. On a desk the Library has its search there instead (shell.css). */
+/** What a page is called beside the S.  */
 function placeName(route: RouteState): string {
   if (route.settingsTab === 'courses') return 'Your Courses'
   if (route.settingsTab === 'community') return 'Community'
@@ -42,7 +40,6 @@ export function ShellBar({
   searchRef,
   searchValue,
   onSearchChange,
-  searchSignal,
   searchContext,
   menuOpen,
   onMenuOpen,
@@ -50,11 +47,11 @@ export function ShellBar({
 }: ShellBarProps) {
   const picture = useShownPicture(account)
   const home = route.cleanPath === '/'
-  const stage = route.cleanPath === '/library'
+  const library = route.cleanPath === '/library'
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
-      <div className="sx-shell-start">
-        {!home && (
+      {!home && (
+        <div className="sx-shell-start">
           <a
             href="/"
             className="sx-shell-mark"
@@ -66,14 +63,14 @@ export function ShellBar({
               onNavigate('/')
             }}
           >
-            <ChevronLeft className="sx-shell-back" strokeWidth={2.6} aria-hidden="true" />
-            <SyntaxLogo />
+            <TheS />
           </a>
-        )}
-        {!home && <span className="sx-shell-place">{placeName(route)}</span>}
-      </div>
+          <span className="sx-shell-place">{placeName(route)}</span>
+        </div>
+      )}
       <div className="sx-shell-tools">
-        {!stage && (
+        {home && <Cleared />}
+        {!library && (
           <SearchField
             inputRef={searchRef}
             value={searchValue}
@@ -83,7 +80,6 @@ export function ShellBar({
             inDeskBar
             away={route.settingsTab === 'community'}
             onNavigate={onNavigate}
-            globalOpenSignal={searchSignal}
             searchContext={searchContext}
           />
         )}

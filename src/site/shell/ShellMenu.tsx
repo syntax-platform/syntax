@@ -3,7 +3,7 @@ import { BookOpen, Bug, ChevronRight, Layers, Newspaper, Plus, Settings, Termina
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { routePreloadProps } from '../frame/routePreload'
-import type { SiteMenuModel } from '../frame/SiteMenu'
+import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton, Switch } from '../ui/action'
 import { Sheet } from '../ui/sheet'
 import { Tab, Tabs } from '../ui/tabs'
@@ -19,6 +19,18 @@ const THEMES = [
   { id: 'dark', label: 'Dark' },
   { id: 'system', label: 'Auto' },
 ] as const
+
+export interface ShellMenuModel {
+  colorMode: ColorModePreference
+  onColorMode: (mode: ColorModePreference) => void
+  soundOn: boolean
+  onSound: (on: boolean) => void
+  /** Dev and Beta: the log drawer. */
+  showLogs?: boolean
+  /** Dev: the States panel. */
+  showStates?: boolean
+}
+
 /** One segmented choice row using Syntax's gliding pill tabs, with each option's custom picture beside its name. */
 function PictureTabs<T extends string>({ title, name, choices, value, onChoose, draw }: {
   title: string
@@ -59,7 +71,7 @@ function PictureTabs<T extends string>({ title, name, choices, value, onChoose, 
  * most, with the way to all of them. It slides out from the right and the screen behind moves over for it (shell.css).
  */
 export function ShellMenu({ menu, open, onOpen, onNavigate }: {
-  menu: SiteMenuModel
+  menu: ShellMenuModel
   open: boolean
   onOpen: (open: boolean) => void
   onNavigate: (path: string) => void

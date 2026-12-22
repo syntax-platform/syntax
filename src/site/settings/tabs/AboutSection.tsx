@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check, ChevronRight, Copy, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
 import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
-import { getBuildCommit } from '../../components/SyntaxMark'
 import { WEBSITE_URL } from '../../core/addresses'
+import { getBuildCommit } from '../../core/buildCommit'
 import { type SyntaxChannel } from '../../core/channel'
 import {
   getVersionLabel,

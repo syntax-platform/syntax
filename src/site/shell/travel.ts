@@ -2,94 +2,113 @@ import { useCallback, useRef } from 'react'
 import { flushSync } from 'react-dom'
 
 /**
- * Going from one place to another in the full-screen Syntax. Home's land sinks out of the picture and the next place comes
- * up to meet you, and going Home it is the other way round; every other place is pushed along by the next one. The S is one
- * thing the whole time: it flies from Home's key to the bar and back. Only transform and opacity move, in shell.css, and
- * worlds.css for the Library. Lessons have their own door.
+ * Going from one place to another. Home looks out over the land and every other page is the ground below it, so going in
+ * the ground comes up over the land, and going Home it sinks again to where Home's own ground stands. The S is one thing the whole time: its
+ * two halves close and fly to the bar, or fly out of it and open. Between two pages the land holds still and only what
+ * is on the ground changes. Lessons have their own door (lessonDoor.ts).
  */
-type Place = 'home' | 'library' | 'community' | 'settings' | 'profile' | 'create' | 'course' | 'alone' | 'page'
+export type Way = 'home' | 'into' | 'across'
 
-export function placeOf(path: string): Place {
-  const clean = path.split(/[?#]/)[0]!.replace(/(.)\/$/, '$1')
-  if (clean === '/') return 'home'
-  if (clean === '/library') return 'library'
-  if (/^(\/settings)?\/community(\/|$)/.test(clean)) return 'community'
-  if (/^\/(settings|add)(\/|$)/.test(clean)) return 'settings'
-  if (/^\/profile(\/|$)/.test(clean)) return 'profile'
-  if (/^\/create\/edit\/|^\/connect$|^\/welcome$|\/lesson\//.test(clean)) return 'alone'
-  if (/^\/create(\/|$)/.test(clean)) return 'create'
-  if (/^\/course\//.test(clean)) return 'course'
-  return 'page'
-}
+const pathOf = (address: string) => address.split(/[?#]/)[0]!.replace(/(.)\/$/, '$1')
+const standsAlone = (path: string) => /^\/create\/edit\/|^\/connect$|^\/welcome$|\/lesson\//.test(path)
 
-/** How far in a place is. A place further in comes from the right, and going back it leaves the same way. */
-const DEPTH: Record<Place, number> = { home: 0, library: 1, community: 2, create: 2, profile: 3, settings: 3, page: 3, course: 4, alone: 5 }
-
-export type Way = 'home' | 'into' | 'ahead' | 'back'
-
-/** Which way a move goes, or null when the page simply changes. */
+/** Which way a move goes, or null when nothing moves: the same page, or a page with the window to itself. */
 export function wayBetween(from: string, to: string): Way | null {
-  const [here, there] = [placeOf(from), placeOf(to)]
-  if (here === there || here === 'alone' || there === 'alone') return null
-  if (there === 'home') return 'home'
-  if (here === 'home') return 'into'
-  return DEPTH[there] < DEPTH[here] ? 'back' : 'ahead'
+  const [here, there] = [pathOf(from), pathOf(to)]
+  if (here === there || standsAlone(here) || standsAlone(there)) return null
+  if (there === '/') return 'home'
+  return here === '/' ? 'into' : 'across'
 }
 
-const FLIGHT_MS = 560
-/** The land of the place you leave, and of the one you come to, are both still by now. */
-const SETTLED_MS = 820
-const S = '.sx-shell-home:not([data-state="closed"]) .sx-home-logo .sx-logo, .sx-shell-mark .sx-logo'
+export const TRAVEL_MS = 560
+export const TRAVEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const OWN = { duration: TRAVEL_MS, easing: TRAVEL_EASE } as const
 
-const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms))
-/** iPhone and iPad browsers draw two held pictures of a page out of place, so there the next page alone is moved. */
-const holdsPictures = () => typeof document.startViewTransition === 'function' && !window.CSS?.supports?.('-webkit-touch-callout', 'none')
+const at = (selector: string) => document.querySelector<HTMLElement>(selector)
+const halves = () => [...document.querySelectorAll<SVGElement>('.sx-home:not([data-state="closed"]) .sx-s-half, .sx-shell-mark .sx-s-half')]
 
-/** The S of the place you come to starts where the other one was, so there is only ever one. */
-function flyTheS(logo: Element, from: DOMRect) {
-  const to = logo.getBoundingClientRect()
-  if (!from.width || !to.width) return
-  logo.animate(
-    [{ transformOrigin: '0 0', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transformOrigin: '0 0', transform: 'none' }],
-    { duration: FLIGHT_MS, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
-  )
+/** Starts each half where its twin was on the page before, and lets it go to its own place. */
+function flyHalves(from: DOMRect[]) {
+  halves().forEach((half, index) => {
+    const was = from[index]
+    const now = half.getBoundingClientRect()
+    if (!was?.width || !now.width) return
+    const own = getComputedStyle(half).transform
+    const { a: scale, e: x, f: y } = new DOMMatrixReadOnly(own === 'none' ? undefined : own)
+    const box = now.width / scale
+    half.animate(
+      [{ transform: `translate(${was.left - (now.left - x)}px, ${was.top - (now.top - y)}px) scale(${was.width / box})` }, { transform: own }],
+      OWN,
+    )
+  })
+}
+
+/** A still copy of the page being left, so it can go while the next one is already in its place. */
+function copyOf(page: HTMLElement): HTMLElement {
+  const copy = page.cloneNode(true) as HTMLElement
+  const drawn = page.querySelectorAll('canvas')
+  copy.querySelectorAll('canvas').forEach((canvas, i) => {
+    if (drawn[i]?.width) canvas.getContext('2d')?.drawImage(drawn[i], 0, 0)
+  })
+  copy.removeAttribute('id')
+  copy.style.padding = getComputedStyle(page).padding
+  copy.classList.add('sx-ground-left')
+  copy.inert = true
+  copy.setAttribute('aria-hidden', 'true')
+  return copy
+}
+
+const height = (el: HTMLElement | null) => {
+  const moved = el ? getComputedStyle(el).transform : 'none'
+  return moved === 'none' ? 0 : new DOMMatrixReadOnly(moved).f
 }
 
 let travels = 0
 
-/** Navigation that moves between places. Off, with less motion, or in a browser without it, this is `navigate`. */
-export function useTravel(on: boolean, navigate: (path: string) => void) {
-  const latest = useRef({ on, navigate })
-  latest.current = { on, navigate }
+/** Navigation that moves between places. With less motion, or in a browser without it, this is `navigate`. */
+export function useTravel(navigate: (path: string) => void) {
+  const latest = useRef(navigate)
+  latest.current = navigate
   return useCallback((to: string) => {
-    const { on, navigate } = latest.current
-    const from = window.location.pathname
-    const way = on ? wayBetween(from, to) : null
+    const go = latest.current
     const root = document.documentElement
+    const way = wayBetween(window.location.pathname, to)
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (!way || still || document.hidden || typeof root.animate !== 'function') return navigate(to)
+    const page = at('#site-main-content')
+    if (!way || !page || still || document.hidden || typeof page.animate !== 'function') return go(to)
 
-    const id = ++travels
-    const arrive = () => {
-      if (id !== travels) return
-      // The page is here already: its own way of coming in must not play now that the move is over.
-      for (const page of document.querySelectorAll('.sx-shell-home, .sx-page-enter')) {
-        for (const motion of page.getAnimations()) motion.finish()
-      }
-      delete root.dataset.travel
-      delete root.dataset.travelFrom
-    }
-
-    root.dataset.travel = way
-    root.dataset.travelFrom = placeOf(from)
-    if ((way === 'ahead' || way === 'back') && holdsPictures()) {
-      document.startViewTransition(() => flushSync(() => navigate(to))).finished.catch(() => undefined).finally(arrive)
+    if (way === 'across') {
+      flushSync(() => go(to))
+      for (const part of page.children) part.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: TRAVEL_EASE })
       return
     }
-    const start = document.querySelector(S)?.getBoundingClientRect()
-    flushSync(() => navigate(to))
-    const logo = document.querySelector(S)
-    if (way !== 'ahead' && way !== 'back' && start && logo) flyTheS(logo, start)
-    void wait(SETTLED_MS).then(arrive)
+
+    const id = ++travels
+    const marks = halves().map(half => half.getBoundingClientRect())
+    const bar = at('.sx-shell-bar')?.offsetHeight ?? 0
+    root.dataset.travel = way
+    if (way === 'into') {
+      const rise = (at('.sx-home-ground')?.getBoundingClientRect().top ?? window.innerHeight) - bar
+      flushSync(() => go(to))
+      page.animate([{ transform: `translateY(${Math.max(0, rise)}px)` }, { transform: 'none' }], OWN)
+    } else {
+      const from = height(page)
+      const scrolled = window.scrollY
+      const left = copyOf(page)
+      const scrolls = [...page.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside')].map(el => el.scrollTop)
+      flushSync(() => go(to))
+      page.parentElement!.append(left)
+      left.style.top = `${bar - scrolled}px`
+      left.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside').forEach((el, i) => { el.scrollTop = scrolls[i] ?? 0 })
+      const sink = (at('.sx-home-ground')?.offsetTop ?? window.innerHeight) - bar
+      left.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${sink + scrolled}px)` }], { ...OWN, fill: 'forwards' }).finished
+        .catch(() => undefined)
+        .finally(() => left.remove())
+      for (const part of left.children) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' })
+    }
+    flyHalves(marks)
+    window.setTimeout(() => {
+      if (id === travels) delete root.dataset.travel
+    }, TRAVEL_MS + 40)
   }, [])
 }

@@ -4,14 +4,12 @@ import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { useLab } from '../../core/labs'
 import { logInfo, logWarn } from '../../core/log'
 import type { ColorModePreference } from '../../core/theme/colorMode'
-import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS } from '../../course/courseLayout'
 import { Slot } from '../../slots/Part'
 import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
-import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
-import { ChoiceMenu } from './RowControls'
+import { isAtDefaultSettings } from '../settingsModel'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
 import { playIntroNow, readIntroOnOpen, writeIntroOnOpen } from '../../welcome/welcomeIntro'
@@ -20,11 +18,6 @@ const COLOR_MODES: readonly { value: ColorModePreference; label: string; ariaLab
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
   { value: 'system', label: 'Auto', ariaLabel: 'Auto, the same as your device' },
-]
-
-const LOGO_TARGETS: readonly { value: LogoClickTarget; label: string }[] = [
-  { value: 'home', label: 'Home' },
-  { value: 'library', label: 'Library' },
 ]
 
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
@@ -117,20 +110,6 @@ export function GeneralSection({
               />
             </>
           )}
-          {COURSE_LAYOUT_CHOICE_OPEN && (
-            <Row
-              title="Course Layout"
-              end={
-                <ChoiceMenu
-                  label="Course Layout"
-                  testId="settings-course-layout"
-                  choices={COURSE_LAYOUTS}
-                  value={prefs.courseLayout}
-                  onChoose={next => saved(onPatchPrefs({ courseLayout: next }), 'course layout')}
-                />
-              }
-            />
-          )}
         </RowList>
       </Section>
 
@@ -138,19 +117,6 @@ export function GeneralSection({
 
       <Section title="More">
         <RowList>
-          <Row
-            title="Logo Opens"
-            end={
-              <CapsuleControl
-                choices={LOGO_TARGETS}
-                value={prefs.logoClickTarget}
-                onChange={next => saved(onPatchPrefs({ logoClickTarget: next }), 'where the Syntax logo goes')}
-                ariaLabel="Logo Opens"
-                size="small"
-                testId="settings-logo-target"
-              />
-            }
-          />
           <Row
             title="Your Account"
             meta="Name, picture, sign-in and backup"

@@ -35,18 +35,6 @@ export function profilePath(tab: ProfileTab): string {
   return tab === 'overview' ? '/profile' : `/profile/${tab}`
 }
 
-export interface SettingsOrigin {
-  path: string
-  label: string
-  phoneTab: PhoneTab
-}
-
-export interface CourseOrigin {
-  path: string
-  label: string
-  fromHistory: boolean
-}
-
 export interface RouteState {
   cleanPath: string
   area: FrameArea
@@ -62,29 +50,9 @@ export interface RouteState {
   showSearchInPhoneTop: boolean
 }
 
-/** Arriving in the settings area by a link: back goes Home, and as no tab led
- * here, the Profile tab is marked (map 5). */
-export const DEFAULT_SETTINGS_ORIGIN: SettingsOrigin = {
-  path: '/',
-  label: 'Home',
-  phoneTab: 'profile',
-}
-
 export function isSettingsAreaPath(path: string): boolean {
   const clean = path.split('?')[0] ?? path
   return clean === '/add' || clean === '/settings' || clean.startsWith('/settings/')
-}
-
-/** The same way back, with the Profile tab marked: used when Search or the Menu,
- * not a page that a tab marks, led into the settings area. */
-export function settingsOriginWithoutTab(origin: SettingsOrigin): SettingsOrigin {
-  return origin.phoneTab === 'profile' ? origin : { ...origin, phoneTab: 'profile' }
-}
-
-export const DEFAULT_COURSE_ORIGIN: CourseOrigin = {
-  path: '/library',
-  label: 'Library',
-  fromHistory: false,
 }
 
 function safeDecode(segment: string): string {
@@ -470,68 +438,4 @@ export function parseSiteRoute(
     isNotHere: true,
     showSearchInPhoneTop: false,
   }
-}
-
-export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): SettingsOrigin {
-  if (route.area === 'lesson' || route.area === 'settings' || route.area === 'create' || route.isNotHere) {
-    return prev
-  }
-  let next: SettingsOrigin
-  if (route.area === 'course' && route.courseId) {
-    next = {
-      path: `/course/${encodeURIComponent(route.courseId)}`,
-      label: route.courseName ?? 'Course',
-      phoneTab: 'library',
-    }
-  } else if (route.cleanPath === '/library') {
-    next = { path: '/library', label: 'Library', phoneTab: 'library' }
-  } else if (profileTabOf(route.cleanPath)) {
-    next = { path: route.cleanPath, label: 'Profile', phoneTab: 'profile' }
-  } else {
-    next = { path: '/', label: 'Home', phoneTab: 'home' }
-  }
-  if (prev.path === next.path && prev.label === next.label && prev.phoneTab === next.phoneTab) {
-    return prev
-  }
-  return next
-}
-
-export function nextCourseOrigin(
-  prev: CourseOrigin,
-  route: RouteState,
-  searchString: string,
-): CourseOrigin {
-  if (route.area === 'course' || route.area === 'lesson' || route.area === 'create' || route.isNotHere) {
-    return prev
-  }
-  const cleanSearch = searchString
-    ? searchString.startsWith('?')
-      ? searchString
-      : `?${searchString}`
-    : ''
-  const fullPath = `${route.cleanPath}${cleanSearch}`
-  let next: CourseOrigin
-  if (route.cleanPath === '/library') {
-    next = { path: fullPath, label: 'Library', fromHistory: true }
-  } else if (profileTabOf(route.cleanPath)) {
-    next = { path: fullPath, label: 'Profile', fromHistory: true }
-  } else if (route.cleanPath === '/add' || route.cleanPath === '/settings/extensions' || route.cleanPath === '/settings/courses') {
-    next = { path: fullPath, label: 'Courses', fromHistory: true }
-  } else if (route.settingsTab === 'community') {
-    next = { path: fullPath, label: 'Community', fromHistory: true }
-  } else if (route.cleanPath === '/settings') {
-    next = { path: fullPath, label: 'Settings', fromHistory: true }
-  } else if (route.cleanPath === '/welcome') {
-    next = { path: fullPath, label: 'Welcome', fromHistory: true }
-  } else {
-    next = { path: fullPath, label: 'Home', fromHistory: true }
-  }
-  if (
-    prev.path === next.path &&
-    prev.label === next.label &&
-    prev.fromHistory === next.fromHistory
-  ) {
-    return prev
-  }
-  return next
 }

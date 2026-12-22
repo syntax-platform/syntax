@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { getBuildCommit } from '../core/buildCommit'
 import { getChannel, getChannelLabel, type SyntaxChannel } from '../core/channel'
 import './syntaxMark.css'
 
@@ -43,12 +44,6 @@ function useMarkRoom() {
     return () => observer.disconnect()
   }, [])
   return ref
-}
-
-/** The short commit of this build ('' when unknown), shown on the channel mark. */
-export function getBuildCommit(): string {
-  const commit = (import.meta.env?.VITE_SYNTAX_COMMIT ?? '').trim()
-  return commit === 'unknown' ? '' : commit
 }
 
 export function SyntaxMark({

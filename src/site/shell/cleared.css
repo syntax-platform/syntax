@@ -1,0 +1,35 @@
+/* The landscape cleared behind words, and behind the S (Cleared.tsx). */
+.sx-cleared {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.sx-cleared > canvas {
+  max-width: none;
+}
+
+.sx-cleared-s {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+.sx-cleared-s > canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%);
+}
+
+.sx-cleared-s > [data-more] {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}

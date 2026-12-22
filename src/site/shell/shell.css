@@ -1,61 +1,82 @@
-/* The full-screen Syntax (Shell.tsx): one quiet bar over every page, and nothing at all over a lesson. */
+/* The bar and the ground every page but Home stands on (Shell.tsx). Behind both is the landscape (world.css). */
+.sx-shell {
+  padding-top: var(--sx-bar-room);
+}
+
+.sx-shell:is([data-place='home'], [data-place='alone']) {
+  padding-top: 0;
+}
+
 .sx-shell-bar {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset: 0 0 auto;
   z-index: var(--sx-z-bar);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex: none;
-  height: var(--sx-bar-height);
-  padding-inline: var(--sx-shell-pad);
-  background: var(--sx-bg);
+  height: var(--sx-bar-room);
+  padding: env(safe-area-inset-top, 0px) var(--sx-shell-pad) 0;
+  color: var(--sx-world-ink);
 }
 
-.sx-shell-mark {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  border-radius: 12px;
-  color: var(--sx-ink);
-  text-decoration: none;
-  --logo-size: 38px;
+.sx-shell-start,
+.sx-shell-tools {
+  position: relative;
+  z-index: 0;
 }
 
 .sx-shell-start {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   min-width: 0;
 }
 
-/* The arrow says the S is the way back, and leans that way under the pointer. */
-.sx-shell-back {
+.sx-shell-mark {
+  --mark-size: 34px;
+  display: grid;
   flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0 -8px 0 -6px;
-  transition: transform 260ms var(--sx-ease-out-quint);
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-left: -7px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
 }
 
+.sx-shell-mark .sx-s-half {
+  transform-origin: 0 0;
+  transition: transform 220ms var(--sx-ease-travel);
+}
+
+/* The same movement as on Home: the S starts to come apart under the pointer. */
 @media (hover: hover) {
-  .sx-shell-mark:hover .sx-shell-back {
-    transform: translateX(-4px);
+  .sx-shell-mark:hover .sx-s-half[data-half='left'] {
+    transform: translateX(-7%);
+  }
+
+  .sx-shell-mark:hover .sx-s-half[data-half='right'] {
+    transform: translateX(7%);
   }
 }
 
-.sx-shell[data-place='stage'] :is(.sx-shell-mark, .sx-shell-place) {
-  color: #fff;
+.sx-shell-mark:active .sx-s-half[data-half='left'] {
+  transform: translateX(-14%);
+  transition-duration: 80ms;
+}
+
+.sx-shell-mark:active .sx-s-half[data-half='right'] {
+  transform: translateX(14%);
+  transition-duration: 80ms;
 }
 
 .sx-shell-place {
-  margin-left: 6px;
   overflow: hidden;
-  font-size: 1.1875rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -67,191 +88,117 @@
   margin-left: auto;
 }
 
-/* Over Home's pictures and the course player the bar has no ground of its own: only its two ends can be pressed. */
-.sx-shell:is([data-place='home'], [data-place='stage']) .sx-shell-bar {
-  position: fixed;
-  inset: 0 0 auto;
+/* The buttons stand on the sky itself, in its ink. */
+.sx-shell-tools .sx-icon-btn,
+.sx-shell-tools .sx-search-field-shell.is-desk::before {
   background: none;
-  pointer-events: none;
+  box-shadow: none;
+  color: inherit;
 }
 
-.sx-shell:is([data-place='home'], [data-place='stage']) .sx-shell-bar > * {
-  pointer-events: auto;
-}
-
-.sx-shell:is([data-place='home'], [data-place='stage']) .sx-shell-tools {
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--sx-bg);
-  box-shadow: 0 0 0 1px var(--sx-float-border);
-}
-
-/* On its own ground the pill is the outline, so the buttons in it need none. */
-.sx-shell:is([data-place='home'], [data-place='stage']) .sx-shell-tools .sx-icon-btn {
-  border-color: transparent;
-  background-color: transparent;
+@media (hover: hover) {
+  .sx-shell-tools .sx-icon-btn:not(:disabled):hover,
+  .sx-shell-tools .sx-search-field-shell.is-desk:has(> .sx-search-desk-trigger:hover)::before {
+    background-color: color-mix(in srgb, var(--sx-world-ink) 12%, transparent);
+  }
 }
 
 .sx-shell .sx-shell-tools .sx-search-outline {
   background: var(--sx-bg);
 }
 
-.sx-shell .sx-site-main-stage {
-  height: 100dvh;
+/* Only the two ends of the bar can be pressed over Home, which is one picture under it. */
+.sx-shell[data-place='home'] .sx-shell-bar {
+  pointer-events: none;
+}
+
+.sx-shell[data-place='home'] .sx-shell-bar > * {
+  pointer-events: auto;
+}
+
+.sx-shell-tools > .sx-cleared {
+  inset: -8px -12px -8px -14px;
+}
+
+/* ---- The ground ---- */
+.sx-shell .sx-site-main {
+  position: relative;
+  z-index: 1;
+  max-width: none;
+  padding: var(--sx-space-8) max(var(--sx-shell-pad), (100% - var(--sx-stage-max)) / 2) var(--sx-space-12);
+  background: var(--sx-bg);
+}
+
+.sx-shell[data-place='library'] .sx-site-main {
+  padding: 0;
+}
+
+.sx-shell[data-place='home'] .sx-site-main {
+  flex: none;
+  padding: 0;
+  background: none;
 }
 
 @media (max-width: 639px) {
+  .sx-shell-bar {
+    padding-inline: 12px;
+  }
+
+  .sx-shell-mark {
+    --mark-size: 30px;
+    width: 44px;
+    height: 44px;
+    margin-left: -5px;
+  }
+
+  .sx-shell-start {
+    gap: 8px;
+  }
+
   .sx-shell .sx-shell-tools .sx-search-field-shell.is-desk {
     --open: min(260px, 100vw - 124px);
   }
 
-  .sx-shell-bar {
-    height: var(--sx-phone-bar-height);
-    padding-inline: 14px;
-  }
-
-  .sx-shell-mark {
-    --logo-size: 34px;
-  }
-
-  .sx-shell .sx-site-main {
+  .sx-shell:not([data-place='library'], [data-place='home']) .sx-site-main {
+    padding-top: var(--sx-space-6);
     padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .sx-shell .sx-site-main-stage {
-    padding: 0;
-  }
-}
-
-/* The screen moves over for the menu, synced with the side sheet's open (380ms) and close (260ms) curves. */
-.sx-home-stage,
-.sx-shell .sx-player {
-  transition: transform 260ms var(--sx-ease-exit);
-}
-
-@media (min-width: 640px) {
-  .sx-shell[data-menu] :is(.sx-home-stage, .sx-player) {
-    transform: translateX(-28px);
-    transition: transform 380ms var(--sx-ease-out-quint);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-home-stage,
-  .sx-shell .sx-player,
-  .sx-shell-back {
-    transition: none;
   }
 }
 
 /* ---- Between places (travel.ts) ---- */
-::view-transition {
+/* Home is there at once, open; only its parts arrive. */
+html[data-travel='home'] .sx-home .sx-s-half {
+  transition: none;
+}
+
+/* The page that was left, still, going down with the ground. */
+.sx-shell > .sx-site-main.sx-ground-left {
   background: var(--sx-bg);
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
 }
 
-html[data-travel] :is(.sx-page-enter, .sx-shell-home) {
-  animation: none;
+html[data-travel='home'] .sx-home :is(.sx-home-place, .sx-home-first, .sx-home-ground-in) {
+  animation: sx-home-back var(--sx-travel) var(--sx-ease-travel) backwards;
 }
 
-/* Home goes: its land drops out of the picture with the keys, and the next place is behind it. The empty motion is what
-   keeps it on the page until its parts are gone (overlayPresence.ts). */
-html[data-travel] .sx-shell-home[data-state='closed'] {
-  background: none;
-  animation: sx-travel-hold 600ms both;
+html[data-travel='home'] .sx-home .sx-home-ground-in {
+  animation-name: sx-home-back-ground;
 }
 
-html[data-travel] .sx-shell-home[data-state='closed'] .sx-home-logo {
-  visibility: hidden;
+@keyframes sx-home-back {
+  from { opacity: 0; transform: translateY(-140px); }
+  30% { opacity: 0; }
 }
 
-html[data-travel] .sx-shell-home[data-state='closed'] .sx-home-art {
-  animation: sx-travel-sink 580ms cubic-bezier(0.5, 0, 0.4, 1) forwards;
+@keyframes sx-home-back-ground {
+  from { opacity: 0; transform: translateY(-160px); }
+  40% { opacity: 0; }
 }
 
-html[data-travel] .sx-shell-home[data-state='closed'] .sx-home-keys {
-  animation: sx-travel-keys 260ms cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
-}
-
-/* Home comes: its land rises over the place you leave, and its keys follow. */
-html[data-travel='home'] .sx-shell-home {
-  background: none;
-}
-
-html[data-travel='home'] .sx-shell-home .sx-home-art {
-  animation: sx-travel-sink 560ms cubic-bezier(0.6, 0, 0.5, 1) reverse backwards;
-}
-
-html[data-travel='home'] .sx-shell-home .sx-home-keys {
-  animation: sx-travel-keys-in 480ms cubic-bezier(0.2, 1.1, 0.32, 1) 180ms backwards;
-}
-
-html[data-travel='home'][data-travel-from='library'] .sx-keepalive-pane[data-keepalive-tab='library'][hidden] {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  content-visibility: visible;
-  visibility: visible;
-}
-
-@keyframes sx-travel-hold {
-  to { opacity: 1; }
-}
-
-@keyframes sx-travel-sink {
-  to { transform: translateY(104%); }
-}
-
-@keyframes sx-travel-keys {
-  to { opacity: 0; transform: translateY(90px); }
-}
-
-@keyframes sx-travel-keys-in {
-  from { opacity: 0; transform: translateY(110px); }
-}
-
-/* Any page but the Library, whose world has a way of its own to come up (worlds.css). */
-html[data-travel='into'] .sx-site-main:not(.sx-site-main-stage) {
-  animation: sx-travel-up 560ms var(--sx-ease-out-quint) both;
-}
-
-@keyframes sx-travel-up {
-  from { transform: translateY(34vh); }
-}
-
-/* Between two pages the next one pushes in, and where the browser can hold the one before, it gives way beneath. */
-html[data-travel='back'] {
-  --travel-side: -1;
-}
-
-html:is([data-travel='ahead'], [data-travel='back'])::view-transition-group(root) {
-  animation: none;
-}
-
-html:is([data-travel='ahead'], [data-travel='back'])::view-transition-old(root) {
-  z-index: 0;
-  mix-blend-mode: normal;
-  animation: sx-travel-give 440ms var(--sx-ease-out-quint) both;
-}
-
-html:is([data-travel='ahead'], [data-travel='back'])::view-transition-new(root) {
-  z-index: 1;
-  mix-blend-mode: normal;
-  box-shadow: 0 0 64px rgb(0 0 0 / 0.36);
-  animation: sx-travel-push 440ms var(--sx-ease-out-quint) both;
-}
-
-@supports (-webkit-touch-callout: none) {
-  html:is([data-travel='ahead'], [data-travel='back']) .sx-site-main {
-    animation: sx-travel-push 440ms var(--sx-ease-out-quint) both;
+@media (prefers-reduced-motion: reduce) {
+  .sx-shell-mark .sx-s-half {
+    transition: none;
   }
-}
-
-@keyframes sx-travel-push {
-  from { transform: translateX(calc(var(--travel-side, 1) * 100%)); }
-}
-
-@keyframes sx-travel-give {
-  to { transform: translateX(calc(var(--travel-side, 1) * -26%)); }
 }
