@@ -49,7 +49,7 @@ export function LivePage({ page, name }: { page: PageDoc; name: string }) {
             <Note
               words={words}
               saying={words ? `${words.icon}-${reading.misses}` : ''}
-              showAnswer={words?.tone === 'wrong' && reading.canShowAnswer ? () => send({ type: 'show-answer' }) : null}
+              link={words?.tone === 'wrong' && reading.canShowAnswer ? { label: 'Show Answer', press: () => send({ type: 'show-answer' }) } : null}
             />
             <Key tone={reading.phase === 'right' ? 'right' : 'ink'} waiting={reading.button === 'Check' && !reading.canCheck} onClick={press}>{label}</Key>
           </div>

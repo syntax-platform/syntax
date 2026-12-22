@@ -185,24 +185,11 @@ export function SiteMenu({
     }
   }
 
+  // The row of tabs moves the focus; an arrow also chooses the word it lands on, the same as a press.
   const onWrapKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!open) return
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      const current = document.activeElement as HTMLElement | null
-      const group = current?.closest<HTMLElement>('[data-menu-choices]')
-      if (!current || !group) return
-      const modes = Array.from(group.querySelectorAll<HTMLElement>('[role="menuitemradio"]'))
-      const index = modes.indexOf(current)
-      if (index === -1 || modes.length < 2) return
-      event.preventDefault()
-      const nextIndex =
-        event.key === 'ArrowRight' ? (index + 1) % modes.length : (index - 1 + modes.length) % modes.length
-      const next = modes[nextIndex]
-      next?.focus()
-      // Arrow keys choose the word, the same as a press. Focus alone left the
-      // old word selected and the pill behind.
-      next?.click()
-    }
+    if (!open || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    const choice = document.activeElement as HTMLElement | null
+    if (choice?.closest('[data-menu-choices]')) choice.click()
   }
 
   const go = (to: string) => {
