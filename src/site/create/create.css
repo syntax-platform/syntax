@@ -30,14 +30,11 @@
   gap: 14px;
   width: 100%;
   margin: 0;
-  font-size: var(--sx-text-meta);
-  line-height: 1.45;
-}
-
-.sx-create-trouble {
   padding: 10px 12px 10px 16px;
   border-radius: var(--sx-radius-md);
   background: var(--sx-tint-1);
+  font-size: var(--sx-text-meta);
+  line-height: 1.45;
 }
 
 /* The one large line on each screen, and the only text at 600. */
@@ -132,13 +129,18 @@
   animation: sx-create-pulse 2.4s var(--sx-ease-out) infinite;
 }
 
-/* Claude Code is told in a terminal, so its line is shown whole. */
+/* Claude Code is told in a terminal, so its line is shown whole in a quiet selectable pill. */
 .sx-connect-code {
   display: block;
-  margin-top: 4px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--sx-tint-1);
   color: var(--sx-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
   user-select: all;
 }
 
@@ -151,6 +153,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--sx-space-4);
+}
+
+.sx-connect-stage {
+  display: grid;
+  overflow-x: clip;
+}
+
+.sx-connect-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
 
 .sx-connect-ais {
@@ -358,6 +370,10 @@
 
 .sx-connect-held {
   padding: 0 0 14px 42px;
+}
+
+.sx-connect-manual {
+  margin-top: 8px;
 }
 
 .sx-connect-rules {

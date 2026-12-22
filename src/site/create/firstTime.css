@@ -6,17 +6,28 @@
   --grow: 1;
   width: 100%;
   /* The first page stands a little above the middle; every other step starts at the same height. */
-  padding-top: max(var(--sx-space-2), calc((100dvh - 128px - 480px * var(--grow)) * 0.3));
+  padding-top: max(var(--sx-space-2), min(24px, calc((100dvh - 128px - 470px * var(--grow)) * 0.24)));
   padding-bottom: 0;
 }
 
 .sx-make {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   width: 24.5rem;
   margin-inline: auto;
   zoom: var(--grow);
+}
+
+/* Both steps share one grid cell while sliding so there is never a blank frame between them. */
+.sx-make-stage {
+  display: grid;
+  overflow-x: clip;
+}
+
+.sx-make-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
 
 @media (max-width: 639px) {
@@ -26,18 +37,19 @@
 
   .sx-make {
     width: 100%;
+    gap: 14px;
   }
 }
 
 @media (min-width: 640px) and (min-height: 660px) {
   .sx-create:has(.sx-make) {
-    --grow: 1.12;
+    --grow: 1.02;
   }
 }
 
 @media (min-width: 800px) and (min-height: 760px) {
   .sx-create:has(.sx-make) {
-    --grow: 1.25;
+    --grow: 1.14;
   }
 }
 
@@ -65,7 +77,37 @@
   gap: 12px;
   /* As high with the button at its end as without it, so the steps start level. */
   min-height: 44px;
-  margin-bottom: -6px;
+  margin-bottom: -4px;
+}
+
+.sx-make-head .sx-create-more-btn {
+  margin-right: 0;
+}
+
+/* Tighter vertical rhythm inside the centered column so every AI step fits cleanly without scrolling. */
+.sx-make .sx-connect {
+  gap: 10px;
+}
+
+.sx-make .sx-connect-ais {
+  gap: 9px;
+}
+
+.sx-make .sx-connect-route-head {
+  margin-bottom: -2px;
+}
+
+.sx-make .sx-connect-step {
+  padding: 10px 0;
+}
+
+.sx-make .sx-connect-rules {
+  margin-top: 0;
+  padding: 9px 12px;
+}
+
+.sx-make .sx-connect-manual {
+  margin-top: 6px;
 }
 
 .sx-make-title {

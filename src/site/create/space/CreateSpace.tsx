@@ -210,10 +210,9 @@ export function CreateSpace({
   const slide = reduced
     ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
     : {
-        initial: { opacity: 0, x: ahead ? 22 : -22 },
-        animate: { opacity: 1, x: 0 },
-        exit: { opacity: 0, x: ahead ? -22 : 22 },
-        transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
+        initial: { opacity: 0, x: ahead ? 20 : -20 },
+        animate: { opacity: 1, x: 0, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const } },
+        exit: { opacity: 0, x: ahead ? -20 : 20, pointerEvents: 'none' as const, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] as const } },
       }
 
   const tabsControl = (
@@ -275,12 +274,13 @@ export function CreateSpace({
           </div>
         )}
 
-        <AnimatePresence mode="wait" initial={false}>
-          <m.div
-            key={selectedCourse ? `course-${selectedCourse.id}` : tab}
-            className="sx-space-page"
-            {...slide}
-          >
+        <div className="sx-space-stage">
+          <AnimatePresence initial={false}>
+            <m.div
+              key={selectedCourse ? `course-${selectedCourse.id}` : tab}
+              className="sx-space-page sx-space-layer"
+              {...slide}
+            >
             {tab === 'courses' && !selectedCourse && selectedId && directLoading && (
               <LoadingBlock height={180} label="Opening course" />
             )}
@@ -356,8 +356,9 @@ export function CreateSpace({
             )}
 
             {tab === 'connect' && <ConnectTab ai={ai} onNavigate={navigate} />}
-          </m.div>
-        </AnimatePresence>
+            </m.div>
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   )

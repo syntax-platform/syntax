@@ -1,6 +1,6 @@
 import type { NavigateOptions } from '../shell/place'
 import { saveCourseOnServer } from '../courses/serverCourses'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
 import { newCourseId, sharesLesson } from '../courses/courseIds'
@@ -37,15 +37,21 @@ export function CreateApp({
   const search = useSearch()
   const [version, setVersion] = useState(0)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
-  const screen = parseCreateLocation(location)
-  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  // While leaving Create for Home or another page, keep drawing the last Create step so it never flashes missing.
+  const onCreate = location === '/create' || location.startsWith('/create/')
+  const lastCreate = useRef({ location, search })
+  if (onCreate) lastCreate.current = { location, search }
+  const activeLocation = onCreate ? location : lastCreate.current.location
+  const activeSearch = onCreate ? search : lastCreate.current.search
+  const screen = parseCreateLocation(activeLocation)
+  const params = new URLSearchParams(activeSearch.startsWith('?') ? activeSearch.slice(1) : activeSearch)
   const publishId = params.get('publish')?.trim() || null
   const courseId = publishId || params.get('course')?.trim() || null
   const known = useMakes()
   const makes = courseId ? true : known
   const connecting = screen.kind === 'connect' ? screen.ai : null
   // Here and not in the steps: the moment an AI connects this page turns into a person's own place, and the steps are gone.
-  useWaitForAi(connecting !== null, () => onNavigate('/create', { replace: true }))
+  useWaitForAi(onCreate && connecting !== null, () => onNavigate('/create', { replace: true }))
 
   useEffect(() => store.subscribe(() => setVersion(value => value + 1)), [store])
 

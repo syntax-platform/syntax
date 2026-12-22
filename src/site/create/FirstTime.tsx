@@ -23,49 +23,52 @@ export function FirstTime({ connecting, ai, onNavigate, children }: {
   children?: ReactNode
 }) {
   const reduced = usePrefersReducedMotion()
-  const fade = reduced
-    ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
-    : {
-        initial: { opacity: 0 },
-        animate: { opacity: 1, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const } },
-        exit: { opacity: 0, transition: { duration: 0.12, ease: [0.4, 0, 1, 1] as const } },
-      }
+  const slide = (dir: 1 | -1) =>
+    reduced
+      ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
+      : {
+          initial: { opacity: 0, x: dir * 18 },
+          animate: { opacity: 1, x: 0, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const } },
+          exit: { opacity: 0, x: dir * -18, pointerEvents: 'none' as const, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] as const } },
+        }
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      {connecting ? (
-        <m.div key="connect" {...fade}>
-          <div className="sx-make" data-testid="create-connect">
-            <header className="sx-make-head">
-              <h1 className="sx-make-title">{CONNECT_TITLE}</h1>
-              <CreateMoreButton />
-            </header>
-            <ConnectPanel ai={ai} back notice={<Trouble />} onNavigate={onNavigate} />
-          </div>
-        </m.div>
-      ) : (
-        <m.div key="make" {...fade}>
-          <div className="sx-make" data-testid="create-first-time">
-            <header className="sx-make-head">
-              <h1 className="sx-make-title">{MAKE_TITLE}</h1>
-            </header>
-            <MakingPicture />
-            <p className="sx-make-line">{MAKE_LINE}</p>
-            <Key
-              width="full"
-              data-testid="create-next"
-              onClick={() => {
-                logInfo('create', 'create.next', 'Moved to How to Connect Your AI.')
-                onNavigate(connectPath())
-              }}
-            >
-              Next
-              <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
-            </Key>
-          </div>
-          {children}
-        </m.div>
-      )}
-    </AnimatePresence>
+    <div className="sx-make-stage">
+      <AnimatePresence initial={false}>
+        {connecting ? (
+          <m.div key="connect" className="sx-make-layer" {...slide(1)}>
+            <div className="sx-make" data-testid="create-connect">
+              <header className="sx-make-head">
+                <h1 className="sx-make-title">{CONNECT_TITLE}</h1>
+                <CreateMoreButton />
+              </header>
+              <ConnectPanel ai={ai} back notice={<Trouble />} onNavigate={onNavigate} />
+            </div>
+          </m.div>
+        ) : (
+          <m.div key="make" className="sx-make-layer" {...slide(-1)}>
+            <div className="sx-make" data-testid="create-first-time">
+              <header className="sx-make-head">
+                <h1 className="sx-make-title">{MAKE_TITLE}</h1>
+              </header>
+              <MakingPicture />
+              <p className="sx-make-line">{MAKE_LINE}</p>
+              <Key
+                width="full"
+                data-testid="create-next"
+                onClick={() => {
+                  logInfo('create', 'create.next', 'Moved to How to Connect Your AI.')
+                  onNavigate(connectPath())
+                }}
+              >
+                Next
+                <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
+              </Key>
+            </div>
+            {children}
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 
