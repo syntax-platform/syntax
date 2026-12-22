@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   preloadRoute,
-  registerRoutePreloaders,
+  registerPageFiles,
   resetRoutePreloaders,
   routeKeyForPath,
   routePreloadProps,
@@ -10,8 +10,6 @@ import {
 import {
   DEFAULT_SKELETON_DELAY_MS,
   LoadingBlock,
-  PAGE_SHAPES,
-  PageSkeleton,
 } from '../ui/loading'
 
 describe('route preloading', () => {
@@ -45,7 +43,7 @@ describe('route preloading', () => {
 
   it('triggers preloading on non-touch pointer hover and keyboard focus, and skips while offline', () => {
     const settingsPreload = vi.fn(() => Promise.resolve())
-    registerRoutePreloaders({ settings: settingsPreload })
+    registerPageFiles({ settings: [{ preload: settingsPreload, isReady: () => false }] })
 
     function TestNavLink() {
       return (
@@ -75,7 +73,7 @@ describe('route preloading', () => {
   })
 })
 
-describe('PageSkeleton and LoadingBlock', () => {
+describe('LoadingBlock', () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })
@@ -86,7 +84,7 @@ describe('PageSkeleton and LoadingBlock', () => {
   })
 
   it('waits 150ms before becoming visible to avoid sub-150ms flashes, and supports delayMs=0', () => {
-    const { rerender } = render(<PageSkeleton shape="library" />)
+    const { rerender } = render(<LoadingBlock height={64} testId="page-loading" />)
     const skel = screen.getByTestId('page-loading')
     expect(skel.dataset.visible).toBe('false')
 
@@ -99,9 +97,6 @@ describe('PageSkeleton and LoadingBlock', () => {
       vi.advanceTimersByTime(1)
     })
     expect(skel.dataset.visible).toBe('true')
-
-    rerender(<PageSkeleton shape="library" exiting />)
-    expect(screen.getByTestId('page-loading').dataset.exiting).toBe('true')
 
     rerender(<LoadingBlock height={64} delayMs={0} testId="instant-block" />)
     expect(screen.getByTestId('instant-block').dataset.visible).toBe('true')
@@ -123,7 +118,7 @@ describe('PageSkeleton and LoadingBlock', () => {
     }
     vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
 
-    render(<PageSkeleton shape="home" delayMs={0} />)
+    render(<LoadingBlock height={64} delayMs={0} testId="page-loading" />)
     const skel = screen.getByTestId('page-loading')
     expect(skel.dataset.offscreen).toBeUndefined()
 

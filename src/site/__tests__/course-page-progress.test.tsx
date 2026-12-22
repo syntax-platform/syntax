@@ -4,8 +4,6 @@ import type { SiteCourse } from '../courses'
 import { withDoc } from '../courses/fromDoc'
 import { readCourse } from '../course/courseReading'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
-import { buildInstalledLessons } from '../search/searchData'
-import { buildSearchGroups } from '../search/searchModel'
 import { writeLessonDraftInState } from '../courses/courseStateStore'
 
 function course(): SiteCourse {
@@ -152,31 +150,5 @@ describe('course page progress', () => {
       expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')
     })
 
-    it('marks locked lessons in search results and routes them to the course overview', () => {
-      const lessons = buildInstalledLessons([withPages()])
-      const l2 = lessons.find(item => item.id === 'l2')!
-      const l3 = lessons.find(item => item.id === 'l3')!
-      expect(l2.status).toBe('in-progress')
-      expect(l2.path).toBe('/course/progress-course/lesson/l2')
-      expect(l3.status).toBe('locked')
-      expect(l3.lockedBy).toEqual({ number: 2, name: 'Average speed' })
-      expect(l3.path).toBe('/course/progress-course')
-
-      const { groups } = buildSearchGroups({
-        query: 'Steeper curves',
-        installedCourses: [],
-        lessons,
-        catalogCourses: [],
-        settings: [],
-        isOffline: false,
-        catalogStatus: 'ready',
-      })
-      const lessonRow = groups[0]?.rows[0]
-      expect(lessonRow?.kind).toBe('lesson')
-      if (lessonRow?.kind === 'lesson') {
-        expect(lessonRow.meta).toContain('Locked, finish Lesson 2 first')
-        expect(lessonRow.path).toBe('/course/progress-course')
-      }
-    })
   })
 })

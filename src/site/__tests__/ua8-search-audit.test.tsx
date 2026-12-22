@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { memoryLocation } from 'wouter/memory-location'
 import { resetSiteExtensionsForTest } from '../courses'
 import { SiteWithCourses } from './testCourses'
-import { clearRecentSearches } from '../search/searchData'
 import { resetPartsRegistry } from '../slots/registry'
 import { CourseCard } from '../ui/card'
 import { MenuPanel, MenuRadioItem } from '../ui/menu'
@@ -36,7 +35,6 @@ beforeEach(() => {
   mockMatchMedia()
   localStorage.clear()
   sessionStorage.clear()
-  clearRecentSearches()
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()

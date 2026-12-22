@@ -1,24 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
-import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
-import { memoryLocation } from 'wouter/memory-location'
-import { resetAccountStoreForTest, syncClerkUser } from '../account'
-import { pickNextUp, planHome } from '../home/homePlan'
-import type { HomeCourseItem } from '../home/homeData'
-import { SiteApp } from './site-app-warm'
-import { SiteWithCourses } from './testCourses'
-
-/*
- * AGREED.md section 2 (Home, R11) and section 6 (tab bar, R2 and R10).
- */
-
-function wrap(node: React.ReactNode) {
-  return (
-    <LazyMotion features={domAnimation}>
-      <MotionConfig reducedMotion="always">{node}</MotionConfig>
-    </LazyMotion>
-  )
-}
+import { describe, expect, it } from 'vitest'
+import type { HomeCourseItem } from './homeData'
+import { pickNextUp, planHome } from './homePlan'
 
 function course(id: string, over: Partial<HomeCourseItem> = {}): HomeCourseItem {
   return {

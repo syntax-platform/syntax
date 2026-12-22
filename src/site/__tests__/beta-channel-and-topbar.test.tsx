@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CHANNEL_PREFERENCE_KEY, readChannelPreference } from '../core/channelPreference'
 import { groupOf } from '../core/storage/saved'
 import { ErrorScreen } from '../components/ErrorScreen'
-import { DesktopBar } from '../frame/DesktopBar'
 import { parseSiteRoute } from '../frame/routeState'
 
 describe('Channel keys, ErrorScreen escape, and top bar', () => {

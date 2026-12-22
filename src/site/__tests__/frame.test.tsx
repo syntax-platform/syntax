@@ -9,8 +9,6 @@ import {
 import { channelOf } from '../core/channelRule'
 import { SyntaxMark } from '../components/SyntaxMark'
 import {
-  DEFAULT_SETTINGS_ORIGIN,
-  nextSettingsOrigin,
   parseSiteRoute,
 } from '../frame/routeState'
 import { SiteWithCourses } from './testCourses'

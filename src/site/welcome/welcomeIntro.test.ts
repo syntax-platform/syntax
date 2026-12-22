@@ -16,16 +16,19 @@ import {
 } from './welcomeIntro'
 
 describe('when the intro plays', () => {
-  it('plays on fresh open, unless turned off, reloaded, or already played in this tab session', () => {
-    expect(shouldPlayIntro({ lab: true, onOpen: true, automated: false })).toBe(true)
-    expect(shouldPlayIntro({ lab: true, onOpen: false, automated: false })).toBe(false)
-    expect(shouldPlayIntro({ lab: true, onOpen: true, automated: false, reload: true })).toBe(false)
-    expect(shouldPlayIntro({ lab: true, onOpen: true, automated: false, playedThisSession: true })).toBe(false)
+  const first = { lab: true, onOpen: false, seen: false, automated: false }
+
+  it('plays once, the first time ever, and every time only for someone who asked for that', () => {
+    expect(shouldPlayIntro(first)).toBe(true)
+    expect(shouldPlayIntro({ ...first, seen: true })).toBe(false)
+    expect(shouldPlayIntro({ ...first, seen: true, onOpen: true })).toBe(true)
+    expect(shouldPlayIntro({ ...first, onOpen: true, reload: true })).toBe(false)
+    expect(shouldPlayIntro({ ...first, onOpen: true, playedThisSession: true })).toBe(false)
   })
 
   it('never plays while its Labs flag is off, or in a test or a Dev States load', () => {
-    expect(shouldPlayIntro({ lab: false, onOpen: true, automated: false })).toBe(false)
-    expect(shouldPlayIntro({ lab: true, onOpen: true, automated: true })).toBe(false)
+    expect(shouldPlayIntro({ ...first, lab: false })).toBe(false)
+    expect(shouldPlayIntro({ ...first, automated: true })).toBe(false)
   })
 })
 
@@ -37,11 +40,11 @@ describe('the intro on this device', () => {
     document.body.innerHTML = '<div id="root"></div>'
   })
 
-  it('is on by default, and saves being turned off and on again', () => {
-    expect(readIntroOnOpen()).toBe(true)
-    writeIntroOnOpen(false)
+  it('does not play every time by default, and saves being turned on and off again', () => {
     expect(readIntroOnOpen()).toBe(false)
     writeIntroOnOpen(true)
+    expect(readIntroOnOpen()).toBe(true)
+    writeIntroOnOpen(false)
     expect(localStorage.getItem(INTRO_ON_OPEN_KEY)).toBeNull()
   })
 

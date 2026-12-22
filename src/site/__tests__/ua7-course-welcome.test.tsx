@@ -38,7 +38,6 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
         courseId={course.id}
         lessonId={null}
         course={course}
-        origin={{ path: '/library', label: 'Library', fromHistory: false }}
         onNavigate={onNavigate}
       />,
     )
@@ -76,8 +75,6 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
         courseId={course.id}
         lessonId={firstLesson.id}
         course={course}
-        openedLessonFromCourse={true}
-        origin={{ path: '/library', label: 'Library', fromHistory: false }}
         onNavigate={onNavigate}
       />,
     )

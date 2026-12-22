@@ -4,7 +4,6 @@ import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { ConnectPanel } from '../create/connect/ConnectPanel'
 import { CreateMoreButton } from '../create/CreateMoreButton'
-import { CreateOpenButton } from '../create/CreateOpenButton'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { notify } from '../notice/notify'
 

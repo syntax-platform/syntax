@@ -38,7 +38,7 @@ afterEach(async () => {
 })
 
 describe('The welcome after signing up', () => {
-  it('is three screens: the welcome, a few lessons, then Home, and only the picked lessons are added', async () => {
+  it('is two screens, the welcome and a few lessons, then Home, and only the picked lessons are added', async () => {
     const onFinished = vi.fn()
     render(wrap(<OnboardingFlow initialStep={null} showSema={false} onFinished={onFinished} />))
     expect(screen.getByTestId('onboarding-welcome').textContent).toContain('Welcome to Syntax')
@@ -48,9 +48,6 @@ describe('The welcome after signing up', () => {
     tick('onboarding-starter-sample-unit-circle')
     tick('onboarding-starter-sample-orbits-and-gravity')
     fireEvent.click(screen.getByTestId('onboarding-starters-continue'))
-    expect(await screen.findByTestId('onboarding-all-set')).toBeTruthy()
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100')
-    fireEvent.click(screen.getByTestId('onboarding-finish'))
     expect(onFinished).toHaveBeenCalledWith('/')
     expect(readInstalledExtensions().map(record => record.id).sort()).toEqual(['sample-orbits-and-gravity', 'sample-unit-circle'])
     expect(isWelcomeDone()).toBe(true)
@@ -59,8 +56,8 @@ describe('The welcome after signing up', () => {
   it('keeps the schools and classes saved beside it as they were', () => {
     const before = { onboardingDone: false, mode: 'school', joinedSchoolIds: ['study-academy'], joinedClassIds: ['ea-math-10'] }
     localStorage.setItem(STUDENT_KEY, JSON.stringify(before))
-    render(wrap(<OnboardingFlow initialStep="all-set" showSema={false} onFinished={vi.fn()} />))
-    fireEvent.click(screen.getByTestId('onboarding-finish'))
+    render(wrap(<OnboardingFlow initialStep="starters" showSema={false} onFinished={vi.fn()} />))
+    fireEvent.click(screen.getByTestId('onboarding-starters-continue'))
     expect(JSON.parse(localStorage.getItem(STUDENT_KEY)!)).toEqual({ ...before, onboardingDone: true })
   })
 
@@ -73,21 +70,21 @@ describe('The welcome after signing up', () => {
 
   it('opens one screen from the address, and an old step name opens the first', () => {
     expect(stepOf('starters')).toBe('starters')
-    expect(stepOf('all-set')).toBe('all-set')
-    for (const old of ['mode', 'find-school', 'grade', 'classes', 'friend-after', null]) expect(stepOf(old)).toBeNull()
+    for (const old of ['all-set', 'mode', 'find-school', 'grade', 'classes', 'friend-after', null]) expect(stepOf(old)).toBeNull()
   })
 
   it('remembers the screen and choices across a reload, and Back goes one screen back', async () => {
-    const first = render(wrap(<OnboardingFlow initialStep="starters" showSema={false} onFinished={vi.fn()} />))
+    const first = render(wrap(<OnboardingFlow initialStep={null} showSema={false} onFinished={vi.fn()} />))
+    fireEvent.click(screen.getByTestId('onboarding-welcome-continue'))
+    await screen.findByText('Pick a Few Lessons')
     tick('onboarding-starter-sample-unit-circle')
-    fireEvent.click(screen.getByTestId('onboarding-starters-continue'))
-    expect(await screen.findByTestId('onboarding-all-set')).toBeTruthy()
     first.unmount()
     // A reload: the same history entry, a fresh page.
-    render(wrap(<OnboardingFlow initialStep="starters" showSema={false} onFinished={vi.fn()} />))
-    expect(screen.getByTestId('onboarding-all-set')).toBeTruthy()
+    render(wrap(<OnboardingFlow initialStep={null} showSema={false} onFinished={vi.fn()} />))
+    expect(screen.getByText('Pick a Few Lessons')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-starters-continue').textContent).toContain('Start Learning')
     fireEvent.click(screen.getByTestId('onboarding-back'))
-    expect(await screen.findByText('Pick a Few Lessons')).toBeTruthy()
+    expect(await screen.findByTestId('onboarding-welcome')).toBeTruthy()
   })
 
   it('shows every screen at once, even when the motion library never loads', () => {

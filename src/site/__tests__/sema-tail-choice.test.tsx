@@ -55,19 +55,17 @@ describe('the tail choice', () => {
     expect(changed).toBeGreaterThan(3)
   })
 
-  it.skipIf(!SEMA_ON)('reaches every Sema that is not given its own look, Home included', async () => {
+  it.skipIf(!SEMA_ON)('reaches every Sema that is not given its own look', async () => {
     const { Sema } = await import('../sema/Sema')
     const { SemaLookProvider } = await import('../sema/semaLook')
-    const { HomeSema } = await import('../home/HomeSema')
     render(
       <SemaLookProvider shape="hexagon" tail="didot" expression="proud">
         <Sema variant="face" size={42} />
-        <HomeSema />
+        <Sema size={88} />
         <Sema shape="cloud" tail="bembo" expression="sleepy" size={88} />
       </SemaLookProvider>,
     )
     expect(seen[0]).toMatchObject({ shape: 'hexagon', tail: 'didot', expression: 'proud', variant: 'face' })
-    // Home wears the learner's whole look, not a shape of its own.
     expect(seen.some(s => s.variant !== 'face' && s.shape === 'hexagon' && s.tail === 'didot' && s.expression === 'proud')).toBe(true)
     // A place that gives its own keeps it.
     expect(seen.some(s => s.shape === 'cloud' && s.tail === 'bembo' && s.expression === 'sleepy')).toBe(true)

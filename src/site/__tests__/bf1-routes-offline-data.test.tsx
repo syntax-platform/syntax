@@ -6,19 +6,16 @@ import {
   installSiteExtension,
   setSiteExtensionEnabled,
 } from '../courses'
-import { DEFAULT_SETTINGS_ORIGIN } from '../frame/routeState'
 import { lazyPage } from '../lazyPage'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { registerOfflineShell } from '../core/offline/registerSw'
 import { generateServiceWorkerSource, SW_CACHE_PREFIX } from '../core/offline/swGenerator'
-import { clearRecentSearches, readRecentSearches } from '../search/searchData'
 import { AddPage } from '../settings/AddPage'
 
 describe('BF1 bug batch: routes, offline, and data', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
-    clearRecentSearches()
     clearLogEntries()
     window.history.replaceState(null, '', '/')
     window.location.hash = ''
@@ -220,8 +217,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const onNavigate = vi.fn()
     render(
       <AddPage
-        searchValue=""
-        onSearchChange={() => {}}
         catalogStatus="ready"
         isOffline={false}
         onRetryCatalog={() => {}}
@@ -312,8 +307,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   })
 
   it('B32: #/add deep link opens Courses with Add, Courses marked in the section list, and the way back to Your Courses', async () => {
-    expect(DEFAULT_SETTINGS_ORIGIN.phoneTab).toBe('profile')
-
     const loc = memoryLocation({ path: '/add' })
     render(
       <SiteWithCourses

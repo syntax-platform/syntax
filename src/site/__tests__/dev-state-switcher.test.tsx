@@ -179,7 +179,7 @@ describe('States', () => {
  */
 const SCREEN_STATES: Record<string, Record<string, true>> = {
   'sign-in': { 'sign-in': true, 'sign-up': true },
-  welcome: { welcome: true, starters: true, 'all-set': true } satisfies Record<StepId, true>,
+  welcome: { welcome: true, starters: true } satisfies Record<StepId, true>,
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, few: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,

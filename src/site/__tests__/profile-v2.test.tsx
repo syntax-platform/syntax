@@ -7,7 +7,6 @@ import { saveCourses, SiteWithCourses } from './testCourses'
 import { PROFILE_TABS, parseSiteRoute, profilePath, profileTabOf } from '../frame/routeState'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { registerCategory, resetModCategories } from '../ui/planet'
-import { getActivePlanetClockCount } from '../ui/planet/scheduler'
 
 function mockMatchMedia(overrides?: { phone?: boolean; desktop?: boolean; reducedMotion?: boolean }) {
   const isPhone = Boolean(overrides?.phone)
@@ -266,8 +265,6 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     const stage = screen.getByTestId('profile-orbit-stage')
     expect(stage.getAttribute('data-paused')).toBeNull()
     expect(stage.getAttribute('data-slowed')).toBe('true')
-    // One clock drives the whole orbit (rings and planets draw in the same frame).
-    expect(getActivePlanetClockCount()).toBeGreaterThanOrEqual(1)
 
     // A press anywhere else clears a pinned planet.
     fireEvent.pointerDown(document.body)
