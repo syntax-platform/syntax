@@ -128,7 +128,7 @@ export class PixelStage {
       this.kept = null
       return draw()
     }
-    if (this.kept?.key === key) {
+    if (this.kept && this.kept.key === key) {
       this.pixels.set(this.kept.pixels)
       this.depth.set(this.kept.depth)
       this.mask.set(this.kept.mask)
