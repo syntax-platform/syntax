@@ -52,7 +52,7 @@ jobs:
       BRANCH: ${{ inputs.version && 'stable' || 'main' }}
       VERSION: ${{ inputs.version }}
       # Only a merge to main, or a release that calls this, sends anything.
-      DRY_RUN: ${{ (github.event_name == 'push' || inputs.ref) && '' || 'yes' }}
+      DRY_RUN: ${{ github.event_name != 'push' && !inputs.ref && 'yes' || '' }}
     defaults:
       run:
         shell: bash
