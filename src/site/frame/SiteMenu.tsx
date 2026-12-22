@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
-import { useSlidingPill } from '../components/capsule/useSlidingPill'
+import { Tab, Tabs } from '../ui/tabs'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
@@ -102,36 +102,29 @@ function MenuChoiceRow<T extends string>({
   onChoose: (next: T) => void
   labelledBy: string
 }) {
-  const capsuleRef = useRef<HTMLDivElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const pill = useSlidingPill<T>(value, [capsuleRef, trackRef])
-
   return (
     <div
-      ref={capsuleRef}
       className="sx-capsule sx-site-menu-modes"
       data-menu-choices="mode"
       role="group"
       aria-labelledby={labelledBy}
-      data-ready={pill.ready ? 'true' : undefined}
     >
-      <div ref={trackRef} className="sx-capsule-track sx-site-menu-modes-track">
-        <span className="sx-capsule-pill" data-place="measured" aria-hidden="true" ref={pill.pillRef} style={pill.pillStyle} />
+      <Tabs active={value} className="sx-capsule-track sx-site-menu-modes-track">
         {choices.map(choice => (
-          <button
+          <Tab
             key={choice.id}
-            ref={pill.register(choice.id)}
-            type="button"
+            value={choice.id}
             role="menuitemradio"
             aria-checked={value === choice.id}
+            aria-pressed={undefined}
             data-menu-mode={choice.id}
             className="sx-capsule-item sx-site-menu-mode"
-            onClick={() => onChoose(choice.id)}
+            onPick={() => onChoose(choice.id)}
           >
             <span className="sx-capsule-label">{choice.label}</span>
-          </button>
+          </Tab>
         ))}
-      </div>
+      </Tabs>
     </div>
   )
 }

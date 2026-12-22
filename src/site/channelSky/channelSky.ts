@@ -1,4 +1,9 @@
 import { readFileSync } from 'node:fs'
+import {
+  CHANNEL_PREFERENCE_KEY,
+  CHANNEL_REDIRECT_AT_KEY,
+  OLDER_CHANNEL_PREFERENCE_KEY,
+} from '../core/storage/saved'
 import { skyPictures, type Channel, type Scheme } from './skyArt'
 
 /**
@@ -37,7 +42,7 @@ export function channelScript(setting: string): string {
     var rootDomain = isAppHost ? '.' + host.slice(4) : isBetaHost ? '.' + host.slice(5) : ''
     var secureAttr = location.protocol === 'https:' ? '; Secure' : ''
     var savePref = function (pref) {
-      try { localStorage.setItem('syntax.channel-preference.v1', pref) } catch (e) {}
+      try { localStorage.setItem(${JSON.stringify(CHANNEL_PREFERENCE_KEY)}, pref) } catch (e) {}
       try {
         document.cookie = 'syntax_channel=' + pref + '; Path=/; Max-Age=31536000; SameSite=Lax' + (rootDomain ? '; Domain=' + rootDomain : '') + secureAttr
       } catch (e) {}
@@ -61,8 +66,8 @@ export function channelScript(setting: string): string {
       var pref = explicit
       if (!pref) {
         try {
-          pref = localStorage.getItem('syntax.channel-preference.v1')
-          if (!pref && localStorage.getItem('syntax.channel.preferred.v1') === 'beta') pref = 'beta'
+          pref = localStorage.getItem(${JSON.stringify(CHANNEL_PREFERENCE_KEY)})
+          if (!pref && localStorage.getItem(${JSON.stringify(OLDER_CHANNEL_PREFERENCE_KEY)}) === 'beta') pref = 'beta'
         } catch (e) {}
       }
       if (!pref && typeof document.cookie === 'string') {
@@ -72,9 +77,9 @@ export function channelScript(setting: string): string {
       if (pref === 'beta') {
         var blocked = false
         try {
-          var lastAt = Number(sessionStorage.getItem('syntax.channel-redirect-at') || '0')
+          var lastAt = Number(sessionStorage.getItem(${JSON.stringify(CHANNEL_REDIRECT_AT_KEY)}) || '0')
           if (lastAt && Date.now() - lastAt < 4000) blocked = true
-          else sessionStorage.setItem('syntax.channel-redirect-at', String(Date.now()))
+          else sessionStorage.setItem(${JSON.stringify(CHANNEL_REDIRECT_AT_KEY)}, String(Date.now()))
         } catch (e) {}
         if (!blocked && typeof location.replace === 'function') {
           var port = location.port ? ':' + location.port : ''

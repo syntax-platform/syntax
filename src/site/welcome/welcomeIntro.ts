@@ -1,5 +1,6 @@
 import { isLabEnabled } from '../core/labs'
 import { logInfo, logWarn } from '../core/log'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { readSoundPreference } from '../settings/settingsModel'
 import type { IntroMode } from './intro/IntroScreen'
 
@@ -88,9 +89,6 @@ export function skipIntroOnNextLoad(): void {
 }
 
 const OVERLAY_STYLE = 'position:fixed;inset:0;z-index:2147483000;overflow:hidden;touch-action:none'
-
-const prefersReducedMotion = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let playing = false
 

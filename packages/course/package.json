@@ -45,6 +45,10 @@
     "./directions": {
       "types": "./dist/directions.d.ts",
       "import": "./dist/directions.js"
+    },
+    "./reports": {
+      "types": "./dist/reports.d.ts",
+      "import": "./dist/reports.js"
     }
   },
   "bin": {

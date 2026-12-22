@@ -22,7 +22,7 @@ import {
 import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo, logWarn } from '../core/log'
-import { downloadSyntaxBackup } from '../search/searchData'
+import { downloadSyntaxBackup } from '../core/storage/deviceBackup'
 import { RestoreBackupButton } from './RestoreBackupButton'
 import { InitialPicture } from './InitialPicture'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'

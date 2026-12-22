@@ -10,7 +10,7 @@ import { checkLessonUnlocked } from './locks.ts'
 import { log } from './log.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
-import { allowPublish, publishAllowed, unpublishCourse } from './releases.ts'
+import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
 import { deleteAccount } from './users.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 
@@ -134,6 +134,31 @@ const WORK: Record<ActionName, Work> = {
       return { ok: false, status: 403, error: 'Only the person signed in on Syntax can delete their account.' }
     }
     return answer(await deleteAccount(db, actor.id))
+  },
+  publish_course_direct: async (db, caller, actor, { courseId, note }) => {
+    if (caller?.via !== 'clerk' || actor.kind !== 'person') {
+      log('warn', 'course.publish_refused', { courseId, kind: actor.kind })
+      return { ok: false, status: 403, error: 'Only the person can publish. Ask them to press Publish in Syntax.' }
+    }
+    return settle(await publishCourse(db, courseId, actor.id, note))
+  },
+  unpublish_course: async (db, caller, actor, { courseId }) => {
+    if (caller?.via !== 'clerk' || actor.kind !== 'person') {
+      return { ok: false, status: 403, error: 'Only the person can unpublish. Ask them to do it in Syntax.' }
+    }
+    return settle(await unpublishCourse(db, courseId, actor.id))
+  },
+  remove_course: async (db, caller, actor, { courseId }) => {
+    if (caller?.via !== 'clerk' || actor.kind !== 'person') {
+      return { ok: false, status: 403, error: 'Only the person can remove a course. Ask them to do it in Syntax.' }
+    }
+    return settle(await courses.removeCourse(db, courseId, actor.id))
+  },
+  restore_course: async (db, caller, actor, { courseId }) => {
+    if (caller?.via !== 'clerk' || actor.kind !== 'person') {
+      return { ok: false, status: 403, error: 'Ask the owner to put the course back from Removed.' }
+    }
+    return settle(await courses.restoreCourse(db, courseId, actor.id))
   },
 }
 

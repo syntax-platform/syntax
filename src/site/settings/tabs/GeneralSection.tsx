@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { CapsuleControl } from '../../components/capsule/CapsuleControl'
+import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { useLab } from '../../core/labs'
 import { logInfo, logWarn } from '../../core/log'
 import type { ColorModePreference } from '../../core/theme/colorMode'

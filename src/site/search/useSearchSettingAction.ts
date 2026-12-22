@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 import { logInfo } from '../core/log'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { notify } from '../notice/notify'
-import { downloadSyntaxBackup } from './searchData'
+import { downloadSyntaxBackup } from '../core/storage/deviceBackup'
 import type { SearchSettingAction } from './searchModel'
 
 export function useSearchSettingAction({

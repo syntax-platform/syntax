@@ -6,7 +6,7 @@ import {
   type ParsedExtensionDraft,
 } from '../courses'
 import { courseIdToAdd } from '../courses/courseIds'
-import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
+import { CapsuleControl, type CapsuleChoice } from '../ui/tabs/CapsuleControl'
 import { SearchField } from '../components/SearchField'
 import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../core/log'

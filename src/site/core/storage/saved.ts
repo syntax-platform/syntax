@@ -20,6 +20,10 @@ interface Saved {
 
 /** Left out of backups: it belongs to someone other than the person using this device. */
 export const UNSENT_WORK = 'syntax.unsent-work.v1:'
+export const CHANNEL_PREFERENCE_KEY = 'syntax.channel-preference.v1'
+/** An earlier build saved the Beta choice here, only ever as 'beta'. Still read, never written. */
+export const OLDER_CHANNEL_PREFERENCE_KEY = 'syntax.channel.preferred.v1'
+export const CHANNEL_REDIRECT_AT_KEY = 'syntax.channel-redirect-at'
 
 export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.extensions.v1', group: 'learning' },
@@ -56,6 +60,7 @@ export const SAVED: readonly Saved[] = [
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },
+  { key: 'syntax.create.return', group: 'screen' },
 
   { key: 'syntax.account.v3', group: 'device' },
   { key: 'syntax.account.age.v1', group: 'device' },
@@ -77,11 +82,11 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
   { key: 'syntax.intro.welcome-seen.v1', group: 'device' },
   { key: 'syntax.intro.played-session.v1', group: 'device' },
-  { key: 'syntax.channel-preference.v1', group: 'device' },
-  { key: 'syntax.channel-redirect-at', group: 'device' },
+  { key: CHANNEL_PREFERENCE_KEY, group: 'device' },
+  { key: CHANNEL_REDIRECT_AT_KEY, group: 'device' },
   { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
-  { key: 'syntax.channel.preferred.v1', group: 'device' },
+  { key: OLDER_CHANNEL_PREFERENCE_KEY, group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },
   { key: 'syntax.create.teased.v1', group: 'device' },
   { key: 'syntax.library.visit.v1', group: 'device' },

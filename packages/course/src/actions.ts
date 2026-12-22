@@ -388,6 +388,30 @@ export const ACTIONS = {
     input: z.object({}),
     answer: z.object({ deleted: z.boolean() }),
   },
+  publish_course_direct: {
+    does: DOES.publish_course_direct,
+    method: 'POST', path: '/api/courses/:courseId/publish', gate: 'owner', httpOnly: true,
+    input: z.object({ courseId: CourseId, note: z.unknown().optional() }),
+    answer: z.object({ number: z.int(), publishedVersion: Version }),
+  },
+  unpublish_course: {
+    does: DOES.unpublish_course,
+    method: 'POST', path: '/api/courses/:courseId/unpublish', gate: 'owner', httpOnly: true,
+    input: z.object({ courseId: CourseId }),
+    answer: z.object({}),
+  },
+  remove_course: {
+    does: DOES.remove_course,
+    method: 'DELETE', path: '/api/courses/:courseId', gate: 'owner', httpOnly: true,
+    input: z.object({ courseId: CourseId }),
+    answer: z.object({}),
+  },
+  restore_course: {
+    does: DOES.restore_course,
+    method: 'POST', path: '/api/courses/:courseId/restore', gate: 'signed-in', httpOnly: true,
+    input: z.object({ courseId: CourseId }),
+    answer: z.object({ id: z.string() }),
+  },
 } as const satisfies Record<string, Action>
 
 export type ActionName = keyof typeof ACTIONS

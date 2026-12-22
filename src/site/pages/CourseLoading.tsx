@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { defaultResolveCourseName } from '../frame/routeState'
 import { Button } from '../ui/action'
 import type { CourseRemakePageProps } from './CourseRemakePage'
@@ -10,10 +11,6 @@ export const COURSE_LOADING_SHOW_MS = 160
 export const COURSE_LOADING_BACK_MS = 800
 /** Smooth fade-out duration when the loaded course or lesson arrives. */
 export const COURSE_LOADING_FADE_MS = 180
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-}
 
 export function CourseLoading({
   pending,
