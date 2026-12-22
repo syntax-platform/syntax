@@ -2,7 +2,7 @@
 // Measures how fast the built app is, on a slowed computer: `npx vite build && node scripts/measure.mjs`. That build has Dev's
 // tools in it; for the download a learner gets, build with VITE_SYNTAX_CHANNEL=stable and use `--only load` (it stops at sign-in).
 //   --runs 3          how many times; the middle value is reported
-//   --only movements  a part of it: load, movements, rest, memory
+//   --only movements  a part of it: load, movements, first (each movement as the first press after a load), rest, memory
 //   --phone           390x844 instead of 1440x900
 //   --slowed 1        how many times slower the processor is made: 4, or 1 for none
 //   --at <address>    a running Syntax (Dev, or the built one that follows a branch) instead of dist/app
@@ -114,7 +114,20 @@ const IN_A_HAND = [
   ...POP_UPS,
 ]
 const MOVEMENTS = options.phone ? IN_A_HAND : ON_A_DESK
+/** Each on a page of its own that was loaded there: the first press a person makes. */
+const FIRST = [
+  ['Home opens', '/', 'home-mark'],
+  ['Library to Home', '/library', 'place-home'],
+  ['Library to Community', '/library', 'place-community'],
+  ['Community to Library', '/community', 'place-library'],
+  ['Community to Home', '/community', 'place-home'],
+  ['Settings to Home', '/settings', 'place-home'],
+  ['menu opens', '/library', 'site-menu-trigger'],
+  ['search opens', '/library', 'search-open'],
+  ['you opens', '/library', 'profile-button'],
+].filter(([, , id]) => !options.phone || !['place-library', 'place-community'].includes(id))
 const WATCHED = 1400
+const TRACED = name => ({ path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
 
 const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -129,7 +142,7 @@ async function run(browser, origin, trace) {
   })
   await context.addInitScript(watch)
 
-  const open = async () => {
+  const open = async (at = '', settled = 4000) => {
     const page = await context.newPage()
     const cdp = await context.newCDPSession(page)
     let bytes = 0
@@ -138,11 +151,11 @@ async function run(browser, origin, trace) {
     await cdp.send('Performance.enable')
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWED })
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: 1_250_000, uploadThroughput: 625_000 })
-    await page.goto(origin)
-    await page.waitForFunction(() => window.measured.home)
+    await page.goto(new URL(at, origin).href)
+    await page.waitForFunction(() => window.measured.home || (location.pathname !== '/' && !document.querySelector('#boot')))
     const home = await page.evaluate(() => window.measured.home)
     const bytesAtHome = bytes
-    await wait(4000)
+    await wait(settled)
     return { page, cdp, home, bytesAtHome, bytes: () => bytes, blocked: await page.evaluate(() => window.measured.blocked) }
   }
   const spent = async cdp => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]))
@@ -161,7 +174,7 @@ async function run(browser, origin, trace) {
     result['return: blocked'] = blocked
   }
 
-  const press = async what => {
+  const press = async (what, page) => {
     if (what === 'Escape') return page.keyboard.press('Escape')
     if (what === 'Back') return page.evaluate(() => history.back())
     const target = what.includes(':nth(') ? page.locator(what.split(':nth(')[0]).nth(parseInt(what.split(':nth(')[1])) : page.locator(what).first()
@@ -173,6 +186,15 @@ async function run(browser, origin, trace) {
     await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
     await page.mouse.down()
     await page.mouse.up()
+  }
+
+  const tell = async (page, name) => {
+    const { frames, commits, late } = await page.evaluate(() => window.measured)
+    const gaps = frames.slice(1).map((now, i) => now - frames[i])
+    result[`${name}: longest frame`] = Math.max(...gaps)
+    result[`${name}: frames missed`] = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
+    result[`${name}: late`] = late
+    result[`${name}: commits`] = commits
   }
 
   const rest = async name => {
@@ -192,24 +214,37 @@ async function run(browser, origin, trace) {
     if (parts.includes('rest')) await rest('Home')
     for (const [name, what] of MOVEMENTS) {
       const traced = trace && name.includes(options.trace)
-      if (traced) await browser.startTracing(page, { path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
+      if (traced) await browser.startTracing(page, TRACED(name))
       await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
       const before = await spent(cdp)
-      await press(what)
+      await press(what, page)
       await wait(WATCHED)
       const after = await spent(cdp)
       if (options.pictures) await page.screenshot({ path: path.join(options.pictures, `${name.replaceAll(' ', '-')}.png`) })
       if (traced) await browser.stopTracing()
-      const { frames, commits, late } = await page.evaluate(() => window.measured)
-      const gaps = frames.slice(1).map((now, i) => now - frames[i])
       if (parts.includes('movements')) {
-        result[`${name}: longest frame`] = Math.max(...gaps)
-        result[`${name}: frames missed`] = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
-        result[`${name}: late`] = late
-        result[`${name}: commits`] = commits
+        await tell(page, name)
         result[`${name}: busy`] = (after.TaskDuration - before.TaskDuration) * 1000
       }
       if (parts.includes('rest') && (name === 'Home to Library' || name === 'lesson opens')) await rest(name === 'lesson opens' ? 'a lesson' : 'Library')
+    }
+  }
+
+  if (parts.includes('first')) {
+    await page.close()
+    for (const [name, at, id] of FIRST) {
+      const { page, cdp } = await open(at, 2500)
+      const traced = trace && name.includes(options.trace)
+      if (traced) await browser.startTracing(page, TRACED(`first-${name}`))
+      const before = await spent(cdp)
+      await press(shown(id), page)
+      await wait(WATCHED)
+      const after = await spent(cdp)
+      if (traced) await browser.stopTracing()
+      if (options.pictures) await page.screenshot({ path: path.join(options.pictures, `first-${name.replaceAll(' ', '-')}.png`) })
+      await tell(page, `first, ${name}`)
+      result[`first, ${name}: busy`] = (after.TaskDuration - before.TaskDuration) * 1000
+      await page.close()
     }
   }
 
