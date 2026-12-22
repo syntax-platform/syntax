@@ -117,7 +117,8 @@
   --sx-notch: #ffffff;
   --sx-notch-ink: #1b1d24;
   --sx-notch-full: #000000;
-  --sx-notch-quiet: #8f929b;
+  /* A name that leads to another page: 6.9:1 by day, 8.6:1 by night. */
+  --sx-notch-rest: #575b67;
 
   --sx-border: rgba(17, 19, 24, 0.12);
   --sx-border-strong: rgba(17, 19, 24, 0.22);
@@ -256,7 +257,7 @@
   --sx-notch: #0d0a26;
   --sx-notch-ink: #dedde8;
   --sx-notch-full: #ffffff;
-  --sx-notch-quiet: #66637c;
+  --sx-notch-rest: #aeabc2;
 
   --sx-border: rgba(244, 245, 247, 0.13);
   --sx-border-strong: rgba(244, 245, 247, 0.24);

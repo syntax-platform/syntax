@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode, useState } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import type { Doing } from '../search/useDoings'
 import type { SyntaxChannel } from '../core/channel'
@@ -12,9 +12,10 @@ import { SiteToaster } from '../notice/SiteToaster'
 import { ModStatusBar } from '../slots/Part'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { LessonCover } from './LessonCover'
-import { usePageUnder, type NavigateOptions } from './place'
+import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { ShellBar } from './ShellBar'
 import type { ShellMenuModel } from './ShellMenu'
+import { Row } from './row/Row'
 import { World } from './World'
 import '../frame/frame.css'
 import './shell.css'
@@ -62,13 +63,13 @@ export function Shell({
   onRetryError,
   children,
 }: ShellProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
   useStillPage()
   const alone = hasWindowToItself(route)
   const home = route.cleanPath === '/'
   const library = route.cleanPath === '/library'
   // The page under Home, while its ground is still on its way down.
   const under = usePageUnder()
+  const homeOpen = useHomeOpen()
   const place = alone ? 'alone' : home ? 'home' : library ? 'library' : 'page'
   const ground = home ? (under === '/library' ? 'library' : under ? 'page' : 'none') : place
 
@@ -95,14 +96,13 @@ export function Shell({
   }, [alone, home, library, onBack])
 
   return (
-    <div className="sx-site-root sx-shell" data-place={place} data-ground={ground} data-menu={menuOpen || undefined} data-testid="shell">
+    <div className="sx-site-root sx-shell" data-place={place} data-ground={ground} data-testid="shell">
       {!alone && (
         <a href="#site-main-content" className="sx-skip-link">
           Skip to content
         </a>
       )}
       <World live={home} />
-      <div className="sx-ground" aria-hidden="true" />
       {!alone && (
         <ShellBar
           route={route}
@@ -110,8 +110,6 @@ export function Shell({
           menu={menu}
           profileMenu={profileMenu}
           doings={doings}
-          menuOpen={menuOpen}
-          onMenuOpen={setMenuOpen}
           onNavigate={onNavigate}
           onBack={onBack}
         />
@@ -138,6 +136,7 @@ export function Shell({
       </main>
 
       <Home open={home} signedIn={Boolean(account)} firstName={firstName} onNavigate={onNavigate} />
+      {!alone && <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />}
       {!alone && <SiteToaster />}
       {!alone && <WhatsNew mayOpenNow={home || library} />}
       <LessonCover />

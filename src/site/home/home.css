@@ -25,7 +25,6 @@
 .sx-home-stage {
   --home-wide: min(1720px, 100cqw - 2 * clamp(28px, 6cqw, 160px));
   --home-pad: calc((100cqw - var(--home-wide)) / 2);
-  --mark-size: clamp(200px, 32vmin, 380px);
   position: relative;
   height: 100%;
 }
@@ -222,7 +221,6 @@
   .sx-home-stage {
     --home-pad: max(16px, (100cqw - 640px) / 2);
     --dock: calc(68px + env(safe-area-inset-bottom, 0px));
-    --mark-size: clamp(190px, 54cqw, 300px);
   }
 
   .sx-home-first {
@@ -248,21 +246,7 @@
   }
 }
 
-/* ---- Leaving ----
-   The page that is coming is this same ground, so Home's own gives way at once; what stood on the land goes up with it. */
-.sx-home[data-state='closed'] .sx-home-ground {
-  background: none;
-  opacity: 0;
-  transform: translateY(-160px);
-  transition: opacity 160ms ease-out, transform var(--sx-travel) var(--sx-ease-travel);
-}
-
-.sx-home[data-state='closed'] .sx-home-first {
-  opacity: 0;
-  transform: translateY(-140px);
-  transition: opacity 180ms ease-out, transform var(--sx-travel) var(--sx-ease-travel);
-}
-
+/* Left for a page it stays whole where it is, and the page is laid over it (shell/travel.ts). */
 @media (prefers-reduced-motion: reduce) {
   .sx-home[data-state='closed'] {
     animation: none;

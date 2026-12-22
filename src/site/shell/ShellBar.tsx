@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
@@ -12,15 +12,13 @@ import { Slot } from '../slots/Part'
 import { quietFocus } from '../ui/quietFocus'
 import { keepArrivalRoute } from '../welcome/returnPath'
 import { BackArrow } from './BackArrow'
+import { showAtEnd, useAtEnd } from './barEnd'
 import { openHome, useHomeOpen, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
-import { Places } from './Places'
 import { ShellMenu, type ShellMenuModel } from './ShellMenu'
 import { TheS } from './TheS'
 
 export interface ShellBarProps {
-  menuOpen: boolean
-  onMenuOpen: (open: boolean) => void
   route: RouteState
   account: SiteAccount | null
   menu: ShellMenuModel
@@ -30,7 +28,7 @@ export interface ShellBarProps {
   onBack: () => void
 }
 
-/** What stands at the start of the bar: nothing, the name (in a hand the arrow), or the S and the arrow. */
+/** What stands at the start of the bar: nothing, the name (in a hand the arrow), or the S. */
 export const startAt = (path: string, open: boolean) => (path !== '/' ? 'page' : open ? 'open' : 'closed')
 
 /** What a page is called in the bar. */
@@ -40,18 +38,22 @@ function placeName(route: RouteState): string {
 }
 
 /**
- * The S, which leads to the very beginning, and the arrow, which leads to the page you were on before and says nothing
- * else. On an open Home the whole name stands there and closes it; in a hand that is the arrow. The S of the name is in
- * the place of the S, so between Home and a page only the other letters come and go. Which of the two is there is up to shell.css (`data-at`), so it is right before
- * anything is measured. A page's name is a title of its own, and is left out where a marked place already says it.
+ * On an open Home the name of Syntax, which closes it (in a hand the arrow does); on a page the S, which leads to the very
+ * beginning. The Library, Community and Create have the S alone: the marked place says where you are. Every page further in
+ * has the arrow and its own name as one button. Which of them is there is up to shell.css (`data-at`), so it is right
+ * before anything is measured.
  */
 function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onNavigate' | 'onBack'>) {
   const start = useRef<HTMLDivElement>(null)
   const word = useRef<HTMLButtonElement>(null)
   const home = route.cleanPath === '/'
   const open = useHomeOpen()
-  const name = placeName(route)
-  const said = PLACES.some(place => place.within.test(route.cleanPath))
+  const named = home && open
+  // Light crosses the name when it comes in, and not where the page starts with it.
+  const [away, setAway] = useState(false)
+  if (!named && !away) setAway(true)
+  // The row says where you are and leads everywhere from here, so there is nothing to go back from.
+  const place = PLACES.some(place => place.path === route.cleanPath)
   useLayoutEffect(() => {
     const [el, name] = [start.current, word.current]
     if (!el || !name || typeof ResizeObserver === 'undefined') return
@@ -73,11 +75,10 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
     quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
   }
   return (
-    <div ref={start} className="sx-shell-start" data-at={startAt(route.cleanPath, open)} data-still="">
+    <div ref={start} className="sx-shell-start" data-at={startAt(route.cleanPath, open)} data-place={place || undefined} data-still="">
       <i className="sx-start-ground" aria-hidden="true" />
-      <button ref={word} type="button" className="sx-shell-word" aria-label="Syntax, Close Home" data-testid="shell-word" onClick={close}>
-        <TheS />
-        <SyntaxWord noS />
+      <button ref={word} type="button" className="sx-shell-word" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" inert={!named || undefined} onClick={close}>
+        <SyntaxWord out={!named} glint={named && away} />
       </button>
       {home ? (
         <span className="sx-shell-mark" />
@@ -86,6 +87,7 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
           href="/"
           className="sx-shell-mark"
           aria-label="Syntax"
+          title="Start"
           data-testid="shell-mark"
           onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -96,8 +98,7 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
           <TheS />
         </a>
       )}
-      <BackArrow away={home && !open} onBack={home ? close : onBack} />
-      {!home && <span key={name} className="sx-shell-place" data-said={said || undefined}>{name}</span>}
+      <BackArrow away={place || (home && !open)} name={home || place ? undefined : placeName(route)} onBack={home ? close : onBack} />
     </div>
   )
 }
@@ -115,24 +116,23 @@ export function ShellBar({
   menu,
   profileMenu,
   doings,
-  menuOpen,
-  onMenuOpen,
   onNavigate,
   onBack,
 }: ShellBarProps) {
   const picture = useShownPicture(account)
   const { settled } = useAccountState()
   const home = route.cleanPath === '/'
+  // Another page is another place: nothing stays open over it.
+  useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
       <Start route={route} onNavigate={onNavigate} onBack={onBack} />
-      {!home && <Places path={route.cleanPath} onNavigate={onNavigate} />}
       <div className="sx-shell-tools sx-notch">
         {account ? (
           <>
             <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-            <ShellMenu menu={menu} open={menuOpen} onOpen={onMenuOpen} onNavigate={onNavigate} />
+            <ShellMenu menu={menu} onNavigate={onNavigate} />
             <ProfileMenu
               {...profileMenu}
               account={account}
