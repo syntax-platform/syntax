@@ -30,7 +30,8 @@ export function useWaitForAi(looking: boolean, onArrived: () => void): void {
     if (!added) return
     logInfo('create', 'create.ai_arrived', `${added.name} connected while its steps were open.`, { id: added.id })
     notify(`${added.name} is connected. Ask it for a course.`, { tone: 'success', source: 'create' })
-    arrived.current()
+    // Moving draws the next page at once, which React cannot do while it is still drawing this one.
+    queueMicrotask(() => arrived.current())
   }, [connections])
 }
 
