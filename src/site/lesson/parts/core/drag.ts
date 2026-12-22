@@ -1,0 +1,123 @@
+// One way to drag, for every lesson part. A press becomes a drag once it has travelled; until then it is a press,
+// and the click does the work. The part moves its own pieces by transform; this only says where the finger is.
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
+
+const TRAVEL = 5
+/** How long a finger rests on something in a page that scrolls before it lifts it. */
+const REST = 170
+const EDGE = 56
+
+export interface DragHandlers {
+  /** The press has become a drag. The point is where it was pressed. */
+  lift(x: number, y: number): void
+  /** At most once a frame. `scrolled` is how far the page has moved under the finger since the lift. */
+  move(x: number, y: number, scrolled: number): void
+  /** `dropped` is false when the drag was called off: Escape, a phone call, the page going away. */
+  end(dropped: boolean): void
+}
+
+/** What a finger must do before it lifts something, so a swipe still scrolls the page: nothing, hold still first,
+ *  or move sideways. A mouse never has to. */
+export type TouchStart = 'now' | 'rest' | 'sideways'
+
+export const prefersStill = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function scrollerOf(element: Element): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return node
+  }
+  return null
+}
+
+function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandlers, touch: TouchStart, done: () => void): () => void {
+  const { pointerId, clientX: startX, clientY: startY, pointerType } = event
+  const held = event.currentTarget
+  const finger = pointerType !== 'mouse'
+  const waits = finger && touch === 'rest'
+  let x = startX
+  let y = startY
+  let lifted = false
+  let over = false
+  let frame = 0
+  let scroller: HTMLElement | null = null
+  let box: DOMRect | null = null
+  let scrollFrom = 0
+
+  const step = () => {
+    frame = 0
+    if (over) return
+    let speed = 0
+    if (scroller && box) {
+      if (y < box.top + EDGE) speed = -Math.min(1, (box.top + EDGE - y) / EDGE) * 12
+      else if (y > box.bottom - EDGE) speed = Math.min(1, (y - box.bottom + EDGE) / EDGE) * 12
+      const before = scroller.scrollTop
+      if (speed) scroller.scrollTop = before + speed
+      if (scroller.scrollTop === before) speed = 0
+    }
+    on.move(x, y, scroller ? scroller.scrollTop - scrollFrom : 0)
+    if (speed) frame = requestAnimationFrame(step)
+  }
+  const lift = () => {
+    lifted = true
+    scroller = scrollerOf(held)
+    box = scroller?.getBoundingClientRect() ?? null
+    scrollFrom = scroller?.scrollTop ?? 0
+    try { held.setPointerCapture(pointerId) } catch { /* A pointer that is already gone cannot be held. */ }
+    on.lift(startX, startY)
+  }
+  const timer = waits ? window.setTimeout(() => { if (!over) lift() }, REST) : 0
+
+  const finish = (dropped: boolean) => {
+    if (over) return
+    if (lifted && dropped && frame) { cancelAnimationFrame(frame); step() }
+    over = true
+    cancelAnimationFrame(frame)
+    window.clearTimeout(timer)
+    for (const [name, listener] of listeners) window.removeEventListener(name, listener as EventListener, true)
+    done()
+    if (!lifted) return
+    // The click a mouse sends after a drop belongs to the drop. A finger sends none, so this never waits for one.
+    const swallow = (click: Event) => { click.preventDefault(); click.stopPropagation() }
+    window.addEventListener('click', swallow, true)
+    window.setTimeout(() => window.removeEventListener('click', swallow, true), 40)
+    on.end(dropped)
+  }
+
+  const listeners: [string, (event: never) => void][] = [
+    ['pointermove', (move: PointerEvent) => {
+      if (move.pointerId !== pointerId) return
+      x = move.clientX
+      y = move.clientY
+      if (!lifted) {
+        if (Math.hypot(x - startX, y - startY) < TRAVEL) return
+        if (waits || (finger && touch === 'sideways' && Math.abs(y - startY) > Math.abs(x - startX))) return finish(false)
+        lift()
+      }
+      if (!frame) frame = requestAnimationFrame(step)
+    }],
+    ['pointerup', (up: PointerEvent) => { if (up.pointerId === pointerId) finish(true) }],
+    ['pointercancel', (cancel: PointerEvent) => { if (cancel.pointerId === pointerId) finish(false) }],
+    // Once something is in the hand the page must not scroll with it, nor open the browser's own menu.
+    ['touchmove', (touch: TouchEvent) => { if (lifted && touch.cancelable) touch.preventDefault() }],
+    ['contextmenu', (menu: Event) => { if (finger) menu.preventDefault() }],
+    ['keydown', (key: KeyboardEvent) => {
+      if (key.key !== 'Escape' || !lifted) return
+      key.preventDefault()
+      key.stopPropagation()
+      finish(false)
+    }],
+    ['blur', (blur: Event) => { if (blur.target === window) finish(false) }],
+  ]
+  for (const [name, listener] of listeners) window.addEventListener(name, listener as EventListener, { capture: true, passive: false })
+  return () => finish(false)
+}
+
+/** `drag(event, handlers)` on pointer down. One thing is held at a time, and it is let go when the page goes away. */
+export function useDrag() {
+  const stop = useRef<(() => void) | null>(null)
+  useEffect(() => () => stop.current?.(), [])
+  return (event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandlers, touch: TouchStart = 'now') => {
+    if (stop.current || !event.isPrimary || event.button > 0) return
+    stop.current = watch(event, on, touch, () => { stop.current = null })
+  }
+}

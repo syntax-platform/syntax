@@ -1,8 +1,9 @@
 // A plot the learner changes: sliders under it, points to drag on it, curves that follow. The page's
 // data and its goal come from the course core (kinds/plot.ts); this file only draws and handles hands.
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { curvesAt, plotInput, startValues, type PlotInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
+import { useDrag } from '../core/drag'
 import { Rich } from '../core/Rich'
 import './plot.css'
 
@@ -50,19 +51,22 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
   const { answer, setAnswer } = context
   const start = useMemo(() => startValues(input), [input])
   const revealed = answer.evaluation === 'revealed'
-  // After Check the plot holds still until Try Again, like every other question.
-  const locked = answer.evaluation !== 'unsubmitted'
+  // After a miss the next move is the next try, like every other question.
+  const locked = answer.evaluation === 'correct' || revealed
   const values = (answer.value as Record<string, number> | undefined) ?? start
   const svgRef = useRef<SVGSVGElement>(null)
   const clip = useId()
   const [dragging, setDragging] = useState<string | null>(null)
+  const drag = useDrag()
+  const latest = useRef(values)
+  latest.current = values
 
   const sx = (x: number) => LEFT + ((x - input.x.min) / (input.x.max - input.x.min)) * (W - LEFT - PAD)
   const sy = (y: number) => H - PAD - ((y - input.y.min) / (input.y.max - input.y.min)) * (H - 2 * PAD)
 
   const set = (key: string, value: number) => {
     if (locked) return
-    setAnswer({ ...answer, value: { ...values, [key]: value } })
+    setAnswer({ value: { ...values, [key]: value }, evaluation: 'unsubmitted' })
   }
 
   const curves = curvesAt(input, values)
@@ -96,11 +100,11 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
   const ys: number[] = []
   for (let y = Math.ceil(input.y.min / yStep) * yStep; y <= input.y.max + 1e-9; y += yStep) ys.push(snapTo(y, yStep))
 
-  const toPlot = (event: PointerEvent<SVGSVGElement>): { x: number; y: number } | null => {
+  const toPlot = (clientX: number, clientY: number): { x: number; y: number } | null => {
     const svg = svgRef.current
     const matrix = svg?.getScreenCTM()
     if (!svg || !matrix) return null
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+    const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse())
     return {
       x: input.x.min + ((point.x - LEFT) / (W - LEFT - PAD)) * (input.x.max - input.x.min),
       y: input.y.min + ((H - PAD - point.y) / (H - 2 * PAD)) * (input.y.max - input.y.min),
@@ -110,12 +114,13 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
   const movePoint = (name: string, x: number | null, y: number | null) => {
     const point = input.points.find(item => item.name === name)
     if (!point || point.drag === 'none' || locked) return
-    const next = { ...values }
+    const now = latest.current
+    const next = { ...now }
     const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
     if (x !== null && (point.drag === 'both' || point.drag === 'x')) next[`${name}.x`] = clamp(snapTo(x, point.step), input.x.min, input.x.max)
     if (y !== null && (point.drag === 'both' || point.drag === 'y')) next[`${name}.y`] = clamp(snapTo(y, point.step), input.y.min, input.y.max)
-    if (next[`${name}.x`] === values[`${name}.x`] && next[`${name}.y`] === values[`${name}.y`]) return
-    setAnswer({ ...answer, value: next })
+    if (next[`${name}.x`] === now[`${name}.x`] && next[`${name}.y`] === now[`${name}.y`]) return
+    setAnswer({ value: next, evaluation: 'unsubmitted' })
   }
 
   const onPointKey = (name: string, step: number) => (event: KeyboardEvent<SVGGElement>) => {
@@ -126,7 +131,7 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
     movePoint(name, values[`${name}.x`]! + move[0] * step, values[`${name}.y`]! + move[1] * step)
   }
 
-  const mark = answer.evaluation === 'correct' || revealed ? 'right' : answer.evaluation === 'incorrect-retry' ? 'wrong' : undefined
+  const mark = answer.evaluation === 'correct' ? 'right' : revealed ? 'shown' : answer.evaluation === 'incorrect-retry' ? 'wrong' : undefined
 
   return (
     <div className="sx-plot" data-testid="page-plot" data-mark={mark}>
@@ -139,14 +144,6 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
         viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label={`${input.prompt} ${input.x.label ? `Across: ${input.x.label}. ` : ''}${input.y.label ? `Up: ${input.y.label}. ` : ''}${input.curves.map(curve => curve.label ?? curve.formula).join(', ')}`}
-        onPointerMove={event => {
-          if (!dragging) return
-          const at = toPlot(event)
-          if (at) movePoint(dragging, at.x, at.y)
-        }}
-        onPointerUp={() => setDragging(null)}
-        onPointerCancel={() => setDragging(null)}
-        onPointerLeave={() => setDragging(null)}
       >
         <g className="sx-plot-grid">
           {xs.map(x => (
@@ -195,9 +192,20 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
               onKeyDown={movable ? onPointKey(point.name, point.step) : undefined}
               onPointerDown={event => {
                 if (!movable) return
-                event.preventDefault()
-                ;(event.currentTarget.ownerSVGElement as SVGSVGElement | null)?.setPointerCapture?.(event.pointerId)
-                setDragging(point.name)
+                // It keeps the distance between the finger and its middle, so taking hold never moves it.
+                let off = { x: 0, y: 0 }
+                drag(event, {
+                  lift(px, py) {
+                    const at = toPlot(px, py)
+                    if (at) off = { x: x - at.x, y: y - at.y }
+                    setDragging(point.name)
+                  },
+                  move(px, py) {
+                    const at = toPlot(px, py)
+                    if (at) movePoint(point.name, at.x + off.x, at.y + off.y)
+                  },
+                  end() { setDragging(null) },
+                })
               }}
             >
               {movable ? <circle className="sx-plot-reach" r={22} /> : null}

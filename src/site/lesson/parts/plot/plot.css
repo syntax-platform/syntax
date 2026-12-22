@@ -9,9 +9,8 @@
   height: auto;
   align-self: center;
   border: 2px solid var(--sx-border-strong);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--sx-bg);
-  touch-action: none;
   user-select: none;
 }
 /* What each axis measures, as page text so it stays readable when the drawing shrinks on a phone. */
@@ -20,7 +19,8 @@
 .sx-plot-axis[data-axis='x'] { text-align: right; }
 
 .sx-plot[data-mark='right'] .sx-plot-canvas { border-color: var(--sx-right-line); }
-.sx-plot[data-mark='wrong'] .sx-plot-canvas { border-color: var(--sx-danger-line); }
+.sx-plot[data-mark='shown'] .sx-plot-canvas { border-color: var(--sx-ink); }
+.sx-plot[data-mark='wrong'] .sx-plot-canvas { border-color: var(--sx-again-line); }
 
 .sx-plot-grid line { stroke: var(--sx-ink); stroke-opacity: 0.08; stroke-width: 1; }
 .sx-plot-grid line[data-axis] { stroke-opacity: 0.45; stroke-width: 1.5; }
@@ -31,7 +31,7 @@
 .sx-plot-curve[data-index='2'] { stroke: #29a36a; }
 
 .sx-plot-point .sx-plot-dot { fill: var(--sx-ink); stroke: var(--sx-bg); stroke-width: 2; }
-.sx-plot-point[data-movable] { cursor: grab; outline: none; }
+.sx-plot-point[data-movable] { cursor: grab; outline: none; touch-action: none; }
 .sx-plot-point[data-movable] .sx-plot-dot { fill: var(--sx-accent); }
 .sx-plot-point[data-dragging] { cursor: grabbing; }
 .sx-plot-point .sx-plot-reach { fill: var(--sx-accent); fill-opacity: 0; transition: fill-opacity 120ms ease; }

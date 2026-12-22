@@ -1,39 +1,92 @@
-/* Two columns until a pair locks side by side. Labels wrap, including at 360px. */
+/* Two columns of answer tiles that never move, with a port on each inner edge and wires across the room between. */
 
-.sx-match { display: flex; flex-direction: column; gap: 16px; font-weight: 400; position: relative; }
-.sx-match-locked, .sx-match-col { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.sx-match-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.sx-match { display: flex; flex-direction: column; gap: 28px; }
+.sx-match-grid {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 12px clamp(64px, 20%, 112px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sx-match-col { display: contents; }
 
-.sx-match-side, .sx-match-pair {
+/* A sideways swipe on a tile draws a wire and an up or down one still scrolls. On the port every direction draws. */
+.sx-match-side {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 62px;
-  padding: 12px 14px;
-  border: 2px solid var(--sx-border-strong);
-  border-radius: 12px;
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font: inherit;
-  font-weight: 400;
-  line-height: 22px;
   text-align: left;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
 }
-.sx-match-side:focus-visible, .sx-match-pair:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
-.sx-match-side[data-armed='true'] { border-color: var(--sx-accent); background: color-mix(in srgb, var(--sx-accent) 12%, var(--sx-bg)); }
-.sx-match-pair { width: 100%; }
-.sx-match-pair:disabled { cursor: default; }
-.sx-match-pair[data-mark='locked'] { border-color: var(--sx-accent); background: color-mix(in srgb, var(--sx-accent) 14%, var(--sx-bg)); }
-.sx-match-pair[data-mark='right'] { border-color: var(--sx-right-line); background: var(--sx-right-tint); }
-.sx-match-pair[data-mark='wrong'] { border-color: var(--sx-danger-line); background: var(--sx-danger-tint); }
-.sx-match-pair span:first-child, .sx-match-pair span:nth-child(3) { flex: 1; min-width: 0; }
-.sx-match-join { flex: none; width: 18px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.45; }
-.sx-match-word { flex: none; font-size: 14px; line-height: 18px; font-weight: 500; }
+.sx-match-side[data-side='left'] { padding-left: 14px; padding-right: 20px; }
+.sx-match-side[data-side='right'] { padding-left: 22px; }
+.sx-match-words { flex: 1; min-width: 0; }
+.sx-match-side:not([aria-disabled='true']) { cursor: grab; }
+.sx-match-grid[data-holding], .sx-match-grid[data-holding] * { cursor: grabbing; }
+/* The tile a wire is drawn from stands up again, so its port stays where the wire begins. */
+.sx-match-grid[data-holding] .sx-match-side.sx-key-tile:active { min-height: 63px; margin-top: 0; border-bottom-width: 5px; }
 
-.sx-match-line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
-.sx-match-line line { stroke: var(--sx-accent); stroke-width: 3; stroke-linecap: round; }
+.sx-match-port {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% + 1.5px);
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border: 3px solid var(--tile-side);
+  border-radius: 50%;
+  background: var(--sx-bg);
+  touch-action: none;
+  transition: transform 200ms cubic-bezier(0.2, 1.4, 0.36, 1), background-color 120ms ease, border-color 120ms ease;
+}
+[data-side='left'] > .sx-match-port { right: -1px; }
+[data-side='right'] > .sx-match-port { left: -1px; }
+.sx-match-port::before { content: ''; position: absolute; inset: -16px; border-radius: 50%; }
+.sx-match-port::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  opacity: 0;
+  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1), opacity 140ms ease;
+}
+.sx-match-side[data-joined] > .sx-match-port,
+.sx-match-side[data-armed] > .sx-match-port { border-color: var(--tile-line); background: var(--tile-line); }
 
-:root[data-theme='dark'] .sx-match-pair[data-mark='wrong'] { background: color-mix(in srgb, var(--sx-danger-line) 16%, var(--sx-bg)); }
+/* Places the wire can go open up; the one it is drawn to is unmistakable. */
+.sx-match-side[data-aim] { --tile-line: var(--sx-accent); }
+.sx-match-side[data-aim] > .sx-match-port { border-color: var(--sx-accent); transform: scale(1.2); }
+.sx-match-side[data-over] > .sx-match-port { background: var(--sx-accent); transform: scale(1.35); }
+.sx-match-side[data-over] > .sx-match-port::after,
+.sx-match-side[data-armed] > .sx-match-port::after { opacity: 0.24; transform: scale(2); }
+.sx-match-side.sx-match-side[data-over] { outline: 4px solid color-mix(in srgb, var(--sx-accent) 26%, transparent); outline-offset: 0; }
+.sx-match-side.sx-match-side[data-armed] { outline: 3px solid var(--sx-accent); outline-offset: 2px; }
+
+.sx-match-wires { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sx-match-hand { z-index: 4; }
+.sx-match-wires g { --wire: var(--sx-accent); color: var(--wire); transition: opacity 140ms ease; }
+.sx-match-wires g[data-look='right'] { --wire: var(--sx-right-line); }
+.sx-match-wires g[data-look='again'] { --wire: var(--sx-again-line); }
+.sx-match-wires g[data-look='shown'] { --wire: var(--sx-ink); }
+.sx-match-wires g[data-back] { opacity: 0.4; }
+.sx-match-wires path { fill: none; stroke-linecap: round; }
+/* A rim in the page's colour, so where two wires cross one is seen to pass over the other. */
+.sx-match-case { stroke: var(--sx-bg); stroke-width: 10; }
+.sx-match-wire { stroke: currentColor; stroke-width: 4; }
+.sx-match-wires g[data-look='again'] .sx-match-wire { stroke-dasharray: 2 9; }
+.sx-match-hand circle { fill: currentColor; stroke: var(--sx-bg); stroke-width: 3; }
+
+@media (max-width: 639px) {
+  .sx-match { gap: 20px; }
+  .sx-match-grid { gap: 10px 60px; }
+  .sx-match-side { padding: 10px 10px; font-size: 15px; line-height: 20px; }
+  .sx-match-side[data-side='left'] { padding-right: 16px; }
+  .sx-match-side[data-side='right'] { padding-left: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-match-port, .sx-match-port::after, .sx-match-wires g { transition: none; }
+}
