@@ -21,13 +21,6 @@ it('never makes a second copy: the one that is open comes to the front', () => {
   expect(order(opened(pileOf('a', 'b'), card('a')))).toBe('ba')
 })
 
-it('gives each window a lean of its own that stays through every swap', () => {
-  const pile = pileOf('a', 'b', 'c')
-  const leans = (of: Pile) => Object.fromEntries(of.map(item => [item.id, item.lean]))
-  expect(new Set(pile.map(item => item.lean)).size).toBe(3)
-  expect(leans(fronted(fronted(pile, 'a'), 'b'))).toEqual(leans(pile))
-})
-
 it('holds the pile still under a question until it is answered', () => {
   const asked = opened(pileOf('a', 'b'), card('q', { question: true }))
   expect(fronted(asked, 'a')).toBe(asked)

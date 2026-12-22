@@ -6,7 +6,7 @@ import { listenForDrags } from './pileDrag'
 import { mount } from './pileMotion'
 
 let host: HTMLElement | null = null
-/** What had the focus in each window when another came in front of it. */
+/** What last had the focus in each window. */
 const focused = new Map<string, HTMLElement>()
 /** What had the focus on the page before the first one opened. */
 let outside: Element | null = null
@@ -23,6 +23,12 @@ export function pileHost(): HTMLElement {
   document.body.append(host)
   mount(host)
   listenForDrags(host)
+
+  host.addEventListener('focusin', event => {
+    const at = event.target as HTMLElement
+    const sheet = at.closest('.sx-sheet-inside') && at.closest<HTMLElement>('.sx-sheet')
+    if (sheet) focused.set(sheet.dataset.sheetId!, at)
+  })
 
   // A menu open in the front window takes the press or the key first, and the window stays.
   let menuWasOpen = false
@@ -127,14 +133,12 @@ let before: Pile = []
 watchPile(() => {
   const was = before
   const now = (before = readPile())
-  const active = document.activeElement
   if (!was.length) {
     // One pop-up made way for another in the same moment: the page's own place is still the older one.
-    if (!host?.contains(active)) outside = openerNow()
+    if (!host?.contains(document.activeElement)) outside = openerNow()
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('popstate', onBack)
   }
-  for (const card of was) if (sheetOf(card.id)?.contains(active) && active instanceof HTMLElement) focused.set(card.id, active)
   cover(now.length > 0)
   // After React has made the front window the one within reach.
   window.setTimeout(() => { if (before === now) followFocus(was, now) })

@@ -1,9 +1,9 @@
-// Draws the pile: where each window stands and how it gets there. A computer has a leaning pile, a phone stacked sheets;
+// Draws the pile: where each window stands and how it gets there. A computer has a pile of windows, a phone stacked sheets;
 // only the numbers in `restOf` differ. Every window keeps its own element, so its words and its scroll stay with it.
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { readPile, watchPile, type Card, type Pile } from './pile'
 
-interface Pose { x: number; y: number; r: number; s: number; o: number }
+interface Pose { x: number; y: number; s: number; o: number }
 interface Move { from: Pose; swing: number; player: Animation; layers: Animation; ms: number }
 interface Win {
   el: HTMLElement
@@ -27,6 +27,8 @@ const SIZE_MS = 320
 /** A phone's strip of each sheet behind, and how much smaller each is. */
 const STRIP = 16
 const SMALLER = 0.05
+/** How far each window behind stands above the one in front of it on a computer: room for its name. */
+const STEP = 48
 
 const wins = new Map<string, Win>()
 let host: HTMLElement | null = null
@@ -66,12 +68,11 @@ function along(from: Pose, to: Pose, swing: number, p: number): Pose {
   return {
     x: mix(from.x, to.x, p) + swing * out,
     y: mix(from.y, to.y, p),
-    r: mix(from.r, to.r, p) + (swing ? Math.sign(swing) * 1.5 * out : 0),
     s: mix(from.s, to.s, p) - (swing ? 0.08 * out : 0),
     o: mix(from.o, to.o, p),
   }
 }
-const css = (at: Pose) => `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px) rotate(${at.r.toFixed(3)}deg) scale(${at.s.toFixed(4)})`
+const css = (at: Pose) => `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px) scale(${at.s.toFixed(4)})`
 
 const progressOf = (player: Animation, ms: number) => Math.min(1, Math.max(0, Number(player.currentTime ?? ms) / ms))
 function poseOf(win: Win): Pose {
@@ -93,7 +94,7 @@ function go(win: Win, to: Pose, { swing = 0, ms = SHEET_MS, from = win.to ? pose
   win.to = to
   win.el.style.zIndex = String(layer)
   stand(win, to)
-  const still = Math.abs(from.x - to.x) + Math.abs(from.y - to.y) + Math.abs(from.r - to.r) < 0.1 && from.s === to.s && from.o === to.o
+  const still = Math.abs(from.x - to.x) + Math.abs(from.y - to.y) < 0.1 && from.s === to.s && from.o === to.o
   if (still || prefersReducedMotion() || !win.el.animate) return arrived(win)
   const ease = swing ? pass : slide
   const frames = steps.map(step => along(from, to, swing, ease(step))).map(at => ({ transform: css(at), opacity: at.o }))
@@ -137,28 +138,25 @@ function sizeOf(win: Win) {
 
 /** Where a window rests with `depth` others in front of it. */
 function restOf(card: Card, win: Win, depth: number, cards: number, frontHeight: number): Pose {
-  if (phone) return { x: 0, y: room.h - (depth ? frontHeight + STRIP * depth : win.h), r: 0, s: 1 - SMALLER * depth, o: depth > 2 ? 0 : 1 }
+  if (phone) return { x: 0, y: room.h - (depth ? frontHeight + STRIP * depth : win.h), s: 1 - SMALLER * depth, o: depth > 2 ? 0 : 1 }
   const middle = { x: Math.round((room.w - win.w) / 2), y: Math.round((room.h - win.h) / 2) }
   if (card.question || cards === 1) {
     const { side, aside } = win.el.dataset
-    if (side !== undefined) return { x: room.w - win.w - 10, y: 10, r: 0, s: 1, o: 1 }
-    if (aside !== undefined) return { ...middle, x: Math.round(room.w - win.w - Math.max(24, (room.w - 1140) / 2)), r: 0, s: 1, o: 1 }
-    return { ...middle, r: 0, s: 1, o: 1 }
+    if (side !== undefined) return { x: room.w - win.w - 10, y: 10, s: 1, o: 1 }
+    if (aside !== undefined) return { ...middle, x: Math.round(room.w - win.w - Math.max(24, (room.w - 1140) / 2)), s: 1, o: 1 }
+    return { ...middle, s: 1, o: 1 }
   }
-  const tight = room.w < 1100 ? 0.8 : 1
-  const out = Math.min(depth, 2)
-  const side = Math.sign(card.lean)
+  const behind = Math.min(depth, 2)
   return {
-    x: middle.x + [0, 40, 52][out]! * side * tight,
-    y: middle.y + (Math.min(cards, 3) - 1) * 27 - [0, 62, 116][out]!,
-    r: depth ? card.lean : 0,
+    x: middle.x,
+    y: middle.y + ((Math.min(cards, 3) - 1) * STEP) / 2 - STEP * behind,
     s: 1,
     o: depth > 2 ? 0 : 1,
   }
 }
 function awayOf(win: Win, at: Pose): Pose {
   if (phone) return { ...at, y: room.h + 12, s: 1, o: 1 }
-  if (win.el.dataset.side !== undefined && !at.r) return { ...at, x: room.w + 20 }
+  if (win.el.dataset.side !== undefined) return { ...at, x: room.w + 20 }
   return { ...at, y: at.y + 14, s: 0.97, o: 0 }
 }
 
@@ -202,8 +200,8 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
     if (came && !phone && !came.question) {
       const past = shown.findIndex(item => item.id === card.id)
       const reach = (win.w * 0.92 + 40) / 2
-      if (card === came) swing = Math.sign(card.lean) * reach
-      else if (past > wasAt) swing = -Math.sign(came.lean) * reach
+      if (card === came) swing = reach
+      else if (past > wasAt) swing = -reach
     }
     go(win, to, { swing, layer, ms: releaseMs ?? (swing ? SWAP_MS : SHEET_MS), ...(comes ? { from: win.to ? poseOf(win) : awayOf(win, to) } : {}) })
   })
@@ -218,7 +216,7 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
   ground.style.opacity = pile.length ? '1' : '0'
   shown = pile
 }
-const same = (a: Pose, b: Pose) => a.x === b.x && a.y === b.y && a.r === b.r && a.s === b.s && a.o === b.o
+const same = (a: Pose, b: Pose) => a.x === b.x && a.y === b.y && a.s === b.s && a.o === b.o
 
 function leave(win: Win, ms = phone ? 380 : 220) {
   win.leaving = true
@@ -304,7 +302,7 @@ export function dragTo(y: number): void {
     const win = wins.get(card.id)
     if (!win) return
     const depth = pile.length - 1 - at
-    if (!depth) win.to = { x: 0, y: room.h - win.h + y, r: 0, s: 1, o: 1 }
+    if (!depth) win.to = { x: 0, y: room.h - win.h + y, s: 1, o: 1 }
     else win.to = along(restOf(card, win, depth, pile.length, front.h), restOf(card, win, depth - 1, pile.length - 1, next!.h), 0, p)
     stand(win, win.to)
   })

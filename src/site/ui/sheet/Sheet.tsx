@@ -38,7 +38,7 @@ export interface SheetProps {
 const Inside = createContext<string | null>(null)
 
 /**
- * The one pop-up of Syntax. Opened from another it joins the pile: leaning windows on a computer, stacked swipe-down sheets
+ * The one pop-up of Syntax. Opened from another it joins the pile: windows on a computer, stacked swipe-down sheets
  * on a phone. A place that opens one never has to know.
  */
 export function Sheet(props: SheetProps) {
@@ -101,7 +101,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       data-question={question || undefined}
       data-side={width === 'side' || undefined}
       data-aside={aside || undefined}
-      data-behind={behind || undefined}
+      data-behind={(behind && pile.filter(card => !card.question).at(-1)?.id !== id) || undefined}
       data-sheet-mode={phone ? 'phone' : 'desk'}
       data-testid={testId}
     >

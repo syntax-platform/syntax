@@ -10,24 +10,18 @@ export interface Card {
   parent: string | null
   /** The button that opened it. Pressed again, it brings the window back to the front. */
   opener: Element | null
-  /** Its own lean, in degrees, and so its own side. It never changes. */
-  lean: number
   close: () => void
 }
 
 /** Back to front. */
 export type Pile = readonly Card[]
 
-const LEANS = [2.4, -2.1, 2.8, -2.6]
-
 /** Questions stand in front of every window, whatever is opened or swapped under them. */
 const settled = (pile: Pile): Pile => [...pile.filter(card => !card.question), ...pile.filter(card => card.question)]
 
-export function opened(pile: Pile, card: Omit<Card, 'lean'>): Pile {
+export function opened(pile: Pile, card: Card): Pile {
   if (pile.some(item => item.id === card.id)) return fronted(pile, card.id)
-  // The lean nobody in the pile has, so two never lie on one another edge to edge.
-  const lean = card.question ? 0 : LEANS.find(angle => !pile.some(item => item.lean === angle)) ?? LEANS[pile.length % LEANS.length]!
-  return settled([...pile, { ...card, lean }])
+  return settled([...pile, card])
 }
 
 export function fronted(pile: Pile, id: string): Pile {
@@ -65,7 +59,7 @@ function set(next: Pile): void {
 export const readPile = (): Pile => pile
 export const usePile = (): Pile => useSyncExternalStore(watchPile, readPile, readPile)
 
-export function openCard(card: Omit<Card, 'lean'>): void {
+export function openCard(card: Card): void {
   parents.set(card.id, card.parent)
   set(opened(pile, card))
 }
