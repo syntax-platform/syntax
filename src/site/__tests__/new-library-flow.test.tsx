@@ -289,4 +289,41 @@ describe('New Library flows', () => {
     expect(screen.queryByTestId('carousel-lesson-big-course-4')).toBeNull()
     expect(screen.getByTestId('carousel-more-big-course-after')).toBeTruthy()
   })
+
+  it('keeps Just Made ahead of Continue and surfaces Just Made and Last Played labels', () => {
+    const justMade = makeYourLesson('just-made-tides', 'Why the Tides Turn', true, false)
+    const active = makeYourLesson('active-circuits', 'Circuits That Decide', false, false)
+    active.course.completedLessons = 1
+    active.course.hasOpenedLesson = true
+    active.course.lastOpenedAt = Date.now() - 500
+
+    render(
+      <CoursePlayer
+        groups={[
+          { state: 'just-made', title: 'Just Made', lessons: [justMade] },
+          { state: 'in-progress', title: 'Continue', lessons: [active] },
+        ]}
+        lastPlayedId={active.course.id}
+        query=""
+        onQuery={vi.fn()}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        onBrowseAll={vi.fn()}
+      />,
+    )
+
+    const justMadeGroup = screen.getByTestId('carousel-group-just-made')
+    const continueGroup = screen.getByTestId('carousel-group-in-progress')
+    const listbox = screen.getByTestId('library-carousel')
+    const children = [...listbox.children]
+    expect(children.indexOf(justMadeGroup)).toBeLessThan(children.indexOf(continueGroup))
+    expect(justMadeGroup.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByTestId('player-room').textContent).toContain('Just Made · Made With AI')
+    expect(screen.getByTestId('carousel-course-just-made-tides').textContent).toContain('Just Made · 2 Lessons')
+
+    // Selecting the last-played active course marks it as Last Played in the room and expanded row.
+    fireEvent.click(screen.getByTestId('carousel-course-active-circuits'))
+    expect(screen.getByTestId('player-room').textContent).toContain('Last Played · Science')
+    expect(screen.getByTestId('carousel-course-active-circuits').textContent).toContain('Last Played · 1 of 2 Lessons Done')
+  })
 })

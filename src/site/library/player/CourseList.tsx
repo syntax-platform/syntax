@@ -28,6 +28,7 @@ export interface CourseListProps {
   /** How tall the whole list is, before its scale. */
   layoutHeight: number
   selectedKey: string | null
+  lastPlayedId?: string | null
   /** The list's scale, and whether the screen is a phone's. */
   unit: number
   phone: boolean
@@ -82,6 +83,7 @@ export function CourseList({
   items,
   layoutHeight,
   selectedKey,
+  lastPlayedId = null,
   unit,
   phone,
   reduced,
@@ -629,7 +631,7 @@ export function CourseList({
         if (entry.item.kind === 'group' || entry.item.kind === 'more') return null
         const shared = { id: `list-${entry.key}`, register: registerFor(entry.key), chosen: entry.wasSelected, exiting: true }
         return entry.item.kind === 'course' ? (
-          <CourseRow key={entry.key} {...shared} item={entry.item} />
+          <CourseRow key={entry.key} {...shared} item={entry.item} lastPlayed={entry.item.lesson.course.id === lastPlayedId} />
         ) : (
           <LessonRow key={entry.key} {...shared} item={entry.item} />
         )
@@ -637,7 +639,7 @@ export function CourseList({
       {visibleItems.map(item => {
         const shared = { id: `list-${item.key}`, register: registerFor(item.key), chosen: item.key === selectedKey, onClick: clickFor(item.key) }
         if (item.kind === 'group') return <GroupRow key={item.key} {...shared} item={item} />
-        if (item.kind === 'course') return <CourseRow key={item.key} {...shared} item={item} />
+        if (item.kind === 'course') return <CourseRow key={item.key} {...shared} item={item} lastPlayed={item.lesson.course.id === lastPlayedId} />
         if (item.kind === 'more') return <MoreRow key={item.key} {...shared} item={item} />
         return <LessonRow key={item.key} {...shared} item={item} />
       })}
