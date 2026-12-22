@@ -1,19 +1,17 @@
-import { EDGE } from '../TheS'
 import { PAST, type CellSize } from './cell'
 
 /**
  * Where the pieces of the S and of the row stand when Home is closed, when it is open and on a page, given to the style
- * sheet (row.css, mark.css) as lengths, so all of it is one transition and can turn round at any moment.
+ * sheet (row.css, mark.css) as lengths, so all of it stays on one edge-attached transition and can turn round at any moment.
  *
- * Open, each half of the S stands in the room kept for it at either end of the names. Closed, the row is folded up behind
- * the middle stroke of the S, where the S's own ground hides it. On a page the row ends with its last name.
+ * Open, each half of the S stands in the room kept for it at either end of the names. Closed, the dock tucks flush past its
+ * own screen edge (never detaching to float mid-air). On a page the row ends with its last name.
  */
 
-/** The S in its own box of 38 by 38 (TheS): the middle of each hook, how tall a hook is, and its middle stroke. */
+/** The S in its own box of 38 by 38 (TheS): the middle of each hook and how tall a hook is. */
 const BOX = 38
 const HOOK = 23
 const MIDDLE = { left: { x: 16.875, y: 11.75 }, right: { x: 21.125, y: 26.25 } }
-const FOLD = { x: 10.5, y: 14.75 - EDGE * 0.8, wide: 17, high: 8.5 + EDGE * 1.6 }
 /** On a computer the two grounds stand this far apart; so do they in a hand, where the house's goes on past the window. */
 const GAP = 8
 const BEYOND = 40
@@ -47,9 +45,7 @@ export function measure(root: HTMLElement): CellSize | null {
   const names = boxOf(ground, root)
   const home = boxOf(house, root)
   const slots = { left: boxOf(left, root), right: boxOf(right, root) }
-  const words = [...root.querySelectorAll<HTMLElement>('.sx-place')].map(word => [word, boxOf(word, root)] as const)
-  const style = getComputedStyle(ground)
-  const round = parseFloat(style.getPropertyValue('--notch-round')) || 22
+  const round = parseFloat(getComputedStyle(ground).getPropertyValue('--notch-round')) || 22
   const foot = names.y > root.offsetHeight / 2
 
   const set = (el: HTMLElement, name: string, value: string) => el.style.setProperty(name, value)
@@ -61,22 +57,16 @@ export function measure(root: HTMLElement): CellSize | null {
     set(root, `--half-${side}`, shift(x - at.x, y - at.y, open / at.w))
   }
 
-  const unit = at.w / BOX
-  const fold = { x: at.x + FOLD.x * unit, y: at.y + FOLD.y * unit, w: FOLD.wide * unit, h: FOLD.high * unit }
-  const scale = fold.h / names.h
   // The middle piece starts behind the left end and stops short of the right one (row.css).
   const inset = { left: slots.left.w + round + 12, right: round }
-  const wide = names.w - inset.left - inset.right
-  const y = fold.y - names.y
-  set(root, '--fold-left', shift(fold.x - names.x, y, scale))
-  set(root, '--fold-middle', `translate(${px(fold.x + 6 - names.x - inset.left)}, ${px(y)}) scale(${((fold.w - 6 - round * scale) / wide).toFixed(4)}, ${scale.toFixed(4)})`)
-  set(root, '--fold-right', shift(fold.x + fold.w - names.x - names.w, y, scale))
+  const wide = Math.max(1, names.w - inset.left - inset.right)
   set(root, '--middle-from', px(inset.left))
   set(root, '--page-middle', `scaleX(${((wide - slots.right.w) / wide).toFixed(4)})`)
   set(root, '--slot', px(slots.right.w))
-  for (const [word, box] of words) set(word, '--fold', shift(fold.x + fold.w / 2 - box.x - box.w / 2, fold.y + fold.h / 2 - box.y - box.h / 2, 0.4))
 
-  for (const flipped of root.querySelectorAll<SVGGElement>('.sx-dock-left > g')) flipped.setAttribute('transform', foot ? `translate(0 ${names.h - PAST}) scale(1 -1)` : `translate(0 ${PAST})`)
+  for (const flipped of root.querySelectorAll<SVGGElement>('.sx-dock-left > g')) {
+    flipped.setAttribute('transform', foot ? `translate(0 ${names.h - PAST}) scale(1 -1)` : `translate(0 ${PAST})`)
+  }
 
   return {
     high: names.h - PAST,

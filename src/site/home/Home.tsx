@@ -98,7 +98,7 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
       const { apart, active, onNavigate } = latest.current
       const el = root.current
       if (!el || !active || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
-      const target = event.target as HTMLElement | null
+      const target = event.target instanceof Element ? event.target : null
       // Keys belong to Home only when nothing else, such as a menu or the search, holds the focus.
       if (target && target !== document.body && !el.contains(target) && !target.closest('.sx-shell-start, .sx-dock')) return
       if (document.querySelector('[role="dialog"], [role="menu"]')) return

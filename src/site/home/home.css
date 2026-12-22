@@ -6,8 +6,11 @@
   container: home / size;
 }
 
-/* Another page is open: Home keeps its place and its layout, and the browser passes over everything in it. */
+/* Another page is open: Home keeps its place and its layout, drops behind the page so it can never intercept clicks in
+   any browser, and the browser passes over everything in it. */
 .sx-home[data-state='away'] {
+  z-index: -1;
+  visibility: hidden;
   content-visibility: hidden;
   pointer-events: none;
 }
@@ -15,6 +18,8 @@
 /* While a page is laid over it, it is still seen. The same mark lifts that page over it (shell.css), so both end in one
    picture. Never give Home a time of its own here: it would show again over the page that has landed. */
 html[data-travel='into'] .sx-home[data-state='away'] {
+  z-index: calc(var(--sx-z-bar) - 10);
+  visibility: visible;
   content-visibility: visible;
 }
 

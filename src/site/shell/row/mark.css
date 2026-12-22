@@ -33,7 +33,11 @@
 }
 
 .sx-dock .sx-s-half {
-  transition: transform var(--sx-travel) var(--sx-ease-travel);
+  transition: transform 360ms var(--sx-ease-travel);
+}
+
+.sx-dock[data-at='open'] .sx-s-half {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sx-dock:not([data-at='closed']) .sx-s-half {

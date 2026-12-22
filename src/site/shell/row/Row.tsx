@@ -60,6 +60,7 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
     const put = () => {
       const size = measure(el)
       if (size) drawn.size(size)
+      flying.measure()
       marks.current?.choose(true)
     }
     still(el, put)
@@ -67,16 +68,25 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
       drawn.stop()
       flying.stop()
     }
-    let size = `${el.offsetWidth} ${el.offsetHeight} ${nav.current!.offsetWidth}`
+    const navEl = nav.current!
+    let size = `${el.offsetWidth} ${el.offsetHeight} ${navEl.offsetWidth}`
     const watch = new ResizeObserver(() => {
-      const now = `${el.offsetWidth} ${el.offsetHeight} ${nav.current!.offsetWidth}`
+      const now = `${el.offsetWidth} ${el.offsetHeight} ${navEl.offsetWidth}`
       if (now === size) return
       size = now
       still(el, put)
     })
     watch.observe(el)
-    watch.observe(nav.current!)
+    watch.observe(navEl)
+    // Cache resting geometry once the dock settles after opening Home, so the next page press avoids forced layout.
+    const onSettled = (event: TransitionEvent) => {
+      if (event.target === navEl && event.propertyName === 'transform' && el.dataset.at === 'open') {
+        flying.measure()
+      }
+    }
+    navEl.addEventListener('transitionend', onSettled)
     return () => {
+      navEl.removeEventListener('transitionend', onSettled)
       watch.disconnect()
       drawn.stop()
       flying.stop()
