@@ -117,16 +117,6 @@
 
 /* The sky by day, by night, and half of each. */
 .sx-sm-sky,
-.sx-sm-screen {
-  position: relative;
-  flex: none;
-  width: 26px;
-  height: 22px;
-  overflow: hidden;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
-}
-
 .sx-sm-sky {
   --day: linear-gradient(180deg, #7cc4ff 0 64%, #57b36a 64%);
   --night: linear-gradient(180deg, #1b1650 0 64%, #4b3390 64%);
@@ -160,44 +150,6 @@
 
 .sx-sm-sky[data-sky='system'] i {
   background: linear-gradient(90deg, #ffd95a 50%, #eef0ff 50%);
-}
-
-/* The Library, small: its list on one side and the player on the other. */
-.sx-sm-screen {
-  display: grid;
-  grid-template: repeat(3, 1fr) / 2fr 3fr;
-  gap: 2px 3px;
-  width: 34px;
-  padding: 3.5px;
-  background: #14403c;
-}
-
-.sx-sm-screen i {
-  grid-column: 1;
-  border-radius: 1.5px;
-  background: rgb(255 255 255 / 0.5);
-}
-
-.sx-sm-screen i:nth-child(2) {
-  background: #fff;
-}
-
-.sx-sm-screen b {
-  grid-area: 1 / 2 / 4 / 3;
-  border-radius: 3px;
-  background: #35c08b;
-}
-
-.sx-sm-screen[data-side='left'] {
-  grid-template-columns: 3fr 2fr;
-}
-
-.sx-sm-screen[data-side='left'] i {
-  grid-column: 2;
-}
-
-.sx-sm-screen[data-side='left'] b {
-  grid-column: 1;
 }
 
 .sx-sm-row {

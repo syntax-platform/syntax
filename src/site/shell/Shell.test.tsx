@@ -16,10 +16,11 @@ describe('Home in the full-screen Syntax', () => {
     expect(logo.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(screen.getByTestId('shell-home-create'))
     expect(onNavigate).toHaveBeenLastCalledWith('/create')
-    // The S again goes on to the Library, and does not put the keys away.
+    // The S again puts the keys away, and is alone on the screen.
     fireEvent.click(logo)
-    expect(onNavigate).toHaveBeenLastCalledWith('/library')
-    expect(logo.getAttribute('aria-expanded')).toBe('true')
+    expect(onNavigate).toHaveBeenCalledTimes(1)
+    expect(logo.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(logo)
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(logo.getAttribute('aria-expanded')).toBe('false')
   })

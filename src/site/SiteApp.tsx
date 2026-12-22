@@ -10,7 +10,6 @@ import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { SyntaxQueryProvider } from './core/query/queryClient'
-import type { PlayerSide } from './settings/settingsModel'
 import { useSitePreferences } from './core/useSitePreferences'
 import type { SiteSearchContext } from './components/SearchField'
 import { finishedLessonCount, useSiteCourses } from './courses'
@@ -427,8 +426,6 @@ function SiteAppInner({
       onSound: updateSound,
       showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
-      playerSide: shellOn ? prefs.playerSide : undefined,
-      onPlayerSide: (side: PlayerSide) => patchPrefs({ playerSide: side }),
       showLogs: shouldShowLogViewer(channel),
       showStates: hasDevHome(),
       person: account ? {
@@ -438,7 +435,7 @@ function SiteAppInner({
       } : null,
       onSignOut: account ? handleSignOut : undefined,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, shellOn, prefs.playerSide, channel, account, photoUrl, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, channel, account, photoUrl, learned.lessons, handleSignOut],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {
@@ -546,7 +543,6 @@ function SiteAppInner({
             searchValue={searchValue}
             onSearchChange={setSearchValue}
             onNavigate={go}
-            playerSide={prefs.playerSide}
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
             onNotice={pushNotice}

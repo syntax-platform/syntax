@@ -853,15 +853,15 @@ html[data-fits] {
 
 .sx-site-main-stage > .sx-page-motion,
 .sx-site-main-stage .sx-keepalive-pane:not([hidden]),
-.sx-site-main-stage .sx-library-stage,
-.sx-site-main-stage .sx-library-stage-part {
+.sx-library-stage,
+.sx-library-stage-part {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-/* An empty Library, or one still loading, keeps the usual page inside the screen. */
+/* Any other page kept inside the stage scrolls within the screen. */
 .sx-site-main-stage .sx-keepalive-pane:not([hidden]) > :not(.sx-library-stage) {
   flex: 1;
   min-height: 0;
@@ -930,6 +930,11 @@ html[data-fits] {
    position: fixed children would be placed against the pane. */
 .sx-page-enter {
   animation: sx-page-fade-in var(--sx-dur-page) var(--sx-ease-out-quint) backwards;
+}
+
+/* A picture that fills the screen is there at once: a fade would show the empty page through it. */
+.sx-site-main-stage .sx-page-enter {
+  animation: none;
 }
 
 /* Shared page title row */

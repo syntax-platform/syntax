@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     resolve: { alias: coursePackageAlias() },
     test: {
-      env,
+      env: { ...env, VITE_DEV_LABS: 'stable' },
       globals: true,
       clearMocks: true,
       // A CI runner does nothing else, so it uses every core but one (3 on a 4-core runner). A laptop also runs dev

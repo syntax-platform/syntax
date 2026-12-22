@@ -19,11 +19,6 @@ const THEMES = [
   { id: 'dark', label: 'Dark' },
   { id: 'system', label: 'Auto' },
 ] as const
-const SIDES = [
-  { id: 'left', label: 'Left' },
-  { id: 'right', label: 'Right' },
-] as const
-
 /** One segmented choice row using Syntax's gliding pill tabs, with each option's custom picture beside its name. */
 function PictureTabs<T extends string>({ title, name, choices, value, onChoose, draw }: {
   title: string
@@ -118,16 +113,6 @@ export function ShellMenu({ menu, open, onOpen, onNavigate }: {
               onChoose={menu.onColorMode}
               draw={id => <span className="sx-sm-sky" data-sky={id} aria-hidden="true"><i /></span>}
             />
-            {menu.playerSide && menu.onPlayerSide && (
-              <PictureTabs
-                title="Library Player"
-                name="side"
-                choices={SIDES}
-                value={menu.playerSide}
-                onChoose={menu.onPlayerSide}
-                draw={id => <span className="sx-sm-screen" data-side={id} aria-hidden="true"><i /><i /><i /><b /></span>}
-              />
-            )}
             <div className="sx-sm-row">
               <span>Sounds</span>
               <Switch checked={menu.soundOn} onCheckedChange={menu.onSound} ariaLabel="Sounds" data-testid="quick-sound" />

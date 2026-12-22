@@ -39,11 +39,11 @@ export function resetShellHomeForTest(): void {
 
 /**
  * Home in the full-screen Syntax: the sign-in pixel worlds, and the S on its key. Pressing the S sends it aside and deals
- * the other keys out from behind it, and pressing it again, or the same spot, goes on to the Library, as osu!'s logo goes on
- * to its songs. The pixel world behind and Escape put the keys back.
+ * the other keys out from behind it. Pressing it again, the pixel world behind, or Escape puts them back, and only the S is
+ * left, as on osu!'s menu.
  */
 export function ShellHome({ open, ...rest }: ShellHomeProps) {
-  const presence = useOverlayPresence<HTMLDivElement>(open, 460)
+  const presence = useOverlayPresence<HTMLDivElement>(open, 680)
   if (!presence.present) return null
   return (
     <div
@@ -338,14 +338,10 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
             '--rest-scale': at.logoRest.scale,
           } as CSSProperties
         }
-        aria-label={dealt ? 'Open Library' : 'Open Menu'}
+        aria-label={dealt ? 'Close Menu' : 'Open Menu'}
         aria-expanded={dealt}
         data-testid="shell-home-logo"
-        onClick={() => {
-          if (!dealt) return deal(true)
-          setHits(count => count + 1)
-          onNavigate(LIBRARY)
-        }}
+        onClick={() => deal(!dealt)}
       >
         {hits > 0 && <span key={`wave-${hits}`} className="sx-home-logo-wave" aria-hidden="true" />}
         <span className="sx-home-logo-pop">

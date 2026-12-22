@@ -4,6 +4,8 @@ import { placeOf, useTravel, wayBetween } from '../shell/travel'
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'startViewTransition')
+  Reflect.deleteProperty(document.documentElement, 'animate')
+  vi.useRealTimers()
   window.history.replaceState(null, '', '/')
 })
 
@@ -39,19 +41,30 @@ describe('moving', () => {
     expect(document.documentElement.dataset.travel).toBeUndefined()
   })
 
-  it('names the move while it plays and cleans up after it', async () => {
-    let end = () => {}
-    const finished = new Promise<void>(resolve => { end = resolve })
-    Object.assign(document, {
-      startViewTransition: (change: () => void) => {
-        change()
-        return { ready: Promise.resolve(), finished }
-      },
-    })
+  it('names a move from Home while it plays, and never asks the browser to hold pictures of it', () => {
+    vi.useFakeTimers()
+    const startViewTransition = vi.fn()
+    Object.assign(document, { startViewTransition })
+    Object.assign(document.documentElement, { animate: vi.fn() })
     const { navigate, travel } = travelWith(true)
     travel('/library')
     expect(navigate).toHaveBeenCalledTimes(1)
-    expect(document.documentElement.dataset.travel).toBe('into')
+    expect(startViewTransition).not.toHaveBeenCalled()
+    expect(document.documentElement.dataset).toMatchObject({ travel: 'into', travelFrom: 'home' })
+    vi.advanceTimersByTime(1000)
+    return vi.waitFor(() => expect(document.documentElement.dataset.travel).toBeUndefined())
+  })
+
+  it('pushes one page along with the next where the browser can', async () => {
+    window.history.replaceState(null, '', '/library')
+    let end = () => {}
+    const finished = new Promise<void>(resolve => { end = resolve })
+    Object.assign(document, { startViewTransition: (change: () => void) => (change(), { finished }) })
+    Object.assign(document.documentElement, { animate: vi.fn() })
+    const { navigate, travel } = travelWith(true)
+    travel('/settings/community')
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(document.documentElement.dataset.travel).toBe('ahead')
     end()
     await vi.waitFor(() => expect(document.documentElement.dataset.travel).toBeUndefined())
   })
