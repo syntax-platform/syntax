@@ -168,7 +168,7 @@ async function run(browser, origin, trace) {
     if (parts.includes('rest')) await rest('Home')
     for (const [name, what] of MOVEMENTS) {
       const traced = trace && name.includes(options.trace)
-      if (traced) await browser.startTracing(page, { path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
+      if (traced) await browser.startTracing(page, { path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
       await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
       const before = await spent(cdp)
       await press(what)

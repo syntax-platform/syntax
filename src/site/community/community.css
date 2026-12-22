@@ -448,7 +448,7 @@
    Community's own bar, held under the site's bar. On a desk the whole row is held; on a tablet and a phone only the tabs
    are, and search scrolls away under them. It never changes height when it is held; a short fade under it appears.
    ========================================================================== */
-html[data-community-bar] {
+html:has(.cp-bar) {
   /* A heading jumped to, or a control reached by Tab, stands clear of the held bar. */
   scroll-padding-top: calc(var(--sx-bar-room) + 76px);
 }
@@ -522,7 +522,7 @@ html[data-community-bar] {
 
 /* A tablet and a phone: the tabs alone are held, across the width; search and the way out sit under them. */
 @media (max-width: 959px) {
-  html[data-community-bar] {
+  html:has(.cp-bar) {
     scroll-padding-top: calc(var(--sx-bar-room) + 72px);
   }
 
