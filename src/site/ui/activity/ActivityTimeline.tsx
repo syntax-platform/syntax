@@ -19,7 +19,7 @@ import {
   toLocalDayKey,
   type LessonActivityReadResult,
   type LessonFinishRecord,
-} from '../../courses/activityStore'
+} from '../../courses'
 import type { CourseCoverHue } from '../../library/libraryModel'
 import {
   buildActivityIndex,

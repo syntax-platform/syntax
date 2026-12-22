@@ -4,7 +4,7 @@ import {
   parseLocalDayKey,
   toLocalDayKey,
   type LessonFinishRecord,
-} from '../../courses/activityStore'
+} from '../../courses'
 import { resolveCourseChartColor, type ThemeColorPair } from '../../components/courseColors'
 import type { CourseCoverHue } from '../../library/libraryModel'
 

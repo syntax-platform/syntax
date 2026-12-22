@@ -1,7 +1,7 @@
 import { SEMA_ON } from '../semaSwitch'
 import { useCallback, useRef, type ReactNode } from 'react'
 import { logInfo } from '../core/log'
-import { installOnboardingStarters } from '../courses/installCourse'
+import { installStarterCourses } from '../courses/installCourse'
 import { markWelcomeDone } from '../welcome/welcomeDone'
 import { OnboardingHeader } from './Frame'
 import { STEPS, type StepId, type StepProps } from './flow'
@@ -40,7 +40,7 @@ export function OnboardingFlow({
     if (finished.current) return
     finished.current = true
     markWelcomeDone()
-    if (draft.starterIds.length) installOnboardingStarters(draft.starterIds)
+    if (draft.starterIds.length) installStarterCourses(draft.starterIds)
     logInfo('welcome', 'onboarding.completed', 'Finished setting up the account.', { starters: draft.starterIds.length })
     onFinished('/')
   }, [draft, onFinished])

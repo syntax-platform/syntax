@@ -1,26 +1,15 @@
 import { logWarn } from '../core/log'
 import { setAside } from '../core/storage/setAside'
-import { checkCourse, upgradeCourse, type CourseDoc } from '@syntax-platform/course'
+import type { CourseDoc } from '@syntax-platform/course'
 import { docFromLegacy } from './fromDoc'
-import { makerName, type Maker } from './maker'
-import { siteCourseKinds } from '../course/kinds'
+import type { Maker } from './maker'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
-import {
-  clearUnifiedCourseState,
-  deleteCourseProgressFromState,
-  deriveCourseOrigin,
-  readAllUnifiedProgress,
-  readUnifiedCourseProgress,
-  recordCourseViewed,
-  recordLessonFinishedInState,
-  recordLessonPlayed,
-} from './courseStateStore'
+import { SITE_COURSES_EVENT, clearUnifiedCourseState, deriveCourseOrigin } from './courseStateStore'
 import type {
   CourseOrigin,
   SiteCourseCover,
   SiteCourseLesson,
-  SiteCourseProgress,
   SiteExtensionKind,
   SiteExtensionRecord,
 } from './types'
@@ -28,7 +17,6 @@ import type {
 export const SITE_EXTENSIONS_STORAGE_KEY = 'syntax.site.extensions.v1'
 const SITE_LIBRARY_LEFT_KEY = 'syntax.site.library-left.v1'
 const SITE_INSTALLED_ORDER_KEY = 'syntax.installed.order.v1'
-export const SITE_COURSES_EVENT = 'syntax:site-courses-changed'
 
 const VALID_HUES = new Set<CourseCoverHue>([
   'blue',
@@ -70,7 +58,7 @@ function emitSiteCoursesChanged(): void {
   }
 }
 
-function sanitizeId(raw: string): string {
+export function sanitizeId(raw: string): string {
   return raw
     .trim()
     .toLowerCase()
@@ -278,32 +266,21 @@ export function acknowledgeSave(saved: SiteExtensionRecord, serverId: string, se
   )
 }
 
-export function setSiteExtensionEnabled(id: string, enabled: boolean): boolean {
+function updateRecord(id: string, edit: (record: SiteExtensionRecord) => SiteExtensionRecord): boolean {
   const snapshot = installedSnapshot()
-  if (!snapshot) return false
-  const { records: existing, skipped } = snapshot
-  if (!existing.some(item => item.id === id)) return false
-  const next = existing.map(item =>
-    item.id === id
-      ? {
-          ...item,
-          enabled,
-          brokenReason: enabled ? null : item.brokenReason,
-        }
-      : item,
+  if (!snapshot?.records.some(record => record.id === id)) return false
+  return writeInstalledExtensions(
+    snapshot.records.map(record => (record.id === id ? edit(record) : record)),
+    snapshot.skipped,
   )
-  return writeInstalledExtensions(next, skipped)
+}
+
+export function setSiteExtensionEnabled(id: string, enabled: boolean): boolean {
+  return updateRecord(id, record => ({ ...record, enabled, brokenReason: enabled ? null : record.brokenReason }))
 }
 
 export function repairSiteExtension(id: string): boolean {
-  const snapshot = installedSnapshot()
-  if (!snapshot) return false
-  const { records: existing, skipped } = snapshot
-  if (!existing.some(item => item.id === id)) return false
-  const next = existing.map(item =>
-    item.id === id ? { ...item, enabled: true, brokenReason: null } : item,
-  )
-  return writeInstalledExtensions(next, skipped)
+  return setSiteExtensionEnabled(id, true)
 }
 
 function dropRecord(id: string): boolean {
@@ -331,91 +308,62 @@ export function forgetCourseCopy(id: string): boolean {
   return dropRecord(id)
 }
 
+function readIds(key: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string' && id.length > 0) : []
+  } catch {
+    return []
+  }
+}
+
+function writeIds(key: string, ids: Iterable<string>): void {
+  try {
+    localStorage.setItem(key, JSON.stringify([...new Set(ids)]))
+    emitSiteCoursesChanged()
+  } catch {
+    // Site data is blocked or full: the list stays as it was.
+  }
+}
+
 /** Course ids the person took out of the Library. Progress stays. A sample can be added again. */
 export function readLeftLibrary(): Set<string> {
-  try {
-    const raw = localStorage.getItem(SITE_LIBRARY_LEFT_KEY)
-    if (!raw) return new Set()
-    const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return new Set()
-    return new Set(parsed.filter((id): id is string => typeof id === 'string' && id.length > 0))
-  } catch {
-    return new Set()
-  }
+  return new Set(readIds(SITE_LIBRARY_LEFT_KEY))
 }
 
 export function markLeftLibrary(id: string): void {
   const next = readLeftLibrary()
   if (next.has(id)) return
   next.add(id)
-  writeLeftLibrary(next)
+  writeIds(SITE_LIBRARY_LEFT_KEY, next)
 }
 
 export function clearLeftLibrary(id: string): void {
   const next = readLeftLibrary()
   if (!next.has(id)) return
   next.delete(id)
-  writeLeftLibrary(next)
-}
-
-function writeLeftLibrary(ids: Set<string>): void {
-  try {
-    localStorage.setItem(SITE_LIBRARY_LEFT_KEY, JSON.stringify([...ids]))
-    emitSiteCoursesChanged()
-  } catch {
-    // Ignore storage errors.
-  }
+  writeIds(SITE_LIBRARY_LEFT_KEY, next)
 }
 
 export function readInstalledOrder(): string[] {
-  try {
-    const raw = localStorage.getItem(SITE_INSTALLED_ORDER_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((id): id is string => typeof id === 'string' && id.length > 0)
-  } catch {
-    return []
-  }
+  return readIds(SITE_INSTALLED_ORDER_KEY)
 }
 
-function writeInstalledOrder(ids: readonly string[]): boolean {
-  try {
-    const unique = Array.from(new Set(ids.filter(id => typeof id === 'string' && id.length > 0)))
-    localStorage.setItem(SITE_INSTALLED_ORDER_KEY, JSON.stringify(unique))
-    emitSiteCoursesChanged()
-    return true
-  } catch {
-    return false
-  }
+function moveCourse(ids: readonly string[], from: number, to: number): string[] {
+  const list = [...ids]
+  if (from < 0 || to < 0 || to >= list.length || from === to) return list
+  list.splice(to, 0, ...list.splice(from, 1))
+  writeIds(SITE_INSTALLED_ORDER_KEY, list)
+  return list
 }
 
 export function reorderInstalledCourse(currentIds: readonly string[], id: string, delta: -1 | 1): string[] {
-  const list = [...currentIds]
-  const index = list.indexOf(id)
-  if (index < 0) return list
-  const nextIndex = index + delta
-  if (nextIndex < 0 || nextIndex >= list.length) return list
-  const [moved] = list.splice(index, 1)
-  list.splice(nextIndex, 0, moved!)
-  writeInstalledOrder(list)
-  return list
+  const from = currentIds.indexOf(id)
+  return moveCourse(currentIds, from, from < 0 ? -1 : from + delta)
 }
 
-export function reorderInstalledCourseTo(
-  currentIds: readonly string[],
-  fromId: string,
-  toId: string,
-): string[] {
-  if (fromId === toId) return [...currentIds]
-  const list = [...currentIds]
-  const fromIdx = list.indexOf(fromId)
-  const toIdx = list.indexOf(toId)
-  if (fromIdx < 0 || toIdx < 0) return list
-  const [moved] = list.splice(fromIdx, 1)
-  list.splice(toIdx, 0, moved!)
-  writeInstalledOrder(list)
-  return list
+export function reorderInstalledCourseTo(currentIds: readonly string[], fromId: string, toId: string): string[] {
+  return moveCourse(currentIds, currentIds.indexOf(fromId), currentIds.indexOf(toId))
 }
 
 export function resetSiteExtensionsForTest(): void {
@@ -429,37 +377,6 @@ export function resetSiteExtensionsForTest(): void {
   }
 }
 
-export function readAllCourseProgress(): Record<string, SiteCourseProgress> {
-  return readAllUnifiedProgress()
-}
-
-export function readCourseProgress(courseId: string): SiteCourseProgress {
-  return readUnifiedCourseProgress(courseId)
-}
-
-export function recordCourseProgressOpened(courseId: string, lessonId?: string): void {
-  const trimmed = courseId.trim()
-  if (!trimmed) return
-  if (lessonId && lessonId.trim()) {
-    recordLessonPlayed(trimmed, lessonId.trim())
-    return
-  }
-  recordCourseViewed(trimmed)
-}
-
-export function markCourseLessonFinished(
-  courseId: string,
-  lessonId: string,
-  totalLessons: number,
-  localDay?: string,
-): boolean {
-  return recordLessonFinishedInState(courseId, lessonId, totalLessons, localDay)
-}
-
-export function deleteCourseProgress(courseId: string): boolean {
-  return deleteCourseProgressFromState(courseId)
-}
-
 /** Takes every course and all progress off this device. */
 export function clearAllDeviceCoursesAndProgress(): void {
   try {
@@ -468,71 +385,4 @@ export function clearAllDeviceCoursesAndProgress(): void {
     // Site data is blocked: there is nothing saved to remove.
   }
   clearUnifiedCourseState()
-}
-
-export interface ParsedExtensionDraft {
-  id: string
-  kind: SiteExtensionKind
-  name: string
-  subject: string | null
-  author: string
-  quietLine: string
-  cover?: SiteCourseCover
-  lessons?: SiteCourseLesson[]
-  /** For a course, its checked document. */
-  doc?: CourseDoc
-}
-
-export type ParseExtensionResult =
-  | { ok: true; draft: ParsedExtensionDraft }
-  | { ok: false; errors: string[] }
-
-/**
- * A file a person adds. A course is read by the course core like every other course: older course
- * files are upgraded, and every problem comes back with where it is and what to write. A tool says
- * `"kind": "tool"` and needs only an id and a name.
- */
-export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { ok: false, errors: ['Expected a JSON object.'] }
-  }
-  const obj = raw as Record<string, unknown>
-  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null)
-  if (obj.kind === 'tool') {
-    const id = typeof obj.id === 'string' ? sanitizeId(obj.id) : ''
-    const name = text(obj.name)
-    if (!id || !name) return { ok: false, errors: [...(id ? [] : ['Missing id.']), ...(name ? [] : ['Missing name.'])] }
-    return {
-      ok: true,
-      draft: { id, kind: 'tool', name, subject: text(obj.subject), author: makerName(null, text(obj.author)), quietLine: text(obj.description) ?? 'Tool for Syntax.' },
-    }
-  }
-  const checked = checkCourse(upgradeCourse(obj).input, siteCourseKinds)
-  if (!checked.ok) {
-    return { ok: false, errors: checked.problems.slice(0, 8).map(problem => `${problem.at}: ${problem.message}`) }
-  }
-  const doc = checked.course
-  return {
-    ok: true,
-    draft: {
-      id: doc.id,
-      kind: 'course',
-      name: doc.name,
-      subject: doc.subject ?? null,
-      author: makerName(null, doc.author),
-      quietLine: doc.description ?? 'Interactive lessons on this device.',
-      lessons: doc.lessons,
-      doc,
-    },
-  }
-}
-
-export async function parseExtensionFile(file: File): Promise<ParseExtensionResult> {
-  try {
-    const text = await file.text()
-    const parsed = JSON.parse(text) as unknown
-    return validateExtensionPayload(parsed)
-  } catch {
-    return { ok: false, errors: ['File could not be parsed as JSON.'] }
-  }
 }

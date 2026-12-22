@@ -2,13 +2,14 @@
 // the place inside each lesson. It lives in `syntax.course.state.v1` and nowhere else.
 import { logWarn } from '../core/log'
 import { setAside } from '../core/storage/setAside'
+import { DAY_KEY_RE, toLocalDayKey } from './days'
 import { syntaxCourse } from './realCourses'
-import type { CourseOrigin, SiteCourse, SiteCourseProgress, SiteExtensionRecord } from './types'
+import type { CourseOrigin, SiteCourseProgress, SiteExtensionRecord } from './types'
 
 export const COURSE_STATE_STORAGE_KEY = 'syntax.course.state.v1'
-const SITE_COURSES_CHANGED_EVENT = 'syntax:site-courses-changed'
-export const LESSON_ACTIVITY_CHANGED_EVENT = 'syntax:lesson-activity-changed'
-export const HOME_RECENCY_CHANGED_EVENT = 'syntax:home-recency-changed'
+export const SITE_COURSES_EVENT = 'syntax:site-courses-changed'
+export const LESSON_ACTIVITY_EVENT = 'syntax:lesson-activity-changed'
+export const HOME_RECENCY_EVENT = 'syntax:home-recency-changed'
 
 export interface LessonFinishRecord {
   courseId: string
@@ -40,44 +41,8 @@ export interface UnifiedCourseState {
   clearedCourses?: Record<string, number>
 }
 
-const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
-
 /** A day of room for clocks and time zones. A time further ahead than this came from a device whose clock is wrong. */
 const CLOCK_ROOM_MS = 24 * 60 * 60 * 1000
-
-export function toLocalDayKey(date: Date = new Date()): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-export function parseLocalDayKey(
-  dayKey: string,
-): { year: number; month: number; day: number; utcMs: number } | null {
-  if (!DAY_KEY_RE.test(dayKey)) return null
-  const year = Number.parseInt(dayKey.slice(0, 4), 10)
-  const month = Number.parseInt(dayKey.slice(5, 7), 10)
-  const day = Number.parseInt(dayKey.slice(8, 10), 10)
-  const utcMs = Date.UTC(year, month - 1, day)
-  const check = new Date(utcMs)
-  if (
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return null
-  }
-  return { year, month, day, utcMs }
-}
-
-export function formatUtcDayKey(utcMs: number): string {
-  const d = new Date(utcMs)
-  const year = d.getUTCFullYear()
-  const month = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(d.getUTCDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
 
 export function lessonActivityRecordKey(record: LessonFinishRecord): string {
   return `${record.courseId}::${record.lessonId}::${record.localDay}`
@@ -320,9 +285,9 @@ interface Changes {
 
 function emitEvents(events: Changes): void {
   if (typeof window === 'undefined') return
-  if (events.courses) window.dispatchEvent(new CustomEvent(SITE_COURSES_CHANGED_EVENT))
-  if (events.activity) window.dispatchEvent(new CustomEvent(LESSON_ACTIVITY_CHANGED_EVENT))
-  if (events.recency) window.dispatchEvent(new CustomEvent(HOME_RECENCY_CHANGED_EVENT))
+  if (events.courses) window.dispatchEvent(new CustomEvent(SITE_COURSES_EVENT))
+  if (events.activity) window.dispatchEvent(new CustomEvent(LESSON_ACTIVITY_EVENT))
+  if (events.recency) window.dispatchEvent(new CustomEvent(HOME_RECENCY_EVENT))
 }
 
 function saveState(state: UnifiedCourseState): void {
@@ -367,12 +332,12 @@ export function readUnifiedCourseStateOrThrow(): UnifiedCourseState {
   return state
 }
 
-export function readAllUnifiedProgress(): Record<string, SiteCourseProgress> {
+export function readAllCourseProgress(): Record<string, SiteCourseProgress> {
   return readUnifiedCourseState().progress
 }
 
-export function readUnifiedCourseProgress(courseId: string): SiteCourseProgress {
-  const map = readAllUnifiedProgress()
+export function readCourseProgress(courseId: string): SiteCourseProgress {
+  const map = readAllCourseProgress()
   return map[courseId] ?? emptyProgress()
 }
 
@@ -410,6 +375,12 @@ export function recordCourseViewed(courseId: string, at?: number): boolean {
   return recordOpened(courseId, null, at)
 }
 
+/** Records that a learner opened a course, and the lesson when they went into one. */
+export function recordCourseProgressOpened(courseId: string, lessonId?: string): void {
+  if (lessonId?.trim()) recordLessonPlayed(courseId, lessonId)
+  else recordCourseViewed(courseId)
+}
+
 /** Adds to the diary. False when that lesson is already in it for that day. */
 function addFinish(state: UnifiedCourseState, courseId: string, lessonId: string, localDay?: string): boolean {
   const record: LessonFinishRecord = { courseId, lessonId, localDay: parseFirstLessonDay(localDay) ?? toLocalDayKey() }
@@ -420,7 +391,7 @@ function addFinish(state: UnifiedCourseState, courseId: string, lessonId: string
 }
 
 /** Marks a lesson finished in both course progress and the activity diary in one write. */
-export function recordLessonFinishedInState(
+export function markCourseLessonFinished(
   courseId: string,
   lessonId: string,
   totalLessons: number,
@@ -445,7 +416,7 @@ export function recordLessonFinishedInState(
   })
 }
 
-export function recordActivityFinishOnly(input: {
+export function recordLessonFinish(input: {
   courseId: string
   lessonId: string
   localDay?: string
@@ -481,7 +452,7 @@ export function writeLessonDraftInState(courseId: string, lessonId: string, save
   })
 }
 
-export function deleteCourseProgressFromState(courseId: string): boolean {
+export function deleteCourseProgress(courseId: string): boolean {
   return change(state => {
     const prev = state.progress[courseId]
     const prevActivity = Math.max(prev?.lastOpenedAt ?? 0, prev?.lastPlayedAt ?? 0, prev?.finishedAt ?? 0)
@@ -563,20 +534,12 @@ function sameProgress(a: SiteCourseProgress, b: SiteCourseProgress): boolean {
   )
 }
 
-export function readUnifiedHomeRecency(): HomeRecencyState {
+export function readHomeRecency(): HomeRecencyState {
   const { firstLessonDay, lastFinished } = readUnifiedCourseState()
   return { firstLessonDay, lastFinished }
 }
 
-export function recordRecentFinishTransitionInState(info: RecentFinishTransition): void {
-  change(state => {
-    state.firstLessonDay ??= toLocalDayKey()
-    state.lastFinished = info
-    return { recency: true }
-  })
-}
-
-export function consumeRecentFinishTransitionInState(courseId: string): RecentFinishTransition | null {
+export function consumeRecentFinishTransition(courseId: string): RecentFinishTransition | null {
   const matched = readUnifiedCourseState().lastFinished
   if (matched?.courseId !== courseId) return null
   change(state => {
@@ -596,79 +559,6 @@ export function clearUnifiedCourseState(): void {
   lastRead = null
   saidUnreadable = false
   emitEvents({ courses: true, activity: true, recency: true })
-}
-
-/**
- * Canonical source of truth for finished lessons across Home, Profile, and Library.
- * Reconciles each enabled course's `completedLessonIds` with its earliest recorded finish day.
- */
-export function finishedLessonRecords(input: {
-  courses: readonly SiteCourse[]
-  records: readonly LessonFinishRecord[]
-  todayKey?: string
-}): LessonFinishRecord[] {
-  const todayKey = input.todayKey ?? toLocalDayKey()
-  const finishedByCourse = new Map<string, Set<string>>()
-  for (const course of input.courses) {
-    if (course.enabled === false) continue
-    const lessonIds = new Set(course.lessons.map(lesson => lesson.id))
-    const finished = new Set<string>()
-    for (const id of course.progress.completedLessonIds) {
-      if (lessonIds.has(id)) finished.add(id)
-    }
-    finishedByCourse.set(course.id, finished)
-  }
-
-  const firstDay = new Map<string, LessonFinishRecord>()
-  for (const record of input.records) {
-    if (!parseLocalDayKey(record.localDay) || record.localDay > todayKey) continue
-    if (!finishedByCourse.get(record.courseId)?.has(record.lessonId)) continue
-    const key = `${record.courseId}::${record.lessonId}`
-    const seen = firstDay.get(key)
-    if (!seen || record.localDay < seen.localDay) {
-      firstDay.set(key, {
-        courseId: record.courseId,
-        lessonId: record.lessonId,
-        localDay: record.localDay,
-      })
-    }
-  }
-
-  const out: LessonFinishRecord[] = []
-  for (const course of input.courses) {
-    const finished = finishedByCourse.get(course.id)
-    if (!finished) continue
-    const fallbackDay = courseFallbackDay(course, todayKey)
-    for (const lesson of course.lessons) {
-      if (!finished.has(lesson.id)) continue
-      out.push(
-        firstDay.get(`${course.id}::${lesson.id}`) ?? {
-          courseId: course.id,
-          lessonId: lesson.id,
-          localDay: fallbackDay,
-        },
-      )
-    }
-  }
-  return out.sort((a, b) => a.localDay.localeCompare(b.localDay))
-}
-
-function courseFallbackDay(course: SiteCourse, todayKey: string): string {
-  const at =
-    course.progress.finishedAt ??
-    course.progress.lastPlayedAt ??
-    course.progress.lastOpenedAt
-  if (at === null || at === undefined || !Number.isFinite(at) || at <= 0) return todayKey
-  const day = toLocalDayKey(new Date(at))
-  return day > todayKey ? todayKey : day
-}
-
-/** Finished lessons of one course: only ids that are lessons of the course, each once. */
-export function finishedLessonCount(course: Pick<SiteCourse, 'lessons' | 'progress'>): number {
-  const done = new Set(course.progress.completedLessonIds)
-  let count = 0
-  for (const lesson of course.lessons) if (done.has(lesson.id)) count += 1
-  return count
 }
 
 /** Derives a course's origin from its extension record so Library and Home can prioritize cleanly. */

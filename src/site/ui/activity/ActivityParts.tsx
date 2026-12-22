@@ -20,7 +20,7 @@ import {
   readLocalLessonActivityRecords,
   toLocalDayKey,
   type LessonFinishRecord,
-} from '../../courses/activityStore'
+} from '../../courses'
 import { CapsuleControl, type CapsuleChoice } from '../tabs'
 import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
 import type { ActivityCourseInput } from './ActivityTimeline'

@@ -2,10 +2,9 @@
 // Keeps course vs tool separation and official-course document resolution explicit so screens
 // and services never dig into raw extension arrays or duplicate metadata derivation.
 import type { CourseDoc } from '@syntax-platform/course'
-import { deriveCourseOrigin } from './courseStateStore'
+import { deriveCourseOrigin, readAllCourseProgress } from './courseStateStore'
 import {
   installSiteExtension,
-  readAllCourseProgress,
   readInstalledExtensions,
   readLeftLibrary,
   removeSiteExtension,
@@ -47,16 +46,19 @@ export function resolveCourseDocument(record: SiteExtensionRecord): ResolvedCour
   }
 }
 
-function currentProgress(
-  lessons: readonly { id: string }[],
-  ids: readonly string[],
-  finished: number | null | undefined,
-  opened: number | null,
-) {
+/** The saved progress of a course as it is today: only lessons it still has count, and it is finished when all of them are. */
+export function progressIn(lessons: readonly { id: string }[], saved: SiteCourseProgress | undefined): SiteCourseProgress {
   const current = new Set(lessons.map(lesson => lesson.id))
-  const completedLessonIds = ids.filter(id => current.has(id))
+  const completedLessonIds = (saved?.completedLessonIds ?? []).filter(id => current.has(id))
   const complete = current.size > 0 && completedLessonIds.length === current.size
-  return { completedLessonIds, finishedAt: complete ? finished ?? opened : null }
+  const lastOpenedAt = saved?.lastOpenedAt ?? null
+  return {
+    completedLessonIds,
+    lastOpenedLessonId: saved?.lastOpenedLessonId ?? null,
+    lastOpenedAt,
+    lastPlayedAt: saved?.lastPlayedAt ?? null,
+    finishedAt: complete ? saved?.finishedAt ?? lastOpenedAt : null,
+  }
 }
 
 /** Converts an installed course record into the full SiteCourse view model. */
@@ -65,23 +67,10 @@ export function recordToSiteCourse(
   progressMap: Record<string, SiteCourseProgress> = readAllCourseProgress(),
 ): SiteCourse {
   const resolved = resolveCourseDocument(record)
-  const saved = progressMap[record.id]
-  const lastOpenedAt = saved?.lastOpenedAt ?? null
-  const lastPlayedAt = saved?.lastPlayedAt ?? null
   return siteCourseFromDoc(resolved.doc, {
     maker: resolved.maker,
     ...(resolved.isOfficial ? {} : { author: resolved.author, quietLine: resolved.quietLine }),
-    progress: {
-      ...currentProgress(
-        resolved.doc.lessons,
-        saved?.completedLessonIds ?? [],
-        saved?.finishedAt,
-        lastOpenedAt,
-      ),
-      lastOpenedLessonId: saved?.lastOpenedLessonId ?? null,
-      lastOpenedAt,
-      lastPlayedAt,
-    },
+    progress: progressIn(resolved.doc.lessons, progressMap[record.id]),
     addedAt: record.installedAt,
     createdAt: record.createdAt ?? record.installedAt,
     origin: resolved.isOfficial ? 'builtin' : deriveCourseOrigin(record),

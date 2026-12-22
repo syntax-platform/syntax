@@ -1,30 +1,15 @@
 import {
-  HOME_RECENCY_CHANGED_EVENT,
-  LESSON_ACTIVITY_CHANGED_EVENT,
-  consumeRecentFinishTransitionInState,
   deduplicateActivity,
-  formatUtcDayKey,
-  parseLocalDayKey,
   readUnifiedCourseState,
   readUnifiedCourseStateOrThrow,
-  readUnifiedHomeRecency,
-  recordActivityFinishOnly,
-  toLocalDayKey,
-  type HomeRecencyState,
   type LessonFinishRecord,
-  type RecentFinishTransition,
 } from './courseStateStore'
-
-export type { HomeRecencyState, LessonFinishRecord, RecentFinishTransition }
-export { formatUtcDayKey, parseLocalDayKey, toLocalDayKey }
+import { toLocalDayKey } from './days'
 
 export interface LessonActivityReadResult {
   records: LessonFinishRecord[]
   staleFallback?: boolean
 }
-
-export const LESSON_ACTIVITY_EVENT = LESSON_ACTIVITY_CHANGED_EVENT
-export const HOME_RECENCY_EVENT = HOME_RECENCY_CHANGED_EVENT
 
 /**
  * Deduplicates lesson finish records by (courseId, lessonId, localDay) and
@@ -40,18 +25,6 @@ export function filterActivityRecordsUpToToday(
 
 export function readLocalLessonActivityRecords(): LessonFinishRecord[] {
   return readUnifiedCourseState().activity
-}
-
-/**
- * Records a finished lesson on this device. Collapses replays and duplicate
- * writes to one record per (courseId, lessonId, localDay).
- */
-export function recordLessonFinish(input: {
-  courseId: string
-  lessonId: string
-  localDay?: string
-}): boolean {
-  return recordActivityFinishOnly(input)
 }
 
 export interface ReadLessonActivityOptions {
@@ -70,12 +43,4 @@ export async function readLessonActivity(
   return {
     records: (options?.throwOnStorageError ? readUnifiedCourseStateOrThrow() : readUnifiedCourseState()).activity,
   }
-}
-
-export function readHomeRecency(): HomeRecencyState {
-  return readUnifiedHomeRecency()
-}
-
-export function consumeRecentFinishTransition(courseId: string): RecentFinishTransition | null {
-  return consumeRecentFinishTransitionInState(courseId)
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { LessonFinishRecord } from '../courses/activityStore'
+import type { LessonFinishRecord } from '../courses/courseStateStore'
 import { ActivityDailyPart, ActivityProvider } from '../ui/activity/ActivityTimeline'
 import { calendarMonthLabels, createActivityFormatters, DAY_MS } from '../ui/activity/activityModel'
 

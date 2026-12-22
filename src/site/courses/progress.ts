@@ -3,10 +3,11 @@ import { LessonEngine, type LessonSave, type PageDoc, type ProgressStore } from 
 import { siteCourseKinds } from '../course/kinds'
 import { logWarn } from '../core/log'
 import {
+  markCourseLessonFinished,
   readCourseLessonDraftsFromState,
+  readCourseProgress,
   writeLessonDraftInState,
 } from './courseStateStore'
-import { markCourseLessonFinished, readCourseProgress } from './deviceStore'
 
 const legacy = z.object({
   state: z.object({

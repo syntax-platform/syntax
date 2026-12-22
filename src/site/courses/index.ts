@@ -1,14 +1,13 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { LESSON_ACTIVITY_EVENT } from './activityStore'
-import { readUnifiedCourseState } from './courseStateStore'
+import { LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT, readUnifiedCourseState } from './courseStateStore'
 import {
-  SITE_COURSES_EVENT,
   readInstalledExtensions,
   readInstalledOrder,
   readLeftLibrary,
 } from './deviceStore'
 import type { SiteCourse, SiteCourseProgress, SiteCourseSourceSnapshot } from './types'
 import {
+  progressIn,
   readInstalledCourseRecords,
   recordToSiteCourse,
 } from './courseSelectors'
@@ -21,52 +20,14 @@ import { subscribeAccount } from '../account'
 export * from './types'
 export * from './maker'
 export * from './activityStore'
-export {
-  COURSE_STATE_STORAGE_KEY,
-  deriveCourseOrigin,
-  finishedLessonCount,
-  finishedLessonRecords,
-  mergeAccountState,
-  readUnifiedCourseState,
-  recordCourseViewed,
-  recordLessonPlayed,
-} from './courseStateStore'
+export * from './courseStateStore'
+export * from './days'
+export * from './finishedLessons'
 export * from './courseSelectors'
 export * from './deviceStore'
+export * from './extensionFile'
 export * from './stats'
 export { siteCourseFromDoc } from './fromDoc'
-
-function currentProgress(
-  lessons: readonly { id: string }[],
-  ids: readonly string[],
-  finished: number | null | undefined,
-  opened: number | null,
-) {
-  const current = new Set(lessons.map(lesson => lesson.id))
-  const completedLessonIds = ids.filter(id => current.has(id))
-  const complete = current.size > 0 && completedLessonIds.length === current.size
-  return { completedLessonIds, finishedAt: complete ? finished ?? opened : null }
-}
-
-function withSavedProgress(sample: SiteCourse, saved: SiteCourseProgress | undefined): SiteCourse {
-  if (!saved) return sample
-
-  const completedLessonIds = Array.from(
-    new Set([...sample.progress.completedLessonIds, ...saved.completedLessonIds]),
-  )
-  const lastOpenedAt = Math.max(sample.progress.lastOpenedAt ?? 0, saved.lastOpenedAt ?? 0) || null
-  const lastPlayedAt = Math.max(sample.progress.lastPlayedAt ?? 0, saved.lastPlayedAt ?? 0) || null
-  const lastOpenedLessonId = saved.lastOpenedLessonId ?? sample.progress.lastOpenedLessonId
-  return {
-    ...sample,
-    progress: {
-      ...currentProgress(sample.lessons, completedLessonIds, saved.finishedAt ?? sample.progress.finishedAt, lastOpenedAt),
-      lastOpenedLessonId,
-      lastOpenedAt,
-      lastPlayedAt,
-    },
-  }
-}
 
 let official: { from: ReturnType<typeof realCourses>; courses: SiteCourse[] } | null = null
 
@@ -127,7 +88,7 @@ export function getSiteCourses(): SiteCourseSourceSnapshot {
   // Syntax's own courses are there for everyone to find and add.
   const available = officialCourses()
     .filter(course => !coursesById.has(course.id))
-    .map(course => workedOut(course, progress[course.id], () => withSavedProgress(course, progress[course.id])))
+    .map(course => workedOut(course, progress[course.id], () => ({ ...course, progress: progressIn(course.lessons, progress[course.id]) })))
 
   const value = { courses, available, allKnown: [...courses, ...available], extensions, waiting: false }
   lastSnapshot = { from, value }

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { setSessionTokenGetter } from '../core/auth/sessionToken'
-import { installSiteExtension, markCourseLessonFinished, readCourseProgress, readInstalledExtensions, removeSiteExtension, resetSiteExtensionsForTest } from './deviceStore'
+import { markCourseLessonFinished, readCourseProgress } from './courseStateStore'
+import { installSiteExtension, readInstalledExtensions, removeSiteExtension, resetSiteExtensionsForTest } from './deviceStore'
 import { saveCourseOnServer, syncCoursesWithServer } from './serverCourses'
 
 const doc = (id: string, name: string): CourseDoc => ({

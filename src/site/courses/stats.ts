@@ -4,12 +4,10 @@ import {
   type ThemeColorPair,
 } from '../components/courseColors'
 import type { CourseCoverHue } from '../library/libraryModel'
-import {
-  filterActivityRecordsUpToToday,
-  toLocalDayKey,
-  type LessonFinishRecord,
-} from './activityStore'
-import { finishedLessonCount } from './courseStateStore'
+import { filterActivityRecordsUpToToday } from './activityStore'
+import type { LessonFinishRecord } from './courseStateStore'
+import { toLocalDayKey } from './days'
+import { finishedLessonCount } from './finishedLessons'
 import type { SiteCourse } from './types'
 
 export interface LearningCourseStatInput {
