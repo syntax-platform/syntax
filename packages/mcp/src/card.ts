@@ -39,6 +39,9 @@ function pageOfProblem(at: string, course: CourseDoc | undefined): string | unde
   return match ? course?.lessons[Number(match[1])]?.pages[Number(match[2])]?.id : undefined
 }
 
+/** Where the person opens a course they are making. */
+export const courseLink = (site: string, courseId: string) => `${site}/create?course=${encodeURIComponent(courseId)}`
+
 export async function cardFor(connection: Connection, call: {
   name: ActionName
   args: Record<string, any>
@@ -95,7 +98,7 @@ export async function cardFor(connection: Connection, call: {
     ...(refused ? { problems: problems?.length ? problems : [{ message: refused.error }] } : {}),
     ...(id ? { urls: {
       publish: `${site}/create?publish=${id}`,
-      create: `${site}/create?course=${id}`,
+      create: courseLink(site, courseId!),
       ...(read?.status === 'published' ? { open: `${site}/course/${id}` } : {}),
     } } : {}),
   }

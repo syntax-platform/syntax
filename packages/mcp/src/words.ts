@@ -18,14 +18,22 @@ export function refusalText(done: Refused): string {
   return lines.join('\n')
 }
 
+const NEXT = 'Next: add each other lesson with edit_course, lesson.add and its pages. Then open the guide topic review-a-course, fix what you find, and give the person the link.'
+
+/** What the AI gets as data. Some apps show their AI only this and not the words, so the link and the next step are here too. */
+export function answerData(name: ActionName, card: CourseJobSnapshot, runId: string) {
+  return { courseId: card.courseId, version: card.version, runId, open: card.urls?.create, ...(name === 'create_course' ? { next: NEXT } : {}) }
+}
+
 export function answerText(name: ActionName, answer: Record<string, any>, card: CourseJobSnapshot | undefined): string {
   const title = card?.courseName ? `"${clip(card.courseName, 80)}"` : 'the course'
   const id = `courseId: ${card?.courseId}`
+  const open = card?.urls?.create ? ` at ${card.urls.create}` : ''
   switch (name) {
     case 'create_course': {
       const lessons = card?.outline?.lessons ?? []
       const pages = lessons.reduce((n, lesson) => n + lesson.pages.length, 0)
-      return `Created ${title} (${id}, version: ${answer.version}, ${count(lessons.length, 'lesson')}, ${count(pages, 'page')}). The person can see and play it now. Next: add each other lesson with edit_course, lesson.add and its pages.`
+      return `Created ${title} (${id}, version: ${answer.version}, ${count(lessons.length, 'lesson')}, ${count(pages, 'page')}). The person can play it now${open}. ${NEXT}`
     }
     case 'edit_course': {
       const note = answer.change?.summary ? `: ${clip(answer.change.summary, 120)}` : ''

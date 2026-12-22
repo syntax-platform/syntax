@@ -230,7 +230,7 @@ export const ACTIONS = {
   guide: {
     does: DOES.guide,
     method: 'GET', path: '/api/guide', gate: 'anyone',
-    input: z.object({ topic: z.string().optional() }),
+    input: z.object({ topic: z.string().optional().describe('One topic, or several with commas between them.') }),
     answer: z.object({
       topics: z.array(z.object({ topic: z.string(), title: z.string() })),
       text: z.string().optional().describe("The topic's words."),

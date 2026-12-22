@@ -51,6 +51,8 @@ it('serves the directions every way a host can read them', async () => {
       assert.match(start, new RegExp(`^- ${name}: `, 'm'))
       assert.ok((await guide({ topic: name })).startsWith(body))
     }
+    const two = await guide({ topic: 'write-a-page, teach-code' })
+    assert.ok(two.includes('# Write a page to do') && two.includes('# Teach code'))
     const wrong = await client.callTool({ name: 'guide', arguments: { topic: 'nothing' } }) as any
     assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: make-a-course, /)
   } finally {

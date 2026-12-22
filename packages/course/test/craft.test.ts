@@ -31,6 +31,7 @@ describe('craftProblems', () => {
     expect(codes(read('a', 'x'.repeat(401)))).toEqual(['reading-long'])
     expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual(['reading-list'])
     expect(codes(ask('a', { prompt: 'Which of these are reasons the tutorial gives for using Java?' }))).toEqual(['asks-about-the-text'])
+    expect(codes(ask('a', { prompt: 'The same program, but age is 12. What does it print?' }))).toEqual(['not-on-the-page'])
     expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8' }] }))).toEqual(['silent-mistake'])
     expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'It prints 7.' }] }))).toEqual(['hint-gives-answer'])
     expect(codes(ask('a', { why: undefined }))).toEqual(['no-reason'])
@@ -43,6 +44,7 @@ describe('craftProblems', () => {
 
   it('leaves ordinary words alone: a lesson may be the subject, and a hint may repeat the question', () => {
     expect(codes(ask('a', { prompt: 'The text on the sign says 40. How fast may you drive?' }))).toEqual([])
+    expect(codes(ask('a', { prompt: 'Which two lines are on the same graph?' }))).toEqual([])
     expect(codes(ask('a', { prompt: 'Is 7.9 cut to 7 or to 8?', choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'Look at 7 and 8 on the number line.' }] }))).toEqual([])
   })
 

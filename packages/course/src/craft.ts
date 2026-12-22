@@ -13,6 +13,7 @@ export const craftFixes = {
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
   'one-kind-only': 'Change some to another kind: put-in-order for steps or lines of code, match-pairs, keypad for a number to work out, plot, write-code.',
   'asks-about-the-text': 'Ask about the thing itself, with a case the learner has not seen.',
+  'not-on-the-page': 'Put it in "before" again, changed as the question says. The learner sees one page at a time.',
   'silent-mistake': 'Give each wrong choice a "hint": what the person who picks it is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'no-reason': 'Add "why": one or two sentences on why the right answer is right.',
@@ -32,6 +33,10 @@ const OWN = '(?:the|this|our) (?:tutorial|lesson|course|previous page|last page|
 const SAID = '(?:say|give|mention|list|describe|explain|call|recommend|teach)(?:s|d|ed|es)?|said|gave|taught'
 const ABOUT_THE_TEXT = new RegExp(`\\baccording to ${OWN}\\b|\\b${OWN}\\b[^?.]{0,40}\\b(?:${SAID})\\b`, 'i')
 
+/** A question about a program or picture from an earlier page, which the learner can no longer see. */
+const THING = '(?:program|code|chart|graph|picture|diagram|table|example|drawing)'
+const FROM_BEFORE = new RegExp(`(?:^|[.?!]\\s+)(?:now,? |in |with |use |take )*the same ${THING}\\b|\\bthe (?:previous|earlier) ${THING}\\b|\\b${THING} (?:from|on|in) the (?:previous|last|earlier) (?:page|question|step)\\b`, 'i')
+
 const words = (text: string) => ` ${text.toLowerCase().replace(/[`$*_"'“”‘’]/g, '').replace(/[^\p{L}\p{N}.+%/=<>-]+/gu, ' ').replace(/[.](?=\s|$)/g, '').trim()} `
 
 type Choice = { id: string; label: string; hint?: string }
@@ -49,6 +54,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   const prompt = String(input.prompt ?? '')
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
 
+  if (page.kind !== 'plot' && !page.before?.length && FROM_BEFORE.test(prompt)) found.push({ code: 'not-on-the-page', field: 'prompt', message: 'This asks about something from an earlier page, and it is not on this one.' })
+
   if (page.kind === 'choose-one' || page.kind === 'choose-many') {
     const right = new Set<string>(page.kind === 'choose-one' ? [input.answer] : input.answers)
     const choices = input.choices as Choice[]
@@ -58,9 +65,9 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     if (page.kind === 'choose-one') {
       const answer = choices.find(choice => right.has(choice.id))!.label
       const seen = words(prompt)
-      const told = choices.find(choice => !right.has(choice.id) && choice.hint && words(choice.hint).includes(words(answer)))
+      const told = choices.filter(choice => !right.has(choice.id) && choice.hint && words(choice.hint).includes(words(answer)))
       // Words already in the question are not given away by a hint that repeats them.
-      if (told && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The hint for "${told.label}" says the right answer, "${answer}".` })
+      if (told.length && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(c => `"${c.label}"`).join(' and ')} ${told.length > 1 ? 'say' : 'says'} the right answer, "${answer}".` })
     }
   }
   if (kinds.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {

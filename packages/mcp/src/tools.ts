@@ -7,12 +7,12 @@ import {
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
 import { INSTRUCTIONS } from '@syntax-platform/course/directions'
 import { z } from 'zod'
-import { cardFor } from './card.ts'
+import { cardFor, courseLink } from './card.ts'
 import type { Answered, Connection } from './connection.ts'
 import type { McpOptions } from './http.ts'
 import { runOf, type Session } from './session.ts'
 import { KEEP, SKILLS_EXTENSION, served, skillAt, skillNamed } from './skills.ts'
-import { answerText, refusalText } from './words.ts'
+import { answerData, answerText, refusalText } from './words.ts'
 
 /** The tools that draw a card under the answer. Only these, so a chat holds one card per piece of work. */
 const DRAWS_CARD = new Set<string>(['create_course', 'edit_course', 'publish_course'] satisfies ActionName[])
@@ -83,7 +83,7 @@ export function toolServer(session: Session, connection: Connection, options: Mc
     if (!NAMES.includes(name)) {
       log('warn', 'mcp.tool_unknown', { tool: params.name.slice(0, 60), runId })
       const publish = /publish/i.test(params.name)
-        ? ' Only the person decides to publish: tell them to press Publish in the card, then call publish_course once they allow it.'
+        ? ' Only the person decides to publish: tell them to press Publish, in the card or in Syntax, then call publish_course once they allow it.'
         : ''
       return says(`Unknown tool "${params.name}".${publish} The tools are: ${TOOLS.map(tool => tool.name).filter(n => !appOnly(n)).join(', ')}.`, true)
     }
@@ -115,9 +115,9 @@ export function toolServer(session: Session, connection: Connection, options: Mc
 
     let result: CallToolResult
     if (done.ok) {
-      result = says(answerText(name, done.answer, card ?? undefined))
+      result = says(answerText(name, name === 'read_outline' ? { open: courseLink(site, args.courseId), ...done.answer } : done.answer, card ?? undefined))
       if (name === 'undo_run') result.structuredContent = { runId, undone: done.answer.undone, kept: done.answer.kept }
-      else if (card?.courseId) result.structuredContent = { courseId: card.courseId, version: card.version, runId }
+      else if (card?.courseId) result.structuredContent = answerData(name, card, runId)
     } else {
       const own = name === 'undo_run' && done.status === 403 ? `\nYour current session runId is "${runId}".` : ''
       result = says(refusalText(done) + own, true)

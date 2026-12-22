@@ -66,12 +66,12 @@ it('keeps write-tool model text to 1-2 lines and all 40-page results far below C
   await mcp.connect(transport)
 
   try {
-    // 1. create_course (40 pages): model text <= 300 chars, ChatGPT model <= 500 chars, total << 150k.
+    // 1. create_course (40 pages): model text <= 400 chars, ChatGPT model <= 900 chars, total << 150k.
     const createRes = await mcp.callTool({ name: 'create_course', arguments: { course: fortyPageCourse() } })
     assert.notEqual(createRes.isError, true)
     const createM = measure('create_course', createRes)
-    assert.ok(createM.claudeText < 300, `create_course text too long: ${createM.claudeText}`)
-    assert.ok(createM.chatgptModel < 500, `create_course ChatGPT model payload too long: ${createM.chatgptModel}`)
+    assert.ok(createM.claudeText < 450, `create_course text too long: ${createM.claudeText}`)
+    assert.ok(createM.chatgptModel < 900, `create_course ChatGPT model payload too long: ${createM.chatgptModel}`)
     assert.ok(createM.totalWithMeta < 40_000, `create_course total too large: ${createM.totalWithMeta}`)
     const courseId = (createRes.structuredContent as { courseId: string }).courseId
     const createSnap = (createRes._meta as any).syntax as CourseJobSnapshot

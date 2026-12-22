@@ -49,7 +49,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
-    assert.match(mcpAnn.client.getInstructions() ?? '', /call guide.*create_course.*asked.*press Publish in the card.*publish_course/s)
+    assert.match(mcpAnn.client.getInstructions() ?? '', /call guide.*create_course.*asked.*press Publish.*publish_course/s)
     // 1. Tool list: unique names matching ACTIONS, under 6.8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
@@ -220,7 +220,7 @@ it('gives a small AI actionable refusals on the first try across two independent
       const made = await mcp.client.callTool({ name: 'create_course', arguments: { course: sampleCourse(`small-pub-${pass}`) } })
       const pubTry = await mcp.client.callTool({ name: 'publish_course', arguments: { courseId: (made.structuredContent as any).courseId } })
       assert.equal(pubTry.isError, true)
-      assert.match((pubTry.content as any)[0].text, /not allowed you to publish.*press Publish in the card/is)
+      assert.match((pubTry.content as any)[0].text, /not allowed you to publish.*press Publish, in the card/is)
 
       // Bad course id: refusal does not repeat the same sentence twice on one bullet.
       const badCreate = await mcp.client.callTool({
