@@ -13,7 +13,7 @@ import { readCodeKind } from './kinds/read-code.js'
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
 export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
-export { curvesAt, judgePlot, parseFormula, solvePlot, startValues, plotInput, type PlotInput } from './kinds/plot.js'
+export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
 

@@ -95,7 +95,7 @@ export function Stage({
         transition={transition}
         onPointerDown={event => {
           const target = event.target as HTMLElement
-          if (target.closest('button, a, input, textarea, .sx-lesson-graph, .sx-keypad, .sx-part, .sx-page-choice')) return
+          if (target.closest('button, a, input, textarea, .sx-plot, .sx-keypad, .sx-part, .sx-page-choice')) return
           swipe.current = { x: event.clientX, y: event.clientY }
         }}
         onPointerUp={event => {

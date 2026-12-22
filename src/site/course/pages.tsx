@@ -6,7 +6,7 @@ import { AnswerTile, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
-import { LessonMotion } from '../lesson/LessonMotion'
+import { DesignedGraph } from '../lesson/DesignedGraph'
 import type { PageAnswer, PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
 import { plain } from '../lesson/parts/core/text'
@@ -153,9 +153,7 @@ function Content({ item }: { item: PageContent }) {
   const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
   if ('text' in item) return <div className="sx-page-prompt"><Paragraphs text={item.text} /></div>
   if ('motion' in item) return (
-    <div className="sx-remake-lesson-stage" data-testid="page-graph">
-      <LessonMotion lessonId={item.motion} />
-    </div>
+    <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
   )
   if ('picture' in item) return <img className="sx-page-picture" src={item.picture} alt={item.alt} />
   if ('figure' in item) return <PartTokens><FigureView figure={item.figure} /></PartTokens>

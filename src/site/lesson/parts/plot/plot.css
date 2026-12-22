@@ -1,67 +1,154 @@
-/* A plot the learner changes. Quiet grid, strong axes, one bold curve, points big enough for a finger. */
+/* The graph. An open plane, thin sure lines, and handles soft enough to want to hold. */
 
-.sx-plot { display: flex; flex-direction: column; gap: 16px; font-weight: 400; }
-
-.sx-plot-canvas {
-  /* One screen: the drawing shrinks with the window so the sliders under it are never below the fold. */
-  width: min(100%, calc(clamp(200px, calc(100dvh - 540px), 420px) * 4 / 3));
-  max-width: 560px;
-  height: auto;
-  align-self: center;
-  border: 2px solid var(--sx-border-strong);
-  border-radius: 14px;
-  background: var(--sx-bg);
-  user-select: none;
+.sx-plot-page { display: flex; flex-direction: column; gap: 12px; }
+.sx-plot {
+  --plot-blue: var(--sx-accent);
+  --plot-teal: #1f9486;
+  --plot-orange: #e37415;
+  --plot-violet: #7a59e4;
+  --plot-gray: var(--sx-ink-muted);
+  --plot-disc: var(--sx-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-weight: 400;
 }
-/* What each axis measures, as page text so it stays readable when the drawing shrinks on a phone. */
-.sx-plot-frame { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 560px; align-self: center; }
-.sx-plot-axis { margin: 0; font-size: 14px; line-height: 20px; color: var(--sx-ink-muted); }
-.sx-plot-axis[data-axis='x'] { text-align: right; }
+:root[data-theme='dark'] .sx-plot {
+  --plot-teal: #61c4b8;
+  --plot-orange: #ffa552;
+  --plot-violet: #a78bfa;
+  --plot-disc: var(--sx-tint-3);
+}
 
-.sx-plot[data-mark='right'] .sx-plot-canvas { border-color: var(--sx-right-line); }
-.sx-plot[data-mark='shown'] .sx-plot-canvas { border-color: var(--sx-ink); }
-.sx-plot[data-mark='wrong'] .sx-plot-canvas { border-color: var(--sx-again-line); }
+/* One screen: the plane shrinks with the window, so its sliders are never below the fold. */
+.sx-plot-figure { width: min(100%, 460px, calc(clamp(250px, calc(100dvh - 462px), 460px) * var(--shape))); align-self: center; }
+.sx-plot-canvas { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+.sx-plot-canvas[data-held] { cursor: grabbing; }
 
-.sx-plot-grid line { stroke: var(--sx-ink); stroke-opacity: 0.08; stroke-width: 1; }
-.sx-plot-grid line[data-axis] { stroke-opacity: 0.45; stroke-width: 1.5; }
-.sx-plot-ticks text { fill: var(--sx-ink-subtle, var(--sx-ink)); font-size: 11px; font-weight: 400; }
+.sx-plot-axis, .sx-plot-caption { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--sx-ink-muted); }
+.sx-plot-axis[data-axis='y'] { padding-left: 4%; }
+.sx-plot-axis[data-axis='x'] { padding-right: 4%; text-align: right; }
+.sx-plot-caption { margin-top: 6px; text-align: center; font-variant-numeric: tabular-nums; }
 
-.sx-plot-curve { fill: none; stroke: var(--sx-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.sx-plot-curve[data-index='1'] { stroke: #f08a24; }
-.sx-plot-curve[data-index='2'] { stroke: #29a36a; }
+.sx-plot-plane { pointer-events: none; }
+.sx-plot-grid path { stroke: var(--sx-ink); stroke-opacity: 0.11; stroke-width: 1; }
+.sx-plot-axes path { fill: none; stroke: var(--sx-ink); stroke-width: 1.5; stroke-linecap: round; }
+.sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink); stroke-width: 1; stroke-linejoin: round; }
+.sx-plot-axis-name { fill: var(--sx-ink); font-size: 14px; font-weight: 700; }
 
-.sx-plot-point .sx-plot-dot { fill: var(--sx-ink); stroke: var(--sx-bg); stroke-width: 2; }
-.sx-plot-point[data-movable] { cursor: grab; outline: none; touch-action: none; }
-.sx-plot-point[data-movable] .sx-plot-dot { fill: var(--sx-accent); }
-.sx-plot-point[data-dragging] { cursor: grabbing; }
-.sx-plot-point .sx-plot-reach { fill: var(--sx-accent); fill-opacity: 0; transition: fill-opacity 120ms ease; }
-.sx-plot-point[data-movable]:hover .sx-plot-reach,
-.sx-plot-point[data-dragging] .sx-plot-reach { fill-opacity: 0.14; }
-.sx-plot-point[data-movable]:focus-visible .sx-plot-reach { fill-opacity: 0.18; stroke: var(--sx-accent); stroke-width: 2; }
-.sx-plot-label { fill: var(--sx-ink); font-size: 13px; font-weight: 500; paint-order: stroke; stroke: var(--sx-bg); stroke-width: 4px; }
+.sx-plot-numbers text, .sx-plot-labels text {
+  font-family: var(--sx-font-mono);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--sx-bg);
+  stroke-width: 4.5px;
+  stroke-linejoin: round;
+}
+.sx-plot-numbers text { fill: var(--sx-ink-muted); font-size: 12px; font-weight: 500; }
+.sx-plot-labels { pointer-events: none; }
+.sx-plot-labels text { fill: var(--line, var(--sx-ink)); font-weight: 600; transition: opacity 160ms ease, fill 300ms ease; animation: sx-plot-in 160ms ease-out; }
+.sx-plot-labels text[data-in-hand] { font-weight: 700; }
+.sx-plot-labels text[data-away] { opacity: 0; }
 
-.sx-plot-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin: -4px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; color: var(--sx-ink); }
-.sx-plot-legend li::before { content: ''; display: inline-block; width: 16px; height: 3px; margin: 0 6px 4px 0; border-radius: 2px; background: var(--sx-accent); vertical-align: middle; }
-.sx-plot-legend li[data-index='1']::before { background: #f08a24; }
-.sx-plot-legend li[data-index='2']::before { background: #29a36a; }
+.sx-plot :is([data-color='blue']) { --line: var(--plot-blue); }
+.sx-plot :is([data-color='teal']) { --line: var(--plot-teal); }
+.sx-plot :is([data-color='orange']) { --line: var(--plot-orange); }
+.sx-plot :is([data-color='violet']) { --line: var(--plot-violet); }
+.sx-plot :is([data-color='gray']) { --line: var(--plot-gray); }
 
-.sx-plot-sliders { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 560px; align-self: center; }
-.sx-plot-slider { display: grid; grid-template-columns: minmax(84px, auto) 1fr 48px; align-items: center; gap: 12px; min-height: 44px; }
-.sx-plot-slider-name { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--sx-ink); }
-.sx-plot-slider input[type='range'] { width: 100%; min-height: 44px; margin: 0; accent-color: var(--sx-accent); cursor: pointer; border-radius: 10px; }
-.sx-plot-slider input[type='range']:disabled { cursor: default; opacity: 0.7; }
-.sx-plot-slider-value { font-variant-numeric: tabular-nums; text-align: right; font-weight: 500; color: var(--sx-ink); }
+.sx-plot-fill { fill: var(--line); fill-opacity: 0.17; transition: fill 300ms ease; pointer-events: none; }
+.sx-plot-fill[data-soft] { fill-opacity: 0.07; }
+.sx-plot-line { fill: none; stroke: var(--line); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: opacity 180ms ease, stroke 300ms ease; }
+.sx-plot-line[data-color='gray'] { stroke-width: 2; }
+.sx-plot-line[data-dashed] { stroke-dasharray: 6 7; }
+.sx-plot-line[data-dotted] { stroke-width: 1.8; stroke-dasharray: 2.5 5.5; }
+.sx-plot-near { stroke: transparent; stroke-width: 20; stroke-dasharray: none; }
+.sx-plot-line[data-back], .sx-plot-labels text[data-back] { opacity: 0.2; }
+
+.sx-plot-stops { pointer-events: none; animation: sx-plot-in 130ms ease-out; }
+.sx-plot-stops circle { fill: var(--sx-ink-subtle); }
+.sx-plot-stops [data-target] { fill: var(--plot-blue); }
+
+.sx-plot-under, .sx-plot-handles > .sx-plot-core { pointer-events: none; }
+.sx-plot-skin { fill: var(--plot-disc); opacity: 0.92; }
+.sx-plot-ways { fill: none; stroke: var(--plot-blue); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.sx-plot-core { fill: var(--plot-blue); }
+.sx-plot-reach { fill: transparent; }
+.sx-plot-handle { cursor: grab; outline: none; touch-action: none; }
+.sx-plot-handle[data-held] { cursor: grabbing; }
+.sx-plot .sx-plot-handle:focus-visible { outline: none; }
+.sx-plot-handle:focus-visible .sx-plot-reach { stroke: var(--plot-blue); stroke-width: 2; }
+
+/* A place to reach is ink: it does not look like something to hold. */
+.sx-plot-dot { fill: var(--sx-ink); stroke: var(--sx-bg); stroke-width: 2; transition: fill 300ms ease; }
+.sx-plot-point[data-moves] .sx-plot-dot { fill: var(--plot-blue); }
+
+/* Judged: the drawing itself says it. Right, what the learner moved turns and meets its point. */
+.sx-plot[data-mark='right'] [data-moves] { --line: var(--sx-right-line); }
+.sx-plot[data-mark='wrong'] [data-moves] { --line: var(--sx-again-fill); }
+.sx-plot[data-mark='shown'] [data-moves] { --line: var(--sx-ink); }
+.sx-plot[data-mark='right'] .sx-plot-point:is([data-met], [data-moves]) .sx-plot-dot { fill: var(--sx-right-line); animation: sx-plot-land 420ms cubic-bezier(0.2, 1.4, 0.36, 1); }
+.sx-plot[data-mark='shown'] .sx-plot-point[data-moves] .sx-plot-dot { fill: var(--sx-ink); }
+.sx-plot-ring { fill: none; stroke: var(--sx-right-line); stroke-width: 2.5; opacity: 0; }
+.sx-plot[data-mark='right'] .sx-plot-ring { animation: sx-plot-ring 700ms 60ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes sx-plot-in { from { opacity: 0; } }
+@keyframes sx-plot-land { 40% { transform: scale(1.8); } }
+@keyframes sx-plot-ring { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(3.4); } }
+
+/* The sliders carry the same handle as the plane. */
+.sx-plot-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 36px; width: 100%; max-width: 460px; align-self: center; }
+.sx-plot-slider { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; }
+.sx-plot-slider-name { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--sx-ink-muted); }
+.sx-plot-slider-value { font-family: var(--sx-font-mono); font-size: 16px; line-height: 20px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--sx-ink); transition: color 160ms ease; }
+.sx-plot-slider[data-using] .sx-plot-slider-value { color: var(--plot-blue); }
+.sx-plot-slider input[type='range'] {
+  --thumb: 34px;
+  --full: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
+  --face: radial-gradient(circle at center, var(--plot-blue) 0 4.6px, transparent 5.4px), var(--plot-disc);
+  --track: linear-gradient(to right, var(--plot-blue) var(--full), var(--sx-tint-3) var(--full));
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.sx-plot-slider input:active { cursor: grabbing; }
+.sx-plot-slider input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: var(--track); }
+.sx-plot-slider input::-moz-range-track { height: 5px; border-radius: 3px; background: var(--track); }
+.sx-plot-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -14.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--face);
+  box-shadow: 0 1px 12px rgb(0 0 0 / 0.2), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sx-plot-slider input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--face); box-shadow: 0 1px 12px rgb(0 0 0 / 0.2); }
+.sx-plot-slider input:active::-webkit-slider-thumb { --face: radial-gradient(circle at center, var(--plot-blue) 0 10.6px, transparent 11.4px), var(--plot-disc); transform: scale(1.12); }
+.sx-plot-slider input:active::-moz-range-thumb { --face: radial-gradient(circle at center, var(--plot-blue) 0 10.6px, transparent 11.4px), var(--plot-disc); }
+.sx-plot-slider input:focus-visible { outline: none; }
+.sx-plot-slider input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--plot-blue); outline-offset: 2px; }
+.sx-plot-slider input:focus-visible::-moz-range-thumb { outline: 2px solid var(--plot-blue); outline-offset: 2px; }
+.sx-plot-slider input:disabled { cursor: default; opacity: 0.5; }
+.sx-plot[data-mark] .sx-plot-slider input:disabled { --plot-blue: var(--sx-ink-muted); }
 
 @media (max-width: 480px) {
-  /* The drawing is scaled to about 0.7 here, so its own words are set larger to read at 11px. */
-  .sx-plot-ticks text { font-size: 15px; }
-  .sx-plot-label { font-size: 17px; }
-  .sx-plot-slider { grid-template-columns: 1fr 48px; grid-template-areas: 'name value' 'range range'; gap: 0 12px; }
-  .sx-plot-slider-name { grid-area: name; }
-  .sx-plot-slider-value { grid-area: value; }
-  .sx-plot-slider input[type='range'] { grid-area: range; }
+  /* The plane is drawn a little under size here, so its numbers are set larger to read the same. */
+  .sx-plot-numbers text { font-size: 13.5px; }
+  .sx-plot-labels text { font-size: 15px; }
+}
+@media (max-width: 420px) {
+  .sx-plot-sliders { grid-template-columns: 1fr; gap: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-plot-point .sx-plot-reach { transition: none; }
+  .sx-plot *, .sx-plot-slider input::-webkit-slider-thumb { transition: none !important; animation: none !important; }
 }

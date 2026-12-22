@@ -120,9 +120,8 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.queryByTestId('lesson-ask')).toBeNull()
     expect(screen.queryByTestId('lesson-player')).toBeNull()
     expect(page.querySelector('.sx-remake-cover')).toBeNull()
-    const stage = page.querySelector('.sx-remake-lesson-stage')
-    const graph = screen.getByTestId('lesson-graph')
-    expect(stage?.contains(graph)).toBe(true)
+    const graph = screen.getByTestId('page-graph')
+    expect(page.contains(graph)).toBe(true)
     expect(graph.textContent).toContain('4 along the line')
     expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
   })
@@ -136,12 +135,12 @@ describe('F2: Course page and Add (J2 findings)', () => {
     const { rerender } = render(
       <CourseRemakePage courseId={course.id} lessonId="cm-1" course={course} onNavigate={vi.fn()} />,
     )
-    expect(screen.getByTestId('lesson-graph').textContent).toContain('4 along the line')
+    expect(screen.getByTestId('page-graph').textContent).toContain('4 along the line')
 
     rerender(
       <CourseRemakePage courseId={course.id} lessonId="cm-2" course={course} onNavigate={vi.fn()} />,
     )
-    expect(screen.getByTestId('lesson-graph').textContent).toContain('10 in 2, average speed 5')
+    expect(screen.getByTestId('page-graph').textContent).toContain('10 in 2, average speed 5')
   })
 
   it('the lesson bar stays empty until the lesson is already finished', () => {
