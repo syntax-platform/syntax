@@ -82,9 +82,9 @@ What was adapted, and into which Syntax file:
 
 | Excalidraw MCP file | Syntax file | What was kept |
 |---|---|---|
-| `src/mcp-app.tsx` | `src/site/create/aiWindow/AiWindow.tsx`, `src/site/create/aiWindow/mcpBridge.ts` | The MCP Apps host-bridge lifecycle (`ontoolinputpartial`, `ontoolinput`, `ontoolresult`, `onhostcontextchanged`, `requestDisplayMode` inline/fullscreen switching, and `openLink`) |
-| `src/dev-mock.ts` | `src/site/create/aiWindow/devMock.ts` | The mock `App` harness that drives the real MCP App component in standalone development |
-| `src/edit-context.ts` | `src/site/create/aiWindow/editContext.ts` | Persisting user edits locally and debouncing `updateModelContext` back to the AI host without stopping it |
+| `src/mcp-app.tsx` | `src/site/create/aiWindow/useCourseCard.ts`, `src/site/create/aiWindow/mcpBridge.ts` | The MCP Apps host-bridge lifecycle (`ontoolinputpartial`, `ontoolinput`, `ontoolresult`, `onhostcontextchanged` and `openLink`) |
+| `src/dev-mock.ts` | `src/site/create/aiWindow/devHost.ts` | The mock `App` harness that drives the real MCP App component in standalone development |
+| `src/edit-context.ts` | None now; `editContext.ts` until December 2026 | Persisting user edits locally and debouncing `updateModelContext` back to the AI host |
 
 Nothing else was taken: no Excalidraw canvas, icons, fonts, sounds, or wording.
 

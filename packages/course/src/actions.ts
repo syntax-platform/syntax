@@ -36,7 +36,9 @@ export type JobState = (typeof JOB_STATES)[number]
 export const COURSE_STATUSES = ['draft', 'published'] as const
 export type CourseStatus = (typeof COURSE_STATUSES)[number]
 
-export const MCP_APP_RESOURCE_URI = 'ui://syntax/course-window-1.html'
+export const MCP_APP_RESOURCE_URI = 'ui://syntax/course-window-2.html'
+/** Chats made before the card was redrawn ask for it here. They get today's card. */
+export const MCP_APP_OLDER_URIS = ['ui://syntax/course-window-1.html']
 export const MCP_APP_MIME_TYPE = 'text/html;profile=mcp-app'
 
 export interface JobPlace {
@@ -85,7 +87,10 @@ export interface CourseJobSnapshot {
   outline?: CourseJobOutline | null
   pages?: readonly CourseWindowPage[]
   problems?: readonly { pageId?: string; message: string; fix?: string }[]
-  /** True when the AI asked to prepare publishing so the card opens the human-only Publish window. */
+  /** What the course looks like: its own id, which its picture comes from, and the colour and picture it chose. */
+  look?: { id: string; colour?: string; picture?: string }
+  /** The pages this call changed, as they were before it, by "lessonId/pageId". A page it added is not here. */
+  was?: Readonly<Record<string, PageDoc>>
   urls?: { publish: string; create: string; open?: string }
 }
 

@@ -315,11 +315,11 @@ export function AddPage({
       <p className="sx-add-community-line" data-testid="add-community-line">
         Looking for lessons?{' '}
         <a
-          href="/settings/community"
+          href="/community"
           data-testid="add-browse-community"
           onClick={event => {
             event.preventDefault()
-            onNavigate('/settings/community')
+            onNavigate('/community')
           }}
         >
           Browse Community

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
@@ -7,7 +7,7 @@ import { CommunityBar } from './CommunityBar'
 import { CommunityFailed, CommunityMissing } from './CommunityStates'
 import { CommunityBundlePage, CommunityCoursePage } from './CommunityItems'
 import { CommunityHostProvider, useCommunity } from './communityHost'
-import { COMMUNITY_PLACES, type CommunityScreen } from './communityPath'
+import type { CommunityScreen } from './communityPath'
 import { COMMUNITY_TABS, NO_CHOICE } from './CommunityTabs'
 import { MakerProfile } from './MakerProfile'
 import { isCarrying } from './carry'
@@ -26,10 +26,9 @@ const keyOf = (screen: CommunityScreen | null) =>
 /**
  * Any screen of Community: one of its tabs, or the page of one thing on it, under Community's own bar. The one being
  * left fades out where it stands, then the next fades in. Pressed to, it opens at the top of its own content with the
- * bar still in place; Back opens it where it was left, with what was typed and chosen. `titled` is the website, which
- * says the place's name over its list and holds the tabs in its own bar.
+ * bar still in place; Back opens it where it was left, with what was typed and chosen.
  */
-export function CommunityScreens({ screen, end, titled }: { screen: CommunityScreen | null; end?: ReactNode; titled?: boolean }) {
+export function CommunityScreens({ screen }: { screen: CommunityScreen | null }) {
   const host = useCommunity()
   const key = keyOf(screen)
   const kept = useRef(new Map<string, Kept>())
@@ -74,7 +73,7 @@ export function CommunityScreens({ screen, end, titled }: { screen: CommunityScr
     keptFor(standing.current).scroll = left
     standing.current = key
     if (pressed.current) {
-      const top = !titled && edge.current ? edge.current.getBoundingClientRect().top + left : 0
+      const top = edge.current ? edge.current.getBoundingClientRect().top + left : 0
       keptFor(key).scroll = Math.max(0, Math.min(left, top))
     }
     pressed.current = false
@@ -95,8 +94,7 @@ export function CommunityScreens({ screen, end, titled }: { screen: CommunityScr
   return (
     <CommunityHostProvider value={{ ...host, go }}>
       <div className="cp" data-testid="community-browser">
-        {titled && screen?.kind === 'place' && <PlaceHead view={screen.view} />}
-        {ready && <CommunityBar screen={screen} query={here.query} onQuery={query => change({ query })} end={end} tabs={!titled} edge={edge} />}
+        {ready && <CommunityBar screen={screen} query={here.query} onQuery={query => change({ query })} edge={edge} />}
         <AnimatePresence mode="wait" initial={false}>
           <m.div
             key={key}
@@ -145,15 +143,4 @@ function Screen({ screen, kept, change }: { screen: CommunityScreen | null; kept
   }
   if (screen.kind === 'maker') return <MakerProfile id={screen.id} />
   return screen.kind === 'course' ? <CommunityCoursePage id={screen.id} /> : <CommunityBundlePage id={screen.id} />
-}
-
-/** The place's name and one line about it, centred over its list, in the shared page title's style (ui/page). */
-function PlaceHead({ view }: { view: (typeof COMMUNITY_PLACES)[number]['view'] }) {
-  const place = COMMUNITY_PLACES.find(item => item.view === view)!
-  return (
-    <header className="sx-community-head">
-      <h1 className="sx-page-name">{place.title}</h1>
-      <p className="sx-page-lead">{place.lead}</p>
-    </header>
-  )
 }

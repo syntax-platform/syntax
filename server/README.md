@@ -26,10 +26,12 @@ Environment (names only; never commit values):
 | `CLERK_JWT_KEY` | Clerk's PEM public key, for checking session tokens with no network call. |
 | `CLERK_SECRET_KEY` | Used instead to fetch Clerk's keys when `CLERK_JWT_KEY` is not set. |
 | `SYNTAX_SERVER_URL` | This server's public address, used in the OAuth metadata. Default `http://localhost:<PORT>`. |
-| `SYNTAX_SITE_URL` | The website, which shows the approval screen at `/#/connect`. Default `http://localhost:5189`. |
+| `SYNTAX_SITE_URL` | The website, which shows the approval screen at `/connect`. Default `http://localhost:5189`. |
 | `SYNTAX_ORIGINS` | Comma-separated website origins a token may be made for (`azp`). Default `http://localhost:5189`. |
 | `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids that may make an account official (`PUT /api/makers/<user id>/official`). Left out, nobody can. |
 | `SYNTAX_LOG_QUIET` | `1` hides info logs. |
+| `SYNTAX_SLOW_QUERY_MS` | A query slower than this is logged, without its values. Default 300. |
+| `SYNTAX_REPORT_READ_KEY` | Lets `npm run reports` read the problems people report. At least 32 characters. Without it nobody can read them. |
 
 Checks: `npm run typecheck` and `npm test` (in-process with PGlite, a few seconds).
 
@@ -41,7 +43,7 @@ Every call under `/api` sends `Authorization: Bearer <token>`:
 - or the access token of an **AI connection**. Nobody handles a key. An AI app (an MCP client, or the CLI) connects the way a person signs in, with OAuth 2.1 as the MCP spec asks:
   1. it finds the server from `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` (a 401 also points there in `WWW-Authenticate`);
   2. it registers itself at `POST /oauth/register` (dynamic client registration);
-  3. it sends the person to `GET /oauth/authorize` with PKCE (S256). The server checks the request and redirects to the website's approval screen, `/#/connect?...`;
+  3. it sends the person to `GET /oauth/authorize` with PKCE (S256). The server checks the request and redirects to the website's approval screen, `/connect?...`;
   4. the website, signed in with Clerk, shows "Let Claude work on your courses?" (the app's name comes from `GET /api/connect/app?client_id=`), and sends `POST /api/connect { ...the same params, allow }`. The answer is where to send the browser, back to the app with a one-use code;
   5. the app exchanges the code at `POST /oauth/token` for an access token (1 hour) and a refresh token (30 days, rotated on use).
 
@@ -98,7 +100,9 @@ A tab whose version is not `change.version - 1` reads `changes?after=` to catch 
 
 ## Logs
 
-One JSON line per event on stdout (warnings and errors on stderr): `time`, `level`, `event`, `requestId` and fields. Every refusal is logged with its reason.
+One JSON line per event on stdout (warnings and errors on stderr): `time`, `level`, `event`, `requestId` and fields. Every refusal is logged with its reason. The website sends the `requestId` with each call and writes it in its own log, so one id goes from a press to the query it caused. A failed query is logged without its values, because they are somebody's words.
+
+**Problem reports.** Report a Problem sends the website's log from a minute before the problem, at most 150 lines, as `packages/course/src/reports.ts` allows: event names, ids, codes and times, nothing that could be a name or an answer. Words the person adds come as a second report that names the first, with every word not on its short list made a star. They are kept 30 days. `npm run reports` lists them, each with its added words, and `npm run reports -- <id>` shows one with the server's own lines beside it. It needs `railway login`.
 
 ## Where the code came from
 

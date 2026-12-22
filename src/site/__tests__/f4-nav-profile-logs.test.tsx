@@ -20,7 +20,6 @@ import {
   logWarn,
   setLogChannel,
   setLogRoute,
-  setLogSender,
 } from '../core/log'
 import { SiteApp } from './site-app-warm'
 import { saveCourses, SiteWithCourses } from './testCourses'
@@ -51,7 +50,6 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   clearLogEntries()
-  setLogSender(null)
   setLogChannel(null)
   setLogRoute(null)
   window.scrollTo = vi.fn()
@@ -60,7 +58,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   clearLogEntries()
-  setLogSender(null)
   setLogChannel(null)
   setLogRoute(null)
   vi.useRealTimers()

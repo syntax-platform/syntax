@@ -35,20 +35,62 @@ function flying(): Map<string, HTMLElement> {
   return new Map([...shown].map(piece => [[piece.className, piece.dataset.half ?? piece.dataset.piece, piece.closest<HTMLElement>('[data-ground]:not(.sx-shell)')?.dataset.ground].join(' '), piece]))
 }
 
-/** Starts each piece where its twin was on the page before, and lets it go to its own place. */
-function fly(from: Map<string, DOMRect>) {
-  for (const [name, piece] of flying()) {
+type Place = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>
+
+/** The transform that stands a piece somewhere else, and its own. */
+function standAt(piece: HTMLElement, was: Place): { there: string; here: string } {
+  const now = piece.getBoundingClientRect()
+  const style = getComputedStyle(piece)
+  const own = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform)
+  const [ox = 0, oy = 0] = style.transformOrigin.split(' ').map(parseFloat)
+  const [sx, sy] = [(was.width / now.width) * own.a, (was.height / now.height) * own.d]
+  const x = was.left - (now.left - own.e - ox * (1 - own.a)) - ox * (1 - sx)
+  const y = was.top - (now.top - own.f - oy * (1 - own.d)) - oy * (1 - sy)
+  return { there: `translate(${x}px, ${y}px) scale(${sx}, ${sy})`, here: style.transform === 'none' ? 'translate(0px, 0px) scale(1, 1)' : style.transform }
+}
+
+/** When the right half lets go of the row on Home, as a part of the whole movement. */
+const LETS_GO = 0.1
+
+/**
+ * Starts each piece where its twin was on the page before, and lets it go to its own place. On a computer the names stand
+ * between the right half of the S and the bar, and nothing goes over them: leaving, it goes out where it is and comes
+ * along behind the left half; arriving, it comes in from the other side, as the left half's mirror image.
+ */
+function fly(from: Map<string, DOMRect>, way: Way, { round, still }: { round: boolean; still: boolean }): Animation[] {
+  const pieces = flying()
+  // Read before the first of them is moved.
+  const places = new Map([...pieces].map(([name, piece]) => [name, piece.getBoundingClientRect()]))
+  return [...pieces].flatMap(([name, piece]) => {
     const was = from.get(name)
-    const now = piece.getBoundingClientRect()
-    if (!was?.width || !now.width) continue
-    const style = getComputedStyle(piece)
-    const own = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform)
-    const [ox = 0, oy = 0] = style.transformOrigin.split(' ').map(parseFloat)
-    const [sx, sy] = [(was.width / now.width) * own.a, (was.height / now.height) * own.d]
-    const x = was.left - (now.left - own.e - ox * (1 - own.a)) - ox * (1 - sx)
-    const y = was.top - (now.top - own.f - oy * (1 - own.d)) - oy * (1 - sy)
-    piece.animate([{ transform: `translate(${x}px, ${y}px) scale(${sx}, ${sy})` }, { transform: style.transform === 'none' ? 'translate(0px, 0px) scale(1, 1)' : style.transform }], OWN)
-  }
+    const now = places.get(name)!
+    if (!was?.width || !now.width) return []
+    if (still && name.endsWith(' home')) {
+      const transform = way === 'into' ? standAt(piece, was).there : standAt(piece, now).here
+      return piece.animate([{ transform }, { transform }], OWN)
+    }
+    const leftName = name.replace(' right ', ' left ')
+    const left = { was: from.get(leftName), now: places.get(leftName) }
+    if (!round || piece.dataset.half !== 'right' || !left.was?.width || !left.now?.width) {
+      const { there, here } = standAt(piece, was)
+      return piece.animate([{ transform: there }, { transform: here }], OWN)
+    }
+    const size = left.was.width / left.now.width
+    const box = { top: left.was.top + (now.top - left.now.top) * size, width: now.width * size, height: now.height * size }
+    if (way === 'home') {
+      const { there, here } = standAt(piece, { ...box, left: now.right + left.now.left - left.was.left - box.width })
+      return [
+        piece.animate([{ transform: there }, { transform: here }], OWN),
+        piece.animate([{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], TRAVEL_MS),
+      ]
+    }
+    const { there, here } = standAt(piece, { ...box, left: left.was.left + (now.left - left.now.left) * size })
+    const stood = standAt(piece, was).there
+    return [
+      piece.animate([{ transform: stood }, { transform: stood, offset: LETS_GO }, { transform: there, offset: LETS_GO, easing: TRAVEL_EASE }, { transform: here }], TRAVEL_MS),
+      piece.animate([{ opacity: 1 }, { opacity: 0, offset: LETS_GO }, { opacity: 0, offset: 0.14 }, { opacity: 1, offset: 0.32 }, { opacity: 1 }], TRAVEL_MS),
+    ]
+  })
 }
 
 const opacity = (el: HTMLElement | null) => (el ? Number(getComputedStyle(el).opacity) : 0)
@@ -56,16 +98,28 @@ const top = (el: HTMLElement | null) => el?.getBoundingClientRect().top
 
 /** The words of what is left are gone before the words of what comes are seen, so two pages are never read at once. */
 const LEAVES = { duration: 110, easing: 'ease-out', fill: 'both' } as const
-const COMES = { duration: 220, delay: 170, easing: 'ease-out', fill: 'both' } as const
+const COMES = { duration: 200, delay: 110, easing: 'ease-out', fill: 'both' } as const
+/** In a hand the page is all there is to see, so one comes in over the other and the window is never empty. */
+const ARRIVES = { duration: 180, easing: 'ease-out', fill: 'both' } as const
+const STAYS = { duration: 140, delay: 50, easing: 'ease-in', fill: 'both' } as const
 
 /** What stands on the grounds, faded in or out. */
 const fade = (what: readonly (string | false)[], to: 0 | 1) =>
   what.flatMap(selector => (selector ? [...document.querySelectorAll<HTMLElement>(selector)] : [])).map(el => el.animate([{ opacity: 1 - to }, { opacity: to }], to ? COMES : LEAVES))
 
-/** The right half of the S has to pass the names. It is out of sight while it does, so they can always be read. */
-const PASSING = {
-  into: [{ opacity: 1 }, { opacity: 0, offset: 0.05 }, { opacity: 0, offset: 0.18 }, { opacity: 1, offset: 0.32 }, { opacity: 1 }],
-  home: [{ opacity: 1 }, { opacity: 0, offset: 0.08 }, { opacity: 0, offset: 0.46 }, { opacity: 1, offset: 0.64 }, { opacity: 1 }],
+/** The arrow makes room for the S: it is gone as the halves pass, and back once they have. */
+const ASIDE = {
+  into: [{ opacity: 1 }, { opacity: 0, offset: 0.08 }, { opacity: 0, offset: 0.55 }, { opacity: 1, offset: 0.9 }, { opacity: 1 }],
+  home: [{ opacity: 1 }, { opacity: 0, offset: 0.08 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }],
+}
+
+/**
+ * In a hand the Library's tools stand on the same ground as the names on Home. That ground stays where it is and is laid
+ * over the tools while what stands on it changes.
+ */
+const OVER_TOOLS = {
+  into: [{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.65 }, { opacity: 0 }],
+  home: [{ opacity: 0 }, { opacity: 1, offset: 0.07 }, { opacity: 1 }],
 }
 
 /** The mark under the place that is left goes where it stood: Home has none. */
@@ -119,6 +173,8 @@ export const travel = (from: string): Mover => (to, show) => {
   flushSync(show)
 
   const inHand = window.innerWidth < 900
+  const onTools = window.innerWidth < 640 && pathOf(way === 'into' ? to : from) === '/library' && !(closed && way === 'into')
+  const [comes, leaves] = inHand ? [ARRIVES, STAYS] : [COMES, LEAVES]
   const ground = at('.sx-ground')
   const home = at('.sx-home-scroll')
   const goes = way === 'into' ? bar : at('.sx-home-stage[data-apart]') ? at('.sx-home-ground')?.offsetTop : undefined
@@ -126,14 +182,15 @@ export const travel = (from: string): Mover => (to, show) => {
   const move = ground?.animate([place(stands), place(goes)], { ...OWN, fill: 'both' })
   running = [
     move,
-    page.animate([{ opacity: way === 'into' ? (travelling ? seen.page : 0) : seen.page }, { opacity: way === 'into' ? 1 : 0 }], way === 'into' ? COMES : LEAVES),
-    home?.animate([{ opacity: way === 'home' ? (travelling ? seen.home : 0) : seen.home }, { opacity: way === 'home' ? 1 : 0 }], way === 'home' ? COMES : LEAVES),
+    page.animate([{ opacity: way === 'into' ? (travelling ? seen.page : 0) : seen.page }, { opacity: way === 'into' ? 1 : 0 }], way === 'into' ? comes : leaves),
+    home?.animate([{ opacity: way === 'home' ? (travelling ? seen.home : 0) : seen.home }, { opacity: way === 'home' ? 1 : 0 }], way === 'home' ? comes : leaves),
     ...fade(way === 'into' ? ['.sx-shell-bar .sx-house', '.sx-shell-bar .sx-place-mark', closed && '.sx-shell-bar .sx-place'] : [inHand && '.sx-home .sx-place'], 1),
     ...fade(way === 'into' ? [inHand && '.sx-home .sx-place'] : ['.sx-home .sx-house'], 0),
-    ...(inHand || (closed && way === 'into') ? [] : [...document.querySelectorAll(`${way === 'into' ? '.sx-shell-bar' : '.sx-home-stage[data-apart]'} [data-half="right"]`)].map(half => half.animate(PASSING[way], { duration: TRAVEL_MS }))),
+    at('.sx-shell-start > .sx-back')?.animate(ASIDE[way], TRAVEL_MS),
+    ...(onTools ? [at(`${way === 'into' ? '.sx-shell-bar' : '.sx-home'} .is-home > .sx-notch-ground`)?.animate(OVER_TOOLS[way], { duration: TRAVEL_MS, fill: 'both' })] : []),
     way === 'home' && mark?.width ? at('.sx-home .sx-place-mark')?.animate(leavingMark(mark), LEAVES) : undefined,
   ].filter(animation => animation !== undefined)
-  fly(pieces)
+  running.push(...fly(pieces, way, { round: !inHand && !(closed && way === 'into'), still: onTools }))
   const id = ++travels
   const mine = running
   void Promise.allSettled(mine.map(animation => animation.finished)).then(() => {

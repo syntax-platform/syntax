@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { SiteAccount } from '../account'
+import { useAccountState } from '../account/accountState'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
 import type { RouteState } from '../frame/routeState'
 import { InitialPicture } from '../profile/InitialPicture'
@@ -8,6 +9,7 @@ import { Search } from '../search/Search'
 import type { Doing } from '../search/useDoings'
 import { Slot } from '../slots/Part'
 import { quietFocus } from '../ui/quietFocus'
+import { keepArrivalRoute } from '../welcome/returnPath'
 import { BackArrow } from './BackArrow'
 import { openHome, useHomeOpen, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
@@ -30,7 +32,6 @@ export interface ShellBarProps {
 /** What a page is called in the bar. */
 function placeName(route: RouteState): string {
   if (route.settingsTab === 'courses') return 'Your Courses'
-  if (route.settingsTab === 'community') return 'Community'
   return route.screenTitle
 }
 
@@ -93,6 +94,12 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
   )
 }
 
+/** To the sign-in screen, and back to this page once signed in. */
+function signInFrom(path: string, onNavigate: ShellBarProps['onNavigate']) {
+  keepArrivalRoute(path)
+  onNavigate('/')
+}
+
 /** At one end the S and the way back, in the middle the row of places, at the other end search, the menu and you. */
 export function ShellBar({
   route,
@@ -106,29 +113,40 @@ export function ShellBar({
   onBack,
 }: ShellBarProps) {
   const picture = useShownPicture(account)
+  const { settled } = useAccountState()
   const home = route.cleanPath === '/'
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
       <Start route={route} onNavigate={onNavigate} onBack={onBack} />
       {!home && <Places path={route.cleanPath} onNavigate={onNavigate} />}
       <div className="sx-shell-tools sx-notch">
-        <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
-        <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-        <ShellMenu menu={menu} open={menuOpen} onOpen={onMenuOpen} onNavigate={onNavigate} />
-        <ProfileMenu
-          {...profileMenu}
-          account={account}
-          path={route.cleanPath}
-          onNavigate={onNavigate}
-          ariaLabel="Profile"
-          picture={
-            picture.kind === 'photo' ? (
-              <img src={picture.url} alt="" className="sx-profile-avatar" />
-            ) : (
-              <InitialPicture name={account?.displayName ?? 'Syntax'} />
-            )
-          }
-        />
+        {account ? (
+          <>
+            <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
+            <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
+            <ShellMenu menu={menu} open={menuOpen} onOpen={onMenuOpen} onNavigate={onNavigate} />
+            <ProfileMenu
+              {...profileMenu}
+              account={account}
+              path={route.cleanPath}
+              onNavigate={onNavigate}
+              ariaLabel="Profile"
+              picture={
+                picture.kind === 'photo' ? (
+                  <img src={picture.url} alt="" className="sx-profile-avatar" />
+                ) : (
+                  <InitialPicture name={account?.displayName ?? 'Syntax'} />
+                )
+              }
+            />
+          </>
+        ) : (
+          settled && (
+            <button type="button" className="sx-shell-sign-in" data-testid="shell-sign-in" onClick={() => signInFrom(route.cleanPath, onNavigate)}>
+              Sign In
+            </button>
+          )
+        )}
       </div>
     </header>
   )

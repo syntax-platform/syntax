@@ -8,7 +8,7 @@ import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 import { logWarn } from './site/core/log'
-import { leaveBoot } from './site/core/boot'
+import { listenForReports } from './site/core/logReport'
 import { pageFiles } from './site/frame/routePreload'
 import { maybePlayIntro } from './site/welcome/welcomeIntro'
 
@@ -65,25 +65,18 @@ function SyntaxRoot() {
 // instead of one long task that blocks input while Home is built. The start-up screen in index.html stands over it until
 // the finished tree is there, so nothing half-built is ever shown.
 const root = createRoot(document.getElementById('root')!)
-if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.pathname === '/dev/reports') {
-  void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
-    root.render(<Reports />)
-    void leaveBoot()
+const start = () =>
+  startTransition(() => {
+    root.render(
+      <React.StrictMode>
+        <SyntaxRoot />
+      </React.StrictMode>,
+    )
   })
-} else {
-  if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev') void import('./site/core/dev/reports/record').then(m => m.record())
-  const start = () =>
-    startTransition(() => {
-      root.render(
-        <React.StrictMode>
-          <SyntaxRoot />
-        </React.StrictMode>,
-      )
-    })
-  // Holds the start-up screen a little longer on the very first open.
-  maybePlayIntro()
-  // The start-up screen is the wait for the page a visit starts on, however long that takes.
-  const page = pageFiles(location.pathname)
-  if (page) void page.then(start)
-  else start()
-}
+listenForReports()
+// Holds the start-up screen a little longer on the very first open.
+maybePlayIntro()
+// The start-up screen is the wait for the page a visit starts on, however long that takes.
+const page = pageFiles(location.pathname)
+if (page) void page.then(start)
+else start()

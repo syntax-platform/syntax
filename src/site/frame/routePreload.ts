@@ -75,9 +75,7 @@ export function routeKeyForPath(pathOrKey: string): RoutePreloadKey | null {
   if (clean === '/profile' || clean.startsWith('/profile/')) return 'profile'
   if (clean.startsWith('/maker/')) return 'maker'
   if (clean === '/add') return 'add'
-  if (clean === '/settings/community' || clean.startsWith('/settings/community/') || clean === '/community' || clean.startsWith('/community/')) {
-    return 'community'
-  }
+  if (clean === '/community' || clean.startsWith('/community/')) return 'community'
   if (clean === '/settings' || clean.startsWith('/settings/')) return 'settings'
   if (clean === '/whats-new') return 'whats-new'
   if (clean.startsWith('/course/')) return 'course'

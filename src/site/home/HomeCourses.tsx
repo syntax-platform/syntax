@@ -25,7 +25,7 @@ export function HomeCourses({ courses, mine, onOpen, onNavigate }: {
   const room = columns === 2 ? 4 : columns
   const shown = courses.slice(0, room)
   const browse = shown.length < room
-  const more = mine ? '/library' : '/settings/community'
+  const more = mine ? '/library' : '/community'
   return (
     <section className="sx-home-courses" aria-labelledby="home-courses-title" data-testid="home-courses">
       <header className="sx-home-head">
@@ -52,7 +52,7 @@ export function HomeCourses({ courses, mine, onOpen, onNavigate }: {
         ))}
         {browse && (
           <li>
-            <button type="button" className="sx-home-browse" data-testid="home-add-course" onClick={() => onNavigate('/settings/community')}>
+            <button type="button" className="sx-home-browse" data-testid="home-add-course" onClick={() => onNavigate('/community')}>
               Browse All
             </button>
           </li>

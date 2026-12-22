@@ -8,7 +8,7 @@ import { officialCourses } from '../courses'
 import { CourseCard } from '../ui/card'
 import { getVisibleStripStates } from '../library/libraryModel'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { clearLogEntries, getLogEntries, setLogChannel, setLogSender, type LogEntry } from '../core/log'
+import { clearLogEntries, getLogEntries, setLogChannel } from '../core/log'
 import { placedCourses, SiteWithCourses } from './testCourses'
 import { SiteRootErrorBoundary } from '../SiteRootErrorBoundary'
 
@@ -37,7 +37,6 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   clearLogEntries()
-  setLogSender(null)
   setLogChannel(null)
   window.scrollTo = vi.fn()
 })
@@ -45,7 +44,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   clearLogEntries()
-  setLogSender(null)
   setLogChannel(null)
   vi.restoreAllMocks()
 })
@@ -206,9 +204,6 @@ describe('F1 item 8: Error screen diagnostics on Dev/Beta vs plain message on St
 
 describe('F1 item 9: Course press logs one structured entry through the logging module', () => {
   it('logs a structured course.opened entry when a course card is pressed', () => {
-    const received: LogEntry[] = []
-    setLogSender(entry => received.push(entry))
-
     const loc = memoryLocation({ path: '/library', record: true })
     render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
@@ -216,17 +211,12 @@ describe('F1 item 9: Course press logs one structured entry through the logging 
     const courseId = firstCard.getAttribute('data-course-id')
     fireEvent.click(firstCard)
 
-    const coursePressLogs = received.filter(
+    const coursePressLogs = getLogEntries().filter(
       e => e.area === 'course' && e.event === 'course.opened',
     )
     expect(coursePressLogs).toHaveLength(1)
     expect(coursePressLogs[0]?.data?.courseId).toBe(courseId)
     expect(coursePressLogs[0]?.data?.source).toBe('library')
-
-    const buffered = getLogEntries().filter(
-      e => e.area === 'course' && e.event === 'course.opened',
-    )
-    expect(buffered).toHaveLength(1)
   })
 })
 

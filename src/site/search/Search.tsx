@@ -1,7 +1,8 @@
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Blocks, House, Library, Palette, Plus, Settings, UserRound, UsersRound, X, Zap, type LucideIcon } from 'lucide-react'
-import { logInfo } from '../core/log'
+import { readCommunityCourses } from '../community/community'
+import { logInfo, logWarn } from '../core/log'
 import { getNextLessonForCourse, useSiteCourses } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { LessonPicture } from '../pixelCards/LessonTile'
@@ -15,7 +16,7 @@ import './search.css'
 const PLACES: ReadonlyArray<{ id: string; title: string; path: string; also: string; icon: LucideIcon }> = [
   { id: 'home', title: 'Home', path: '/', also: 'start', icon: House },
   { id: 'library', title: 'Library', path: '/library', also: 'my courses lessons', icon: Library },
-  { id: 'community', title: 'Community', path: '/settings/community', also: 'browse discover find more courses bundles makers', icon: UsersRound },
+  { id: 'community', title: 'Community', path: '/community', also: 'browse discover find more courses bundles makers', icon: UsersRound },
   { id: 'create', title: 'Create', path: '/create', also: 'make build ai chatgpt claude connect', icon: Palette },
   { id: 'profile', title: 'Profile', path: '/profile', also: 'progress statistics accolades streak account name picture', icon: UserRound },
   { id: 'settings', title: 'Settings', path: '/settings', also: 'preferences options sound colours', icon: Settings },
@@ -23,6 +24,16 @@ const PLACES: ReadonlyArray<{ id: string; title: string; path: string; also: str
   { id: 'add', title: 'Add Tools or Files', path: '/add', also: 'course file link install import upload', icon: Plus },
 ]
 const ICONS = new Map(PLACES.map(place => [place.id, place.icon]))
+
+/** Everything on Community that came with Syntax. Only words are read here, so nothing is asked of the server. */
+function onCommunity() {
+  try {
+    return readCommunityCourses().map(item => item.site)
+  } catch (error) {
+    logWarn('search', 'search.community_unreadable', 'Community could not be read to search it.', { error: String(error) })
+    return []
+  }
+}
 
 /** How long its ground takes to come out and go back. */
 const OPENS_MS = 380
@@ -38,8 +49,10 @@ export interface SearchProps {
  * and closed it goes back the way it came. Before anything is typed it offers what is most often wanted next.
  */
 export function Search({ path, doings, onNavigate }: SearchProps) {
-  const { courses, available, waiting } = useSiteCourses()
+  const { courses, available: official, waiting } = useSiteCourses()
   const [open, setOpen] = useState(false)
+  // What it found stays on it until its ground is back in the bar.
+  const [here, setHere] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const root = useRef<HTMLDivElement>(null)
@@ -52,9 +65,13 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     () => [...PLACES.map(place => ({ kind: 'place' as const, ...place })), ...doings.map(doing => ({ kind: 'do' as const, id: doing.id, title: doing.title, also: doing.also }))],
     [doings],
   )
+  const available = useMemo(() => {
+    const known = new Set(official.map(course => course.id))
+    return [...official, ...onCommunity().filter(course => !known.has(course.id))]
+  }, [official])
   const words = useDeferredValue(query)
   const groups = useMemo<Array<Omit<FindGroup, 'id'> & { id: string }>>(() => {
-    if (!open) return []
+    if (!here) return []
     if (words.trim()) return find(words, { courses, available, others })
     const { goOn, recent } = atHand(courses, getNextLessonForCourse)
     return [
@@ -62,7 +79,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
       { id: 'recent', title: 'Your Courses', finds: recent },
       { id: 'go', title: 'Places', finds: others.filter(other => other.kind === 'place' && other.path !== path).slice(0, 5) },
     ].filter(group => group.finds.length > 0)
-  }, [open, words, courses, available, others, path])
+  }, [here, words, courses, available, others, path])
   const finds = groups.flatMap(group => group.finds)
   const at = Math.min(active, finds.length - 1)
   const optionId = (index: number) => `${id}-${index}`
@@ -78,6 +95,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
       setQuery('')
       setActive(0)
       setOpen(true)
+      setHere(true)
     })
     input.current?.focus({ preventScroll: true })
   }
@@ -113,10 +131,13 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
 
   // The ground is as tall as what stands on it.
   useLayoutEffect(() => {
-    if (open && list.current && root.current) root.current.style.setProperty('--results', `${list.current.scrollHeight}px`)
+    const found = list.current?.firstElementChild as HTMLElement | null | undefined
+    if (open && found && root.current) root.current.style.setProperty('--results', `${found.offsetHeight}px`)
   }, [open, groups])
   useLayoutEffect(() => {
-    if (open) list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
+    if (!open || !list.current) return
+    if (at <= 0) list.current.scrollTop = 0
+    else list.current.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
   }, [open, at])
 
   const choose = (item: Find) => {
@@ -143,7 +164,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   return (
     <div ref={root} className="sx-find" data-open={open || undefined} data-testid="search">
       <div className="sx-find-ground" aria-hidden="true"><i /></div>
-      <div className="sx-find-window">
+      <div className="sx-find-window" onTransitionEnd={event => !open && event.target === event.currentTarget && setHere(false)}>
         <div className="sx-find-inside" inert={!open || undefined}>
           <div className="sx-find-row">
             <input
@@ -180,6 +201,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
             onTouchStart={event => { pulledFrom.current = event.currentTarget.scrollTop <= 0 ? event.touches[0]!.clientY : null }}
             onTouchEnd={event => { if (pulledFrom.current !== null && event.changedTouches[0]!.clientY - pulledFrom.current > 80) close() }}
           >
+            <div className="sx-find-found">
             {waiting && <p className="sx-find-note" role="status">Your courses are still loading. This is what is here so far.</p>}
             {groups.map(group => (
               <div key={group.id} role="group" aria-label={group.title} data-testid={`search-${group.id}`}>
@@ -193,13 +215,14 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
                 })}
               </div>
             ))}
-            {finds.length === 0 && !waiting && (
+            {here && finds.length === 0 && !waiting && (
               <div className="sx-find-none" data-testid="search-nothing">
                 <p role="status">Nothing in Syntax matches <strong>{words.trim()}</strong>.</p>
-                <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/settings/community' })}>Look on Community</button>
+                <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/community' })}>Look on Community</button>
               </div>
             )}
             <Slot id="search.results.end@1" model={{ query: words.trim() }} className="sx-find-slot" />
+            </div>
           </div>
         </div>
       </div>

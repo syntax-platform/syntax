@@ -7,6 +7,7 @@ import { courseColorVars } from '../home/HomeDecor'
 import type { CommunityCourse } from './community'
 import { Cover } from './CommunityCards'
 import { useCommunity } from './communityHost'
+import { COMMUNITY } from './communityPath'
 
 /**
  * The page of one thing on Community: where you are, its picture, name and one main key, then what is inside it on the
@@ -44,8 +45,8 @@ export function ItemPage({
   testId: string
   children: ReactNode
 }) {
-  const { paths, go, notice } = useCommunity()
-  const home = paths.place('discover')
+  const { go, notice } = useCommunity()
+  const home = COMMUNITY.place('discover')
   const copyLink = () =>
     void copyText(window.location.href, 'community').then(result =>
       notice(result === 'copied' ? 'Link copied' : 'The link could not be copied. Copy it from the address bar.'),

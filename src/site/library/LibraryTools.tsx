@@ -107,7 +107,7 @@ export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear,
         groups={groups}
       />
       <Part id="library.add-button@1" model={{ onNavigate }}>
-        <button type="button" className="sx-library-browse" data-testid="library-browse-all" onClick={() => onNavigate('/settings/community')}>Browse</button>
+        <button type="button" className="sx-library-browse" data-testid="library-browse-all" onClick={() => onNavigate('/community')}>Browse</button>
       </Part>
     </div>
   )
