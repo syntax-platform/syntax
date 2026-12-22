@@ -1,6 +1,6 @@
 import type { ChooseManyInput, PageDoc } from '@syntax-platform/course'
 import type { PageAnswer, PageContext } from '../../../course/pageTypes'
-import { AnswerTile, type TileLook } from '../core/AnswerTile'
+import { AnswerTile, standInPairs, type TileLook } from '../core/AnswerTile'
 import { Rich } from '../core/Rich'
 import './choose-many.css'
 
@@ -32,7 +32,7 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
   return (
     <div className="sx-many" data-testid="page-choose-many">
       <p className="sx-page-prompt" id={`${page.id}-prompt`}><Rich text={input.prompt} /></p>
-      <div className="sx-page-choices" role="group" aria-labelledby={`${page.id}-prompt`}>
+      <div className="sx-page-choices" data-pair={standInPairs(input.choices) || undefined} role="group" aria-labelledby={`${page.id}-prompt`}>
         {input.choices.map(choice => {
           const look = lookOf(choice.id, input, answer)
           const on = picked.includes(choice.id)
@@ -44,7 +44,7 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
               checked={on}
               closed={settled}
               said={look === 'shown' && !on ? ', right answer, missed' : undefined}
-              lead={<span className="sx-many-box" data-on={on || undefined} aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg></span>}
+              lead={<span className="sx-many-box" data-on={on || undefined} aria-hidden="true"><svg viewBox="0 0 16 16"><path d={look === 'again' || look === 'tried' ? 'M4.5 4.5 11.5 11.5 M11.5 4.5 4.5 11.5' : 'M3.5 8.5 6.5 11.5 12.5 4.5'} /></svg></span>}
               testId={`many-${choice.id}`}
               onPress={() => toggle(choice.id)}
             >

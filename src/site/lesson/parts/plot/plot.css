@@ -145,6 +145,12 @@
   .sx-plot-numbers text { font-size: 13.5px; }
   .sx-plot-labels text { font-size: 15px; }
 }
+@media (max-width: 639px) {
+  /* The plane goes a little past the page's own sides, so it is as big as the phone allows. */
+  .sx-plot-figure { width: min(100% + 20px, calc((200px + var(--fit, 4) * 34px) * var(--shape))); margin-inline: -10px; }
+  .sx-plot-slider-name { font-size: 17px; line-height: 24px; }
+  .sx-plot-slider-value { font-size: 18px; line-height: 24px; }
+}
 @media (max-width: 420px) {
   .sx-plot-sliders { grid-template-columns: 1fr; gap: 0; }
 }

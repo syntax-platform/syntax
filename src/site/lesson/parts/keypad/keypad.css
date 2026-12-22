@@ -42,7 +42,7 @@
    digits and the other keys read as two groups without counting places (KeypadView puts it there). */
 /* Keys share the width of the page. A fixed 44px floor made a six-column pad wider than a phone. */
 .sx-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 0 repeat(var(--sx-pad-rest), minmax(0, 1fr)); grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; min-width: 0; max-width: calc(var(--sx-pad-columns) * 72px + 8px); margin: 0 auto; }
-.sx-keypad[data-pad="numbers"] .sx-pad { max-width: 328px; }
+@container (min-width: 481px) { .sx-keypad[data-pad="numbers"] .sx-pad { max-width: 328px; } }
 .sx-pad-key { display: flex; align-items: center; justify-content: center; min-width: 0; height: 54px; margin: 0; padding: 0; border: 2px solid var(--sx-piece-line); border-bottom: 5px solid var(--sx-piece-side); border-radius: 12px; background: var(--sx-tile-face); color: var(--ink); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background-color var(--fast) var(--ease), border-color var(--mid) var(--ease), color var(--mid) var(--ease); }
 .sx-pad-key .katex { font-size: 1.15em; }
 .sx-pad-key-sign { font-size: 22px; line-height: 1; }
@@ -58,8 +58,8 @@
 
 @container (max-width: 480px) {
   .sx-keypad { gap: 14px; }
-  .sx-pad { gap: 6px; }
-  .sx-pad-key { height: 58px; border-radius: 13px; font-size: 22px; }
-  .sx-answer-line { gap: 8px; font-size: 18px; }
-  .sx-keypad-slot { height: 72px; }
+  .sx-pad { gap: 10px; max-width: none; }
+  .sx-pad-key { height: calc(50px + var(--fit, 4) * 3px); border-radius: 14px; font-size: 24px; }
+  .sx-answer-line { gap: 8px; font-size: 20px; }
+  .sx-keypad-slot { height: calc(60px + var(--fit, 4) * 4px); max-width: none; }
 }

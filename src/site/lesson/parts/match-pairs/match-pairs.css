@@ -82,9 +82,10 @@
 .sx-match-sign > .sx-key-mark { left: -13px; top: -13px; right: auto; }
 
 @media (max-width: 639px) {
-  .sx-match { gap: 20px; }
-  .sx-match-grid { gap: 10px 56px; }
-  .sx-match-side { min-width: 92px; padding: 14px 14px; font-size: 17px; line-height: 23px; }
+  .sx-match { gap: calc(18px + var(--fit, 4) * 2px); }
+  .sx-match-grid { gap: 12px 44px; }
+  .sx-match-side { min-width: 96px; padding: 10px 13px; }
+  .sx-match-grid[data-holding] .sx-match-side.sx-key-tile:active { min-height: var(--tall); }
 }
 @media (prefers-reduced-motion: reduce) {
   .sx-match-port, .sx-match-port::after { transition: none; }

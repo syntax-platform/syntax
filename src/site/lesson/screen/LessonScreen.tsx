@@ -14,6 +14,7 @@ import { LessonBar } from './LessonBar'
 import { LessonEnd } from './LessonEnd'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
+import { useFittedPage } from './fit'
 import { pageLeaves, pageArrives, showAnswers, useHeldPlace, useKeyboardRoom } from './moves'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -134,6 +135,8 @@ export function LessonScreen({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine])
+
+  useFittedPage(stage, column, pageKey)
 
   // A new page starts at its top, comes in from the right and takes the focus from the button.
   const shown = useRef(pageKey)

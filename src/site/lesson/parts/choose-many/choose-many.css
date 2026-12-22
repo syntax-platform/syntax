@@ -21,5 +21,15 @@
 :is([data-look='tried'], [data-look='quiet'], [data-look='shown']) > .sx-many-box { border-color: var(--sx-border); }
 :is([data-look='tried'], [data-look='quiet'], [data-look='shown']) > .sx-many-box[data-on] { background: var(--sx-tint-3); color: var(--sx-ink-muted); }
 
-@media (max-width: 639px) { .sx-many { gap: 20px; } }
+/* The box says it. A second sign on the corner is only for a right answer that was not picked. */
+.sx-many [aria-checked='true'] > .sx-key-mark { display: none; }
+
+/* Side by side, the box stands in the corner and the answer keeps the middle. */
+[data-pair] .sx-many-box { position: absolute; top: 9px; left: 9px; }
+
+@media (max-width: 639px) {
+  .sx-many { gap: calc(18px + var(--fit, 4) * 2px); }
+  .sx-many-box { width: 28px; height: 28px; border-radius: 9px; }
+  .sx-many-box svg { width: 17px; height: 17px; }
+}
 @media (prefers-reduced-motion: reduce) { .sx-many-box svg { transition: none; } }

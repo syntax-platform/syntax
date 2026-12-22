@@ -68,11 +68,11 @@
 .sx-order-bed[data-placing] .sx-order-item:not([data-look]) { --tile-line: var(--sx-accent); border-top-style: dashed; border-inline-style: dashed; }
 
 @media (max-width: 639px) {
-  .sx-order { gap: 20px; }
+  .sx-order { gap: calc(18px + var(--fit, 4) * 2px); }
   .sx-order-bed { --number: 34px; }
-  .sx-order-list, .sx-order-places { gap: 8px; }
+  .sx-order-list, .sx-order-places { gap: 10px; }
   .sx-order-places > span { width: 24px; height: 24px; font-size: 13px; }
-  .sx-order-item { font-size: 17px; }
+  .sx-order-bed li[data-lifted] > .sx-order-item { min-height: var(--tall); }
 }
 @media (prefers-reduced-motion: reduce) {
   .sx-order-item, .sx-order-bed[data-holding] li, .sx-order-bed[data-holding] > .sx-order-slot { transition: none; }
