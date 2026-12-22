@@ -84,6 +84,12 @@ try {
     await page.keyboard.press('Escape')
     await wait(1000)
   }
+  const wantTheme = options.dark ? 'dark' : 'light'
+  await page.evaluate(theme => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+  }, wantTheme)
+  await wait(300)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(options.slowed) })
   const ways = options.phone
     ? WAYS.filter(([name]) => !['Library to Community', 'Community to Library', 'Library to Community, Back', 'Library to Create', 'Create to Library', 'Home to Library 3', 'Library to Home 3'].includes(name))
