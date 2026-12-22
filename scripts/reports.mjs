@@ -29,7 +29,8 @@ async function read(name) {
   const place = PLACES[name]
   const key = keyFor(place)
   if (!key) return { name, say: 'reading is not set up here (no SYNTAX_REPORT_READ_KEY)' }
-  const answer = await fetch(`${place.server}/api/reports`, { headers: { Authorization: `Bearer ${key}` }, redirect: 'error' })
+  const answer = await fetch(`${place.server}/api/reports`, { headers: { Authorization: `Bearer ${key}` }, redirect: 'error' }).catch(error => error)
+  if (answer instanceof Error) return { name, say: `no answer (${answer.cause?.code ?? answer.message})` }
   const body = answer.ok ? await answer.json() : null
   if (!Array.isArray(body?.reports)) return { name, say: `this server does not have reports yet (${answer.status})` }
   return { name, reports: joined(body.reports) }
@@ -58,7 +59,7 @@ function serverLines(report, { environment }) {
   const ids = [...new Set(report.lines.map(line => line.data?.requestId).filter(Boolean))].slice(-20)
   if (!environment || !ids.length) return []
   try {
-    return railway('logs', '-e', environment, '--json', '-n', '500', '-f', ids.map(id => `"${id}"`).join(' OR ')).split('\n').filter(Boolean)
+    return railway('logs', '-e', environment, '--json', '-n', '500', '-f', ids.map(id => `@requestId:${id}`).join(' OR ')).split('\n').filter(Boolean)
       .map(line => { const { timestamp, message, ...rest } = JSON.parse(line); return { time: timestamp, event: message, ...rest } })
   } catch {
     console.error('(Railway gave no server log for this report.)')

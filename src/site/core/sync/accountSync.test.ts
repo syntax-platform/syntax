@@ -164,6 +164,36 @@ describe('saving with the account', () => {
     sync.stop()
   })
 
+  it('sends a lesson once more when what let it in came from another device', async () => {
+    vi.useFakeTimers()
+    const server = account({ progress: { c1: { completedLessonIds: ['l1'] } } })
+    server.hooks.locked = [{ courseId: 'c1', lessonId: 'l2', prerequisite: { id: 'l1', name: 'Tides', number: 1 } }]
+    markCourseLessonFinished('c1', 'l2', 3, '2026-12-19')
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    server.hooks.locked = undefined
+    await vi.advanceTimersByTimeAsync(2_300)
+    expect(server.bodies.at(-1)!.progress!.c1!.completedLessonIds.sort()).toEqual(['l1', 'l2'])
+    expect(holdsUnsentWork()).toBe(false)
+    sync.stop()
+  })
+
+  it('takes what another device did when the person comes back to this one', async () => {
+    vi.useFakeTimers()
+    const server = account()
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    server.row.progress.c1 = { completedLessonIds: ['l1'] }
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(readCourseProgress('c1').completedLessonIds).toEqual([])
+    await vi.advanceTimersByTimeAsync(31_000)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(readCourseProgress('c1').completedLessonIds).toEqual(['l1'])
+    sync.stop()
+  })
+
   it('one id the server would refuse does not keep everything else from being saved', async () => {
     const server = account()
     markCourseLessonFinished('c1', 'x'.repeat(65), 9)
@@ -258,6 +288,16 @@ describe('keeping at it', () => {
     markCourseLessonFinished('c1', 'l2', 9)
     await vi.advanceTimersByTimeAsync(2_300)
     expect(server.row.progress.c1!.completedLessonIds).toEqual(['l1', 'l2'])
+    sync.stop()
+  })
+
+  it('deleting account data deletes the account on the server, made courses too, and not only its progress', async () => {
+    account()
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    await sync.clear()
+    const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!
+    expect([init!.method, url]).toEqual(['DELETE', 'https://courses.test/api/account'])
     sync.stop()
   })
 

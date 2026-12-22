@@ -14,6 +14,7 @@ import {
   readInstalledCourseRecords,
   upsertInstalledCourse,
 } from './courseSelectors'
+import { SITE_COURSES_EVENT } from './courseStateStore'
 import { acknowledgeSave, forgetCourseCopy, readLeftLibrary, rememberMaker } from './deviceStore'
 import type { SiteExtensionRecord } from './types'
 
@@ -165,4 +166,57 @@ export function syncCoursesWithServer(): Promise<void> {
   })
   active = { generation, task }
   return task
+}
+
+const SOON_MS = 1_000
+const FIRST_RETRY_MS = 10_000
+const MOST_TRIES = 6
+/** Away longer than this, the account may hold something new from another device. */
+export const AWAY_MS = 30_000
+
+/**
+ * Keeps made courses on the account for as long as someone is signed in: at once, when the network or the person is back, and soon
+ * after one is added here by any way in (made, a file, a link). A save that fails is tried again, waiting longer each time.
+ */
+export function startCourseSync(): { first: Promise<void>; stop: () => void } {
+  let timer = 0
+  let tries = 0
+  let waiting = ''
+  const unsaved = () => readInstalledCourseRecords().filter(needsSave).map(record => `${record.id}:${record.installedAt}`).join()
+  const later = () => {
+    window.clearTimeout(timer)
+    const now = unsaved()
+    if (now !== waiting) tries = 0
+    waiting = now
+    if (!now || tries >= MOST_TRIES || !serverUrl()) return
+    timer = window.setTimeout(() => {
+      tries++
+      void syncCoursesWithServer().then(later)
+    }, tries ? FIRST_RETRY_MS * 2 ** (tries - 1) : SOON_MS)
+  }
+  let asked = Date.now()
+  const back = () => {
+    tries = 0
+    asked = Date.now()
+    void syncCoursesWithServer().then(later)
+  }
+  const seen = () => {
+    if (document.visibilityState === 'visible' && Date.now() - asked > AWAY_MS) back()
+  }
+  const first = syncCoursesWithServer()
+  let stopped = false
+  void first.then(() => { if (!stopped) later() })
+  window.addEventListener('online', back)
+  document.addEventListener('visibilitychange', seen)
+  window.addEventListener(SITE_COURSES_EVENT, later)
+  return {
+    first,
+    stop() {
+      stopped = true
+      window.clearTimeout(timer)
+      window.removeEventListener('online', back)
+      document.removeEventListener('visibilitychange', seen)
+      window.removeEventListener(SITE_COURSES_EVENT, later)
+    },
+  }
 }

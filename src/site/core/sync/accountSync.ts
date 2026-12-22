@@ -9,6 +9,7 @@ import {
   readInstalledCourseRecords,
   readUnifiedCourseState,
 } from '../../courses'
+import { AWAY_MS } from '../../courses/serverCourses'
 import { matchAccountLibrary, mergeLibrary, officialLibraryIds } from '../../courses/accountLibrary'
 import { parseLayout, readLayout, writeLayout } from '../../home/homeLayout'
 import {
@@ -149,6 +150,7 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
   }
 
   const sent = markOfAll()
+  const sentWork = markOf(localWork())
   const reply = await callAction('sync_progress', { ...localWork(), preferences: localPreferences() })
   if (!reply.ok) return reply
   if (!stillOurs()) return gone
@@ -166,7 +168,9 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
   matchAccountLibrary(library)
   // Lessons left out are only on this device, so signing out must still keep them.
   const work = unchanged && locked.length === 0 ? markOf(localWork()) : ''
-  const settled = unchanged ? markOfAll() : ''
+  // A lesson left out may be let in now that this device has the one before it, finished on another: it is sent once more.
+  const again = locked.length > 0 && markOf(localWork()) !== sentWork
+  const settled = unchanged && !again ? markOfAll() : ''
   let updatedAt = account.updatedAt
   if ([...library].sort().join() !== [...account.library].sort().join()) {
     // `since` keeps what another device added or removed between that answer and this list.
@@ -202,7 +206,7 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
 export interface AccountSync {
   /** Sends and takes now. Settles once the account has answered or could not be reached. */
   now(): Promise<void>
-  /** Deletes what the account holds. Throws when the account did not say it is gone. */
+  /** Deletes all the account holds: progress, made and published courses, AI connections. Throws when it did not say so. */
   clear(): Promise<void>
   stop(): void
 }
@@ -214,6 +218,7 @@ export interface AccountSync {
 export function startAccountSync(uid: string, user: () => ClerkUser): AccountSync {
   let timer = 0
   let tries = 0
+  let asked = 0
   let settled = ''
   let disposed = false
   let clearing = false
@@ -225,6 +230,7 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
   }
 
   async function run() {
+    asked = Date.now()
     setCloudSyncState({ status: 'syncing', lastError: null })
     logInfo('sync', 'sync.start', 'Saving to your account.')
     const result = await syncWithAccount(uid, user())
@@ -258,7 +264,7 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
     void now()
   }
   const seen = () => {
-    if (document.visibilityState === 'visible' && tries > 0) back()
+    if (document.visibilityState === 'visible' && (tries > 0 || Date.now() - asked > AWAY_MS)) back()
   }
   const changes = [CLOUD_SYNC_DIRTY_EVENT, SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT]
   if (serverUrl()) {
@@ -284,7 +290,7 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
       window.clearTimeout(timer)
       try {
         await running
-        const reply = serverUrl() ? await callAction('clear_progress', {}) : null
+        const reply = serverUrl() ? await callAction('delete_account', {}) : null
         if (reply && !reply.ok) throw new Error(reply.say)
         await removeClerkCopy(user())
         try {
