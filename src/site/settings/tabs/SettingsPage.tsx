@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { getChannel, type SyntaxChannel } from '../../core/channel'
 import type { ColorModePreference } from '../../core/theme/colorMode'
-import { openCreateAfterMove } from '../../create/createSheetState'
 import type { SitePrefs } from '../settingsModel'
 import { AboutSection } from './AboutSection'
 import { CoursesSection } from './CoursesSection'
@@ -9,7 +8,7 @@ import { GeneralSection } from './GeneralSection'
 import { LabsSection } from './LabsSection'
 import './settingsPage.css'
 
-export type SettingsSection = 'general' | 'labs' | 'about' | 'courses' | 'ai'
+export type SettingsSection = 'general' | 'labs' | 'about' | 'courses'
 
 export interface SettingsPageProps {
   section: SettingsSection
@@ -38,12 +37,6 @@ export function SettingsPage(props: SettingsPageProps) {
   const labs = useRef<HTMLDivElement>(null)
   const about = useRef<HTMLDivElement>(null)
   const place = section === 'courses' ? section : 'settings'
-  // AI moved to Create; an old link to it opens Create on Your AI, over Home.
-  useEffect(() => {
-    if (section !== 'ai') return
-    openCreateAfterMove('settings', 'ai', '/')
-    onNavigate('/')
-  }, [section, onNavigate])
   // An address that names one part opens the page at that part.
   useEffect(() => {
     const part = section === 'labs' ? labs.current : section === 'about' ? about.current : null

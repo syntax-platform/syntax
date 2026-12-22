@@ -5,13 +5,13 @@ import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest } from '../account'
 import { SyntaxAuthProvider } from '../core/auth/clerkAuth'
 import DevStatePanel from '../core/dev/DevStatePanel'
-import { CREATE_POPUP_STATES, DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest, type CreatePopupState } from '../core/dev/devStates'
+import { CREATE_PARTS, DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest, type CreatePart } from '../core/dev/devStates'
 import { runDevPresses } from '../core/dev/devPresses'
 import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
 import type { StepId } from '../onboarding/flow'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
-import { parseCreateLocation } from '../create/CreateApp'
+import { parseCreateLocation } from '../create/createPlace'
 import type { DevCreatePreset } from '../core/dev/devCreatePresets'
 import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
@@ -183,7 +183,7 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, few: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
-  // Create with no AI is its pop-up (create-popup below); with one, the Create space's own states.
+  // With an AI connected. The first time, and the parts of Create, are below.
   create: {
     connecting: true,
     'connected-empty': true,
@@ -198,8 +198,8 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
     course: true,
     'course-no-answer': true,
     missing: true,
-  } satisfies Record<Exclude<ReturnType<typeof parseCreateLocation>['kind'], 'new'> | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
-  'create-popup': Object.fromEntries(CREATE_POPUP_STATES.map(state => [state, true])) as Record<CreatePopupState, true>,
+  } satisfies Record<Exclude<ReturnType<typeof parseCreateLocation>['kind'], 'home' | 'ai' | 'connect'> | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
+  'create-part': Object.fromEntries(CREATE_PARTS.map(state => [state, true])) as Record<CreatePart, true>,
   community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
@@ -245,7 +245,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   },
   'create:course-no-answer': () => screen.findByText('This draft has no pages yet.', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText("That course isn't on this device.", {}, { timeout: 10_000 }),
-  ...popupReached(),
+  ...partReached(),
   'community:nothing-added': async () => expect((await findId('community-discover')).querySelector('[data-added]')).toBeNull(),
   // The Library shows once the account has answered, so what is added settles a moment after the page.
   'community:everything-added': async () => {
@@ -257,16 +257,15 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'problems:course-missing': () => findId('page-not-here'),
 }
 
-/** A pop-up state presses through to its pop-up as the page would, then shows what it names. */
-function popupReached(): Record<`create-popup:${CreatePopupState}`, () => Promise<unknown>> {
-  const shows: Record<CreatePopupState, string> = {
-    make: 'create-page-make',
+/** A state of a part presses through to it as the page would, then shows what it names. */
+function partReached(): Record<`create-part:${CreatePart}`, () => Promise<unknown>> {
+  const shows: Record<CreatePart, string> = {
+    make: 'create-first-time',
     'choose-ai': 'create-ai-claude',
     claude: 'create-route-claude',
+    'claude-code': 'create-route-claude-code',
     chatgpt: 'create-route-chatgpt',
     gemini: 'create-route-gemini',
-    'copy-menu': 'create-copy-mcp-url',
-    space: 'space-your-courses',
     course: 'space-course-detail',
     'course-menu': 'space-course-rename',
     publish: 'space-publish-confirm',
@@ -282,13 +281,13 @@ function popupReached(): Record<`create-popup:${CreatePopupState}`, () => Promis
     'connect-tab': 'create-route-claude',
   }
   return Object.fromEntries(
-    CREATE_POPUP_STATES.map(state => [
-      `create-popup:${state}`,
+    CREATE_PARTS.map(state => [
+      `create-part:${state}`,
       async () => {
         // Not inside act: act holds every render back until it ends, and each press needs the screen the last one drew.
         expect(await runDevPresses()).toBe(true)
         return findId(shows[state])
       },
     ]),
-  ) as Record<`create-popup:${CreatePopupState}`, () => Promise<unknown>>
+  ) as Record<`create-part:${CreatePart}`, () => Promise<unknown>>
 }

@@ -40,8 +40,7 @@ import { stepOf } from './onboarding/flow'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { COMMUNITY } from './community/communityPath'
-import { CreateSheetHost } from './create/CreateSheetHost'
-import { useCreateSheet } from './create/createSheetState'
+import { CREATE_ADDRESS, OPEN_TO_ALL } from './create/createPlace'
 import { PageWait } from './ui/loading'
 
 // Pages off the first screen load in their own chunks, so the first paint
@@ -78,7 +77,7 @@ const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').th
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp] as const
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, CommunityPage] as const
 
 registerPageFiles({
   profile: [ProfilePage],
@@ -96,12 +95,10 @@ registerPageFiles({
 })
 
 /**
- * The pages fetched in the first quiet moment: the ones a person opens next. Create is not one of
- * them: its file holds the maths engine (about 1.8 MB compressed), so it loads when the Create
- * pop-up opens instead.
+ * The pages fetched in the first quiet moment: the ones a person opens next.
  */
 function pagesToPreload() {
-  return [CommunityPage, ProfilePage, CourseRemakePage, SettingsPage, AddPage]
+  return [CommunityPage, CreateApp, ProfilePage, CourseRemakePage, SettingsPage, AddPage]
 }
 
 const MemoLibraryPage = memo(LibraryPage)
@@ -159,11 +156,6 @@ function SiteAppInner({
   } = useSitePreferences(installedCourses.length)
 
   useEffect(() => preloadWhenIdle(pagesToPreload()), [])
-  // Create's file starts loading as its pop-up opens, so it is there by the time a choice is made.
-  const createRequest = useCreateSheet()
-  useEffect(() => {
-    if (createRequest) void CreateApp.preload()
-  }, [createRequest])
 
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
@@ -397,11 +389,10 @@ function SiteAppInner({
           <Suspense fallback={<PageWait />}>
             <Switch location={under && route.cleanPath === '/' ? under : undefined}>
 
-              <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions))?|add)$/}>
+              <Route path={/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/}>
                 <SettingsPage
                   section={
                     page.settingsTab === 'courses' ||
-                    page.settingsTab === 'ai' ||
                     page.settingsTab === 'labs' ||
                     page.settingsTab === 'about'
                       ? page.settingsTab
@@ -524,14 +515,8 @@ function SiteAppInner({
                 <CommunityPage path={page.cleanPath} signedIn={Boolean(account)} onNavigate={go} onNotice={pushNotice} />
               </Route>
 
-              <Route path="/create">
-                <CreateApp onNavigate={go} showSema={showSema} />
-              </Route>
-              <Route path="/create/courses">
-                <CreateApp onNavigate={go} showSema={showSema} />
-              </Route>
-              <Route path="/create/course/:id">
-                <CreateApp onNavigate={go} showSema={showSema} />
+              <Route path={CREATE_ADDRESS}>
+                <CreateApp onNavigate={go} />
               </Route>
               <Route path="/create/edit/:id">
                 {params => <CreateWorkspace key={params.id} courseId={decodeURIComponent(params.id)} onNavigate={go} />}
@@ -568,7 +553,6 @@ function SiteAppInner({
       onRetryError={handleRetryError}
     >
       {routedContent}
-      <CreateSheetHost />
       <States />
       <LogViewer channel={channel} />
     </Shell>
@@ -624,10 +608,11 @@ export function SiteApp({
   )
 }
 
-/** Syntax with an account, and without one only Community, which anyone can look around in and be sent a link to. */
+/** Syntax with an account. Without one, Community, which anyone can look around in, and what Create is and how it is connected. */
 function Entrance({ open, gate, children }: { open: boolean; gate: ReactNode; children: ReactNode }) {
   const [location] = useLocation()
-  return open || COMMUNITY.parse(location) ? children : gate
+  const search = useSearch()
+  return open || COMMUNITY.parse(location) || (OPEN_TO_ALL.test(location) && !/(course|publish)=/.test(search)) ? children : gate
 }
 
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */

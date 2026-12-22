@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest } from '../account'
-import { CreateSpace, CreateSpaceBody } from '../create/space/CreateSpace'
+import { memoryLocation } from 'wouter/memory-location'
+import { SiteApp } from './site-app-warm'
 import { courseStatusOf } from '../create/space/spaceHelpers'
 import { ensureCourseOpenable, type MadeCourse } from '../create/space/createClient'
 import { readInstalledExtensions } from '../courses/deviceStore'
@@ -35,6 +36,8 @@ const wrap = (node: React.ReactNode) => (
   </LazyMotion>
 )
 
+const openAt = (path: string, searchPath?: string) => render(<SiteApp channelOverride="dev" routerHook={memoryLocation({ path, searchPath }).hook} preloadLibraryOnIdle={false} />)
+
 let close: () => void = () => {}
 beforeEach(() => {
   close = openDevHome()
@@ -57,7 +60,7 @@ afterEach(() => {
 describe('Create once connected', () => {
   it('opens on Your Courses saying only that Claude is connected, and hides MCP address until Show Address is pressed', async () => {
     setDevCreatePreset('connected-quiet')
-    render(wrap(<CreateSpace request={{ from: 'top-bar', start: 'make' }} />))
+    openAt('/create')
 
     const status = await screen.findByTestId('space-status-line')
     // Only whether the AI is with Syntax now: never Working or Stopped (owner, 2026-12-21).
@@ -77,7 +80,7 @@ describe('Create once connected', () => {
 
   it('supports Publish, Unpublish, Rename, and Remove with Undo on a course', async () => {
     setDevCreatePreset('connected-quiet')
-    render(wrap(<CreateSpace request={{ from: 'top-bar', start: 'make' }} />))
+    openAt('/create')
 
     const cards = await screen.findAllByTestId(/^space-course-card-/)
     // Open the second course (starts as Only You).
@@ -136,7 +139,7 @@ describe('Create once connected', () => {
 
   it('opens Publish directly via deep-link props (Row D: #/create?publish=<id>)', async () => {
     setDevCreatePreset('connected-quiet')
-    render(wrap(<CreateSpaceBody phone={false} embedded initialCourseId="dev-made-sample-charts-that-tell-truth" autoOpenPublish />))
+    openAt('/create', 'publish=dev-made-sample-charts-that-tell-truth')
 
     const dialog = await screen.findByTestId('space-publish-dialog')
     expect(dialog.textContent).toContain("Ada's profile")

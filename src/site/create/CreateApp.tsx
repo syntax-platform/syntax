@@ -1,6 +1,6 @@
 import type { NavigateOptions } from '../shell/place'
 import { saveCourseOnServer } from '../courses/serverCourses'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
 import { newCourseId, sharesLesson } from '../courses/courseIds'
@@ -8,85 +8,48 @@ import { installSiteExtension, readInstalledExtensions } from '../courses/device
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
-import { Sema, SEMA_ON } from '../semaSwitch'
 import { markHasHadCourse } from '../welcome/hadCourse'
 import type { Draft, DraftStore } from './contract'
 import { draftStore as defaultStore } from './drafts'
-import { CourseFlow } from './flow'
-import { useAi } from '../ai/aiStore'
-import { openCreateAfterMove } from './createSheetState'
 import { YourCoursesScreen } from './YourCoursesScreen'
-import { readDevCreatePreset } from './space/createClient'
-import { CreateSpaceBody } from './space/CreateSpace'
-import { usePhone, usePrefersReducedMotion } from '../ui/useMedia'
 import { LoadingBlock } from '../ui/loading'
+import { parseCreateLocation } from './createPlace'
+import { ConnectFirst, FirstTime } from './FirstTime'
+import { useWaitForAi } from './connect/useWaitForAi'
+import { useMakes } from './useMakes'
 import './create.css'
+
+// Both draw pages of lessons, and the maths they need is large: the page itself is here at once.
+const CreateSpace = lazy(() => import('./space/CreateSpace').then(mod => ({ default: mod.CreateSpace })))
+const CourseFlow = lazy(() => import('./flow').then(mod => ({ default: mod.CourseFlow })))
 
 export interface CreateAppProps {
   onNavigate: (path: string, options?: NavigateOptions) => void
-  showSema?: boolean
   store?: DraftStore
-}
-
-type CreateScreen =
-  | { kind: 'new' }
-  | { kind: 'courses' }
-  | { kind: 'course'; id: string }
-  | { kind: 'missing' }
-
-export function parseCreateLocation(path: string): CreateScreen {
-  const clean = (path.split('?')[0] || '/').replace(/\/+$/, '') || '/'
-  if (clean === '/create') return { kind: 'new' }
-  if (clean === '/create/courses') return { kind: 'courses' }
-  const course = clean.match(/^\/create\/course\/([^/]+)$/)
-  if (course?.[1]) return { kind: 'course', id: safeDecode(course[1]) }
-  return { kind: 'missing' }
-}
-
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
 }
 
 export function CreateApp({
   onNavigate,
-  showSema = SEMA_ON,
   store = defaultStore,
 }: CreateAppProps) {
   const [location] = useLocation()
   const search = useSearch()
-  const { connections } = useAi()
-  const reduced = usePrefersReducedMotion()
-  const phone = usePhone()
   const [version, setVersion] = useState(0)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
   const screen = parseCreateLocation(location)
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
   const publishId = params.get('publish')?.trim() || null
   const courseId = publishId || params.get('course')?.trim() || null
-  const preset = readDevCreatePreset()
-  const waitingForConnections = !courseId && (preset === null || preset === 'none') && connections.status === 'loading'
-  const showConnectedSpace =
-    Boolean(courseId) ||
-    (connections.status === 'ready' && connections.list.length > 0) ||
-    (preset !== null && preset !== 'none')
+  const known = useMakes()
+  const makes = courseId ? true : known
+  const connecting = screen.kind === 'connect' ? screen.ai : null
+  // Here and not in the steps: the moment an AI connects this page turns into a person's own place, and the steps are gone.
+  useWaitForAi(connecting !== null, () => onNavigate('/create', { replace: true }))
 
   useEffect(() => store.subscribe(() => setVersion(value => value + 1)), [store])
 
   const drafts = useMemo(() => store.list(), [store, version])
 
-  // With no AI connected, Create is its pop-up over Home: there is no Create page to show. Old links land there.
-  // Wait for connections to settle first so reloading /create while signed in never kicks the user back to Home.
-  const toPopup = !waitingForConnections && !showConnectedSpace && (screen.kind === 'new' || (screen.kind === 'courses' && drafts.length === 0))
-  useEffect(() => {
-    if (!toPopup) return
-    logInfo('create', 'create.page_to_popup', 'Opened the Create pop-up from an old Create link.')
-    openCreateAfterMove('address', 'make', '/')
-    onNavigate('/', { quiet: true })
-  }, [toPopup, onNavigate])
   const draft = screen.kind === 'course' ? store.get(screen.id) : undefined
 
   /** The Library copy this draft made. Two drafts could once be saved over each other under one id. */
@@ -150,52 +113,36 @@ export function CreateApp({
     setLibraryProblem(null)
   }
 
+  const tab = screen.kind === 'home' || screen.kind === 'courses' ? 'courses' : screen.kind === 'ai' || screen.kind === 'connect' ? screen.kind : null
   return (
-    <div className="sx-create" data-testid="create-app" data-screen={screen.kind} data-space={((screen.kind === 'new' || screen.kind === 'courses') && showConnectedSpace) || undefined}>
-      {showSema && screen.kind !== 'course' && (
-        <div className="sx-create-sema">
-          <Sema
-            state="idle"
-            size={phone ? 64 : 104}
-            followCursor={false}
-            interactive={false}
-            animationPaused={reduced}
-            decorative
-          />
-        </div>
-      )}
+    <div className="sx-create" data-testid="create-app" data-screen={screen.kind} data-space={(tab && makes) || undefined}>
       <LayoutGroup id="create">
-        {(screen.kind === 'new' || screen.kind === 'courses') &&
-          (waitingForConnections ? (
-            <div className="sx-create-screen">
-              <LoadingBlock height={200} label="Opening Syntax Create" />
-            </div>
-          ) : showConnectedSpace ? (
-            <CreateSpaceBody
-              phone={phone}
-              embedded
-              initialCourseId={courseId}
-              autoOpenPublish={Boolean(publishId)}
-            />
-          ) : (
-            // Courses made on this device by the old copy-and-paste way, until Your Courses takes them in (Step 4).
-            screen.kind === 'courses' && (
-              <div className="sx-create-screen">
-                <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
-              </div>
-            )
-          ))}
+        {tab && (makes ? (
+          <Suspense fallback={<div className="sx-create-screen"><LoadingBlock height={200} label="Opening Create" /></div>}>
+            <CreateSpace tab={tab} ai={connecting} courseId={courseId} publish={Boolean(publishId)} onNavigate={onNavigate} />
+          </Suspense>
+        ) : tab === 'courses' && makes === null ? (
+          <div className="sx-create-screen" aria-busy="true"><LoadingBlock height={320} label="Opening Create" /></div>
+        ) : tab === 'courses' ? (
+          <>
+            <FirstTime onNavigate={onNavigate} />
+            {/* Courses made on this device by the old copy-and-paste way, until Your Courses takes them in (Step 4). */}
+            <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
+          </>
+        ) : (
+          <ConnectFirst ai={connecting} onNavigate={onNavigate} />
+        ))}
         {screen.kind === 'course' && draft?.course && (
           <>
             {libraryProblem && <p className="sx-create-say" role="alert">{libraryProblem}</p>}
-            <CourseFlow
+            <Suspense fallback={<LoadingBlock height={200} label="Opening your course" />}><CourseFlow
               draft={draft}
               onChange={next => {
                 const saved = store.save(next)
                 if (!saved.ok) setLibraryProblem(saved.say)
               }}
               onAddToLibrary={() => addToLibrary(draft)}
-            />
+            /></Suspense>
           </>
         )}
         {screen.kind === 'course' && !draft && (

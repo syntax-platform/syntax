@@ -61,6 +61,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.welcome.return.v1', group: 'screen' },
   // Words begun about a problem and not added yet (logReportSend.ts).
   { key: 'syntax.report.words.v1', group: 'screen' },
+  // Whether this person makes courses already, so Create opens on the right one of its two pages (useMakes.ts).
+  { key: 'syntax.create.makes.v1', group: 'screen' },
 
   { key: 'syntax.account.v3', group: 'device' },
   { key: 'syntax.account.age.v1', group: 'device' },

@@ -2,11 +2,14 @@
 // that they only ask. The steps use each company's own button names, read from its own help pages on
 // 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors).
 import { serverUrl } from '../../core/server'
-import type { AiName } from '../contract'
+import { aiChoice } from '../ai'
+import type { ConnectAi } from '../createPlace'
 
 export interface ConnectRoute {
-  /** Where Open goes: the page in that AI where the link is added. */
-  openHref: string
+  label: string
+  mark: string
+  /** Where Open goes: the page in that AI where the link is added. Claude Code has none, it is told in a terminal. */
+  openHref?: string
   /** Who that company lets do this, in a few words, so nobody finds out at the last step. */
   who: string
   add: string
@@ -16,8 +19,10 @@ export interface ConnectRoute {
   rules: string
 }
 
-export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
+export const CONNECT_ROUTES: Record<ConnectAi, ConnectRoute> = {
   chatgpt: {
+    label: 'ChatGPT',
+    mark: aiChoice('chatgpt').mark,
     openHref: 'https://chatgpt.com/plugins',
     who: 'Business, Enterprise, or Edu accounts',
     add: 'Press the plus, then Add custom MCP server. Name it Syntax, paste the link and press Create as a plugin.',
@@ -27,6 +32,8 @@ export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
       'Adding a server by address is documented only for Business, Enterprise, and Edu accounts on a computer. Personal ChatGPT accounts cannot add it yet.',
   },
   gemini: {
+    label: 'Gemini',
+    mark: aiChoice('gemini').mark,
     openHref: 'https://gemini.google.com/apps',
     who: '18 and over, in the US (text only)',
     add: 'Under Custom apps, press Add a custom app. Paste the link and press Next.',
@@ -36,6 +43,8 @@ export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
       "Set it up on a computer with a US personal Google account and History on. Gemini doesn't show course cards in chat yet, so open your courses in Syntax Create.",
   },
   claude: {
+    label: 'Claude',
+    mark: aiChoice('claude').mark,
     openHref: 'https://claude.ai/customize/connectors',
     who: 'Recommended · Free and paid accounts',
     add: 'Press Add to Claude. Syntax is already filled in, so press Add.',
@@ -43,11 +52,20 @@ export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
     ask: 'In a chat, press the plus and turn Syntax on. Then say what you want to learn.',
     rules: 'Works on web, desktop, and phone, including interactive course cards. A free Claude account can hold one custom connector.',
   },
+  'claude-code': {
+    label: 'Claude Code',
+    mark: aiChoice('claude').mark,
+    who: 'In your terminal',
+    add: 'Run this in your terminal.',
+    signIn: 'Run claude mcp login syntax, and use your Syntax account in the window that opens.',
+    ask: 'Start claude and say what you want to learn.',
+    rules: 'Works in every folder on this computer. Courses open in Syntax, since a terminal cannot show a lesson.',
+  },
 }
 
 /** Claude's add-a-connector page with Syntax's name and MCP address filled in. */
 export function claudeConnectHref(link: string): string {
-  const base = CONNECT_ROUTES.claude.openHref
+  const base = CONNECT_ROUTES.claude.openHref!
   const params = new URLSearchParams({
     modal: 'add-custom-connector',
     connectorName: 'Syntax',
@@ -55,6 +73,8 @@ export function claudeConnectHref(link: string): string {
   })
   return `${base}?${params.toString()}`
 }
+
+export const claudeCodeCommand = (link: string) => `claude mcp add --transport http --scope user syntax ${link}`
 
 /**
  * Syntax's MCP address, the one link a person adds in their AI. It is always the course server's `/mcp`: the server

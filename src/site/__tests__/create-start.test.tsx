@@ -1,14 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
-import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { ConnectPanel } from '../create/connect/ConnectPanel'
-import { CreateMoreButton } from '../create/CreateMoreButton'
-import { closeCreate, useCreateSheet } from '../create/createSheetState'
-import { notify } from '../notice/notify'
-
-// What the person is told is checked here; the notice itself is drawn by the site frame, which is not in these tests.
-vi.mock('../notice/notify', async actual => ({ ...(await actual<typeof import('../notice/notify')>()), notify: vi.fn() }))
+import { connectPath, parseCreateLocation, type ConnectAi } from '../create/createPlace'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -26,8 +21,10 @@ function mockMatchMedia() {
   })
 }
 
-function wrap(node: ReactNode) {
-  return render(<LazyMotion features={domAnimation}>{node}</LazyMotion>)
+function Panel() {
+  const [path, go] = useState(connectPath())
+  const place = parseCreateLocation(path)
+  return <LazyMotion features={domAnimation}><ConnectPanel ai={place.kind === 'connect' ? place.ai as ConnectAi : null} onNavigate={go} /></LazyMotion>
 }
 
 /** Choosing an AI slides its steps in once the list has slid out. */
@@ -36,14 +33,8 @@ async function choose(ai: string) {
   await screen.findByTestId(`create-route-${ai}`)
 }
 
-function Probe() {
-  const request = useCreateSheet()
-  return <output data-testid="probe">{request ? request.from : 'closed'}</output>
-}
-
 beforeEach(() => {
   mockMatchMedia()
-  closeCreate()
   sessionStorage.clear()
   vi.spyOn(window, 'open').mockReturnValue(null)
   Object.defineProperty(navigator, 'clipboard', {
@@ -60,8 +51,8 @@ afterEach(() => {
 })
 
 describe('how to connect your AI', () => {
-  it('lists the three AIs, and choosing one shows its steps without opening it', async () => {
-    wrap(<ConnectPanel />)
+  it('lists the AIs, and choosing one shows its steps without opening it', async () => {
+    render(<Panel />)
     expect(screen.getByTestId('create-ai-gemini')).toBeTruthy()
     expect(screen.getByTestId('create-ai-claude')).toBeTruthy()
     await choose('chatgpt')
@@ -74,7 +65,7 @@ describe('how to connect your AI', () => {
     ['gemini', 'https://gemini.google.com/apps'],
     ['claude', 'https://claude.ai/customize/connectors'],
   ])('opens %s from its own button, where the link is added', async (ai, href) => {
-    wrap(<ConnectPanel />)
+    render(<Panel />)
     await choose(ai)
     const open = screen.getByTestId('create-open-ai')
     expect(open.getAttribute('href')?.startsWith(href)).toBe(true)
@@ -83,7 +74,7 @@ describe('how to connect your AI', () => {
 
   it("pre-fills Claude's add-a-connector form with Syntax's MCP address", async () => {
     vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
-    wrap(<ConnectPanel />)
+    render(<Panel />)
     await choose('claude')
     const open = screen.getByTestId('create-open-ai')
     expect(open.getAttribute('href')).toBe(
@@ -94,7 +85,7 @@ describe('how to connect your AI', () => {
   it("copies Syntax's link and nothing else", async () => {
     vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
     vi.stubGlobal('isSecureContext', true)
-    wrap(<ConnectPanel />)
+    render(<Panel />)
     await choose('claude')
     fireEvent.click(screen.getByTestId('create-copy-link'))
     await screen.findByText('Copied')
@@ -103,16 +94,16 @@ describe('how to connect your AI', () => {
 
   it('shows the link to copy by hand when the browser will not copy', async () => {
     vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
-    wrap(<ConnectPanel />)
+    render(<Panel />)
     await choose('chatgpt')
     fireEvent.click(screen.getByTestId('create-copy-link'))
-    await screen.findByText('The browser did not copy it, so it is selected below.')
+    await screen.findByText('The browser did not copy it. Select it here and copy it yourself.')
   })
 
   it("is never off: a build with no course server of its own gives this site's own /mcp", async () => {
     vi.stubEnv('VITE_SYNTAX_SERVER_URL', '')
     vi.stubGlobal('isSecureContext', true)
-    wrap(<ConnectPanel />)
+    render(<Panel />)
     await choose('gemini')
     expect(screen.queryByText(/not switched on/i)).toBeNull()
     fireEvent.click(screen.getByTestId('create-copy-link'))
@@ -120,64 +111,10 @@ describe('how to connect your AI', () => {
   })
 
   it('goes back to all the AIs, with the keyboard on the one it came from', async () => {
-    wrap(<ConnectPanel />)
+    render(<Panel />)
     await choose('claude')
     fireEvent.click(screen.getByRole('button', { name: 'All AIs' }))
     const claude = await screen.findByTestId('create-ai-claude')
     expect(document.activeElement).toBe(claude)
-  })
-})
-
-describe("the ⋮ in the Create pop-up's head", () => {
-  it('copies Syntax\'s MCP URL, says Copied in place, then closes by itself', async () => {
-    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
-    vi.stubGlobal('isSecureContext', true)
-    wrap(<CreateMoreButton />)
-    const more = screen.getByTestId('create-ai-more')
-    expect(more.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(more)
-    expect(more.getAttribute('aria-expanded')).toBe('true')
-    const item = await screen.findByTestId('create-copy-mcp-url')
-    expect(item.textContent).toContain('Copy MCP URL')
-    fireEvent.click(item)
-    await vi.waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://syntax.test/mcp'))
-    await vi.waitFor(() => expect(screen.getByTestId('create-copy-mcp-url').textContent).toContain('Copied'))
-    await vi.waitFor(() => expect(more.getAttribute('aria-expanded')).toBe('false'), { timeout: 2000 })
-  })
-
-  it('says so when the browser will not copy', async () => {
-    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
-    wrap(<CreateMoreButton />)
-    fireEvent.click(screen.getByTestId('create-ai-more'))
-    fireEvent.click(await screen.findByTestId('create-copy-mcp-url'))
-    await vi.waitFor(() =>
-      expect(notify).toHaveBeenCalledWith('The browser did not copy it. Try again, or use Add to Claude.', expect.objectContaining({ tone: 'error' })),
-    )
-  })
-})
-
-describe('the Create pop-up and moving between pages', () => {
-  it('closes when the page changes', async () => {
-    const { openCreate, useCreateSheet } = await import('../create/createSheetState')
-    const { CreateSheetHost } = await import('../create/CreateSheetHost')
-    const { Router } = await import('wouter')
-    const { memoryLocation } = await import('wouter/memory-location')
-    const { render, act } = await import('@testing-library/react')
-    const loc = memoryLocation({ path: '/' })
-    let seen: unknown = 'unset'
-    function Probe() {
-      seen = useCreateSheet()
-      return null
-    }
-    render(
-      <Router hook={loc.hook}>
-        <CreateSheetHost />
-        <Probe />
-      </Router>,
-    )
-    act(() => openCreate('test'))
-    expect(seen).not.toBeNull()
-    act(() => loc.navigate('/library'))
-    expect(seen).toBeNull()
   })
 })

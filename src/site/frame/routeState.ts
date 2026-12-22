@@ -1,7 +1,8 @@
 import { COMMUNITY } from '../community/communityPath'
+import { CREATE_ADDRESS } from '../create/createPlace'
 
 type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
-type SettingsTab = 'general' | 'labs' | 'about' | 'courses' | 'ai'
+type SettingsTab = 'general' | 'labs' | 'about' | 'courses'
 
 /** Profile's tabs, each at its own address. `account` opens Overview with the account window over it. */
 export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
@@ -29,6 +30,7 @@ export function profilePath(tab: ProfileTab): string {
 export function movedAddress(path: string): string | null {
   const clean = plain(path)
   if (/^\/(school|join|invite)(\/|$)/.test(clean)) return '/'
+  if (clean === '/settings/ai') return '/create/ai'
   if (clean === '/settings/classes') return '/settings'
   if (clean === '/profile/classes') return '/profile'
   if (clean === '/installed' || clean === '/others') return '/library'
@@ -59,10 +61,7 @@ const PAGES: Record<string, Named> = {
   '/settings/about': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'about' },
   '/settings/courses': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'courses' },
   '/settings/extensions': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'courses' },
-  '/settings/ai': { area: 'settings', pageKey: 'settings-ai', screenTitle: 'AI', settingsTab: 'ai' },
   '/add': { area: 'settings', pageKey: 'add', screenTitle: 'Add Lessons', settingsTab: 'courses' },
-  '/create': { area: 'create', pageKey: 'create:/create', screenTitle: 'Create' },
-  '/create/courses': { area: 'create', pageKey: 'create:/create/courses', screenTitle: 'Your Courses' },
   '/whats-new': { pageKey: 'whats-new', screenTitle: "What's New" },
   '/connect': { pageKey: 'connect', screenTitle: 'Connect an AI' },
 }
@@ -102,6 +101,9 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   // Community has a page for each of its places and for every course, bundle and maker on it.
   if (COMMUNITY.parse(path)) return { pageKey: 'community', screenTitle: 'Community' }
 
+  // Create's steps and tabs are one page, so going between them builds nothing again.
+  if (CREATE_ADDRESS.test(path) && !path.startsWith('/create/course/')) return { area: 'create', pageKey: 'create', screenTitle: 'Create' }
+
   const [, first, second, third, fourth, more] = path.split('/')
   if (!second || more !== undefined) return null
   if (first === 'course') {
@@ -113,7 +115,7 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   }
   if (fourth) return null
   if (first === 'create' && third) {
-    const screenTitle = { waiting: 'Paste the Answer', course: 'Your Course', edit: 'Edit Course' }[second]
+    const screenTitle = { course: 'Your Course', edit: 'Edit Course' }[second]
     return screenTitle ? { area: 'create', pageKey: `create:${path}`, screenTitle } : null
   }
   // Something from Community, for someone who was signed out, being added to the Library (GetPage.tsx).

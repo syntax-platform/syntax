@@ -6,7 +6,6 @@ import {
   readInstalledExtensions,
   resetSiteExtensionsForTest,
 } from '../courses'
-import { closeCreate } from '../create/createSheetState'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
 import { SiteWithCourses } from './testCourses'
@@ -51,7 +50,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   // The Create pop-up's store outlives a render; one test opens it.
-  closeCreate()
   resetAccountStoreForTest()
   resetPartsRegistry()
   vi.restoreAllMocks()
@@ -73,21 +71,11 @@ const pressed = (control: string) =>
   within(screen.getByTestId(control)).getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
 
 describe('Settings, General (/settings)', () => {
-  it('an old Create address, with no AI connected, opens the Create pop-up over Home', async () => {
-    const loc = openSettings('/create')
-    expect(await screen.findByTestId('create-page-make')).toBeTruthy()
-    expect(loc.history?.at(-1)).toBe('/')
-  })
-
-  it('is one page, from General to About, and an old link to AI opens Create over Home', async () => {
-    const loc = openSettings('/settings/labs')
+  it('is one page, from General to About', () => {
+    openSettings('/settings/labs')
     expect(screen.getByTestId('settings-labs-warning')).toBeTruthy()
     expect(screen.getByTestId('settings-about-section')).toBeTruthy()
     expect(screen.getByTestId('settings-sound')).toBeTruthy()
-    act(() => loc.navigate('/settings/ai'))
-    expect(loc.history?.at(-1)).toBe('/')
-    // No AI is connected here, so it shows how to connect one.
-    expect(await screen.findByTestId('create-page-connect')).toBeTruthy()
   })
 
   it('tells the person when a change or a reset could not be saved', async () => {
