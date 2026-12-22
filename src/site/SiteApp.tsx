@@ -71,6 +71,7 @@ const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod =>
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
+const PopupsPage = lazyPage('Pop-ups', () => import('./core/dev/PopupsPage').then(mod => mod.PopupsPage))
 const DevMarkPage = lazyPage('The S', () => import('./core/dev/DevMarkPage').then(mod => mod.DevMarkPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
@@ -516,6 +517,7 @@ function SiteAppInner({
                 </Route>
               )}
 
+              {isDevBuild && <Route path="/dev/popups"><PopupsPage /></Route>}
               {isDevBuild && (
                 <Route path="/dev/planets">
                   <DevPlanetsPage />

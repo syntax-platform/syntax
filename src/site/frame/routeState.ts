@@ -71,6 +71,7 @@ const PAGES: Record<string, Named> = {
 const DEV_PAGES: Record<string, Named> = {
   '/dev/sema': { pageKey: 'dev-sema', screenTitle: 'Sema sizes' },
   '/dev/ui': { pageKey: 'dev-ui', screenTitle: 'UI kit' },
+  '/dev/popups': { pageKey: 'dev-popups', screenTitle: 'Pop-ups' },
   '/dev/planets': { pageKey: 'dev-planets', screenTitle: 'Planets' },
   '/dev/flow': { pageKey: 'dev-flow', screenTitle: 'Every Page' },
   '/dev/ai-window': { pageKey: 'dev-ai-window', screenTitle: 'AI Window' },

@@ -1,0 +1,5 @@
+.sx-popups { display: grid; gap: 16px; max-width: 640px; margin: 0 auto; padding: 96px 24px; }
+.sx-popups h1 { margin: 0; font-size: var(--sx-text-display); }
+.sx-popups p, .sx-sheet-body .sx-popups-row { margin: 0; }
+.sx-popups-keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.sx-popups-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
