@@ -1,13 +1,14 @@
 # syntax=docker/dockerfile:1
 # Production Railway image for Syntax's course server (Hono + Drizzle + Postgres + MCP + WebSockets).
 # Built from the repository root with parallel BuildKit stages so src/ edits never bust server npm ci cache.
+# Railway only accepts cache mounts whose id is s/<service id>-<path>; this is syntax-server's, the same in Beta and Stable.
 FROM node:26-bookworm-slim AS base
 WORKDIR /app
 
 # Stage 1: build @syntax-platform/course and prune devDependencies.
 FROM base AS course-builder
 COPY packages/course/package.json packages/course/package-lock.json ./packages/course/
-RUN --mount=type=cache,target=/root/.npm \
+RUN --mount=type=cache,id=s/24528d73-12fe-4145-8e78-341619dc4712-/root/.npm,target=/root/.npm \
   cd packages/course && npm ci --ignore-scripts --no-audit --no-fund
 COPY packages/course ./packages/course
 RUN cd packages/course && npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -18,7 +19,7 @@ FROM base AS mcp-app-builder
 COPY package.json package-lock.json vite.mcp-app.config.ts tsconfig.json address.ts ./
 # The card imports the built course package (its exports point at dist/), so take it from stage 1.
 COPY --from=course-builder /app/packages/course ./packages/course
-RUN --mount=type=cache,target=/root/.npm \
+RUN --mount=type=cache,id=s/24528d73-12fe-4145-8e78-341619dc4712-/root/.npm,target=/root/.npm \
   npm ci --ignore-scripts --no-audit --no-fund
 COPY src ./src
 RUN npm run build:mcp-app
@@ -27,8 +28,8 @@ RUN npm run build:mcp-app
 FROM base AS server-deps
 COPY server/package.json server/package-lock.json ./server/
 COPY packages/course/package.json ./packages/course/package.json
-RUN --mount=type=cache,target=/root/.npm \
-  cd server && npm ci --omit=dev --no-audit --no-fund
+RUN --mount=type=cache,id=s/24528d73-12fe-4145-8e78-341619dc4712-/root/.npm,target=/root/.npm \
+  cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM base AS runner
 ENV NODE_ENV=production
