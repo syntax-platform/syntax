@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { CHANNEL_PREFERENCE_KEY, OLDER_CHANNEL_PREFERENCE_KEY, readChannelPreference } from '../core/channelPreference'
+import { CHANNEL_PREFERENCE_KEY, readChannelPreference } from '../core/channelPreference'
 import { groupOf } from '../core/storage/saved'
 import { ErrorScreen } from '../components/ErrorScreen'
 import { DesktopBar } from '../frame/DesktopBar'
@@ -16,9 +16,8 @@ describe('Channel keys, ErrorScreen escape, and top bar', () => {
     vi.restoreAllMocks()
   })
 
-  it('registers every channel key any build has saved, under device', () => {
+  it('registers the channel keys under device', () => {
     expect(groupOf(CHANNEL_PREFERENCE_KEY)).toBe('device')
-    expect(groupOf(OLDER_CHANNEL_PREFERENCE_KEY)).toBe('device')
     expect(groupOf('syntax.channel-redirect-at')).toBe('device')
   })
 

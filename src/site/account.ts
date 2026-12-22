@@ -63,13 +63,7 @@ function readCachedAccount(): SiteAccount | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as unknown
     if (!parsed || typeof parsed !== 'object') return null
-    const obj = parsed as Record<string, unknown>
-    // Support both legacy zustand persist shape ({ state: { account } }) and flat shape.
-    const candidate =
-      obj.state && typeof obj.state === 'object'
-        ? ((obj.state as Record<string, unknown>).account as Record<string, unknown> | null)
-        : obj
-    if (!candidate || typeof candidate !== 'object') return null
+    const candidate = parsed as Record<string, unknown>
     if (typeof candidate.displayName !== 'string' || !candidate.displayName.trim()) return null
     if (candidate.provider !== 'clerk') return null
     return {

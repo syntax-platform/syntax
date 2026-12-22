@@ -1,9 +1,9 @@
 import { logInfo } from './log'
-import { CHANNEL_PREFERENCE_KEY, OLDER_CHANNEL_PREFERENCE_KEY } from './storage/saved'
+import { CHANNEL_PREFERENCE_KEY } from './storage/saved'
 
 export type PreferredChannel = 'stable' | 'beta'
 
-export { CHANNEL_PREFERENCE_KEY, OLDER_CHANNEL_PREFERENCE_KEY }
+export { CHANNEL_PREFERENCE_KEY }
 const CHANNEL_COOKIE_NAME = 'syntax_channel'
 
 const DEFAULT_STABLE_ORIGIN = 'https://app.syntax1.one'
@@ -37,7 +37,6 @@ export function readChannelPreference(): PreferredChannel {
   try {
     const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(CHANNEL_PREFERENCE_KEY) : null
     if (stored === 'beta' || stored === 'stable') return stored
-    if (typeof localStorage !== 'undefined' && localStorage.getItem(OLDER_CHANNEL_PREFERENCE_KEY) === 'beta') return 'beta'
   } catch {
     // Storage blocked: fall back to the shared subdomain cookie.
   }

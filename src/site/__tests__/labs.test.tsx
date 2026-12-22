@@ -88,22 +88,12 @@ describe('Syntax Labs', () => {
     expect(defaultLabEnabled('pixelBanners', 'stable')).toBe(false)
   })
 
-  it('lets Beta users opt out of a Beta-default lab and unsticks legacy v1 storage blobs', () => {
+  it('lets Beta users opt out of a Beta-default lab and back in', () => {
     vi.spyOn(channelMod, 'getChannel').mockReturnValue('beta')
     resetLabsCacheForTest()
 
-    // Legacy v1 blob saved when someone previously toggled pixelBanners (all other labs serialized as false):
-    // pixelBanners opt-in is preserved, while Beta-default labs are NOT frozen off.
-    localStorage.setItem(
-      LABS_STORAGE_KEY,
-      JSON.stringify({ pixelBanners: true, newLibrary: false, welcomeIntro: false }),
-    )
-    resetLabsCacheForTest()
-    expect(isLabEnabled('pixelBanners')).toBe(true)
-    expect(isLabEnabled('newLibrary')).toBe(true)
-    expect(isLabEnabled('welcomeIntro')).toBe(true)
-
-    // Explicit opt-out on Beta writes a v2 override and stays off.
+    setLabEnabled('pixelBanners', true)
+    // Explicit opt-out on Beta writes an override and stays off.
     setLabEnabled('newLibrary', false)
     expect(isLabEnabled('newLibrary')).toBe(false)
     expect(hasCustomLabs()).toBe(true)

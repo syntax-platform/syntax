@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { countOf } from '../site/community/community'
 import { useCommunityCourses, type CommunityHost } from '../site/community/communityHost'
 import { communityPaths } from '../site/community/communityPath'
-import { APP_TAB, APP_URL, getPath, openSite } from '../site/core/addresses'
+import { APP_TAB, getUrl, openSite } from '../site/core/addresses'
 import { logInfo } from '../site/core/log'
 import { notify } from '../site/notice/notify'
 
@@ -19,7 +19,7 @@ export function useWebsiteHost(go: (path: string) => void): CommunityHost {
   const read = useCommunityCourses()
   const handOver = (kind: 'course' | 'bundle', id: string, name: string) => {
     logInfo('community', 'community.handed_to_syntax', `Sent "${name}" to Syntax to add.`, { kind, id })
-    openSite(`${APP_URL}#${getPath(kind, id)}`, APP_TAB)
+    openSite(getUrl(kind, id), APP_TAB)
     notify(`Opening Syntax to add ${name}`, { source: 'community-site', tone: 'success' })
   }
   const fixed = useMemo(

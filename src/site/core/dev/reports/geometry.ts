@@ -1,4 +1,4 @@
-import type { Box, Line } from './reportFormat'
+import type { Box, Line } from '@syntax-platform/course/reports'
 
 const tags = /^(button|a|input|textarea|select|h[1-6]|p|span|div|label|li|section|main|header|svg|canvas|img)$/
 const ids = new WeakMap<Element, number>()

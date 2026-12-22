@@ -1,4 +1,4 @@
-import { isReport, type Report } from './reportFormat'
+import { isReport, type Report } from '@syntax-platform/course/reports'
 
 export const endpoint = (import.meta.env.VITE_SYNTAX_SERVER_URL || '').replace(/\/+$/, '') + '/api/reports'
 const prefix = 'syntax.problem.v1.'

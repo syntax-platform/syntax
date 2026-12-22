@@ -1,7 +1,7 @@
 <a id="top"></a>
 
 <p align="center">
-  <a href="https://syntax-platform.github.io/syntax/">
+  <a href="https://syntax1.one/">
     <picture>
       <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-still-dark.svg" />
       <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-still-light.svg" />
@@ -14,8 +14,8 @@
 <h3 align="center">Lessons you do, not lessons you read.</h3>
 
 <p align="center">
-  <a href="https://syntax-platform.github.io/syntax/"><img alt="Open Syntax" src="https://img.shields.io/badge/Open_Syntax-141414?style=for-the-badge" /></a>
-  <a href="https://syntax-platform.github.io/syntax-dev/"><img alt="Nightly" src="https://img.shields.io/badge/Nightly-141414?style=for-the-badge" /></a>
+  <a href="https://syntax1.one/"><img alt="Open Syntax" src="https://img.shields.io/badge/Open_Syntax-141414?style=for-the-badge" /></a>
+  <a href="https://beta.syntax1.one/"><img alt="Beta" src="https://img.shields.io/badge/Beta-141414?style=for-the-badge" /></a>
   <a href="https://github.com/syntax-platform/syntax/issues"><img alt="Issues" src="https://img.shields.io/badge/Issues-141414?style=for-the-badge&logo=github&logoColor=white" /></a>
 </p>
 

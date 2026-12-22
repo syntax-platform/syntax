@@ -1,6 +1,6 @@
 // Draws rich text: words, maths (KaTeX), code.
 import katex from 'katex'
-import { pieces } from './text'
+import { pieces } from '@syntax-platform/course/parts/core/text'
 
 /** One piece of maths for the eye only. Whatever holds it must carry its name in words. */
 export function Tex({ latex }: { latex: string }) {

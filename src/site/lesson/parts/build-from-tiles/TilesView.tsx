@@ -11,14 +11,14 @@
 //   screen reader      each button says what it holds and where the next tile will go, and each
 //                      move is said in a status line.
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { isSettled } from '../core/contract'
+import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { prefersStill, useDrag } from '../core/drag'
 import { Cross, Tick } from '../core/Marks'
 import { Tex } from '../core/Rich'
-import { mathsInWords } from '../core/say-maths'
+import { mathsInWords } from '@syntax-platform/course/parts/core/say-maths'
 import type { ViewProps } from '../core/view'
-import { entryOf, freeTiles, says, shapeOf, tileId } from './declaration'
-import type { BuildFromTilesInput, TilesState } from './declaration'
+import { entryOf, freeTiles, says, shapeOf, tileId } from '@syntax-platform/course/parts/build-from-tiles/declaration'
+import type { BuildFromTilesInput, TilesState } from '@syntax-platform/course/parts/build-from-tiles/declaration'
 import { wrapGroups } from './line-breaks'
 
 type Q = BuildFromTilesInput

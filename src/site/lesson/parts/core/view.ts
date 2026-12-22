@@ -1,6 +1,6 @@
 // What a kind's drawing is given, and how a kind and its drawing travel together.
 import type { ComponentType } from 'react'
-import type { ActionCall, Kind, Standing } from './contract'
+import type { ActionCall, Kind, Standing } from '@syntax-platform/course/parts/core/contract'
 
 export interface ViewProps<Input, State> {
   input: Input

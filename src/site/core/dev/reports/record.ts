@@ -1,7 +1,7 @@
 import { getLogSessionId, setLogSender } from '../../log'
-import type { Line, Report } from './reportFormat'
+import type { Line, Report } from '@syntax-platform/course/reports'
 import { context, maskNote } from './context'
-import { events } from './reportVocabulary'
+import { events } from '@syntax-platform/course/reports'
 import { geometry, identify } from './geometry'
 import { queue, resume } from './transport'
 

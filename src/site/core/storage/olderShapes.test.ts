@@ -1,163 +1,137 @@
-// Every older saved shape a learner's browser may still hold, loaded once each. A shape stays readable
-// when a build people opened (the live sites, a preview, the owner's link) wrote it. The list and how it
-// was decided: plan/blueprints/data-second-pass.md, "Old shapes".
+// What a learner's browser may still hold. Stable v0.2.1 is the oldest build whose storage must open
+// (DECISIONS N186): savedByStable-0.2.1.json is what that build's own code wrote, key for key.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PageDoc } from '@syntax-platform/course'
-import { COURSE_STATE_STORAGE_KEY, getSiteCourses, markCourseLessonFinished, mergeAccountState, readHomeRecency, readUnifiedCourseState, recordCourseProgressOpened, resetSiteExtensionsForTest } from '../../courses'
+import type { LessonSave, PageDoc } from '@syntax-platform/course'
+import {
+  COURSE_STATE_STORAGE_KEY,
+  getSiteCourses,
+  markCourseLessonFinished,
+  mergeAccountState,
+  readHomeRecency,
+  readInstalledOrder,
+  readLeftLibrary,
+  readLocalLessonActivityRecords,
+  readUnifiedCourseState,
+  resetSiteExtensionsForTest,
+} from '../../courses'
 import { deviceProgress } from '../../courses/progress'
 import { realCourses } from '../../courses/realCourses'
+import { readLayout } from '../../home/homeLayout'
+import { readSavedOrder } from '../../library/libraryModel'
+import { parseProfileCard } from '../../profile/profileCard'
+import { loadSitePrefs, readSoundPreference } from '../../settings/settingsModel'
+import { readHasEverHadCourse } from '../../welcome/hadCourse'
+import { isWelcomeDone } from '../../welcome/welcomeDone'
+import { readChannelPreference } from '../channelPreference'
+import { isLabEnabled, resetLabsCacheForTest } from '../labs'
+import { readColorModePreference } from '../theme/colorMode'
+import stable from './savedByStable-0.2.1.json'
 
 const pages: PageDoc[] = [
   { id: 'p1', kind: 'choose-one', input: { prompt: 'Which?', choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], answer: 'a' } },
   { id: 'p2', kind: 'text', input: { body: 'Read this.' } },
 ]
+const placeOf = (course: string, lesson: string) => deviceProgress(course, lesson, pages, 2).get(course)[lesson]?.save as LessonSave | undefined
 
-describe('older saved shapes', () => {
+beforeEach(() => {
+  localStorage.clear()
+  resetSiteExtensionsForTest()
+  resetLabsCacheForTest()
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+  vi.resetModules()
+})
+
+describe('a browser last used with Stable v0.2.1', () => {
   beforeEach(() => {
-    localStorage.clear()
-    resetSiteExtensionsForTest()
-  })
-  afterEach(() => {
-    vi.unstubAllEnvs()
-    vi.resetModules()
+    for (const [key, value] of Object.entries(stable)) localStorage.setItem(key, value)
   })
 
+  it('keeps every course, finish and place', () => {
+    const courses = getSiteCourses().courses
+    expect(courses.map(course => course.id)).toEqual(['other-course', 'made-course'])
+    const made = courses[1]!
+    expect(made).toMatchObject({ name: 'Made Course', origin: 'madeWithAi' })
+    expect(made.lessons.map(lesson => lesson.id)).toEqual(['l1', 'l2'])
+    expect(made.progress).toMatchObject({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2', finishedAt: null })
+    expect(readLocalLessonActivityRecords()).toEqual([{ courseId: 'made-course', lessonId: 'l1', localDay: '2026-12-21' }])
+    expect(readHomeRecency().firstLessonDay).toBe('2026-12-22')
+    expect(placeOf('made-course', 'l2')?.visits.p1).toMatchObject({ phase: 'passed', answer: 'a' })
+    expect([...readLeftLibrary()]).toEqual(['gone-course'])
+    expect(readInstalledOrder()).toEqual(['other-course', 'made-course'])
+  })
+
+  it('goes on from there without dropping anything', () => {
+    expect(markCourseLessonFinished('made-course', 'l2', 2, '2026-12-22')).toBe(true)
+    const state = readUnifiedCourseState()
+    expect(state.progress['made-course']!.completedLessonIds).toEqual(['l1', 'l2'])
+    expect(state.activity).toHaveLength(2)
+    expect(Object.keys(state.lessonDrafts)).toEqual(['made-course/l2'])
+  })
+
+  it('keeps the settings, the profile and who is signed in', async () => {
+    expect(loadSitePrefs()).toMatchObject({ showSema: false })
+    expect(readSoundPreference()).toBe(true)
+    expect(readColorModePreference()).toBe('dark')
+    expect(isLabEnabled('pixelBanners')).toBe(true)
+    expect(readChannelPreference()).toBe('beta')
+    expect(parseProfileCard(localStorage.getItem('syntax.profile.v1'))).toEqual({ bio: 'Learning.', banner: 'teal', picture: 'photo' })
+    expect(readLayout().hidden).toEqual(['welcome'])
+    expect(readSavedOrder()).toBe('name')
+    expect(readHasEverHadCourse()).toBe(true)
+    expect(isWelcomeDone()).toBe(true)
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_older_shapes')
+    vi.resetModules()
+    const { getSiteAccount } = await import('../../account')
+    expect(getSiteAccount()).toMatchObject({ displayName: 'Ada', uid: 'person-1', provider: 'clerk' })
+  })
+})
+
+// v0.2.1 carried these two along inside its own keys without rewriting them, so it can still hand them over.
+describe('older records inside the keys v0.2.1 wrote', () => {
   it('opens a course saved before documents were stored, and counts its progress', () => {
     localStorage.setItem('syntax.site.extensions.v1', JSON.stringify([{
       id: 'old-course', kind: 'course', name: 'Old Course', subject: null, author: 'Syntax', quietLine: 'From before.',
       cover: { hue: 'amber', art: 'dice', description: 'Dice' }, lessons: [{ id: 'first', name: 'First' }, { id: 'second', name: 'Second' }],
       enabled: true, installedAt: 5, source: 'device', isSample: false,
     }]))
-    localStorage.setItem('syntax.site.progress.v1', JSON.stringify({
-      'old-course': { completedLessonIds: ['first'], lastOpenedLessonId: 'first', lastOpenedAt: 1000, finishedAt: null },
-    }))
+    markCourseLessonFinished('old-course', 'first', 2)
     const course = getSiteCourses().courses.find(item => item.id === 'old-course')!
     expect(course.lessons.map(lesson => lesson.id)).toEqual(['first', 'second'])
     expect(course.progress.completedLessonIds).toEqual(['first'])
-    expect(course.progress.lastOpenedAt).toBe(1000)
-  })
-
-  it("reads Syntax's own course from its current file when an older build stored a frozen copy of it", () => {
-    const file = realCourses().get('sample-boolean-circuits')!
-    localStorage.setItem('syntax.site.extensions.v1', JSON.stringify([{
-      id: file.id, kind: 'course', name: 'An Older Name', subject: null, author: 'Syntax', quietLine: 'Old words.',
-      enabled: true, installedAt: 5, source: 'device', isSample: false, doc: { ...file, name: 'An Older Name' },
-    }]))
-    const course = getSiteCourses().courses.find(item => item.id === file.id)!
-    expect(course.name).toBe(file.name)
-    expect(course.isSample).toBe(true)
-  })
-
-  it('keeps the first lesson day from a recency record that also held when each course was opened', () => {
-    localStorage.setItem('syntax.home.recency.v1', JSON.stringify({
-      firstLessonDay: '2026-12-08',
-      lastOpenedByCourse: { 'any-course': { at: 900, lessonId: 'first' } },
-      lastFinished: null,
-    }))
-    expect(readHomeRecency()).toEqual({ firstLessonDay: '2026-12-08', lastFinished: null })
-    recordCourseProgressOpened('any-course', 'second')
-    expect(readHomeRecency().firstLessonDay).toBe('2026-12-08')
   })
 
   it("turns a lesson place in the save shape before 2026-12-12 into today's, keeping solved work", () => {
-    localStorage.setItem('syntax.lesson.loop.v1', JSON.stringify({
-      'old-course/first': {
-        state: { order: ['p1', 'p2'], index: 1, mastered: ['p1'], firstRight: ['p1'], everMissed: [], phase: 'question', misses: 0, startedAt: 1, endedAt: null },
-        answers: { p1: { selected: 'a' } },
+    localStorage.setItem(COURSE_STATE_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      lessonDrafts: {
+        'old-course/first': {
+          state: { order: ['p1', 'p2'], index: 1, mastered: ['p1'], firstRight: ['p1'], everMissed: [], phase: 'question', misses: 0, startedAt: 1, endedAt: null },
+          answers: { p1: { selected: 'a' } },
+        },
       },
     }))
-    const save = deviceProgress('old-course', 'first', pages, 2).get('old-course').first?.save
-    expect(save?.visits.p1).toMatchObject({ phase: 'passed', answer: 'a', misses: 0 })
-  })
-
-  it("reads the original's cached account, kept under the same key in its own shape", async () => {
-    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_older_shapes')
-    localStorage.setItem('syntax.account.v3', JSON.stringify({ state: { account: { displayName: 'Ada', provider: 'clerk', uid: 'u1' } }, version: 0 }))
-    vi.resetModules()
-    const { getSiteAccount } = await import('../../account')
-    expect(getSiteAccount()).toMatchObject({ displayName: 'Ada', uid: 'u1', provider: 'clerk' })
+    expect(placeOf('old-course', 'first')?.visits.p1).toMatchObject({ phase: 'passed', answer: 'a', misses: 0 })
   })
 })
 
-const OLD_KEYS = ['syntax.site.progress.v1', 'syntax.lesson.loop.v1', 'syntax.home.recency.v1', 'syntax.lesson-activity.v1']
-const entry = (completedLessonIds: string[], at: number) => ({ completedLessonIds, lastOpenedLessonId: completedLessonIds.at(-1) ?? null, lastOpenedAt: at, lastPlayedAt: at, finishedAt: null })
-const place = (phase: string) => ({ version: 2, spent: 0, visits: { p1: { phase, answer: 'a', misses: 0, repeat: 0, note: '' } } })
+it("reads Syntax's own course from its current file when a build stored a frozen copy of it", () => {
+  const file = realCourses().get('sample-boolean-circuits')!
+  localStorage.setItem('syntax.site.extensions.v1', JSON.stringify([{
+    id: file.id, kind: 'course', name: 'An Older Name', subject: null, author: 'Syntax', quietLine: 'Old words.',
+    enabled: true, installedAt: 5, source: 'device', isSample: false, doc: { ...file, name: 'An Older Name' },
+  }]))
+  const course = getSiteCourses().courses.find(item => item.id === file.id)!
+  expect(course.name).toBe(file.name)
+  expect(course.isSample).toBe(true)
+})
 
-/** What the builds on Beta and Stable on 2026-12-21 (574d87ec) leave behind: one record, and the four older keys as copies. */
-function savedByLiveBuild() {
-  const progress = { c1: entry(['l1'], 1000) }
-  const activity = [{ courseId: 'c1', lessonId: 'l1', localDay: '2026-12-20' }]
-  const lessonDrafts = { 'c1/l2': place('ask') }
-  const recency = { firstLessonDay: '2026-12-20', lastFinished: null }
-  localStorage.setItem(COURSE_STATE_STORAGE_KEY, JSON.stringify({ version: 1, progress, activity, lessonDrafts, ...recency }))
-  localStorage.setItem('syntax.site.progress.v1', JSON.stringify(progress))
-  localStorage.setItem('syntax.lesson-activity.v1', JSON.stringify({ version: 1, records: activity }))
-  localStorage.setItem('syntax.home.recency.v1', JSON.stringify(recency))
-  localStorage.setItem('syntax.lesson.loop.v1', JSON.stringify(lessonDrafts))
-}
-
-describe('one saved record of progress', () => {
-  beforeEach(() => localStorage.clear())
-  afterEach(() => vi.restoreAllMocks())
-
-  it('takes over from the live build: everything it saved is kept, in one key', () => {
-    savedByLiveBuild()
-    markCourseLessonFinished('c1', 'l2', 3, '2026-12-21')
-    for (const key of OLD_KEYS) expect(localStorage.getItem(key), key).toBeNull()
-    const saved = JSON.parse(localStorage.getItem(COURSE_STATE_STORAGE_KEY)!) as Record<string, unknown>
-    // The live build reads exactly these fields from this key first, so going back to it loses nothing.
-    expect(Object.keys(saved).sort()).toEqual(['activity', 'firstLessonDay', 'lastFinished', 'lessonDrafts', 'progress', 'version'])
-    expect(saved).toMatchObject({
-      version: 1,
-      progress: { c1: { completedLessonIds: ['l1', 'l2'], lastOpenedLessonId: 'l2', finishedAt: null } },
-      lessonDrafts: { 'c1/l2': place('ask') },
-      firstLessonDay: '2026-12-20',
-    })
-    expect(saved.activity).toHaveLength(2)
-  })
-
-  it('takes what an older build saves after it, and does not bring back what was deleted here', () => {
-    markCourseLessonFinished('c1', 'l1', 3)
-    localStorage.setItem('syntax.site.progress.v1', JSON.stringify({ c2: { completedLessonIds: ['x'], lastOpenedAt: 5 } }))
-    localStorage.setItem('syntax.lesson.loop.v1', JSON.stringify({ 'c2/y': place('ask') }))
-    markCourseLessonFinished('c1', 'l2', 3)
-    const { progress, lessonDrafts } = readUnifiedCourseState()
-    expect(progress.c1!.completedLessonIds).toEqual(['l1', 'l2'])
-    expect(progress.c2!.completedLessonIds).toEqual(['x'])
-    expect(Object.keys(lessonDrafts)).toEqual(['c2/y'])
-  })
-
-  it('makes room from the older copies when this device is full', () => {
-    savedByLiveBuild()
-    const size = () => Object.keys(localStorage).reduce((sum, key) => sum + localStorage.getItem(key)!.length, 0)
-    const limit = size()
-    const write = Storage.prototype.setItem
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
-      if (size() - (localStorage.getItem(key)?.length ?? 0) + value.length > limit) throw new Error('QuotaExceededError')
-      write.call(this, key, value)
-    })
-    expect(markCourseLessonFinished('c1', 'l2', 3, '2026-12-21')).toBe(true)
-    expect(readUnifiedCourseState().progress.c1!.completedLessonIds).toEqual(['l1', 'l2'])
-  })
-
-  it('leaves everything as it was when even that is not enough', () => {
-    savedByLiveBuild()
-    const before = { ...localStorage }
-    const write = Storage.prototype.setItem
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
-      if (key === COURSE_STATE_STORAGE_KEY) throw new Error('QuotaExceededError')
-      write.call(this, key, value)
-    })
-    expect(markCourseLessonFinished('c1', 'l2', 3)).toBe(false)
-    expect({ ...localStorage }).toEqual(before)
-    expect(readUnifiedCourseState().progress.c1!.completedLessonIds).toEqual(['l1'])
-  })
-
-  it('writes one key for one change, and none for nothing new', () => {
-    const set = vi.spyOn(Storage.prototype, 'setItem')
-    markCourseLessonFinished('c1', 'l1', 3)
-    expect(set.mock.calls.map(([key]) => key)).toEqual([COURSE_STATE_STORAGE_KEY])
-    mergeAccountState({ progress: { c1: { completedLessonIds: ['l1'] } } })
-    expect(set).toHaveBeenCalledTimes(1)
-  })
+it('writes one key for one change, and none for nothing new', () => {
+  const set = vi.spyOn(Storage.prototype, 'setItem')
+  markCourseLessonFinished('c1', 'l1', 3)
+  expect(set.mock.calls.map(([key]) => key)).toEqual([COURSE_STATE_STORAGE_KEY])
+  mergeAccountState({ progress: { c1: { completedLessonIds: ['l1'] } } })
+  expect(set).toHaveBeenCalledTimes(1)
 })

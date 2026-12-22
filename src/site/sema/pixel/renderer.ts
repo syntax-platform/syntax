@@ -817,7 +817,6 @@ export class LitRenderer {
     const pullSin = Math.abs(Math.sin(s.angle))
     const eyeScaleX = clamp(s.pokeX * (1 + stretchExcess * (0.28 * pullCos - 0.12 * pullSin)), 0.85, 1.18)
     const eyeScaleY = clamp(s.pokeY * (1 + stretchExcess * (0.28 * pullSin - 0.12 * pullCos)), 0.85, 1.18)
-    const seat = (n: number, dim: number) => (dim % 2 ? Math.floor(n) + .5 : Math.round(n))
     let maxEyeLow = -Infinity
     const target = art, drawn: Art[] = []
     // The head turning makes the far eye narrower on the sphere. On a pixel grid that turns two matching eyes into two
@@ -835,7 +834,7 @@ export class LitRenderer {
       const fit = { hw: cell.hw, hh: cell.hh }, baseHh = fit.hh * shrink
       const [a, b, c, g, ex, ey] = numbers(eye.matrix) as [number, number, number, number, number, number]
       const open = Math.max(.02, 1 - lid)
-      let A = eyeScaleX * a, B = eyeScaleY * b, C = eyeScaleX * c, D = eyeScaleY * g
+      const C = eyeScaleX * c, D = eyeScaleY * g
       // A pixel eye is never rotated: it stands upright on the grid, and a real lean shows as a sloped lid instead,
       // so every frame is one clean block (a rotated pill turns into an S or Z of loose pixels on a small grid).
       const lean = Math.atan2(-C, D), tilt = lean * smooth(.27, .5, Math.abs(lean))

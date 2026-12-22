@@ -9,8 +9,8 @@ const SRC = join(__dirname, '../../..')
 // A message name sent between windows, not a saved key.
 const NOT_KEYS = new Set(['syntax.hello'])
 
-// What the old demo account put aside. A browser may still hold a copy of these (endOldDemo.ts).
-const DEMO_KEYS_BEFORE = [
+// Keys that have held learning. A browser may still hold any of them.
+const LEARNING_KEYS = [
   'syntax.lesson.loop.v1', 'syntax.site.library-left.v1', 'syntax.create.drafts.v1', 'syntax.site.extensions.v1',
   'syntax.site.progress.v1', 'syntax.lesson-activity.v1', 'syntax.home.recency.v1', 'syntax.library.order.v1',
   'syntax.library.last-count.v1', 'syntax.search.recent.v1', 'syntax.profile.v1', 'syntax.site.had-course.v1',
@@ -45,8 +45,8 @@ describe('the one list of saved keys', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('never takes a key the old demo put aside out of learning', () => {
-    for (const key of DEMO_KEYS_BEFORE) expect(groupOf(key), key).toBe('learning')
+  it('never takes a key that held learning out of learning', () => {
+    for (const key of LEARNING_KEYS) expect(groupOf(key), key).toBe('learning')
   })
 
   it('finds the group of a key, a family member and an unreadable copy', () => {

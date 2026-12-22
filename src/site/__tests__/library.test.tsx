@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
-import { saveCourses, SiteWithCourses } from './testCourses'
+import { saveCourses, SiteWithCourses, saveProgress } from './testCourses'
 import { add, defineMod, getModSystemSnapshot, registerMod, resetPartsRegistry } from '../slots/registry'
 import { markCourseLessonFinished, readCourseProgress, recordCourseProgressOpened, resetSiteExtensionsForTest } from '../courses'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
@@ -153,7 +153,7 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
         lessons: [{ id: 'l1', name: 'One', pages: [] }, { id: 'l2', name: 'Two', pages: [] }],
       }))
       localStorage.setItem('syntax.site.extensions.v1', JSON.stringify(courses))
-      localStorage.setItem('syntax.site.progress.v1', JSON.stringify({ 'few-0': { completedLessonIds: ['l1'], lastOpenedAt: 1_700_000_000_000 } }))
+      saveProgress({ 'few-0': { completedLessonIds: ['l1'], lastOpenedAt: 1_700_000_000_000 } })
     }
 
     saveSome(2)
@@ -205,13 +205,10 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
       },
     ]
     localStorage.setItem('syntax.site.extensions.v1', JSON.stringify(courses))
-    localStorage.setItem(
-      'syntax.site.progress.v1',
-      JSON.stringify({
-        'played-last': { completedLessonIds: ['l1'], lastOpenedAt: now - 500 },
-        'played-earlier': { completedLessonIds: ['l1'], lastOpenedAt: now - 50_000 },
-      }),
-    )
+    saveProgress({
+      'played-last': { completedLessonIds: ['l1'], lastOpenedAt: now - 500 },
+      'played-earlier': { completedLessonIds: ['l1'], lastOpenedAt: now - 50_000 },
+    })
 
     renderLibrary({}, '/library', false)
     const list = screen.getByTestId('library-installed-list')
@@ -251,13 +248,10 @@ describe('Library: one page of covers, its filters, and Community in Settings', 
       },
     ]
     localStorage.setItem('syntax.site.extensions.v1', JSON.stringify(courses))
-    localStorage.setItem(
-      'syntax.site.progress.v1',
-      JSON.stringify({
-        'ai-played-now': { completedLessonIds: ['l1'], lastOpenedAt: now - 100, lastPlayedAt: now - 100 },
-        'older-active': { completedLessonIds: ['l1'], lastOpenedAt: now - 5000, lastPlayedAt: now - 5000 },
-      }),
-    )
+    saveProgress({
+      'ai-played-now': { completedLessonIds: ['l1'], lastOpenedAt: now - 100, lastPlayedAt: now - 100 },
+      'older-active': { completedLessonIds: ['l1'], lastOpenedAt: now - 5000, lastPlayedAt: now - 5000 },
+    })
 
     renderLibrary({}, '/library', false)
     expect(screen.queryByTestId('library-group-just-made')).toBeNull()

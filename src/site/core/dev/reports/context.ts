@@ -1,5 +1,5 @@
-import { pages, words } from './reportVocabulary'
-import type { Line } from './reportFormat'
+import { pages, words } from '@syntax-platform/course/reports'
+import type { Line } from '@syntax-platform/course/reports'
 
 export function maskNote(text: string) {
   return text.trim().toLowerCase().split(/\s+/).map(word => words.includes(word) ? word : '*').join(' ').slice(0, 160)

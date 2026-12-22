@@ -1,22 +1,23 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { COURSE_STATE_STORAGE_KEY, deleteCourseProgress, LESSON_DRAFTS, mergeAccountState, readUnifiedCourseState } from '../courses'
+import { COURSE_STATE_STORAGE_KEY, deleteCourseProgress, mergeAccountState, readUnifiedCourseState } from '../courses'
+import { writeLessonDraftInState } from '../courses/courseStateStore'
 import { getSiteCourses, installSiteExtension, markCourseLessonFinished, readCourseProgress, readAllCourseProgress, finishedLessonCount, removeSiteExtension } from '../courses'
 
 afterEach(() => localStorage.clear())
 
 it('deletes only the selected course and its answers', () => {
   markCourseLessonFinished('one', 'a', 2)
-  localStorage.setItem(LESSON_DRAFTS, JSON.stringify({ 'one/a': {}, 'one/b': {}, 'one-more/a': {} }))
+  writeLessonDraftInState('one', 'a', {})
+  writeLessonDraftInState('one', 'b', {})
+  writeLessonDraftInState('one-more', 'a', {})
   expect(deleteCourseProgress('one')).toBe(true)
   expect(readCourseProgress('one').completedLessonIds).toEqual([])
   expect({ ...readUnifiedCourseState().lessonDrafts }).toEqual({ 'one-more/a': {} })
-  expect(localStorage.getItem(LESSON_DRAFTS)).toBeNull()
 })
 
-it('keeps answers and progress, older copies included, if the change cannot be saved', () => {
+it('keeps answers and progress if the change cannot be saved', () => {
   markCourseLessonFinished('one', 'a', 2)
-  const drafts = JSON.stringify({ 'one/a': {}, 'other/b': {} })
-  localStorage.setItem(LESSON_DRAFTS, drafts)
+  writeLessonDraftInState('one', 'a', {})
   const write = Storage.prototype.setItem
   const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k, value) {
     if (k === COURSE_STATE_STORAGE_KEY) throw new Error('Full')
@@ -24,7 +25,7 @@ it('keeps answers and progress, older copies included, if the change cannot be s
   })
   try {
     expect(deleteCourseProgress('one')).toBe(false)
-    expect(localStorage.getItem(LESSON_DRAFTS)).toBe(drafts)
+    expect({ ...readUnifiedCourseState().lessonDrafts }).toEqual({ 'one/a': {} })
     expect(readCourseProgress('one').completedLessonIds).toEqual(['a'])
   } finally {
     spy.mockRestore()

@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   COURSE_STATE_STORAGE_KEY,
-  HOME_RECENCY_STORAGE_KEY,
-  LESSON_ACTIVITY_STORAGE_KEY,
-  LESSON_DRAFTS,
-  SITE_PROGRESS_STORAGE_KEY,
   deleteCourseProgress,
   deriveCourseOrigin,
   finishedLessonRecords,
@@ -12,8 +8,6 @@ import {
   installSiteExtension,
   markCourseLessonFinished,
   readAllCourseProgress,
-  readHomeRecency,
-  readLocalLessonActivityRecords,
   readUnifiedCourseState,
   recordCourseProgressOpened,
   recordCourseViewed,
@@ -31,67 +25,6 @@ describe('unified course state and activity store', () => {
   beforeEach(() => {
     localStorage.clear()
     resetSiteExtensionsForTest()
-  })
-
-  it('migrates losslessly from progress, legacy recency lastOpenedByCourse, and activity keys', () => {
-    localStorage.setItem(
-      SITE_PROGRESS_STORAGE_KEY,
-      JSON.stringify({
-        'course-a': {
-          completedLessonIds: ['l1'],
-          lastOpenedLessonId: 'l1',
-          lastOpenedAt: 1000,
-          finishedAt: null,
-        },
-        'course-viewed-only': {
-          completedLessonIds: [],
-          lastOpenedLessonId: null,
-          lastOpenedAt: 2000,
-          finishedAt: null,
-        },
-      }),
-    )
-    localStorage.setItem(
-      HOME_RECENCY_STORAGE_KEY,
-      JSON.stringify({
-        firstLessonDay: '2026-12-01',
-        lastOpenedByCourse: {
-          'course-a': { at: 3000, lessonId: 'l2' },
-          'course-b': { at: 4000, lessonId: 'b1' },
-        },
-        lastFinished: null,
-      }),
-    )
-    localStorage.setItem(
-      LESSON_ACTIVITY_STORAGE_KEY,
-      JSON.stringify({
-        version: 1,
-        records: [{ courseId: 'course-a', lessonId: 'l1', localDay: '2026-12-01' }],
-      }),
-    )
-
-    const migrated = readUnifiedCourseState()
-    expect(migrated.firstLessonDay).toBe('2026-12-01')
-    expect(migrated.progress['course-a']).toEqual({
-      completedLessonIds: ['l1'],
-      lastOpenedLessonId: 'l2',
-      lastOpenedAt: 3000,
-      lastPlayedAt: 3000,
-      finishedAt: null,
-    })
-    expect(migrated.progress['course-b']).toEqual({
-      completedLessonIds: [],
-      lastOpenedLessonId: 'b1',
-      lastOpenedAt: 4000,
-      lastPlayedAt: 4000,
-      finishedAt: null,
-    })
-    expect(migrated.progress['course-viewed-only']?.lastPlayedAt).toBeNull()
-    expect(migrated.activity).toEqual([
-      { courseId: 'course-a', lessonId: 'l1', localDay: '2026-12-01' },
-    ])
-    expect(readHomeRecency().firstLessonDay).toBe('2026-12-01')
-    expect(readLocalLessonActivityRecords()).toHaveLength(1)
   })
 
   it('distinguishes lastPlayedAt from viewing or adding a course', () => {
@@ -160,42 +93,10 @@ describe('unified course state and activity store', () => {
     ).toBe('imported')
   })
 
-  it('recovers cleanly when the unified key is corrupted while legacy keys remain intact', () => {
-    localStorage.setItem(COURSE_STATE_STORAGE_KEY, '{corrupt-json')
-    localStorage.setItem(
-      SITE_PROGRESS_STORAGE_KEY,
-      JSON.stringify({
-        'safe-course': {
-          completedLessonIds: ['l1'],
-          lastOpenedLessonId: 'l1',
-          lastOpenedAt: 999,
-          finishedAt: null,
-        },
-      }),
-    )
-
-    const progress = readAllCourseProgress()
-    expect(progress['safe-course']?.completedLessonIds).toEqual(['l1'])
-    expect(progress['safe-course']?.lastPlayedAt).toBe(999)
-  })
-
-  it('migrates lesson drafts from syntax.lesson.loop.v1 losslessly and deletes course drafts atomically', () => {
-    localStorage.setItem(
-      LESSON_DRAFTS,
-      JSON.stringify({
-        'one/l1': { version: 2, visits: { p1: { phase: 'passed' } } },
-        'one/l2': { version: 2, visits: { p2: { phase: 'read' } } },
-        'one-more/l1': { version: 2, visits: { p1: { phase: 'read' } } },
-      }),
-    )
-
-    const migrated = readUnifiedCourseState()
-    expect(Object.keys(migrated.lessonDrafts).sort()).toEqual(['one-more/l1', 'one/l1', 'one/l2'])
-    expect(readLessonDraftFromState('one', 'l1')).toEqual({
-      version: 2,
-      visits: { p1: { phase: 'passed' } },
-    })
-
+  it('deletes a course and its drafts together, and no other course', () => {
+    writeLessonDraftInState('one', 'l1', { version: 2, visits: { p1: { phase: 'passed' } } })
+    writeLessonDraftInState('one', 'l2', { version: 2, visits: { p2: { phase: 'read' } } })
+    writeLessonDraftInState('one-more', 'l1', { version: 2, visits: { p1: { phase: 'read' } } })
     expect(writeLessonDraftInState('one', 'l3', { version: 2, visits: {} })).toBe(true)
     expect(Object.keys(readCourseLessonDraftsFromState('one')!).sort()).toEqual([
       'l1',
@@ -211,7 +112,6 @@ describe('unified course state and activity store', () => {
       version: 2,
       visits: { p1: { phase: 'read' } },
     })
-    expect(localStorage.getItem(LESSON_DRAFTS)).toBeNull()
   })
 
   it('rolls back lesson drafts and progress together if storage quota fails', () => {

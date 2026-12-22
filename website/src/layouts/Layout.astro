@@ -4,7 +4,6 @@
 import '@fontsource-variable/plus-jakarta-sans'
 import '../../../src/site/core/theme/tokens.css'
 import StartKey from '../components/StartKey.astro'
-import { signedIn } from '../lib/signedIn'
 import { APP, COMMIT, GITHUB, page } from '../lib/site'
 import { devHomeScript } from '../../../src/site/core/dev/devHomeScript'
 import { holdsDevHome } from '../../../scripts/dev-home.mjs'
@@ -25,21 +24,8 @@ const {
 } = Astro.props
 
 // On Dev the website reads what Dev's own account saved, as the app does (plan/blueprints/dev-home.md): first in the
-// head, before the colour and the start buttons ask. A build for Beta or the public site has none of it.
+// head, before the colour is asked for. A build for Beta or the public site has none of it.
 const devHome = holdsDevHome(process.env) ? devHomeScript((process.env.VITE_SYNTAX_CHANNEL ?? '').trim().toLowerCase()) : null
-
-// Says Start or Continue before the first paint. Coming back with the browser's Back button asks again, as someone may
-// have signed in since. The buttons always open the app at Home.
-const startScript = `(function () {
-  var signedIn = ${signedIn.toString()}
-  function set() {
-    var yes = false
-    try { yes = signedIn(localStorage) } catch (e) {}
-    document.documentElement.dataset.signedIn = yes ? 'yes' : 'no'
-  }
-  set()
-  addEventListener('pageshow', set)
-})()`
 ---
 
 <html lang="en">
@@ -57,7 +43,6 @@ const startScript = `(function () {
         document.documentElement.dataset.theme = 'light'
       }
     </script>
-    <script is:inline set:html={startScript} />
     <meta name="syntax-build" content={COMMIT} />
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
@@ -290,8 +275,6 @@ const startScript = `(function () {
     }
   }
 
-  :root[data-signed-in='yes'] .when-signed-out,
-  :root:not([data-signed-in='yes']) .when-signed-in,
   :root[data-theme='dark'] .when-light,
   :root:not([data-theme='dark']) .when-dark {
     display: none;

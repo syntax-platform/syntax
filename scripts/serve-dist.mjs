@@ -62,9 +62,6 @@ createServer((req, res) => {
     return res.end(NOT_BUILT)
   }
   if (appHost && host === appHost) root = join(DIST, 'app')
-  // The app was once served from the top of this address, and its offline worker stays on a browser until the file it
-  // came from says goodbye. That file is the website's sw.js, so it answers here too, whatever the base path is.
-  else if (path === '/sw.js') path = '/sw.js'
   else if (/^\/app\/?$/.test(path) && (appHost || websiteBase !== '/')) return redirect(app.replace(/^https?:\/\/[^/]+(?=\/.)/, ''))
   else if (!path.startsWith(websiteBase)) return redirect(websiteBase)
   else path = `/${path.slice(websiteBase.length)}`

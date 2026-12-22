@@ -21,14 +21,13 @@ interface Saved {
 /** Left out of backups: it belongs to someone other than the person using this device. */
 export const UNSENT_WORK = 'syntax.unsent-work.v1:'
 export const CHANNEL_PREFERENCE_KEY = 'syntax.channel-preference.v1'
-/** An earlier build saved the Beta choice here, only ever as 'beta'. Still read, never written. */
-export const OLDER_CHANNEL_PREFERENCE_KEY = 'syntax.channel.preferred.v1'
 export const CHANNEL_REDIRECT_AT_KEY = 'syntax.channel-redirect-at'
 
 export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.extensions.v1', group: 'learning' },
   { key: 'syntax.course.state.v1', group: 'learning' },
-  // The four keys the one above replaced. Read forever, never written (courseStateStore.ts).
+  // The four keys the one above replaced on 2026-12-20. Nothing reads them; they stay learning, so Delete Everything
+  // and a backup still carry them.
   { key: 'syntax.site.progress.v1', group: 'learning' },
   { key: 'syntax.lesson.loop.v1', group: 'learning' },
   { key: 'syntax.lesson-activity.v1', group: 'learning' },
@@ -68,17 +67,9 @@ export const SAVED: readonly Saved[] = [
   // Work of an account that signed out before it was all sent, by account id (deviceOwner.ts).
   { key: UNSENT_WORK, group: 'device', family: true },
   { key: 'syntax.auth.signed-out.v1', group: 'device' },
-  // Read once at start-up, to give a browser left in the old demo account its own progress back (endOldDemo.ts).
-  { key: 'syntax.demo.active.v1', group: 'device' },
-  { key: 'syntax.demo.device-backup.v1', group: 'device' },
   // Whether the welcome after signing up was seen, as `onboardingDone` (welcomeDone.ts). Its other fields are the
   // schools and classes of before (DECISIONS N144), kept and never read.
   { key: 'syntax.v3.student.v1', group: 'device' },
-  // School is gone (DECISIONS N144). Nothing reads or writes these; they stay named so an older browser's copy is
-  // never mistaken for something else.
-  { key: 'syntax.home.school-invite-hidden.v1', group: 'device' },
-  { key: 'syntax.school.last-class.v1', group: 'device' },
-  { key: 'syntax.v3.friend-after-lesson.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
   { key: 'syntax.intro.welcome-seen.v1', group: 'device' },
   { key: 'syntax.intro.played-session.v1', group: 'device' },
@@ -86,7 +77,6 @@ export const SAVED: readonly Saved[] = [
   { key: CHANNEL_REDIRECT_AT_KEY, group: 'device' },
   { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
-  { key: OLDER_CHANNEL_PREFERENCE_KEY, group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },
   { key: 'syntax.create.teased.v1', group: 'device' },
   { key: 'syntax.library.visit.v1', group: 'device' },
