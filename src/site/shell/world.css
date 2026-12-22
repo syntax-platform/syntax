@@ -1,5 +1,5 @@
 /* The landscape behind everything (World.tsx). --home-ridge is where its far hills stand in the window on
-   Home (markPlaces.ts); on any other page they fill the bar, so its words stand on the hills. */
+   Home (foldNotch.ts); on any other page they fill the bar, so its words stand on the hills. */
 .sx-world {
   position: fixed;
   inset: 0;

@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
-import { routePreloadProps } from '../frame/routePreload'
-import { Cleared, ClearedS } from '../shell/Cleared'
-import { TheS } from '../shell/TheS'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { PLACES } from '../shell/placeList'
 import { Part, Slot } from '../slots/Part'
 import { useOverlayPresence } from '../ui/overlayPresence'
 import { siteCourseToHomeItem } from './homeData'
 import { HomeCourses } from './HomeCourses'
 import { HomeLead } from './HomeLead'
 import { HomeProgress } from './HomeProgress'
-import { markPlaces } from './markPlaces'
+import { useFold } from './foldNotch'
+import { HomeMark } from './HomeMark'
 import { useHome } from './useHome'
 import { useOpenLesson } from './useOpenLesson'
 import './home.css'
@@ -19,12 +18,6 @@ export interface HomeProps {
   firstName: string | null
   onNavigate: (path: string) => void
 }
-
-const PLACES = [
-  { id: 'library', label: 'Library', path: '/library' },
-  { id: 'community', label: 'Community', path: '/settings/community' },
-  { id: 'create', label: 'Create', path: '/create' },
-] as const
 
 /** The S stays open once it has been opened, so coming back Home never asks for it again. */
 let openedBefore = false
@@ -65,18 +58,7 @@ function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 
     setApart(next)
   }, [])
 
-  // Where the halves go and where the hills stand follow the places and the ground, whatever size they come out.
-  useLayoutEffect(() => {
-    const el = root.current
-    if (!el) return
-    const place = () => markPlaces(el, apart)
-    place()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(place)
-    watch.observe(el)
-    for (const part of el.querySelectorAll('.sx-home-ground, .sx-home-places')) watch.observe(part)
-    return () => watch.disconnect()
-  }, [apart])
+  useFold(root, apart)
 
   const latest = useRef({ apart, active, turn, onNavigate })
   latest.current = { apart, active, turn, onNavigate }
@@ -90,7 +72,7 @@ function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 
       if (target && target !== document.body && !el.contains(target)) return
       if (document.querySelector('[role="dialog"], [role="menu"]')) return
       const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
-      const stops = () => [...el.querySelectorAll<HTMLElement>('.sx-home-place, .sx-home-lead, .sx-home-ground a, .sx-home-ground button')]
+      const stops = () => [...el.querySelectorAll<HTMLElement>('.sx-place, .sx-home-lead, .sx-home-ground a, .sx-home-ground button')]
       const place = PLACES[Number(event.key) - 1]
       if (place) onNavigate(place.path)
       else if (!apart && (step || event.key === 'Enter' || event.key === ' ')) {
@@ -155,40 +137,7 @@ function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 
         </div>
       </div>
 
-      <nav className="sx-home-places" aria-label="Places" inert={!apart || undefined}>
-        <Cleared />
-        <i data-slot="left" />
-        {PLACES.map((place, index) => (
-          <a
-            key={place.id}
-            href={place.path}
-            className="sx-home-place"
-            style={{ '--i': index - 1 } as CSSProperties}
-            data-testid={`home-${place.id}`}
-            {...routePreloadProps(place.path)}
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              onNavigate(place.path)
-            }}
-          >
-            {place.label}
-          </a>
-        ))}
-        <i data-slot="right" />
-      </nav>
-      <button
-        ref={mark}
-        type="button"
-        className="sx-home-mark"
-        aria-label={apart ? 'Close Home' : 'Open Home'}
-        aria-expanded={apart}
-        data-testid="home-mark"
-        onClick={() => turn(!apart)}
-      >
-        <ClearedS />
-        <TheS />
-      </button>
+      <HomeMark ref={mark} apart={apart} onTurn={turn} onNavigate={onNavigate} />
     </div>
   )
 }

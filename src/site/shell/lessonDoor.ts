@@ -1,12 +1,14 @@
-import { useCallback, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { logInfo } from '../core/log'
 import type { SiteCourse } from '../courses'
+import { setMover, type Mover, type NavigateOptions } from './place'
+import { travel } from './travel'
 
 /**
  * The way into a lesson and out of it. The colour of the course you pressed opens from where you pressed it until it fills
  * the window, the address changes underneath, and the colour leaves once the lesson is drawn, so no half-built page is
  * ever seen. Leaving, it closes back into the course it came from. Everything that opens or leaves a lesson goes through
- * `useLessonDoor`; LessonCover draws what is asked for here.
+ * `useGo`; LessonCover draws what is asked for here.
  */
 export interface LessonDoorRun {
   id: number
@@ -16,7 +18,8 @@ export interface LessonDoorRun {
   path: string
   /** What was pressed, in the window. */
   from: DOMRect | null
-  navigate: (path: string) => void
+  /** Puts what the address now says on screen. */
+  show: () => void
 }
 
 let run: LessonDoorRun | null = null
@@ -24,7 +27,7 @@ let runs = 0
 const watchers = new Set<() => void>()
 const arrivals = new Set<() => void>()
 
-function show(next: LessonDoorRun | null) {
+function setRun(next: LessonDoorRun | null) {
   run = next
   for (const watch of watchers) watch()
 }
@@ -41,7 +44,7 @@ export function useLessonDoorRun(): LessonDoorRun | null {
 }
 
 export function endLessonDoorRun(id: number): void {
-  if (run?.id === id) show(null)
+  if (run?.id === id) setRun(null)
 }
 
 /** The lesson, or what stands in its place, is on the page (CourseRemakePage). */
@@ -81,21 +84,33 @@ export function placeOfCourse(courseId: string): DOMRect | null {
 
 const wantsLessMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-/** Navigation that goes through the lesson's door whenever a lesson is opened or left, and by `travel` everywhere else. */
-export function useLessonDoor(navigate: (path: string) => void, path: string, courses: readonly SiteCourse[], travel = navigate) {
-  const latest = useRef({ navigate, path, courses, travel })
-  latest.current = { navigate, path, courses, travel }
-  return useCallback((to: string) => {
-    const { navigate, path, courses, travel } = latest.current
+/**
+ * The one way from page to page: by the lesson's door whenever a lesson is opened or left, and by `travel` everywhere
+ * else. The browser's own Back and Forward come through here too.
+ */
+export function useGo(navigate: (path: string, options?: NavigateOptions) => void, path: string, courses: readonly SiteCourse[]) {
+  const latest = useRef({ navigate, path, courses })
+  latest.current = { navigate, path, courses }
+  const move = useCallback<Mover>((to, show, back) => {
+    const { path, courses } = latest.current
     const opening = lessonOfPath(to)
     const about = opening ?? lessonOfPath(path)
-    if (!about) return travel(to)
+    // A door that is still moving is overtaken by whatever is pressed next.
+    if (run) endLessonDoorRun(run.id)
+    if (!about) return travel(path)(to, show, back)
     const course = courses.find(item => item.id === about.courseId)
     const lesson = opening && course?.lessons.find(item => item.id === opening.lessonId)
-    if (!course || (opening && !lesson) || wantsLessMotion()) return navigate(to)
+    if (!course || (opening && !lesson) || wantsLessMotion()) return show()
+    logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })
+    setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show })
+  }, [])
+  useEffect(() => {
+    setMover(move)
+    return () => setMover(null)
+  }, [move])
+  return useCallback((to: string, options?: NavigateOptions) => {
     // One press at a time: a second one while the door is moving is the same press.
     if (run?.path === to) return
-    logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })
-    show({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, navigate })
-  }, [])
+    move(to, () => latest.current.navigate(to, options), false)
+  }, [move])
 }

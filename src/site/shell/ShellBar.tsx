@@ -6,7 +6,8 @@ import type { RouteState } from '../frame/routeState'
 import { InitialPicture } from '../profile/InitialPicture'
 import { useShownPicture } from '../profile/profilePicture'
 import { Slot } from '../slots/Part'
-import { Cleared } from './Cleared'
+import { BackArrow } from './BackArrow'
+import { Places } from './Places'
 import { ShellMenu, type ShellMenuModel } from './ShellMenu'
 import { TheS } from './TheS'
 
@@ -22,6 +23,7 @@ export interface ShellBarProps {
   onSearchChange: (next: string) => void
   searchContext?: SiteSearchContext
   onNavigate: (path: string) => void
+  onBack: () => void
 }
 
 /** What a page is called beside the S.  */
@@ -31,7 +33,7 @@ function placeName(route: RouteState): string {
   return route.screenTitle
 }
 
-/** At one end the way back Home, at the other search, the menu and you. No tabs. */
+/** At one end the way back and the way Home, in the middle the places, at the other end search, the menu and you. */
 export function ShellBar({
   route,
   account,
@@ -44,6 +46,7 @@ export function ShellBar({
   menuOpen,
   onMenuOpen,
   onNavigate,
+  onBack,
 }: ShellBarProps) {
   const picture = useShownPicture(account)
   const home = route.cleanPath === '/'
@@ -51,7 +54,8 @@ export function ShellBar({
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
       {!home && (
-        <div className="sx-shell-start">
+        <div className="sx-shell-start sx-notch is-start">
+          <BackArrow onBack={onBack} />
           <a
             href="/"
             className="sx-shell-mark"
@@ -68,8 +72,8 @@ export function ShellBar({
           <span className="sx-shell-place">{placeName(route)}</span>
         </div>
       )}
-      <div className="sx-shell-tools">
-        {home && <Cleared />}
+      {!home && <Places path={route.cleanPath} onNavigate={onNavigate} />}
+      <div className="sx-shell-tools sx-notch">
         {!library && (
           <SearchField
             inputRef={searchRef}

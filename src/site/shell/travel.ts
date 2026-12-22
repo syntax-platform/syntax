@@ -1,5 +1,5 @@
-import { useCallback, useRef } from 'react'
 import { flushSync } from 'react-dom'
+import type { Mover } from './place'
 
 /**
  * Going from one place to another. Home looks out over the land and every other page is the ground below it, so going in
@@ -25,22 +25,26 @@ export const TRAVEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const OWN = { duration: TRAVEL_MS, easing: TRAVEL_EASE } as const
 
 const at = (selector: string) => document.querySelector<HTMLElement>(selector)
-const halves = () => [...document.querySelectorAll<SVGElement>('.sx-home:not([data-state="closed"]) .sx-s-half, .sx-shell-mark .sx-s-half')]
+/** The halves of the S with their ground, and the pieces of the notch the places stand on, by what each one is. */
+function flying(): Map<string, HTMLElement> {
+  const shown = document.querySelectorAll<HTMLElement>('.sx-home:not([data-state="closed"]) :is([data-half], [data-piece]), .sx-shell-bar :is([data-half], [data-piece])')
+  return new Map([...shown].map(piece => [`${piece.className} ${piece.dataset.half ?? piece.dataset.piece}`, piece]))
+}
 
-/** Starts each half where its twin was on the page before, and lets it go to its own place. */
-function flyHalves(from: DOMRect[]) {
-  halves().forEach((half, index) => {
-    const was = from[index]
-    const now = half.getBoundingClientRect()
-    if (!was?.width || !now.width) return
-    const own = getComputedStyle(half).transform
-    const { a: scale, e: x, f: y } = new DOMMatrixReadOnly(own === 'none' ? undefined : own)
-    const box = now.width / scale
-    half.animate(
-      [{ transform: `translate(${was.left - (now.left - x)}px, ${was.top - (now.top - y)}px) scale(${was.width / box})` }, { transform: own }],
-      OWN,
-    )
-  })
+/** Starts each piece where its twin was on the page before, and lets it go to its own place. */
+function fly(from: Map<string, DOMRect>) {
+  for (const [name, piece] of flying()) {
+    const was = from.get(name)
+    const now = piece.getBoundingClientRect()
+    if (!was?.width || !now.width) continue
+    const style = getComputedStyle(piece)
+    const own = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform)
+    const [ox = 0, oy = 0] = style.transformOrigin.split(' ').map(parseFloat)
+    const [sx, sy] = [(was.width / now.width) * own.a, (was.height / now.height) * own.d]
+    const x = was.left - (now.left - own.e - ox * (1 - own.a)) - ox * (1 - sx)
+    const y = was.top - (now.top - own.f - oy * (1 - own.d)) - oy * (1 - sy)
+    piece.animate([{ transform: `translate(${x}px, ${y}px) scale(${sx}, ${sy})` }, { transform: style.transform === 'none' ? 'translate(0px, 0px) scale(1, 1)' : style.transform }], OWN)
+  }
 }
 
 /** A still copy of the page being left, so it can go while the next one is already in its place. */
@@ -65,50 +69,45 @@ const height = (el: HTMLElement | null) => {
 
 let travels = 0
 
-/** Navigation that moves between places. With less motion, or in a browser without it, this is `navigate`. */
-export function useTravel(navigate: (path: string) => void) {
-  const latest = useRef(navigate)
-  latest.current = navigate
-  return useCallback((to: string) => {
-    const go = latest.current
-    const root = document.documentElement
-    const way = wayBetween(window.location.pathname, to)
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const page = at('#site-main-content')
-    if (!way || !page || still || document.hidden || typeof page.animate !== 'function') return go(to)
+/** Moves between places. With less motion, or in a browser without it, the next one is simply shown. */
+export const travel = (from: string): Mover => (to, show, back) => {
+  const root = document.documentElement
+  const way = wayBetween(from, to)
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const page = at('#site-main-content')
+  if (!way || !page || still || document.hidden || typeof page.animate !== 'function') return show()
 
-    if (way === 'across') {
-      flushSync(() => go(to))
-      for (const part of page.children) part.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: TRAVEL_EASE })
-      return
-    }
+  if (way === 'across') {
+    flushSync(show)
+    for (const part of page.children) part.animate([{ opacity: 0, transform: `translateY(${back ? -14 : 14}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: TRAVEL_EASE })
+    return
+  }
 
-    const id = ++travels
-    const marks = halves().map(half => half.getBoundingClientRect())
-    const bar = at('.sx-shell-bar')?.offsetHeight ?? 0
-    root.dataset.travel = way
-    if (way === 'into') {
-      const rise = (at('.sx-home-ground')?.getBoundingClientRect().top ?? window.innerHeight) - bar
-      flushSync(() => go(to))
-      page.animate([{ transform: `translateY(${Math.max(0, rise)}px)` }, { transform: 'none' }], OWN)
-    } else {
-      const from = height(page)
-      const scrolled = window.scrollY
-      const left = copyOf(page)
-      const scrolls = [...page.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside')].map(el => el.scrollTop)
-      flushSync(() => go(to))
-      page.parentElement!.append(left)
-      left.style.top = `${bar - scrolled}px`
-      left.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside').forEach((el, i) => { el.scrollTop = scrolls[i] ?? 0 })
-      const sink = (at('.sx-home-ground')?.offsetTop ?? window.innerHeight) - bar
-      left.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${sink + scrolled}px)` }], { ...OWN, fill: 'forwards' }).finished
-        .catch(() => undefined)
-        .finally(() => left.remove())
-      for (const part of left.children) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' })
-    }
-    flyHalves(marks)
-    window.setTimeout(() => {
-      if (id === travels) delete root.dataset.travel
-    }, TRAVEL_MS + 40)
-  }, [])
+  const id = ++travels
+  const pieces = new Map([...flying()].map(([name, piece]) => [name, piece.getBoundingClientRect()]))
+  const bar = at('.sx-shell-bar')?.offsetHeight ?? 0
+  root.dataset.travel = way
+  if (way === 'into') {
+    const rise = (at('.sx-home-ground')?.getBoundingClientRect().top ?? window.innerHeight) - bar
+    flushSync(show)
+    page.animate([{ transform: `translateY(${Math.max(0, rise)}px)` }, { transform: 'none' }], OWN)
+  } else {
+    const from = height(page)
+    const scrolled = window.scrollY
+    const left = copyOf(page)
+    const scrolls = [...page.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside')].map(el => el.scrollTop)
+    flushSync(show)
+    page.parentElement!.append(left)
+    left.style.top = `${bar - scrolled}px`
+    left.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside').forEach((el, i) => { el.scrollTop = scrolls[i] ?? 0 })
+    const sink = (at('.sx-home-ground')?.offsetTop ?? window.innerHeight) - bar
+    left.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${sink + scrolled}px)` }], { ...OWN, fill: 'forwards' }).finished
+      .catch(() => undefined)
+      .finally(() => left.remove())
+    for (const part of left.children) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' })
+  }
+  fly(pieces)
+  window.setTimeout(() => {
+    if (id === travels) delete root.dataset.travel
+  }, TRAVEL_MS + 40)
 }

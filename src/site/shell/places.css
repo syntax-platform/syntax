@@ -1,0 +1,189 @@
+/* The notch (Places.tsx) and the ends of the bar, which are cut from the same ground: flat, joined to the edge of the
+   window, their sides curving into it. */
+.sx-shell {
+  --notch-high: calc(var(--sx-bar-room) - 8px);
+  --notch-round: 22px;
+  --notch-ear: 14px;
+}
+
+.sx-places {
+  --place-size: clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem);
+  /* The ground goes on past the edge of the window, so none of it is missing there while it moves. */
+  --past: 26px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: var(--notch-high);
+  margin-inline: auto;
+  padding: env(safe-area-inset-top, 0px) 14px 0;
+  color: var(--sx-notch-ink);
+}
+
+.sx-notch-ground {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--past)) 0 0;
+  pointer-events: none;
+}
+
+.sx-notch-ground > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--sx-notch);
+}
+
+.sx-notch-ground > [data-piece='middle'] {
+  right: var(--notch-round);
+  left: var(--notch-round);
+  transform-origin: 0 0;
+}
+
+.sx-notch-ground > [data-piece='left'] {
+  left: 0;
+  width: calc(var(--notch-round) + 6px);
+  border-radius: var(--notch-round) 0 0 var(--notch-round);
+  transform-origin: 0 0;
+}
+
+.sx-notch-ground > [data-piece='right'] {
+  right: 0;
+  width: calc(var(--notch-round) + 6px);
+  border-radius: 0 var(--notch-round) var(--notch-round) 0;
+  transform-origin: 100% 0;
+}
+
+/* Where a side meets the edge of the window it curves into it. */
+.sx-notch-ground > :not([data-piece='middle'])::before,
+.sx-notch::before {
+  content: '';
+  position: absolute;
+  top: var(--past, 0px);
+  right: 100%;
+  width: var(--notch-ear);
+  height: var(--notch-ear);
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
+  transform-origin: 100% 0;
+}
+
+.sx-notch-ground > [data-piece='right']::before,
+.sx-notch.is-start::before {
+  right: auto;
+  left: 100%;
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
+  transform-origin: 0 0;
+}
+
+/* ---- The words ----
+   At rest all of them are plain. Point at one and it goes to full ink while the others drop back; nothing else moves. */
+.sx-place {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 clamp(8px, 1vw, 16px);
+  outline: none;
+  color: inherit;
+  font-size: var(--place-size);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The page you are on: a bar the weight and the cut of the S's own stroke. */
+.sx-place[aria-current]::after {
+  content: '';
+  position: absolute;
+  right: clamp(8px, 1vw, 16px);
+  bottom: 0;
+  left: clamp(8px, 1vw, 16px);
+  height: 4px;
+  background: currentColor;
+}
+
+.sx-places:has(.sx-place:is(:focus-visible, :active)) .sx-place {
+  color: var(--sx-notch-quiet);
+}
+
+@media (hover: hover) {
+  .sx-places:has(.sx-place:hover) .sx-place {
+    color: var(--sx-notch-quiet);
+  }
+
+  .sx-places .sx-place.sx-place:hover {
+    color: var(--sx-notch-full);
+  }
+}
+
+.sx-places .sx-place.sx-place:is(:focus-visible, :active) {
+  color: var(--sx-notch-full);
+}
+
+.sx-place:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 8px 2px;
+  border: 3px solid var(--sx-accent);
+  border-radius: 12px;
+}
+
+[data-slot] {
+  flex: none;
+  width: calc(var(--place-size) * 1.6);
+  height: calc(var(--place-size) * 1.15);
+}
+
+/* ---- The ends of the bar ---- */
+.sx-notch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  height: var(--notch-high);
+  padding-top: env(safe-area-inset-top, 0px);
+  border-radius: 0 0 0 var(--notch-round);
+  background: var(--sx-notch);
+  color: var(--sx-notch-ink);
+}
+
+.sx-notch.is-start {
+  border-radius: 0 0 var(--notch-round) 0;
+}
+
+/* ---- In a hand Home's places stand on the bottom edge, under the thumb ---- */
+@media (max-width: 899px) {
+  .sx-places {
+    --notch-round: 24px;
+    --place-size: clamp(1.125rem, 0.6rem + 2.5vw, 1.625rem);
+    top: auto;
+    bottom: 0;
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 0 10px env(safe-area-inset-bottom, 0px);
+  }
+
+  .sx-notch-ground {
+    inset: 0 0 calc(-1 * var(--past));
+  }
+
+  .sx-notch-ground > :not([data-piece='middle'])::before {
+    top: auto;
+    bottom: var(--past);
+    background: radial-gradient(circle at 0 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
+    transform-origin: 100% 100%;
+  }
+
+  .sx-notch-ground > [data-piece='right']::before {
+    background: radial-gradient(circle at 100% 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
+    transform-origin: 0 100%;
+  }
+
+  .sx-place {
+    padding: 0 clamp(5px, 1.9vw, 16px);
+  }
+}

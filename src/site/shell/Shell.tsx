@@ -30,6 +30,8 @@ export interface ShellProps {
   searchContext?: SiteSearchContext
   startedWithoutExtensions?: boolean
   onNavigate: (path: string) => void
+  /** To where you came from, or to the page above this one. */
+  onBack: () => void
   onRetryError?: () => void
   children: ReactNode
 }
@@ -59,6 +61,7 @@ export function Shell({
   searchContext,
   startedWithoutExtensions = false,
   onNavigate,
+  onBack,
   onRetryError,
   children,
 }: ShellProps) {
@@ -84,15 +87,15 @@ export function Shell({
         target.select()
         return
       }
-      // Escape goes Home from any page, unless something open or being typed in takes it first.
+      // Escape is the arrow in the bar on any page but Home, unless something open or being typed in takes it first.
       if (event.key !== 'Escape' || home || isTyping(event.target)) return
       if (document.querySelector('[role="dialog"], [role="menu"]')) return
       event.preventDefault()
-      onNavigate('/')
+      onBack()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [alone, home, library, onNavigate])
+  }, [alone, home, library, onBack])
 
   return (
     <div className="sx-site-root sx-shell" data-place={place} data-menu={menuOpen || undefined} data-testid="shell">
@@ -115,6 +118,7 @@ export function Shell({
           menuOpen={menuOpen}
           onMenuOpen={setMenuOpen}
           onNavigate={onNavigate}
+          onBack={onBack}
         />
       )}
       {!alone && <SiteStatusStrips startedWithoutExtensions={startedWithoutExtensions} onNavigate={onNavigate} />}

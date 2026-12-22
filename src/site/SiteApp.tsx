@@ -1,4 +1,4 @@
-import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { migrateLegacyHashUrl } from './frame/legacyHash'
 import { useAuthActions } from './core/auth/clerkAuth'
@@ -26,8 +26,8 @@ import { useRouteEffects } from './frame/useRouteEffects'
 import { useTabScrollMemory } from './frame/useTabScrollMemory'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { Shell } from './shell/Shell'
-import { useLessonDoor } from './shell/lessonDoor'
-import { useTravel } from './shell/travel'
+import { useGo } from './shell/lessonDoor'
+import { goBack, parentOf, useSitePlace, type NavigateOptions } from './shell/place'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { CourseLoading } from './pages/CourseLoading'
@@ -77,6 +77,7 @@ const CourseRemakePage = lazyPage(
   CourseLoading,
 )
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
+const DevMarkPage = lazyPage('The S', () => import('./core/dev/DevMarkPage').then(mod => mod.DevMarkPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp), 'create')
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
@@ -320,25 +321,19 @@ function SiteAppInner({
   locationRef.current = location
 
   const navigate = useCallback(
-    (path: string) => {
-      const hasQuery = path.includes('?')
-      const target =
-        !hasQuery && typeof window !== 'undefined' && window.location.search
-          ? `${path}?`
-          : path
-      if (target !== locationRef.current || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
-        // Another tab press can arrive before the router renders this location.
-        locationRef.current = path.split('?')[0] || '/'
-        startTransition(() => {
-          setLocation(target)
-        })
-      }
+    (path: string, options?: NavigateOptions) => {
+      // The memory router of the tests keeps the old question mark part unless it is told there is none.
+      const target = path.includes('?') || !window.location.search ? path : `${path}?`
+      if (target === locationRef.current) return
+      // Another press can arrive before the router renders this location.
+      locationRef.current = path.split('?')[0] || '/'
+      setLocation(target, options)
     },
     [setLocation],
   )
 
-  const travel = useTravel(navigate)
-  const go = useLessonDoor(navigate, route.cleanPath, allKnownCourses, travel)
+  const go = useGo(navigate, route.cleanPath, allKnownCourses)
+  const back = useCallback(() => goBack(() => go(parentOf(route.cleanPath), { replace: true })), [go, route.cleanPath])
 
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
@@ -474,6 +469,8 @@ function SiteAppInner({
     )
   }
 
+  if (isDevBuild && route.cleanPath === '/dev/s') return <DevMarkPage />
+
   const routedContent = (
     <>
       {showErrorPreview && <ErrorPreviewThrower />}
@@ -566,6 +563,7 @@ function SiteAppInner({
                       lessonId={route.lessonId}
                       course={matchedRouteCourse}
                       onNavigate={go}
+                      onBack={back}
                       onNotice={pushActionNotice}
                       inLibrary={libraryCourseIds.has(route.courseId)}
                       showSema={showSema}
@@ -680,6 +678,7 @@ function SiteAppInner({
       searchContext={searchContext}
       startedWithoutExtensions={startedWithoutExtensions}
       onNavigate={go}
+      onBack={back}
       onRetryError={handleRetryError}
     >
       {routedContent}
@@ -714,7 +713,7 @@ export function SiteApp({
   const welcomeHeld = useWelcomeHold()
   return (
     <SyntaxQueryProvider>
-      <Router hook={routerHook} base={routerHook ? undefined : ROUTER_BASE}>
+      <Router hook={routerHook ?? useSitePlace} base={routerHook ? undefined : ROUTER_BASE}>
         {(welcomeHeld || !accountState.account) && refusedConnect() ? (
           // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
           <Suspense fallback={null}>

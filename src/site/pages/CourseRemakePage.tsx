@@ -24,7 +24,9 @@ export interface CourseRemakePageProps {
    * that leads with Add and Start; its lessons say it is not in the Library and offer to add it.
    */
   inLibrary?: boolean
-  onNavigate: (path: string) => void
+  onNavigate: (path: string, options?: { replace?: boolean }) => void
+  /** Out of the lesson, to wherever it was opened from. */
+  onBack: () => void
   onNotice?: (message: string, action?: CourseNoticeAction) => void
   /** Read only by the route's loading screen. */
   showSema?: boolean
@@ -39,6 +41,7 @@ export function CourseRemakePage({
   course,
   inLibrary = true,
   onNavigate,
+  onBack,
   onNotice,
   soundOn = true,
   onSoundChange,
@@ -58,7 +61,7 @@ export function CourseRemakePage({
   const bypassCoursePage = Boolean(course && !isLessonView && inLibrary)
   useEffect(() => {
     if (!bypassCoursePage) return
-    onNavigate(`/library?course=${encodeURIComponent(courseId)}`)
+    onNavigate(`/library?course=${encodeURIComponent(courseId)}`, { replace: true })
   }, [bypassCoursePage, courseId, onNavigate])
   useEffect(() => {
     if (lessonId) lessonArrived()
@@ -193,9 +196,8 @@ export function CourseRemakePage({
     logInfo('navigation', 'navigation.lesson_closed', `Closed lesson "${lessonName ?? lessonId}".`, {
       courseId,
       ...(lessonId ? { lessonId } : {}),
-      targetPath: libraryCoursePath,
     })
-    onNavigate(libraryCoursePath)
+    onBack()
   }
 
   if (isLessonView && lessonId) {

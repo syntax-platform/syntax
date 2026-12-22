@@ -38,170 +38,6 @@
   overflow: hidden;
 }
 
-/* ---- The S ---- */
-.sx-home-mark {
-  position: absolute;
-  z-index: 4;
-  top: calc(47dvh - var(--mark-size) / 2);
-  left: calc(50% - var(--mark-size) / 2);
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--sx-world-ink);
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* The clearing is pressed as part of the S. */
-.sx-home-mark::before {
-  content: '';
-  position: absolute;
-  inset: -20px;
-}
-
-.sx-home-stage[data-apart] .sx-home-mark {
-  pointer-events: none;
-}
-
-.sx-home-stage[data-apart] .sx-home-mark::before {
-  display: none;
-}
-
-/* What the S needs to read on any sky; under a pointer, the focus or a finger there is a step more of it. */
-.sx-home-stage[data-apart] .sx-cleared-s {
-  opacity: 0;
-}
-
-.sx-home-stage:not([data-apart]) .sx-home-mark:is(:focus-visible, :active) [data-more] {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .sx-home-stage:not([data-apart]) .sx-home-mark:hover [data-more] {
-    opacity: 1;
-  }
-}
-
-.sx-home-stage:not([data-apart]) .sx-home-mark:focus-visible {
-  border-radius: 28px;
-  outline: 3px solid var(--sx-accent);
-  outline-offset: 44px;
-}
-
-.sx-home-mark .sx-s-half {
-  transform-origin: 0 0;
-  transition: transform var(--sx-travel) var(--sx-ease-travel);
-}
-
-.sx-home-mark .sx-s-half > path {
-  pointer-events: all;
-  cursor: pointer;
-}
-
-.sx-home-stage[data-apart] .sx-s-half[data-half='left'] {
-  transform: var(--left);
-}
-
-.sx-home-stage[data-apart] .sx-s-half[data-half='right'] {
-  transform: var(--right);
-}
-
-/* Held, it is already coming apart; let go and it opens. */
-.sx-home-stage:not([data-apart]) .sx-home-mark:active .sx-s-half {
-  transform: translateX(-4%);
-  transition-duration: 120ms;
-}
-
-.sx-home-stage:not([data-apart]) .sx-home-mark:active .sx-s-half[data-half='right'] {
-  transform: translateX(4%);
-}
-
-@media (hover: hover) {
-  .sx-home-stage:not([data-apart]) .sx-home-mark:hover:not(:active) .sx-s-half {
-    transform: translateX(-1.6%);
-    transition-duration: 260ms;
-  }
-
-  .sx-home-stage:not([data-apart]) .sx-home-mark:hover:not(:active) .sx-s-half[data-half='right'] {
-    transform: translateX(1.6%);
-  }
-}
-
-.sx-home-stage[data-apart] .sx-home-mark:focus-visible {
-  color: var(--sx-accent);
-}
-
-/* ---- The places, between the halves, on the bar's own line ---- */
-.sx-home-places {
-  --place-size: clamp(1.625rem, 1.05rem + 1cqw, 2.375rem);
-  position: absolute;
-  z-index: 3;
-  top: calc(env(safe-area-inset-top, 0px) / 2 + var(--sx-bar-room) / 2);
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: clamp(2px, 1cqw, 22px);
-  height: 48px;
-  color: var(--sx-world-ink);
-  transform: translate(-50%, -50%);
-}
-
-.sx-home-places > .sx-cleared {
-  inset: -8px -20px;
-  opacity: 0;
-  transition: opacity 180ms ease-out;
-}
-
-.sx-home-stage[data-apart] .sx-home-places > .sx-cleared {
-  opacity: 1;
-  transition: opacity 240ms ease-out 120ms;
-}
-
-.sx-home-places [data-slot] {
-  flex: none;
-  width: calc(var(--place-size) * 1.6);
-  height: calc(var(--place-size) * 1.15);
-}
-
-.sx-home-place {
-  padding: 8px clamp(6px, 0.8cqw, 16px);
-  border-radius: 12px;
-  font-size: var(--place-size);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
-  opacity: 0;
-  transform: translateX(calc(var(--i) * -70%)) scale(0.7);
-  transition:
-    transform var(--sx-travel) var(--sx-ease-travel),
-    opacity 160ms ease-out;
-}
-
-.sx-home-stage[data-apart] .sx-home-place {
-  opacity: 1;
-  transform: none;
-  transition:
-    transform var(--sx-travel) var(--sx-ease-travel),
-    opacity 240ms ease-out 80ms;
-}
-
-.sx-home-place:focus-visible {
-  outline: 3px solid var(--sx-accent);
-  outline-offset: -3px;
-}
-
-@media (hover: hover) {
-  .sx-home-places:hover .sx-home-place:not(:hover) {
-    opacity: 0.62;
-    transition-delay: 0ms;
-  }
-}
-
-.sx-home-stage[data-apart] .sx-home-place:active {
-  transform: scale(0.96);
-  transition-duration: 90ms;
-}
-
 /* ---- The lesson to go on with: it stands on the ground, with the hills behind it ---- */
 .sx-home-first {
   display: flex;
@@ -379,42 +215,8 @@
 @container home (max-width: 899px) {
   .sx-home-stage {
     --home-pad: max(16px, (100cqw - 640px) / 2);
-    --dock: calc(76px + env(safe-area-inset-bottom, 0px));
+    --dock: calc(68px + env(safe-area-inset-bottom, 0px));
     --mark-size: clamp(190px, 54cqw, 300px);
-  }
-
-  .sx-home-mark {
-    top: calc(46dvh - var(--mark-size) / 2);
-  }
-
-  .sx-home-places {
-    --place-size: clamp(1.1875rem, 0.7rem + 2.3cqw, 1.625rem);
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: var(--dock);
-    padding: 0 var(--home-pad) env(safe-area-inset-bottom, 0px);
-    justify-content: space-between;
-    gap: 0;
-    transform: none;
-  }
-
-  /* All across the bottom, over what scrolls: the same clearing with only its upper edge in sight. */
-  .sx-home-places > .sx-cleared {
-    inset: -8px -24px -24px;
-  }
-
-  .sx-home-place {
-    display: flex;
-    align-items: center;
-    height: 56px;
-    padding: 0 6px;
-  }
-
-  .sx-home-places [data-slot] {
-    width: calc(var(--place-size) * 1.55);
-    height: calc(var(--place-size) * 1.12);
   }
 
   .sx-home-first {
@@ -449,7 +251,7 @@
   transition: opacity 160ms ease-out, transform var(--sx-travel) var(--sx-ease-travel);
 }
 
-.sx-home[data-state='closed'] :is(.sx-home-first, .sx-home-place) {
+.sx-home[data-state='closed'] .sx-home-first {
   opacity: 0;
   transform: translateY(-140px);
   transition: opacity 180ms ease-out, transform var(--sx-travel) var(--sx-ease-travel);
@@ -459,16 +261,12 @@
   visibility: hidden;
 }
 
-.sx-home[data-state='closed'] .sx-home-places .sx-cleared {
-  opacity: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sx-home[data-state='closed'] {
     animation: none;
   }
 
-  .sx-home :is(.sx-s-half, .sx-home-place, .sx-home-first, .sx-home-ground) {
+  .sx-home :is(.sx-home-first, .sx-home-ground) {
     transition: none !important;
   }
 }

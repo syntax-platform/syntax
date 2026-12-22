@@ -41,7 +41,7 @@ function Cover({ run }: { run: LessonDoorRun }) {
     const words = inside.current!
     // No animations here, such as in a unit test: change the page and be done.
     if (typeof sheet.animate !== 'function') {
-      run.navigate(run.path)
+      run.show()
       endLessonDoorRun(run.id)
       return
     }
@@ -68,7 +68,7 @@ function Cover({ run }: { run: LessonDoorRun }) {
       if (gone) return
       underway = true
       const arrived = nextLessonArrival(8000)
-      run.navigate(run.path)
+      run.show()
       await arrived
       await frames(2)
       if (gone) return
@@ -81,7 +81,7 @@ function Cover({ run }: { run: LessonDoorRun }) {
       words.style.opacity = '0'
       await sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out' }).finished
       if (gone) return
-      run.navigate(run.path)
+      run.show()
       await frames(2)
       if (gone) return
       const home = placeOfCourse(course.id)

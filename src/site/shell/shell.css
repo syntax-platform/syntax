@@ -17,20 +17,20 @@
   gap: 16px;
   height: var(--sx-bar-room);
   padding: env(safe-area-inset-top, 0px) var(--sx-shell-pad) 0;
-  color: var(--sx-world-ink);
+  color: var(--sx-notch-ink);
 }
 
-.sx-shell-start,
-.sx-shell-tools {
-  position: relative;
+.sx-shell-bar > .sx-places {
   z-index: 0;
 }
 
 .sx-shell-start {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  z-index: 1;
+  gap: 10px;
   min-width: 0;
+  margin-left: calc(-1 * var(--sx-shell-pad));
+  padding-right: 20px;
+  padding-left: calc(var(--sx-shell-pad) - 7px);
 }
 
 .sx-shell-mark {
@@ -40,20 +40,18 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  margin-left: -7px;
   border-radius: 14px;
-  color: inherit;
+  color: var(--sx-world-ink);
   text-decoration: none;
 }
 
 .sx-shell-mark .sx-s-half {
-  transform-origin: 0 0;
   transition: transform 220ms var(--sx-ease-travel);
 }
 
 /* The same movement as on Home: the S starts to come apart under the pointer. */
 @media (hover: hover) {
-  .sx-shell-mark:hover .sx-s-half[data-half='left'] {
+  .sx-shell-mark:hover .sx-s-half {
     transform: translateX(-7%);
   }
 
@@ -62,14 +60,13 @@
   }
 }
 
-.sx-shell-mark:active .sx-s-half[data-half='left'] {
+.sx-shell-mark:active .sx-s-half {
   transform: translateX(-14%);
   transition-duration: 80ms;
 }
 
 .sx-shell-mark:active .sx-s-half[data-half='right'] {
   transform: translateX(14%);
-  transition-duration: 80ms;
 }
 
 .sx-shell-place {
@@ -82,13 +79,15 @@
 }
 
 .sx-shell-tools {
-  display: flex;
-  align-items: center;
+  z-index: 1;
   gap: 4px;
+  margin-right: calc(-1 * var(--sx-shell-pad));
   margin-left: auto;
+  padding-right: var(--sx-shell-pad);
+  padding-left: 14px;
 }
 
-/* The buttons stand on the sky itself, in its ink. */
+/* The buttons stand on the notch itself, in its ink. */
 .sx-shell-tools .sx-icon-btn,
 .sx-shell-tools .sx-search-field-shell.is-desk::before {
   background: none;
@@ -99,7 +98,7 @@
 @media (hover: hover) {
   .sx-shell-tools .sx-icon-btn:not(:disabled):hover,
   .sx-shell-tools .sx-search-field-shell.is-desk:has(> .sx-search-desk-trigger:hover)::before {
-    background-color: color-mix(in srgb, var(--sx-world-ink) 12%, transparent);
+    background-color: color-mix(in srgb, var(--sx-notch-full) 9%, transparent);
   }
 }
 
@@ -114,10 +113,6 @@
 
 .sx-shell[data-place='home'] .sx-shell-bar > * {
   pointer-events: auto;
-}
-
-.sx-shell-tools > .sx-cleared {
-  inset: -8px -12px -8px -14px;
 }
 
 /* ---- The ground ---- */
@@ -139,20 +134,22 @@
   background: none;
 }
 
-@media (max-width: 639px) {
-  .sx-shell-bar {
-    padding-inline: 12px;
+/* In a hand only Home has the places, at the bottom. */
+@media (max-width: 899px) {
+  .sx-shell-bar > .sx-places {
+    display: none;
   }
+}
 
+@media (max-width: 639px) {
   .sx-shell-mark {
     --mark-size: 30px;
     width: 44px;
     height: 44px;
-    margin-left: -5px;
   }
 
   .sx-shell-start {
-    gap: 8px;
+    gap: 6px;
   }
 
   .sx-shell .sx-shell-tools .sx-search-field-shell.is-desk {
@@ -167,7 +164,7 @@
 
 /* ---- Between places (travel.ts) ---- */
 /* Home is there at once, open; only its parts arrive. */
-html[data-travel='home'] .sx-home .sx-s-half {
+html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i) {
   transition: none;
 }
 
@@ -179,7 +176,7 @@ html[data-travel='home'] .sx-home .sx-s-half {
   pointer-events: none;
 }
 
-html[data-travel='home'] .sx-home :is(.sx-home-place, .sx-home-first, .sx-home-ground-in) {
+html[data-travel='home'] .sx-home :is(.sx-home-first, .sx-home-ground-in) {
   animation: sx-home-back var(--sx-travel) var(--sx-ease-travel) backwards;
 }
 

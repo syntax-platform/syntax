@@ -112,6 +112,11 @@
   --sx-ink-subtle: #5a6170; /* 6.23:1 on #fff, 5.70:1 on #f4f5f7 */
   /* Words and the S on the landscape (shell/World.tsx): 4.2:1 or more on every colour of its sky. */
   --sx-world-ink: #0b0c10;
+  /* The notch and the ground of the S (shell/places.css): plain words, the one pointed at, and the others, at 3:1. */
+  --sx-notch: #ffffff;
+  --sx-notch-ink: #1b1d24;
+  --sx-notch-full: #000000;
+  --sx-notch-quiet: #8f929b;
 
   --sx-border: rgba(17, 19, 24, 0.12);
   --sx-border-strong: rgba(17, 19, 24, 0.22);
@@ -242,6 +247,10 @@
   --sx-ink-muted: #a0a7b5; /* 7.75:1 on #111215, 7.05:1 on #1a1c21 */
   --sx-ink-subtle: #939aa8; /* 6.62:1 on #111215, 6.03:1 on #1a1c21 */
   --sx-world-ink: #ffffff;
+  --sx-notch: #0d0a26;
+  --sx-notch-ink: #dedde8;
+  --sx-notch-full: #ffffff;
+  --sx-notch-quiet: #66637c;
 
   --sx-border: rgba(244, 245, 247, 0.13);
   --sx-border-strong: rgba(244, 245, 247, 0.24);
