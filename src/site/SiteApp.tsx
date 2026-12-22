@@ -31,6 +31,7 @@ import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { useLab } from './core/labs'
 import { Shell } from './shell/Shell'
 import { useLessonDoor } from './shell/lessonDoor'
+import { useTravel } from './shell/travel'
 import { HomePage } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
@@ -354,8 +355,9 @@ function SiteAppInner({
     [setLocation],
   )
 
-  // In the full-screen Syntax a lesson is opened and left behind its course's colour.
-  const go = useLessonDoor(shellOn, navigate, route.cleanPath, allKnownCourses)
+  // In the full-screen Syntax places dissolve into each other, and a lesson is opened and left behind its course's colour.
+  const travel = useTravel(shellOn, navigate)
+  const go = useLessonDoor(shellOn, navigate, route.cleanPath, allKnownCourses, travel)
 
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
@@ -377,8 +379,8 @@ function SiteAppInner({
   }, [auth, pushNotice])
 
   const handleCourseBack = useCallback(() => {
-    navigate(courseOrigin.path)
-  }, [courseOrigin.path, navigate])
+    go(courseOrigin.path)
+  }, [courseOrigin.path, go])
 
   const handleSearchSettingAction = useSearchSettingAction({
     soundOn,
@@ -386,7 +388,7 @@ function SiteAppInner({
     updateSound,
     setColorMode,
     pushNotice,
-    navigate,
+    navigate: go,
     handleSignOut,
   })
 
@@ -528,7 +530,7 @@ function SiteAppInner({
           <MemoHomePage
             firstName={firstName}
             signedIn={Boolean(account)}
-            onNavigate={navigate}
+            onNavigate={go}
             showSema={showSema}
           />
         </KeepAlivePane>
@@ -561,7 +563,7 @@ function SiteAppInner({
           <Suspense fallback={<RouteLoadingFallback shape="profile" />}>
             <MemoProfilePage
               prefs={prefs}
-              onNavigate={navigate}
+              onNavigate={go}
               onNotice={handleProfileNotice}
             />
           </Suspense>
@@ -601,10 +603,10 @@ function SiteAppInner({
                   onPatchPrefs={patchPrefs}
                   onResetAllSettings={resetAllSettings}
                   onNotice={pushNotice}
-                  onNavigate={navigate}
+                  onNavigate={go}
                   path={route.cleanPath}
                   addOpen={route.cleanPath === '/add'}
-                  onAddOpen={open => navigate(open ? '/add' : '/settings/courses')}
+                  onAddOpen={open => go(open ? '/add' : '/settings/courses')}
                   addSheet={
                     <AddPage
                       searchValue={searchValue}
@@ -612,7 +614,7 @@ function SiteAppInner({
                       catalogStatus={catalogStatusOverride ?? 'ready'}
                       isOffline={isOffline}
                       onRetryCatalog={refreshCourses}
-                      onNavigate={navigate}
+                      onNavigate={go}
                       onNotice={pushActionNotice}
                     />
                   }
@@ -626,7 +628,7 @@ function SiteAppInner({
                   // An unknown lesson inside a known course opens the course page's own
                   // "Back to course" recovery state, not the generic Not here page.
                   if (!route.courseId || !matchedRouteCourse) {
-                    return <NotHerePage path={route.cleanPath} onNavigate={navigate} />
+                    return <NotHerePage path={route.cleanPath} onNavigate={go} />
                   }
                   return (
                     <CourseRemakePage
@@ -700,7 +702,7 @@ function SiteAppInner({
                   <GetPage
                     kind={params.kind === 'bundle' ? 'bundle' : 'course'}
                     id={decodeURIComponent(params.id)}
-                    onNavigate={navigate}
+                    onNavigate={go}
                   />
                 )}
               </Route>
@@ -711,26 +713,26 @@ function SiteAppInner({
               </Route>
 
               <Route path="/create">
-                <CreateApp onNavigate={navigate} showSema={showSema} />
+                <CreateApp onNavigate={go} showSema={showSema} />
               </Route>
               <Route path="/create/courses">
-                <CreateApp onNavigate={navigate} showSema={showSema} />
+                <CreateApp onNavigate={go} showSema={showSema} />
               </Route>
               <Route path="/create/course/:id">
-                <CreateApp onNavigate={navigate} showSema={showSema} />
+                <CreateApp onNavigate={go} showSema={showSema} />
               </Route>
               <Route path="/create/edit/:id">
-                {params => <CreateWorkspace key={params.id} courseId={decodeURIComponent(params.id)} onNavigate={navigate} />}
+                {params => <CreateWorkspace key={params.id} courseId={decodeURIComponent(params.id)} onNavigate={go} />}
               </Route>
               <Route path="/connect">
                 <ConnectPage />
               </Route>
               <Route path="/maker/:id">
-                {params => <MakerProfilePage makerId={decodeURIComponent(params.id)} onNavigate={navigate} />}
+                {params => <MakerProfilePage makerId={decodeURIComponent(params.id)} onNavigate={go} />}
               </Route>
 
               <Route>
-                <NotHerePage path={route.cleanPath} onNavigate={navigate} />
+                <NotHerePage path={route.cleanPath} onNavigate={go} />
               </Route>
             </Switch>
           </Suspense>

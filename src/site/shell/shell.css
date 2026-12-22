@@ -142,3 +142,139 @@
     transition: none;
   }
 }
+
+/* ---- From one place to another (travel.ts) ----
+   The browser holds a picture of both and only transforms move them. The S is named, so it flies on its own, and the
+   tools stay where they are. */
+::view-transition {
+  pointer-events: none;
+}
+
+html[data-travel] :is(.sx-page-enter, .sx-shell-home) {
+  animation: none;
+}
+
+html[data-travel] .sx-shell-home[data-state='closed'] {
+  display: none;
+}
+
+html[data-travel] :is(.sx-shell-home:not([data-state='closed']) .sx-home-logo, .sx-shell-mark) .sx-logo {
+  view-transition-name: sx-s;
+}
+
+html[data-travel] .sx-shell-tools {
+  view-transition-name: sx-tools;
+}
+
+html[data-travel]::view-transition-group(*) {
+  animation: none;
+}
+
+html[data-travel]::view-transition-old(*),
+html[data-travel]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* A place comes up over Home; going Home, it drops away and Home is there. */
+html[data-travel='into']::view-transition-old(root) {
+  z-index: 0;
+  animation: sx-travel-under 460ms var(--sx-ease-out-quint) both;
+}
+
+html[data-travel='into']::view-transition-new(root) {
+  z-index: 1;
+  box-shadow: 0 0 64px rgb(0 0 0 / 0.36);
+  animation: sx-travel-up 460ms var(--sx-ease-out-quint) both;
+}
+
+html[data-travel='home']::view-transition-old(root) {
+  z-index: 1;
+  box-shadow: 0 0 64px rgb(0 0 0 / 0.36);
+  animation: sx-travel-down 460ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-travel='home']::view-transition-new(root) {
+  z-index: 0;
+  animation: sx-travel-settle 460ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes sx-travel-up {
+  from { transform: translateY(100%); }
+}
+
+@keyframes sx-travel-under {
+  to { transform: translateY(-14%); }
+}
+
+@keyframes sx-travel-down {
+  to { transform: translateY(112%); }
+}
+
+@keyframes sx-travel-settle {
+  from { transform: translateY(-14%); }
+}
+
+/* Between two pages the next one pushes in, and the one before gives way beneath it. */
+html:is([data-travel='ahead'], [data-travel='back'])::view-transition-old(root) {
+  z-index: 0;
+  animation: sx-travel-give 440ms var(--sx-ease-out-quint) both;
+}
+
+html:is([data-travel='ahead'], [data-travel='back'])::view-transition-new(root) {
+  z-index: 1;
+  box-shadow: 0 0 64px rgb(0 0 0 / 0.36);
+  animation: sx-travel-push 440ms var(--sx-ease-out-quint) both;
+}
+
+html[data-travel='back'] {
+  --travel-side: -1;
+}
+
+@keyframes sx-travel-push {
+  from { transform: translateX(calc(var(--travel-side, 1) * 100%)); }
+}
+
+@keyframes sx-travel-give {
+  to { transform: translateX(calc(var(--travel-side, 1) * -26%)); }
+}
+
+/* The larger of its two pictures is the one shown, so the S is sharp all the way. */
+html[data-travel]::view-transition-group(sx-s) {
+  transform-origin: 0 0;
+  z-index: 3;
+}
+
+html[data-travel='into']::view-transition-new(sx-s),
+html[data-travel='home']::view-transition-old(sx-s) {
+  opacity: 0;
+}
+
+html:is([data-travel='ahead'], [data-travel='back'])::view-transition-old(sx-s),
+html:is([data-travel='ahead'], [data-travel='back'])::view-transition-old(sx-tools) {
+  display: none;
+}
+
+html[data-travel]::view-transition-group(sx-tools) {
+  z-index: 2;
+}
+
+/* Its two pictures can differ in width: each keeps its own, held at the right. */
+html[data-travel]::view-transition-old(sx-tools),
+html[data-travel]::view-transition-new(sx-tools) {
+  inset: 0 0 auto auto;
+  width: auto;
+  height: 100%;
+}
+
+html[data-travel]::view-transition-old(sx-tools) {
+  animation: sx-travel-tools 180ms ease-out both;
+}
+
+html[data-travel]::view-transition-new(sx-tools) {
+  animation: sx-travel-tools 180ms ease-in reverse both;
+}
+
+@keyframes sx-travel-tools {
+  to { opacity: 0; }
+}

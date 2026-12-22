@@ -114,7 +114,8 @@ export function useTabScrollMemory({
   }, [activeKeepAliveTab])
 
   return {
-    mountedTabs,
+    // The place being opened is there in the same render, never a frame later.
+    mountedTabs: activeKeepAliveTab && !mountedTabs[activeKeepAliveTab] ? { ...mountedTabs, [activeKeepAliveTab]: true } : mountedTabs,
     handleTabScrollTop,
   }
 }
