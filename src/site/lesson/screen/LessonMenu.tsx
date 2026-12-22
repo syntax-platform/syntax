@@ -7,7 +7,7 @@ const KEYS: readonly [string, string][] = [
   ['1 to 9', 'Pick an answer'],
   ['Arrow Keys', 'Move between the answers'],
   ['Enter', 'Check, or carry on'],
-  ['Escape', 'Close the menu or the hint'],
+  ['Escape', 'Close what is open, then leave the lesson'],
 ]
 
 export interface LessonMenuProps {

@@ -149,8 +149,40 @@
     height: 44px;
   }
 
+  .sx-shell-bar {
+    gap: 8px;
+  }
+
+  /* So little of the land would show between the two ends that they are one, across the window. */
+  .sx-shell:not([data-place='home']) .sx-shell-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--notch-high);
+    background: var(--sx-notch);
+  }
+
   .sx-shell-start {
-    gap: 6px;
+    gap: 4px;
+    padding-right: 14px;
+  }
+
+  .sx-shell-tools {
+    gap: 2px;
+    padding-left: 10px;
+  }
+
+  /* A name of two words may stand on two lines, and is never cut. */
+  .sx-shell-place {
+    overflow: visible;
+    font-size: 1.125rem;
+    line-height: 1.05;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .sx-shell-tools > .sx-search-field-shell[data-away] {
+    display: none;
   }
 
   .sx-shell .sx-shell-tools .sx-search-field-shell.is-desk {

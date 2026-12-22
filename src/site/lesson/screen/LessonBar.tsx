@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { Lightbulb, X } from 'lucide-react'
+import { Lightbulb } from 'lucide-react'
 import type { LessonReading } from '@syntax-platform/course'
+import { BackDrawing } from '../../shell/BackArrow'
 import { Steps } from './Steps'
 
 export interface LessonBarProps {
@@ -18,9 +19,8 @@ export function LessonBar({ reading, closeHref, onClose, hint, menu }: LessonBar
       <div className="sx-lesson-side">
         <a
           href={closeHref}
-          className="sx-key-tool"
-          aria-label="Close"
-          title="Close"
+          className="sx-key-tool sx-back"
+          aria-label="Back"
           data-testid="remake-back-course"
           onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -28,7 +28,7 @@ export function LessonBar({ reading, closeHref, onClose, hint, menu }: LessonBar
             onClose()
           }}
         >
-          <span><X strokeWidth={2.2} aria-hidden="true" /></span>
+          <span><BackDrawing /></span>
         </a>
       </div>
       <Steps reading={reading} />

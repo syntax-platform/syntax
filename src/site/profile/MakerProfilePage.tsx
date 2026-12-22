@@ -34,13 +34,6 @@ export function MakerProfilePage({
 
   return (
     <section className="sx-profile-page" aria-label={`${displayName}'s Profile`} data-testid="page-maker-profile">
-      <div style={{ marginBottom: 14 }}>
-        <Button variant="quiet" className="sx-set-add-back" onClick={() => onNavigate('/')} data-testid="maker-profile-back">
-          <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-          Back
-        </Button>
-      </div>
-
       <ProfileHead
         picture={
           <div className="sx-profile-avatar-shell">

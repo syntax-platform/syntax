@@ -127,8 +127,16 @@
   transition-duration: 130ms;
 }
 
+.sx-home-mark:focus-visible {
+  outline: none;
+}
+
 .sx-home-stage:not([data-apart]) .sx-home-mark:focus-visible .sx-s-ring {
   opacity: 1;
+}
+
+.sx-home-stage[data-apart] .sx-s-ring {
+  transition: none;
 }
 
 .sx-home-stage[data-apart] .sx-home-mark:focus-visible .sx-s-half:not(.sx-s-edge) {

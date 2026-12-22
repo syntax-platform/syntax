@@ -28,10 +28,13 @@ const read = (): Place => ({
 
 let shown: Place = typeof window === 'undefined' ? { path: '/', search: '', steps: 0 } : read()
 let mover: Mover | null = null
+/** The last move went through the history, so the page returns to how far down it was. */
+let returned = false
 const depths = new Map<number, number>()
 const watchers = new Set<() => void>()
 
-function show(next: Place) {
+function show(next: Place, back = false) {
+  returned = back
   shown = next
   for (const watch of watchers) watch()
 }
@@ -56,15 +59,18 @@ function onAddress(event: Event) {
   const next = read()
   // Whatever else writes the address keeps count of the way back too.
   if (event.type !== 'popstate' && window.history.state?.steps === undefined) next.steps = shown.steps + (event.type === 'pushState' ? 1 : 0)
-  if (event.type !== 'popstate' || next.path === shown.path || !mover || (event as PopStateEvent).hasUAVisualTransition) return show(next)
+  if (event.type !== 'popstate' || next.path === shown.path) return show(next)
   const back = next.steps < shown.steps
   depths.set(shown.steps, window.scrollY)
-  mover(next.path + next.search, () => show(next), back)
+  const arrive = () => show(next, true)
+  // A swipe on an iPhone has already shown the move by the time the page hears of it.
+  if (!mover || (event as PopStateEvent).hasUAVisualTransition) arrive()
+  else mover(next.path + next.search, arrive, back)
 }
 
 if (typeof window !== 'undefined') {
   for (const type of ['popstate', 'pushState', 'replaceState', 'hashchange']) window.addEventListener(type, onAddress)
-  // Pages arrive before their list is back, so putting it where it was is done here (restoredDepth), except on a reload.
+  // Pages arrive before their list is back, so putting it where it was is done here (returnedDepth), except on a reload.
   window.history.scrollRestoration = 'manual'
   window.addEventListener('pagehide', () => { window.history.scrollRestoration = 'auto' })
   window.addEventListener('pageshow', () => { window.history.scrollRestoration = 'manual' })
@@ -86,9 +92,9 @@ export function goBack(otherwise: () => void): void {
   else otherwise()
 }
 
-/** How far down this page was when it was last left forwards or back. */
-export function restoredDepth(): number {
-  return depths.get(shown.steps) ?? 0
+/** How far down this page was when it was left, when Back or Forward brought you to it again. */
+export function returnedDepth(): number | null {
+  return returned ? depths.get(shown.steps) ?? null : null
 }
 
 /** The page above this one, for someone who came straight to it. */

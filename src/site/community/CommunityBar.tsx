@@ -14,7 +14,7 @@ export const placeOf = (screen: CommunityScreen | null): CommunityPlace =>
   !screen ? 'discover' : screen.kind === 'place' ? screen.view : PLACE_OF[screen.kind]
 
 /**
- * The one row over every Community screen: what you look for (or the way back to the list), Community's tabs, and
+ * The one row over every Community screen: what you look for (or, on the website, the way back to the list), Community's tabs, and
  * the way to the website. Inside Syntax the tabs are the only bar held at the top while the page scrolls: the site's
  * bar and Settings' go up with the page (N155). `edge` marks where it stands, for the scroll a new screen opens at.
  * On the website its own bar holds the tabs, so this row has none and is not held.
@@ -60,7 +60,7 @@ export function CommunityBar({ screen, query, onQuery, end, tabs, edge }: {
           <div className="cp-bar-look">
             {screen?.kind === 'place' ? (
               <SearchBox value={query} onChange={onQuery} label={SEARCH[view]} testId="community-search" />
-            ) : (
+            ) : !tabs && (
               <a className="cp-back" {...link(paths.place(view))} data-testid="community-back">
                 <ChevronLeft size={18} strokeWidth={2.2} aria-hidden="true" />
                 {ALL[view]}

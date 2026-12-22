@@ -229,11 +229,7 @@
   min-width: 0;
 }
 
-.sx-set-add-back.sx-set-add-back {
-  margin-left: calc(-1 * var(--sx-space-3));
-}
-
-.sx-set-add > :not(.sx-set-add-back) {
+.sx-set-add > * {
   width: 100%;
 }
 
@@ -629,7 +625,4 @@
   }
 
   /* The bar's back arrow already leads to Your Courses. */
-  .sx-set-add-back.sx-set-add-back {
-    display: none;
-  }
 }

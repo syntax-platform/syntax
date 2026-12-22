@@ -1,5 +1,6 @@
 import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { whenCalm } from '../core/whenCalm'
+import { returnedDepth } from '../shell/place'
 import type { PhoneTab } from './routeState'
 
 export interface UseTabScrollMemoryOptions {
@@ -7,6 +8,24 @@ export interface UseTabScrollMemoryOptions {
   routePageKey: string
   preloadLibraryOnIdle: boolean
   preloadProfile: () => Promise<void>
+}
+
+/** A page still filling up is too short to be as far down as it was. It is put there as it grows, until it is touched. */
+function holdDepth(top: number): (() => void) | undefined {
+  if (top === 0 || window.scrollY >= top - 1 || typeof ResizeObserver === 'undefined') return
+  const grown = new ResizeObserver(() => {
+    window.scrollTo({ top })
+    if (window.scrollY >= top - 1) stop()
+  })
+  const stop = () => {
+    grown.disconnect()
+    window.clearTimeout(tired)
+    for (const type of ['wheel', 'touchstart', 'keydown']) window.removeEventListener(type, stop)
+  }
+  const tired = window.setTimeout(stop, 3000)
+  for (const type of ['wheel', 'touchstart', 'keydown']) window.addEventListener(type, stop, { passive: true })
+  grown.observe(document.body)
+  return stop
 }
 
 /**
@@ -94,11 +113,12 @@ export function useTabScrollMemory({
     prevKeepAliveTabRef.current = activeKeepAliveTab
     prevRoutePageKeyRef.current = routePageKey
 
-    const targetTop = activeKeepAliveTab ? (scrollByTabRef.current[activeKeepAliveTab] ?? 0) : 0
+    const targetTop = returnedDepth() ?? (activeKeepAliveTab ? scrollByTabRef.current[activeKeepAliveTab] : 0)
     if (lastScrollYRef.current !== targetTop) {
       lastScrollYRef.current = targetTop
       window.scrollTo({ top: targetTop })
     }
+    return holdDepth(targetTop)
   }, [activeKeepAliveTab, routePageKey])
 
   // The place being opened is there in the same render, never a frame later.

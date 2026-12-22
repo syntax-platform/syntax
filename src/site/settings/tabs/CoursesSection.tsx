@@ -53,10 +53,6 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
   if (addOpen) {
     return (
       <div className="sx-set-add" data-testid="settings-add-course-panel">
-        <Button variant="quiet" className="sx-set-add-back" data-testid="settings-add-close" onClick={() => onAddOpen(false)}>
-          <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-          Your Courses
-        </Button>
         {addSheet}
       </div>
     )

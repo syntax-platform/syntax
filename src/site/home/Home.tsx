@@ -111,6 +111,7 @@ function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 
   return (
     <div ref={root} className="sx-home-stage" data-apart={apart || undefined} data-status={home.waiting ? 'waiting' : status} data-testid="home-stage">
       <h1 className="sx-sr-only">Home</h1>
+      <HomeMark ref={mark} apart={apart} onTurn={turn} onNavigate={onNavigate} />
       <div className="sx-home-scroll" inert={!apart || undefined}>
         <div className="sx-home-first" onClick={(event: MouseEvent) => event.target === event.currentTarget && turn(false)}>
           <Part id="home.lead@1" model={model}>
@@ -137,7 +138,6 @@ function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 
         </div>
       </div>
 
-      <HomeMark ref={mark} apart={apart} onTurn={turn} onNavigate={onNavigate} />
     </div>
   )
 }

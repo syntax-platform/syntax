@@ -1,5 +1,5 @@
-/* The arrow in the bar (BackArrow.tsx). */
-.sx-back {
+/* The arrow in the bar and in a lesson (BackArrow.tsx). */
+.sx-back-button {
   display: grid;
   flex: none;
   place-items: center;

@@ -127,6 +127,10 @@
   color: var(--sx-notch-full);
 }
 
+.sx-place:focus-visible {
+  outline: none;
+}
+
 .sx-place:focus-visible::before {
   content: '';
   position: absolute;

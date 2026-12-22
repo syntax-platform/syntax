@@ -228,6 +228,11 @@ export function LessonScreen({
       })
       return
     }
+    if (event.key === 'Escape' && !target?.closest('input, textarea, [contenteditable="true"]')) {
+      event.preventDefault()
+      onClose()
+      return
+    }
     if (/^[1-9]$/.test(event.key) && !target?.closest('input, textarea, [contenteditable="true"]')) {
       const choice = column.current?.querySelectorAll<HTMLButtonElement>('.sx-page-choice')[Number(event.key) - 1]
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
