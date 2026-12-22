@@ -9,6 +9,12 @@ interface LabelItem {
   id?: string
   name?: string
   label: string
+  hint?: string
+}
+
+interface GoalMap {
+  say?: string
+  [key: string]: unknown
 }
 
 interface PairItem {
@@ -50,6 +56,10 @@ export function PageWordsEditor({
   const items = Array.isArray(input.items) ? (input.items as LabelItem[]) : []
   const sliders = Array.isArray(input.sliders) ? (input.sliders as LabelItem[]) : []
   const pairs = Array.isArray(input.pairs) ? (input.pairs as PairItem[]) : []
+  const goal =
+    input.goal && typeof input.goal === 'object' && !Array.isArray(input.goal)
+      ? (input.goal as GoalMap)
+      : null
 
   return (
     <div className={compact ? 'sx-words-editor is-compact' : 'sx-words-editor'} data-testid="page-words-editor">
@@ -115,6 +125,18 @@ export function PageWordsEditor({
                     patch('choices', next)
                   }}
                 />
+                {typeof choice.hint === 'string' && (
+                  <TextInput
+                    type="text"
+                    value={choice.hint}
+                    aria-label={`Choice ${idx + 1} hint`}
+                    placeholder="Hint for this choice"
+                    onChange={event => {
+                      const next = choices.map((c, i) => (i === idx ? { ...c, hint: event.target.value } : c))
+                      patch('choices', next)
+                    }}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -192,6 +214,30 @@ export function PageWordsEditor({
             ))}
           </ul>
         </div>
+      )}
+
+      {goal && typeof goal.say === 'string' && (
+        <label className="sx-edit-group">
+          <span className="sx-edit-label">Goal</span>
+          <textarea
+            className="sx-edit-input"
+            rows={2}
+            value={goal.say}
+            onChange={event => patch('goal', { ...goal, say: event.target.value })}
+          />
+        </label>
+      )}
+
+      {typeof input.hint === 'string' && (
+        <label className="sx-edit-group">
+          <span className="sx-edit-label">Hint</span>
+          <textarea
+            className="sx-edit-input"
+            rows={2}
+            value={input.hint}
+            onChange={event => patch('hint', event.target.value)}
+          />
+        </label>
       )}
 
       {typeof input.why === 'string' && (

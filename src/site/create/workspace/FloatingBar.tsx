@@ -9,11 +9,13 @@ export function FloatingBar({
   zoomLabel,
   onZoomOut,
   onZoomIn,
+  onResetZoom,
   onFit,
 }: {
   zoomLabel: RefObject<HTMLSpanElement | null>
   onZoomOut: () => void
   onZoomIn: () => void
+  onResetZoom: () => void
   onFit: () => void
 }) {
   return (
@@ -21,14 +23,22 @@ export function FloatingBar({
       <button type="button" className="sx-ws-bar-btn" aria-label="Zoom Out" onClick={onZoomOut}>
         <Minus size={16} strokeWidth={2} aria-hidden="true" />
       </button>
-      <span ref={zoomLabel} className="sx-ws-bar-level" aria-live="off" data-testid="ws-zoom">
-        100%
-      </span>
+      <button
+        type="button"
+        className="sx-ws-bar-btn sx-ws-bar-level"
+        aria-label="Reset zoom to 100%"
+        title="Reset to 100% (Shift+0)"
+        onClick={onResetZoom}
+      >
+        <span ref={zoomLabel} aria-live="off" data-testid="ws-zoom">
+          100%
+        </span>
+      </button>
       <button type="button" className="sx-ws-bar-btn" aria-label="Zoom In" onClick={onZoomIn}>
         <Plus size={16} strokeWidth={2} aria-hidden="true" />
       </button>
       <span className="sx-ws-bar-line" aria-hidden="true" />
-      <button type="button" className="sx-ws-bar-btn is-word" onClick={onFit} data-testid="ws-fit">
+      <button type="button" className="sx-ws-bar-btn is-word" title="Fit all pages (Shift+1)" onClick={onFit} data-testid="ws-fit">
         <Maximize size={14} strokeWidth={2} aria-hidden="true" />
         Fit
       </button>

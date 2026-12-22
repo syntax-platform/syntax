@@ -90,6 +90,7 @@ export function ConnectPage({
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const timersRef = useRef<number[]>([])
+  const hasAccount = Boolean(account)
 
   const clearTimers = () => {
     for (const id of timersRef.current) window.clearTimeout(id)
@@ -114,7 +115,7 @@ export function ConnectPage({
       setAsk({ status: 'failed', say: 'No AI app is asking to connect. Start again from your AI app.', retry: false })
       return
     }
-    if (!account) {
+    if (!hasAccount) {
       keepArrivalRoute(`/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
       setAsk({ status: 'signed-out', app: null })
       return
@@ -140,7 +141,7 @@ export function ConnectPage({
     return () => {
       alive = false
     }
-  }, [clientId, accountId, account, problem, attempt, cleanSearch])
+  }, [clientId, accountId, hasAccount, problem, attempt, cleanSearch])
 
   useEffect(() => {
     if (ask.status === 'ready') {
@@ -202,14 +203,18 @@ export function ConnectPage({
 
   const handleSwitchAccount = async () => {
     if (phase !== 'idle' || switching) return
+    setInlineError(null)
     setSwitching(true)
     keepArrivalRoute(`/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
     try {
       await auth.signOut()
+      navigate('/')
+    } catch {
+      logWarn('connect', 'connect.switch_failed', 'Could not sign out to switch accounts.')
+      setInlineError("Couldn't sign out right now. Try again.")
     } finally {
       setSwitching(false)
     }
-    navigate('/')
   }
 
   if (ask.status === 'failed') {

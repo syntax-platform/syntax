@@ -627,6 +627,25 @@
   margin-top: var(--sx-space-2);
 }
 
+.sx-create-held p {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-create-held input[type='text'] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--sx-border-strong);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+}
+
 .sx-create-held textarea {
   width: 100%;
   min-height: 140px;

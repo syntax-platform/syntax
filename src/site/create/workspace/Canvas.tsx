@@ -42,6 +42,13 @@ export const Canvas = forwardRef<CanvasHandle, {
   // One pointer dragged on the ground, or on a page anywhere but its own controls, pans.
   const drag = useRef<{ id: number; x: number; y: number; from: Camera; moved: boolean } | null>(null)
   const swallowClick = useRef(false)
+  const swallowTimer = useRef(0)
+
+  useEffect(() => () => {
+    cancelAnimationFrame(glideRaf.current)
+    window.clearTimeout(settle.current)
+    window.clearTimeout(swallowTimer.current)
+  }, [])
 
   // The camera onto the world without React; React renders again only when another row comes near.
   const apply = useRef((next: Camera) => {
@@ -179,6 +186,8 @@ export const Canvas = forwardRef<CanvasHandle, {
       onPointerDown={event => {
         if (event.button !== 0 || drag.current) return
         stopGlide()
+        window.clearTimeout(swallowTimer.current)
+        swallowClick.current = false
         drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, from: cam.current, moved: false }
       }}
       onPointerMove={event => {
@@ -199,8 +208,13 @@ export const Canvas = forwardRef<CanvasHandle, {
         if (!d || d.id !== event.pointerId) return
         drag.current = null
         delete event.currentTarget.dataset.panning
-        if (d.moved) swallowClick.current = true
-        else if (event.target === event.currentTarget || event.target === worldRef.current) onGround()
+        if (d.moved) {
+          swallowClick.current = true
+          window.clearTimeout(swallowTimer.current)
+          swallowTimer.current = window.setTimeout(() => {
+            swallowClick.current = false
+          }, 0)
+        } else if (event.target === event.currentTarget || event.target === worldRef.current) onGround()
       }}
       onPointerCancel={event => {
         drag.current = null
@@ -210,6 +224,7 @@ export const Canvas = forwardRef<CanvasHandle, {
         // The press that ended a drag is not also a press on the page under it.
         if (!swallowClick.current) return
         swallowClick.current = false
+        window.clearTimeout(swallowTimer.current)
         event.stopPropagation()
         event.preventDefault()
       }}

@@ -1,6 +1,6 @@
 // Your AI tab inside Syntax Create (centred column): connected AIs, Show Address and Disconnect. Undoing an AI's work
 // is not here: it belongs on the course it changed (owner, 2026-12-21).
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, Link2, Plus } from 'lucide-react'
 import { AiMark } from '../../ai/AiMark'
 import { disconnectAi } from '../../ai/aiStore'
@@ -41,6 +41,9 @@ export function YourAiTab({
   const [leaving, setLeaving] = useState<AiConnection | null>(null)
   const [showAddress, setShowAddress] = useState(false)
   const [copiedAddr, setCopiedAddr] = useState(false)
+  const copiedTimer = useRef(0)
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), [])
 
   const link = mcpAddress()
   const connectedIds = new Set(connections.map(item => aiKeyForName(item.name)).filter(Boolean))
@@ -64,7 +67,8 @@ export function YourAiTab({
     if (result === 'copied') {
       setCopiedAddr(true)
       notify("Syntax's address is copied.", { tone: 'success', source: 'ai' })
-      window.setTimeout(() => setCopiedAddr(false), 2000)
+      window.clearTimeout(copiedTimer.current)
+      copiedTimer.current = window.setTimeout(() => setCopiedAddr(false), 2000)
     } else {
       logWarn('ai', 'ai.copy_refused', "The browser did not copy Syntax's address.", {})
       notify('The browser did not copy it. Select the address and copy it yourself.', { tone: 'error', source: 'ai' })

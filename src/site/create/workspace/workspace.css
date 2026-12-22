@@ -105,12 +105,89 @@
 .sx-ws-lesson-name {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 32px;
-  padding: 0 8px;
+  padding: 0 4px 0 8px;
   border-radius: var(--sx-radius-sm);
   font-size: 13px;
   font-weight: 700;
+}
+
+.sx-ws-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.sx-ws-row-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sx-ink-subtle);
+  cursor: pointer;
+}
+
+.sx-ws-row-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .sx-ws-row-btn:not(:disabled):hover {
+    background: color-mix(in srgb, var(--sx-ink) 8%, transparent);
+    color: var(--sx-ink);
+  }
+
+  .sx-ws-row-btn.is-danger:not(:disabled):hover {
+    background: color-mix(in srgb, var(--sx-danger, #dc2626) 12%, transparent);
+    color: var(--sx-danger, #dc2626);
+  }
+
+  .sx-ws-page-row .sx-ws-page-del,
+  .sx-ws-lesson-name .sx-ws-row-actions {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .sx-ws-page-row:hover .sx-ws-page-del,
+  .sx-ws-page-row:focus-within .sx-ws-page-del,
+  .sx-ws-lesson-name:hover .sx-ws-row-actions,
+  .sx-ws-lesson-name:focus-within .sx-ws-row-actions {
+    opacity: 1;
+  }
+}
+
+.sx-ws-add-lesson {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  margin-top: var(--sx-space-3);
+  padding: 0 10px;
+  border: 1px dashed var(--ws-line);
+  border-radius: var(--sx-radius-sm);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-ws-add-lesson:hover {
+    border-color: var(--sx-ink-subtle);
+    color: var(--sx-ink);
+    background: color-mix(in srgb, var(--sx-ink) 4%, transparent);
+  }
 }
 
 .sx-ws-lesson-name[data-over] {
@@ -150,6 +227,14 @@
 
 .sx-ws-page-row {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sx-ws-page-del {
+  flex: none;
+  margin-right: 4px;
 }
 
 /* Where a dragged page will go: a line above the row. */
@@ -169,7 +254,8 @@
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: 'num words' '. kind';
   column-gap: 8px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 7px 8px;
   border: 0;
   border-radius: var(--sx-radius-sm);
@@ -296,7 +382,8 @@
 .sx-ws-bar {
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  bottom: max(16px, calc(12px + env(safe-area-inset-bottom)));
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -338,8 +425,8 @@
 }
 
 .sx-ws-bar-level {
-  min-width: 48px;
-  text-align: center;
+  min-width: 56px;
+  padding: 0 8px;
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -374,17 +461,29 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .sx-ws-head {
+    gap: 4px;
     padding: 0 var(--sx-space-2);
+  }
+  .sx-ws-head-end {
+    gap: 2px;
   }
   .sx-ws-name {
     font-size: 15px;
+    padding: 4px 6px;
   }
   .sx-ws-head .sx-action-btn {
     padding-inline: 10px;
   }
   .sx-sheet .sx-ws-outline {
     border-right: 0;
-    padding: 0;
+    padding: 0 0 var(--sx-space-4);
+  }
+  .sx-sheet .sx-ws-row-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .sx-sheet .sx-ws-add-lesson {
+    min-height: 44px;
   }
 }
 

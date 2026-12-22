@@ -40,8 +40,10 @@ const clampZoom = (zoom: number) => Math.min(ZOOM.max, Math.max(ZOOM.min, zoom))
 
 /** The camera zoomed by `factor`, the world point under `at` staying where it is. */
 export function zoomAtPoint(cam: Camera, at: { x: number; y: number }, factor: number): Camera {
-  const zoom = clampZoom(cam.zoom * factor)
-  const scale = zoom / cam.zoom
+  const base = cam.zoom > 0 && Number.isFinite(cam.zoom) ? cam.zoom : 1
+  if (!Number.isFinite(factor) || factor <= 0) return { ...cam, zoom: clampZoom(base) }
+  const zoom = clampZoom(base * factor)
+  const scale = zoom / base
   return { x: at.x - (at.x - cam.x) * scale, y: at.y - (at.y - cam.y) * scale, zoom }
 }
 
@@ -53,6 +55,7 @@ function span(size: number, start: number, end: number): { from: number; length:
 
 /** The camera that fits `box` into the uncovered part of the stage, centred there, never past `most`. */
 export function fitBox(box: Box, stage: { width: number; height: number }, insets: Insets, most = 1): Camera {
+  if (stage.width <= 0 || stage.height <= 0) return { x: 0, y: 0, zoom: clampZoom(most) }
   const across = span(stage.width, insets.left, insets.right)
   const down = span(stage.height, insets.top, insets.bottom)
   const fits = Math.min(
@@ -83,9 +86,11 @@ export function addWheel(
   event: { deltaX: number; deltaY: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean },
   at: { x: number; y: number },
 ): WheelTurns {
-  if (event.ctrlKey || event.metaKey) return { ...turns, zoom: turns.zoom + Math.max(-40, Math.min(40, event.deltaY)), at }
-  if (event.shiftKey && event.deltaX === 0) return { ...turns, panX: turns.panX + event.deltaY }
-  return { ...turns, panX: turns.panX + event.deltaX, panY: turns.panY + event.deltaY }
+  const dx = Number.isFinite(event.deltaX) ? event.deltaX : 0
+  const dy = Number.isFinite(event.deltaY) ? event.deltaY : 0
+  if (event.ctrlKey || event.metaKey) return { ...turns, zoom: turns.zoom + Math.max(-40, Math.min(40, dy)), at }
+  if (event.shiftKey && dx === 0) return { ...turns, panX: turns.panX + dy }
+  return { ...turns, panX: turns.panX + dx, panY: turns.panY + dy }
 }
 
 /** The camera after a frame's wheel turns. exp(-delta / 100) is the browser's own pinch to wheel mapping. */
