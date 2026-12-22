@@ -34,9 +34,9 @@ const TYPED_KEY: Record<string, string> = { '+': 'plus', '-': 'minus', '*': 'tim
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 /** The drawn faces of the keys that are not a character. */
 const FACES: Record<string, JSX.Element> = {
-  fraction: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="8" y="2.5" width="8" height="7" rx="1.5" {...S} strokeDasharray="2.4 2" /><path d="M4.5 12h15" {...S} /><rect x="8" y="14.5" width="8" height="7" rx="1.5" {...S} strokeDasharray="2.4 2" /></svg>,
-  power: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="9" width="11" height="12" rx="1.5" {...S} strokeDasharray="2.4 2" /><rect x="15.5" y="2.5" width="6" height="6" rx="1.2" {...S} strokeDasharray="2 1.6" /></svg>,
-  root: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 13.5h3l3.2 7L13 3.5h9.5" {...S} /><rect x="13.5" y="8.5" width="8" height="9" rx="1.5" {...S} strokeDasharray="2.4 2" /></svg>,
+  fraction: <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M5 14h18" {...S} strokeWidth={2.2} /><rect x="9.5" y="2.5" width="9" height="8" rx="2" fill="currentColor" /><rect x="9.5" y="17.5" width="9" height="8" rx="2" {...S} /></svg>,
+  power: <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect x="4" y="10.5" width="13" height="13" rx="2.5" {...S} /><rect x="19" y="3.5" width="7" height="7" rx="1.8" fill="currentColor" /></svg>,
+  root: <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M2.5 15.5h3l3.6 8L13.5 4.5H26" {...S} strokeWidth={2.2} /><rect x="15.5" y="10" width="9" height="11" rx="2" fill="currentColor" /></svg>,
   left: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" {...S} strokeWidth={2} /></svg>,
   right: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9.5 6 6 6-6 6" {...S} strokeWidth={2} /></svg>,
   delete: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7z" {...S} /><path d="m11.5 9.5 5 5m0-5-5 5" {...S} /></svg>,
@@ -246,7 +246,6 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
           // Its name is what it holds, read in words, so it is heard on arriving and after each change.
           aria-label={`Your answer${MARK_WORDS[mark]}: ${words || 'empty'}.`}
           aria-readonly={locked || undefined}
-          data-unfilled={state.entry.length ? undefined : ''}
           onKeyDown={e => onType(e, false)}
           onPointerDown={onSlotPointer}
         >
